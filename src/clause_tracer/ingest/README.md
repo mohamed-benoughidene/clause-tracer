@@ -164,8 +164,9 @@ the order of the content stream:
 
 `Page` and every `PageBox` are in the page as it is shown: after rotation and
 inside the box PDFium gives, with a top-left origin in PDF points. A page
-whose shown size is zero raises `page_size_invalid`, and a page whose geometry
-is not finite raises `pdf_geometry_invalid`.
+whose shown size is zero raises `page_size_invalid`, a page whose geometry is
+not finite raises `pdf_geometry_invalid`, and a page that PDFium cannot load,
+or whose text page it cannot make, raises `pdf_invalid` with the page number.
 
 Furniture is a line in the top or bottom 8% of the page whose folded text,
 with each run of digits replaced by `#`, appears on at least half of the pages
@@ -187,8 +188,10 @@ and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
 
 Known limits:
 
-- Columns are read row by row, in PDFium's order. A two-column page does not
-  read column by column.
+- The text follows the order that the file stores. A two-column page stored
+  one column after the other reads column by column. A file that stores one
+  line across both columns, then the next, gives mixed columns, with no
+  warning.
 - A reversed content stream is read in its drawn order.
 - A rotated page keeps the order of the stream, so a `/Rotate 90` page can
   break lines where its shown baselines move.

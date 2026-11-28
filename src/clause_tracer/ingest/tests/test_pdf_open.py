@@ -1,19 +1,33 @@
 """Opening a PDF: the errors and the page pre-check (S5-M4-T1)."""
 
 import io
+import random
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 
 import pikepdf
 import pypdfium2
 import pypdfium2.raw as raw
 import pytest
 
-from clause_tracer.core import EncryptedPdfError, InputTooLargeError, UnreadableFileError
+from clause_tracer.core import (
+    EncryptedPdfError,
+    InputError,
+    InputTooLargeError,
+    UnreadableFileError,
+)
+from clause_tracer.ingest import read_pdf_file
 from clause_tracer.ingest._pdfium import _Doc, open_document
 from clause_tracer.ingest.limits import MAX_PDF_PAGES
 from clause_tracer.ingest.tests.builders.hostile import pdf_many_pages
-from clause_tracer.ingest.tests.builders.pdf import PageSpec, Text, build_pdf, plain_page
+from clause_tracer.ingest.tests.builders.pdf import (
+    PageSpec,
+    Text,
+    build_pdf,
+    header_footer_pages,
+    mixed_scan_pages,
+    plain_page,
+)
 
 
 @contextmanager
@@ -149,3 +163,42 @@ def test_stale_error_does_not_matter() -> None:
 def test_copy_bit_value() -> None:
     assert _extract_bit(build_pdf([PageSpec()], copy_off=True).data) == 0
     assert _extract_bit(build_pdf([PageSpec()]).data) == 1
+
+
+def test_page_that_cannot_load_is_invalid() -> None:
+    data = plain_page(["Hello"]).data.replace(b"/Count 1", b"/Count 5")
+
+    with pytest.raises(UnreadableFileError) as raised:
+        read_pdf_file(data, name="a.pdf")
+
+    assert raised.value.context == {"reason": "pdf_invalid", "page": 2}
+
+
+def test_textpage_failure_is_invalid(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(page: pypdfium2.PdfPage) -> pypdfium2.PdfTextPage:
+        raise pypdfium2.PdfiumError("x")
+
+    monkeypatch.setattr(pypdfium2.PdfPage, "get_textpage", fail)
+
+    with pytest.raises(UnreadableFileError) as raised:
+        read_pdf_file(plain_page(["Hello"]).data, name="a.pdf")
+
+    assert raised.value.context == {"reason": "pdf_invalid", "page": 1}
+
+
+def test_damaged_files_raise_only_input_errors() -> None:
+    rng = random.Random(1)
+    bases = (
+        plain_page(["The customer pays."]).data,
+        header_footer_pages(3).data,
+        mixed_scan_pages().data,
+    )
+    for case in range(600):
+        damaged = bytearray(bases[case % 3])
+        if case % 4 == 0:
+            damaged = damaged[: rng.randrange(8, len(damaged))]
+        else:
+            for _ in range((case % 4) * 2):
+                damaged[rng.randrange(8, len(damaged))] = rng.choice(b"0123456789 /<>[]RobjKNxz")
+        with suppress(InputError):
+            read_pdf_file(bytes(damaged), name="t.pdf")

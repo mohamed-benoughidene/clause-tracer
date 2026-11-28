@@ -1087,7 +1087,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** T11, T13.
   - **Depends on:** S5-M4-T13
 
-- [ ] **S5-M4-T15: A page that PDFium cannot load is refused (added 28 Nov 2026)**
+- [x] **S5-M4-T15: A page that PDFium cannot load is refused (added 28 Nov 2026)**
   - **Build:**
     - In `ingest/_pdfium.py`, inside `_Doc.load_page`, so every caller gets it, a `pypdfium2.PdfiumError` raises `UnreadableFileError({"reason": "pdf_invalid", "page": number})` from that error. In `read_page_records`, a `PdfiumError` from `page.get_textpage()` closes the page and then raises the same error. No other exception type is caught.
     - In `ingest/README.md`, add this refusal to the `read_pdf_file` section, and replace the known limit that begins "Columns are read row by row" with: "The text follows the order that the file stores. A two-column page stored one column after the other reads column by column. A file that stores one line across both columns, then the next, gives mixed columns, with no warning."

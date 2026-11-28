@@ -61,8 +61,15 @@ class _Doc:
         return bool(permissions & EXTRACT_PERMISSION == 0)
 
     def load_page(self, number: int) -> pypdfium2.PdfPage:
-        """Return the page of a page number that starts at 1."""
-        return self._pdf[number - 1]
+        """Return the page of a page number that starts at 1.
+
+        Raises: UnreadableFileError with reason `pdf_invalid` and the page
+                number when PDFium cannot load the page.
+        """
+        try:
+            return self._pdf[number - 1]
+        except pypdfium2.PdfiumError as error:
+            raise _invalid_page(number) from error
 
     def close(self) -> None:
         """Close the document and the pages PDFium still holds."""
@@ -107,6 +114,10 @@ def page_frame(page_raw: object) -> PageFrame:
         y1=rectangle.top,
         rotation=rotation,
     )
+
+
+def _invalid_page(page: int) -> UnreadableFileError:
+    return UnreadableFileError({"reason": "pdf_invalid", "page": page})
 
 
 def _geometry_error(page: int) -> UnreadableFileError:
@@ -201,13 +212,19 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
     Input:   the open document and a page number that starts at 1.
     Output:  the page frame and the records, in PDFium's index order.
     Raises:  UnreadableFileError with reason `pdf_geometry_invalid` when a
-             frame value, a box, an origin or a drawn size is not finite.
+             frame value, a box, an origin or a drawn size is not finite, or
+             with reason `pdf_invalid` and the page number when PDFium cannot
+             make the page's text page.
     Effects: none. Closes the text page and the page.
     """
     page = doc.load_page(page_number)
     frame = page_frame(page.raw)
     _frame_is_finite(frame, page_number)
-    textpage = page.get_textpage()
+    try:
+        textpage = page.get_textpage()
+    except pypdfium2.PdfiumError as error:
+        page.close()
+        raise _invalid_page(page_number) from error
     try:
         render_modes: dict[int, int] = {}
         records = tuple(

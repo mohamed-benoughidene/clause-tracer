@@ -199,3 +199,12 @@ def test_garbage_pdf() -> None:
         read_file_in_child(b"%PDF-1.7 garbage", name="a.pdf")
 
     assert _reason(raised.value) == "pdf_invalid"
+
+
+def test_damaged_page_through_the_child() -> None:
+    data = plain_page(["Hello"]).data.replace(b"/Count 1", b"/Count 5")
+
+    with pytest.raises(UnreadableFileError) as raised:
+        read_file_in_child(data, name="a.pdf")
+
+    assert _reason(raised.value) == "pdf_invalid"
