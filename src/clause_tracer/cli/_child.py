@@ -41,7 +41,7 @@ class _PageWatchdog:
     def on_page(self, number: int | None) -> None:
         """Start the clock for a page, or stop the watchdog after the last."""
         if number is None:
-            self._stopped.set()
+            self.stop()
             return
         with self._lock:
             self._page = number
@@ -50,6 +50,14 @@ class _PageWatchdog:
             self._has_thread = True
         if first:
             self._thread.start()
+
+    def stop(self) -> None:
+        """Stop the clock and wait, briefly, for the watching thread to end."""
+        with self._lock:
+            self._stopped.set()
+            has_thread = self._has_thread
+        if has_thread and self._thread is not threading.current_thread():
+            self._thread.join(timeout=1.0)
 
     def _run(self) -> None:
         while not self._stopped.wait(WATCHDOG_TICK_S):
@@ -64,15 +72,18 @@ class _PageWatchdog:
             return
 
     def _report(self, page: int) -> None:
-        from clause_tracer.cli.child_reply import ChildFailed, encode_child_reply
+        with self._lock:
+            if self._stopped.is_set():
+                return
+            from clause_tracer.cli.child_reply import ChildFailed, encode_child_reply
 
-        reply = ChildFailed(
-            code="unreadable_file",
-            context={"reason": "page_too_slow", "page": page},
-        )
-        self._target.write(encode_child_reply(reply))
-        self._target.flush()
-        os._exit(0)
+            reply = ChildFailed(
+                code="unreadable_file",
+                context={"reason": "page_too_slow", "page": page},
+            )
+            self._target.write(encode_child_reply(reply))
+            self._target.flush()
+            os._exit(0)
 
 
 def main(
@@ -101,7 +112,10 @@ def main(
     watchdog = _PageWatchdog(args.page_budget_s, target)
 
     try:
-        document = read_file(data, name=args.name, on_page=watchdog.on_page)
+        try:
+            document = read_file(data, name=args.name, on_page=watchdog.on_page)
+        finally:
+            watchdog.stop()
     except InputError as error:
         target.write(encode_child_reply(ChildFailed(code=error.code, context=dict(error.context))))
         return 0

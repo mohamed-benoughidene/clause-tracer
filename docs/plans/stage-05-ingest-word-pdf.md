@@ -1101,7 +1101,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** D4, T13.
   - **Depends on:** S5-M4-T14
 
-- [ ] **S5-M4-T16: The watchdog stops before the child writes its reply (added 28 Nov 2026)**
+- [x] **S5-M4-T16: The watchdog stops before the child writes its reply (added 28 Nov 2026)**
   - **Build:** In `cli/_child.py`:
     - `_PageWatchdog` gets `def stop(self) -> None`: inside `with self._lock` it sets `self._stopped` and reads `self._has_thread`; then, after the lock is released, when the thread was started and is not the current thread, it joins the thread with `timeout=1.0`. `on_page(None)` calls `stop()`.
     - `_report` does all its work (build the reply, write, flush, `os._exit(0)`) inside `with self._lock`, and returns at once without writing when `self._stopped` is set. `_run` does not hold the lock when it calls `_report`.

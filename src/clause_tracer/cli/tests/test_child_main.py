@@ -16,7 +16,7 @@ import pytest
 import clause_tracer.cli._child as child
 import clause_tracer.ingest as ingest
 from clause_tracer.cli.child_reply import ChildDone, ChildFailed, decode_child_reply
-from clause_tracer.core import Document, FileKind
+from clause_tracer.core import Document, FileKind, UnreadableFileError
 from clause_tracer.ingest import read_text_file
 
 CLI = Path(__file__).resolve().parents[1]
@@ -241,4 +241,53 @@ def test_watchdog_is_stopped_by_on_page_none(monkeypatch: pytest.MonkeyPatch) ->
     reply = decode_child_reply(out.getvalue())
     assert code == 0
     assert isinstance(reply, ChildDone)
+    assert exited == []
+
+
+def test_watchdog_is_stopped_when_the_read_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(child, "apply_limits", _no_limits)
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    def failing_read(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
+        assert on_page is not None
+        on_page(3)
+        raise UnreadableFileError({"reason": "pdf_invalid", "page": 3})
+
+    monkeypatch.setattr(ingest, "read_file", failing_read)
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+
+    code = child.main(
+        ["--memory-bytes", "1", "--name", "a.pdf", "--page-budget-s", "0.3"],
+        stdin=io.BytesIO(b"x"),
+        stdout=out,
+    )
+    time.sleep(0.6)
+
+    reply = decode_child_reply(out.getvalue())
+    assert code == 0
+    assert isinstance(reply, ChildFailed)
+    assert reply.context == {"reason": "pdf_invalid", "page": 3}
+    assert exited == []
+
+
+def test_stopped_watchdog_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+
+    watchdog.stop()
+    watchdog._report(3)
+
+    assert out.getvalue() == b""
     assert exited == []
