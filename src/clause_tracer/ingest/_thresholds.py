@@ -19,3 +19,15 @@ UNDECODABLE_PAGE_RATIO: Final[float] = 0.05
 
 SCANNED_MAX_READABLE: Final[int] = 50
 # [Assumption] Spec 9: tuned in testing.
+
+LINE_GAP_FACTOR: Final[float] = 3.0
+# [Assumption] question 13: tuned in testing.
+
+FURNITURE_BAND: Final[float] = 0.08
+# [Assumption] question 13: tuned in testing.
+
+FURNITURE_PAGE_SHARE: Final[float] = 0.5
+# [Assumption] question 13: tuned in testing.
+
+FURNITURE_MIN_PAGES: Final[int] = 3
+# [Assumption] question 13: tuned in testing.

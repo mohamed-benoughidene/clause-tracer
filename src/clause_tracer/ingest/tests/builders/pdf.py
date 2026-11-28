@@ -245,14 +245,14 @@ def two_column_page() -> BuiltPdf:
 
 
 def header_footer_pages(count: int) -> BuiltPdf:
-    """One body line on each page, with a header at the top and a footer below."""
+    """One body line on each page, with a header and a footer half an inch in."""
     return build_pdf(
         [
             PageSpec(
                 items=(
-                    Text(x=72.0, baseline=720.0, text="Services Agreement"),
+                    Text(x=72.0, baseline=756.0, text="Services Agreement"),
                     Text(x=72.0, baseline=686.0, text=f"Body {number}."),
-                    Text(x=72.0, baseline=72.0, text=f"Page {number} of {count}"),
+                    Text(x=72.0, baseline=36.0, text=f"Page {number} of {count}"),
                 )
             )
             for number in range(1, count + 1)
