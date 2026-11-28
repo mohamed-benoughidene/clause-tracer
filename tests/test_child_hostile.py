@@ -7,8 +7,15 @@ from typing import Any, Literal
 import pytest
 
 from clause_tracer.cli.child_runner import ChildLimits, read_file_in_child
-from clause_tracer.core import InputTooLargeError, OldWordFileError, UnreadableFileError
-from clause_tracer.ingest.limits import MAX_XML_PART_BYTES, MAX_ZIP_MEMBERS
+from clause_tracer.core import (
+    EncryptedPdfError,
+    InputTooLargeError,
+    OldWordFileError,
+    ScannedPdfError,
+    UnreadableFileError,
+)
+from clause_tracer.ingest import read_file
+from clause_tracer.ingest.limits import MAX_PDF_PAGES, MAX_XML_PART_BYTES, MAX_ZIP_MEMBERS
 from clause_tracer.ingest.tests.builders.hostile import (
     big_xml_docx,
     deep_xml_docx,
@@ -19,8 +26,11 @@ from clause_tracer.ingest.tests.builders.hostile import (
     many_members_docx,
     not_a_zip,
     ole2_bytes,
+    pdf_dense_text,
+    pdf_many_pages,
     zip_bomb_docx,
 )
+from clause_tracer.ingest.tests.builders.pdf import PageSpec, build_pdf, plain_page, scanned_page
 
 _MIB = 1024 * 1024
 
@@ -127,3 +137,65 @@ def test_no_child_left_running(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _reason(raised.value) == "too_slow"
     assert started
     assert started[0].poll() is not None
+
+
+def test_too_many_pages() -> None:
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(pdf_many_pages(MAX_PDF_PAGES + 1), name="a.pdf")
+
+    assert raised.value.context["pages"] == MAX_PDF_PAGES + 1
+
+
+def test_dense_pdf_stops_at_the_word_limit() -> None:
+    data = pdf_dense_text(pages=2, chars_per_page=60_000, word_length=1)
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(data, name="a.pdf")
+
+    assert raised.value.context["limit_words"] == 50_000
+
+
+def test_slow_page_is_named() -> None:
+    data = pdf_dense_text(pages=1, chars_per_page=100_000)
+
+    with pytest.raises(UnreadableFileError) as raised:
+        read_file_in_child(data, name="a.pdf", limits=ChildLimits(page_budget_s=0.3))
+
+    assert _reason(raised.value) == "page_too_slow"
+    assert raised.value.context["page"] == 1
+
+
+def test_pdf_too_slow_overall() -> None:
+    data = pdf_dense_text(pages=400, chars_per_page=2_000)
+
+    limits = ChildLimits(timeout_s=1.0, page_budget_s=60.0)
+
+    with pytest.raises(UnreadableFileError) as raised:
+        read_file_in_child(data, name="a.pdf", limits=limits)
+
+    assert _reason(raised.value) == "too_slow"
+
+
+def test_encrypted_pdf_through_the_child() -> None:
+    data = build_pdf([PageSpec()], user_password="x").data
+
+    with pytest.raises(EncryptedPdfError):
+        read_file_in_child(data, name="a.pdf")
+
+
+def test_scanned_pdf_through_the_child() -> None:
+    with pytest.raises(ScannedPdfError):
+        read_file_in_child(scanned_page().data, name="a.pdf")
+
+
+def test_clean_pdf_round_trips() -> None:
+    data = plain_page(["Hello world."]).data
+
+    assert read_file_in_child(data, name="a.pdf") == read_file(data, name="a.pdf")
+
+
+def test_garbage_pdf() -> None:
+    with pytest.raises(UnreadableFileError) as raised:
+        read_file_in_child(b"%PDF-1.7 garbage", name="a.pdf")
+
+    assert _reason(raised.value) == "pdf_invalid"

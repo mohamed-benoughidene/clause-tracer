@@ -2,8 +2,12 @@
 
 import ast
 import io
+import os
 import subprocess
 import sys
+import threading
+import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -72,7 +76,9 @@ def test_child_main_input_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_child_main_memory_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_memory(data: bytes, *, name: str) -> Document:
+    def raise_memory(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
         raise MemoryError
 
     monkeypatch.setattr(child, "apply_limits", _no_limits)
@@ -91,7 +97,9 @@ def test_child_main_memory_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_child_main_other_error_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_runtime(data: bytes, *, name: str) -> Document:
+    def raise_runtime(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
         raise RuntimeError("boom")
 
     monkeypatch.setattr(child, "apply_limits", _no_limits)
@@ -109,7 +117,9 @@ def test_child_main_unencodable_reply(monkeypatch: pytest.MonkeyPatch) -> None:
     document = read_text_file(b"Hello world.", kind=FileKind.TEXT, name="a.txt")
     broken = replace(document, text="\ud800")
 
-    def return_broken(data: bytes, *, name: str) -> Document:
+    def return_broken(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
         return broken
 
     monkeypatch.setattr(child, "apply_limits", _no_limits)
@@ -161,3 +171,74 @@ def test_apply_limits_runs_before_the_libraries_load() -> None:
     ingest_at = stderr.find("clause_tracer.ingest")
     assert limits_at >= 0
     assert ingest_at > limits_at
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_watchdog_ends_a_slow_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(child, "apply_limits", _no_limits)
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+        raise SystemExit(code)
+
+    def slow_read(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
+        assert on_page is not None
+        on_page(3)
+        for _step in range(100):
+            if exited:
+                raise SystemExit(0)
+            time.sleep(0.05)
+        raise SystemExit(0)
+
+    monkeypatch.setattr(ingest, "read_file", slow_read)
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+
+    thread = threading.Thread(
+        target=child.main,
+        args=(["--memory-bytes", "1", "--name", "a.pdf", "--page-budget-s", "0.3"],),
+        kwargs={"stdin": io.BytesIO(b"x"), "stdout": out},
+    )
+    thread.start()
+    thread.join(timeout=5.0)
+
+    reply = decode_child_reply(out.getvalue())
+    assert isinstance(reply, ChildFailed)
+    assert reply.code == "unreadable_file"
+    assert reply.context == {"reason": "page_too_slow", "page": 3}
+    assert exited == [0]
+
+
+def test_watchdog_is_stopped_by_on_page_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(child, "apply_limits", _no_limits)
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    def quick_read(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
+        assert on_page is not None
+        on_page(3)
+        on_page(None)
+        time.sleep(0.6)
+        return read_text_file(b"Hello world.", kind=FileKind.TEXT, name="a.pdf")
+
+    monkeypatch.setattr(ingest, "read_file", quick_read)
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+
+    code = child.main(
+        ["--memory-bytes", "1", "--name", "a.pdf", "--page-budget-s", "0.3"],
+        stdin=io.BytesIO(b"x"),
+        stdout=out,
+    )
+
+    reply = decode_child_reply(out.getvalue())
+    assert code == 0
+    assert isinstance(reply, ChildDone)
+    assert exited == []
