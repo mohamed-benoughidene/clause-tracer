@@ -1180,7 +1180,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** D4, T13.
   - **Depends on:** S5-M4-T19
 
-- [ ] **S5-M4-T21: The watchdog checks the page again before it ends the child (added 28 Nov 2026)**
+- [x] **S5-M4-T21: The watchdog checks the page again before it ends the child (added 28 Nov 2026)**
   - **Build:** In `cli/_child.py`:
     - `_PageWatchdog._report(self, page: int)` returns `bool`. Inside `with self._lock` it sets `has_moved_on = self._page != page` and `is_within_budget = time.monotonic() - self._started <= self._budget_s`. When `self._stopped.is_set()`, `has_moved_on` or `is_within_budget`, it returns `False` and writes nothing. Otherwise it builds the reply, writes, flushes and calls `os._exit(0)` as now, and has `return True` directly after that call (a test's fake exit returns).
     - In `_run`, `self._report(page)` followed by `return` becomes `if self._report(page):` followed by `return`.

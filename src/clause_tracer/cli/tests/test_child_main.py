@@ -291,3 +291,58 @@ def test_stopped_watchdog_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert out.getvalue() == b""
     assert exited == []
+
+
+def _faked_exit(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    return exited
+
+
+def test_report_skips_a_page_that_moved_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited = _faked_exit(monkeypatch)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+    watchdog._page = 4
+    watchdog._started = time.monotonic() - 120
+
+    result = watchdog._report(3)
+
+    assert result is False
+    assert out.getvalue() == b""
+    assert exited == []
+
+
+def test_report_skips_a_page_within_its_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited = _faked_exit(monkeypatch)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+    watchdog._page = 3
+    watchdog._started = time.monotonic()
+
+    result = watchdog._report(3)
+
+    assert result is False
+    assert out.getvalue() == b""
+    assert exited == []
+
+
+def test_report_ends_an_over_budget_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited = _faked_exit(monkeypatch)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+    watchdog._page = 3
+    watchdog._started = time.monotonic() - 120
+
+    result = watchdog._report(3)
+
+    assert result is True
+    assert exited == [0]
+    reply = decode_child_reply(out.getvalue())
+    assert isinstance(reply, ChildFailed)
+    assert reply.code == "unreadable_file"
+    assert reply.context == {"reason": "page_too_slow", "page": 3}

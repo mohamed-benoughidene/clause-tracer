@@ -68,13 +68,21 @@ class _PageWatchdog:
                 continue
             if time.monotonic() - started <= self._budget_s:
                 continue
-            self._report(page)
-            return
-
-    def _report(self, page: int) -> None:
-        with self._lock:
-            if self._stopped.is_set():
+            if self._report(page):
                 return
+
+    def _report(self, page: int) -> bool:
+        """End the child for a page that is over budget, unless it has moved on.
+
+        Returns True when the reply was written and the process ended, and
+        False when the page moved on, its budget still holds, or the
+        watchdog has stopped.
+        """
+        with self._lock:
+            has_moved_on = self._page != page
+            is_within_budget = time.monotonic() - self._started <= self._budget_s
+            if self._stopped.is_set() or has_moved_on or is_within_budget:
+                return False
             from clause_tracer.cli.child_reply import ChildFailed, encode_child_reply
 
             reply = ChildFailed(
@@ -84,6 +92,7 @@ class _PageWatchdog:
             self._target.write(encode_child_reply(reply))
             self._target.flush()
             os._exit(0)
+            return True
 
 
 def main(
