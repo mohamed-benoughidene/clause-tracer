@@ -17,7 +17,6 @@ from clause_tracer.ingest._pdf_model import CharRecord
 from clause_tracer.ingest._thresholds import DIRECTION_BREAK_DEGREES, LINE_BREAK_RATIO
 
 REPLACEMENT_CHARACTER: Final[str] = "\ufffd"
-_HYPHEN_CODE: Final[int] = 2
 _UNDECODABLE_CODES: Final[frozenset[int]] = frozenset({0x0000, 0xFFFE, 0xFFFD})
 _TAB: Final[int] = 0x09
 _CR: Final[int] = 0x0D
@@ -123,6 +122,8 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
         text: str
         has_glyph: bool
         is_undecodable: bool
+        is_surrogate = code in _HIGH_SURROGATES or code in _LOW_SURROGATES
+        is_unreadable_code = is_surrogate or _is_undecodable_code(code)
         if record.generated:
             text = " " if code == _SPACE else chr(code)
             has_glyph = False
@@ -137,7 +138,7 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
             text = "-"
             has_glyph = True
             is_undecodable = False
-        elif code in _HIGH_SURROGATES or code in _LOW_SURROGATES or _is_undecodable_code(code):
+        elif is_unreadable_code:
             text = REPLACEMENT_CHARACTER
             has_glyph = True
             is_undecodable = True
@@ -168,7 +169,8 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
         if has_glyph:
             same_box = previous_box is not None and record.box == previous_box
             same_object = previous_obj == record.obj
-            if same_box and same_object and char_map[-1] is not None:
+            shares_glyph = same_box and same_object and char_map[-1] is not None
+            if shares_glyph:
                 char_map.append(char_map[-1])
             else:
                 char_map.append(len(glyphs))

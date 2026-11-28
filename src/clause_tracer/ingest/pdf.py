@@ -123,7 +123,8 @@ def read_pdf_file(
                 on_page(number)
             frame, records = read_page_records(document, number)
             width, height = shown_size(frame)
-            if width <= 0 or height <= 0:
+            has_no_area = width <= 0 or height <= 0
+            if has_no_area:
                 raise UnreadableFileError({"reason": "page_size_invalid", "page": number})
             page_text = build_page_text(number, records)
             words += count_words(page_text.text)
@@ -140,7 +141,8 @@ def read_pdf_file(
             on_page(None)
 
         scanned = scanned_pages(readable, images)
-        if document.page_count > 0 and len(scanned) == document.page_count:
+        every_page_is_scanned = document.page_count > 0 and len(scanned) == document.page_count
+        if every_page_is_scanned:
             raise ScannedPdfError({"pages": document.page_count})
         undecodable = undecodable_pages(texts)
         form_pages = tuple(number for number, page in enumerate(filled, start=1) if page)

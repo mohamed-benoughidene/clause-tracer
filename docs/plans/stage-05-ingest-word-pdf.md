@@ -1202,7 +1202,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** D4, T13.
   - **Depends on:** S5-M4-T20
 
-- [ ] **S5-M4-T23: Name the compound conditions and drop an unused constant (added 28 Nov 2026)**
+- [x] **S5-M4-T23: Name the compound conditions and drop an unused constant (added 28 Nov 2026)**
   - **Build:** No behaviour changes.
     - `ingest/pdf.py`: `has_no_area = width <= 0 or height <= 0`, then `if has_no_area:`. `every_page_is_scanned = document.page_count > 0 and len(scanned) == document.page_count`, then `if every_page_is_scanned:`.
     - `ingest/_pdf_text.py`, `build_page_text`: before the `if record.generated:` chain, `is_surrogate = code in _HIGH_SURROGATES or code in _LOW_SURROGATES` and `is_unreadable_code = is_surrogate or _is_undecodable_code(code)`; the branch becomes `elif is_unreadable_code:`. Under `if has_glyph:`, `shares_glyph = same_box and same_object and char_map[-1] is not None` (written as one expression, so `char_map[-1]` is read only when the first two are true), then `if shares_glyph:`.
