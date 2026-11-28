@@ -171,7 +171,7 @@ def test_mixed_scan_pages() -> None:
     pdf = pikepdf.open(io.BytesIO(built.data))
     try:
         assert len(pdf.pages) == 2
-        assert len(pdf.pages[1].images) == 1
+        assert len(pdf.pages[1].get_images()) == 1
     finally:
         pdf.close()
 

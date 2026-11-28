@@ -231,15 +231,19 @@ def test_unknown_element_is_not_read_as_text() -> None:
 
 
 def test_word_limit_stops_early() -> None:
-    body = p(r("word")) * 50_001
+    over = p(r("word")) * 50_001 + "<w:altChunk/>"
 
-    start = time.monotonic()
     with pytest.raises(InputTooLargeError) as raised:
-        _body(body)
-    elapsed = time.monotonic() - start
+        _body(over)
 
     assert raised.value.context["limit_words"] == 50_000
-    assert elapsed < 5
+
+    at_the_limit = p(r("word")) * 50_000 + "<w:altChunk/>"
+
+    with pytest.raises(UnreadableFileError) as refused:
+        _body(at_the_limit)
+
+    assert _reason(refused.value) == "word_alt_chunk"
 
 
 def test_deeply_nested_wrappers_are_read() -> None:

@@ -1077,7 +1077,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** T11, T13.
   - **Depends on:** S5-M4-T8
 
-- [ ] **S5-M4-T14: Two test fixes before the M4 pull request**
+- [x] **S5-M4-T14: Two test fixes before the M4 pull request**
   - **Build:** Tests only. No reader code changes.
     - In `ingest/tests/test_word_body.py`, `test_word_limit_stops_early` has no time limit any more. It shows the early stop with a `w:altChunk` after the words, which the reader refuses when it reaches it: `_body(p(r("word")) * 50_001 + "<w:altChunk/>")` raises `InputTooLargeError` with `limit_words` 50,000, and `_body(p(r("word")) * 50_000 + "<w:altChunk/>")` raises `UnreadableFileError` with reason `word_alt_chunk`. Remove the clock reads and the time assertion of this test only. The `time` import stays.
     - In `ingest/tests/test_pdf_builder.py`, `test_mixed_scan_pages` uses `len(pdf.pages[1].get_images()) == 1` in place of `.images`, which `pikepdf` marks as deprecated.
