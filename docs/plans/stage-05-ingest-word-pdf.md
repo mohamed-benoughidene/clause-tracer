@@ -1154,7 +1154,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** question 15; D1; T1; T11; T13.
   - **Depends on:** S5-M4-T17
 
-- [ ] **S5-M4-T19: Warn about comments, text boxes and stamps (added 28 Nov 2026)**
+- [x] **S5-M4-T19: Warn about comments, text boxes and stamps (added 28 Nov 2026)**
   - **Build:** The words of an addition on a page are not read. The reader names each page that holds one.
     - In `ingest/_pdfium.py` add `def page_has_addition(page_raw: object) -> bool`. For each index below `FPDFPage_GetAnnotCount`, it takes `FPDFPage_GetAnnot`, skips a null annotation, and closes it with `FPDFPage_CloseAnnot` in a `finally`. It returns true for the first annotation whose `FPDFAnnot_GetSubtype` is none of `FPDF_ANNOT_WIDGET` (S5-M4-T17 names those), `FPDF_ANNOT_LINK` and `FPDF_ANNOT_POPUP`. No contents, flags or appearance are read, and no cap on the count: the page budget covers it.
     - In `ingest/pdf.py`, `_page_flags` returns this third value from the same load of the page. Each such page gives `InputWarning(code=WARNING_PDF_ANNOTATIONS, page=<n>)`, in page order, after the `pdf_form_fields` warnings and before `not_english`. Add `WARNING_PDF_ANNOTATIONS: Final[str] = "pdf_annotations"` to `ingest/warnings.py` and export it. No text, `char_map` or error changes.

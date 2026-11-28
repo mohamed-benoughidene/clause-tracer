@@ -94,6 +94,7 @@ def test_public_names() -> None:
         "NUMBERING_NUMBERS",
         "NUMBERING_PARAGRAPHS",
         "WARNING_NOT_ENGLISH",
+        "WARNING_PDF_ANNOTATIONS",
         "WARNING_PDF_COPY_OFF",
         "WARNING_PDF_FORM_FIELDS",
         "WARNING_SCANNED_PAGE",

@@ -187,11 +187,13 @@ the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
 each page with more than one character in twenty unreadable,
 `WARNING_SCANNED_PAGE` (`scanned_page`) for each scanned page of a mixed file,
 `WARNING_PDF_FORM_FIELDS` (`pdf_form_fields`) for each page that draws a form
-field holding a value, and `WARNING_NOT_ENGLISH` (`not_english`) when the text
-does not look English. The value of a field is read, never its text: a widget
-whose own `/V` or whose form field's value is neither empty nor `Off` is
-filled. A page whose only words sit in fields has no text, so the file is
-refused as empty.
+field holding a value, `WARNING_PDF_ANNOTATIONS` (`pdf_annotations`) for each
+page that holds a comment, a text box, a stamp, a drawing or another addition,
+and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
+The value of a field is read, never its text: a widget whose own `/V` or whose
+form field's value is neither empty nor `Off` is filled. A page whose only
+words sit in fields has no text, so the file is refused as empty. A form
+field, a link and the popup of a comment are not additions.
 
 Known limits:
 
@@ -208,8 +210,11 @@ Known limits:
 - A header that changes with each chapter is not found.
 - The text of a form field is not in the document, and a page whose only words
   are in fields is refused as empty.
-- A text box or a comment added over a page is an annotation that is not a
-  form field: it is not read and not named.
+- The words of a comment, a text box, a stamp, a drawing or another
+  annotation are not read; the page is named. A highlight or a line through
+  text is named too. A word struck out or marked for removal by an annotation
+  is still read as normal text; the page is named. A page whose only words are
+  in additions is refused as empty.
 - XFA forms are not checked.
 - A superscript that moves the baseline by more than 0.7 of its size starts a
   new line.

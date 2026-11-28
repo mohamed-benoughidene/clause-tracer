@@ -334,3 +334,27 @@ def page_has_filled_field(page_raw: object, form_env: object) -> bool:
         finally:
             raw.FPDFPage_CloseAnnot(annot)
     return False
+
+
+_ANNOTATION_EXEMPT: Final[frozenset[int]] = frozenset(
+    {raw.FPDF_ANNOT_WIDGET, raw.FPDF_ANNOT_LINK, raw.FPDF_ANNOT_POPUP}
+)
+# A form field, a link and the popup of a comment are not additions of their own.
+
+
+def page_has_addition(page_raw: object) -> bool:
+    """Return True when the page draws an annotation that is an addition.
+
+    A form field, a link and a popup are not additions. Nothing of the
+    annotation is read: not its contents, its flags or its appearance.
+    """
+    for index in range(int(raw.FPDFPage_GetAnnotCount(page_raw))):
+        annot = raw.FPDFPage_GetAnnot(page_raw, index)
+        if not annot:
+            continue
+        try:
+            if int(raw.FPDFAnnot_GetSubtype(annot)) not in _ANNOTATION_EXEMPT:
+                return True
+        finally:
+            raw.FPDFPage_CloseAnnot(annot)
+    return False

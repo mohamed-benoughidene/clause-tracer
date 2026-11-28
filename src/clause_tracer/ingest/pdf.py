@@ -34,6 +34,7 @@ from clause_tracer.ingest._pdf_text import PageText, build_page_text, join_pages
 from clause_tracer.ingest._pdfium import (
     _Doc,
     open_document,
+    page_has_addition,
     page_has_filled_field,
     page_has_image,
     read_page_records,
@@ -41,6 +42,7 @@ from clause_tracer.ingest._pdfium import (
 from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_WORDS, count_words
 from clause_tracer.ingest.reading import _build_document
 from clause_tracer.ingest.warnings import (
+    WARNING_PDF_ANNOTATIONS,
     WARNING_PDF_COPY_OFF,
     WARNING_PDF_FORM_FIELDS,
     WARNING_SCANNED_PAGE,
@@ -62,13 +64,18 @@ def _page_starts(texts: Sequence[PageText]) -> tuple[int, ...]:
     return tuple(starts)
 
 
-def _page_flags(document: _Doc, number: int) -> tuple[bool, bool]:
-    """Return whether the page draws an image, and whether it fills a field."""
+def _page_flags(document: _Doc, number: int) -> tuple[bool, bool, bool]:
+    """Return the three flags of one page, from one load of it.
+
+    The flags say whether the page draws an image, whether it fills a form
+    field, and whether it holds an annotation that is an addition.
+    """
     page = document.load_page(number)
     try:
         has_image = page_has_image(page.raw)
         has_filled_field = page_has_filled_field(page.raw, document.form_env)
-        return has_image, has_filled_field
+        has_addition = page_has_addition(page.raw)
+        return has_image, has_filled_field, has_addition
     finally:
         page.close()
 
@@ -109,6 +116,7 @@ def read_pdf_file(
         readable: list[int] = []
         images: list[bool] = []
         filled: list[bool] = []
+        additions: list[bool] = []
         words = 0
         for number in range(1, document.page_count + 1):
             if on_page is not None:
@@ -124,9 +132,10 @@ def read_pdf_file(
             texts.append(page_text)
             sizes.append((width, height))
             readable.append(readable_count(records, page_text))
-            has_image, has_filled_field = _page_flags(document, number)
+            has_image, has_filled_field, has_addition = _page_flags(document, number)
             images.append(has_image)
             filled.append(has_filled_field)
+            additions.append(has_addition)
         if on_page is not None:
             on_page(None)
 
@@ -135,6 +144,7 @@ def read_pdf_file(
             raise ScannedPdfError({"pages": document.page_count})
         undecodable = undecodable_pages(texts)
         form_pages = tuple(number for number, page in enumerate(filled, start=1) if page)
+        addition_pages = tuple(number for number, page in enumerate(additions, start=1) if page)
         furniture_pages = tuple(
             FurniturePage(page=number, height=size[1], lines=furniture_lines(text))
             for number, (text, size) in enumerate(zip(texts, sizes, strict=True), start=1)
@@ -155,6 +165,9 @@ def read_pdf_file(
     warnings.extend(InputWarning(code=WARNING_UNDECODABLE_PAGE, page=page) for page in undecodable)
     warnings.extend(InputWarning(code=WARNING_SCANNED_PAGE, page=page) for page in scanned)
     warnings.extend(InputWarning(code=WARNING_PDF_FORM_FIELDS, page=page) for page in form_pages)
+    warnings.extend(
+        InputWarning(code=WARNING_PDF_ANNOTATIONS, page=page) for page in addition_pages
+    )
     return _build_document(
         data,
         text,
