@@ -307,7 +307,7 @@ def _utf16(call: Callable[..., int], *args: Any) -> str:
         return ""
     buffer = (ctypes.c_ushort * (length // 2))()
     call(*args, buffer, length)
-    return bytes(memoryview(buffer).cast("B")).decode("utf-16-le").rstrip("\x00")
+    return bytes(memoryview(buffer).cast("B")).decode("utf-16-le", errors="replace").rstrip("\x00")
 
 
 def page_has_filled_field(page_raw: object, form_env: object) -> bool:

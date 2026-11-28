@@ -1170,7 +1170,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** Spec 9; D1; D4; T13.
   - **Depends on:** S5-M4-T17
 
-- [ ] **S5-M4-T20: A form field value that is not valid UTF-16 does not stop the read (added 28 Nov 2026)**
+- [x] **S5-M4-T20: A form field value that is not valid UTF-16 does not stop the read (added 28 Nov 2026)**
   - **Build:** In `ingest/_pdfium.py`, `_utf16`, the decode becomes `.decode("utf-16-le", errors="replace")`. Nothing else changes. A replaced value is neither `""` nor `"Off"`, so the field counts as filled.
   - **Files:** `src/clause_tracer/ingest/_pdfium.py`, `src/clause_tracer/ingest/tests/test_pdf_form_fields.py`.
   - **Tests first:** in `test_pdf_form_fields.py`, both parametrised over `b"\xfe\xff\xd8\x00\x00A"` (id `lone-high`) and `b"\xfe\xff\xdc\x00"` (id `lone-low`). Both fail before the change with `UnicodeDecodeError`.

@@ -142,3 +142,34 @@ def test_a_page_with_only_a_filled_field_is_still_empty() -> None:
 
     with pytest.raises(EmptyInputError):
         read_pdf_file(data, name="t.pdf")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param(b"\xfe\xff\xd8\x00\x00A", id="lone-high"),
+        pytest.param(b"\xfe\xff\xdc\x00", id="lone-low"),
+    ],
+)
+def test_broken_value_still_warns(value: bytes) -> None:
+    _assert_warns_once(_field_page({"FT": pikepdf.Name("/Tx"), "V": pikepdf.String(value)}))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param(b"\xfe\xff\xd8\x00\x00A", id="lone-high"),
+        pytest.param(b"\xfe\xff\xdc\x00", id="lone-low"),
+    ],
+)
+def test_broken_value_on_the_parent_still_warns(value: bytes) -> None:
+    _assert_warns_once(
+        _field_page(
+            {},
+            field={
+                "FT": pikepdf.Name("/Tx"),
+                "T": pikepdf.String("amount"),
+                "V": pikepdf.String(value),
+            },
+        )
+    )
