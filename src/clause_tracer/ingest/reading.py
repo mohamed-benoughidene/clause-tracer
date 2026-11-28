@@ -12,13 +12,16 @@ from clause_tracer.core import (
     Document,
     EmptyInputError,
     FileKind,
+    Glyph,
     HiddenText,
     InputTooLargeError,
     InputWarning,
     NotTextError,
     NotUtf8Error,
+    Page,
     SideText,
     SourceFile,
+    Span,
     TrackedChange,
 )
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH, looks_not_english
@@ -83,8 +86,17 @@ def _build_document(
     tracked_changes: tuple[TrackedChange, ...] = (),
     side_text: tuple[SideText, ...] = (),
     extra_warnings: tuple[InputWarning, ...] = (),
+    char_map: tuple[int | None, ...] = (),
+    glyphs: tuple[Glyph, ...] = (),
+    pages: tuple[Page, ...] = (),
+    furniture: tuple[Span, ...] = (),
+    undecodable: tuple[Span, ...] = (),
 ) -> Document:
-    """Run the NUL, blank and word checks (steps 4, 5 and 6), then build (7)."""
+    """Run the NUL, blank and word checks (steps 4, 5 and 6), then build (7).
+
+    The glyph, page, furniture and undecodable fields are empty for text and
+    Word files, and filled by the PDF reader.
+    """
 
     nul_offset = text.find("\x00")
     if nul_offset != -1:
@@ -108,12 +120,12 @@ def _build_document(
             size=len(data),
         ),
         text=text,
-        char_map=(),
-        glyphs=(),
-        pages=(),
-        furniture=(),
+        char_map=char_map,
+        glyphs=glyphs,
+        pages=pages,
+        furniture=furniture,
         hidden=hidden,
-        undecodable=(),
+        undecodable=undecodable,
         tracked_changes=tracked_changes,
         warnings=warnings,
         side_text=side_text,
