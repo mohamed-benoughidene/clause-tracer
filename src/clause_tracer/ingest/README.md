@@ -184,7 +184,12 @@ The warnings, in this order, are `WARNING_PDF_COPY_OFF` (`pdf_copy_off`) when
 the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
 each page with more than one character in twenty unreadable,
 `WARNING_SCANNED_PAGE` (`scanned_page`) for each scanned page of a mixed file,
-and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
+`WARNING_PDF_FORM_FIELDS` (`pdf_form_fields`) for each page that draws a form
+field holding a value, and `WARNING_NOT_ENGLISH` (`not_english`) when the text
+does not look English. The value of a field is read, never its text: a widget
+whose own `/V` or whose form field's value is neither empty nor `Off` is
+filled. A page whose only words sit in fields has no text, so the file is
+refused as empty.
 
 Known limits:
 
@@ -199,6 +204,11 @@ Known limits:
 - A data line in the band that repeats, such as a total on every page, is
   marked as furniture.
 - A header that changes with each chapter is not found.
+- The text of a form field is not in the document, and a page whose only words
+  are in fields is refused as empty.
+- A text box or a comment added over a page is an annotation that is not a
+  form field: it is not read and not named.
+- XFA forms are not checked.
 - A superscript that moves the baseline by more than 0.7 of its size starts a
   new line.
 - A font with no Unicode map gives characters that are all undecodable.

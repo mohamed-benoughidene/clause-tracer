@@ -1115,7 +1115,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** T1, D4, T13.
   - **Depends on:** S5-M4-T14
 
-- [ ] **S5-M4-T17: Warn about typed PDF form fields (added 28 Nov 2026)**
+- [x] **S5-M4-T17: Warn about typed PDF form fields (added 28 Nov 2026)**
   - **Build:** The text of a form field is not read. The reader names each page that holds a filled field.
     - In `ingest/_pdfium.py`, `open_document` calls `pdf.init_forms()` right after the document is built and before `len(pdf)`; a `pypdfium2.PdfiumError` from it closes the document and raises `UnreadableFileError({"reason": "pdf_invalid"})`. The build of PDFium in use has no scripting and no XFA (`pypdfium2.version.PDFIUM_INFO.flags` is empty), so no script of the file runs. `_Doc` gets the property `form_env`, which returns `self._pdf.formenv` (`None` for a file with no form list).
     - Add `def page_has_filled_field(page_raw: object, form_env: object) -> bool`. For each index below `FPDFPage_GetAnnotCount`, it takes `FPDFPage_GetAnnot`, skips a null annotation, and closes it with `FPDFPage_CloseAnnot` in a `finally`. Only an annotation whose `FPDFAnnot_GetSubtype` is `FPDF_ANNOT_WIDGET` counts. It reads two values, each as UTF-16: `FPDFAnnot_GetStringValue(annot, b"V")`, and, when `form_env` is not `None`, `FPDFAnnot_GetFormFieldValue(form_env.raw, annot)` (this one follows a value held by a parent field). The field is filled when either value is neither `""` nor `"Off"`. No cap on the count: the page budget covers it.

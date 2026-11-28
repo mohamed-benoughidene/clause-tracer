@@ -8,6 +8,7 @@ in a `finally`. The error code of the failed open picks the input error;
 
 import ctypes
 import math
+from collections.abc import Callable
 from typing import Any, Final
 
 import pypdfium2
@@ -55,6 +56,11 @@ class _Doc:
         return self._page_count
 
     @property
+    def form_env(self) -> pypdfium2.PdfFormEnv | None:
+        """The form environment, or None when the file has no form list."""
+        return self._pdf.formenv
+
+    @property
     def copy_off(self) -> bool:
         """True when the document forbids copying its text."""
         permissions = raw.FPDF_GetDocPermissions(self._pdf.raw)
@@ -91,6 +97,11 @@ def open_document(data: bytes) -> _Doc:
         pdf = pypdfium2.PdfDocument(data)
     except pypdfium2.PdfiumError as error:
         raise _open_error(error.err_code) from error
+    try:
+        pdf.init_forms()
+    except pypdfium2.PdfiumError as error:
+        pdf.close()
+        raise UnreadableFileError({"reason": "pdf_invalid"}) from error
     page_count = len(pdf)
     if page_count > MAX_PDF_PAGES:
         pdf.close()
@@ -273,4 +284,46 @@ def page_has_image(page_raw: object) -> bool:
         obj = raw.FPDFPage_GetObject(page_raw, index)
         if _holds_image(obj, 1, budget):
             return True
+    return False
+
+
+_VALUE_KEY: Final[bytes] = b"V"
+# The key of a form field's value, as PDFium reads it.
+_NOT_FILLED: Final[frozenset[str]] = frozenset({"", "Off"})
+# The two values that mean the field holds nothing: no text, or a box off.
+
+
+def _utf16(call: Callable[..., int], *args: Any) -> str:
+    """Read one UTF-16 string; the call returns its length in bytes."""
+    length = int(call(*args, None, 0))
+    if length <= 2:
+        return ""
+    buffer = (ctypes.c_ushort * (length // 2))()
+    call(*args, buffer, length)
+    return bytes(memoryview(buffer).cast("B")).decode("utf-16-le").rstrip("\x00")
+
+
+def page_has_filled_field(page_raw: object, form_env: object) -> bool:
+    """Return True when the page draws a form field that holds a value.
+
+    The value is the field's own `/V`, or the value of the form field that
+    holds it when the document has a form environment. The text of the field
+    is not read. PDFium reads a value held by a parent field only through the
+    form environment, which is why both are asked.
+    """
+    for index in range(int(raw.FPDFPage_GetAnnotCount(page_raw))):
+        annot = raw.FPDFPage_GetAnnot(page_raw, index)
+        if not annot:
+            continue
+        try:
+            if int(raw.FPDFAnnot_GetSubtype(annot)) != raw.FPDF_ANNOT_WIDGET:
+                continue
+            if _utf16(raw.FPDFAnnot_GetStringValue, annot, _VALUE_KEY) not in _NOT_FILLED:
+                return True
+            if form_env is not None:
+                handle = form_env.raw  # type: ignore[attr-defined]
+                if _utf16(raw.FPDFAnnot_GetFormFieldValue, handle, annot) not in _NOT_FILLED:
+                    return True
+        finally:
+            raw.FPDFPage_CloseAnnot(annot)
     return False

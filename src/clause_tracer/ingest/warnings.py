@@ -7,6 +7,7 @@ WARNING_WORD_SYMBOL_UNREAD: Final[str] = "word_symbol_unread"
 WARNING_WORD_NOTES: Final[str] = "word_notes"
 
 WARNING_PDF_COPY_OFF: Final[str] = "pdf_copy_off"
+WARNING_PDF_FORM_FIELDS: Final[str] = "pdf_form_fields"
 
 WARNING_UNDECODABLE_PAGE: Final[str] = "undecodable_page"
 
