@@ -6,12 +6,14 @@ in a `finally`. The error code of the failed open picks the input error;
 `FPDF_GetLastError` is never read, because it can be stale.
 """
 
+import ctypes
 from typing import Final
 
 import pypdfium2
 import pypdfium2.raw as raw
 
 from clause_tracer.core import EncryptedPdfError, InputTooLargeError, UnreadableFileError
+from clause_tracer.ingest._pdf_model import PageFrame
 from clause_tracer.ingest.limits import MAX_PDF_PAGES
 
 EXTRACT_PERMISSION: Final[int] = 16
@@ -85,3 +87,21 @@ def open_document(data: bytes) -> _Doc:
         pdf.close()
         raise InputTooLargeError({"pages": page_count, "limit_pages": MAX_PDF_PAGES})
     return _Doc(data, pdf, page_count)
+
+
+def page_frame(page_raw: object) -> PageFrame:
+    """Return the effective page box and the rotation, in PDF user space.
+
+    `FPDF_GetPageBoundingBox` is the media box intersected with the crop
+    box, and it follows an inherited box. The crop box alone is not used.
+    """
+    rectangle = raw.FS_RECTF()
+    raw.FPDF_GetPageBoundingBox(page_raw, ctypes.byref(rectangle))
+    rotation = int(raw.FPDFPage_GetRotation(page_raw)) * 90
+    return PageFrame(
+        x0=rectangle.left,
+        y0=rectangle.bottom,
+        x1=rectangle.right,
+        y1=rectangle.top,
+        rotation=rotation,
+    )
