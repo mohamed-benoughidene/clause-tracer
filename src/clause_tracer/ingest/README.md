@@ -151,8 +151,10 @@ the order of the content stream:
 
 - a character is written from its code, never from the text range PDFium
   gives;
-- a line break comes from a baseline that moved by more than 0.7 of the drawn
-  size (`LINE_BREAK_RATIO`), so a superscript stays on its line;
+- a line break comes from a baseline that moved, measured across the direction
+  of the text, by more than 0.7 of the drawn size (`LINE_BREAK_RATIO`), so a
+  superscript stays on its line, and from a change of direction of more than
+  10 degrees (`DIRECTION_BREAK_DEGREES`);
 - a ligature is one glyph and two letters in the text;
 - a line-end hyphen is written as `-` with its own glyph;
 - the two halves of a character above U+FFFF are one character;
@@ -198,8 +200,8 @@ Known limits:
   line across both columns, then the next, gives mixed columns, with no
   warning.
 - A reversed content stream is read in its drawn order.
-- A rotated page keeps the order of the stream, so a `/Rotate 90` page can
-  break lines where its shown baselines move.
+- Sideways text is read as whole lines, but the order of lines is PDFium's,
+  and in some sideways layouts a later line comes first.
 - A signature page with a scanned signature can be named scanned.
 - A data line in the band that repeats, such as a total on every page, is
   marked as furniture.

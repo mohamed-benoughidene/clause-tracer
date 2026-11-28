@@ -76,3 +76,19 @@ def to_shown_box(
 def drawn_size(font_size: float, a: float, b: float, c: float, d: float) -> float:
     """Return the size a character is drawn at, from the text matrix scale."""
     return font_size * math.sqrt(abs(a * d - b * c))
+
+
+def to_shown_direction(frame: PageFrame, a: float, b: float) -> tuple[float, float]:
+    """Convert one text-space direction to a unit vector in the shown page.
+
+    The vector points along the text's x axis, with y pointing down. A
+    length of zero, or one that is not finite, gives upright text.
+    """
+    zero = to_shown_point(frame, frame.x0, frame.y0)
+    tip = to_shown_point(frame, frame.x0 + a, frame.y0 + b)
+    dx = tip[0] - zero[0]
+    dy = tip[1] - zero[1]
+    length = math.hypot(dx, dy)
+    if length == 0 or not math.isfinite(length):
+        return 1.0, 0.0
+    return dx / length, dy / length

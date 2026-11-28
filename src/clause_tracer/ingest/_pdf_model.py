@@ -27,6 +27,8 @@ class CharRecord:
     hyphen: bool
     unicode_error: bool
     obj: int
+    origin_x: float = 0.0
+    direction: tuple[float, float] = (1.0, 0.0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

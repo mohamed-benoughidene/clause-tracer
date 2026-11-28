@@ -15,7 +15,12 @@ import pypdfium2
 import pypdfium2.raw as raw
 
 from clause_tracer.core import EncryptedPdfError, InputTooLargeError, UnreadableFileError
-from clause_tracer.ingest._pdf_geometry import drawn_size, to_shown_box, to_shown_point
+from clause_tracer.ingest._pdf_geometry import (
+    drawn_size,
+    to_shown_box,
+    to_shown_direction,
+    to_shown_point,
+)
 from clause_tracer.ingest._pdf_model import CharRecord, PageFrame
 from clause_tracer.ingest.limits import MAX_PDF_PAGES
 
@@ -207,6 +212,8 @@ def _read_record(
         code=code,
         box=box,
         origin_y=shown_origin[1],
+        origin_x=shown_origin[0],
+        direction=to_shown_direction(frame, matrix.a, matrix.b),
         size=size,
         fill=(red.value, green.value, blue.value, alpha.value),
         render_mode=render_mode,

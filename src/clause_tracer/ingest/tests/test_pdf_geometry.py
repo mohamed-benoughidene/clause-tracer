@@ -9,7 +9,12 @@ import pypdfium2
 import pytest
 
 from clause_tracer.core import PageBox
-from clause_tracer.ingest._pdf_geometry import shown_size, to_shown_box, to_shown_point
+from clause_tracer.ingest._pdf_geometry import (
+    shown_size,
+    to_shown_box,
+    to_shown_direction,
+    to_shown_point,
+)
 from clause_tracer.ingest._pdf_model import PageFrame
 from clause_tracer.ingest._pdfium import _Doc, open_document, page_frame
 from clause_tracer.ingest.tests.builders.pdf import PageSpec, Pic, build_pdf
@@ -145,3 +150,14 @@ def test_boxes_match_the_render(rotation: int, crop_kind: str) -> None:
 
     assert (box.x0, box.top, box.x1, box.bottom) == pytest.approx(dark, abs=1.5)
     assert shown_size(frame) == render_size
+
+
+def test_shown_direction_follows_the_rotation() -> None:
+    expected = {0: (1.0, 0.0), 90: (0.0, 1.0), 180: (-1.0, 0.0), 270: (0.0, -1.0)}
+
+    for rotation, direction in expected.items():
+        assert to_shown_direction(_frame(rotation), 1.0, 0.0) == pytest.approx(direction)
+
+
+def test_shown_direction_of_a_zero_vector_is_upright() -> None:
+    assert to_shown_direction(FRAME, 0.0, 0.0) == (1.0, 0.0)

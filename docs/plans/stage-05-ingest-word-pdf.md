@@ -1127,7 +1127,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** Spec 9; D1; D4; T13.
   - **Depends on:** S5-M4-T15
 
-- [ ] **S5-M4-T18: Lines follow each character's own direction (added 28 Nov 2026)**
+- [x] **S5-M4-T18: Lines follow each character's own direction (added 28 Nov 2026)**
   - **Build:** Sideways text is read as whole lines. The order of characters stays PDFium's; only the line-break rule changes. No new PDFium call.
     - `ingest/_pdf_model.py`: `CharRecord` gets two last fields with defaults, `origin_x: float = 0.0` (the x of the origin in the shown page) and `direction: tuple[float, float] = (1.0, 0.0)` (the unit vector of the text's x axis in the shown page, y pointing down).
     - `ingest/_pdf_geometry.py`: add `def to_shown_direction(frame: PageFrame, a: float, b: float) -> tuple[float, float]`. With `zero = to_shown_point(frame, frame.x0, frame.y0)` and `tip = to_shown_point(frame, frame.x0 + a, frame.y0 + b)`, it returns `(tip - zero)` divided by its length (`math.hypot`). A length that is 0 or not finite gives `(1.0, 0.0)`.

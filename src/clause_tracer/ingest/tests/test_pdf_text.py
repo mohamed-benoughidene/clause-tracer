@@ -1,5 +1,6 @@
 """The canonical text of a page, built from records (S5-M4-T4)."""
 
+import math
 from collections.abc import Sequence
 
 import pytest
@@ -303,3 +304,70 @@ def test_char_map_length_equals_text_length(records: list[CharRecord]) -> None:
     assert all(entry is None or entry < len(page.glyphs) for entry in page.char_map)
     for glyph in page.glyphs:
         assert glyph.page == glyph.box.page
+
+
+def test_sideways_line_has_no_break() -> None:
+    page = page_text(
+        [
+            rec(0, "A", 300.0, 100.0, origin_x=300.0, direction=(0.0, -1.0)),
+            rec(1, "B", 300.0, 90.0, origin_x=300.0, direction=(0.0, -1.0)),
+            rec(2, "C", 300.0, 80.0, origin_x=300.0, direction=(0.0, -1.0)),
+        ]
+    )
+
+    assert page.text == "ABC"
+
+
+def test_a_turn_starts_a_line() -> None:
+    page = page_text(
+        [
+            rec(0, "A", 72.0, 100.0, origin_x=72.0),
+            rec(1, "B", 72.0, 100.0, origin_x=72.0, direction=(0.0, -1.0)),
+        ]
+    )
+
+    assert page.text == "A\nB"
+
+
+def test_a_small_turn_stays_on_the_line() -> None:
+    small = page_text(
+        [
+            rec(0, "A", 72.0, 100.0, origin_x=72.0),
+            rec(
+                1,
+                "B",
+                78.0,
+                100.0,
+                origin_x=78.0,
+                direction=(math.cos(math.radians(5)), math.sin(math.radians(5))),
+            ),
+        ]
+    )
+    large = page_text(
+        [
+            rec(0, "A", 72.0, 100.0, origin_x=72.0),
+            rec(
+                1,
+                "B",
+                78.0,
+                100.0,
+                origin_x=78.0,
+                direction=(math.cos(math.radians(20)), math.sin(math.radians(20))),
+            ),
+        ]
+    )
+
+    assert small.text == "AB"
+    assert large.text == "A\nB"
+
+
+def test_generated_space_keeps_the_direction() -> None:
+    page = page_text(
+        [
+            rec(0, "A", 300.0, 100.0, origin_x=300.0, direction=(0.0, -1.0)),
+            rec(1, 0x20, 300.0, 90.0, origin_x=300.0, generated=True),
+            rec(2, "B", 300.0, 80.0, origin_x=300.0, direction=(0.0, -1.0)),
+        ]
+    )
+
+    assert page.text == "A B"

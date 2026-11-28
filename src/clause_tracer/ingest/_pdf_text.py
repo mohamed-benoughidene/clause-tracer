@@ -7,13 +7,14 @@ counted in an undecodable span. A generated character is PDFium's own:
 a space is written with no glyph, a CR or LF is dropped.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
 from clause_tracer.core import Glyph, PageBox, Span
 from clause_tracer.ingest._pdf_model import CharRecord
-from clause_tracer.ingest._thresholds import LINE_BREAK_RATIO
+from clause_tracer.ingest._thresholds import DIRECTION_BREAK_DEGREES, LINE_BREAK_RATIO
 
 REPLACEMENT_CHARACTER: Final[str] = "\ufffd"
 _HYPHEN_CODE: Final[int] = 2
@@ -24,6 +25,7 @@ _LF: Final[int] = 0x0A
 _SPACE: Final[int] = 0x20
 _HIGH_SURROGATES: Final[range] = range(0xD800, 0xDC00)
 _LOW_SURROGATES: Final[range] = range(0xDC00, 0xE000)
+_TURN_COSINE: Final[float] = math.cos(math.radians(DIRECTION_BREAK_DEGREES))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -76,6 +78,27 @@ def _astral_code(high: int, low: int) -> str:
     return chr(0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00))
 
 
+def _starts_a_line(
+    record: CharRecord,
+    direction: tuple[float, float],
+    previous: tuple[float, float, float, float] | None,
+) -> bool:
+    """True when the character is turned, or moved across its own direction.
+
+    `previous` holds the origin x and y and the direction of the character
+    written before. With no previous character there is no line to start.
+    """
+    if previous is None:
+        return False
+    origin_x, origin_y, px, py = previous
+    dx, dy = direction
+    turned = dx * px + dy * py < _TURN_COSINE
+    moved = abs((record.origin_y - origin_y) * dx - (record.origin_x - origin_x) * dy) > (
+        LINE_BREAK_RATIO * record.size
+    )
+    return turned or moved
+
+
 def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
     """Build one page's text, glyphs and undecodable spans."""
     characters: list[str] = []
@@ -83,7 +106,7 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
     record_of_char: list[int | None] = []
     glyphs: list[Glyph] = []
     undecodable: list[int] = []
-    previous_baseline: float | None = None
+    previous: tuple[float, float, float, float] | None = None
     previous_box: PageBox | None = None
     previous_obj: int | None = None
     taken: set[int] = set()
@@ -123,9 +146,14 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
             has_glyph = True
             is_undecodable = record.unicode_error
 
-        if characters and previous_baseline is not None:
-            moved = abs(record.origin_y - previous_baseline) > LINE_BREAK_RATIO * record.size
-            if moved:
+        if record.generated and previous is not None:
+            direction = previous[2], previous[3]
+        else:
+            direction = record.direction
+
+        if characters:
+            break_before = _starts_a_line(record, direction, previous)
+            if break_before:
                 characters.append("\n")
                 char_map.append(None)
                 record_of_char.append(None)
@@ -151,7 +179,7 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
             char_map.append(None)
             previous_box = None
             previous_obj = None
-        previous_baseline = record.origin_y
+        previous = (record.origin_x, record.origin_y, direction[0], direction[1])
 
     return PageText(
         text="".join(characters),
