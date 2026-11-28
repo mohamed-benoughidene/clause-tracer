@@ -6,6 +6,7 @@ shown: after rotation and inside that box, with a top-left origin. The
 screen only scales points to pixels.
 """
 
+import math
 from typing import Final
 
 from clause_tracer.core import PageBox
@@ -70,3 +71,8 @@ def to_shown_box(
         x1=max(horizontal),
         bottom=max(vertical),
     )
+
+
+def drawn_size(font_size: float, a: float, b: float, c: float, d: float) -> float:
+    """Return the size a character is drawn at, from the text matrix scale."""
+    return font_size * math.sqrt(abs(a * d - b * c))

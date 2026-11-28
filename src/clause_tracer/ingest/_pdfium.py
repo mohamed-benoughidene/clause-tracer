@@ -7,13 +7,15 @@ in a `finally`. The error code of the failed open picks the input error;
 """
 
 import ctypes
-from typing import Final
+import math
+from typing import Any, Final
 
 import pypdfium2
 import pypdfium2.raw as raw
 
 from clause_tracer.core import EncryptedPdfError, InputTooLargeError, UnreadableFileError
-from clause_tracer.ingest._pdf_model import PageFrame
+from clause_tracer.ingest._pdf_geometry import drawn_size, to_shown_box, to_shown_point
+from clause_tracer.ingest._pdf_model import CharRecord, PageFrame
 from clause_tracer.ingest.limits import MAX_PDF_PAGES
 
 EXTRACT_PERMISSION: Final[int] = 16
@@ -105,3 +107,114 @@ def page_frame(page_raw: object) -> PageFrame:
         y1=rectangle.top,
         rotation=rotation,
     )
+
+
+def _geometry_error(page: int) -> UnreadableFileError:
+    return UnreadableFileError({"reason": "pdf_geometry_invalid", "page": page})
+
+
+def _finite(values: tuple[float, ...]) -> bool:
+    return all(math.isfinite(value) for value in values)
+
+
+def _frame_is_finite(frame: PageFrame, page: int) -> None:
+    if not _finite((frame.x0, frame.y0, frame.x1, frame.y1)):
+        raise _geometry_error(page)
+
+
+def _object_address(text_object: Any) -> int:
+    return int(ctypes.cast(text_object, ctypes.c_void_p).value or 0)
+
+
+def _read_record(
+    textpage: object,
+    frame: PageFrame,
+    page: int,
+    index: int,
+    render_modes: dict[int, int],
+) -> CharRecord:
+    code = int(raw.FPDFText_GetUnicode(textpage, index))
+    left, right, bottom, top = (ctypes.c_double() for _ in range(4))
+    raw.FPDFText_GetCharBox(
+        textpage,
+        index,
+        ctypes.byref(left),
+        ctypes.byref(right),
+        ctypes.byref(bottom),
+        ctypes.byref(top),
+    )
+    origin_x, origin_y = ctypes.c_double(), ctypes.c_double()
+    raw.FPDFText_GetCharOrigin(textpage, index, ctypes.byref(origin_x), ctypes.byref(origin_y))
+    font_size = float(raw.FPDFText_GetFontSize(textpage, index))
+    matrix = raw.FS_MATRIX()
+    raw.FPDFText_GetMatrix(textpage, index, ctypes.byref(matrix))
+    size = drawn_size(font_size, matrix.a, matrix.b, matrix.c, matrix.d)
+    # The check runs before `min` and `max` can drop a NaN.
+    if not _finite(
+        (left.value, right.value, bottom.value, top.value, origin_x.value, origin_y.value, size)
+    ):
+        raise _geometry_error(page)
+
+    box = to_shown_box(
+        frame,
+        page,
+        left=left.value,
+        bottom=bottom.value,
+        right=right.value,
+        top=top.value,
+    )
+    shown_origin = to_shown_point(frame, origin_x.value, origin_y.value)
+    text_object = raw.FPDFText_GetTextObject(textpage, index)
+    address = _object_address(text_object)
+    render_mode = render_modes.get(address)
+    if render_mode is None:
+        render_mode = int(raw.FPDFTextObj_GetTextRenderMode(text_object)) if address else 0
+        render_modes[address] = render_mode
+    red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
+    raw.FPDFText_GetFillColor(
+        textpage,
+        index,
+        ctypes.byref(red),
+        ctypes.byref(green),
+        ctypes.byref(blue),
+        ctypes.byref(alpha),
+    )
+    return CharRecord(
+        page=page,
+        index=index,
+        code=code,
+        box=box,
+        origin_y=shown_origin[1],
+        size=size,
+        fill=(red.value, green.value, blue.value, alpha.value),
+        render_mode=render_mode,
+        generated=bool(raw.FPDFText_IsGenerated(textpage, index)),
+        hyphen=bool(raw.FPDFText_IsHyphen(textpage, index)),
+        unicode_error=bool(raw.FPDFText_HasUnicodeMapError(textpage, index)),
+        obj=address,
+    )
+
+
+def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[CharRecord, ...]]:
+    """Read the frame and one record for each character of a page.
+
+    Input:   the open document and a page number that starts at 1.
+    Output:  the page frame and the records, in PDFium's index order.
+    Raises:  UnreadableFileError with reason `pdf_geometry_invalid` when a
+             frame value, a box, an origin or a drawn size is not finite.
+    Effects: none. Closes the text page and the page.
+    """
+    page = doc.load_page(page_number)
+    frame = page_frame(page.raw)
+    _frame_is_finite(frame, page_number)
+    textpage = page.get_textpage()
+    try:
+        render_modes: dict[int, int] = {}
+        records = tuple(
+            _read_record(textpage.raw, frame, page_number, index, render_modes)
+            for index in range(int(raw.FPDFText_CountChars(textpage.raw)))
+        )
+    finally:
+        textpage.close()
+        page.close()
+    return frame, records
