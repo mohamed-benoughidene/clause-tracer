@@ -11,7 +11,7 @@ from clause_tracer.core import (
     OldWordFileError,
     UnreadableFileError,
 )
-from clause_tracer.ingest import read_file, read_text_file, read_word_file
+from clause_tracer.ingest import read_file, read_pdf_file, read_text_file, read_word_file
 from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_ZIP_MEMBERS
 from clause_tracer.ingest.tests.builders.hostile import (
     deep_xml_docx,
@@ -20,6 +20,7 @@ from clause_tracer.ingest.tests.builders.hostile import (
     ole2_bytes,
     zip_bomb_docx,
 )
+from clause_tracer.ingest.tests.builders.pdf import plain_page
 from clause_tracer.ingest.tests.builders.word import build_docx, p, r
 
 _MIB = 1024 * 1024
@@ -48,9 +49,10 @@ def test_word_package_goes_to_the_word_reader() -> None:
     assert read_file(data, name="a.docx") == read_word_file(data, name="a.docx")
 
 
-def test_pdf_stops_at_the_stub() -> None:
-    with pytest.raises(NotImplementedError):
-        read_file(b"%PDF-1.7\n%%EOF\n", name="a.pdf")
+def test_pdf_package_goes_to_the_pdf_reader() -> None:
+    data = plain_page(["Hello world."]).data
+
+    assert read_file(data, name="a.pdf") == read_pdf_file(data, name="a.pdf")
 
 
 @pytest.mark.parametrize(

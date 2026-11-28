@@ -9,23 +9,25 @@ The parent never reads a contract in its own process. It starts a child, gives i
 | File | What it does |
 | --- | --- |
 | `child_runner.py` | Starts the child, writes the bytes to its standard input, reads its reply inside a time limit and turns the outcome into a `Document` or a named error. |
-| `_child.py` | The child: sets the memory limit, reads one file with `ingest.read_file` and writes one reply. |
+| `_child.py` | The child: sets the memory limit, reads one file with `ingest.read_file` and writes one reply. It ends the process when one PDF page runs longer than the page budget. |
 | `_limits.py` | `apply_limits(memory_bytes)`: sets the memory limit on this system, or raises. It never catches its own error (fail closed). |
 | `_limits_windows.py` | The Windows job object that limits committed memory. It is importable on every system. |
 | `child_reply.py` | The reply codec, shared by both sides. |
-| `child_limits.py` | `CHILD_TIMEOUT_S` (60 s) and `CHILD_MEMORY_BYTES` (1 GiB). Both are `[Assumption]` values, tuned in testing. |
+| `child_limits.py` | `CHILD_TIMEOUT_S` (60 s), `CHILD_MEMORY_BYTES` (1 GiB) and `PAGE_BUDGET_S` (5 s). All three are `[Assumption]` values, tuned in testing. |
 
 ### The reply protocol
 
 The parent starts the child with a list of arguments, never a shell:
 
 ```
-python -I -m clause_tracer.cli._child --memory-bytes <bytes> --name=<name>
+python -I -m clause_tracer.cli._child --memory-bytes <bytes> --page-budget-s <seconds> --name=<name>
 ```
 
 It writes the file bytes to the child's standard input in a daemon thread and closes it. The child reads at most `MAX_FILE_BYTES + 1` bytes. Its first action after parsing the arguments is `apply_limits`; only then does it import `core`, `child_reply` and `ingest`, so the memory that those libraries use counts against the limit.
 
 The child writes one JSON reply to standard output and returns 0 for a document and for a named input error. A `MemoryError` becomes `ChildFailed` with reason `memory`. A reply that cannot be encoded becomes `ChildFailed` with reason `child_reply_unencodable`. Any other exception is not caught, and the process ends with exit code 1.
+
+A watching thread times each PDF page. When one page runs longer than `--page-budget-s`, it writes `ChildFailed` with code `unreadable_file`, reason `page_too_slow` and the page number, and ends the process with code 0.
 
 The parent reads at most `MAX_CHILD_REPLY_BYTES + 1` bytes. A longer reply is refused with reason `child_reply_too_large`, and the child is killed and waited for.
 
@@ -34,6 +36,7 @@ The parent reads at most `MAX_CHILD_REPLY_BYTES + 1` bytes. A longer reply is re
 | What happened | What the parent raises |
 | --- | --- |
 | The time limit fired | `UnreadableFileError`, reason `too_slow` |
+| One PDF page ran longer than the page budget | `UnreadableFileError`, reason `page_too_slow`, with `page` |
 | The child exited with a code other than 0 | `UnreadableFileError`, reason `child_crashed`, with `exit_code` |
 | The reply is a `ChildDone` | No error: the document is returned |
 | The reply is a `ChildFailed` | The `InputError` whose code it names |

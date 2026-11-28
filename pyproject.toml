@@ -73,7 +73,8 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["src", "tests"]
-addopts = "--import-mode=importlib"
+addopts = ["--import-mode=importlib", "-m", "not timing"]
+markers = ["timing: a measurement, not a check; run with -m timing (S5-M4-T3)"]
 
 [tool.importlinter]
 root_package = "clause_tracer"

@@ -16,6 +16,8 @@ def test_child_command_installed() -> None:
         "clause_tracer.cli._child",
         "--memory-bytes",
         "5",
+        "--page-budget-s",
+        "5.0",
         "--name=a.docx",
     ]
 
@@ -26,7 +28,19 @@ def test_child_command_frozen() -> None:
         "--read-child",
         "--memory-bytes",
         "5",
+        "--page-budget-s",
+        "5.0",
         "--name=a.docx",
+    ]
+
+
+def test_child_command_has_the_page_budget() -> None:
+    command = child_command(name="a.docx", memory_bytes=5, page_budget_s=0.3, frozen=False)
+
+    assert command[command.index("--page-budget-s") + 1] == "0.3"
+    assert child_command(name="a.docx", memory_bytes=5, frozen=False)[6:8] == [
+        "--page-budget-s",
+        "5.0",
     ]
 
 

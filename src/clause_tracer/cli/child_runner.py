@@ -10,7 +10,7 @@ import sys
 import threading
 from dataclasses import dataclass
 
-from clause_tracer.cli.child_limits import CHILD_MEMORY_BYTES, CHILD_TIMEOUT_S
+from clause_tracer.cli.child_limits import CHILD_MEMORY_BYTES, CHILD_TIMEOUT_S, PAGE_BUDGET_S
 from clause_tracer.cli.child_reply import (
     MAX_CHILD_REPLY_BYTES,
     ChildDone,
@@ -26,9 +26,16 @@ class ChildLimits:
 
     timeout_s: float = CHILD_TIMEOUT_S
     memory_bytes: int = CHILD_MEMORY_BYTES
+    page_budget_s: float = PAGE_BUDGET_S
 
 
-def child_command(*, name: str, memory_bytes: int, frozen: bool | None = None) -> list[str]:
+def child_command(
+    *,
+    name: str,
+    memory_bytes: int,
+    page_budget_s: float = PAGE_BUDGET_S,
+    frozen: bool | None = None,
+) -> list[str]:
     """Return the command that starts the child."""
     if frozen is None:
         frozen = bool(getattr(sys, "frozen", False))
@@ -39,6 +46,8 @@ def child_command(*, name: str, memory_bytes: int, frozen: bool | None = None) -
             "--read-child",
             "--memory-bytes",
             str(memory_bytes),
+            "--page-budget-s",
+            str(page_budget_s),
             f"--name={name}",
         ]
 
@@ -49,6 +58,8 @@ def child_command(*, name: str, memory_bytes: int, frozen: bool | None = None) -
         "clause_tracer.cli._child",
         "--memory-bytes",
         str(memory_bytes),
+        "--page-budget-s",
+        str(page_budget_s),
         f"--name={name}",
     ]
 
@@ -71,7 +82,11 @@ def classify_child_outcome(*, returncode: int, stdout: bytes, timed_out: bool) -
 def read_file_in_child(data: bytes, *, name: str, limits: ChildLimits | None = None) -> Document:
     """Read one file in a child process with a time and a memory limit."""
     limits = limits or ChildLimits()
-    command = child_command(name=name, memory_bytes=limits.memory_bytes)
+    command = child_command(
+        name=name,
+        memory_bytes=limits.memory_bytes,
+        page_budget_s=limits.page_budget_s,
+    )
     process = subprocess.Popen(
         command,
         stdin=subprocess.PIPE,

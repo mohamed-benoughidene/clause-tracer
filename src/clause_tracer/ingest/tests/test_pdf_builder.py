@@ -13,12 +13,18 @@ from clause_tracer.ingest.tests.builders.pdf import (
     PageSpec,
     Text,
     build_pdf,
+    copy_off_page,
     cropped_page,
     hidden_layer_page,
+    locked_page,
     many_pages,
+    mixed_scan_pages,
     plain_page,
+    reversed_stream_page,
     rotated_page,
 )
+
+LINE = "The Customer pays each month."
 
 
 def _words(data: bytes) -> str:
@@ -158,3 +164,54 @@ def test_pdfplumber_agrees_on_plain_text() -> None:
 
     assert text is not None
     assert " ".join(text.split()) == _words(data)
+
+
+def test_mixed_scan_pages() -> None:
+    built = mixed_scan_pages()
+    pdf = pikepdf.open(io.BytesIO(built.data))
+    try:
+        assert len(pdf.pages) == 2
+        assert len(pdf.pages[1].get_images()) == 1
+    finally:
+        pdf.close()
+
+    document = pypdfium2.PdfDocument(built.data)
+    try:
+        textpage = document[0].get_textpage()
+        try:
+            words = " ".join(textpage.get_text_range().split())
+        finally:
+            textpage.close()
+    finally:
+        document.close()
+
+    assert words == LINE
+    assert {item.page for item in built.placed} == {1}
+
+
+def test_copy_off_page() -> None:
+    pdf = pikepdf.open(io.BytesIO(copy_off_page().data))
+    try:
+        assert pdf.allow.extract is False
+    finally:
+        pdf.close()
+
+
+def test_locked_page() -> None:
+    data = locked_page().data
+
+    with pytest.raises(pikepdf.PasswordError):
+        pikepdf.open(io.BytesIO(data))
+
+    pdf = pikepdf.open(io.BytesIO(data), password="x")
+    try:
+        assert len(pdf.pages) == 1
+    finally:
+        pdf.close()
+
+
+def test_reversed_stream_page() -> None:
+    built = reversed_stream_page()
+
+    assert "".join(item.char for item in built.placed) == "Third line.Second line.First line."
+    assert [built.placed[index].baseline for index in (0, 11, 23)] == [692.0, 706.0, 720.0]

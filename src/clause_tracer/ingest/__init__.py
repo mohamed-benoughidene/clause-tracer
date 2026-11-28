@@ -10,12 +10,18 @@ from clause_tracer.ingest.clauses import (
 )
 from clause_tracer.ingest.files import read_file
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH
+from clause_tracer.ingest.pdf import read_pdf_file
 from clause_tracer.ingest.reading import (
     DOCUMENT_SCHEMA_VERSION,
     read_pasted_text,
     read_text_file,
 )
 from clause_tracer.ingest.warnings import (
+    WARNING_PDF_ANNOTATIONS,
+    WARNING_PDF_COPY_OFF,
+    WARNING_PDF_FORM_FIELDS,
+    WARNING_SCANNED_PAGE,
+    WARNING_UNDECODABLE_PAGE,
     WARNING_WORD_NOTES,
     WARNING_WORD_NUMBERING_UNKNOWN,
     WARNING_WORD_SYMBOL_UNREAD,
@@ -27,11 +33,17 @@ __all__: list[str] = [
     "NUMBERING_NUMBERS",
     "NUMBERING_PARAGRAPHS",
     "WARNING_NOT_ENGLISH",
+    "WARNING_PDF_ANNOTATIONS",
+    "WARNING_PDF_COPY_OFF",
+    "WARNING_PDF_FORM_FIELDS",
+    "WARNING_SCANNED_PAGE",
+    "WARNING_UNDECODABLE_PAGE",
     "WARNING_WORD_NOTES",
     "WARNING_WORD_NUMBERING_UNKNOWN",
     "WARNING_WORD_SYMBOL_UNREAD",
     "read_file",
     "read_pasted_text",
+    "read_pdf_file",
     "read_text_file",
     "read_word_file",
     "split_clauses",

@@ -2,8 +2,12 @@
 
 import ast
 import io
+import os
 import subprocess
 import sys
+import threading
+import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,7 +16,7 @@ import pytest
 import clause_tracer.cli._child as child
 import clause_tracer.ingest as ingest
 from clause_tracer.cli.child_reply import ChildDone, ChildFailed, decode_child_reply
-from clause_tracer.core import Document, FileKind
+from clause_tracer.core import Document, FileKind, UnreadableFileError
 from clause_tracer.ingest import read_text_file
 
 CLI = Path(__file__).resolve().parents[1]
@@ -72,7 +76,9 @@ def test_child_main_input_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_child_main_memory_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_memory(data: bytes, *, name: str) -> Document:
+    def raise_memory(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
         raise MemoryError
 
     monkeypatch.setattr(child, "apply_limits", _no_limits)
@@ -91,7 +97,9 @@ def test_child_main_memory_error(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_child_main_other_error_propagates(monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_runtime(data: bytes, *, name: str) -> Document:
+    def raise_runtime(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
         raise RuntimeError("boom")
 
     monkeypatch.setattr(child, "apply_limits", _no_limits)
@@ -109,7 +117,9 @@ def test_child_main_unencodable_reply(monkeypatch: pytest.MonkeyPatch) -> None:
     document = read_text_file(b"Hello world.", kind=FileKind.TEXT, name="a.txt")
     broken = replace(document, text="\ud800")
 
-    def return_broken(data: bytes, *, name: str) -> Document:
+    def return_broken(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
         return broken
 
     monkeypatch.setattr(child, "apply_limits", _no_limits)
@@ -161,3 +171,178 @@ def test_apply_limits_runs_before_the_libraries_load() -> None:
     ingest_at = stderr.find("clause_tracer.ingest")
     assert limits_at >= 0
     assert ingest_at > limits_at
+
+
+@pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
+def test_watchdog_ends_a_slow_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(child, "apply_limits", _no_limits)
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+        raise SystemExit(code)
+
+    def slow_read(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
+        assert on_page is not None
+        on_page(3)
+        for _step in range(100):
+            if exited:
+                raise SystemExit(0)
+            time.sleep(0.05)
+        raise SystemExit(0)
+
+    monkeypatch.setattr(ingest, "read_file", slow_read)
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+
+    thread = threading.Thread(
+        target=child.main,
+        args=(["--memory-bytes", "1", "--name", "a.pdf", "--page-budget-s", "0.3"],),
+        kwargs={"stdin": io.BytesIO(b"x"), "stdout": out},
+    )
+    thread.start()
+    thread.join(timeout=5.0)
+
+    reply = decode_child_reply(out.getvalue())
+    assert isinstance(reply, ChildFailed)
+    assert reply.code == "unreadable_file"
+    assert reply.context == {"reason": "page_too_slow", "page": 3}
+    assert exited == [0]
+
+
+def test_watchdog_is_stopped_by_on_page_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(child, "apply_limits", _no_limits)
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    def quick_read(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
+        assert on_page is not None
+        on_page(3)
+        on_page(None)
+        time.sleep(0.6)
+        return read_text_file(b"Hello world.", kind=FileKind.TEXT, name="a.pdf")
+
+    monkeypatch.setattr(ingest, "read_file", quick_read)
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+
+    code = child.main(
+        ["--memory-bytes", "1", "--name", "a.pdf", "--page-budget-s", "0.3"],
+        stdin=io.BytesIO(b"x"),
+        stdout=out,
+    )
+
+    reply = decode_child_reply(out.getvalue())
+    assert code == 0
+    assert isinstance(reply, ChildDone)
+    assert exited == []
+
+
+def test_watchdog_is_stopped_when_the_read_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(child, "apply_limits", _no_limits)
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    def failing_read(
+        data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None
+    ) -> Document:
+        assert on_page is not None
+        on_page(3)
+        raise UnreadableFileError({"reason": "pdf_invalid", "page": 3})
+
+    monkeypatch.setattr(ingest, "read_file", failing_read)
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+
+    code = child.main(
+        ["--memory-bytes", "1", "--name", "a.pdf", "--page-budget-s", "0.3"],
+        stdin=io.BytesIO(b"x"),
+        stdout=out,
+    )
+    time.sleep(0.6)
+
+    reply = decode_child_reply(out.getvalue())
+    assert code == 0
+    assert isinstance(reply, ChildFailed)
+    assert reply.context == {"reason": "pdf_invalid", "page": 3}
+    assert exited == []
+
+
+def test_stopped_watchdog_writes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+
+    watchdog.stop()
+    watchdog._report(3)
+
+    assert out.getvalue() == b""
+    assert exited == []
+
+
+def _faked_exit(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    exited: list[int] = []
+
+    def fake_exit(code: int) -> None:
+        exited.append(code)
+
+    monkeypatch.setattr(os, "_exit", fake_exit)
+    return exited
+
+
+def test_report_skips_a_page_that_moved_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited = _faked_exit(monkeypatch)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+    watchdog._page = 4
+    watchdog._started = time.monotonic() - 120
+
+    result = watchdog._report(3)
+
+    assert result is False
+    assert out.getvalue() == b""
+    assert exited == []
+
+
+def test_report_skips_a_page_within_its_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited = _faked_exit(monkeypatch)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+    watchdog._page = 3
+    watchdog._started = time.monotonic()
+
+    result = watchdog._report(3)
+
+    assert result is False
+    assert out.getvalue() == b""
+    assert exited == []
+
+
+def test_report_ends_an_over_budget_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    exited = _faked_exit(monkeypatch)
+    out = io.BytesIO()
+    watchdog = child._PageWatchdog(60.0, out)
+    watchdog._page = 3
+    watchdog._started = time.monotonic() - 120
+
+    result = watchdog._report(3)
+
+    assert result is True
+    assert exited == [0]
+    reply = decode_child_reply(out.getvalue())
+    assert isinstance(reply, ChildFailed)
+    assert reply.code == "unreadable_file"
+    assert reply.context == {"reason": "page_too_slow", "page": 3}

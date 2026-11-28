@@ -32,3 +32,6 @@ MAX_XML_TEXT_BYTES: Final[int] = 9_000_000
 
 MAX_PDF_PAGES: Final[int] = 1_000
 # [Assumption] ADR 0007 action item 3: tuned in testing.
+
+MAX_PDF_CHARS: Final[int] = 400_000
+# [Assumption] owner, 28 Nov 2026: tuned in testing.

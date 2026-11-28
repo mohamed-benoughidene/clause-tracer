@@ -1,8 +1,8 @@
 # ingest
 
 ## Purpose
-Read a text file, a Markdown file, pasted text or a Word file, and split it
-into clauses with sentence ids.
+Read a text file, a Markdown file, pasted text, a Word file or a PDF, and
+split it into clauses with sentence ids.
 
 ## Spec
 `docs/spec.md` section 6.1, steps 1–2.
@@ -11,15 +11,15 @@ into clauses with sentence ids.
 
 ### `read_file`
 
-`read_file(data: bytes, *, name: str) -> Document`
+`read_file(data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None) -> Document`
 
 Reads a file of any kind. The bytes decide the kind first: an OLE2 file
 raises `OldWordFileError`, a PDF header in the first 1,024 bytes gives PDF,
 and a zip gives WORD; only then does the name decide between Markdown and
 text. Raises `InputTooLargeError` over 20 MB. Text and Markdown go to
 `read_text_file`, with the same errors. A Word package goes to
-`read_word_file`, with the same errors. A PDF stops with
-`NotImplementedError` until milestone 4. No side effects.
+`read_word_file`, with the same errors. A PDF goes to `read_pdf_file`, which
+is the only reader that gets `on_page`. No side effects.
 
 ### `read_text_file`
 
@@ -131,6 +131,97 @@ Known limits:
   are not.
 - A Word file has no glyphs and no pages.
 
+### `read_pdf_file`
+
+`read_pdf_file(data: bytes, *, name: str, on_page: Callable[[int | None], None] | None = None) -> Document`
+
+Reads a PDF with real text. The bytes must be a PDF: another kind raises
+`ValueError`, which is a bug in the caller, and an OLE2 file raises
+`OldWordFileError`. Raises `InputTooLargeError` over 20 MB, 1,000 pages,
+50,000 words or 400,000 characters, `EncryptedPdfError` when a password is
+needed, `ScannedPdfError` when every page is scanned, `EmptyInputError` when
+no visible character is present, `NotTextError` for a NUL character, and
+`UnreadableFileError` when the file is refused, with a reason: `pdf_invalid`,
+`pdf_open_failed`, `page_size_invalid` or `pdf_geometry_invalid`. `on_page`
+takes each page number as work starts and `None` after the last page. The
+reader has no clock: the caller owns the clock.
+
+The text is built from the characters PDFium returns, in its order, which is
+the order of the content stream:
+
+- a character is written from its code, never from the text range PDFium
+  gives;
+- a line break comes from a baseline that moved, measured across the direction
+  of the text, by more than 0.7 of the drawn size (`LINE_BREAK_RATIO`), so a
+  superscript stays on its line, and from a change of direction of more than
+  10 degrees (`DIRECTION_BREAK_DEGREES`);
+- a ligature is one glyph and two letters in the text;
+- a line-end hyphen is written as `-` with its own glyph;
+- the two halves of a character above U+FFFF are one character;
+- a character that cannot be read is written as `�` and lies in an
+  undecodable span: code 0, U+FFFE, U+FFFD, a control character other than a
+  tab, a lone surrogate, or a character whose Unicode map is missing;
+- a space that PDFium generated has no glyph, and a generated line break is
+  dropped, because the reader writes its own line break.
+
+`Page` and every `PageBox` are in the page as it is shown: after rotation and
+inside the box PDFium gives, with a top-left origin in PDF points. A page
+whose shown size is zero raises `page_size_invalid`, a page whose geometry is
+not finite raises `pdf_geometry_invalid`, and a page that PDFium cannot load,
+or whose text page it cannot make, raises `pdf_invalid` with the page number.
+
+Furniture is a line in the top or bottom 8% of the page whose folded text,
+with each run of digits replaced by `#`, appears on at least half of the pages
+and on at least 3. A document of 1 or 2 pages has none. Furniture is marked in
+`Document.furniture`, never removed.
+
+A page is scanned when it draws an image and has fewer than 50 readable
+characters: no white space, no generated character, no unreadable character,
+and nothing in the invisible render mode. When every page is scanned the call
+raises `ScannedPdfError`. A scanned page in a mixed file gives
+`WARNING_SCANNED_PAGE` with its page number, and its invisible text stays in
+`Document.text`.
+
+The warnings, in this order, are `WARNING_PDF_COPY_OFF` (`pdf_copy_off`) when
+the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
+each page with more than one character in twenty unreadable,
+`WARNING_SCANNED_PAGE` (`scanned_page`) for each scanned page of a mixed file,
+`WARNING_PDF_FORM_FIELDS` (`pdf_form_fields`) for each page that draws a form
+field holding a value, `WARNING_PDF_ANNOTATIONS` (`pdf_annotations`) for each
+page that holds a comment, a text box, a stamp, a drawing or another addition,
+and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
+The value of a field is read, never its text: a widget whose own `/V` or whose
+form field's value is neither empty nor `Off` is filled. A page whose only
+words sit in fields has no text, so the file is refused as empty. A form
+field, a link and the popup of a comment are not additions.
+
+Known limits:
+
+- The text follows the order that the file stores. A two-column page stored
+  one column after the other reads column by column. A file that stores one
+  line across both columns, then the next, gives mixed columns, with no
+  warning.
+- A reversed content stream is read in its drawn order.
+- Sideways text is read as whole lines, but the order of lines is PDFium's,
+  and in some sideways layouts a later line comes first.
+- A signature page with a scanned signature can be named scanned.
+- A data line in the band that repeats, such as a total on every page, is
+  marked as furniture.
+- A header that changes with each chapter is not found.
+- The text of a form field is not in the document, and a page whose only words
+  are in fields is refused as empty.
+- The words of a comment, a text box, a stamp, a drawing or another
+  annotation are not read; the page is named. A highlight or a line through
+  text is named too. A word struck out or marked for removal by an annotation
+  is still read as normal text; the page is named. A page whose only words are
+  in additions is refused as empty.
+- XFA forms are not checked.
+- A superscript that moves the baseline by more than 0.7 of its size starts a
+  new line.
+- A font with no Unicode map gives characters that are all undecodable.
+- Text drawn twice at one place is read from the first copy only.
+- The tags of a tagged PDF (`/Artifact`) are not read.
+
 ### `split_clauses`
 
 `split_clauses(document: Document) -> tuple[Clause, ...]`
@@ -154,14 +245,17 @@ Each value marked `[Assumption]` is tuned in testing.
 | `MAX_XML_DEPTH` | 256 | The nesting depth of one XML part |
 | `MAX_XML_TEXT_BYTES` | 9,000,000 | The UTF-8 bytes of one run of text, one comment, one processing instruction, or the attributes of one tag |
 | `MAX_PDF_PAGES` | 1,000 | The pages of one PDF |
+| `MAX_PDF_CHARS` | 400,000 | The characters of the text of one PDF |
 
 ## Shapes it returns
-A `Document` (from `core`) with no glyphs. A text, Markdown or pasted input
+A `Document` (from `core`). A text, Markdown or pasted input has no glyphs and
 leaves `hidden`, `undecodable`, `tracked_changes` and `side_text` empty. A Word
 file fills `hidden`, `tracked_changes` and `side_text`, and leaves `glyphs`,
 `char_map`, `pages`, `furniture` and `undecodable` empty. Its `warnings` hold
 `not_english` when the text does not look English, and the three Word codes
-above when the file calls for them.
+above when the file calls for them. A PDF fills `char_map`, `glyphs`, `pages`,
+`furniture` and `undecodable`, leaves `hidden`, `tracked_changes` and
+`side_text` empty, and its `warnings` hold the five PDF codes above.
 
 `split_clauses` returns `Clause` shapes, each with `Sentence` shapes in
 `sentences`. `numbering_source` is `NUMBERING_NUMBERS` (`"numbers"`) when a
@@ -299,8 +393,8 @@ warnings, then one line for each clause and one for each of its sentences.
 Cells are joined with one tab.
 
 ## Depends on
-`core`, NUPunkt (sentence starts) and Lingua (the not-English warning). Each
-library is imported in one file only.
+`core`, NUPunkt (sentence starts), Lingua (the not-English warning) and the
+PDF libraries. Each library is imported in one file only.
 
 Runtime libraries (stage 5), each imported in one file of `ingest` only (B4):
 
