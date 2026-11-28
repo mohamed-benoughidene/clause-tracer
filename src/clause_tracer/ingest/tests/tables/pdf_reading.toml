@@ -1,0 +1,180 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Format: docs/plans/stage-05-ingest-word-pdf.md, task S5-M4-T12.
+# Drafted by an AI agent from the plan rules, not from the reader. Approved by the owner on 28 Nov 2026.
+
+# A simple page.
+[[case]]
+id = "plain-page"
+builder = "plain_page"
+args = [["1. Fees", "The Customer pays each month."]]
+text = "1. Fees\nThe Customer pays each month."
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# Two joined letters read as two letters.
+[[case]]
+id = "ligature"
+builder = "ligature_page"
+args = []
+text = "fi"
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# Two pages are too few to mark a repeated line.
+[[case]]
+id = "header-footer-2-pages"
+builder = "header_footer_pages"
+args = [2]
+text = "Services Agreement\nBody 1.\nPage 1 of 2\nServices Agreement\nBody 2.\nPage 2 of 2"
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }, { number = 2, width = 612, height = 792 }]
+
+# A repeated header and footer are marked and kept.
+[[case]]
+id = "header-footer-12-pages"
+builder = "header_footer_pages"
+args = [12]
+text = "Services Agreement\nBody 1.\nPage 1 of 12\nServices Agreement\nBody 2.\nPage 2 of 12\nServices Agreement\nBody 3.\nPage 3 of 12\nServices Agreement\nBody 4.\nPage 4 of 12\nServices Agreement\nBody 5.\nPage 5 of 12\nServices Agreement\nBody 6.\nPage 6 of 12\nServices Agreement\nBody 7.\nPage 7 of 12\nServices Agreement\nBody 8.\nPage 8 of 12\nServices Agreement\nBody 9.\nPage 9 of 12\nServices Agreement\nBody 10.\nPage 10 of 12\nServices Agreement\nBody 11.\nPage 11 of 12\nServices Agreement\nBody 12.\nPage 12 of 12"
+furniture = [{ start = 0, end = 18 }, { start = 27, end = 39 }, { start = 40, end = 58 }, { start = 67, end = 79 }, { start = 80, end = 98 }, { start = 107, end = 119 }, { start = 120, end = 138 }, { start = 147, end = 159 }, { start = 160, end = 178 }, { start = 187, end = 199 }, { start = 200, end = 218 }, { start = 227, end = 239 }, { start = 240, end = 258 }, { start = 267, end = 279 }, { start = 280, end = 298 }, { start = 307, end = 319 }, { start = 320, end = 338 }, { start = 347, end = 359 }, { start = 360, end = 378 }, { start = 388, end = 401 }, { start = 402, end = 420 }, { start = 430, end = 443 }, { start = 444, end = 462 }, { start = 472, end = 485 }]
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }, { number = 2, width = 612, height = 792 }, { number = 3, width = 612, height = 792 }, { number = 4, width = 612, height = 792 }, { number = 5, width = 612, height = 792 }, { number = 6, width = 612, height = 792 }, { number = 7, width = 612, height = 792 }, { number = 8, width = 612, height = 792 }, { number = 9, width = 612, height = 792 }, { number = 10, width = 612, height = 792 }, { number = 11, width = 612, height = 792 }, { number = 12, width = 612, height = 792 }]
+
+# Columns follow the order stored in the file.
+[[case]]
+id = "two-columns"
+builder = "two_column_page"
+args = []
+text = "Left one\nLeft two\nRight one\nRight two"
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# A page turned on its side.
+[[case]]
+id = "rotated-90"
+builder = "rotated_page"
+args = [90]
+text = "Rotated page."
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 792, height = 612 }]
+
+# A line outside the cut page is still read.
+[[case]]
+id = "cropped"
+builder = "cropped_page"
+args = []
+text = "Cropped page."
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 400, height = 600 }]
+
+# A scan is refused.
+[[case]]
+id = "scan"
+builder = "scanned_page"
+args = []
+error = "scanned_pdf"
+details = { pages = 1 }
+
+# A scan with invisible words is refused too.
+[[case]]
+id = "scan-with-ocr-layer"
+builder = "scanned_with_ocr_layer"
+args = []
+error = "scanned_pdf"
+details = { pages = 1 }
+
+# A page that says it is blank is read.
+[[case]]
+id = "left-blank"
+builder = "left_blank_page"
+args = []
+text = "This page is intentionally left blank."
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# Known limit: a lone signature page counts as a scan.
+[[case]]
+id = "signature-only"
+builder = "signature_page"
+args = []
+error = "scanned_pdf"
+details = { pages = 1 }
+
+# A scanned second page is named.
+[[case]]
+id = "mixed-scan"
+builder = "mixed_scan_pages"
+args = []
+text = "The Customer pays each month.\n"
+furniture = []
+undecodable = []
+warnings = [{ code = "scanned_page", page = 2 }]
+pages = [{ number = 1, width = 612, height = 792 }, { number = 2, width = 612, height = 792 }]
+
+# A file that forbids copying is read with a notice.
+[[case]]
+id = "copy-off"
+builder = "copy_off_page"
+args = []
+text = "The Customer pays each month."
+furniture = []
+undecodable = []
+warnings = [{ code = "pdf_copy_off" }]
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# A file that needs a password is refused.
+[[case]]
+id = "locked"
+builder = "locked_page"
+args = []
+error = "encrypted_pdf"
+details = {}
+
+# A word cut at a line end keeps its hyphen.
+[[case]]
+id = "line-end-hyphen"
+builder = "plain_page"
+args = [["exam-", "ple"]]
+text = "exam-\nple"
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# Known limit: lines follow the order stored in the file.
+[[case]]
+id = "reversed-stream"
+builder = "reversed_stream_page"
+args = []
+text = "Third line.\nSecond line.\nFirst line."
+furniture = []
+undecodable = []
+warnings = []
+pages = [{ number = 1, width = 612, height = 792 }]
+
+# A font that does not name its letters is not trusted. The letters AB are what PDFium
+# returns (from test_unicode_error_flag); the plan rules do not settle them. The owner
+# accepted this on 28 Nov 2026.
+[[case]]
+id = "unknown-font"
+builder = "identity_h_page"
+args = []
+text = "AB"
+furniture = []
+undecodable = [{ start = 0, end = 2 }]
+warnings = [{ code = "undecodable_page", page = 1 }]
+pages = [{ number = 1, width = 612, height = 792 }]
