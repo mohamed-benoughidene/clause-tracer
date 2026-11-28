@@ -16,3 +16,6 @@ LINE_BREAK_RATIO: Final[float] = 0.7
 
 UNDECODABLE_PAGE_RATIO: Final[float] = 0.05
 # [Assumption] ADR 0012 action item 2: tuned in testing (stage 10).
+
+SCANNED_MAX_READABLE: Final[int] = 50
+# [Assumption] Spec 9: tuned in testing.

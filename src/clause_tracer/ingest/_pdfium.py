@@ -218,3 +218,42 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
         textpage.close()
         page.close()
     return frame, records
+
+
+_IMAGE_OBJECT: Final[int] = 3
+_FORM_OBJECT: Final[int] = 5
+_MAX_FORM_DEPTH: Final[int] = 8
+_MAX_PAGE_OBJECTS: Final[int] = 100_000
+
+
+def _holds_image(obj: Any, depth: int, budget: list[int]) -> bool:
+    kind = int(raw.FPDFPageObj_GetType(obj))
+    if kind == _IMAGE_OBJECT:
+        return True
+    if kind != _FORM_OBJECT or depth > _MAX_FORM_DEPTH:
+        return False
+    for index in range(int(raw.FPDFFormObj_CountObjects(obj))):
+        budget[0] -= 1
+        if budget[0] < 0:
+            return False
+        child = raw.FPDFFormObj_GetObject(obj, index)
+        if _holds_image(child, depth + 1, budget):
+            return True
+    return False
+
+
+def page_has_image(page_raw: object) -> bool:
+    """Return True when the page draws an image, also inside a form object.
+
+    The walk stops at a depth of 8 forms and 100,000 objects. A page that
+    goes deeper or has more is treated as having no image, with no error.
+    """
+    budget = [_MAX_PAGE_OBJECTS]
+    for index in range(int(raw.FPDFPage_CountObjects(page_raw))):
+        budget[0] -= 1
+        if budget[0] < 0:
+            return False
+        obj = raw.FPDFPage_GetObject(page_raw, index)
+        if _holds_image(obj, 1, budget):
+            return True
+    return False

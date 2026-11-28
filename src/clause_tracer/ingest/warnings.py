@@ -9,3 +9,5 @@ WARNING_WORD_NOTES: Final[str] = "word_notes"
 WARNING_PDF_COPY_OFF: Final[str] = "pdf_copy_off"
 
 WARNING_UNDECODABLE_PAGE: Final[str] = "undecodable_page"
+
+WARNING_SCANNED_PAGE: Final[str] = "scanned_page"
