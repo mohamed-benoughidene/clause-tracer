@@ -1213,7 +1213,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** AGENTS.md (named boolean variables).
   - **Depends on:** S5-M4-T20
 
-- [ ] **S5-M4-T24: Bring the two READMEs up to date (added 28 Nov 2026)**
+- [x] **S5-M4-T24: Bring the two READMEs up to date (added 28 Nov 2026)**
   - **Build:**
     - `ingest/README.md`, "Shapes it returns": "the four PDF cases above" becomes "the five PDF codes above".
     - `cli/README.md`:

@@ -254,7 +254,7 @@ file fills `hidden`, `tracked_changes` and `side_text`, and leaves `glyphs`,
 `not_english` when the text does not look English, and the three Word codes
 above when the file calls for them. A PDF fills `char_map`, `glyphs`, `pages`,
 `furniture` and `undecodable`, leaves `hidden`, `tracked_changes` and
-`side_text` empty, and its `warnings` hold the four PDF cases above.
+`side_text` empty, and its `warnings` hold the five PDF codes above.
 
 `split_clauses` returns `Clause` shapes, each with `Sentence` shapes in
 `sentences`. `numbering_source` is `NUMBERING_NUMBERS` (`"numbers"`) when a
