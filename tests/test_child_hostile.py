@@ -165,6 +165,15 @@ def test_slow_page_is_named() -> None:
     assert raised.value.context["page"] == 1
 
 
+def test_pdf_over_the_character_limit_through_the_child() -> None:
+    data = pdf_dense_text(pages=17, chars_per_page=25_000)
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(data, name="a.pdf", limits=ChildLimits(timeout_s=180.0))
+
+    assert raised.value.context["limit_chars"] == 400_000
+
+
 def test_pdf_too_slow_overall() -> None:
     data = pdf_dense_text(pages=400, chars_per_page=2_000)
 

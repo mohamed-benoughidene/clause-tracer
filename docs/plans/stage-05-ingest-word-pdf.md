@@ -1228,7 +1228,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** S3.
   - **Depends on:** S5-M4-T21
 
-- [ ] **S5-M4-T25: A PDF with more than 400,000 characters is refused (added 28 Nov 2026)**
+- [x] **S5-M4-T25: A PDF with more than 400,000 characters is refused (added 28 Nov 2026)**
   - **Build:** Question 22. The limit is for PDF files only.
     - `ingest/limits.py`: add `MAX_PDF_CHARS: Final[int] = 400_000` with the comment `# [Assumption] owner, 28 Nov 2026: tuned in testing.`
     - `ingest/pdf.py`: import `MAX_PDF_CHARS` by name from `ingest.limits`. Before the page loop set `chars = 0`. In the loop, directly after the word check, add `chars += len(page_text.text) + (1 if number > 1 else 0)`, then, when `chars > MAX_PDF_CHARS`, raise `InputTooLargeError({"chars": chars, "limit_chars": MAX_PDF_CHARS})`. The count is the length that `Document.text` would have, with the line break between pages. The word check stays first. Glyphs, `char_map` entries and spans never outnumber the characters, so this one limit bounds the reply; add no other limit.

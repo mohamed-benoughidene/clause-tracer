@@ -137,14 +137,14 @@ Known limits:
 
 Reads a PDF with real text. The bytes must be a PDF: another kind raises
 `ValueError`, which is a bug in the caller, and an OLE2 file raises
-`OldWordFileError`. Raises `InputTooLargeError` over 20 MB, 1,000 pages or
-50,000 words, `EncryptedPdfError` when a password is needed, `ScannedPdfError`
-when every page is scanned, `EmptyInputError` when no visible character is
-present, `NotTextError` for a NUL character, and `UnreadableFileError` when
-the file is refused, with a reason: `pdf_invalid`, `pdf_open_failed`,
-`page_size_invalid` or `pdf_geometry_invalid`. `on_page` takes each page number
-as work starts and `None` after the last page. The reader has no clock: the
-caller owns the clock.
+`OldWordFileError`. Raises `InputTooLargeError` over 20 MB, 1,000 pages,
+50,000 words or 400,000 characters, `EncryptedPdfError` when a password is
+needed, `ScannedPdfError` when every page is scanned, `EmptyInputError` when
+no visible character is present, `NotTextError` for a NUL character, and
+`UnreadableFileError` when the file is refused, with a reason: `pdf_invalid`,
+`pdf_open_failed`, `page_size_invalid` or `pdf_geometry_invalid`. `on_page`
+takes each page number as work starts and `None` after the last page. The
+reader has no clock: the caller owns the clock.
 
 The text is built from the characters PDFium returns, in its order, which is
 the order of the content stream:
@@ -245,6 +245,7 @@ Each value marked `[Assumption]` is tuned in testing.
 | `MAX_XML_DEPTH` | 256 | The nesting depth of one XML part |
 | `MAX_XML_TEXT_BYTES` | 9,000,000 | The UTF-8 bytes of one run of text, one comment, one processing instruction, or the attributes of one tag |
 | `MAX_PDF_PAGES` | 1,000 | The pages of one PDF |
+| `MAX_PDF_CHARS` | 400,000 | The characters of the text of one PDF |
 
 ## Shapes it returns
 A `Document` (from `core`). A text, Markdown or pasted input has no glyphs and

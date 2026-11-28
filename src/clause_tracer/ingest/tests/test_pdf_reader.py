@@ -146,6 +146,43 @@ def test_word_limit_stops_early() -> None:
     assert seen == [1, 2]
 
 
+def test_text_at_the_character_limit_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("clause_tracer.ingest.pdf.MAX_PDF_CHARS", 12)
+
+    document = read_pdf_file(plain_page(["Hello world."]).data, name="a.pdf")
+
+    assert document.text == "Hello world."
+
+
+def test_text_over_the_character_limit_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("clause_tracer.ingest.pdf.MAX_PDF_CHARS", 11)
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_pdf_file(plain_page(["Hello world."]).data, name="a.pdf")
+
+    assert raised.value.context == {"chars": 12, "limit_chars": 11}
+
+
+def test_page_break_counts_as_a_character(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = build_pdf(
+        [
+            PageSpec(items=(Text(x=72.0, baseline=720.0, text="Page one."),)),
+            PageSpec(items=(Text(x=72.0, baseline=720.0, text="Page two."),)),
+        ]
+    ).data
+
+    monkeypatch.setattr("clause_tracer.ingest.pdf.MAX_PDF_CHARS", 19)
+
+    assert read_pdf_file(data, name="a.pdf").text == "Page one.\nPage two."
+
+    monkeypatch.setattr("clause_tracer.ingest.pdf.MAX_PDF_CHARS", 18)
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_pdf_file(data, name="a.pdf")
+
+    assert raised.value.context == {"chars": 19, "limit_chars": 18}
+
+
 def test_on_page_is_called() -> None:
     built = build_pdf(
         [

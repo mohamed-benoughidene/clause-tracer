@@ -39,7 +39,7 @@ from clause_tracer.ingest._pdfium import (
     page_has_image,
     read_page_records,
 )
-from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_WORDS, count_words
+from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_PDF_CHARS, MAX_WORDS, count_words
 from clause_tracer.ingest.reading import _build_document
 from clause_tracer.ingest.warnings import (
     WARNING_PDF_ANNOTATIONS,
@@ -95,11 +95,11 @@ def read_pdf_file(
              hidden findings are empty until milestone 5.
     Raises:  ValueError when the bytes are not a PDF (a caller bug);
              OldWordFileError for an OLE2 file; InputTooLargeError over
-             20 MB, 1,000 pages or 50,000 words; EmptyInputError when no
-             visible character is present; NotTextError for a NUL character;
-             EncryptedPdfError when a password is needed; ScannedPdfError
-             when every page is scanned; UnreadableFileError when the file is
-             refused, with a reason.
+             20 MB, 1,000 pages, 50,000 words or 400,000 characters;
+             EmptyInputError when no visible character is present;
+             NotTextError for a NUL character; EncryptedPdfError when a
+             password is needed; ScannedPdfError when every page is scanned;
+             UnreadableFileError when the file is refused, with a reason.
     Effects: none. Does not read or write files (I11). The callback is the
              caller's clock; the reader has none.
     """
@@ -118,6 +118,7 @@ def read_pdf_file(
         filled: list[bool] = []
         additions: list[bool] = []
         words = 0
+        chars = 0
         for number in range(1, document.page_count + 1):
             if on_page is not None:
                 on_page(number)
@@ -130,6 +131,9 @@ def read_pdf_file(
             words += count_words(page_text.text)
             if words > MAX_WORDS:
                 raise InputTooLargeError({"words": words, "limit_words": MAX_WORDS})
+            chars += len(page_text.text) + (1 if number > 1 else 0)
+            if chars > MAX_PDF_CHARS:
+                raise InputTooLargeError({"chars": chars, "limit_chars": MAX_PDF_CHARS})
             texts.append(page_text)
             sizes.append((width, height))
             readable.append(readable_count(records, page_text))

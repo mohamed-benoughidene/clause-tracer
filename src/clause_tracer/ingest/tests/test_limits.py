@@ -30,3 +30,9 @@ def test_stage_5_limits() -> None:
     assert limits.MAX_XML_DEPTH == 256
     assert limits.MAX_XML_TEXT_BYTES == 9_000_000
     assert limits.MAX_PDF_PAGES == 1_000
+
+
+def test_pdf_character_limit() -> None:
+    from clause_tracer.ingest import limits
+
+    assert limits.MAX_PDF_CHARS == 400_000
