@@ -1194,7 +1194,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** T1, D4, T13.
   - **Depends on:** S5-M4-T19
 
-- [ ] **S5-M4-T22: A page is closed when its geometry is refused (added 28 Nov 2026)**
+- [x] **S5-M4-T22: A page is closed when its geometry is refused (added 28 Nov 2026)**
   - **Build:** In `ingest/_pdfium.py`, `read_page_records`: directly after `page = doc.load_page(page_number)`, one `try`/`finally` holds all that follows, up to the return, and its `finally` calls `page.close()`. The frame read and `_frame_is_finite` are inside it. The `except pypdfium2.PdfiumError` around `page.get_textpage()` only raises `_invalid_page(page_number) from error`. The inner `finally` after the records only calls `textpage.close()`. No error changes.
   - **Files:** `src/clause_tracer/ingest/_pdfium.py`, `src/clause_tracer/ingest/tests/test_pdf_records.py`.
   - **Tests first:** `test_page_is_closed_when_the_frame_is_refused`: replace `pdfium_module.page_frame` as `test_non_finite_frame_is_refused` does; with `monkeypatch`, replace `pypdfium2.PdfPage.close` by a function that appends the page to a list and then calls the original method. Inside `_opened(plain_page(["Hi"]).data)`, `read_page_records(document, 1)` raises `UnreadableFileError`; still inside the `with` block, the list has length 1.

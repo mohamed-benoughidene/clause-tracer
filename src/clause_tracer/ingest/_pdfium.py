@@ -236,23 +236,24 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
     Effects: none. Closes the text page and the page.
     """
     page = doc.load_page(page_number)
-    frame = page_frame(page.raw)
-    _frame_is_finite(frame, page_number)
     try:
-        textpage = page.get_textpage()
-    except pypdfium2.PdfiumError as error:
-        page.close()
-        raise _invalid_page(page_number) from error
-    try:
-        render_modes: dict[int, int] = {}
-        records = tuple(
-            _read_record(textpage.raw, frame, page_number, index, render_modes)
-            for index in range(int(raw.FPDFText_CountChars(textpage.raw)))
-        )
+        frame = page_frame(page.raw)
+        _frame_is_finite(frame, page_number)
+        try:
+            textpage = page.get_textpage()
+        except pypdfium2.PdfiumError as error:
+            raise _invalid_page(page_number) from error
+        try:
+            render_modes: dict[int, int] = {}
+            records = tuple(
+                _read_record(textpage.raw, frame, page_number, index, render_modes)
+                for index in range(int(raw.FPDFText_CountChars(textpage.raw)))
+            )
+        finally:
+            textpage.close()
+        return frame, records
     finally:
-        textpage.close()
         page.close()
-    return frame, records
 
 
 _IMAGE_OBJECT: Final[int] = 3

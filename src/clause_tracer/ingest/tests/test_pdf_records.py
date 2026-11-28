@@ -5,6 +5,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import pypdfium2
 import pytest
 
 import clause_tracer.ingest._pdfium as pdfium_module
@@ -189,6 +190,26 @@ def test_non_finite_frame_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert _reason(raised.value) == "pdf_geometry_invalid"
     assert raised.value.context["page"] == 1
+
+
+def test_page_is_closed_when_the_frame_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    def not_finite(page_raw: object) -> PageFrame:
+        return PageFrame(x0=0.0, y0=0.0, x1=math.nan, y1=792.0, rotation=0)
+
+    closed: list[object] = []
+    original_close = pypdfium2.PdfPage.close
+
+    def recording_close(page: object) -> None:
+        closed.append(page)
+        original_close(page)
+
+    monkeypatch.setattr(pdfium_module, "page_frame", not_finite)
+    monkeypatch.setattr(pypdfium2.PdfPage, "close", recording_close)
+
+    with _opened(plain_page(["Hi"]).data) as document:
+        with pytest.raises(UnreadableFileError):
+            read_page_records(document, 1)
+        assert len(closed) == 1
 
 
 def test_page_is_closed() -> None:
