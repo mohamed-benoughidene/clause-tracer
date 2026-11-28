@@ -13,3 +13,6 @@ WORD_MAX_LETTER_REPEATS: Final[int] = 30
 
 LINE_BREAK_RATIO: Final[float] = 0.7
 # [Assumption] question 15: tuned in testing.
+
+UNDECODABLE_PAGE_RATIO: Final[float] = 0.05
+# [Assumption] ADR 0012 action item 2: tuned in testing (stage 10).
