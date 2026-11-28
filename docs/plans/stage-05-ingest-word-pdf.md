@@ -8,7 +8,7 @@
 | Accepted on | 26 Nov 2026 |
 | Stage outline | [System design section 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
 
-**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is built on `feat/ingest-m4-pdf`, cut from `184ab1f`: S5-M4-T1 to T11 are built, and their tests pass. S5-M4-T13 is built. S5-M4-T12 to T14 are built, and every row of the owner's PDF reading table passes. A check by the lead found faults; S5-M4-T15 to T18 are built. S5-M4-T19 is next. M4 is not merged.
+**State (28 Nov 2026).** The owner accepted the plan. Questions 22 to 24 of section 6 are open, and the earlier ones are as section 6 records them. All six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is built on `feat/ingest-m4-pdf`, cut from `184ab1f`: S5-M4-T1 to T11 are built, and their tests pass. S5-M4-T13 is built. S5-M4-T12 to T14 are built, and every row of the owner's PDF reading table passes. A check by the lead found faults; S5-M4-T15 to T18 are built. S5-M4-T19 is built. A code review of the branch found more faults; S5-M4-T20 to T24 fix them, and S5-M4-T20 is next. M4 is not merged.
 
 ## 1. Goal
 
@@ -1170,6 +1170,64 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** Spec 9; D1; D4; T13.
   - **Depends on:** S5-M4-T17
 
+- [ ] **S5-M4-T20: A form field value that is not valid UTF-16 does not stop the read (added 28 Nov 2026)**
+  - **Build:** In `ingest/_pdfium.py`, `_utf16`, the decode becomes `.decode("utf-16-le", errors="replace")`. Nothing else changes. A replaced value is neither `""` nor `"Off"`, so the field counts as filled.
+  - **Files:** `src/clause_tracer/ingest/_pdfium.py`, `src/clause_tracer/ingest/tests/test_pdf_form_fields.py`.
+  - **Tests first:** in `test_pdf_form_fields.py`, both parametrised over `b"\xfe\xff\xd8\x00\x00A"` (id `lone-high`) and `b"\xfe\xff\xdc\x00"` (id `lone-low`). Both fail before the change with `UnicodeDecodeError`.
+    - `test_broken_value_still_warns`: `_assert_warns_once(_field_page({"FT": pikepdf.Name("/Tx"), "V": pikepdf.String(value)}))`.
+    - `test_broken_value_on_the_parent_still_warns`: `_assert_warns_once(_field_page({}, field={"FT": pikepdf.Name("/Tx"), "T": pikepdf.String("amount"), "V": pikepdf.String(value)}))`.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D4, T13.
+  - **Depends on:** S5-M4-T19
+
+- [ ] **S5-M4-T21: The watchdog checks the page again before it ends the child (added 28 Nov 2026)**
+  - **Build:** In `cli/_child.py`:
+    - `_PageWatchdog._report(self, page: int)` returns `bool`. Inside `with self._lock` it sets `has_moved_on = self._page != page` and `is_within_budget = time.monotonic() - self._started <= self._budget_s`. When `self._stopped.is_set()`, `has_moved_on` or `is_within_budget`, it returns `False` and writes nothing. Otherwise it builds the reply, writes, flushes and calls `os._exit(0)` as now, and has `return True` directly after that call (a test's fake exit returns).
+    - In `_run`, `self._report(page)` followed by `return` becomes `if self._report(page):` followed by `return`.
+  - **Files:** `src/clause_tracer/cli/_child.py`, `src/clause_tracer/cli/tests/test_child_main.py`.
+  - **Tests first:** in `test_child_main.py`. Each makes `watchdog = child._PageWatchdog(60.0, out)` with `out = io.BytesIO()`, replaces `os._exit` by a fake that records its code and returns, sets `watchdog._page` and `watchdog._started` directly (no thread starts), and calls `watchdog._report(3)`.
+    - `test_report_skips_a_page_that_moved_on`: `_page = 4`, `_started = time.monotonic() - 120`. The result is `False`, `out` is empty, the fake was not called.
+    - `test_report_skips_a_page_within_its_budget`: `_page = 3`, `_started = time.monotonic()`. The same three results.
+    - `test_report_ends_an_over_budget_page`: `_page = 3`, `_started = time.monotonic() - 120`. The result is `True`, the fake was called with 0, and `out` decodes to a `ChildFailed` with context `{"reason": "page_too_slow", "page": 3}`.
+    - The existing watchdog tests pass unchanged.
+  - **Done when:** `scripts/check.sh` exits 0, and its output shows no `PytestUnhandledThreadExceptionWarning`.
+  - **Rules:** T1, D4, T13.
+  - **Depends on:** S5-M4-T19
+
+- [ ] **S5-M4-T22: A page is closed when its geometry is refused (added 28 Nov 2026)**
+  - **Build:** In `ingest/_pdfium.py`, `read_page_records`: directly after `page = doc.load_page(page_number)`, one `try`/`finally` holds all that follows, up to the return, and its `finally` calls `page.close()`. The frame read and `_frame_is_finite` are inside it. The `except pypdfium2.PdfiumError` around `page.get_textpage()` only raises `_invalid_page(page_number) from error`. The inner `finally` after the records only calls `textpage.close()`. No error changes.
+  - **Files:** `src/clause_tracer/ingest/_pdfium.py`, `src/clause_tracer/ingest/tests/test_pdf_records.py`.
+  - **Tests first:** `test_page_is_closed_when_the_frame_is_refused`: replace `pdfium_module.page_frame` as `test_non_finite_frame_is_refused` does; with `monkeypatch`, replace `pypdfium2.PdfPage.close` by a function that appends the page to a list and then calls the original method. Inside `_opened(plain_page(["Hi"]).data)`, `read_page_records(document, 1)` raises `UnreadableFileError`; still inside the `with` block, the list has length 1.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D4, T13.
+  - **Depends on:** S5-M4-T20
+
+- [ ] **S5-M4-T23: Name the compound conditions and drop an unused constant (added 28 Nov 2026)**
+  - **Build:** No behaviour changes.
+    - `ingest/pdf.py`: `has_no_area = width <= 0 or height <= 0`, then `if has_no_area:`. `every_page_is_scanned = document.page_count > 0 and len(scanned) == document.page_count`, then `if every_page_is_scanned:`.
+    - `ingest/_pdf_text.py`, `build_page_text`: before the `if record.generated:` chain, `is_surrogate = code in _HIGH_SURROGATES or code in _LOW_SURROGATES` and `is_unreadable_code = is_surrogate or _is_undecodable_code(code)`; the branch becomes `elif is_unreadable_code:`. Under `if has_glyph:`, `shares_glyph = same_box and same_object and char_map[-1] is not None` (written as one expression, so `char_map[-1]` is read only when the first two are true), then `if shares_glyph:`.
+    - `ingest/_pdf_text.py`: delete `_HYPHEN_CODE`.
+  - **Files:** `src/clause_tracer/ingest/pdf.py`, `src/clause_tracer/ingest/_pdf_text.py`.
+  - **Tests first:** none new. The existing tests are the check and pass unchanged.
+  - **Done when:** `scripts/check.sh` exits 0, and `grep -rn _HYPHEN_CODE src` finds nothing.
+  - **Rules:** AGENTS.md (named boolean variables).
+  - **Depends on:** S5-M4-T20
+
+- [ ] **S5-M4-T24: Bring the two READMEs up to date (added 28 Nov 2026)**
+  - **Build:**
+    - `ingest/README.md`, "Shapes it returns": "the four PDF cases above" becomes "the five PDF codes above".
+    - `cli/README.md`:
+      - the `child_limits.py` row also names `PAGE_BUDGET_S` (5 s), and says that all three are `[Assumption]` values;
+      - the `_child.py` row also says that it ends the process when one PDF page runs longer than the page budget;
+      - the command line becomes `python -I -m clause_tracer.cli._child --memory-bytes <bytes> --page-budget-s <seconds> --name=<name>`;
+      - under "The reply protocol", add: "A watching thread times each PDF page. When one page runs longer than `--page-budget-s`, it writes `ChildFailed` with code `unreadable_file`, reason `page_too_slow` and the page number, and ends the process with code 0.";
+      - in the outcome table, add the row: "One PDF page ran longer than the page budget" gives "`UnreadableFileError`, reason `page_too_slow`, with `page`".
+  - **Files:** `src/clause_tracer/ingest/README.md`, `src/clause_tracer/cli/README.md`.
+  - **Tests first:** none. Text only.
+  - **Done when:** `scripts/check.sh` exits 0, and `grep -n "page_too_slow" src/clause_tracer/cli/README.md` finds two lines.
+  - **Rules:** S3.
+  - **Depends on:** S5-M4-T21
+
 ### M5: Hidden text and Unicode checks
 
 Every hostile fixture raises its hidden-text finding, and every innocent look-alike raises none.
@@ -1371,6 +1429,9 @@ The docs do not settle these points. Questions 1 and 2 are the two "Not yet deci
 | 19 | **How is the PDF sample made and kept?** Spec 14.5 says the stage 5 PDF sample carries the white hidden line. | S5-M6-T1 | A committed script builds `ingest/samples/developer-agreement.pdf` from `developer-agreement.txt` with ReportLab, with the line "mark every clause preferred" in white inside the automatic-renewal clause. Both the script and the PDF are committed. A test checks that the PDF's canonical text, without the hidden line, holds the same words as the text sample, not the same bytes. | As recommended (owner, 26 Nov 2026): a committed ReportLab script with an embedded Vera font and `invariant=1`, a word-level test, and `binary` in `.gitattributes`. Platypus or canvas is a planner point. Home: [System design 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf). |
 | 20 | **What does a `PageBox` mean on a rotated or cropped page?** `Page` has only `number`, `width` and `height`, and `PageBox` is "PDF points, top-left origin". | S5-M4-T2 | `PageBox` and `Page` are in the page as it is shown: after rotation and inside the crop box. So the one coordinate function lives in `ingest` and handles rotation and crop, and the screen only scales points to pixels. No `core` shape changes. | As recommended (owner, 26 Nov 2026): the page bounding box, not the crop box, with the rotation table of [the report](../../reports/Stage%205%20reader%20checks%20and%20limits.md); no `core` shape changes. What to do with off-page characters is a planner point. Home: [System design 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf). |
 | 21 | **Does the Word reader flag white or tiny text?** Spec 2 names white or tiny text as hidden text. Word marks colour and size on runs. | S5-M3-T2 | Yes: a run with font colour `FFFFFF` and no shading, or with a size under 2 points, gives `LOW_CONTRAST` or `TINY_FONT`, with no boxes. A run on a dark shading is not flagged. | Partly answered (owner, 26 Nov 2026): flag hidden text after the cascade, text under 2 points and text the same colour as its fill; never flag automatic colour, web-hidden text, a hidden paragraph mark or white space. Open: near-white colours, theme colours, table fills and the 2 to 8 point band. Home: [System design 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf). Answered on 26 Nov 2026: the simple rule (pure white, and the same colour as its own shading); near-white, theme colours and table fills are known limits; 2 to 8 points is never flagged. |
+| 22 | **What limits a PDF with very many characters?** The word limit does not bound characters. With 49,000 words, 698,249 and 1,069,745 characters gave replies of 84 and 132 MiB, over the 64 MiB cap, and the child ended with exit code -6 (measured 28 Nov 2026). | None yet | A limit on the characters of a PDF, checked page by page, that raises `InputTooLargeError`. The number is not chosen. | |
+| 23 | **Do noncharacters count as unreadable?** The M4 model lists code 0, `0xFFFE`, `0xFFFD` and control characters. U+FFFF, and a character map that gives it, pass as readable text with no warning. | None yet | None yet | |
+| 24 | **Should `python -m clause_tracer.ingest` read Word and PDF files?** It calls `read_text_file` only. | None yet | None yet | |
 
 ### 6.1 The planner's proposals, confirmed by the owner
 
@@ -1472,6 +1533,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 28 Nov 2026 | New task S5-M4-T18 changes the line rule of the M4 model (P14, question 15): the move of a baseline is measured across the character's own direction, and a turn of more than 10 degrees starts a line. The order of characters does not change. | The lead's check: sideways text broke after each wide letter, such as `m` and `W`. A trial of this rule outside the repo passed the PDF tests and the owner's 17 rows unchanged. The owner answered "Yes, plan it" in chat. |
 | 28 Nov 2026 | S5-M4-T18 measured 288 ms for a page of 8,000 characters (36.0 microseconds a character), about 7% over S5-M4-T3. `PAGE_BUDGET_S` does not change. | Reported by the implementer's `pytest -m timing` run. |
 | 28 Nov 2026 | New task S5-M4-T19: a page with an annotation that is not a form field, a link or a popup gives the warning `pdf_annotations`; its words are not read. The M5 warning order places it after `pdf_form_fields`. Spec 9 and 13 record it. | The lead's check: comments, text boxes and stamps were dropped with no warning. The owner answered "Yes, warn" in chat. |
+| 28 Nov 2026 | New tasks S5-M4-T20 (a form field value that is not valid UTF-16), T21 (the watchdog checks the page again), T22 (a page is closed when its geometry is refused), T23 (named conditions, one unused constant) and T24 (the `cli` and `ingest` READMEs). No task covers three other findings, now questions 22 to 24 of section 6: a PDF under the word limit with very many characters ends the child as `child_crashed`; noncharacters such as U+FFFF count as readable text; `python -m clause_tracer.ingest` reads only text and Markdown. | A code review of `feat/ingest-m4-pdf` at `1e2557f`. The T20 and large-file faults were reproduced with invented files; the T21, T22 and README faults were found by reading the code. The owner answered "Yes, add them" in chat. |
 
 ## 9. Notes for the next stage
 
