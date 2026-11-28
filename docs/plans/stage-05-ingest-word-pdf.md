@@ -8,7 +8,7 @@
 | Accepted on | 26 Nov 2026 |
 | Stage outline | [System design section 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
 
-**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is built on `feat/ingest-m4-pdf`, cut from `184ab1f`: S5-M4-T1 to T11 are built, and their tests pass. S5-M4-T13 is built. S5-M4-T14, two test fixes, is next, then S5-M4-T12, the owner's PDF reading table. M4 is not merged.
+**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is built on `feat/ingest-m4-pdf`, cut from `184ab1f`: S5-M4-T1 to T11 are built, and their tests pass. S5-M4-T13 is built. S5-M4-T12 to T14 are built, and every row of the owner's PDF reading table passes. A check by the lead found faults; S5-M4-T15 and T16 are next. M4 is not merged.
 
 ## 1. Goal
 
@@ -949,7 +949,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
 
 **Text drawn twice at one place (measured 26 Nov 2026, `pypdfium2` 5.15.2).** PDFium returns the characters of the first copy in the content stream only, whatever its colour. On `duplicate_glyph_page()` the page holds two text objects, and the text page gives ten characters with white fill: they belong to the white copy, and the black copy on top gives none. With the black copy first, the ten characters have black fill. So the `fill`, `render_mode` and `obj` of a `CharRecord` describe the first copy only, which may not be what the reader of the page sees. This measurement covers two copies at exactly the same place. For copies with an offset (such as fake bold), see [the reader checks and limits report](../../reports/Stage%205%20reader%20checks%20and%20limits.md), question 14: up to 5 points gave one copy, and 10 points or more kept both. The planned test `test_duplicate_glyph_under_black_is_a_known_miss` (M5) agrees with this. Consider it before the owner tables of M4 and M5 are written (S5-M4-T12, S5-M5-T7). If a task needs the second copy, stop and ask the owner.
 
-**Build order.** Build in number order. S5-M4-T13 is built before S5-M4-T12. S5-M4-T14 is built before the M4 pull request.
+**Build order.** Build in number order. S5-M4-T13 is built before S5-M4-T12. S5-M4-T14 to T16 are built before the M4 pull request.
 
 **File layout of M4 (P6).** `_pdf_model.py` (`CharRecord`, `PageFrame`), `_pdf_geometry.py` (the one coordinate function, pure), `_pdfium.py` (all `pypdfium2` calls), `_pdf_text.py` (the canonical text, pure), `_pdf_pages.py` (undecodable, scanned and furniture rules, pure), `pdf.py` (the public call).
 
@@ -1086,6 +1086,34 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Done when:** `scripts/check.sh` exits 0.
   - **Rules:** T11, T13.
   - **Depends on:** S5-M4-T13
+
+- [ ] **S5-M4-T15: A page that PDFium cannot load is refused (added 28 Nov 2026)**
+  - **Build:**
+    - In `ingest/_pdfium.py`, inside `_Doc.load_page`, so every caller gets it, a `pypdfium2.PdfiumError` raises `UnreadableFileError({"reason": "pdf_invalid", "page": number})` from that error. In `read_page_records`, a `PdfiumError` from `page.get_textpage()` closes the page and then raises the same error. No other exception type is caught.
+    - In `ingest/README.md`, add this refusal to the `read_pdf_file` section, and replace the known limit that begins "Columns are read row by row" with: "The text follows the order that the file stores. A two-column page stored one column after the other reads column by column. A file that stores one line across both columns, then the next, gives mixed columns, with no warning."
+  - **Files:** `src/clause_tracer/ingest/_pdfium.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_pdf_open.py`, `tests/test_child_hostile.py`.
+  - **Tests first:**
+    - `test_page_that_cannot_load_is_invalid`: `read_pdf_file` of `plain_page(["Hello"]).data.replace(b"/Count 1", b"/Count 5")` raises `UnreadableFileError` with context `{"reason": "pdf_invalid", "page": 2}`.
+    - `test_textpage_failure_is_invalid`: with `pypdfium2.PdfPage.get_textpage` replaced through `monkeypatch` by a function that raises `pypdfium2.PdfiumError("x")`, `plain_page(["Hello"])` raises the same error with `page` 1.
+    - `test_damaged_files_raise_only_input_errors`: with `rng = random.Random(1)` and the three bases `plain_page(["The customer pays."])`, `header_footer_pages(3)` and `mixed_scan_pages()`, run 600 cases. Case `n` copies base `n % 3` into a `bytearray`. When `n % 4 == 0` it is cut at `rng.randrange(8, len(data))`. Otherwise `(n % 4) * 2` times, the byte at `rng.randrange(8, len(data))` becomes `rng.choice(b"0123456789 /<>[]RobjKNxz")`. Each case either returns or raises an `InputError`. No time limit.
+    - `test_damaged_page_through_the_child` in `tests/test_child_hostile.py`: `read_file_in_child` of the `/Count 5` bytes raises `UnreadableFileError` with reason `pdf_invalid`.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D4, T13.
+  - **Depends on:** S5-M4-T14
+
+- [ ] **S5-M4-T16: The watchdog stops before the child writes its reply (added 28 Nov 2026)**
+  - **Build:** In `cli/_child.py`:
+    - `_PageWatchdog` gets `def stop(self) -> None`: inside `with self._lock` it sets `self._stopped` and reads `self._has_thread`; then, after the lock is released, when the thread was started and is not the current thread, it joins the thread with `timeout=1.0`. `on_page(None)` calls `stop()`.
+    - `_report` does all its work (build the reply, write, flush, `os._exit(0)`) inside `with self._lock`, and returns at once without writing when `self._stopped` is set. `_run` does not hold the lock when it calls `_report`.
+    - In `main`, `read_file` sits in an inner `try`/`finally` whose `finally` calls `watchdog.stop()`, inside the outer `try` that has the `except` clauses, so the watchdog is stopped before any reply is written.
+  - **Files:** `src/clause_tracer/cli/_child.py`, `src/clause_tracer/cli/tests/test_child_main.py`.
+  - **Tests first:**
+    - `test_watchdog_is_stopped_when_the_read_fails`: as `test_watchdog_is_stopped_by_on_page_none` sets up, with `--page-budget-s 0.3`; the replaced `read_file` calls `on_page(3)` and raises `UnreadableFileError({"reason": "pdf_invalid", "page": 3})`. After `main` returns, sleep 0.6 s. The fake `os._exit` was never called, and the output decodes to one `ChildFailed` with reason `pdf_invalid`.
+    - `test_stopped_watchdog_writes_nothing`: `watchdog = child._PageWatchdog(60.0, out)`, then `watchdog.stop()`, then `watchdog._report(3)` with the fake `os._exit`: `out` is empty and the fake was not called.
+    - `test_watchdog_ends_a_slow_page` keeps its asserts and its `filterwarnings` mark.
+  - **Done when:** `scripts/check.sh` exits 0, and its output shows no `PytestUnhandledThreadExceptionWarning`. Do not add a `filterwarnings` mark to any other test; if the warning still shows, stop and report it.
+  - **Rules:** T1, D4, T13.
+  - **Depends on:** S5-M4-T14
 
 ### M5: Hidden text and Unicode checks
 
@@ -1384,6 +1412,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 28 Nov 2026 | S5-M4-T12 changes for this table only: the lead drafts the rows from the plan rules, without running the reader, and the owner judges each case as a drawing. Section 9 gains a note that stage 10 checks the reading order of two-column PDF files. | The owner answered "yes" in chat to the drafting, and "Yes, add note" to the note. The check is weaker than rows the owner writes alone. |
 | 28 Nov 2026 | New task S5-M4-T13 adds four fixture builders for the PDF reading table, and S5-M4-T12 names them and the format of its rows. The line-end hyphen row uses `plain_page`. | Four cases of S5-M4-T12 had no builder, and a TOML row cannot describe a page. The owner answered "Yes, plan it" in chat. |
 | 28 Nov 2026 | New task S5-M4-T14: the Word test `test_word_limit_stops_early` (S5-M3-T1) checks where the reader stops, not the time, and `test_mixed_scan_pages` uses `get_images()`. No limit changes. | Under coverage the Word test took 4.5 to 5.5 s of its 5 s on this machine, and `scripts/check.sh` failed. The owner answered "Yes, change it" in chat. The `.images` name was the lead's wording. |
+| 28 Nov 2026 | New tasks S5-M4-T15 (a page that PDFium cannot load is refused as `pdf_invalid`; the README column limit is corrected) and S5-M4-T16 (the page watchdog stops before the child writes a reply). | The lead's check with invented files: 25 of 3,000 damaged copies raised a raw `PdfiumError` (the 600 cases of the T15 test gave 4 on the code before the fix, first at case 58, 8.5 s under coverage); reading `_child.py` showed that an error path left the watchdog running; the README said the opposite of table row `two-columns`. The owner answered "Yes, plan fixes" in chat. |
 
 ## 9. Notes for the next stage
 
