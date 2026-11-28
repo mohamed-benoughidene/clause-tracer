@@ -4,6 +4,7 @@ import math
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 
 import pypdfium2
 import pytest
@@ -212,12 +213,25 @@ def test_page_is_closed_when_the_frame_is_refused(monkeypatch: pytest.MonkeyPatc
         assert len(closed) == 1
 
 
+def _without_addresses(
+    read: tuple[PageFrame, tuple[CharRecord, ...]],
+) -> tuple[PageFrame, tuple[CharRecord, ...], int]:
+    """One read of a page, with its count of text objects in place of their addresses.
+
+    `obj` is the address of a PDFium object. It tells objects apart within one
+    read, and a later read of the page may get another address.
+    """
+    frame, records = read
+    objects = len({record.obj for record in records})
+    return frame, tuple(replace(record, obj=0) for record in records), objects
+
+
 def test_page_is_closed() -> None:
     with _opened(plain_page(["Hello"]).data) as document:
         first = read_page_records(document, 1)
         second = read_page_records(document, 1)
 
-    assert first == second
+    assert _without_addresses(first) == _without_addresses(second)
 
 
 def test_records_follow_stream_order() -> None:
