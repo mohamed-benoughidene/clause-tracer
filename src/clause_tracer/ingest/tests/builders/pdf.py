@@ -412,6 +412,50 @@ def signature_page() -> BuiltPdf:
     )
 
 
+_TABLE_LINE = "The Customer pays each month."
+
+
+def mixed_scan_pages() -> BuiltPdf:
+    """A page of text, then a page that is only a picture."""
+    return build_pdf(
+        [
+            PageSpec(items=(Text(x=72.0, baseline=720.0, text=_TABLE_LINE),)),
+            PageSpec(items=(Pic(x=0.0, y=0.0, width=612.0, height=792.0),)),
+        ]
+    )
+
+
+def copy_off_page() -> BuiltPdf:
+    """One page of text whose owner password forbids copying."""
+    return build_pdf(
+        [PageSpec(items=(Text(x=72.0, baseline=720.0, text=_TABLE_LINE),))],
+        copy_off=True,
+    )
+
+
+def locked_page() -> BuiltPdf:
+    """One page of text behind a user password."""
+    return build_pdf(
+        [PageSpec(items=(Text(x=72.0, baseline=720.0, text=_TABLE_LINE),))],
+        user_password="x",
+    )
+
+
+def reversed_stream_page() -> BuiltPdf:
+    """Three lines drawn last line first, up the page."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Text(x=72.0, baseline=692.0, text="Third line."),
+                    Text(x=72.0, baseline=706.0, text="Second line."),
+                    Text(x=72.0, baseline=720.0, text="First line."),
+                )
+            )
+        ]
+    )
+
+
 def many_pages(count: int) -> BuiltPdf:
     """`count` pages that share one page object, cheap for 1,000."""
     one = build_pdf([PageSpec(items=(Text(x=72.0, baseline=720.0, text="Page"),))])

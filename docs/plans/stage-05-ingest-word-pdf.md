@@ -1064,7 +1064,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Rules:** T11, T13.
   - **Depends on:** S5-M4-T8, S5-M4-T13
 
-- [ ] **S5-M4-T13: Four fixtures for the PDF reading table** (build before the table of S5-M4-T12 is committed)
+- [x] **S5-M4-T13: Four fixtures for the PDF reading table** (build before the table of S5-M4-T12 is committed)
   - **Build:** In `ingest/tests/builders/pdf.py` add four functions with no arguments, each returning `BuiltPdf` from `build_pdf`. `LINE` below is the text `"The Customer pays each month."`, drawn as `Text(x=72.0, baseline=720.0, text=LINE)`.
     - `mixed_scan_pages()`: page 1 holds `LINE`; page 2 holds only `Pic(x=0.0, y=0.0, width=612.0, height=792.0)`.
     - `copy_off_page()`: one page with `LINE`, built with `copy_off=True`.
