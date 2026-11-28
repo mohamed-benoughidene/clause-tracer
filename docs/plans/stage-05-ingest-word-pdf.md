@@ -8,7 +8,7 @@
 | Accepted on | 26 Nov 2026 |
 | Stage outline | [System design section 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
 
-**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is built (S5-M3-T1 to T10, and S5-M3-T11 to T15, which fix ten faults that a review found): the owner's Word reading table is in `f88ec42`, and every row passes. A check of those fixes found one more path that drops a change; S5-M3-T16 fixed it. M3 is not merged.
+**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is next.
 
 ## 1. Goal
 
