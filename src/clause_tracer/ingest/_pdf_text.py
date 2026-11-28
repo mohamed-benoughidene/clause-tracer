@@ -1,0 +1,199 @@
+"""The canonical text of a PDF page, pure code over records (S5-M4-T4).
+
+The text is built from each record's code, never from `get_text_range`.
+A line break comes from a baseline that moved, a ligature is one glyph,
+and a character whose code cannot be read is written as U+FFFD and
+counted in an undecodable span. A generated character is PDFium's own:
+a space is written with no glyph, a CR or LF is dropped.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Final
+
+from clause_tracer.core import Glyph, PageBox, Span
+from clause_tracer.ingest._pdf_model import CharRecord
+from clause_tracer.ingest._thresholds import LINE_BREAK_RATIO
+
+REPLACEMENT_CHARACTER: Final[str] = "\ufffd"
+_HYPHEN_CODE: Final[int] = 2
+_UNDECODABLE_CODES: Final[frozenset[int]] = frozenset({0x0000, 0xFFFE, 0xFFFD})
+_TAB: Final[int] = 0x09
+_CR: Final[int] = 0x0D
+_LF: Final[int] = 0x0A
+_SPACE: Final[int] = 0x20
+_HIGH_SURROGATES: Final[range] = range(0xD800, 0xDC00)
+_LOW_SURROGATES: Final[range] = range(0xDC00, 0xE000)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PageText:
+    """One page's text, its glyphs and its page-local spans."""
+
+    text: str
+    char_map: tuple[int | None, ...]
+    glyphs: tuple[Glyph, ...]
+    undecodable: tuple[Span, ...]
+    record_of_char: tuple[int | None, ...]
+
+
+def _is_control(code: int) -> bool:
+    """True for a control character other than a tab."""
+    return (code < 0x20 or 0x7F <= code <= 0x9F) and code != _TAB
+
+
+def _is_undecodable_code(code: int) -> bool:
+    return code in _UNDECODABLE_CODES or _is_control(code)
+
+
+def _spans(indices: Sequence[int]) -> tuple[Span, ...]:
+    """Merge the text indices of undecodable characters where they touch."""
+    spans: list[Span] = []
+    for index in sorted(set(indices)):
+        if spans and index == spans[-1].end:
+            spans[-1] = Span(start=spans[-1].start, end=index + 1)
+        else:
+            spans.append(Span(start=index, end=index + 1))
+    return tuple(spans)
+
+
+def _paired_low(records: Sequence[CharRecord], position: int) -> int | None:
+    """Return the position of the low half that this high half takes."""
+    if position + 1 >= len(records):
+        return None
+    high = records[position]
+    low = records[position + 1]
+    is_pair = (
+        high.code in _HIGH_SURROGATES
+        and low.code in _LOW_SURROGATES
+        and low.obj == high.obj
+        and low.box == high.box
+    )
+    return position + 1 if is_pair else None
+
+
+def _astral_code(high: int, low: int) -> str:
+    return chr(0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00))
+
+
+def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
+    """Build one page's text, glyphs and undecodable spans."""
+    characters: list[str] = []
+    char_map: list[int | None] = []
+    record_of_char: list[int | None] = []
+    glyphs: list[Glyph] = []
+    undecodable: list[int] = []
+    previous_baseline: float | None = None
+    previous_box: PageBox | None = None
+    previous_obj: int | None = None
+    taken: set[int] = set()
+
+    for position, record in enumerate(records):
+        if position in taken:
+            continue
+        if record.generated and record.code in (_CR, _LF):
+            continue
+
+        code = record.code
+        low_position = _paired_low(records, position) if code in _HIGH_SURROGATES else None
+
+        text: str
+        has_glyph: bool
+        is_undecodable: bool
+        if record.generated:
+            text = " " if code == _SPACE else chr(code)
+            has_glyph = False
+            is_undecodable = False
+        elif low_position is not None:
+            low = records[low_position]
+            text = _astral_code(code, low.code)
+            has_glyph = True
+            is_undecodable = record.unicode_error or low.unicode_error
+            taken.add(low_position)
+        elif record.hyphen:
+            text = "-"
+            has_glyph = True
+            is_undecodable = False
+        elif code in _HIGH_SURROGATES or code in _LOW_SURROGATES or _is_undecodable_code(code):
+            text = REPLACEMENT_CHARACTER
+            has_glyph = True
+            is_undecodable = True
+        else:
+            text = chr(code)
+            has_glyph = True
+            is_undecodable = record.unicode_error
+
+        if characters and previous_baseline is not None:
+            moved = abs(record.origin_y - previous_baseline) > LINE_BREAK_RATIO * record.size
+            if moved:
+                characters.append("\n")
+                char_map.append(None)
+                record_of_char.append(None)
+                previous_box = None
+                previous_obj = None
+
+        index = len(characters)
+        characters.append(text)
+        record_of_char.append(None if record.generated else position)
+        if is_undecodable:
+            undecodable.append(index)
+        if has_glyph:
+            same_box = previous_box is not None and record.box == previous_box
+            same_object = previous_obj == record.obj
+            if same_box and same_object and char_map[-1] is not None:
+                char_map.append(char_map[-1])
+            else:
+                char_map.append(len(glyphs))
+                glyphs.append(Glyph(page=page, box=record.box))
+            previous_box = record.box
+            previous_obj = record.obj
+        else:
+            char_map.append(None)
+            previous_box = None
+            previous_obj = None
+        previous_baseline = record.origin_y
+
+    return PageText(
+        text="".join(characters),
+        char_map=tuple(char_map),
+        glyphs=tuple(glyphs),
+        undecodable=_spans(undecodable),
+        record_of_char=tuple(record_of_char),
+    )
+
+
+def join_pages(
+    pages: Sequence[PageText],
+) -> tuple[str, tuple[int | None, ...], tuple[Glyph, ...], tuple[Span, ...]]:
+    """Join the pages with one line break between them.
+
+    Glyph indices and spans shift by what came before. Spans that touch
+    are merged.
+    """
+    parts: list[str] = []
+    char_map: list[int | None] = []
+    glyphs: list[Glyph] = []
+    spans: list[Span] = []
+    offset = 0
+    glyph_offset = 0
+    for number, page in enumerate(pages):
+        if number:
+            parts.append("\n")
+            char_map.append(None)
+            offset += 1
+        parts.append(page.text)
+        char_map.extend(None if entry is None else entry + glyph_offset for entry in page.char_map)
+        glyphs.extend(page.glyphs)
+        spans.extend(
+            Span(start=span.start + offset, end=span.end + offset) for span in page.undecodable
+        )
+        offset += len(page.text)
+        glyph_offset += len(page.glyphs)
+
+    merged: list[Span] = []
+    for span in sorted(spans, key=lambda item: (item.start, item.end)):
+        if merged and span.start <= merged[-1].end:
+            merged[-1] = Span(start=merged[-1].start, end=max(merged[-1].end, span.end))
+        else:
+            merged.append(span)
+    return "".join(parts), tuple(char_map), tuple(glyphs), tuple(merged)

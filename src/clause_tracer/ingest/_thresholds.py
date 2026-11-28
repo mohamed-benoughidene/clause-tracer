@@ -10,3 +10,6 @@ WORD_MAX_LIST_START: Final[int] = 32_767
 
 WORD_MAX_LETTER_REPEATS: Final[int] = 30
 # [Assumption] tuned in testing.
+
+LINE_BREAK_RATIO: Final[float] = 0.7
+# [Assumption] question 15: tuned in testing.
