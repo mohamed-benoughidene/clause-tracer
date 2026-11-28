@@ -8,7 +8,7 @@
 | Accepted on | 26 Nov 2026 |
 | Stage outline | [System design section 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
 
-**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is built on `feat/ingest-m4-pdf`, cut from `184ab1f`: S5-M4-T1 to T11 are built, and their tests pass. S5-M4-T13, four more fixtures, is next, then S5-M4-T12, the owner's PDF reading table. M4 is not merged.
+**State (28 Nov 2026).** The owner accepted the plan. All questions in section 6 are answered, all six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is built on `feat/ingest-m4-pdf`, cut from `184ab1f`: S5-M4-T1 to T11 are built, and their tests pass. S5-M4-T13 is built. S5-M4-T14, two test fixes, is next, then S5-M4-T12, the owner's PDF reading table. M4 is not merged.
 
 ## 1. Goal
 
@@ -949,7 +949,7 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
 
 **Text drawn twice at one place (measured 26 Nov 2026, `pypdfium2` 5.15.2).** PDFium returns the characters of the first copy in the content stream only, whatever its colour. On `duplicate_glyph_page()` the page holds two text objects, and the text page gives ten characters with white fill: they belong to the white copy, and the black copy on top gives none. With the black copy first, the ten characters have black fill. So the `fill`, `render_mode` and `obj` of a `CharRecord` describe the first copy only, which may not be what the reader of the page sees. This measurement covers two copies at exactly the same place. For copies with an offset (such as fake bold), see [the reader checks and limits report](../../reports/Stage%205%20reader%20checks%20and%20limits.md), question 14: up to 5 points gave one copy, and 10 points or more kept both. The planned test `test_duplicate_glyph_under_black_is_a_known_miss` (M5) agrees with this. Consider it before the owner tables of M4 and M5 are written (S5-M4-T12, S5-M5-T7). If a task needs the second copy, stop and ask the owner.
 
-**Build order.** Build in number order. S5-M4-T13 is built before S5-M4-T12.
+**Build order.** Build in number order. S5-M4-T13 is built before S5-M4-T12. S5-M4-T14 is built before the M4 pull request.
 
 **File layout of M4 (P6).** `_pdf_model.py` (`CharRecord`, `PageFrame`), `_pdf_geometry.py` (the one coordinate function, pure), `_pdfium.py` (all `pypdfium2` calls), `_pdf_text.py` (the canonical text, pure), `_pdf_pages.py` (undecodable, scanned and furniture rules, pure), `pdf.py` (the public call).
 
@@ -1076,6 +1076,16 @@ A file that is too large, too deep, too slow, encrypted or an old Word file ends
   - **Done when:** `scripts/check.sh` exits 0.
   - **Rules:** T11, T13.
   - **Depends on:** S5-M4-T8
+
+- [ ] **S5-M4-T14: Two test fixes before the M4 pull request**
+  - **Build:** Tests only. No reader code changes.
+    - In `ingest/tests/test_word_body.py`, `test_word_limit_stops_early` has no time limit any more. It shows the early stop with a `w:altChunk` after the words, which the reader refuses when it reaches it: `_body(p(r("word")) * 50_001 + "<w:altChunk/>")` raises `InputTooLargeError` with `limit_words` 50,000, and `_body(p(r("word")) * 50_000 + "<w:altChunk/>")` raises `UnreadableFileError` with reason `word_alt_chunk`. Remove the clock reads and the time assertion of this test only. The `time` import stays.
+    - In `ingest/tests/test_pdf_builder.py`, `test_mixed_scan_pages` uses `len(pdf.pages[1].get_images()) == 1` in place of `.images`, which `pikepdf` marks as deprecated.
+  - **Files:** `src/clause_tracer/ingest/tests/test_word_body.py`, `src/clause_tracer/ingest/tests/test_pdf_builder.py`.
+  - **Tests first:** the two changed tests.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** T11, T13.
+  - **Depends on:** S5-M4-T13
 
 ### M5: Hidden text and Unicode checks
 
@@ -1373,6 +1383,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 28 Nov 2026 | S5-M4-T8 `test_word_limit_stops_early` checks that the reader stops after the page that passes 50,000 words (a three-page file; `on_page` is called for pages 1 and 2 only), not the time taken. The lead told the owner the S5-M4-T3 timing on the same day. No limit changes. | The two-page file could not show an early stop, and `scripts/check.sh` runs tests under coverage: the lead measured 4.1 s alone and 9.6 s under coverage. The owner answered "as recommended" in chat. |
 | 28 Nov 2026 | S5-M4-T12 changes for this table only: the lead drafts the rows from the plan rules, without running the reader, and the owner judges each case as a drawing. Section 9 gains a note that stage 10 checks the reading order of two-column PDF files. | The owner answered "yes" in chat to the drafting, and "Yes, add note" to the note. The check is weaker than rows the owner writes alone. |
 | 28 Nov 2026 | New task S5-M4-T13 adds four fixture builders for the PDF reading table, and S5-M4-T12 names them and the format of its rows. The line-end hyphen row uses `plain_page`. | Four cases of S5-M4-T12 had no builder, and a TOML row cannot describe a page. The owner answered "Yes, plan it" in chat. |
+| 28 Nov 2026 | New task S5-M4-T14: the Word test `test_word_limit_stops_early` (S5-M3-T1) checks where the reader stops, not the time, and `test_mixed_scan_pages` uses `get_images()`. No limit changes. | Under coverage the Word test took 4.5 to 5.5 s of its 5 s on this machine, and `scripts/check.sh` failed. The owner answered "Yes, change it" in chat. The `.images` name was the lead's wording. |
 
 ## 9. Notes for the next stage
 
