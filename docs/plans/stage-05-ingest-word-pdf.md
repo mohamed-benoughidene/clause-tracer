@@ -1351,7 +1351,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** question 6, T11, D5, system design 4.2.
   - **Depends on:** S5-M5-T8
 
-- [ ] **S5-M5-T10: The hidden-layer fixture switches its layer off** (build before S5-M5-T1)
+- [x] **S5-M5-T10: The hidden-layer fixture switches its layer off** (build before S5-M5-T1)
   - **Build:** In `ingest/tests/builders/pdf.py`, `_finish` writes the optional-content dictionary as `pdf.Root.OCProperties`, the key that PDF readers use, in place of `pdf.Root.OptionalContentProperties`. Nothing else in the builder changes. In `test_pdf_builder.py`, `test_hidden_layer_is_off` reads `Root.OCProperties`. No owner table uses this fixture.
   - **Files:** `src/clause_tracer/ingest/tests/builders/pdf.py`, `src/clause_tracer/ingest/tests/test_pdf_builder.py`.
   - **Tests first:** `test_hidden_layer_is_not_drawn`: render page 1 of `hidden_layer_page()` with `pypdfium2` at scale 1 in greyscale. In pixel columns 72 to 149, every pixel of rows 102 to 114 (the line of the layer that is off) is 255, and rows 82 to 94 (the line of the visible layer) hold a pixel under 255. The test fails before the fix.

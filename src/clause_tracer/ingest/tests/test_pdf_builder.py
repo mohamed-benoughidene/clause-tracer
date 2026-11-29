@@ -79,7 +79,7 @@ def test_crop_box_is_set() -> None:
 def test_hidden_layer_is_off() -> None:
     pdf = pikepdf.open(io.BytesIO(hidden_layer_page().data))
     try:
-        properties = pdf.Root.OptionalContentProperties
+        properties = pdf.Root.OCProperties
         groups = list(properties.OCGs)
         default = properties.D
         on = list(default.get("/ON", []))
@@ -101,6 +101,28 @@ def test_hidden_layer_is_off() -> None:
         start = content.index(f"/OC /{name} BDC".encode())
         end = content.index(b"EMC", start)
         assert words in content[start:end], name
+
+
+def test_hidden_layer_is_not_drawn() -> None:
+    document = pypdfium2.PdfDocument(hidden_layer_page().data)
+    try:
+        bitmap = document[0].render(scale=1, grayscale=True)
+        try:
+            pixels = bytes(bitmap.buffer)
+            stride = bitmap.stride
+
+            def row(y: int) -> bytes:
+                return pixels[y * stride : y * stride + 150]
+
+            hidden_rows = [row(y) for y in range(102, 115)]
+            visible_rows = [row(y) for y in range(82, 95)]
+        finally:
+            bitmap.close()
+    finally:
+        document.close()
+
+    assert all(pixel == 255 for line in hidden_rows for pixel in line[72:150])
+    assert any(pixel < 255 for line in visible_rows for pixel in line[72:150])
 
 
 def _render_mode_of(textpage: pypdfium2.PdfTextPage, char: str) -> int:

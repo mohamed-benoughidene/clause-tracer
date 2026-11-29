@@ -159,7 +159,7 @@ def _finish(
             resources.Properties = properties
             page.Resources = resources
         if on_groups or off_groups:
-            pdf.Root.OptionalContentProperties = pikepdf.Dictionary(
+            pdf.Root.OCProperties = pikepdf.Dictionary(
                 OCGs=pikepdf.Array(on_groups + off_groups),
                 D=pikepdf.Dictionary(ON=pikepdf.Array(on_groups), OFF=pikepdf.Array(off_groups)),
             )
