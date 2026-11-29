@@ -455,15 +455,19 @@ It does not read, in this stage:
 ## Samples
 `samples/developer-agreement.txt` is the sample contract of Spec 14.5.
 `samples/plain-paragraphs.md` is a short Markdown letter with no numbers.
+`samples/developer-agreement.pdf` and `samples/developer-agreement.docx` are the
+same contract as a PDF and as a Word file, each built by a script in `scripts/`.
 [The samples README](samples/README.md) says what each file is, which tests read
 it, and the credit for the adapted contract. Samples are test data, never real
 contracts.
 
 ## Golden files
 `tests/goldens/developer-agreement.outline.txt` and
-`tests/goldens/plain-paragraphs.outline.txt` hold the outline of each sample.
-Regenerate them only with `--update-goldens`, in a commit of their own, and ask
-the owner to read the diff.
+`tests/goldens/plain-paragraphs.outline.txt` hold the outline of each text
+sample. `tests/goldens/developer-agreement.pdf.outline.txt` and
+`tests/goldens/developer-agreement.docx.outline.txt` hold the outline of the
+PDF and Word samples. Regenerate them only with `--update-goldens`, in a commit
+of their own, and ask the owner to read the diff.
 
 ## Owner tables
 Only the owner edits these tables (Constitution T11):
@@ -480,9 +484,11 @@ The wide match fold's table lives in `core`: `core/tests/tables/match_fold.toml`
 `.venv/bin/uv run python -m clause_tracer.ingest` reads
 `samples/developer-agreement.txt`.
 
-`.venv/bin/uv run python -m clause_tracer.ingest --input samples/plain-paragraphs.md`
-reads another text or Markdown file. A `.md` or `.markdown` suffix, in any
-case, is read as Markdown; every other suffix is read as text.
+`.venv/bin/uv run python -m clause_tracer.ingest --input <file>`
+reads another file. The kind comes from the first bytes, then from the name, so
+a PDF, a Word file, a text file and a Markdown file are all read. A `.md` or
+`.markdown` suffix, in any case, is read as Markdown; every other name without
+a known signature is read as text.
 
 `.venv/bin/uv run python -m clause_tracer.ingest --full` prints each sentence in
 full instead of its first 60 characters. The flag writes to standard output only.
@@ -491,8 +497,13 @@ The golden files always use the cut preview.
 Exit 0 prints the outline and ends. Exit 3 means the file could not be read, or
 it failed an input check; the message names the error code (`not_utf8`, for
 example). The outline has one line for the source, the numbering and the
-warnings, then one line for each clause and one for each of its sentences.
-Cells are joined with one tab.
+warnings, then one line for each clause and one for each of its sentences. Then
+come these sections, each only when it is not empty and in this order: `page`
+(number, width, height), `hidden` (reason, start, end, preview), `furniture`
+(start, end, preview), `undecodable` (start, end), `tracked_change` (author,
+start, end, earlier, then the new words) and `side_text` (kind, ref, author,
+start, end, preview). A missing span prints `-` for both offsets and for the
+preview. Cells are joined with one tab.
 
 ## Depends on
 `core`, NUPunkt (sentence starts), Lingua (the not-English warning) and the

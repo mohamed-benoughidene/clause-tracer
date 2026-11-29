@@ -7,8 +7,11 @@ import pytest
 from clause_tracer.core import FileKind
 from clause_tracer.ingest import read_text_file, split_clauses
 from clause_tracer.ingest.__main__ import DEFAULT_INPUT, main
+from clause_tracer.ingest.tests.builders.hostile import ole2_bytes
+from clause_tracer.ingest.tests.builders.pdf import scanned_page
 
 SAMPLES = Path(__file__).parent.parent / "samples"
+GOLDENS = Path(__file__).parent / "goldens"
 
 
 def test_main_returns_zero() -> None:
@@ -92,3 +95,51 @@ def test_without_the_flag_the_preview_is_cut(capsys: pytest.CaptureFixture[str])
     assert main([]) == 0
 
     assert "expenses-policy" not in capsys.readouterr().out
+
+
+def test_main_text_default_is_unchanged(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 0
+
+    golden = (GOLDENS / "developer-agreement.outline.txt").read_text(encoding="utf-8")
+    assert capsys.readouterr().out == golden
+
+
+def test_main_reads_a_pdf(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--input", str(SAMPLES / "developer-agreement.pdf")]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("source\tpdf\t")
+    assert any(line.startswith("hidden\tlow_contrast\t") for line in lines)
+    assert any(line.startswith("furniture\t") for line in lines)
+
+
+def test_main_reads_a_docx(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--input", str(SAMPLES / "developer-agreement.docx")]) == 0
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("source\tword\t")
+    assert any(line.startswith("hidden\tword_hidden_run\t") for line in lines)
+    assert any(line.startswith("tracked_change\t") for line in lines)
+    assert any(line.startswith("side_text\tcomment\t") for line in lines)
+
+
+def test_main_scanned_pdf_exits_3(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "scan.pdf"
+    path.write_bytes(scanned_page().data)
+
+    assert main(["--input", str(path)]) == 3
+
+    captured = capsys.readouterr()
+    assert captured.err == "clause_tracer.ingest: scanned_pdf\n"
+    assert captured.out == ""
+
+
+def test_main_old_word_exits_3(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    path = tmp_path / "old.doc"
+    path.write_bytes(ole2_bytes())
+
+    assert main(["--input", str(path)]) == 3
+
+    captured = capsys.readouterr()
+    assert captured.err == "clause_tracer.ingest: old_word_file\n"
+    assert captured.out == ""
