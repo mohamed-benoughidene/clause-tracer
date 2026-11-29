@@ -127,6 +127,17 @@ def test_two_selectors_between_letters_are_one_finding() -> None:
     assert _spans(findings, HiddenReason.ZERO_WIDTH) == [(2, 4)]
 
 
+@pytest.mark.parametrize("selector", ["\ufe00", "\U000e0100"])
+def test_one_selector_after_an_ideograph_is_not_flagged(selector: str) -> None:
+    assert find_invisible("\u845b" + selector + "\u98fe") == ()
+
+
+def test_two_selectors_after_an_ideograph_are_flagged() -> None:
+    findings = find_invisible("\u845b\U000e0100\U000e0101\u98fe")
+
+    assert _spans(findings, HiddenReason.ZERO_WIDTH) == [(1, 3)]
+
+
 def test_cyrillic_a_is_not_flagged_here() -> None:
     assert find_invisible("termin\u0430tion") == ()
 

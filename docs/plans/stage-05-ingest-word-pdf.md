@@ -1423,7 +1423,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** D1, T6, T13.
   - **Depends on:** S5-M5-T4
 
-- [ ] **S5-M5-T19: A shape selector after an ideograph** (review of M5)
+- [x] **S5-M5-T19: A shape selector after an ideograph** (review of M5)
   - **Build:** In `ingest/_unicode_checks.py`, a judgement run is not flagged when it is exactly one character, from U+FE00 to U+FE0F or from U+E0100 to U+E01EF, and the character before it has a `unicodedata.name` that starts with `CJK UNIFIED IDEOGRAPH` or `CJK COMPATIBILITY IDEOGRAPH` (use `unicodedata.name(character, "")`). A run of two or more is judged as before. Say the rule in the "Unicode checks" section of the `ingest` README.
   - **Files:** `src/clause_tracer/ingest/_unicode_checks.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_unicode_checks.py`.
   - **Tests first:** `test_one_selector_after_an_ideograph_is_not_flagged`, one parameter for U+FE00 and one for U+E0100, in the text U+845B, the selector, U+98FE: no finding. `test_two_selectors_after_an_ideograph_are_flagged`: U+845B, U+E0100, U+E0101, U+98FE: one `ZERO_WIDTH` finding over offsets 1 to 3. The first fails before the fix. The tests that exist pass unchanged.

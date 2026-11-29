@@ -5,10 +5,12 @@ tags), a bidi control (a reversal of the shown order), and a zero-width
 character. The zero-width tier always flags the byte-order mark, the
 zero-width space, the joiners and the word joiner. The judgement tier
 flags the other invisible marks only inside a word, so `Müller`,
-`Ångström` and a flag emoji stay unflagged. A soft hyphen is never
+`Ångström` and a flag emoji stay unflagged, and one shape selector after a
+CJK ideograph stays unflagged. A soft hyphen is never
 flagged: it is part of a word.
 """
 
+import unicodedata
 from collections.abc import Callable, Sequence
 from typing import Final
 
@@ -35,6 +37,15 @@ _BIDI_CONTROLS: Final[frozenset[str]] = frozenset(
 )
 
 _ZERO_WIDTH_ALWAYS: Final[frozenset[str]] = frozenset("\u200b\u200c\u200d\u2060\ufeff")
+
+_SHAPE_SELECTOR_RANGES: Final[tuple[tuple[int, int], ...]] = (
+    (0xFE00, 0xFE0F),
+    (0xE0100, 0xE01EF),
+)
+_IDEOGRAPH_PREFIXES: Final[tuple[str, ...]] = (
+    "CJK UNIFIED IDEOGRAPH",
+    "CJK COMPATIBILITY IDEOGRAPH",
+)
 
 JUDGEMENT_MARKS: Final[frozenset[str]] = frozenset(
     chr(code)
@@ -89,6 +100,19 @@ def _is_flag_sequence(text: str, start: int, end: int) -> bool:
     run after a black flag is a message, and is flagged whole.
     """
     return start > 0 and text[start - 1] == _FLAG_BASE and text[start:end] in _FLAG_SEQUENCES
+
+
+def _is_shape_selector(character: str) -> bool:
+    """True for a variation selector that chooses the shape of a glyph."""
+    code = ord(character)
+    return any(first <= code <= last for first, last in _SHAPE_SELECTOR_RANGES)
+
+
+def _after_an_ideograph(text: str, start: int, end: int) -> bool:
+    """True when the run is one shape selector after a CJK ideograph."""
+    if end - start != 1 or start == 0 or not _is_shape_selector(text[start]):
+        return False
+    return unicodedata.name(text[start - 1], "").startswith(_IDEOGRAPH_PREFIXES)
 
 
 def _inside_a_word(text: str, start: int, end: int) -> bool:
@@ -168,6 +192,8 @@ def find_invisible(
         if character in _ZERO_WIDTH_ALWAYS and not is_first_bom:
             flagged[HiddenReason.ZERO_WIDTH].add(index)
     for start, end in _runs(text, JUDGEMENT_MARKS.__contains__):
+        if _after_an_ideograph(text, start, end):
+            continue
         if _inside_a_word(text, start, end):
             flagged[HiddenReason.ZERO_WIDTH].update(range(start, end))
 

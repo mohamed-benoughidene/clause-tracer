@@ -338,7 +338,9 @@ in `Document.text`, flagged in `Document.hidden` (D1).
   U+FEFF except at index 0. A soft hyphen (U+00AD) is never flagged. The
   judgement marks, held in `JUDGEMENT_MARKS`, are flagged only when a letter
   stands before the run and after it, so `Müller`, `Ångström` and `5 μg`
-  stay unflagged.
+  stay unflagged. One shape selector (U+FE00 to U+FE0F or U+E0100 to
+  U+E01EF) after a CJK ideograph is not flagged either, so a Japanese name
+  with a chosen glyph stays clean; two or more selectors are flagged.
 
 Two findings of one reason that touch merge into one span. When the reader
 has glyphs, each finding holds the distinct glyph boxes of its characters.
