@@ -175,8 +175,7 @@ def test_run_joins_real_spaces() -> None:
     records = _records(white_text_page().data)
     page = page_text(records)
     flags = [
-        record.fill == (255, 255, 255, 255) and not chr(record.code).isspace()
-        for record in records
+        record.fill == (255, 255, 255, 255) and not chr(record.code).isspace() for record in records
     ]
 
     runs = flag_runs(page, records, flags)

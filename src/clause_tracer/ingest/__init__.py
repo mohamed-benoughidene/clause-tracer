@@ -17,6 +17,7 @@ from clause_tracer.ingest.reading import (
     read_text_file,
 )
 from clause_tracer.ingest.warnings import (
+    WARNING_CONTRAST_NOT_CHECKED,
     WARNING_PDF_ANNOTATIONS,
     WARNING_PDF_COPY_OFF,
     WARNING_PDF_FORM_FIELDS,
@@ -32,6 +33,7 @@ __all__: list[str] = [
     "DOCUMENT_SCHEMA_VERSION",
     "NUMBERING_NUMBERS",
     "NUMBERING_PARAGRAPHS",
+    "WARNING_CONTRAST_NOT_CHECKED",
     "WARNING_NOT_ENGLISH",
     "WARNING_PDF_ANNOTATIONS",
     "WARNING_PDF_COPY_OFF",

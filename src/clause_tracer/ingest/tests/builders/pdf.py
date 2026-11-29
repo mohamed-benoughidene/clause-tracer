@@ -89,9 +89,10 @@ class BuiltPdf:
 
 @cache
 def _register_vera() -> None:
-    """Register the Vera font that ships with ReportLab, once."""
-    path = Path(reportlab.__file__).parent / "fonts" / "Vera.ttf"
-    pdfmetrics.registerFont(TTFont("Vera", str(path)))
+    """Register the Vera fonts that ship with ReportLab, once."""
+    fonts = Path(reportlab.__file__).parent / "fonts"
+    pdfmetrics.registerFont(TTFont("Vera", str(fonts / "Vera.ttf")))
+    pdfmetrics.registerFont(TTFont("VeraBd", str(fonts / "VeraBd.ttf")))
 
 
 def _draw_text(canvas: Canvas, item: Text, page: int, placed: list[Placed]) -> None:

@@ -93,6 +93,7 @@ def test_public_names() -> None:
         "DOCUMENT_SCHEMA_VERSION",
         "NUMBERING_NUMBERS",
         "NUMBERING_PARAGRAPHS",
+        "WARNING_CONTRAST_NOT_CHECKED",
         "WARNING_NOT_ENGLISH",
         "WARNING_PDF_ANNOTATIONS",
         "WARNING_PDF_COPY_OFF",

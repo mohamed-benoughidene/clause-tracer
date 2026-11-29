@@ -40,3 +40,15 @@ TINY_FONT_PT: Final[float] = 2.0
 
 OPACITY_LIMIT: Final[int] = 26
 # [Assumption] question 10: tuned in testing.
+
+CONTRAST_SPREAD_LIMIT: Final[int] = 24
+# [Assumption] question 2 and 10: tuned in testing.
+
+CONTRAST_BOX_PAD_PX: Final[int] = 1
+# [Assumption] question 2 and 10: tuned in testing.
+
+RENDER_SCALE: Final[float] = 2.0
+# [Assumption] question 2 and 10: tuned in testing.
+
+MAX_RENDER_PIXELS: Final[int] = 25_000_000
+# [Assumption] question 2 and 10: tuned in testing.

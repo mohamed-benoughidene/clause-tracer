@@ -182,6 +182,14 @@ raises `ScannedPdfError`. A scanned page in a mixed file gives
 `WARNING_SCANNED_PAGE` with its page number, and its invisible text stays in
 `Document.text`.
 
+The contrast check renders a page in greyscale at twice its size and reads
+the pixels inside each glyph's box, widened by one pixel. A character is low
+contrast when its fill alpha is under 26 of 255, or when the spread of the
+pixels in its box is under 24 levels. Text from 6 to 8 points and a light
+watermark stay unflagged. A page over 25 million pixels at that scale is not
+rendered: its fill is still checked, and the page gives
+`WARNING_CONTRAST_NOT_CHECKED`.
+
 The warnings, in this order, are `WARNING_PDF_COPY_OFF` (`pdf_copy_off`) when
 the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
 each page with more than one character in twenty unreadable,
@@ -189,6 +197,8 @@ each page with more than one character in twenty unreadable,
 `WARNING_PDF_FORM_FIELDS` (`pdf_form_fields`) for each page that draws a form
 field holding a value, `WARNING_PDF_ANNOTATIONS` (`pdf_annotations`) for each
 page that holds a comment, a text box, a stamp, a drawing or another addition,
+`WARNING_CONTRAST_NOT_CHECKED` (`contrast_not_checked`) for each page that is
+too large to render for the contrast check,
 and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
 The value of a field is read, never its text: a widget whose own `/V` or whose
 form field's value is neither empty nor `Off` is filled. A page whose only

@@ -13,3 +13,5 @@ WARNING_PDF_ANNOTATIONS: Final[str] = "pdf_annotations"
 WARNING_UNDECODABLE_PAGE: Final[str] = "undecodable_page"
 
 WARNING_SCANNED_PAGE: Final[str] = "scanned_page"
+
+WARNING_CONTRAST_NOT_CHECKED: Final[str] = "contrast_not_checked"

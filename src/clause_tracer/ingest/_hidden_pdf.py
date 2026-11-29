@@ -8,6 +8,7 @@ The contrast check (S5-M5-T2) adds `is_faint`, so a faint character never
 has two findings of one reason.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
@@ -15,13 +16,109 @@ from typing import Final
 from clause_tracer.core import HiddenReason, HiddenText, Page, PageBox, Span
 from clause_tracer.ingest._pdf_model import CharRecord
 from clause_tracer.ingest._pdf_text import PageText
-from clause_tracer.ingest._thresholds import OPACITY_LIMIT, TINY_FONT_PT
+from clause_tracer.ingest._pdfium import Bitmap
+from clause_tracer.ingest._thresholds import (
+    CONTRAST_BOX_PAD_PX,
+    CONTRAST_SPREAD_LIMIT,
+    OPACITY_LIMIT,
+    RENDER_SCALE,
+    TINY_FONT_PT,
+)
 
 _INVISIBLE_RENDER_MODE: Final[int] = 3
 _MAX_CODE_POINT: Final[int] = 0x10FFFF
 _REASON_ORDER: Final[dict[HiddenReason, int]] = {
     reason: index for index, reason in enumerate(HiddenReason)
 }
+
+_TOO_SMALL: Final[str] = "ingest: bitmap is too small for its size"
+
+
+def contrast_flags(
+    bitmap_pixels: bytes,
+    width: int,
+    height: int,
+    stride: int,
+    boxes: Sequence[tuple[float, float, float, float]],
+    *,
+    limit: int,
+) -> tuple[bool, ...]:
+    """Return, for each box in pixels, whether its contrast spread is under `limit`.
+
+    A box is `(x0, top, x1, bottom)` in pixels. It is clamped to the
+    bitmap and rounded outward; a region smaller than 1 by 1 pixels is not
+    flagged. Each row is read through `stride`, and its minimum and its
+    maximum come from one slice of the bytes.
+    """
+    if stride < width or len(bitmap_pixels) < stride * height:
+        raise ValueError(_TOO_SMALL)
+    flags: list[bool] = []
+    for x0, top, x1, bottom in boxes:
+        left = max(0, math.floor(x0))
+        right = min(width, math.ceil(x1))
+        first_row = max(0, math.floor(top))
+        last_row = min(height, math.ceil(bottom))
+        if right <= left or last_row <= first_row:
+            flags.append(False)
+            continue
+        lowest = 255
+        highest = 0
+        for row in range(first_row, last_row):
+            start = row * stride + left
+            line = bitmap_pixels[start : start + (right - left)]
+            lowest = min(lowest, min(line))
+            highest = max(highest, max(line))
+        flags.append(highest - lowest < limit)
+    return tuple(flags)
+
+
+def _pixel_box(box: PageBox) -> tuple[float, float, float, float]:
+    """The glyph's box in pixels, widened by `CONTRAST_BOX_PAD_PX` on each side."""
+    pad = CONTRAST_BOX_PAD_PX
+    return (
+        box.x0 * RENDER_SCALE - pad,
+        box.top * RENDER_SCALE - pad,
+        box.x1 * RENDER_SCALE + pad,
+        box.bottom * RENDER_SCALE + pad,
+    )
+
+
+def contrast_hidden(
+    page: Page,
+    page_text: PageText,
+    records: Sequence[CharRecord],
+    bitmap: Bitmap | None,
+    page_start: int,
+) -> tuple[HiddenText, ...]:
+    """Return the low-contrast findings of one page.
+
+    A record is flagged when its fill is faint, or when the rendered pixels
+    in its box have a contrast spread under `CONTRAST_SPREAD_LIMIT`. Both go
+    into one list, so a faint character gives one finding, not two. With no
+    bitmap, the faint fill still counts and no rendered check runs. The
+    rendered check skips a generated character, white space, a character off
+    the page and a tiny one.
+    """
+    flags = [is_faint(record) for record in records]
+    if bitmap is not None:
+        positions = [
+            position
+            for position, record in enumerate(records)
+            if _can_flag(record) and not is_off_page(record, page) and not is_tiny(record)
+        ]
+        boxes = [_pixel_box(records[position].box) for position in positions]
+        results = contrast_flags(
+            bitmap.pixels,
+            bitmap.width,
+            bitmap.height,
+            bitmap.stride,
+            boxes,
+            limit=CONTRAST_SPREAD_LIMIT,
+        )
+        for position, result in zip(positions, results, strict=True):
+            if result:
+                flags[position] = True
+    return _findings(page_text, flags, HiddenReason.LOW_CONTRAST, page_start)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
