@@ -138,7 +138,7 @@ def read_pdf_file(
             if has_no_area:
                 raise UnreadableFileError({"reason": "page_size_invalid", "page": number})
             page_text = build_page_text(number, records)
-            page_start = chars
+            page_start = chars + (1 if number > 1 else 0)
             page = Page(number=number, width=width, height=height)
             hidden.extend(records_hidden(page, page_text, records, page_start))
             if any(record.layers for record in records):

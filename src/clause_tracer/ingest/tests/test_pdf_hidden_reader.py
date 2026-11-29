@@ -221,3 +221,34 @@ def test_nothing_is_removed() -> None:
     assert "White hidden line." in document.text
     assert findings[0].span is not None
     assert document.text[findings[0].span.start : findings[0].span.end] == "White hidden line."
+
+
+def test_hidden_span_on_a_later_page_covers_its_text() -> None:
+    built = build_pdf(
+        [
+            PageSpec(items=(Text(x=72.0, baseline=720.0, text="Black body line."),)),
+            PageSpec(
+                items=(
+                    Text(x=72.0, baseline=720.0, text="Black body line."),
+                    Text(x=72.0, baseline=700.0, text="White on page two.", color=(1.0, 1.0, 1.0)),
+                )
+            ),
+            PageSpec(
+                items=(
+                    Text(x=72.0, baseline=720.0, text="Black body line."),
+                    Text(
+                        x=72.0, baseline=700.0, text="White on page three.", color=(1.0, 1.0, 1.0)
+                    ),
+                )
+            ),
+        ]
+    )
+    document = _document(built.data)
+
+    covered = [
+        document.text[finding.span.start : finding.span.end]
+        for finding in document.hidden
+        if finding.span is not None
+    ]
+
+    assert covered == ["White on page two.", "White on page three."]

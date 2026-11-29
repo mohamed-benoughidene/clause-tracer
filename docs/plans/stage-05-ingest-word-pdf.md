@@ -1367,6 +1367,14 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** T11, T13.
   - **Depends on:** S5-M5-T5
 
+- [x] **S5-M5-T12: The page start of hidden findings** (build before the test of S5-M5-T7 is committed)
+  - **Build:** In `ingest/pdf.py`, `read_pdf_file`, the line `page_start = chars` becomes `page_start = chars + (1 if number > 1 else 0)`: the offset of the page in the joined text, after the line break before it. `chars` and the `MAX_PDF_CHARS` check do not change.
+  - **Files:** `src/clause_tracer/ingest/pdf.py`, `src/clause_tracer/ingest/tests/test_pdf_hidden_reader.py`.
+  - **Tests first:** `test_hidden_span_on_a_later_page_covers_its_text`: a `build_pdf` file of three pages. Each page holds `Text(x=72.0, baseline=720.0, text="Black body line.")`; pages 2 and 3 also hold `Text(x=72.0, baseline=700.0, text="White on page two.", color=(1.0, 1.0, 1.0))` and `Text(x=72.0, baseline=700.0, text="White on page three.", color=(1.0, 1.0, 1.0))` in turn. `Document.hidden` holds two findings, and `Document.text[span.start:span.end]` of each is exactly its white line. The test fails before the fix.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D1, T6, T13.
+  - **Depends on:** S5-M5-T5
+
 ### M6: The sample, pictures, CI and the close
 
 `python -m clause_tracer.ingest` reads the PDF sample and a Word sample, the golden files and the highlight pictures match, the nightly job runs, and the stage is closed.
@@ -1581,6 +1589,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 29 Nov 2026 | S5-M5-T6 built and measured again after the build, on this Linux machine, with the contrast render. `pdf_image_bomb(20,000, 20,000)` at the default limits raises `ScannedPdfError` in 0.63 s, with a child peak RSS of 439 MiB. A text page and then the 24,000 bomb gives `page_too_slow` for page 2 in 0.68 s at `page_budget_s=0.2`, and a `Document` with `scanned_page` page 2 in 0.80 s at 400 MiB. 1,000 bomb pages stop at 8.01 s with `too_slow`, and their peak RSS is 442 MiB. The 14,400-point page gives `contrast_not_checked` for page 1 in 0.41 s, with a peak RSS of 56 MiB. The five tests take 19.3 s together. | S5-M5-T6 asks for the figures with the render, and each test must end inside its limit. |
 | 29 Nov 2026 | S5-M5-T9: `test_variation_selector_does_not_change_the_letters` expects `to_canonical` `(0, 2, 3)`, not `(0, 2)`. | The map has one entry for each folded character and a last entry equal to `len(text)`, as the `fold_for_matching` docstring, `test_map_shape` and `test_soft_hyphen_is_dropped` say. The implementer found it; the owner answered "Yes, approve" in chat. |
 | 29 Nov 2026 | New task S5-M5-T11 (the fixtures of the pairs table); it is built before the test of S5-M5-T7. The table of S5-M5-T7 is committed first. | Four PDF cases were private helpers or missing, and no Word case had a builder that the table can name. The owner approved the twelve pairs in chat ("all right"). |
+| 29 Nov 2026 | New task S5-M5-T12: the hidden findings of a PDF page after the first started one character early for each page before it. | Found by the owner's table (row `scan-with-ocr-layer`): expected span 30 to 140, the reader gave 29 to 139. `read_pdf_file` left out the line break between pages. The row stays. The owner answered "yes" in chat. |
 
 ## 9. Notes for the next stage
 
