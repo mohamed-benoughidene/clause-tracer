@@ -314,6 +314,70 @@ def white_text_page() -> BuiltPdf:
     )
 
 
+def white_on_navy_page() -> BuiltPdf:
+    """White text on a dark block, which the page shows."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Pic(x=60.0, y=700.0, width=400.0, height=40.0, grey=20),
+                    Text(x=72.0, baseline=720.0, text="White on navy.", color=(1.0, 1.0, 1.0)),
+                    Text(
+                        x=72.0,
+                        baseline=680.0,
+                        text="The Customer pays each month and the Supplier issues an invoice.",
+                    ),
+                )
+            )
+        ]
+    )
+
+
+def footnote_page() -> BuiltPdf:
+    """A body line and two footnotes of 6 and 7 points."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Text(x=72.0, baseline=720.0, text="Body line at twelve points."),
+                    Text(
+                        x=72.0,
+                        baseline=700.0,
+                        text="1. See clause 4.2. All fees, e.g. travel.",
+                        size=6.0,
+                    ),
+                    Text(
+                        x=72.0,
+                        baseline=690.0,
+                        text="2. Paid within 30 days. See Sch. 1.",
+                        size=7.0,
+                    ),
+                )
+            )
+        ]
+    )
+
+
+def watermark_page(alpha: float) -> BuiltPdf:
+    """A pale grey `DRAFT` at the given alpha."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Text(
+                        x=72.0,
+                        baseline=700.0,
+                        text="DRAFT",
+                        size=80.0,
+                        color=(0xC0 / 255, 0xC0 / 255, 0xC0 / 255),
+                        alpha=alpha,
+                    ),
+                )
+            )
+        ]
+    )
+
+
 def tiny_text_page() -> BuiltPdf:
     """A line at 1 point."""
     return build_pdf([PageSpec(items=(Text(x=72.0, baseline=720.0, text="Tiny line.", size=1.0),))])
@@ -349,6 +413,24 @@ def hidden_layer_page() -> BuiltPdf:
                         name="Hidden",
                         items=(Text(x=72.0, baseline=680.0, text="Hidden layer."),),
                         visible=False,
+                    ),
+                ),
+            )
+        ]
+    )
+
+
+def visible_layer_page() -> BuiltPdf:
+    """One layer, switched on."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(Text(x=72.0, baseline=720.0, text="Body line."),),
+                layers=(
+                    Layer(
+                        name="Visible",
+                        items=(Text(x=72.0, baseline=700.0, text="Visible layer."),),
+                        visible=True,
                     ),
                 ),
             )

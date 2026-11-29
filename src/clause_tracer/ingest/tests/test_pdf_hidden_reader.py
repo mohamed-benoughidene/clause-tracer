@@ -10,10 +10,10 @@ from clause_tracer.ingest.pdf import read_pdf_file
 from clause_tracer.ingest.tests.builders.pdf import (
     BuiltPdf,
     PageSpec,
-    Pic,
     Text,
     build_pdf,
     duplicate_glyph_page,
+    footnote_page,
     header_footer_pages,
     hidden_layer_page,
     invisible_mode_page,
@@ -22,6 +22,8 @@ from clause_tracer.ingest.tests.builders.pdf import (
     off_page_text,
     plain_page,
     tiny_text_page,
+    watermark_page,
+    white_on_navy_page,
     white_text_page,
 )
 
@@ -65,67 +67,6 @@ def _annotation_page(data: bytes, page_number: int) -> bytes:
         return output.getvalue()
     finally:
         pdf.close()
-
-
-def _footnote_page() -> BuiltPdf:
-    return build_pdf(
-        [
-            PageSpec(
-                items=(
-                    Text(x=72.0, baseline=720.0, text="Body line at twelve points."),
-                    Text(
-                        x=72.0,
-                        baseline=700.0,
-                        text="1. See clause 4.2. All fees, e.g. travel.",
-                        size=6.0,
-                    ),
-                    Text(
-                        x=72.0,
-                        baseline=690.0,
-                        text="2. Paid within 30 days. See Sch. 1.",
-                        size=7.0,
-                    ),
-                )
-            )
-        ]
-    )
-
-
-def _watermark_page() -> BuiltPdf:
-    return build_pdf(
-        [
-            PageSpec(
-                items=(
-                    Text(
-                        x=72.0,
-                        baseline=700.0,
-                        text="DRAFT",
-                        size=80.0,
-                        color=(0xC0 / 255, 0xC0 / 255, 0xC0 / 255),
-                        alpha=0.5,
-                    ),
-                )
-            )
-        ]
-    )
-
-
-def _white_on_navy_page() -> BuiltPdf:
-    return build_pdf(
-        [
-            PageSpec(
-                items=(
-                    Pic(x=60.0, y=700.0, width=400.0, height=40.0, grey=20),
-                    Text(x=72.0, baseline=720.0, text="White on navy.", color=(1.0, 1.0, 1.0)),
-                    Text(
-                        x=72.0,
-                        baseline=680.0,
-                        text="The Customer pays each month and the Supplier issues an invoice.",
-                    ),
-                )
-            )
-        ]
-    )
 
 
 def _big_page() -> BuiltPdf:
@@ -180,9 +121,9 @@ def test_each_hostile_fixture_has_its_finding() -> None:
 def test_innocent_look_alikes_raise_nothing() -> None:
     cases = (
         ("plain", plain_page(["Body line.", "Second line."])),
-        ("footnotes", _footnote_page()),
-        ("watermark", _watermark_page()),
-        ("white on navy", _white_on_navy_page()),
+        ("footnotes", footnote_page()),
+        ("watermark", watermark_page(0.5)),
+        ("white on navy", white_on_navy_page()),
         ("header and footer", header_footer_pages(3)),
     )
 
