@@ -13,6 +13,7 @@ from clause_tracer.core import (
     EmptyInputError,
     FileKind,
     Glyph,
+    HiddenReason,
     HiddenText,
     InputTooLargeError,
     InputWarning,
@@ -24,10 +25,29 @@ from clause_tracer.core import (
     Span,
     TrackedChange,
 )
+from clause_tracer.ingest._unicode_checks import find_invisible
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH, looks_not_english
 from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_WORDS, count_words
 
 DOCUMENT_SCHEMA_VERSION: Final[int] = 2
+
+_REASON_ORDER: Final[dict[HiddenReason, int]] = {
+    reason: index for index, reason in enumerate(HiddenReason)
+}
+
+
+def _sorted_hidden(hidden: tuple[HiddenText, ...]) -> tuple[HiddenText, ...]:
+    """Sort by span start, a span of None last, then by `HiddenReason` order."""
+    return tuple(
+        sorted(
+            hidden,
+            key=lambda finding: (
+                finding.span is None,
+                finding.span.start if finding.span is not None else 0,
+                _REASON_ORDER[finding.reason],
+            ),
+        )
+    )
 
 
 def read_text_file(data: bytes, *, kind: FileKind, name: str) -> Document:
@@ -94,8 +114,9 @@ def _build_document(
 ) -> Document:
     """Run the NUL, blank and word checks (steps 4, 5 and 6), then build (7).
 
-    The glyph, page, furniture and undecodable fields are empty for text and
-    Word files, and filled by the PDF reader.
+    The Unicode checks join the hidden findings the reader gives, and the
+    whole list is sorted. The glyph, page, furniture and undecodable fields
+    are empty for text and Word files, and filled by the PDF reader.
     """
 
     nul_offset = text.find("\x00")
@@ -111,6 +132,7 @@ def _build_document(
         *extra_warnings,
         *((InputWarning(code=WARNING_NOT_ENGLISH, page=None),) if looks_not_english(text) else ()),
     )
+    findings = (*hidden, *find_invisible(text, char_map, glyphs))
     return Document(
         schema_version=DOCUMENT_SCHEMA_VERSION,
         source=SourceFile(
@@ -124,7 +146,7 @@ def _build_document(
         glyphs=glyphs,
         pages=pages,
         furniture=furniture,
-        hidden=hidden,
+        hidden=_sorted_hidden(findings),
         undecodable=undecodable,
         tracked_changes=tracked_changes,
         warnings=warnings,

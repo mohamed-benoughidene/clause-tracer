@@ -89,9 +89,10 @@ class BuiltPdf:
 
 @cache
 def _register_vera() -> None:
-    """Register the Vera font that ships with ReportLab, once."""
-    path = Path(reportlab.__file__).parent / "fonts" / "Vera.ttf"
-    pdfmetrics.registerFont(TTFont("Vera", str(path)))
+    """Register the Vera fonts that ship with ReportLab, once."""
+    fonts = Path(reportlab.__file__).parent / "fonts"
+    pdfmetrics.registerFont(TTFont("Vera", str(fonts / "Vera.ttf")))
+    pdfmetrics.registerFont(TTFont("VeraBd", str(fonts / "VeraBd.ttf")))
 
 
 def _draw_text(canvas: Canvas, item: Text, page: int, placed: list[Placed]) -> None:
@@ -159,7 +160,7 @@ def _finish(
             resources.Properties = properties
             page.Resources = resources
         if on_groups or off_groups:
-            pdf.Root.OptionalContentProperties = pikepdf.Dictionary(
+            pdf.Root.OCProperties = pikepdf.Dictionary(
                 OCGs=pikepdf.Array(on_groups + off_groups),
                 D=pikepdf.Dictionary(ON=pikepdf.Array(on_groups), OFF=pikepdf.Array(off_groups)),
             )
@@ -210,6 +211,9 @@ def build_pdf(
     canvas.save()
     data = _finish(buffer.getvalue(), pages, copy_off=copy_off, user_password=user_password)
     return BuiltPdf(data=data, placed=tuple(placed))
+
+
+_TABLE_LINE = "The Customer pays each month."
 
 
 def plain_page(lines: Sequence[str]) -> BuiltPdf:
@@ -265,24 +269,33 @@ def scanned_page() -> BuiltPdf:
     return build_pdf([PageSpec(items=(Pic(x=0.0, y=0.0, width=612.0, height=792.0),))])
 
 
+def _ocr_items() -> tuple[Text | Pic, ...]:
+    """A full-page picture and ten lines of invisible text over it."""
+    return (
+        Pic(x=0.0, y=0.0, width=612.0, height=792.0),
+        *(
+            Text(
+                x=72.0,
+                baseline=720.0 - 14.0 * index,
+                text=f"OCR line {index + 1}",
+                render_mode=3,
+            )
+            for index in range(10)
+        ),
+    )
+
+
 def scanned_with_ocr_layer() -> BuiltPdf:
     """A page picture with ten invisible lines of text over it."""
+    return build_pdf([PageSpec(items=_ocr_items())])
+
+
+def mixed_ocr_scan_pages() -> BuiltPdf:
+    """A page of text, then a page picture with ten invisible OCR lines."""
     return build_pdf(
         [
-            PageSpec(
-                items=(
-                    Pic(x=0.0, y=0.0, width=612.0, height=792.0),
-                    *(
-                        Text(
-                            x=72.0,
-                            baseline=720.0 - 14.0 * index,
-                            text=f"OCR line {index + 1}",
-                            render_mode=3,
-                        )
-                        for index in range(10)
-                    ),
-                )
-            )
+            PageSpec(items=(Text(x=72.0, baseline=720.0, text=_TABLE_LINE),)),
+            PageSpec(items=_ocr_items()),
         ]
     )
 
@@ -295,6 +308,70 @@ def white_text_page() -> BuiltPdf:
                 items=(
                     Text(x=72.0, baseline=720.0, text="Black body line."),
                     Text(x=72.0, baseline=700.0, text="White hidden line.", color=(1.0, 1.0, 1.0)),
+                )
+            )
+        ]
+    )
+
+
+def white_on_navy_page() -> BuiltPdf:
+    """White text on a dark block, which the page shows."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Pic(x=60.0, y=700.0, width=400.0, height=40.0, grey=20),
+                    Text(x=72.0, baseline=720.0, text="White on navy.", color=(1.0, 1.0, 1.0)),
+                    Text(
+                        x=72.0,
+                        baseline=680.0,
+                        text="The Customer pays each month and the Supplier issues an invoice.",
+                    ),
+                )
+            )
+        ]
+    )
+
+
+def footnote_page() -> BuiltPdf:
+    """A body line and two footnotes of 6 and 7 points."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Text(x=72.0, baseline=720.0, text="Body line at twelve points."),
+                    Text(
+                        x=72.0,
+                        baseline=700.0,
+                        text="1. See clause 4.2. All fees, e.g. travel.",
+                        size=6.0,
+                    ),
+                    Text(
+                        x=72.0,
+                        baseline=690.0,
+                        text="2. Paid within 30 days. See Sch. 1.",
+                        size=7.0,
+                    ),
+                )
+            )
+        ]
+    )
+
+
+def watermark_page(alpha: float) -> BuiltPdf:
+    """A pale grey `DRAFT` at the given alpha."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(
+                    Text(
+                        x=72.0,
+                        baseline=700.0,
+                        text="DRAFT",
+                        size=80.0,
+                        color=(0xC0 / 255, 0xC0 / 255, 0xC0 / 255),
+                        alpha=alpha,
+                    ),
                 )
             )
         ]
@@ -336,6 +413,24 @@ def hidden_layer_page() -> BuiltPdf:
                         name="Hidden",
                         items=(Text(x=72.0, baseline=680.0, text="Hidden layer."),),
                         visible=False,
+                    ),
+                ),
+            )
+        ]
+    )
+
+
+def visible_layer_page() -> BuiltPdf:
+    """One layer, switched on."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(Text(x=72.0, baseline=720.0, text="Body line."),),
+                layers=(
+                    Layer(
+                        name="Visible",
+                        items=(Text(x=72.0, baseline=700.0, text="Visible layer."),),
+                        visible=True,
                     ),
                 ),
             )
@@ -410,9 +505,6 @@ def signature_page() -> BuiltPdf:
             )
         ]
     )
-
-
-_TABLE_LINE = "The Customer pays each month."
 
 
 def mixed_scan_pages() -> BuiltPdf:
@@ -522,6 +614,14 @@ def tounicode_fffd_page() -> BuiltPdf:
     """`A` maps to U+FFFD, the replacement character."""
     return BuiltPdf(
         data=_raw_page(b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (A) Tj ET", cmap_hex="FFFD"),
+        placed=(),
+    )
+
+
+def zero_width_page() -> BuiltPdf:
+    """`x`, a zero-width space, `y`, all read from one raw page."""
+    return BuiltPdf(
+        data=_raw_page(b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (xAy) Tj ET", cmap_hex="200B"),
         placed=(),
     )
 

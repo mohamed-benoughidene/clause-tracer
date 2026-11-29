@@ -9,6 +9,7 @@ in a `finally`. The error code of the failed open picks the input error;
 import ctypes
 import math
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Final
 
 import pypdfium2
@@ -17,11 +18,13 @@ import pypdfium2.raw as raw
 from clause_tracer.core import EncryptedPdfError, InputTooLargeError, UnreadableFileError
 from clause_tracer.ingest._pdf_geometry import (
     drawn_size,
+    shown_size,
     to_shown_box,
     to_shown_direction,
     to_shown_point,
 )
 from clause_tracer.ingest._pdf_model import CharRecord, PageFrame
+from clause_tracer.ingest._thresholds import MAX_RENDER_PIXELS, RENDER_SCALE
 from clause_tracer.ingest.limits import MAX_PDF_PAGES
 
 EXTRACT_PERMISSION: Final[int] = 16
@@ -153,12 +156,67 @@ def _object_address(text_object: Any) -> int:
     return int(ctypes.cast(text_object, ctypes.c_void_p).value or 0)
 
 
+def _utf16_out(call: Callable[..., int], *args: Any) -> str | None:
+    """Read one UTF-16 string whose call writes the byte length to its last argument."""
+    length = ctypes.c_ulong()
+    if not call(*args, None, 0, ctypes.byref(length)):
+        return None
+    if length.value <= 2:
+        return ""
+    buffer = (ctypes.c_ushort * (length.value // 2))()
+    if not call(*args, buffer, length.value, ctypes.byref(length)):
+        return None
+    decoded = bytes(memoryview(buffer).cast("B")).decode("utf-16-le", errors="replace")
+    return decoded.rstrip("\x00")
+
+
+def _blob_out(call: Callable[..., int], *args: Any) -> bytes | None:
+    """Read one blob whose call writes its length, in bytes, to its last argument."""
+    length = ctypes.c_ulong()
+    if not call(*args, None, 0, ctypes.byref(length)):
+        return None
+    if length.value == 0:
+        return b""
+    buffer = (ctypes.c_ubyte * length.value)()
+    if not call(*args, buffer, length.value, ctypes.byref(length)):
+        return None
+    return bytes(buffer)
+
+
+_LAYER_MARK: Final[str] = "OC"
+_LAYER_PARAM: Final[bytes] = b"Name"
+
+
+def _mark_layers(text_object: Any) -> tuple[str, ...]:
+    """Return the names of the optional-content layers of one text object.
+
+    A name is the parameter's stored bytes, decoded one byte to one
+    character, so it equals the name `pikepdf` reads from the same bytes.
+    A name is a key for matching; it is never shown to a user.
+    """
+    count = int(raw.FPDFPageObj_CountMarks(text_object))
+    if count < 0:
+        return ()
+    names: list[str] = []
+    for index in range(count):
+        mark = raw.FPDFPageObj_GetMark(text_object, index)
+        if not mark:
+            continue
+        if _utf16_out(raw.FPDFPageObjMark_GetName, mark) != _LAYER_MARK:
+            continue
+        layer = _blob_out(raw.FPDFPageObjMark_GetParamBlobValue, mark, _LAYER_PARAM)
+        if layer:
+            names.append(layer.decode("latin-1"))
+    return tuple(names)
+
+
 def _read_record(
     textpage: object,
     frame: PageFrame,
     page: int,
     index: int,
     render_modes: dict[int, int],
+    layer_names: dict[int, tuple[str, ...]],
 ) -> CharRecord:
     code = int(raw.FPDFText_GetUnicode(textpage, index))
     left, right, bottom, top = (ctypes.c_double() for _ in range(4))
@@ -197,6 +255,10 @@ def _read_record(
     if render_mode is None:
         render_mode = int(raw.FPDFTextObj_GetTextRenderMode(text_object)) if address else 0
         render_modes[address] = render_mode
+    object_layers = layer_names.get(address)
+    if object_layers is None:
+        object_layers = _mark_layers(text_object) if address else ()
+        layer_names[address] = object_layers
     red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
     raw.FPDFText_GetFillColor(
         textpage,
@@ -221,6 +283,7 @@ def _read_record(
         hyphen=bool(raw.FPDFText_IsHyphen(textpage, index)),
         unicode_error=bool(raw.FPDFText_HasUnicodeMapError(textpage, index)),
         obj=address,
+        layers=object_layers,
     )
 
 
@@ -245,8 +308,9 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
             raise _invalid_page(page_number) from error
         try:
             render_modes: dict[int, int] = {}
+            layer_names = page_layer_names(page.raw)
             records = tuple(
-                _read_record(textpage.raw, frame, page_number, index, render_modes)
+                _read_record(textpage.raw, frame, page_number, index, render_modes, layer_names)
                 for index in range(int(raw.FPDFText_CountChars(textpage.raw)))
             )
         finally:
@@ -256,10 +320,95 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
         page.close()
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Bitmap:
+    """A rendered page in greyscale, one byte for each pixel."""
+
+    pixels: bytes
+    width: int
+    height: int
+    stride: int
+
+
+def render_grey(page_number: int, doc: _Doc) -> Bitmap | None:
+    """Render one page in greyscale at `RENDER_SCALE`.
+
+    Input:   the open document and a page number that starts at 1.
+    Output:  the pixels, or None when the page at that scale is over
+             `MAX_RENDER_PIXELS`, counted in whole pixels, or when PDFium
+             cannot render it; such a page is not rendered.
+    Raises:  UnreadableFileError with reason `pdf_invalid` and the page
+             number when PDFium cannot load the page.
+    Effects: none. Closes the bitmap and the page.
+    """
+    page = doc.load_page(page_number)
+    try:
+        frame = page_frame(page.raw)
+        width, height = shown_size(frame)
+        pixels = math.ceil(width * RENDER_SCALE) * math.ceil(height * RENDER_SCALE)
+        if pixels > MAX_RENDER_PIXELS:
+            return None
+        try:
+            bitmap = page.render(scale=RENDER_SCALE, grayscale=True, no_smoothtext=True)
+        except pypdfium2.PdfiumError:
+            return None
+        try:
+            return Bitmap(
+                pixels=bytes(bitmap.buffer),
+                width=int(bitmap.width),
+                height=int(bitmap.height),
+                stride=int(bitmap.stride),
+            )
+        finally:
+            bitmap.close()
+    finally:
+        page.close()
+
+
 _IMAGE_OBJECT: Final[int] = 3
 _FORM_OBJECT: Final[int] = 5
 _MAX_FORM_DEPTH: Final[int] = 8
 _MAX_PAGE_OBJECTS: Final[int] = 100_000
+
+
+def _object_layers(
+    obj: Any,
+    inherited: tuple[str, ...],
+    depth: int,
+    budget: list[int],
+    found: dict[int, tuple[str, ...]],
+) -> None:
+    """Record the layer names of an object and, inside its form, of its children."""
+    own = _mark_layers(obj)
+    names = inherited + tuple(name for name in own if name not in inherited)
+    address = _object_address(obj)
+    if address:
+        found[address] = names
+    if int(raw.FPDFPageObj_GetType(obj)) != _FORM_OBJECT or depth > _MAX_FORM_DEPTH:
+        return
+    for index in range(int(raw.FPDFFormObj_CountObjects(obj))):
+        budget[0] -= 1
+        if budget[0] < 0:
+            return
+        _object_layers(raw.FPDFFormObj_GetObject(obj, index), names, depth + 1, budget, found)
+
+
+def page_layer_names(page_raw: object) -> dict[int, tuple[str, ...]]:
+    """Return the layer names that each page object is drawn in.
+
+    A text object inside a form takes the names of the form, then its own,
+    and a name that both carry appears once. The walk stops at a depth of 8
+    forms and 100,000 objects; an object past a cap keeps only the names it
+    carries itself.
+    """
+    found: dict[int, tuple[str, ...]] = {}
+    budget = [_MAX_PAGE_OBJECTS]
+    for index in range(int(raw.FPDFPage_CountObjects(page_raw))):
+        budget[0] -= 1
+        if budget[0] < 0:
+            return found
+        _object_layers(raw.FPDFPage_GetObject(page_raw, index), (), 1, budget, found)
+    return found
 
 
 def _holds_image(obj: Any, depth: int, budget: list[int]) -> bool:

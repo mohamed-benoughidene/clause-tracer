@@ -29,6 +29,9 @@ class CharRecord:
     obj: int
     origin_x: float = 0.0
     direction: tuple[float, float] = (1.0, 0.0)
+    # The names of the layers the character is drawn in, as their stored bytes:
+    # keys for matching, never shown to a user.
+    layers: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

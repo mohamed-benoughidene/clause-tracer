@@ -41,6 +41,43 @@ def test_soft_hyphen_is_dropped() -> None:
     assert key.to_canonical == (0, 2, 3)
 
 
+# The Default_Ignorable set, from the list of stage 5 task S5-M5-T8. Each pair
+# is the first and the last code point of a range.
+_IGNORABLE_RANGES: tuple[tuple[int, int], ...] = (
+    (0x00AD, 0x00AD),
+    (0x034F, 0x034F),
+    (0x061C, 0x061C),
+    (0x115F, 0x1160),
+    (0x17B4, 0x17B5),
+    (0x180B, 0x180F),
+    (0x200B, 0x200F),
+    (0x202A, 0x202E),
+    (0x2060, 0x2065),
+    (0x2066, 0x206F),
+    (0x3164, 0x3164),
+    (0xFE00, 0xFE0F),
+    (0xFEFF, 0xFEFF),
+    (0xFFA0, 0xFFA0),
+    (0xFFF0, 0xFFF8),
+    (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A),
+    (0xE0000, 0xE0FFF),
+)
+
+
+def test_dropped_set_is_the_default_ignorable_set() -> None:
+    for first, last in _IGNORABLE_RANGES:
+        for code in range(first, last + 1):
+            assert fold_for_matching(f"a{chr(code)}b").text == "ab", f"U+{code:04X}"
+
+
+def test_variation_selector_does_not_change_the_letters() -> None:
+    key = fold_for_matching("a\ufe0fb")
+
+    assert key.text == "ab"
+    assert key.to_canonical == (0, 2, 3)
+
+
 def test_quotes_and_spaces() -> None:
     assert fold_for_matching("“Hi”  \n there").text == '"hi" there'
 

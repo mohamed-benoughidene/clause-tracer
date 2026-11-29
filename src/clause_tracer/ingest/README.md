@@ -182,6 +182,42 @@ raises `ScannedPdfError`. A scanned page in a mixed file gives
 `WARNING_SCANNED_PAGE` with its page number, and its invisible text stays in
 `Document.text`.
 
+The contrast check renders a page in greyscale at twice its size and reads
+the pixels inside each glyph's box, widened by one pixel. A character is low
+contrast when its fill alpha is under 26 of 255, or when the spread of the
+pixels in its box is under 24 levels. Text from 6 to 8 points and a light
+watermark stay unflagged. A page over 25 million pixels at that scale is not
+rendered: its fill is still checked, and the page gives
+`WARNING_CONTRAST_NOT_CHECKED`.
+
+Text in an optional-content layer that is switched off stays in
+`Document.text` and gets `HIDDEN_LAYER`. PDFium returns the text of that
+layer and the layer's name, and `pikepdf` supplies which names are off. A
+name is the stored bytes, decoded one byte to one character, on both sides,
+so a name in UTF-16, in PDFDocEncoding or with a non-ASCII letter matches
+too. A name is a key for matching; it is never shown to a user. A text
+object inside a form object takes the layer of the form that draws it, and
+a name that both carry appears once. A
+name shared by two groups counts as off when either group is off, on the
+side of more false alarms. `WARNING_LAYERS_NOT_CHECKED` is given once when
+`pikepdf` cannot read a file that PDFium opens.
+
+What it flags, in `Document.hidden`:
+
+| Finding | Reason | Span |
+| --- | --- | --- |
+| A character drawn under 2 points (`TINY_FONT_PT`) | `TINY_FONT` | Over its words |
+| A character in render mode 3 | `INVISIBLE_TEXT` | Over its words |
+| A box wholly outside the shown page | `OFF_PAGE` | Over its words |
+| A fill alpha under 26 of 255 (`OPACITY_LIMIT`), or a rendered spread under 24 levels (`CONTRAST_SPREAD_LIMIT`) | `LOW_CONTRAST` | Over its words |
+| A character in a layer that is switched off | `HIDDEN_LAYER` | Over its words |
+| A zero-width character, a bidi control or a tag character | `ZERO_WIDTH`, `BIDI_CONTROL`, `TAG_CHARACTER` | Over the character |
+
+A character can have more than one reason, so it then gets one finding for
+each. The opacity test and the contrast test give one `LOW_CONTRAST` finding,
+not two. The contrast test skips tiny text, which the tiny-font test already
+flags.
+
 The warnings, in this order, are `WARNING_PDF_COPY_OFF` (`pdf_copy_off`) when
 the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
 each page with more than one character in twenty unreadable,
@@ -189,6 +225,10 @@ each page with more than one character in twenty unreadable,
 `WARNING_PDF_FORM_FIELDS` (`pdf_form_fields`) for each page that draws a form
 field holding a value, `WARNING_PDF_ANNOTATIONS` (`pdf_annotations`) for each
 page that holds a comment, a text box, a stamp, a drawing or another addition,
+`WARNING_CONTRAST_NOT_CHECKED` (`contrast_not_checked`) for each page that is
+too large to render for the contrast check,
+`WARNING_LAYERS_NOT_CHECKED` (`layers_not_checked`) when `pikepdf` cannot read
+the optional-content layers of a file that PDFium opens,
 and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
 The value of a field is read, never its text: a widget whose own `/V` or whose
 form field's value is neither empty nor `Off` is filled. A page whose only
@@ -221,6 +261,18 @@ Known limits:
 - A font with no Unicode map gives characters that are all undecodable.
 - Text drawn twice at one place is read from the first copy only.
 - The tags of a tagged PDF (`/Artifact`) are not read.
+- A layer set by `/OCMD`, by `/Usage` or by `/AS` is not read, and neither is
+  a layer set on a form's own `/OC` entry or one beyond the depth or object
+  cap of the walk. A group without a `/Name` is not matched, so its text gives
+  no finding.
+- White text on a light grey fill, such as `D9D9D9`, is a known miss: the
+  rendered spread is over the limit.
+- One dark pixel in the widened box keeps the spread high, so white text next
+  to it is a known miss.
+- Text under other text or under a photo is a known miss: the render shows
+  what lies on top.
+- A duplicate glyph whose first copy is white and whose second is black raises
+  nothing: the page shows the black copy.
 
 ### `split_clauses`
 
@@ -248,14 +300,15 @@ Each value marked `[Assumption]` is tuned in testing.
 | `MAX_PDF_CHARS` | 400,000 | The characters of the text of one PDF |
 
 ## Shapes it returns
-A `Document` (from `core`). A text, Markdown or pasted input has no glyphs and
-leaves `hidden`, `undecodable`, `tracked_changes` and `side_text` empty. A Word
-file fills `hidden`, `tracked_changes` and `side_text`, and leaves `glyphs`,
-`char_map`, `pages`, `furniture` and `undecodable` empty. Its `warnings` hold
-`not_english` when the text does not look English, and the three Word codes
-above when the file calls for them. A PDF fills `char_map`, `glyphs`, `pages`,
-`furniture` and `undecodable`, leaves `hidden`, `tracked_changes` and
-`side_text` empty, and its `warnings` hold the five PDF codes above.
+A `Document` (from `core`). A text, Markdown or pasted input has no glyphs: it
+leaves `undecodable`, `tracked_changes` and `side_text` empty, and its `hidden`
+holds only the Unicode findings. A Word file fills `hidden`, `tracked_changes`
+and `side_text`, and leaves `glyphs`, `char_map`, `pages`, `furniture` and
+`undecodable` empty. Its `warnings` hold `not_english` when the text does not
+look English, and the three Word codes above when the file calls for them. A
+PDF fills `char_map`, `glyphs`, `pages`, `furniture` and `undecodable`, leaves
+`tracked_changes` and `side_text` empty, and its `warnings` hold the PDF codes
+above.
 
 `split_clauses` returns `Clause` shapes, each with `Sentence` shapes in
 `sentences`. `numbering_source` is `NUMBERING_NUMBERS` (`"numbers"`) when a
@@ -268,6 +321,35 @@ is set when that language is not English. A text of fewer than 10 words is
 never warned about, because it is too short to tell (`[Assumption]`, tuned in
 testing). The warning never stops the read: the user can go on with the
 contract.
+
+## Unicode checks
+
+`find_invisible` runs on the text of every reader: text, Markdown, pasted
+text, Word and PDF. It finds three kinds of hidden character and keeps them
+in `Document.text`, flagged in `Document.hidden` (D1).
+
+- A tag character is U+E0000 to U+E007F. One finding covers each run. The
+  flags of England, Scotland and Wales are not flagged: U+1F3F4, then the
+  tags of `gbeng`, `gbsct` or `gbwls`, then U+E007F. Any other tag run after
+  a black flag is a message, and is flagged whole.
+- A bidi control is U+202A to U+202E or U+2066 to U+2069. Each one is
+  flagged.
+- A zero-width character is U+200B, U+200C, U+200D, U+2060 or U+2065
+  anywhere, and U+FEFF except at index 0. U+FFF0 to U+FFF8, U+1BCA0 to
+  U+1BCA3, U+1D173 to U+1D17A, U+E0080 to U+E00FF and U+E01F0 to U+E0FFF
+  are flagged anywhere too, because the wide fold drops them. A soft hyphen
+  (U+00AD) is never flagged. The judgement marks, held in
+  `JUDGEMENT_MARKS`, are flagged only when a letter
+  stands before the run and after it, so `Müller`, `Ångström` and `5 μg`
+  stay unflagged. One shape selector (U+FE00 to U+FE0F or U+E0100 to
+  U+E01EF) after a CJK ideograph is not flagged either, so a Japanese name
+  with a chosen glyph stays clean; two or more selectors are flagged.
+
+Two findings of one reason that touch merge into one span. When the reader
+has glyphs, each finding holds the distinct glyph boxes of its characters.
+The known limits are that look-alike letters wait for stage 8 and a line-end
+hyphen is kept. The wide fold drops every one of these characters, so a
+keyword that an invisible character divides still matches.
 
 ## Clause and sentence ids
 Clause ids come from the number and the order: `5.1`, `7.1(a)(i)`, `S1` and

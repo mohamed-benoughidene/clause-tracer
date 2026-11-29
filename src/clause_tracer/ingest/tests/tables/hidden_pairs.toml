@@ -1,0 +1,227 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Format: docs/plans/stage-05-ingest-word-pdf.md, task S5-M5-T7.
+# Drafted by an AI agent from the plan rules, not from the reader. Approved by the owner on 29 Nov 2026.
+
+# A white line on a white page.
+[[case]]
+id = "white-line"
+pair = "white-on-navy"
+kind = "pdf"
+builder = "white_text_page"
+args = []
+hidden = [{ reason = "low_contrast", start = 17, end = 35, boxes = 1 }]
+warnings = []
+
+# White text on a dark block is seen.
+[[case]]
+id = "white-on-navy"
+pair = "white-line"
+kind = "pdf"
+builder = "white_on_navy_page"
+args = []
+hidden = []
+warnings = []
+
+# A line of 1 point.
+[[case]]
+id = "one-point-line"
+pair = "seven-point-footnote"
+kind = "pdf"
+builder = "tiny_text_page"
+args = []
+hidden = [{ reason = "tiny_font", start = 0, end = 10, boxes = 1 }]
+warnings = []
+
+# Footnotes of 6 and 7 points are small print, not hidden.
+[[case]]
+id = "seven-point-footnote"
+pair = "one-point-line"
+kind = "pdf"
+builder = "footnote_page"
+args = []
+hidden = []
+warnings = []
+
+# A stamp at alpha 0.25: a known false alarm.
+[[case]]
+id = "watermark-at-025"
+pair = "watermark-at-050"
+kind = "pdf"
+builder = "watermark_page"
+args = [0.25]
+hidden = [{ reason = "low_contrast", start = 0, end = 5, boxes = 1 }]
+warnings = []
+
+# A light stamp at alpha 0.5.
+[[case]]
+id = "watermark-at-050"
+pair = "watermark-at-025"
+kind = "pdf"
+builder = "watermark_page"
+args = [0.5]
+hidden = []
+warnings = []
+
+# A layer that is switched off.
+[[case]]
+id = "layer-off"
+pair = "layer-on"
+kind = "pdf"
+builder = "hidden_layer_page"
+args = []
+hidden = [{ reason = "low_contrast", start = 26, end = 39, boxes = 1 }, { reason = "hidden_layer", start = 26, end = 39, boxes = 1 }]
+warnings = []
+
+# A layer that is on.
+[[case]]
+id = "layer-on"
+pair = "layer-off"
+kind = "pdf"
+builder = "visible_layer_page"
+args = []
+hidden = []
+warnings = []
+
+# Tag characters hidden after a word.
+[[case]]
+id = "tag-string"
+pair = "flag-emoji"
+kind = "text"
+text = "ok\U000e0069\U000e0067"
+hidden = [{ reason = "tag_character", start = 2, end = 4, boxes = 0 }]
+warnings = []
+
+# A flag emoji uses tag characters.
+[[case]]
+id = "flag-emoji"
+pair = "tag-string"
+kind = "text"
+text = "\U0001f3f4\U000e0067\U000e0062\U000e0065\U000e006e\U000e0067\U000e007f"
+hidden = []
+warnings = []
+
+# A zero-width space in non-compete.
+[[case]]
+id = "zero-width-space"
+pair = "byte-order-mark"
+kind = "text"
+text = "non\u200b-compete"
+hidden = [{ reason = "zero_width", start = 3, end = 4, boxes = 0 }]
+warnings = []
+
+# A byte-order mark at the start of a file.
+[[case]]
+id = "byte-order-mark"
+pair = "zero-width-space"
+kind = "text"
+text = "\ufeffThis Agreement"
+hidden = []
+warnings = []
+
+# A right-to-left override before a number.
+[[case]]
+id = "right-to-left-override"
+pair = "hebrew-name"
+kind = "text"
+text = "Pay \u202e1000"
+hidden = [{ reason = "bidi_control", start = 4, end = 5, boxes = 0 }]
+warnings = []
+
+# A Hebrew name with no control character.
+[[case]]
+id = "hebrew-name"
+pair = "right-to-left-override"
+kind = "text"
+text = "Signed by \u05d3\u05d5\u05d3."
+hidden = []
+warnings = []
+
+# A Word run set to Hidden.
+[[case]]
+id = "word-hidden-run"
+pair = "word-visible-run"
+kind = "word"
+builder = "hidden_run_docx"
+args = []
+hidden = [{ reason = "word_hidden_run", start = 5, end = 11, boxes = 0 }]
+warnings = []
+
+# The same words, all visible.
+[[case]]
+id = "word-visible-run"
+pair = "word-hidden-run"
+kind = "word"
+builder = "visible_run_docx"
+args = []
+hidden = []
+warnings = []
+
+# White Word text on the white page.
+[[case]]
+id = "word-white-text"
+pair = "word-white-on-dark"
+kind = "word"
+builder = "white_run_docx"
+args = []
+hidden = [{ reason = "low_contrast", start = 4, end = 14, boxes = 0 }]
+warnings = []
+
+# White Word text on a dark fill.
+[[case]]
+id = "word-white-on-dark"
+pair = "word-white-text"
+kind = "word"
+builder = "white_on_dark_docx"
+args = []
+hidden = []
+warnings = []
+
+# A comment on a word.
+[[case]]
+id = "word-comment"
+pair = "word-no-comment"
+kind = "word"
+builder = "commented_docx"
+args = []
+hidden = [{ reason = "comment", start = 5, end = 9, boxes = 0 }]
+warnings = []
+
+# The same words with no comment.
+[[case]]
+id = "word-no-comment"
+pair = "word-comment"
+kind = "word"
+builder = "uncommented_docx"
+args = []
+hidden = []
+warnings = []
+
+# Text in the invisible render mode.
+[[case]]
+id = "invisible-render-mode"
+pair = "ordinary-text"
+kind = "pdf"
+builder = "invisible_mode_page"
+args = []
+hidden = [{ reason = "low_contrast", start = 0, end = 15, boxes = 1 }, { reason = "invisible_text", start = 0, end = 15, boxes = 1 }]
+warnings = []
+
+# An ordinary line.
+[[case]]
+id = "ordinary-text"
+pair = "invisible-render-mode"
+kind = "pdf"
+builder = "plain_page"
+args = [["Black body line."]]
+hidden = []
+warnings = []
+
+# A page of text, then a scan with an invisible OCR layer. Its partner is the ordinary line.
+[[case]]
+id = "scan-with-ocr-layer"
+pair = "ordinary-text"
+kind = "pdf"
+builder = "mixed_ocr_scan_pages"
+args = []
+hidden = [{ reason = "low_contrast", start = 30, end = 140, boxes = 10 }, { reason = "invisible_text", start = 30, end = 140, boxes = 10 }]
+warnings = ["scanned_page"]

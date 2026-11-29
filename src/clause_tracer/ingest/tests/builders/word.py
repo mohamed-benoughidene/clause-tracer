@@ -256,3 +256,35 @@ def comment(comment_id: int, author: str, text: str) -> str:
         f'<w:comment w:id="{comment_id}" w:author="{_attr(author)}">'
         f"<w:p>{r(text)}</w:p></w:comment>"
     )
+
+
+def hidden_run_docx() -> bytes:
+    """A run of words that Word keeps but never shows."""
+    return build_docx(p(r("keep "), r("secret", hidden=True), r(" end")))
+
+
+def visible_run_docx() -> bytes:
+    """The same words, all shown."""
+    return build_docx(p(r("keep secret end")))
+
+
+def white_run_docx() -> bytes:
+    """White words on the white page."""
+    return build_docx(p(r("Pay "), r("white text", color="FFFFFF")))
+
+
+def white_on_dark_docx() -> bytes:
+    """White words on a dark fill, which Word shows."""
+    return build_docx(p(r("White on dark blue", color="FFFFFF", shading="000080")))
+
+
+def commented_docx() -> bytes:
+    """A comment on one word."""
+    return build_docx(
+        p(r("Sign "), comment_range(0, r("here"))), comments=comment(0, "Ann", "check")
+    )
+
+
+def uncommented_docx() -> bytes:
+    """The same words with no comment."""
+    return build_docx(p(r("Sign here")))

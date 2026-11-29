@@ -1,15 +1,19 @@
 """Hostile files end as named input errors in a real child (S5-M2-T7)."""
 
+import io
 import subprocess
 import sys
+from functools import cache
 from typing import Any, Literal
 
+import pikepdf
 import pytest
 
 from clause_tracer.cli.child_runner import ChildLimits, read_file_in_child
 from clause_tracer.core import (
     EncryptedPdfError,
     InputTooLargeError,
+    InputWarning,
     OldWordFileError,
     ScannedPdfError,
     UnreadableFileError,
@@ -27,16 +31,38 @@ from clause_tracer.ingest.tests.builders.hostile import (
     not_a_zip,
     ole2_bytes,
     pdf_dense_text,
+    pdf_image_bomb,
     pdf_many_pages,
     zip_bomb_docx,
 )
-from clause_tracer.ingest.tests.builders.pdf import PageSpec, build_pdf, plain_page, scanned_page
+from clause_tracer.ingest.tests.builders.pdf import (
+    PageSpec,
+    Text,
+    build_pdf,
+    plain_page,
+    scanned_page,
+)
 
 _MIB = 1024 * 1024
 
 
 def _reason(error: UnreadableFileError) -> object:
     return error.context["reason"]
+
+
+@cache
+def _bomb_after_text() -> bytes:
+    """A text page followed by the page of a 24,000-pixel image bomb."""
+    bomb = pikepdf.open(io.BytesIO(pdf_image_bomb(24_000, 24_000)))
+    text = pikepdf.open(io.BytesIO(plain_page(["Text page one."]).data))
+    try:
+        bomb.pages.insert(0, text.pages[0])
+        output = io.BytesIO()
+        bomb.save(output)
+        return output.getvalue()
+    finally:
+        bomb.close()
+        text.close()
 
 
 def _big_part() -> bytes:
@@ -217,3 +243,57 @@ def test_damaged_page_through_the_child() -> None:
         read_file_in_child(data, name="a.pdf")
 
     assert _reason(raised.value) == "pdf_invalid"
+
+
+def test_image_bomb_page_is_read_with_the_default_limits() -> None:
+    data = pdf_image_bomb(20_000, 20_000)
+
+    with pytest.raises(ScannedPdfError):
+        read_file_in_child(data, name="a.pdf", limits=ChildLimits(timeout_s=15.0))
+
+
+@pytest.mark.timing
+def test_image_bomb_is_named_by_the_page_budget() -> None:
+    with pytest.raises(UnreadableFileError) as raised:
+        read_file_in_child(_bomb_after_text(), name="a.pdf", limits=ChildLimits(page_budget_s=0.2))
+
+    assert _reason(raised.value) == "page_too_slow"
+    assert raised.value.context["page"] == 2
+
+
+def test_image_bomb_pages_run_out_of_time() -> None:
+    data = pdf_image_bomb(20_000, 20_000, pages=1000)
+    limits = ChildLimits(timeout_s=8.0, page_budget_s=60.0)
+
+    with pytest.raises(UnreadableFileError) as raised:
+        read_file_in_child(data, name="a.pdf", limits=limits)
+
+    assert _reason(raised.value) == "too_slow"
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="committed memory differs: S5-M6-T6 tests Windows"
+)
+def test_image_bomb_is_read_at_400_mib() -> None:
+    document = read_file_in_child(
+        _bomb_after_text(), name="a.pdf", limits=ChildLimits(memory_bytes=400 * _MIB)
+    )
+
+    assert InputWarning(code="scanned_page", page=2) in document.warnings
+
+
+def test_huge_page_is_not_rendered() -> None:
+    data = build_pdf(
+        [
+            PageSpec(
+                width=14_400.0,
+                height=14_400.0,
+                items=(Text(x=72.0, baseline=720.0, text="Big page line."),),
+            )
+        ]
+    ).data
+
+    document = read_file_in_child(data, name="a.pdf", limits=ChildLimits(timeout_s=15.0))
+
+    assert InputWarning(code="contrast_not_checked", page=1) in document.warnings
+    assert "Big page line." in document.text

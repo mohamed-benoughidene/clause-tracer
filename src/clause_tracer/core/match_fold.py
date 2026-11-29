@@ -4,9 +4,9 @@
 confirms a quote. This fold is the wide one that finds names, terms and
 keywords: it normalises each character together with the combining marks
 after it (NFKC), case-folds it, makes quotes straight and every dash one
-hyphen, and drops the characters that could hide a word. Folding can change
-the length (`ß` becomes `ss`), so a folded span is found through the map, never
-by arithmetic on offsets.
+hyphen, and drops the Default_Ignorable set, the characters that could hide a
+word. Folding can change the length (`ß` becomes `ss`), so a folded span is
+found through the map, never by arithmetic on offsets.
 """
 
 import unicodedata
@@ -14,24 +14,31 @@ from typing import Final
 
 from clause_tracer.core.document import MatchKey
 
+# The Default_Ignorable set, which the fold drops everywhere (decided 26 Nov
+# 2026). Each pair is the first and the last code point of a range.
+_DROPPED_RANGES: Final[tuple[tuple[int, int], ...]] = (
+    (0x00AD, 0x00AD),  # soft hyphen
+    (0x034F, 0x034F),  # combining grapheme joiner
+    (0x061C, 0x061C),  # Arabic letter mark
+    (0x115F, 0x1160),  # Hangul choseong and jungseong fillers
+    (0x17B4, 0x17B5),  # Khmer inherent vowels
+    (0x180B, 0x180F),  # Mongolian free variation selectors and vowel separator
+    (0x200B, 0x200F),  # zero-width characters, left-to-right and right-to-left marks
+    (0x202A, 0x202E),  # bidi embeddings, overrides and pop
+    (0x2060, 0x2065),  # word joiner, invisible operators and separator
+    (0x2066, 0x206F),  # bidi isolates, pop and the deprecated bidi controls
+    (0x3164, 0x3164),  # Hangul filler
+    (0xFE00, 0xFE0F),  # variation selectors
+    (0xFEFF, 0xFEFF),  # byte-order mark
+    (0xFFA0, 0xFFA0),  # half-width Hangul filler
+    (0xFFF0, 0xFFF8),  # unassigned code points kept for annotation characters
+    (0x1BCA0, 0x1BCA3),  # shorthand format controls
+    (0x1D173, 0x1D17A),  # musical symbol format controls
+    (0xE0000, 0xE0FFF),  # tag characters and the rest of the tags block
+)
+
 _DROPPED: Final[frozenset[str]] = frozenset(
-    {
-        "\u00ad",  # soft hyphen
-        "\u200b",  # zero-width space
-        "\u200c",  # zero-width non-joiner
-        "\u200d",  # zero-width joiner
-        "\u2060",  # word joiner
-        "\ufeff",  # byte-order mark
-        "\u202a",  # left-to-right embedding
-        "\u202b",  # right-to-left embedding
-        "\u202c",  # pop directional formatting
-        "\u202d",  # left-to-right override
-        "\u202e",  # right-to-left override
-        "\u2066",  # left-to-right isolate
-        "\u2067",  # right-to-left isolate
-        "\u2068",  # first strong isolate
-        "\u2069",  # pop directional isolate
-    }
+    chr(code) for first, last in _DROPPED_RANGES for code in range(first, last + 1)
 )
 
 _SINGLE_QUOTES: Final[str] = "\u2018\u2019\u201a\u201b"
