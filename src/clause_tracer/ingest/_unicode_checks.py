@@ -16,6 +16,7 @@ from collections.abc import Callable, Sequence
 from typing import Final
 
 from clause_tracer.core import Glyph, HiddenReason, HiddenText, PageBox, Span
+from clause_tracer.ingest._hidden_items import check_items
 
 _TAG_FIRST: Final[int] = 0xE0000
 _TAG_LAST: Final[int] = 0xE007F
@@ -180,6 +181,7 @@ def find_invisible(
     text: str,
     char_map: Sequence[int | None] = (),
     glyphs: Sequence[Glyph] = (),
+    used_items: int = 0,
 ) -> tuple[HiddenText, ...]:
     """Return the hidden characters of a text, ordered by start.
 
@@ -191,6 +193,10 @@ def find_invisible(
 
     When `char_map` and `glyphs` are given, each finding holds the distinct
     glyph boxes of its characters; otherwise `boxes` is empty.
+
+    Raises `InputTooLargeError` when the findings and their boxes pass the
+    hidden-item limit, counting the `used_items` of the caller. The scan
+    stops at the first finding that passes it.
     """
     flagged: dict[HiddenReason, set[int]] = {
         HiddenReason.TAG_CHARACTER: set(),
@@ -213,9 +219,11 @@ def find_invisible(
             flagged[HiddenReason.ZERO_WIDTH].update(range(start, end))
 
     findings: list[HiddenText] = []
+    items = used_items
     for reason, indices in flagged.items():
         for span in _spans(indices):
-            findings.append(
-                HiddenText(span=span, reason=reason, boxes=_boxes(span, char_map, glyphs))
-            )
+            finding = HiddenText(span=span, reason=reason, boxes=_boxes(span, char_map, glyphs))
+            findings.append(finding)
+            items += 1 + len(finding.boxes)
+            check_items(items)
     return tuple(sorted(findings, key=_order))

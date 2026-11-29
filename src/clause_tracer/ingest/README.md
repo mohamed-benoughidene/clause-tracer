@@ -16,8 +16,8 @@ split it into clauses with sentence ids.
 Reads a file of any kind. The bytes decide the kind first: an OLE2 file
 raises `OldWordFileError`, a PDF header in the first 1,024 bytes gives PDF,
 and a zip gives WORD; only then does the name decide between Markdown and
-text. Raises `InputTooLargeError` over 20 MB. Text and Markdown go to
-`read_text_file`, with the same errors. A Word package goes to
+text. Raises `InputTooLargeError` over 20 MB or 50,000 hidden items. Text and
+Markdown go to `read_text_file`, with the same errors. A Word package goes to
 `read_word_file`, with the same errors. A PDF goes to `read_pdf_file`, which
 is the only reader that gets `on_page`. No side effects.
 
@@ -27,18 +27,20 @@ is the only reader that gets `on_page`. No side effects.
 
 Reads a text or Markdown file. `kind` is `FileKind.TEXT` or `FileKind.MARKDOWN`;
 another kind raises `ValueError`, which is a bug in the caller. Reads strict UTF-8.
-Raises `InputTooLargeError` over 20 MB or 50,000 words, `NotUtf8Error` for bytes
-that are not UTF-8, `NotTextError` for a NUL character, and `EmptyInputError`
-when no character other than spaces, line breaks and byte-order marks is present.
-No side effects. `DOCUMENT_SCHEMA_VERSION` is the version it writes (2).
+Raises `InputTooLargeError` over 20 MB, 50,000 words or 50,000 hidden items,
+`NotUtf8Error` for bytes that are not UTF-8, `NotTextError` for a NUL
+character, and `EmptyInputError` when no character other than spaces, line
+breaks and byte-order marks is present. No side effects.
+`DOCUMENT_SCHEMA_VERSION` is the version it writes (2).
 
 ### `read_pasted_text`
 
 `read_pasted_text(text: str) -> Document`
 
 Reads pasted text exactly like a text file. Raises `InputTooLargeError` over
-20 MB or 50,000 words, `NotUtf8Error` for a lone surrogate, `NotTextError` for a
-NUL character, and `EmptyInputError` when no character other than spaces, line
+20 MB, 50,000 words or 50,000 hidden items, `NotUtf8Error` for a lone
+surrogate, `NotTextError` for a NUL character, and `EmptyInputError` when no
+character other than spaces, line
 breaks and byte-order marks is present. The character count is checked before
 the text is encoded. For a text with too many characters the error's context
 holds `size_chars`; for one with too many bytes it holds `size_bytes`. Both hold
@@ -50,9 +52,9 @@ holds `size_chars`; for one with too many bytes it holds `size_bytes`. Both hold
 
 Reads a Word file. The bytes must be a Word package: another kind raises
 `ValueError`, which is a bug in the caller, and an OLE2 file raises
-`OldWordFileError`. Raises `InputTooLargeError` over 20 MB or 50,000 words,
-`NotTextError` for a NUL character, `EmptyInputError` when the body has no
-visible character, and `UnreadableFileError` when the package or a part is
+`OldWordFileError`. Raises `InputTooLargeError` over 20 MB, 50,000 words or
+50,000 hidden items, `NotTextError` for a NUL character, `EmptyInputError`
+when the body has no visible character, and `UnreadableFileError` when the package or a part is
 refused. The reasons are `zip_invalid`, `zip64`, `too_many_members`,
 `duplicate_member`, `zip_encrypted`, `not_a_word_file`, `size_mismatch`,
 `zip_overlap`, `doctype`, `xml_invalid`, `word_alt_chunk` and `memory`. Every
@@ -138,8 +140,8 @@ Known limits:
 Reads a PDF with real text. The bytes must be a PDF: another kind raises
 `ValueError`, which is a bug in the caller, and an OLE2 file raises
 `OldWordFileError`. Raises `InputTooLargeError` over 20 MB, 1,000 pages,
-50,000 words or 400,000 characters, `EncryptedPdfError` when a password is
-needed, `ScannedPdfError` when every page is scanned, `EmptyInputError` when
+50,000 words, 400,000 characters or 50,000 hidden items, `EncryptedPdfError`
+when a password is needed, `ScannedPdfError` when every page is scanned, `EmptyInputError` when
 no visible character is present, `NotTextError` for a NUL character, and
 `UnreadableFileError` when the file is refused, with a reason: `pdf_invalid`,
 `pdf_open_failed`, `page_size_invalid` or `pdf_geometry_invalid`. `on_page`
@@ -298,6 +300,16 @@ Each value marked `[Assumption]` is tuned in testing.
 | `MAX_XML_TEXT_BYTES` | 9,000,000 | The UTF-8 bytes of one run of text, one comment, one processing instruction, or the attributes of one tag |
 | `MAX_PDF_PAGES` | 1,000 | The pages of one PDF |
 | `MAX_PDF_CHARS` | 400,000 | The characters of the text of one PDF |
+| `MAX_HIDDEN_ITEMS` | 50,000 | The hidden findings of one document and their boxes, counted together |
+
+A hidden item is one finding or one box of a finding: a finding with `n`
+boxes is `1 + n` items. The limit covers the findings of every reader of one
+document, and a document over it is refused; the findings are never cut.
+
+Known limits of this limit: a text of about 5,000,000 invisible characters
+still ends as `UnreadableFileError` with reason `memory`, because the runs are
+collected before the findings; and a PDF with more than 50,000 items in which
+every page is scanned raises `InputTooLargeError`, not `ScannedPdfError`.
 
 ## Shapes it returns
 A `Document` (from `core`). A text, Markdown or pasted input has no glyphs: it

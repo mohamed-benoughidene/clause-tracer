@@ -35,3 +35,6 @@ MAX_PDF_PAGES: Final[int] = 1_000
 
 MAX_PDF_CHARS: Final[int] = 400_000
 # [Assumption] owner, 28 Nov 2026: tuned in testing.
+
+MAX_HIDDEN_ITEMS: Final[int] = 50_000
+# [Assumption] owner, 29 Nov 2026: tuned in testing.

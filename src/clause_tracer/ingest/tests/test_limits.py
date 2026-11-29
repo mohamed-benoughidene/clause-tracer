@@ -36,3 +36,9 @@ def test_pdf_character_limit() -> None:
     from clause_tracer.ingest import limits
 
     assert limits.MAX_PDF_CHARS == 400_000
+
+
+def test_hidden_item_limit() -> None:
+    from clause_tracer.ingest import limits
+
+    assert limits.MAX_HIDDEN_ITEMS == 50_000

@@ -1520,7 +1520,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** WRITING_DOCS.md 2 and 9, plans README "When the stage is done".
   - **Depends on:** S5-M6-T7, S5-M6-T6
 
-- [ ] **S5-M6-T9: A file with too many hidden items is refused (added 29 Nov 2026, built first)**
+- [x] **S5-M6-T9: A file with too many hidden items is refused (added 29 Nov 2026, built first)**
   - **Build:** Question 25. A **hidden item** is one hidden finding or one box of a finding: a finding with `n` boxes is `1 + n` items. One limit covers all the findings of one document, from every reader. A document with more items than the limit is refused. The list of findings is never cut.
     - `ingest/limits.py`: add `MAX_HIDDEN_ITEMS: Final[int] = 50_000` with the comment `# [Assumption] owner, 29 Nov 2026: tuned in testing.`
     - New module `ingest/_hidden_items.py`, with no other public name:

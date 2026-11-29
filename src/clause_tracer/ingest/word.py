@@ -87,8 +87,8 @@ def read_word_file(data: bytes, *, name: str) -> Document:
              glyphs or pages.
     Raises:  ValueError when the bytes are not a Word file (a caller bug);
              OldWordFileError for an OLE2 file; InputTooLargeError over
-             20 MB or 50,000 words; EmptyInputError when no visible
-             character is present; NotTextError for a NUL character;
+             20 MB, 50,000 words or 50,000 hidden items; EmptyInputError when
+             no visible character is present; NotTextError for a NUL character;
              UnreadableFileError when a package or an XML part is refused,
              or a reached part is imported (`word_alt_chunk`).
     Effects: none. Does not read or write files (I11).

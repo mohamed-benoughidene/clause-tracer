@@ -297,3 +297,24 @@ def test_huge_page_is_not_rendered() -> None:
 
     assert InputWarning(code="contrast_not_checked", page=1) in document.warnings
     assert "Big page line." in document.text
+
+
+_HIDDEN_TEXT_LINE = ("a\u200b" * 1_000) + "a\n"
+
+
+def test_too_many_hidden_items_through_the_child() -> None:
+    data = (_HIDDEN_TEXT_LINE * 60).encode("utf-8")
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(data, name="a.txt")
+
+    assert raised.value.context == {"hidden_items": 50_001, "limit_hidden_items": 50_000}
+
+
+def test_a_million_hidden_items_is_refused_by_name() -> None:
+    data = (_HIDDEN_TEXT_LINE * 1_000).encode("utf-8")
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(data, name="a.txt")
+
+    assert raised.value.context["limit_hidden_items"] == 50_000
