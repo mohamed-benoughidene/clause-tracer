@@ -329,8 +329,9 @@ text, Word and PDF. It finds three kinds of hidden character and keeps them
 in `Document.text`, flagged in `Document.hidden` (D1).
 
 - A tag character is U+E0000 to U+E007F. One finding covers each run. The
-  tags that end a valid flag emoji, U+1F3F4 then U+E0020 to U+E007E then
-  U+E007F, are not flagged.
+  flags of England, Scotland and Wales are not flagged: U+1F3F4, then the
+  tags of `gbeng`, `gbsct` or `gbwls`, then U+E007F. Any other tag run after
+  a black flag is a message, and is flagged whole.
 - A bidi control is U+202A to U+202E or U+2066 to U+2069. Each one is
   flagged.
 - A zero-width character is U+200B, U+200C, U+200D or U+2060 anywhere, and

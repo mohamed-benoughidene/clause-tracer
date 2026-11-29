@@ -16,11 +16,19 @@ from clause_tracer.core import Glyph, HiddenReason, HiddenText, PageBox, Span
 
 _TAG_FIRST: Final[int] = 0xE0000
 _TAG_LAST: Final[int] = 0xE007F
-_TAG_PARAM_FIRST: Final[int] = 0xE0020
-_TAG_PARAM_LAST: Final[int] = 0xE007E
 _TAG_TERMINATOR: Final[str] = "\U000e007f"
 _FLAG_BASE: Final[str] = "\U0001f3f4"
 _BOM: Final[str] = "\ufeff"
+
+
+def _tag_sequence(letters: str) -> str:
+    """The tag characters of one string, then the tag terminator."""
+    return "".join(chr(_TAG_FIRST + ord(letter)) for letter in letters) + _TAG_TERMINATOR
+
+
+_FLAG_SEQUENCES: Final[frozenset[str]] = frozenset(
+    _tag_sequence(letters) for letters in ("gbeng", "gbsct", "gbwls")
+)
 
 _BIDI_CONTROLS: Final[frozenset[str]] = frozenset(
     chr(code) for code in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))
@@ -75,14 +83,12 @@ def _runs(text: str, belongs: Callable[[str], bool]) -> tuple[tuple[int, int], .
 
 
 def _is_flag_sequence(text: str, start: int, end: int) -> bool:
-    """True when the tag run is the subdivision of the flag emoji before it."""
-    if start == 0 or text[start - 1] != _FLAG_BASE:
-        return False
-    if end - start < 2 or text[end - 1] != _TAG_TERMINATOR:
-        return False
-    return all(
-        _TAG_PARAM_FIRST <= ord(character) <= _TAG_PARAM_LAST for character in text[start : end - 1]
-    )
+    """True when the tag run is the subdivision of the flag before it.
+
+    Only the flags of England, Scotland and Wales are exempt. Any other tag
+    run after a black flag is a message, and is flagged whole.
+    """
+    return start > 0 and text[start - 1] == _FLAG_BASE and text[start:end] in _FLAG_SEQUENCES
 
 
 def _inside_a_word(text: str, start: int, end: int) -> bool:
@@ -139,8 +145,8 @@ def find_invisible(
     """Return the hidden characters of a text, ordered by start.
 
     A tag character is any code point from U+E0000 to U+E007F, except the
-    tags that end a valid flag emoji. A bidi control is one finding for
-    each control. A zero-width character is always flagged, except a
+    tags of the flags of England, Scotland and Wales. A bidi control is one
+    finding for each control. A zero-width character is always flagged, except a
     byte-order mark at index 0 and a soft hyphen; the judgement marks are
     flagged only inside a word. Findings of one reason that touch merge.
 

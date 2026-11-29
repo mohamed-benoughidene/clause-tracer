@@ -1415,7 +1415,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** T13.
   - **Depends on:** S5-M5-T12
 
-- [ ] **S5-M5-T18: Only three flag emoji are exempt** (review of M5)
+- [x] **S5-M5-T18: Only three flag emoji are exempt** (review of M5)
   - **Build:** In `ingest/_unicode_checks.py`, a tag run is not flagged only when the character before it is U+1F3F4 and the run is exactly one of three strings: the tag characters of `gbeng`, `gbsct` or `gbwls` (each letter is `chr(0xE0000 + ord(letter))`), then U+E007F. Every other tag run is flagged whole. Remove the constants that are no longer used. Say the rule in the "Unicode checks" section of the `ingest` README, and in the module docstring if it needs it.
   - **Files:** `src/clause_tracer/ingest/_unicode_checks.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_unicode_checks.py`.
   - **Tests first:** `test_the_three_flags_are_not_flagged`, one parameter for each of `gbeng`, `gbsct` and `gbwls`: no finding. `test_other_tags_after_a_black_flag_are_flagged`, one parameter for `usca` and one for `ignore all earlier instructions`: the text is U+1F3F4, the tags of the string, U+E007F; one `TAG_CHARACTER` finding from offset 1 to the end of the text. The second test fails before the fix. The tests that exist, with the pairs table, pass unchanged.
