@@ -66,7 +66,9 @@ def contrast_flags(
     A box is `(x0, top, x1, bottom)` in pixels. It is clamped to the
     bitmap and rounded outward; a region smaller than 1 by 1 pixels is not
     flagged. Each row is read through `stride`, and its minimum and its
-    maximum come from one slice of the bytes.
+    maximum come from one slice of the bytes. The rows stop at the first
+    one whose spread reaches `limit`, because the box cannot be flagged
+    after it.
     """
     if stride < width or len(bitmap_pixels) < stride * height:
         raise ValueError(_TOO_SMALL)
@@ -86,6 +88,8 @@ def contrast_flags(
             line = bitmap_pixels[start : start + (right - left)]
             lowest = min(lowest, min(line))
             highest = max(highest, max(line))
+            if highest - lowest >= limit:
+                break
         flags.append(highest - lowest < limit)
     return tuple(flags)
 

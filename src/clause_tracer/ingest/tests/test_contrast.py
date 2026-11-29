@@ -115,6 +115,39 @@ def test_tiny_box_is_skipped() -> None:
     assert contrast_flags(_flat(0), 10, 10, 10, [(5.0, 0.0, 5.0, 10.0)], limit=LIMIT) == (False,)
 
 
+class _CountingBytes(bytes):
+    """Bytes that count how many slices are read from them."""
+
+    slices: int
+
+    def __init__(self, value: bytes) -> None:
+        self.slices = 0
+
+    def __getitem__(self, key: int | slice) -> int | bytes:  # type: ignore[override]
+        self.slices += 1
+        if isinstance(key, slice):
+            return super().__getitem__(key)
+        return super().__getitem__(key)
+
+
+def test_scan_stops_at_the_first_row_that_shows_contrast() -> None:
+    pixels = _CountingBytes(bytes([0]) + bytes([255]) * 99)
+
+    flags = contrast_flags(pixels, 10, 10, 10, [(0.0, 0.0, 10.0, 10.0)], limit=LIMIT)
+
+    assert flags == (False,)
+    assert pixels.slices == 1
+
+
+def test_flat_box_is_read_in_full() -> None:
+    pixels = _CountingBytes(_flat(255))
+
+    flags = contrast_flags(pixels, 10, 10, 10, [(0.0, 0.0, 10.0, 10.0)], limit=LIMIT)
+
+    assert flags == (True,)
+    assert pixels.slices == 10
+
+
 def test_short_buffer_raises() -> None:
     with pytest.raises(ValueError, match="bitmap is too small for its size"):
         contrast_flags(bytes(50), 10, 10, 10, [], limit=LIMIT)

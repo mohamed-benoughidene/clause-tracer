@@ -1399,7 +1399,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** D1, T6, T13.
   - **Depends on:** S5-M5-T2
 
-- [ ] **S5-M5-T16: The contrast scan stops early** (review of M5)
+- [x] **S5-M5-T16: The contrast scan stops early** (review of M5)
   - **Build:** In `ingest/_hidden_pdf.py`, `contrast_flags` leaves the row loop as soon as `highest - lowest >= limit`. The result of every box does not change.
   - **Files:** `src/clause_tracer/ingest/_hidden_pdf.py`, `src/clause_tracer/ingest/tests/test_contrast.py`.
   - **Tests first:** a subclass of `bytes` that counts the slices read from it. `test_scan_stops_at_the_first_row_that_shows_contrast`: a 10 by 10 bitmap whose first row holds 0 and 255, one box over all of it: not flagged, 1 slice read. `test_flat_box_is_read_in_full`: all 255: flagged, 10 slices read. The first fails before the fix. The tests that exist pass unchanged.
