@@ -94,6 +94,31 @@ def test_off_names() -> None:
     assert off_layer_names(hidden_layer_page().data) == frozenset({"Hidden"})
 
 
+_LAYER_NAMES: tuple[pikepdf.String, ...] = (
+    pikepdf.String(b"\xfe\xff" + "Hidden".encode("utf-16-be")),
+    pikepdf.String("Entwürfe"),
+    pikepdf.String("隠し"),
+    pikepdf.String(b"\xef\xbb\xbfHidden"),
+)
+
+
+@pytest.mark.parametrize("name", _LAYER_NAMES, ids=["utf-16", "accented", "japanese", "utf-8-bom"])
+def test_layer_name_in_any_encoding_is_matched(name: pikepdf.String) -> None:
+    def rename(pdf: pikepdf.Pdf) -> None:
+        for group in pdf.Root.OCProperties.OCGs:
+            if str(group.Name) == "Hidden":
+                group.Name = name
+
+    document = _document(_rewrite(hidden_layer_page().data, rename))
+    findings = [
+        finding for finding in document.hidden if finding.reason is HiddenReason.HIDDEN_LAYER
+    ]
+
+    assert len(findings) == 1
+    assert findings[0].span is not None
+    assert document.text[findings[0].span.start : findings[0].span.end] == "Hidden layer."
+
+
 def test_base_state_off() -> None:
     def base_state_off(pdf: pikepdf.Pdf) -> None:
         properties = pdf.Root.OCProperties

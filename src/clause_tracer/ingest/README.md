@@ -193,6 +193,9 @@ rendered: its fill is still checked, and the page gives
 Text in an optional-content layer that is switched off stays in
 `Document.text` and gets `HIDDEN_LAYER`. PDFium returns the text of that
 layer and the layer's name, and `pikepdf` supplies which names are off. A
+name is the stored bytes, decoded one byte to one character, on both sides,
+so a name in UTF-16, in PDFDocEncoding or with a non-ASCII letter matches
+too. A name is a key for matching; it is never shown to a user. A
 name shared by two groups counts as off when either group is off, on the
 side of more false alarms. `WARNING_LAYERS_NOT_CHECKED` is given once when
 `pikepdf` cannot read a file that PDFium opens.

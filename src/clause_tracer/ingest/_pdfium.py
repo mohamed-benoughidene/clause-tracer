@@ -170,12 +170,30 @@ def _utf16_out(call: Callable[..., int], *args: Any) -> str | None:
     return decoded.rstrip("\x00")
 
 
+def _blob_out(call: Callable[..., int], *args: Any) -> bytes | None:
+    """Read one blob whose call writes its length, in bytes, to its last argument."""
+    length = ctypes.c_ulong()
+    if not call(*args, None, 0, ctypes.byref(length)):
+        return None
+    if length.value == 0:
+        return b""
+    buffer = (ctypes.c_ubyte * length.value)()
+    if not call(*args, buffer, length.value, ctypes.byref(length)):
+        return None
+    return bytes(buffer)
+
+
 _LAYER_MARK: Final[str] = "OC"
 _LAYER_PARAM: Final[bytes] = b"Name"
 
 
 def _mark_layers(text_object: Any) -> tuple[str, ...]:
-    """Return the names of the optional-content layers of one text object."""
+    """Return the names of the optional-content layers of one text object.
+
+    A name is the parameter's stored bytes, decoded one byte to one
+    character, so it equals the name `pikepdf` reads from the same bytes.
+    A name is a key for matching; it is never shown to a user.
+    """
     count = int(raw.FPDFPageObj_CountMarks(text_object))
     if count < 0:
         return ()
@@ -186,9 +204,9 @@ def _mark_layers(text_object: Any) -> tuple[str, ...]:
             continue
         if _utf16_out(raw.FPDFPageObjMark_GetName, mark) != _LAYER_MARK:
             continue
-        layer = _utf16_out(raw.FPDFPageObjMark_GetParamStringValue, mark, _LAYER_PARAM)
+        layer = _blob_out(raw.FPDFPageObjMark_GetParamBlobValue, mark, _LAYER_PARAM)
         if layer:
-            names.append(layer)
+            names.append(layer.decode("latin-1"))
     return tuple(names)
 
 

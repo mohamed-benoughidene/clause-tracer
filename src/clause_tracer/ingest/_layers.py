@@ -22,12 +22,17 @@ _NAME: Final[str] = "/Name"
 
 
 def _names(groups: Iterable[pikepdf.Object]) -> set[str]:
-    """The names of the groups that have one; a group without a name is skipped."""
+    """The names of the groups that have one; a group without a name is skipped.
+
+    A name is the stored bytes, decoded one byte to one character, so it
+    equals the name PDFium gives for the same bytes. A name is a key for
+    matching; it is never shown to a user.
+    """
     names: set[str] = set()
     for group in groups:
         name = group.get(_NAME)
         if name is not None:
-            names.add(str(name))
+            names.add(bytes(name).decode("latin-1"))
     return names
 
 
