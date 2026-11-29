@@ -1293,7 +1293,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
 
 - [x] **S5-M5-T4: Unicode checks**
   - **Build:** Create `ingest/_unicode_checks.py` (pure). `def find_invisible(text: str, char_map: Sequence[int | None] = (), glyphs: Sequence[Glyph] = ()) -> tuple[HiddenText, ...]` returns the findings below, ordered by start. When `char_map` and `glyphs` are given (a PDF), each finding's `boxes` is the tuple of the distinct glyph boxes of the characters of its span (in order); otherwise `boxes == ()`.
-    - `TAG_CHARACTER`: every code point from U+E0000 to U+E007F, except a tag sequence that ends a valid flag emoji (U+1F3F4, then tag characters from U+E0020 to U+E007E, then U+E007F). One finding for each run of tag characters.
+    - `TAG_CHARACTER`: every code point from U+E0000 to U+E007F, except a tag sequence that ends a valid flag emoji (U+1F3F4, then tag characters from U+E0020 to U+E007E, then U+E007F; S5-M5-T18 narrows this). One finding for each run of tag characters.
     - `BIDI_CONTROL`: U+202A to U+202E and U+2066 to U+2069, each one. (U+200E, U+200F and U+061C are in the judgement tier below.)
     - `ZERO_WIDTH` always: U+200B, U+200C, U+200D and U+2060 anywhere, and U+FEFF anywhere except at index 0 of the text. A soft hyphen (U+00AD) is never flagged. A byte-order mark at index 0 is never flagged.
     - `ZERO_WIDTH` inside a word only (the judgement tier, decided 26 Nov 2026): U+034F, U+061C, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180F, U+200E, U+200F, U+2061 to U+2064, U+206A to U+206F, U+3164, U+FE00 to U+FE0F, U+FFA0 and U+E0100 to U+E01EF. A run of these characters is flagged when the character before the run and the character after it are both letters (`str.isalpha()`); a run at the start or end of the text, after an emoji, after a space or a digit, or before punctuation is not flagged. The constant `JUDGEMENT_MARKS: Final[frozenset[str]]` holds the set.
@@ -1414,6 +1414,30 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Done when:** `scripts/check.sh` exits 0.
   - **Rules:** T13.
   - **Depends on:** S5-M5-T12
+
+- [ ] **S5-M5-T18: Only three flag emoji are exempt** (review of M5)
+  - **Build:** In `ingest/_unicode_checks.py`, a tag run is not flagged only when the character before it is U+1F3F4 and the run is exactly one of three strings: the tag characters of `gbeng`, `gbsct` or `gbwls` (each letter is `chr(0xE0000 + ord(letter))`), then U+E007F. Every other tag run is flagged whole. Remove the constants that are no longer used. Say the rule in the "Unicode checks" section of the `ingest` README, and in the module docstring if it needs it.
+  - **Files:** `src/clause_tracer/ingest/_unicode_checks.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_unicode_checks.py`.
+  - **Tests first:** `test_the_three_flags_are_not_flagged`, one parameter for each of `gbeng`, `gbsct` and `gbwls`: no finding. `test_other_tags_after_a_black_flag_are_flagged`, one parameter for `usca` and one for `ignore all earlier instructions`: the text is U+1F3F4, the tags of the string, U+E007F; one `TAG_CHARACTER` finding from offset 1 to the end of the text. The second test fails before the fix. The tests that exist, with the pairs table, pass unchanged.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D1, T6, T13.
+  - **Depends on:** S5-M5-T4
+
+- [ ] **S5-M5-T19: A shape selector after an ideograph** (review of M5)
+  - **Build:** In `ingest/_unicode_checks.py`, a judgement run is not flagged when it is exactly one character, from U+FE00 to U+FE0F or from U+E0100 to U+E01EF, and the character before it has a `unicodedata.name` that starts with `CJK UNIFIED IDEOGRAPH` or `CJK COMPATIBILITY IDEOGRAPH` (use `unicodedata.name(character, "")`). A run of two or more is judged as before. Say the rule in the "Unicode checks" section of the `ingest` README.
+  - **Files:** `src/clause_tracer/ingest/_unicode_checks.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_unicode_checks.py`.
+  - **Tests first:** `test_one_selector_after_an_ideograph_is_not_flagged`, one parameter for U+FE00 and one for U+E0100, in the text U+845B, the selector, U+98FE: no finding. `test_two_selectors_after_an_ideograph_are_flagged`: U+845B, U+E0100, U+E0101, U+98FE: one `ZERO_WIDTH` finding over offsets 1 to 3. The first fails before the fix. The tests that exist pass unchanged.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D1, T6, T13.
+  - **Depends on:** S5-M5-T4
+
+- [ ] **S5-M5-T20: Flag every character that the wide fold drops** (review of M5)
+  - **Build:** In `ingest/_unicode_checks.py`, add these to the characters that are always `ZERO_WIDTH`, written as ranges in this module (do not import a private name of `core`): U+2065, U+FFF0 to U+FFF8, U+1BCA0 to U+1BCA3, U+1D173 to U+1D17A, U+E0080 to U+E00FF and U+E01F0 to U+E0FFF. Add them to the "Unicode checks" section of the `ingest` README.
+  - **Files:** `src/clause_tracer/ingest/_unicode_checks.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_unicode_checks.py`.
+  - **Tests first:** `test_every_character_the_fold_drops_is_flagged`: for every code point from 0 to U+10FFFF, without the surrogates and without U+00AD, for which `fold_for_matching(chr(code)).text == ""`, `find_invisible("a" + chr(code) + "b")` is not empty. The failure message names the first code points that are missed. It fails before the fix. The tests that exist pass unchanged.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** D1, T6, T13.
+  - **Depends on:** S5-M5-T9, S5-M5-T19
 
 ### M6: The sample, pictures, CI and the close
 
@@ -1635,6 +1659,9 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 29 Nov 2026 | New task S5-M5-T15: the pixel cap uses whole pixels, and a failed render gives `contrast_not_checked`. | Review of M5: a page of 1,000,000,000 by 0.001 points raised `PdfiumError`. The owner answered "Yes, fix the three" and then "also the 5" in chat. |
 | 29 Nov 2026 | New task S5-M5-T16: the contrast scan stops at the first row that shows contrast. | Review of M5: many page-sized glyphs took minutes. The owner answered "Yes, fix the three" and then "also the 5" in chat. |
 | 29 Nov 2026 | New task S5-M5-T17: the word and character limits are checked before the hidden-text checks. | Review of M5: a file over a limit was rendered first. The owner answered "Yes, fix the three" and then "also the 5" in chat. |
+| 29 Nov 2026 | New task S5-M5-T18: only the flag emoji of England, Scotland and Wales are exempt from the tag check. | Review of M5: any tag message after a black flag gave no finding. The owner answered "Yes, all three" in chat. |
+| 29 Nov 2026 | New task S5-M5-T19: one shape selector after a CJK ideograph is not flagged. | Review of M5: a normal Japanese name was flagged as hidden text. The owner answered "Yes, all three" in chat. |
+| 29 Nov 2026 | New task S5-M5-T20: the characters that the wide fold drops and no check flagged are now `ZERO_WIDTH`. | Review of M5: they could split a keyword with no finding. The owner answered "Yes, all three" in chat. |
 
 ## 9. Notes for the next stage
 
