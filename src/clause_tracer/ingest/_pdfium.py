@@ -308,7 +308,7 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
             raise _invalid_page(page_number) from error
         try:
             render_modes: dict[int, int] = {}
-            layer_names: dict[int, tuple[str, ...]] = {}
+            layer_names = page_layer_names(page.raw)
             records = tuple(
                 _read_record(textpage.raw, frame, page_number, index, render_modes, layer_names)
                 for index in range(int(raw.FPDFText_CountChars(textpage.raw)))
@@ -364,6 +364,46 @@ _IMAGE_OBJECT: Final[int] = 3
 _FORM_OBJECT: Final[int] = 5
 _MAX_FORM_DEPTH: Final[int] = 8
 _MAX_PAGE_OBJECTS: Final[int] = 100_000
+
+
+def _object_layers(
+    obj: Any,
+    inherited: tuple[str, ...],
+    depth: int,
+    budget: list[int],
+    found: dict[int, tuple[str, ...]],
+) -> None:
+    """Record the layer names of an object and, inside its form, of its children."""
+    own = _mark_layers(obj)
+    names = inherited + tuple(name for name in own if name not in inherited)
+    address = _object_address(obj)
+    if address:
+        found[address] = names
+    if int(raw.FPDFPageObj_GetType(obj)) != _FORM_OBJECT or depth > _MAX_FORM_DEPTH:
+        return
+    for index in range(int(raw.FPDFFormObj_CountObjects(obj))):
+        budget[0] -= 1
+        if budget[0] < 0:
+            return
+        _object_layers(raw.FPDFFormObj_GetObject(obj, index), names, depth + 1, budget, found)
+
+
+def page_layer_names(page_raw: object) -> dict[int, tuple[str, ...]]:
+    """Return the layer names that each page object is drawn in.
+
+    A text object inside a form takes the names of the form, then its own,
+    and a name that both carry appears once. The walk stops at a depth of 8
+    forms and 100,000 objects; an object past a cap keeps only the names it
+    carries itself.
+    """
+    found: dict[int, tuple[str, ...]] = {}
+    budget = [_MAX_PAGE_OBJECTS]
+    for index in range(int(raw.FPDFPage_CountObjects(page_raw))):
+        budget[0] -= 1
+        if budget[0] < 0:
+            return found
+        _object_layers(raw.FPDFPage_GetObject(page_raw, index), (), 1, budget, found)
+    return found
 
 
 def _holds_image(obj: Any, depth: int, budget: list[int]) -> bool:

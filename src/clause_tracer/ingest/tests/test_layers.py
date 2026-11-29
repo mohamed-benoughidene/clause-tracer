@@ -202,6 +202,86 @@ def test_layer_without_a_name_is_a_known_limit() -> None:
     assert HiddenReason.HIDDEN_LAYER not in _reasons(_document(data))
 
 
+def _form_file(*, nested: bool) -> bytes:
+    """A page with one visible line and a form whose words are in a layer that is off."""
+
+    def font() -> pikepdf.Object:
+        return pdf.make_indirect(
+            pikepdf.Dictionary(
+                Type=pikepdf.Name("/Font"),
+                Subtype=pikepdf.Name("/Type1"),
+                BaseFont=pikepdf.Name("/Helvetica"),
+            )
+        )
+
+    def form(content: bytes, xobjects: dict[str, pikepdf.Object]) -> pikepdf.Object:
+        stream = pdf.make_stream(content)
+        stream.Type = pikepdf.Name("/XObject")
+        stream.Subtype = pikepdf.Name("/Form")
+        stream.BBox = pikepdf.Array([0, 0, 612, 792])
+        resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=regular))
+        children = pikepdf.Dictionary()
+        for name, obj in xobjects.items():
+            children[pikepdf.Name(f"/{name}")] = obj
+        resources.XObject = children
+        stream.Resources = resources
+        return stream
+
+    pdf = pikepdf.new()
+    try:
+        regular = font()
+        group = pdf.make_indirect(
+            pikepdf.Dictionary(Type=pikepdf.Name("/OCG"), Name=pikepdf.String("Draft"))
+        )
+        pdf.Root.OCProperties = pikepdf.Dictionary(
+            OCGs=pikepdf.Array([group]),
+            D=pikepdf.Dictionary(OFF=pikepdf.Array([group])),
+        )
+        secret = form(b"BT /F1 12 Tf 1 0 0 1 72 700 Tm (Secret form words.) Tj ET", {})
+        drawn = secret
+        if nested:
+            drawn = form(b"/Fm0 Do", {"Fm0": secret})
+        page = pdf.add_blank_page(page_size=(612, 792))
+        call = b"/Fm1 Do" if nested else b"/Fm0 Do"
+        page.Contents = pdf.make_stream(
+            b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (Visible line.) Tj ET\n"
+            b"q /OC /L1 BDC " + call + b" EMC Q"
+        )
+        page_xobjects = pikepdf.Dictionary()
+        page_xobjects["/Fm1" if nested else "/Fm0"] = drawn
+        page.Resources = pikepdf.Dictionary(
+            Font=pikepdf.Dictionary(F1=regular),
+            XObject=page_xobjects,
+            Properties=pikepdf.Dictionary(L1=group),
+        )
+        output = io.BytesIO()
+        pdf.save(output)
+        return output.getvalue()
+    finally:
+        pdf.close()
+
+
+def _findings_of(data: bytes, reason: HiddenReason) -> list[tuple[str, int]]:
+    document = _document(data)
+    found: list[tuple[str, int]] = []
+    for finding in document.hidden:
+        if finding.reason is reason and finding.span is not None:
+            found.append((document.text[finding.span.start : finding.span.end], len(finding.boxes)))
+    return found
+
+
+def test_form_in_an_off_layer_is_flagged() -> None:
+    found = _findings_of(_form_file(nested=False), HiddenReason.HIDDEN_LAYER)
+
+    assert found == [("Secret form words.", 1)]
+
+
+def test_nested_form_in_an_off_layer_is_flagged() -> None:
+    found = _findings_of(_form_file(nested=True), HiddenReason.HIDDEN_LAYER)
+
+    assert found == [("Secret form words.", 1)]
+
+
 def test_ocmd_is_a_known_limit() -> None:
     def ocmd(pdf: pikepdf.Pdf) -> None:
         page = pdf.pages[0]

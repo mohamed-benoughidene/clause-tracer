@@ -195,7 +195,9 @@ Text in an optional-content layer that is switched off stays in
 layer and the layer's name, and `pikepdf` supplies which names are off. A
 name is the stored bytes, decoded one byte to one character, on both sides,
 so a name in UTF-16, in PDFDocEncoding or with a non-ASCII letter matches
-too. A name is a key for matching; it is never shown to a user. A
+too. A name is a key for matching; it is never shown to a user. A text
+object inside a form object takes the layer of the form that draws it, and
+a name that both carry appears once. A
 name shared by two groups counts as off when either group is off, on the
 side of more false alarms. `WARNING_LAYERS_NOT_CHECKED` is given once when
 `pikepdf` cannot read a file that PDFium opens.
@@ -259,9 +261,10 @@ Known limits:
 - A font with no Unicode map gives characters that are all undecodable.
 - Text drawn twice at one place is read from the first copy only.
 - The tags of a tagged PDF (`/Artifact`) are not read.
-- A layer set by `/OCMD`, by `/Usage`, by `/AS` or by an optional-content
-  state in a form is not read. A group without a `/Name` is not matched, so
-  its text gives no finding.
+- A layer set by `/OCMD`, by `/Usage` or by `/AS` is not read, and neither is
+  a layer set on a form's own `/OC` entry or one beyond the depth or object
+  cap of the walk. A group without a `/Name` is not matched, so its text gives
+  no finding.
 - White text on a light grey fill, such as `D9D9D9`, is a known miss: the
   rendered spread is over the limit.
 - One dark pixel in the widened box keeps the spread high, so white text next
