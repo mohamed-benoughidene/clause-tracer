@@ -1334,7 +1334,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** T11, T13.
   - **Depends on:** S5-M5-T5
 
-- [ ] **S5-M5-T8: The fold cases (Owner)**
+- [x] **S5-M5-T8: The fold cases (Owner)**
   - **Who writes it (changed by the owner, 28 Nov 2026, for these cases only).** The lead agent drafts each new case by hand from the list below, without running the fold. The owner judges each case, shown as a drawing, and only approved cases go into the table. A comment above the new cases says that an AI agent drafted them and gives the date of approval. No existing case changes. This check is weaker than cases the owner writes alone.
   - **Build:** Add cases to `src/clause_tracer/core/tests/tables/match_fold.toml` for the characters that S5-M5-T9 will drop. The characters are: U+034F, U+061C, U+115F, U+1160, U+17B4, U+17B5, U+180B to U+180F, U+200E, U+200F, U+2061 to U+2065, U+206A to U+206F, U+3164, U+FE00 to U+FE0F, U+FFA0, U+FFF0 to U+FFF8, U+1BCA0 to U+1BCA3, U+1D173 to U+1D17A and U+E0000 to U+E0FFF (the rest of the Default_Ignorable_Code_Point set; the table already holds the soft hyphen, the zero-width characters, the bidi controls, the word joiner and the byte-order mark). The lead proposes which of them get a case, with the expected folded text: for instance `non` plus U+E0020 plus `compete` folds to `noncompete`. The commit of the cases holds no code and no change to `match_fold.py`.
   - **Files:** `src/clause_tracer/core/tests/tables/match_fold.toml` (the lead, after the owner's approval).

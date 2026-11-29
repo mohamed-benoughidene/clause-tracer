@@ -66,3 +66,36 @@ expected = "paid in full"
 id = "full-width-letters"
 text = "\uff21\uff22\uff23 \uff11\uff12"
 expected = "abc 12"
+
+# The five cases below were drafted by an AI agent, from the list of
+# stage 5 task S5-M5-T8. The owner approved them on 29 Nov 2026.
+
+# U+E0020, a tag character, is dropped.
+[[case]]
+id = "tag-character-inside-a-word"
+text = "non\U000e0020compete"
+expected = "noncompete"
+
+# U+200E, a left-to-right mark, is dropped.
+[[case]]
+id = "left-to-right-mark-inside-a-number"
+text = "6‎0 days"
+expected = "60 days"
+
+# U+3164, a Hangul filler, is dropped, though some fonts draw it as a gap.
+[[case]]
+id = "hangul-filler-inside-a-word"
+text = "nonㅤcompete"
+expected = "noncompete"
+
+# U+FE0F, a variation selector, is dropped.
+[[case]]
+id = "variation-selector-inside-a-word"
+text = "pay️ment"
+expected = "payment"
+
+# U+2063, the invisible separator, is dropped.
+[[case]]
+id = "invisible-separator-inside-a-name"
+text = "Dev⁣eloper"
+expected = "developer"
