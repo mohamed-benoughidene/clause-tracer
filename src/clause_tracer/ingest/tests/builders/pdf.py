@@ -527,6 +527,14 @@ def tounicode_fffd_page() -> BuiltPdf:
     )
 
 
+def zero_width_page() -> BuiltPdf:
+    """`x`, a zero-width space, `y`, all read from one raw page."""
+    return BuiltPdf(
+        data=_raw_page(b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (xAy) Tj ET", cmap_hex="200B"),
+        placed=(),
+    )
+
+
 def matrix_scale_page() -> BuiltPdf:
     """A one-point font in a text matrix ten times as large: ten points."""
     return BuiltPdf(data=_raw_page(b"BT /F1 1 Tf 10 0 0 10 72 720 Tm (A) Tj ET"), placed=())

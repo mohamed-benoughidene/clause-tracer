@@ -270,14 +270,15 @@ Each value marked `[Assumption]` is tuned in testing.
 | `MAX_PDF_CHARS` | 400,000 | The characters of the text of one PDF |
 
 ## Shapes it returns
-A `Document` (from `core`). A text, Markdown or pasted input has no glyphs and
-leaves `hidden`, `undecodable`, `tracked_changes` and `side_text` empty. A Word
-file fills `hidden`, `tracked_changes` and `side_text`, and leaves `glyphs`,
-`char_map`, `pages`, `furniture` and `undecodable` empty. Its `warnings` hold
-`not_english` when the text does not look English, and the three Word codes
-above when the file calls for them. A PDF fills `char_map`, `glyphs`, `pages`,
-`furniture` and `undecodable`, leaves `hidden`, `tracked_changes` and
-`side_text` empty, and its `warnings` hold the five PDF codes above.
+A `Document` (from `core`). A text, Markdown or pasted input has no glyphs: it
+leaves `undecodable`, `tracked_changes` and `side_text` empty, and its `hidden`
+holds only the Unicode findings. A Word file fills `hidden`, `tracked_changes`
+and `side_text`, and leaves `glyphs`, `char_map`, `pages`, `furniture` and
+`undecodable` empty. Its `warnings` hold `not_english` when the text does not
+look English, and the three Word codes above when the file calls for them. A
+PDF fills `char_map`, `glyphs`, `pages`, `furniture` and `undecodable`, leaves
+`tracked_changes` and `side_text` empty, and its `warnings` hold the PDF codes
+above.
 
 `split_clauses` returns `Clause` shapes, each with `Sentence` shapes in
 `sentences`. `numbering_source` is `NUMBERING_NUMBERS` (`"numbers"`) when a
@@ -290,6 +291,28 @@ is set when that language is not English. A text of fewer than 10 words is
 never warned about, because it is too short to tell (`[Assumption]`, tuned in
 testing). The warning never stops the read: the user can go on with the
 contract.
+
+## Unicode checks
+
+`find_invisible` runs on the text of every reader: text, Markdown, pasted
+text, Word and PDF. It finds three kinds of hidden character and keeps them
+in `Document.text`, flagged in `Document.hidden` (D1).
+
+- A tag character is U+E0000 to U+E007F. One finding covers each run. The
+  tags that end a valid flag emoji, U+1F3F4 then U+E0020 to U+E007E then
+  U+E007F, are not flagged.
+- A bidi control is U+202A to U+202E or U+2066 to U+2069. Each one is
+  flagged.
+- A zero-width character is U+200B, U+200C, U+200D or U+2060 anywhere, and
+  U+FEFF except at index 0. A soft hyphen (U+00AD) is never flagged. The
+  judgement marks, held in `JUDGEMENT_MARKS`, are flagged only when a letter
+  stands before the run and after it, so `Müller`, `Ångström` and `5 μg`
+  stay unflagged.
+
+Two findings of one reason that touch merge into one span. When the reader
+has glyphs, each finding holds the distinct glyph boxes of its characters.
+The known limits are that look-alike letters wait for stage 8, a line-end
+hyphen is kept, and the wide fold ignores the marks everywhere (S5-M5-T9).
 
 ## Clause and sentence ids
 Clause ids come from the number and the order: `5.1`, `7.1(a)(i)`, `S1` and

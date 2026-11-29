@@ -1291,7 +1291,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** question 10, ADR 0007 (hidden layers through `pikepdf`), D1, ADR 0016 (`pikepdf` is shipped unchanged).
   - **Depends on:** S5-M5-T1, S5-M5-T10
 
-- [ ] **S5-M5-T4: Unicode checks**
+- [x] **S5-M5-T4: Unicode checks**
   - **Build:** Create `ingest/_unicode_checks.py` (pure). `def find_invisible(text: str, char_map: Sequence[int | None] = (), glyphs: Sequence[Glyph] = ()) -> tuple[HiddenText, ...]` returns the findings below, ordered by start. When `char_map` and `glyphs` are given (a PDF), each finding's `boxes` is the tuple of the distinct glyph boxes of the characters of its span (in order); otherwise `boxes == ()`.
     - `TAG_CHARACTER`: every code point from U+E0000 to U+E007F, except a tag sequence that ends a valid flag emoji (U+1F3F4, then tag characters from U+E0020 to U+E007E, then U+E007F). One finding for each run of tag characters.
     - `BIDI_CONTROL`: U+202A to U+202E and U+2066 to U+2069, each one. (U+200E, U+200F and U+061C are in the judgement tier below.)

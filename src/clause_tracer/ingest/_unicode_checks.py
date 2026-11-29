@@ -1,0 +1,174 @@
+"""Hidden characters in the text of every reader, pure code (S5-M5-T4).
+
+Three checks run on the text alone: a tag character (a message written in
+tags), a bidi control (a reversal of the shown order), and a zero-width
+character. The zero-width tier always flags the byte-order mark, the
+zero-width space, the joiners and the word joiner. The judgement tier
+flags the other invisible marks only inside a word, so `Müller`,
+`Ångström` and a flag emoji stay unflagged. A soft hyphen is never
+flagged: it is part of a word.
+"""
+
+from collections.abc import Callable, Sequence
+from typing import Final
+
+from clause_tracer.core import Glyph, HiddenReason, HiddenText, PageBox, Span
+
+_TAG_FIRST: Final[int] = 0xE0000
+_TAG_LAST: Final[int] = 0xE007F
+_TAG_PARAM_FIRST: Final[int] = 0xE0020
+_TAG_PARAM_LAST: Final[int] = 0xE007E
+_TAG_TERMINATOR: Final[str] = "\U000e007f"
+_FLAG_BASE: Final[str] = "\U0001f3f4"
+_BOM: Final[str] = "\ufeff"
+
+_BIDI_CONTROLS: Final[frozenset[str]] = frozenset(
+    chr(code) for code in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))
+)
+
+_ZERO_WIDTH_ALWAYS: Final[frozenset[str]] = frozenset("\u200b\u200c\u200d\u2060\ufeff")
+
+JUDGEMENT_MARKS: Final[frozenset[str]] = frozenset(
+    chr(code)
+    for code in (
+        0x034F,
+        0x061C,
+        0x115F,
+        0x1160,
+        0x17B4,
+        0x17B5,
+        *range(0x180B, 0x1810),
+        0x200E,
+        0x200F,
+        *range(0x2061, 0x2065),
+        *range(0x206A, 0x2070),
+        0x3164,
+        *range(0xFE00, 0xFE10),
+        0xFFA0,
+        *range(0xE0100, 0xE01F0),
+    )
+)
+
+_REASON_ORDER: Final[dict[HiddenReason, int]] = {
+    reason: index for index, reason in enumerate(HiddenReason)
+}
+
+
+def _is_tag(character: str) -> bool:
+    return _TAG_FIRST <= ord(character) <= _TAG_LAST
+
+
+def _runs(text: str, belongs: Callable[[str], bool]) -> tuple[tuple[int, int], ...]:
+    """Return the maximal runs of characters that belong, as half-open offsets."""
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for index, character in enumerate(text):
+        if belongs(character):
+            if start is None:
+                start = index
+        elif start is not None:
+            runs.append((start, index))
+            start = None
+    if start is not None:
+        runs.append((start, len(text)))
+    return tuple(runs)
+
+
+def _is_flag_sequence(text: str, start: int, end: int) -> bool:
+    """True when the tag run is the subdivision of the flag emoji before it."""
+    if start == 0 or text[start - 1] != _FLAG_BASE:
+        return False
+    if end - start < 2 or text[end - 1] != _TAG_TERMINATOR:
+        return False
+    return all(
+        _TAG_PARAM_FIRST <= ord(character) <= _TAG_PARAM_LAST for character in text[start : end - 1]
+    )
+
+
+def _inside_a_word(text: str, start: int, end: int) -> bool:
+    """True when a letter stands before the run and after it.
+
+    A run at the start or the end of the text, after an emoji, a space or a
+    digit, or before punctuation is not inside a word.
+    """
+    if start == 0 or end >= len(text):
+        return False
+    return text[start - 1].isalpha() and text[end].isalpha()
+
+
+def _spans(indices: set[int]) -> tuple[Span, ...]:
+    """Merge the indices that touch into spans."""
+    spans: list[Span] = []
+    for index in sorted(indices):
+        if spans and index == spans[-1].end:
+            spans[-1] = Span(start=spans[-1].start, end=index + 1)
+        else:
+            spans.append(Span(start=index, end=index + 1))
+    return tuple(spans)
+
+
+def _boxes(
+    span: Span,
+    char_map: Sequence[int | None],
+    glyphs: Sequence[Glyph],
+) -> tuple[PageBox, ...]:
+    """The distinct glyph boxes of the characters of a span, in order."""
+    if not char_map or not glyphs:
+        return ()
+    boxes: list[PageBox] = []
+    seen: set[int] = set()
+    for index in range(span.start, min(span.end, len(char_map))):
+        entry = char_map[index]
+        if entry is None or entry in seen or entry >= len(glyphs):
+            continue
+        seen.add(entry)
+        boxes.append(glyphs[entry].box)
+    return tuple(boxes)
+
+
+def _order(finding: HiddenText) -> tuple[int, int]:
+    start = finding.span.start if finding.span is not None else 0
+    return start, _REASON_ORDER[finding.reason]
+
+
+def find_invisible(
+    text: str,
+    char_map: Sequence[int | None] = (),
+    glyphs: Sequence[Glyph] = (),
+) -> tuple[HiddenText, ...]:
+    """Return the hidden characters of a text, ordered by start.
+
+    A tag character is any code point from U+E0000 to U+E007F, except the
+    tags that end a valid flag emoji. A bidi control is one finding for
+    each control. A zero-width character is always flagged, except a
+    byte-order mark at index 0 and a soft hyphen; the judgement marks are
+    flagged only inside a word. Findings of one reason that touch merge.
+
+    When `char_map` and `glyphs` are given, each finding holds the distinct
+    glyph boxes of its characters; otherwise `boxes` is empty.
+    """
+    flagged: dict[HiddenReason, set[int]] = {
+        HiddenReason.TAG_CHARACTER: set(),
+        HiddenReason.BIDI_CONTROL: set(),
+        HiddenReason.ZERO_WIDTH: set(),
+    }
+    for start, end in _runs(text, _is_tag):
+        if not _is_flag_sequence(text, start, end):
+            flagged[HiddenReason.TAG_CHARACTER].update(range(start, end))
+    for index, character in enumerate(text):
+        if character in _BIDI_CONTROLS:
+            flagged[HiddenReason.BIDI_CONTROL].add(index)
+        is_first_bom = character == _BOM and index == 0
+        if character in _ZERO_WIDTH_ALWAYS and not is_first_bom:
+            flagged[HiddenReason.ZERO_WIDTH].add(index)
+    for start, end in _runs(text, JUDGEMENT_MARKS.__contains__):
+        if _inside_a_word(text, start, end):
+            flagged[HiddenReason.ZERO_WIDTH].update(range(start, end))
+
+    findings: list[HiddenText] = []
+    for reason, indices in flagged.items():
+        for span in _spans(indices):
+            findings.append(
+                HiddenText(span=span, reason=reason, boxes=_boxes(span, char_map, glyphs))
+            )
+    return tuple(sorted(findings, key=_order))
