@@ -27,6 +27,24 @@ from clause_tracer.ingest._thresholds import (
 
 _INVISIBLE_RENDER_MODE: Final[int] = 3
 _MAX_CODE_POINT: Final[int] = 0x10FFFF
+
+
+def layers_hidden(
+    page_text: PageText,
+    records: Sequence[CharRecord],
+    off_names: frozenset[str],
+    page_start: int,
+) -> tuple[HiddenText, ...]:
+    """Return the findings for characters drawn in a layer that is switched off.
+
+    A record is flagged when any name of its layers is in `off_names`. When
+    two groups share one name and only one is off, the name counts as off;
+    that is a known limit, on the side of more false alarms.
+    """
+    flags = [any(name in off_names for name in record.layers) for record in records]
+    return _findings(page_text, flags, HiddenReason.HIDDEN_LAYER, page_start)
+
+
 _REASON_ORDER: Final[dict[HiddenReason, int]] = {
     reason: index for index, reason in enumerate(HiddenReason)
 }

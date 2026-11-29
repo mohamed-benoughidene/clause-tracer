@@ -29,6 +29,7 @@ class CharRecord:
     obj: int
     origin_x: float = 0.0
     direction: tuple[float, float] = (1.0, 0.0)
+    layers: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

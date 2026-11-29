@@ -156,12 +156,49 @@ def _object_address(text_object: Any) -> int:
     return int(ctypes.cast(text_object, ctypes.c_void_p).value or 0)
 
 
+def _utf16_out(call: Callable[..., int], *args: Any) -> str | None:
+    """Read one UTF-16 string whose call writes the byte length to its last argument."""
+    length = ctypes.c_ulong()
+    if not call(*args, None, 0, ctypes.byref(length)):
+        return None
+    if length.value <= 2:
+        return ""
+    buffer = (ctypes.c_ushort * (length.value // 2))()
+    if not call(*args, buffer, length.value, ctypes.byref(length)):
+        return None
+    decoded = bytes(memoryview(buffer).cast("B")).decode("utf-16-le", errors="replace")
+    return decoded.rstrip("\x00")
+
+
+_LAYER_MARK: Final[str] = "OC"
+_LAYER_PARAM: Final[bytes] = b"Name"
+
+
+def _mark_layers(text_object: Any) -> tuple[str, ...]:
+    """Return the names of the optional-content layers of one text object."""
+    count = int(raw.FPDFPageObj_CountMarks(text_object))
+    if count < 0:
+        return ()
+    names: list[str] = []
+    for index in range(count):
+        mark = raw.FPDFPageObj_GetMark(text_object, index)
+        if not mark:
+            continue
+        if _utf16_out(raw.FPDFPageObjMark_GetName, mark) != _LAYER_MARK:
+            continue
+        layer = _utf16_out(raw.FPDFPageObjMark_GetParamStringValue, mark, _LAYER_PARAM)
+        if layer:
+            names.append(layer)
+    return tuple(names)
+
+
 def _read_record(
     textpage: object,
     frame: PageFrame,
     page: int,
     index: int,
     render_modes: dict[int, int],
+    layer_names: dict[int, tuple[str, ...]],
 ) -> CharRecord:
     code = int(raw.FPDFText_GetUnicode(textpage, index))
     left, right, bottom, top = (ctypes.c_double() for _ in range(4))
@@ -200,6 +237,10 @@ def _read_record(
     if render_mode is None:
         render_mode = int(raw.FPDFTextObj_GetTextRenderMode(text_object)) if address else 0
         render_modes[address] = render_mode
+    object_layers = layer_names.get(address)
+    if object_layers is None:
+        object_layers = _mark_layers(text_object) if address else ()
+        layer_names[address] = object_layers
     red, green, blue, alpha = (ctypes.c_uint() for _ in range(4))
     raw.FPDFText_GetFillColor(
         textpage,
@@ -224,6 +265,7 @@ def _read_record(
         hyphen=bool(raw.FPDFText_IsHyphen(textpage, index)),
         unicode_error=bool(raw.FPDFText_HasUnicodeMapError(textpage, index)),
         obj=address,
+        layers=object_layers,
     )
 
 
@@ -248,8 +290,9 @@ def read_page_records(doc: _Doc, page_number: int) -> tuple[PageFrame, tuple[Cha
             raise _invalid_page(page_number) from error
         try:
             render_modes: dict[int, int] = {}
+            layer_names: dict[int, tuple[str, ...]] = {}
             records = tuple(
-                _read_record(textpage.raw, frame, page_number, index, render_modes)
+                _read_record(textpage.raw, frame, page_number, index, render_modes, layer_names)
                 for index in range(int(raw.FPDFText_CountChars(textpage.raw)))
             )
         finally:

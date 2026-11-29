@@ -190,6 +190,13 @@ watermark stay unflagged. A page over 25 million pixels at that scale is not
 rendered: its fill is still checked, and the page gives
 `WARNING_CONTRAST_NOT_CHECKED`.
 
+Text in an optional-content layer that is switched off stays in
+`Document.text` and gets `HIDDEN_LAYER`. PDFium returns the text of that
+layer and the layer's name, and `pikepdf` supplies which names are off. A
+name shared by two groups counts as off when either group is off, on the
+side of more false alarms. `WARNING_LAYERS_NOT_CHECKED` is given once when
+`pikepdf` cannot read a file that PDFium opens.
+
 The warnings, in this order, are `WARNING_PDF_COPY_OFF` (`pdf_copy_off`) when
 the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
 each page with more than one character in twenty unreadable,
@@ -199,6 +206,8 @@ field holding a value, `WARNING_PDF_ANNOTATIONS` (`pdf_annotations`) for each
 page that holds a comment, a text box, a stamp, a drawing or another addition,
 `WARNING_CONTRAST_NOT_CHECKED` (`contrast_not_checked`) for each page that is
 too large to render for the contrast check,
+`WARNING_LAYERS_NOT_CHECKED` (`layers_not_checked`) when `pikepdf` cannot read
+the optional-content layers of a file that PDFium opens,
 and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
 The value of a field is read, never its text: a widget whose own `/V` or whose
 form field's value is neither empty nor `Off` is filled. A page whose only
@@ -231,6 +240,9 @@ Known limits:
 - A font with no Unicode map gives characters that are all undecodable.
 - Text drawn twice at one place is read from the first copy only.
 - The tags of a tagged PDF (`/Artifact`) are not read.
+- A layer set by `/OCMD`, by `/Usage`, by `/AS` or by an optional-content
+  state in a form is not read. A group without a `/Name` is not matched, so
+  its text gives no finding.
 
 ### `split_clauses`
 

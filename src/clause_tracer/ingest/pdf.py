@@ -3,8 +3,8 @@
 `read_pdf_file` reads a PDF with real text into the same `Document` that
 the other readers return: the text built from glyphs, the boxes, the
 pages, the furniture, the undecodable spans and the scanned pages,
-found and flagged, never removed. The hidden-text findings come in
-milestone 5.
+found and flagged, never removed. The hidden-layer findings come here;
+the other hidden-text checks join in a later task of milestone 5.
 """
 
 from collections.abc import Callable, Sequence
@@ -13,13 +13,16 @@ from typing import Final
 from clause_tracer.core import (
     Document,
     FileKind,
+    HiddenText,
     InputTooLargeError,
     InputWarning,
     Page,
     ScannedPdfError,
     UnreadableFileError,
 )
+from clause_tracer.ingest._hidden_pdf import layers_hidden
 from clause_tracer.ingest._kind import detect_kind
+from clause_tracer.ingest._layers import off_layer_names
 from clause_tracer.ingest._pdf_geometry import shown_size
 from clause_tracer.ingest._pdf_pages import (
     FurniturePage,
@@ -42,6 +45,7 @@ from clause_tracer.ingest._pdfium import (
 from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_PDF_CHARS, MAX_WORDS, count_words
 from clause_tracer.ingest.reading import _build_document
 from clause_tracer.ingest.warnings import (
+    WARNING_LAYERS_NOT_CHECKED,
     WARNING_PDF_ANNOTATIONS,
     WARNING_PDF_COPY_OFF,
     WARNING_PDF_FORM_FIELDS,
@@ -91,8 +95,8 @@ def read_pdf_file(
     Input:   the file's bytes, its name, and an optional callback that takes
              each page number as work starts and `None` after the last page.
     Output:  a Document whose text is built from the glyphs, with its
-             char_map, glyphs, pages, furniture and undecodable spans. The
-             hidden findings are empty until milestone 5.
+             char_map, glyphs, pages, furniture and undecodable spans, and
+             the findings for text in a layer that is switched off.
     Raises:  ValueError when the bytes are not a PDF (a caller bug);
              OldWordFileError for an OLE2 file; InputTooLargeError over
              20 MB, 1,000 pages, 50,000 words or 400,000 characters;
@@ -117,6 +121,10 @@ def read_pdf_file(
         images: list[bool] = []
         filled: list[bool] = []
         additions: list[bool] = []
+        hidden: list[HiddenText] = []
+        off_names: frozenset[str] | None = None
+        layers_checked = False
+        layers_failed = False
         words = 0
         chars = 0
         for number in range(1, document.page_count + 1):
@@ -128,6 +136,15 @@ def read_pdf_file(
             if has_no_area:
                 raise UnreadableFileError({"reason": "page_size_invalid", "page": number})
             page_text = build_page_text(number, records)
+            page_start = chars
+            if any(record.layers for record in records):
+                if not layers_checked:
+                    layers_checked = True
+                    off_names = off_layer_names(data)
+                if off_names is None:
+                    layers_failed = True
+                else:
+                    hidden.extend(layers_hidden(page_text, records, off_names, page_start))
             words += count_words(page_text.text)
             if words > MAX_WORDS:
                 raise InputTooLargeError({"words": words, "limit_words": MAX_WORDS})
@@ -174,11 +191,14 @@ def read_pdf_file(
     warnings.extend(
         InputWarning(code=WARNING_PDF_ANNOTATIONS, page=page) for page in addition_pages
     )
+    if layers_failed:
+        warnings.append(InputWarning(code=WARNING_LAYERS_NOT_CHECKED, page=None))
     return _build_document(
         data,
         text,
         kind=FileKind.PDF,
         name=name,
+        hidden=tuple(hidden),
         extra_warnings=tuple(warnings),
         char_map=char_map,
         glyphs=glyphs,
