@@ -1407,7 +1407,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** T13.
   - **Depends on:** S5-M5-T2
 
-- [ ] **S5-M5-T17: Limits before the hidden checks** (review of M5)
+- [x] **S5-M5-T17: Limits before the hidden checks** (review of M5)
   - **Build:** In `ingest/pdf.py`, in the page loop of `read_pdf_file`, move the block from `page = Page(...)` to `hidden.extend(contrast_hidden(...))` below the two checks of `MAX_WORDS` and `MAX_PDF_CHARS`. The line `page_start = chars + (1 if number > 1 else 0)` stays where it is, before `chars` grows (S5-M5-T12).
   - **Files:** `src/clause_tracer/ingest/pdf.py`, `src/clause_tracer/ingest/tests/test_pdf_hidden_reader.py`.
   - **Tests first:** `test_a_file_over_a_limit_is_not_rendered`, once with `MAX_WORDS` of `ingest/pdf.py` patched to 1 and once with `MAX_PDF_CHARS` patched to 1, and `render_grey` of `ingest/pdf.py` patched to raise `AssertionError`: `plain_page(["Two words"])` raises `InputTooLargeError`. It fails before the fix. The tests that exist, with the pairs table, pass unchanged.

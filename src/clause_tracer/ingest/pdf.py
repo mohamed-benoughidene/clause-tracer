@@ -139,6 +139,12 @@ def read_pdf_file(
                 raise UnreadableFileError({"reason": "page_size_invalid", "page": number})
             page_text = build_page_text(number, records)
             page_start = chars + (1 if number > 1 else 0)
+            words += count_words(page_text.text)
+            if words > MAX_WORDS:
+                raise InputTooLargeError({"words": words, "limit_words": MAX_WORDS})
+            chars += len(page_text.text) + (1 if number > 1 else 0)
+            if chars > MAX_PDF_CHARS:
+                raise InputTooLargeError({"chars": chars, "limit_chars": MAX_PDF_CHARS})
             page = Page(number=number, width=width, height=height)
             hidden.extend(records_hidden(page, page_text, records, page_start))
             if any(record.layers for record in records):
@@ -153,12 +159,6 @@ def read_pdf_file(
             if bitmap is None:
                 contrast_pages.append(number)
             hidden.extend(contrast_hidden(page, page_text, records, bitmap, page_start))
-            words += count_words(page_text.text)
-            if words > MAX_WORDS:
-                raise InputTooLargeError({"words": words, "limit_words": MAX_WORDS})
-            chars += len(page_text.text) + (1 if number > 1 else 0)
-            if chars > MAX_PDF_CHARS:
-                raise InputTooLargeError({"chars": chars, "limit_chars": MAX_PDF_CHARS})
             texts.append(page_text)
             sizes.append((width, height))
             readable.append(readable_count(records, page_text))

@@ -5,7 +5,7 @@ import io
 import pikepdf
 import pytest
 
-from clause_tracer.core import Document, HiddenReason, InputWarning
+from clause_tracer.core import Document, HiddenReason, InputTooLargeError, InputWarning
 from clause_tracer.ingest.pdf import read_pdf_file
 from clause_tracer.ingest.tests.builders.pdf import (
     BuiltPdf,
@@ -252,3 +252,17 @@ def test_hidden_span_on_a_later_page_covers_its_text() -> None:
     ]
 
     assert covered == ["White on page two.", "White on page three."]
+
+
+@pytest.mark.parametrize("limit", ["MAX_WORDS", "MAX_PDF_CHARS"])
+def test_a_file_over_a_limit_is_not_rendered(monkeypatch: pytest.MonkeyPatch, limit: str) -> None:
+    import clause_tracer.ingest.pdf as pdf_module
+
+    def fail(number: int, document: object) -> object:
+        raise AssertionError("a page over a limit was rendered")
+
+    monkeypatch.setattr(pdf_module, "render_grey", fail)
+    monkeypatch.setattr(pdf_module, limit, 1)
+
+    with pytest.raises(InputTooLargeError):
+        _document(plain_page(["Two words"]).data)
