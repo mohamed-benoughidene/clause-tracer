@@ -197,6 +197,22 @@ name shared by two groups counts as off when either group is off, on the
 side of more false alarms. `WARNING_LAYERS_NOT_CHECKED` is given once when
 `pikepdf` cannot read a file that PDFium opens.
 
+What it flags, in `Document.hidden`:
+
+| Finding | Reason | Span |
+| --- | --- | --- |
+| A character drawn under 2 points (`TINY_FONT_PT`) | `TINY_FONT` | Over its words |
+| A character in render mode 3 | `INVISIBLE_TEXT` | Over its words |
+| A box wholly outside the shown page | `OFF_PAGE` | Over its words |
+| A fill alpha under 26 of 255 (`OPACITY_LIMIT`), or a rendered spread under 24 levels (`CONTRAST_SPREAD_LIMIT`) | `LOW_CONTRAST` | Over its words |
+| A character in a layer that is switched off | `HIDDEN_LAYER` | Over its words |
+| A zero-width character, a bidi control or a tag character | `ZERO_WIDTH`, `BIDI_CONTROL`, `TAG_CHARACTER` | Over the character |
+
+A character can have more than one reason, so it then gets one finding for
+each. The opacity test and the contrast test give one `LOW_CONTRAST` finding,
+not two. The contrast test skips tiny text, which the tiny-font test already
+flags.
+
 The warnings, in this order, are `WARNING_PDF_COPY_OFF` (`pdf_copy_off`) when
 the file forbids copying, `WARNING_UNDECODABLE_PAGE` (`undecodable_page`) for
 each page with more than one character in twenty unreadable,
@@ -243,6 +259,14 @@ Known limits:
 - A layer set by `/OCMD`, by `/Usage`, by `/AS` or by an optional-content
   state in a form is not read. A group without a `/Name` is not matched, so
   its text gives no finding.
+- White text on a light grey fill, such as `D9D9D9`, is a known miss: the
+  rendered spread is over the limit.
+- One dark pixel in the widened box keeps the spread high, so white text next
+  to it is a known miss.
+- Text under other text or under a photo is a known miss: the render shows
+  what lies on top.
+- A duplicate glyph whose first copy is white and whose second is black raises
+  nothing: the page shows the black copy.
 
 ### `split_clauses`
 

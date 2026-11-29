@@ -213,6 +213,9 @@ def build_pdf(
     return BuiltPdf(data=data, placed=tuple(placed))
 
 
+_TABLE_LINE = "The Customer pays each month."
+
+
 def plain_page(lines: Sequence[str]) -> BuiltPdf:
     """Ten-point Vera lines, 14 points apart, from the top left."""
     return build_pdf(
@@ -266,24 +269,33 @@ def scanned_page() -> BuiltPdf:
     return build_pdf([PageSpec(items=(Pic(x=0.0, y=0.0, width=612.0, height=792.0),))])
 
 
+def _ocr_items() -> tuple[Text | Pic, ...]:
+    """A full-page picture and ten lines of invisible text over it."""
+    return (
+        Pic(x=0.0, y=0.0, width=612.0, height=792.0),
+        *(
+            Text(
+                x=72.0,
+                baseline=720.0 - 14.0 * index,
+                text=f"OCR line {index + 1}",
+                render_mode=3,
+            )
+            for index in range(10)
+        ),
+    )
+
+
 def scanned_with_ocr_layer() -> BuiltPdf:
     """A page picture with ten invisible lines of text over it."""
+    return build_pdf([PageSpec(items=_ocr_items())])
+
+
+def mixed_ocr_scan_pages() -> BuiltPdf:
+    """A page of text, then a page picture with ten invisible OCR lines."""
     return build_pdf(
         [
-            PageSpec(
-                items=(
-                    Pic(x=0.0, y=0.0, width=612.0, height=792.0),
-                    *(
-                        Text(
-                            x=72.0,
-                            baseline=720.0 - 14.0 * index,
-                            text=f"OCR line {index + 1}",
-                            render_mode=3,
-                        )
-                        for index in range(10)
-                    ),
-                )
-            )
+            PageSpec(items=(Text(x=72.0, baseline=720.0, text=_TABLE_LINE),)),
+            PageSpec(items=_ocr_items()),
         ]
     )
 
@@ -411,9 +423,6 @@ def signature_page() -> BuiltPdf:
             )
         ]
     )
-
-
-_TABLE_LINE = "The Customer pays each month."
 
 
 def mixed_scan_pages() -> BuiltPdf:
