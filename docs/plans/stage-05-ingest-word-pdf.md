@@ -1439,6 +1439,14 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** D1, T6, T13.
   - **Depends on:** S5-M5-T9, S5-M5-T19
 
+- [x] **S5-M5-T21: The page-budget test runs only with `-m timing`** (pull request 248)
+  - **Build:** In `tests/test_child_hostile.py`, add `@pytest.mark.timing` to `test_image_bomb_is_named_by_the_page_budget`. Change nothing else in the test: the 24,000-pixel bomb, `page_budget_s=0.2`, the expected reason `page_too_slow` and page 2 stay as they are. The test is not added to the nightly job of S5-M6-T5, so no job runs it automatically.
+  - **Files:** `tests/test_child_hostile.py`.
+  - **Checks:** There is no test that fails first, because a marker is not a behaviour. `.venv/bin/uv run pytest --collect-only -q tests/test_child_hostile.py` does not list the test; the same command with `-m timing` lists it; and `.venv/bin/uv run pytest -m timing tests/test_child_hostile.py` passes on this machine.
+  - **Done when:** `scripts/check.sh` exits 0.
+  - **Rules:** the `timing` marker in `pyproject.toml`.
+  - **Depends on:** S5-M5-T6
+
 ### M6: The sample, pictures, CI and the close
 
 `python -m clause_tracer.ingest` reads the PDF sample and a Word sample, the golden files and the highlight pictures match, the nightly job runs, and the stage is closed.
@@ -1662,6 +1670,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 29 Nov 2026 | New task S5-M5-T18: only the flag emoji of England, Scotland and Wales are exempt from the tag check. | Review of M5: any tag message after a black flag gave no finding. The owner answered "Yes, all three" in chat. |
 | 29 Nov 2026 | New task S5-M5-T19: one shape selector after a CJK ideograph is not flagged. | Review of M5: a normal Japanese name was flagged as hidden text. The owner answered "Yes, all three" in chat. |
 | 29 Nov 2026 | New task S5-M5-T20: the characters that the wide fold drops and no check flagged are now `ZERO_WIDTH`. | Review of M5: they could split a keyword with no finding. The owner answered "Yes, all three" in chat. |
+| 29 Nov 2026 | New task S5-M5-T21: `test_image_bomb_is_named_by_the_page_budget` (S5-M5-T6) is marked `timing`, so it runs only with `-m timing`. Its bomb size, its budget and its expected reason do not change, and no job runs it automatically: it is not in the nightly job of S5-M6-T5. | The test failed on the Linux and Windows jobs of pull request 248 (`DID NOT RAISE UnreadableFileError`). It measures the speed of the machine: page 2 took 0.695 s here, and the CI runners are about twice as fast on the suite. The owner approved it in chat. |
 
 ## 9. Notes for the next stage
 

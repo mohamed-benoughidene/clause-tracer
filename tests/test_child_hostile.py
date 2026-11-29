@@ -252,6 +252,7 @@ def test_image_bomb_page_is_read_with_the_default_limits() -> None:
         read_file_in_child(data, name="a.pdf", limits=ChildLimits(timeout_s=15.0))
 
 
+@pytest.mark.timing
 def test_image_bomb_is_named_by_the_page_budget() -> None:
     with pytest.raises(UnreadableFileError) as raised:
         read_file_in_child(_bomb_after_text(), name="a.pdf", limits=ChildLimits(page_budget_s=0.2))
