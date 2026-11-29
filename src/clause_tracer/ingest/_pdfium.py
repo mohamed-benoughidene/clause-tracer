@@ -335,7 +335,8 @@ def render_grey(page_number: int, doc: _Doc) -> Bitmap | None:
 
     Input:   the open document and a page number that starts at 1.
     Output:  the pixels, or None when the page at that scale is over
-             `MAX_RENDER_PIXELS`; such a page is not rendered.
+             `MAX_RENDER_PIXELS`, counted in whole pixels, or when PDFium
+             cannot render it; such a page is not rendered.
     Raises:  UnreadableFileError with reason `pdf_invalid` and the page
              number when PDFium cannot load the page.
     Effects: none. Closes the bitmap and the page.
@@ -344,9 +345,13 @@ def render_grey(page_number: int, doc: _Doc) -> Bitmap | None:
     try:
         frame = page_frame(page.raw)
         width, height = shown_size(frame)
-        if width * RENDER_SCALE * height * RENDER_SCALE > MAX_RENDER_PIXELS:
+        pixels = math.ceil(width * RENDER_SCALE) * math.ceil(height * RENDER_SCALE)
+        if pixels > MAX_RENDER_PIXELS:
             return None
-        bitmap = page.render(scale=RENDER_SCALE, grayscale=True, no_smoothtext=True)
+        try:
+            bitmap = page.render(scale=RENDER_SCALE, grayscale=True, no_smoothtext=True)
+        except pypdfium2.PdfiumError:
+            return None
         try:
             return Bitmap(
                 pixels=bytes(bitmap.buffer),

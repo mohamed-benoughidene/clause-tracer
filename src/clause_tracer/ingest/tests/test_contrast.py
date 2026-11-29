@@ -5,9 +5,11 @@ from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 
 import pikepdf
+import pypdfium2
 import pytest
 
 from clause_tracer.core import HiddenReason, HiddenText, Page
+from clause_tracer.ingest import read_file
 from clause_tracer.ingest._hidden_pdf import contrast_flags, contrast_hidden
 from clause_tracer.ingest._pdf_geometry import shown_size
 from clause_tracer.ingest._pdf_text import build_page_text
@@ -278,6 +280,44 @@ def test_page_over_the_pixel_cap_is_not_rendered() -> None:
 
     with _opened(built.data) as document:
         assert render_grey(1, document) is None
+
+
+def _with_media_box(data: bytes, box: list[float]) -> bytes:
+    pdf = pikepdf.open(io.BytesIO(data))
+    try:
+        pdf.pages[0].MediaBox = pikepdf.Array(box)
+        output = io.BytesIO()
+        pdf.save(output)
+        return output.getvalue()
+    finally:
+        pdf.close()
+
+
+def test_very_thin_page_is_not_rendered() -> None:
+    built = build_pdf(
+        [PageSpec(items=(Text(x=1.0, baseline=0.0, text="Thin page line.", size=3.0),))]
+    )
+    data = _with_media_box(built.data, [0, 0, 1_000_000_000, 0.001])
+
+    document = read_file(data, name="thin.pdf")
+
+    assert document.text == "Thin page line."
+    assert [(warning.code, warning.page) for warning in document.warnings] == [
+        ("contrast_not_checked", 1)
+    ]
+
+
+def test_failed_render_gives_the_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+    def failed_render(*args: object, **kwargs: object) -> object:
+        raise pypdfium2.PdfiumError("render failed")
+
+    monkeypatch.setattr(pypdfium2.PdfPage, "render", failed_render)
+
+    document = read_file(plain_page(["Hello"]).data, name="a.pdf")
+
+    assert [(warning.code, warning.page) for warning in document.warnings] == [
+        ("contrast_not_checked", 1)
+    ]
 
 
 def test_render_is_deterministic() -> None:

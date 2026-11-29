@@ -1391,7 +1391,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** D1, T6, T13.
   - **Depends on:** S5-M5-T13
 
-- [ ] **S5-M5-T15: A very thin page** (review of M5)
+- [x] **S5-M5-T15: A very thin page** (review of M5)
   - **Build:** The renderer rounds each side up, so a page with one tiny side passes the pixel cap and then fails. In `ingest/_pdfium.py`, `render_grey` compares `math.ceil(width * RENDER_SCALE) * math.ceil(height * RENDER_SCALE)` with `MAX_RENDER_PIXELS`, and returns `None` when `page.render` raises `pypdfium2.PdfiumError`. The bitmap and the page are still closed. Update its docstring.
   - **Files:** `src/clause_tracer/ingest/_pdfium.py`, `src/clause_tracer/ingest/tests/test_contrast.py`.
   - **Tests first:** `test_very_thin_page_is_not_rendered`: `build_pdf` of one page with `Text(x=1.0, baseline=0.0, text="Thin page line.", size=3.0)`, its `MediaBox` then set with `pikepdf` to `[0, 0, 1000000000, 0.001]`. `read_pdf_file` returns a `Document` whose text is `Thin page line.` and whose warnings are `contrast_not_checked` for page 1 only. `test_failed_render_gives_the_warning`: `pypdfium2.PdfPage.render` patched to raise `pypdfium2.PdfiumError`; `plain_page(["Hello"])` gives the same warning for page 1. Both fail before the fix.
