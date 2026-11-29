@@ -334,9 +334,12 @@ in `Document.text`, flagged in `Document.hidden` (D1).
   a black flag is a message, and is flagged whole.
 - A bidi control is U+202A to U+202E or U+2066 to U+2069. Each one is
   flagged.
-- A zero-width character is U+200B, U+200C, U+200D or U+2060 anywhere, and
-  U+FEFF except at index 0. A soft hyphen (U+00AD) is never flagged. The
-  judgement marks, held in `JUDGEMENT_MARKS`, are flagged only when a letter
+- A zero-width character is U+200B, U+200C, U+200D, U+2060 or U+2065
+  anywhere, and U+FEFF except at index 0. U+FFF0 to U+FFF8, U+1BCA0 to
+  U+1BCA3, U+1D173 to U+1D17A, U+E0080 to U+E00FF and U+E01F0 to U+E0FFF
+  are flagged anywhere too, because the wide fold drops them. A soft hyphen
+  (U+00AD) is never flagged. The judgement marks, held in
+  `JUDGEMENT_MARKS`, are flagged only when a letter
   stands before the run and after it, so `Müller`, `Ångström` and `5 μg`
   stay unflagged. One shape selector (U+FE00 to U+FE0F or U+E0100 to
   U+E01EF) after a CJK ideograph is not flagged either, so a Japanese name

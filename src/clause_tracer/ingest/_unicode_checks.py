@@ -3,7 +3,8 @@
 Three checks run on the text alone: a tag character (a message written in
 tags), a bidi control (a reversal of the shown order), and a zero-width
 character. The zero-width tier always flags the byte-order mark, the
-zero-width space, the joiners and the word joiner. The judgement tier
+zero-width space, the joiners and the word joiner, and every other code
+point that the wide fold drops and no other check flags. The judgement tier
 flags the other invisible marks only inside a word, so `Müller`,
 `Ångström` and a flag emoji stay unflagged, and one shape selector after a
 CJK ideograph stays unflagged. A soft hyphen is never
@@ -36,7 +37,21 @@ _BIDI_CONTROLS: Final[frozenset[str]] = frozenset(
     chr(code) for code in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))
 )
 
-_ZERO_WIDTH_ALWAYS: Final[frozenset[str]] = frozenset("\u200b\u200c\u200d\u2060\ufeff")
+# The rest of the code points that the wide fold drops and no other check
+# flags: always `ZERO_WIDTH`.
+_DROPPED_ELSEWHERE_RANGES: Final[tuple[tuple[int, int], ...]] = (
+    (0xFFF0, 0xFFF8),  # unassigned code points kept for annotation characters
+    (0x1BCA0, 0x1BCA3),  # shorthand format controls
+    (0x1D173, 0x1D17A),  # musical symbol format controls
+    (0xE0080, 0xE00FF),  # tags that no language uses
+    (0xE01F0, 0xE0FFF),  # the rest of the tags block
+)
+
+_ZERO_WIDTH_ALWAYS: Final[frozenset[str]] = frozenset(
+    "\u200b\u200c\u200d\u2060\u2065\ufeff"
+) | frozenset(
+    chr(code) for first, last in _DROPPED_ELSEWHERE_RANGES for code in range(first, last + 1)
+)
 
 _SHAPE_SELECTOR_RANGES: Final[tuple[tuple[int, int], ...]] = (
     (0xFE00, 0xFE0F),

@@ -7,7 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from clause_tracer.core import FileKind, HiddenReason, HiddenText
+from clause_tracer.core import FileKind, HiddenReason, HiddenText, fold_for_matching
 from clause_tracer.core.tests.strategies import HAZARD_ALPHABET
 from clause_tracer.ingest._pdf_text import build_page_text
 from clause_tracer.ingest._pdfium import _Doc, open_document, read_page_records
@@ -188,3 +188,19 @@ def test_hazard_alphabet_never_crashes(text: str) -> None:
         assert spans == sorted(spans)
         for before, after in zip(spans, spans[1:], strict=False):
             assert before[1] <= after[0]
+
+
+def test_every_character_the_fold_drops_is_flagged() -> None:
+    surrogates = range(0xD800, 0xE000)
+    missed = [
+        code
+        for code in range(0x110000)
+        if code != 0x00AD
+        and code not in surrogates
+        and fold_for_matching(chr(code)).text == ""
+        and not find_invisible("a" + chr(code) + "b")
+    ]
+
+    assert missed == [], "the fold drops these code points with no finding: " + ", ".join(
+        f"U+{code:04X}" for code in missed[:10]
+    )

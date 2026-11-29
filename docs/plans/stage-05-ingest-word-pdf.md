@@ -1431,7 +1431,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** D1, T6, T13.
   - **Depends on:** S5-M5-T4
 
-- [ ] **S5-M5-T20: Flag every character that the wide fold drops** (review of M5)
+- [x] **S5-M5-T20: Flag every character that the wide fold drops** (review of M5)
   - **Build:** In `ingest/_unicode_checks.py`, add these to the characters that are always `ZERO_WIDTH`, written as ranges in this module (do not import a private name of `core`): U+2065, U+FFF0 to U+FFF8, U+1BCA0 to U+1BCA3, U+1D173 to U+1D17A, U+E0080 to U+E00FF and U+E01F0 to U+E0FFF. Add them to the "Unicode checks" section of the `ingest` README.
   - **Files:** `src/clause_tracer/ingest/_unicode_checks.py`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/ingest/tests/test_unicode_checks.py`.
   - **Tests first:** `test_every_character_the_fold_drops_is_flagged`: for every code point from 0 to U+10FFFF, without the surrogates and without U+00AD, for which `fold_for_matching(chr(code)).text == ""`, `find_invisible("a" + chr(code) + "b")` is not empty. The failure message names the first code points that are missed. It fails before the fix. The tests that exist pass unchanged.
