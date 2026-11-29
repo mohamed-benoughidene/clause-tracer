@@ -423,6 +423,14 @@ such as a name at the top of an address, a label such as `CONFIDENTIAL` or
 `Page 1 of 5`, or the first line of a title wrapped over two lines: a known
 limit.
 
+A PDF keeps no table, tab or blank line, and `split_clauses` reads only
+the text. So in a PDF a table row that starts with a number can be read as
+a clause, and a real clause after the table can then lose its number; a
+page header or footer stays inside the clause around it, or becomes a
+heading of its own; a line that wraps before a number and a full stop can
+be read as a clause; and a signature line can join the clause before it.
+These are known limits (question 26 of the stage 5 plan).
+
 In the paragraph case, a blank line between two non-blank lines starts a new
 paragraph; when the text has no such blank line, every non-blank line is a
 paragraph. A line holding only spaces, tabs and byte-order marks counts as
