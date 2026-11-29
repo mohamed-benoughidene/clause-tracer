@@ -335,8 +335,9 @@ in `Document.text`, flagged in `Document.hidden` (D1).
 
 Two findings of one reason that touch merge into one span. When the reader
 has glyphs, each finding holds the distinct glyph boxes of its characters.
-The known limits are that look-alike letters wait for stage 8, a line-end
-hyphen is kept, and the wide fold ignores the marks everywhere (S5-M5-T9).
+The known limits are that look-alike letters wait for stage 8 and a line-end
+hyphen is kept. The wide fold drops every one of these characters, so a
+keyword that an invisible character divides still matches.
 
 ## Clause and sentence ids
 Clause ids come from the number and the order: `5.1`, `7.1(a)(i)`, `S1` and
