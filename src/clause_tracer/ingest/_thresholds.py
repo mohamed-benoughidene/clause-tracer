@@ -34,3 +34,9 @@ FURNITURE_PAGE_SHARE: Final[float] = 0.5
 
 FURNITURE_MIN_PAGES: Final[int] = 3
 # [Assumption] question 13: tuned in testing.
+
+TINY_FONT_PT: Final[float] = 2.0
+# [Assumption] question 10: tuned in testing.
+
+OPACITY_LIMIT: Final[int] = 26
+# [Assumption] question 10: tuned in testing.
