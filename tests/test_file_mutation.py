@@ -22,7 +22,7 @@ from hypothesis.strategies import (
 )
 
 from clause_tracer.cli.child_runner import ChildLimits, read_file_in_child
-from clause_tracer.core import InputError
+from clause_tracer.core import EmptyInputError, InputError, UnreadableFileError
 from clause_tracer.ingest.tests.builders.pdf import (
     header_footer_pages,
     hidden_layer_page,
@@ -147,13 +147,28 @@ def pdf_cases() -> SearchStrategy[tuple[str, bytes]]:
     )
 
 
+def check_reader_error(name: str, error: InputError) -> None:
+    """Fail when the child reports a reader bug in place of a named error.
+
+    Input:   the file name of the seed and the error that the child reported.
+    Raises:  AssertionError, with the name and the context of the error, when
+             the reason is `child_crashed` or `child_reply_invalid`.
+    Effects: none.
+    """
+    status = error.context.get("reason")
+    is_reader_bug = status in {"child_crashed", "child_reply_invalid"}
+    if is_reader_bug:
+        raise AssertionError(f"{name} ended as {status}: {dict(error.context)}")
+
+
 @given(data=word_cases())
 def test_word_mutation_always_ends_cleanly(data: tuple[str, bytes]) -> None:
     """A changed Word file gives a document with no glyphs, or an input error."""
     name, mutated = data
     try:
         document = read_file_in_child(mutated, name=name, limits=ChildLimits(timeout_s=20.0))
-    except InputError:
+    except InputError as error:
+        check_reader_error(name, error)
         return
 
     assert len(document.char_map) in (0, len(document.text))
@@ -166,7 +181,8 @@ def test_pdf_mutation_always_ends_cleanly(data: tuple[str, bytes]) -> None:
     name, mutated = data
     try:
         document = read_file_in_child(mutated, name=name, limits=ChildLimits(timeout_s=20.0))
-    except InputError:
+    except InputError as error:
+        check_reader_error(name, error)
         return
 
     assert len(document.char_map) in (0, len(document.text))
@@ -182,3 +198,15 @@ def test_mutations_change_the_bytes(seed: tuple[str, bytes]) -> None:
         assert mutated != data, f"{name} came back unchanged"
 
     check()
+
+
+def test_reader_crash_fails_the_property() -> None:
+    """A crashed child and an unusable reply are reader bugs, not named errors."""
+    with pytest.raises(AssertionError):
+        check_reader_error(
+            "a.docx", UnreadableFileError({"reason": "child_crashed", "exit_code": 1})
+        )
+    with pytest.raises(AssertionError):
+        check_reader_error("a.pdf", UnreadableFileError({"reason": "child_reply_invalid"}))
+    check_reader_error("a.docx", UnreadableFileError({"reason": "zip_invalid"}))
+    check_reader_error("a.pdf", EmptyInputError())
