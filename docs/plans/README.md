@@ -303,6 +303,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | The development machine runs Python 3.13 and CI runs 3.12 | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
 | The image-bomb page-budget test is unstable, is marked `timing`, and no job runs it | [stage 5, section 8](stage-05-ingest-word-pdf.md#8-change-log) |
 | File fuzzing does not guide the native PDF and XML code, and Windows is not fuzzed | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+| The file mutation test passes the reasons `too_slow`, `page_too_slow` and `memory`, so it does not see a hang or a memory blow-up that a small changed file causes | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | The reading process is not a security sandbox | [`cli` README](../../src/clause_tracer/cli/README.md#not-a-sandbox) |
 
 ### Open privacy faults
