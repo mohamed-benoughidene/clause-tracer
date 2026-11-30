@@ -429,6 +429,8 @@ a clause, and a real clause after the table can then lose its number; a
 page header or footer stays inside the clause around it, or becomes a
 heading of its own; a line that wraps before a number and a full stop can
 be read as a clause; and a signature line can join the clause before it.
+In a Word file, a signature line with no empty paragraph before it joins
+the clause before it too.
 These are known limits (question 26 of the stage 5 plan).
 
 In the paragraph case, a blank line between two non-blank lines starts a new
