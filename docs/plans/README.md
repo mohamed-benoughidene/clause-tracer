@@ -193,8 +193,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | --- | --- |
 | Do noncharacters such as U+FFFF count as unreadable? (question 23) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
 | Are the tuned constants of the hidden-text and layout checks acceptable? (asked in S5-M6-T7) | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| Plan fault: the "Done when" of S5-M6-T4 needs the `nightly` profile that S5-M6-T5 registers, so that part runs after T5 | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| Plan fault: S5-M6-T5 asks the owner to start the nightly job by hand, which works only once the workflow file is on `main`, while S5-M6-T8 needs every task ticked | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | Stale lines: the `ingest` README still says that `split_clauses` does not read PDF files or hidden characters "in this stage" | [`ingest` README](../../src/clause_tracer/ingest/README.md#split_clauses) |
 | Stale rows: testing strategy 13 still lists gaps that are closed, such as the Windows job and the test PDFs | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 
@@ -269,6 +267,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 
 | Point | Full text |
 | --- | --- |
+| After stage 5 merges, the owner starts the nightly job once by hand and reads the run | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | Move the repo to a GitHub organisation before the landing page goes live | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The reply of the EU AI Act Service Desk about Article 50 | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Whether to register a trade mark | [Spec 13](../spec.md#13-open-decisions-before-coding) |
