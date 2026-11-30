@@ -198,7 +198,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Stale line: the `links` README still says that the hidden-text question "is decided in stage 5" | [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
 | Stale line: the system design's opening still says that only stages 1 to 3 are built | [system design](../system-design.md) |
 | The check that wheels exist for Python 3.12 and 3.13 on Linux and Windows is not ticked | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
-| **Plan fault:** S5-M6-T3 is complete only after the owner's reading in S5-M6-T7, and T7 depends on T3 | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | **Plan fault:** without `actionlint`, nothing checks the nightly workflow before it is on `main` | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | **Plan fault:** S5-M6-T5 says every failure is fixed, but its files hold no file where a fix can go | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | **Plan fault:** property tests that set `max_examples=1000` stay at 1,000 in the nightly run, where testing strategy 12 promises 2,000 | [testing strategy 12](../testing-strategy.md#12-when-each-test-runs) |
