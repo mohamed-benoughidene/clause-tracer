@@ -476,6 +476,18 @@ def cropped_page() -> BuiltPdf:
     )
 
 
+def cropped_visible_page() -> BuiltPdf:
+    """One page whose crop box holds its words (S5-M6-T3)."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(Text(x=72.0, baseline=500.0, text="Cropped page."),),
+                crop=(0.0, 0.0, 400.0, 600.0),
+            )
+        ]
+    )
+
+
 def blank_page() -> BuiltPdf:
     """One page with nothing on it."""
     return build_pdf([PageSpec()])

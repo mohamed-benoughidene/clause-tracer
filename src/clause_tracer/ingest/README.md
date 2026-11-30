@@ -471,6 +471,14 @@ sample. `tests/goldens/developer-agreement.pdf.outline.txt` and
 PDF and Word samples. Regenerate them only with `--update-goldens`, in a commit
 of their own, and ask the owner to read the diff.
 
+The pictures of the PDF reading table are in `tests/goldens/pictures/`: each
+`<name>.mask.png` is the highlight mask of one span, and the `<name>.png` beside
+it is the composite a person opens to look at. Regenerate them only with
+`.venv/bin/uv run pytest src/clause_tracer/ingest/tests/test_pictures.py --update-goldens`,
+in a commit of their own, and ask the owner to open the composites. The pictures
+are made on Linux only, and CI skips them on Windows with
+`CLAUSE_TRACER_SKIP_PICTURES=1`.
+
 ## Owner tables
 Only the owner edits these tables (Constitution T11):
 
