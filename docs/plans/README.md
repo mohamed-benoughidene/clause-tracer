@@ -185,7 +185,7 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Last full sweep: 30 Nov 2026.
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 30 Nov 2026, by search and an independent review. A point worded in another way can still be missing.
 
 ### Decide or do before stage 5 closes
 
@@ -193,14 +193,22 @@ One line for each point that is not settled, not proven or knowingly not handled
 | --- | --- |
 | Do noncharacters such as U+FFFF count as unreadable? (question 23) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
 | Are the tuned constants of the hidden-text and layout checks acceptable? (asked in S5-M6-T7) | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| Stale lines: the `ingest` README still says that `split_clauses` does not read PDF files or hidden characters "in this stage" | [`ingest` README](../../src/clause_tracer/ingest/README.md#split_clauses) |
+| Stale lines: the `ingest` README still says that `split_clauses` does not read PDF files or hidden characters "in this stage" | [`ingest` README](../../src/clause_tracer/ingest/README.md#what-the-splitter-reads-and-what-it-does-not) |
 | Stale rows: testing strategy 13 still lists gaps that are closed, such as the Windows job and the test PDFs | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| Stale line: the `links` README still says that the hidden-text question "is decided in stage 5" | [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
+| Stale line: the system design's opening still says that only stages 1 to 3 are built | [system design](../system-design.md) |
+| The check that wheels exist for Python 3.12 and 3.13 on Linux and Windows is not ticked | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
+| **Plan fault:** S5-M6-T3 is complete only after the owner's reading in S5-M6-T7, and T7 depends on T3 | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+| **Plan fault:** without `actionlint`, nothing checks the nightly workflow before it is on `main` | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+| **Plan fault:** S5-M6-T5 says every failure is fixed, but its files hold no file where a fix can go | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+| **Plan fault:** property tests that set `max_examples=1000` stay at 1,000 in the nightly run, where testing strategy 12 promises 2,000 | [testing strategy 12](../testing-strategy.md#12-when-each-test-runs) |
+| **Plan fault:** testing strategy 8 says Actions are pinned by commit; `check.yml` pins by tag | [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) |
 
 ### Decide before stage 6
 
 | Point | Full text |
 | --- | --- |
-| Several reviews open at once | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands), [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| Several reviews open at once (the docs disagree: system design 15.6 says stage 6, Spec 13 says before the stage that builds the shell) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The playbook file format, and which module reads it | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
 | How the command-line tool does the privacy check (settle before stage 9 sends anything) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
 | Argon2id or scrypt for the passphrase | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
@@ -209,7 +217,11 @@ One line for each point that is not settled, not proven or knowingly not handled
 | How the tool marks places where a finder could not be sure (`Doubt`) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Words for a Word file refused for imported content, `word_alt_chunk` (stage 6 or 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Words for the warning `word_symbol_unread` (stage 6 or 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
+| One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
+| `keyring` under PyInstaller, and the size limits of the Windows key store | [ADR 0006 action item 3](../adr/0006-encrypted-storage-and-secrets.md#action-items) |
 | No suite-wide socket block, and no storage, deletion or leak tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| Right after the stage 5 merge: the owner starts the nightly job once by hand and reads the run | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 
 ### Decide before stage 7 or 8
 
@@ -219,23 +231,28 @@ One line for each point that is not settled, not proven or knowingly not handled
 | The detector port says it raises nothing, but the real detector must fail with an error (stage 7) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Speed of Presidio on a 60,000-character contract, and its download size (stage 7) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The set of planted personal data is not built (stage 7) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| The pinned Presidio settings and their test, and a look at the Text Anonymization Benchmark (stage 7) | [ADR 0008 action items 3 and 7](../adr/0008-personal-data-detection-bundle.md#action-items) |
+| The closed list of clause types is still a draft (stage 8) | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
 | Look-alike letters; the Unicode data needs a licence decision (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
-| Stage 8 must never send hidden-layer text; is a link on hidden text covered by Rule 9? (question 3) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
+| Do hidden text and furniture go into the text sent to the AI (stage 8)? | [stage 5, section 2](stage-05-ingest-word-pdf.md#2-scope) |
+| Stage 8 must never send hidden-layer text that has no span; is a link on hidden text covered by Rule 9? (question 3) | [system design 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
 | How a start point is compared for Rule 5 (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Which module builds the evidence trail of a label (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Whether the quote check reuses the fold of `core` (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Which rule on capital letters wins when known names are replaced in typed text (stage 8) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Stages 8 and 11 need to find the clause of a span; `links` has no public call for it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage) |
 | How the list of terms used but never defined is used (stage 8) | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage) |
-| How much undecodable text makes a value unsure, and the words for that warning | [ADR 0012](../adr/0012-missing-unsure-and-evidence-failures.md) |
 
 ### Decide or do before stage 9 or 10
 
 | Point | Full text |
 | --- | --- |
-| Does the app check the provider against the zero-retention list? (stage 9) | [system design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
+| Does the app record the provider of each call and check it against the zero-retention list? (stage 9) | [system design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
 | Final input limits, real cost per review and length caps of AI text (first paid run) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Re-check prices and build the spend cap before any paid run | [testing strategy](../testing-strategy.md) |
+| Re-check prices and the zero-retention list, and build the spend cap, before any paid run | [ADR 0010 action item 1](../adr/0010-starting-models.md#action-items), [ADR 0013 action item 4](../adr/0013-test-layers-and-release-gates.md#action-items) |
+| Test that each chosen endpoint enforces the strict reply shape (stage 9) | [ADR 0010 action item 2](../adr/0010-starting-models.md#action-items) |
+| Measure how often two samples disagree, before deciding on repeated sampling (stage 10) | [ADR 0010 action item 4](../adr/0010-starting-models.md#action-items) |
+| Tune the warning for a page with more than 1 in 20 undecodable characters on the test set (stage 10) | [ADR 0012 action item 2](../adr/0012-missing-unsure-and-evidence-failures.md#action-items) |
 | Write the ten test contracts: they take the longest, so start early (stage 10) | [stage 1, section 9](stage-01-core.md#9-notes-for-the-next-stage) |
 | The scan word `"legal"` also matches "legal fees" (stage 10) | [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
 | Check the reading order of two-column PDFs (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
@@ -249,7 +266,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 
 | Point | Full text |
 | --- | --- |
-| The built app must answer `--read-child` | [`cli` README](../../src/clause_tracer/cli/README.md) |
+| The built app must answer `--read-child` | [`cli` README](../../src/clause_tracer/cli/README.md#the-frozen-build) |
 | Show Word list levels as indents, and Word tables as tables | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Words for: a paste over the limits, form fields, comments and additions, a PDF over 400,000 characters, over 50,000 hidden items | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Which reviews count as affected when auto-delete is lowered | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -259,22 +276,22 @@ One line for each point that is not settled, not proven or knowingly not handled
 | The third-party licences page, and a compact navigation for text at 150% and 200% | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The release page address, the oldest supported Windows, and a real Ubuntu or Mint desktop session | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Check the installer size with Lingua inside | [ADR 0017](../adr/0017-language-detection-with-lingua.md) |
-| A way to check the earlier wording of a Word file inside the app (ADR 0012, action item 7) | [ADR 0012](../adr/0012-missing-unsure-and-evidence-failures.md) |
-| A network check that the packaged app sends no telemetry | [system design](../system-design.md) |
+| A network check that the packaged app sends no telemetry | [system design 9.3](../system-design.md#93-promises-the-app-can-prove-and-ones-it-cannot) |
+| Make the debugging port unreachable in release builds, with a test | [ADR 0009 action item 3](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
+| spaCy under PyInstaller, and the start-up time and memory of the built app | [ADR 0008 action item 4](../adr/0008-personal-data-detection-bundle.md#action-items), [ADR 0009 action item 4](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
+| Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No interface, protocol or installer tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 
 ### No stage set
 
 | Point | Full text |
 | --- | --- |
-| After stage 5 merges, the owner starts the nightly job once by hand and reads the run | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | Move the repo to a GitHub organisation before the landing page goes live | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| The reply of the EU AI Act Service Desk about Article 50 | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Whether to register a trade mark | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Not verified: automated accessibility checks, a vulnerability scan command, screen readers, the licences of public hostile-file collections | [testing strategy 15](../testing-strategy.md#15-open-points) |
-| Action items in the decision records are unticked, though some are done; the owner ticks them | [decision records](../adr/) |
-| The prototype privacy check still shows "company number 09876543" as one replacement | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| Some code review findings of stage 4 were skipped; they change no output | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
+| Promised but run by no step yet: vulnerability checks (each change and weekly), secret scanning, and 90% coverage of changed lines | [testing strategy 11](../testing-strategy.md#11-coverage-targets), [12](../testing-strategy.md#12-when-each-test-runs) |
+| Other action items in the decision records are unticked, and some of them are done; the owner ticks them | [decision records](../adr/) |
+| Some code review findings of stage 4 were skipped; the one that changes output is the ZIP code limit under `privacy` below | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 
 ### Not proven yet
 
@@ -283,7 +300,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | No file saved by Microsoft Word or LibreOffice has been tested | [stage 5 plan](stage-05-ingest-word-pdf.md) |
 | The PDF tests use invented files; real scans and Windows were not measured | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | The Windows memory limit of the reading process has no test until S5-M6-T6 | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| The development machine runs Python 3.13 and CI runs 3.12 | This list |
+| The development machine runs Python 3.13 and CI runs 3.12 | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
 | The image-bomb page-budget test is unstable, is marked `timing`, and no job runs it | [stage 5, section 8](stage-05-ingest-word-pdf.md#8-change-log) |
 | File fuzzing does not guide the native PDF and XML code, and Windows is not fuzzed | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | The reading process is not a security sandbox | [`cli` README](../../src/clause_tracer/cli/README.md#not-a-sandbox) |
@@ -294,8 +311,8 @@ Found 27 Nov 2026 and not fixed. Each can leave a name readable. Full text: [sta
 
 - A full-width comma before a company ending, or a typed name that ends in a comma.
 - A typed party ending in `Corporation`, `Incorporated` or `LP` is read as a person.
-- `INC`, `CORP`, `LTD` or `LIMITED` in capital letters are not read.
-- A bracketed word before the ending, such as `Beta (UK) Ltd`, hides nothing. The `privacy` README does not list this one yet.
+- `INC`, `CORP`, `CORPORATION`, `LTD` or `LIMITED` in capital letters are not read.
+- A bracketed word before the ending, such as `Beta (UK) Ltd`, hides nothing when no party is typed and the detector finds nothing. The `privacy` README does not list this one yet.
 
 ### Known limits by module
 
@@ -305,11 +322,11 @@ Accepted or recorded behaviour. A line here is a short name only.
 
 - People found only by the detector, and names or addresses wrapped over a line.
 - A cut suggestion can leave part of a word outside the hidden span.
-- Names with an apostrophe or hyphen can be hidden in part; only a check on real contracts closes this.
+- Names with an apostrophe or hyphen can be hidden in part; the check on real contracts of 26 Nov 2026 did not close this.
 - Capitals outside Latin-1 (`Łukasz`, Greek, Cyrillic) are not found.
 - Short names: one-word names also written in small letters, nicknames, role words, endings read wrongly, one short name for two firms.
 - Companies: only `Ltd` and `Limited` swap, a leftover ending is not joined, `Delta, NV` is not found, an honorific can stay inside the span.
-- Addresses: UK, US, Canadian and street-word styles only; a long chain keeps only its last part hidden; a US state code before five digits is read as a ZIP.
+- Addresses: UK, US, Canadian and street-word styles only; a long chain keeps only its last part hidden; a US state code that is also a word (`ID`, `OK`) before five digits is read as a ZIP.
 - Numbers: no IBAN length check, no non-UK bank formats, some UK numbers need a keyword or prefix, no lower-case NINO or 4-6-5 card spacing, false matches on references, a value can run into the next number.
 - A common-word name at a sentence start, or a term only the detector flags, can stay readable.
 - The governing-law rule keeps only a closed list of places.
@@ -323,10 +340,10 @@ Accepted or recorded behaviour. A line here is a short name only.
 - A capitalised run at a sentence start is never reported as undefined, and quote marks are not paired.
 - A reference broken by a hidden character is not found.
 
-**`ingest`, clause splitting** ([README](../../src/clause_tracer/ingest/README.md#split_clauses), [stage 2, section 9](stage-02-ingest.md#9-notes-for-the-next-stage))
+**`ingest`, clause splitting** ([README](../../src/clause_tracer/ingest/README.md#what-the-splitter-reads-and-what-it-does-not), [stage 2, section 9](stage-02-ingest.md#9-notes-for-the-next-stage))
 
 - A skipped number does not start a clause, and a numbered list inside a clause becomes clauses.
-- `A)`, `1)`, `A.`, `I.`, `Section 5`, `Clause 5.1`, Roman numbers without a keyword and long unnumbered headings are not read.
+- `A)`, `1)`, `A.`, `I.`, `a.`, `i.`, `Section 5`, `Clause 5.1`, Roman numbers without a keyword and long unnumbered headings are not read.
 - Short lines, `Signed` or `Executed` sentences and a first line in title case can become headings.
 - Prose after a table joins the last row, a colon at a wrapped line breaks a sentence, and a sentence break can be missed.
 - The match key assumes that no cut falls on a combining mark.
@@ -335,21 +352,21 @@ Accepted or recorded behaviour. A line here is a short name only.
 **`ingest`, Word files** ([README](../../src/clause_tracer/ingest/README.md))
 
 - Near-white and theme colours, table fills and table styles are not checked.
-- Symbols are checked in the body only, a text box moves after its paragraph, and very long lists are unknown.
+- Symbols are checked in the body only, a text box moves after its paragraph, a list start over 32,767 is read as 1, and a letter list past 780 is unknown.
 - The last explicit hidden setting wins, not the toggle rule of Word.
 
 **`ingest`, PDF files** ([README](../../src/clause_tracer/ingest/README.md))
 
 - Reading order follows the file, so two columns, reversed streams and rotated pages can mix lines.
 - A scanned signature page can be named scanned; the furniture rule can mark data lines and miss changing headers.
-- Form fields, comments, stamps and XFA forms are not read. A page whose only words are in them is refused as empty.
+- Form fields, comments and stamps are not read, and a page whose only words are in them is refused as empty. XFA forms are not checked.
 - **A word struck out or marked for removal by an annotation is still read as normal text; the page is named.**
 - Odd characters: no Unicode map, text drawn twice, a high superscript.
 - Hidden text can be missed: some layer settings, white on light grey, one dark pixel, text under a photo.
 - The tags of a tagged PDF are not read.
 
-**`ingest`, all kinds** ([README](../../src/clause_tracer/ingest/README.md#limits))
+**`ingest`, all kinds** ([limits](../../src/clause_tracer/ingest/README.md#limits), [Unicode checks](../../src/clause_tracer/ingest/README.md#unicode-checks))
 
-- A line-end hyphen is kept, and look-alike letters wait for stage 8.
+- A line-end hyphen is kept. Look-alike letters are in the stage 8 table above.
 - About 5,000,000 invisible characters end as a memory error.
 - A fully scanned PDF with too many hidden items is refused for the items, not as a scan.
