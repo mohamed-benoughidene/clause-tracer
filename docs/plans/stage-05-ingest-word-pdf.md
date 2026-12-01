@@ -1555,13 +1555,51 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** question 23, ADR 0012, "never guess" (Spec 5), T11, S3.
   - **Depends on:** S5-M6-T6, S5-M6-T7
 
+- [ ] **S5-M6-T11: The GitHub Actions are pinned by commit (added 1 Dec 2026, built before S5-M6-T8)**
+  - **Build:** Testing strategy 8 says that GitHub Actions are pinned by commit. In `.github/workflows/check.yml` (six lines) and `.github/workflows/nightly.yml` (three lines), change only the `uses:` lines, each to the one below for its Action. The commits are the ones that the label `v7` gave on 1 Dec 2026, and that run 46647515460 used. Do not look up other commits.
+    ```yaml
+          - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+          - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+    ```
+    Keep the `with:` block under each line. `.github/dependabot.yml` does not change: it already proposes Action updates each week. In `tests/README.md` add this table row after the row of `test_check_owner_tables.py`:
+    ```markdown
+    | `test_workflow_pins.py` | Every GitHub Action in `.github/workflows/` is pinned by commit. A tooling test, not an app test |
+    ```
+  - **Files:** `.github/workflows/check.yml`, `.github/workflows/nightly.yml`, `tests/test_workflow_pins.py`, `tests/README.md`, `docs/plans/stage-05-ingest-word-pdf.md` (the tick and section 10).
+  - **Tests first:** create `tests/test_workflow_pins.py` exactly as below, run it and see it fail, then change the workflows.
+    ```python
+      """The GitHub Actions are pinned by commit (testing strategy 8, S5-M6-T11)."""
+
+      import re
+      from pathlib import Path
+
+      WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+      PINNED = re.compile(r"(- )?uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+(\.\d+){0,2}")
+
+
+      def test_every_action_is_pinned_by_commit() -> None:
+          lines = [
+              line.strip()
+              for path in sorted(WORKFLOWS.glob("*.y*ml"))
+              for line in path.read_text(encoding="utf-8").splitlines()
+              if line.strip().startswith(("uses:", "- uses:"))
+          ]
+
+          assert lines
+          assert [line for line in lines if not PINNED.fullmatch(line)] == []
+    ```
+  - **Done when:** `scripts/check.sh` exits 0, and both CI jobs on the milestone branch are green. The implementer does not push; the lead pushes, with the owner's yes, and reads both jobs before the tick.
+  - **Rules:** testing strategy 8 and 12, T13.
+  - **Depends on:** S5-M6-T5, S5-M6-T6
+
 - [ ] **S5-M6-T8: Close the stage**
   - **Build:** (1) Write section 9 "Notes for the next stage" of this plan: what stages 6 to 12 take from `ingest`: the `Document` shape changes (`side_text`, `schema_version` 2, the new `HiddenReason` members, the warning constants and their meaning, the page-as-shown rule, ligature glyphs sharing an index, `char_map` is `()` for Word); `cli.child_runner.read_file_in_child` and its limits, and that stage 12 must make the frozen app answer `--read-child`; the `on_page` budget; what stage 6 does with `read_file_in_child` (the runner calls it, the store keeps the raw bytes); that `links` keeps every edge and `privacy` replaces names in hidden text (question 3), and that stage 8 must never send hidden-layer text and must decide whether an edge on hidden text is covered by Rule 9; the look-alike letters reminder (stage 8, system design 15.8); the warning `word_symbol_unread` and its open words (Spec 13), and that comments, notes, headers and footers are not checked for symbols; the open words for the refused Word file with imported content, reason `word_alt_chunk` (Spec 13, stage 6 or 12); the line-end hyphen and the match-key limits; the known limits (row-wise columns, reversed streams, rotated-page order, near-white and theme colours, table fills, `1)` `A.` `I.` `a.` `i.` numbers, `OCMD` layers, chapter headers, data lines in the band, white on light grey, one dark pixel beside white text); the Atheris gap; the value of the page budget and the fact that it is a clock in `cli`; the `contrast_not_checked`, `layers_not_checked` and `word_notes` warnings and who reads them; the owner's wish to look at footnote handling again with real contracts; and question 26, the clause faults of a PDF, to be decided before stage 8. (2) Section 10 of the plan sums the deviations; section 9 repeats the ones the next stage must know. (3) Update the status lines: this plan's status to Done, `AGENTS.md` "Where the project stands" (stage 5 done, stage 6 next), `src/clause_tracer/README.md`, `README.md` if it lists stages, the table of `docs/plans/README.md`, `docs/system-design.md` 15.5 (say what stage 5 built) and `docs/testing-strategy.md` 13 (the nightly job and the Windows job are in place; the gaps that remain). (4) ADR 0007: add an amendment that records action items 1 to 4 as done (the function check as a lasting test, the licence check, the limit values, the pdfplumber cross-check) with the dates. (5) `ingest/README.md` is complete: every public name (`read_file`, `read_word_file`, `read_pdf_file`, the warning constants), the limits table, the thresholds table, the known limits, the samples, the golden and picture commands. (6) Run the whole check on Linux and read the Windows job. Ask the owner to accept the pull request.
   - **Files:** `docs/plans/stage-05-ingest-word-pdf.md`, `AGENTS.md`, `README.md`, `src/clause_tracer/README.md`, `docs/plans/README.md`, `docs/system-design.md`, `docs/testing-strategy.md`, `docs/adr/0007-document-reading-stack.md`, `src/clause_tracer/ingest/README.md`.
   - **Tests first:** None. The check is `scripts/check.sh` and a read of the docs against WRITING_DOCS.md section 9.
   - **Done when:** every task is ticked, `scripts/check.sh` exits 0, the Windows job is green, branch coverage of `ingest` is at least 85%, and the owner has accepted the stage.
   - **Rules:** WRITING_DOCS.md 2 and 9, plans README "When the stage is done".
-  - **Depends on:** S5-M6-T7, S5-M6-T6, S5-M6-T10
+  - **Depends on:** S5-M6-T7, S5-M6-T6, S5-M6-T10, S5-M6-T11
 
 - [x] **S5-M6-T9: A file with too many hidden items is refused (added 29 Nov 2026, built first)**
   - **Build:** Question 25. A **hidden item** is one hidden finding or one box of a finding: a finding with `n` boxes is `1 + n` items. One limit covers all the findings of one document, from every reader. A document with more items than the limit is refused. The list of findings is never cut.
@@ -1762,6 +1800,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 1 Dec 2026 | S5-M6-T6, wording only, no test or expected value changes: the assertions of `test_over_limit_allocation_fails` and the call of `test_limit_failure_is_fatal` are written out, the stage plan joins the Files list, and the text says who pushes and reads the `windows` job. | A review by the lead and the advisor before the implementer starts. |
 | 1 Dec 2026 | Question 23 answered, and the new task S5-M6-T10, built before S5-M6-T8: the PDF reader marks the 66 noncharacters as unreadable. A probe on the same day showed that a character map to U+FFFF gives the character's own code instead, so the task records that as a known limit. No existing test or expected value changes. | The owner's words in chat, 1 Dec 2026: "Yes, mark them" |
 | 1 Dec 2026 | `actionlint` 1.7.7 ran once on the three workflow files of that run, `nightly.yml` and `check.yml` among them, and found 0 errors (temporary run 46660456610). No step runs it again, so a later change of a workflow is not checked by it. | The owner's "yes" in chat, 1 Dec 2026 |
+| 1 Dec 2026 | New task S5-M6-T11, built before S5-M6-T8: the three GitHub Actions are pinned by commit, as testing strategy 8 already says, with one test that keeps it so. Dependabot still proposes updates each week. | The owner's "yes" in chat, 1 Dec 2026, to "Should we fix the Actions to exact commits?" |
 
 
 ## 9. Notes for the next stage
