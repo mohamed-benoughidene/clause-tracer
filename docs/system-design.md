@@ -2,7 +2,7 @@
 
 11 Nov 2026 · status: **accepted** on 12 Nov 2026
 
-This is the design of the whole of version 1: the Python engine, the desktop shell around it, storage, packaging and release. It says how the parts fit, what each one promises, and which choices are still open. Build stages 1 (`core`), 2 (`ingest`) and 3 (`links`) are built; the other modules are empty skeletons.
+This is the design of the whole of version 1: the Python engine, the desktop shell around it, storage, packaging and release. It says how the parts fit, what each one promises, and which choices are still open. Build stages 1 (`core`), 2 (`ingest` for text), 3 (`links`), 4 (`privacy`) and 5 (`ingest` for Word and PDF) are built, with the child process of `cli`; the other modules are empty skeletons.
 
 **How to read it.** [`spec.md`](spec.md) says what the app does, and wins if this file disagrees with it. Each choice below that is hard to undo has a decision record (ADR) with its runner-up. The project owner accepted them all on 12 Nov 2026 (section 13). The evidence is in [the v1 design decisions report](../reports/Clause%20Tracer%20v1%20design%20decisions.md). How to test all of it is in [`testing-strategy.md`](testing-strategy.md). The rules the code must follow are in the [Constitution](../Constitution.md), cited here by ID. The order in which it is built is section 15.
 
@@ -543,7 +543,7 @@ The source is public, so nothing technical stops a copy, and hiding the shipped 
 | Updates | "Check for updates" opens the GitHub release page, only when pressed (Spec 8.1) | Spec |
 | Windows testing | CI installs the build silently and drives the real window with Playwright for Python. A 90-day evaluation VM covers the manual look | ADR 0009 |
 
-CI runs `scripts/check.sh` on Linux on every pull request. A Windows job, pinned to the `windows-2025` image, joins when the first code that touches files, paths or wheels lands, because the developer has no Windows machine to catch those problems by hand.
+CI runs `scripts/check.sh` on Linux and on Windows for every pull request and every push to `main`, and a nightly job runs the property tests at 2,000 examples. The Windows job, pinned to the `windows-2025` image, joined in stage 5, because the developer has no Windows machine to catch problems with files, paths or wheels by hand.
 
 ## 11. Room for a hosted option later
 
@@ -699,10 +699,11 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 ### 15.5 Stage 5: `ingest` for Word and PDF
 
 - **Builds.** Word: the zip read directly, every part through one hardened `lxml` parser, size caps before reading, external relationships never followed, list numbers rebuilt, hidden runs, comments, and tracked changes read as accepted, each one listed with its earlier and new wording and author; `.doc` detected by its bytes. PDF: `pypdfium2` alone through its raw API, with the canonical text built from glyphs, furniture, scanned pages, the undecodable count and its 1-in-20 page warning `[Assumption]`, the hidden-text checks, hidden layers through `pikepdf`, and one coordinate function. Then the Unicode checks. Hostile-file limits, with parsing in a child process with time and memory limits (section 8.4).
+- **Built (1 Dec 2026).** All of the line above, with two more limits (400,000 characters for a PDF and 50,000 hidden items for any file), a Windows CI job and a nightly job. The pictures and tests use invented files, and no file saved by Word or LibreOffice has been tested. The clause faults of a PDF are open until before stage 8 ([the stage 5 plan](plans/stage-05-ingest-word-pdf.md), sections 9 and 6).
 - **Governed by.** ADR 0007 and its amendments, ADR 0012 and its amendment, [ADR 0001](adr/0001-show-contracts-as-original-pdf-pages.md).
 - **Changed from the report.** No cross-check between two PDF libraries at run time: `pdfplumber` is a test-only dependency (ADR 0007).
 - **Done when** the generated test PDFs and Word files give their known glyph positions and findings, every hostile fixture ends as a named input error inside its limits, and the highlight pictures match.
-- **Tests, in the testing strategy.** Section 4 (the `ingest` row), section 5 (invariants 1 and 6), section 8 (hostile files, hidden text and Unicode tricks). The Windows CI job joins at this stage or stage 6 (section 13 there, and section 10 here).
+- **Tests, in the testing strategy.** Section 4 (the `ingest` row), section 5 (invariants 1 and 6), section 8 (hostile files, hidden text and Unicode tricks). The Windows CI job joined in this stage (section 13 there, and section 10 here).
 - **Decided 23 Nov 2026** (questions 1 to 5 of [the stage 5 plan](plans/stage-05-ingest-word-pdf.md); the evidence is in [the stage 5 reader design choices report](../reports/Stage%205%20reader%20design%20choices.md)):
   - **The child process** (question 1). `cli` owns it, so `ingest` stays pure. Stage 5 adds only the child process and its limits to `cli`, and no other `cli` behaviour. The child starts with `subprocess.Popen`, a list of arguments and no shell: `python -I -m` from an installed environment, or the app's own executable with a flag when frozen. It never uses a process pool or `fork`. The file goes in on standard input. The reply is bounded JSON that `cli` checks with a `TypeAdapter`, and it is never unpickled (home moved from `core` to `cli` on 26 Nov 2026, because `core` never imports Pydantic). The child sets its own memory limit as its first action and fails closed if it cannot (`RLIMIT_AS` on Linux; a job object it assigns to itself on Windows). The parent keeps the wall clock and kills the child. The Linux limit counts address space and the Windows limit counts committed memory, so the same figure differs by system. Neither is a security sandbox.
   - **Rendering** (question 2). `ingest` renders each page itself with `pypdfium2`, in the same child, in greyscale at a fixed scale. No port is added, and no Pillow or numpy runs at run time. The contrast check is a pure function over bytes, width, height and stride. The pixels per page are capped, and a page over the cap gives a warning.

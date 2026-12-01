@@ -185,22 +185,7 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 30 Nov 2026, by search and an independent review. A point worded in another way can still be missing.
-
-### Decide or do before stage 5 closes
-
-| Point | Full text |
-| --- | --- |
-| Build S5-M6-T10: the PDF reader marks noncharacters as unreadable (question 23, answered) | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| Are the tuned constants of the hidden-text and layout checks acceptable? (asked in S5-M6-T7) | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| Stale lines: the `ingest` README still says that `split_clauses` does not read PDF files or hidden characters "in this stage" | [`ingest` README](../../src/clause_tracer/ingest/README.md#what-the-splitter-reads-and-what-it-does-not) |
-| Stale rows: testing strategy 13 still lists gaps that are closed, such as the Windows job and the test PDFs | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
-| Stale line: the `links` README still says that the hidden-text question "is decided in stage 5" | [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
-| Stale line: the system design's opening still says that only stages 1 to 3 are built | [system design](../system-design.md) |
-| Stale table: the `tests` README has no row for several test files, such as `test_child_runner.py` and `test_file_mutation.py` | [`tests` README](../../tests/README.md) |
-| Stale line: testing strategy 8 still says that Atheris runs at night; S5-M6-T5 did not add it | [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) |
-| Incomplete line: the `Fuzzing` section of the `ingest` README names the sample files and test PDFs as seeds and leaves out the five built Word files | [`ingest` README](../../src/clause_tracer/ingest/README.md#fuzzing) |
-| Build S5-M6-T11: pin the GitHub Actions by commit, as testing strategy 8 says | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 1 Dec 2026, when stage 5 closed. A point worded in another way can still be missing.
 
 ### Decide before stage 6
 
@@ -291,6 +276,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Promised but run by no step yet: vulnerability checks (each change and weekly), secret scanning, and 90% coverage of changed lines | [testing strategy 11](../testing-strategy.md#11-coverage-targets), [12](../testing-strategy.md#12-when-each-test-runs) |
 | Other action items in the decision records are unticked, and some of them are done; the owner ticks them | [decision records](../adr/) |
 | Some code review findings of stage 4 were skipped; the one that changes output is the ZIP code limit under `privacy` below | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
+| The rules of the `scripts` README (standard library only, tests in `tests/`) do not match `check_licences.py` and the two sample build scripts | [`scripts` README](../../scripts/README.md) |
 
 ### Not proven yet
 
@@ -301,7 +287,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | On Windows, no test shows that the reader reports reason `memory`: the 600 MiB limit of `test_too_greedy` does not stop that file there, and the test is skipped | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | The development machine runs Python 3.13 and CI runs 3.12 | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
 | The image-bomb page-budget test is unstable, is marked `timing`, and no job runs it | [stage 5, section 8](stage-05-ingest-word-pdf.md#8-change-log) |
-| File fuzzing does not guide the native PDF and XML code, and Windows is not fuzzed | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+| File fuzzing does not guide the native PDF and XML code, and the nightly run does not cover Windows | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | The file mutation test passes the reasons `too_slow`, `page_too_slow` and `memory`, so it does not see a hang or a memory blow-up that a small changed file causes | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | The reading process is not a security sandbox | [`cli` README](../../src/clause_tracer/cli/README.md#not-a-sandbox) |
 

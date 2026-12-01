@@ -236,8 +236,8 @@ Left to later stages:
   constant (`derived_by`): stage 6.
 - Checking that a rewrite keeps every cross-reference: stage 11.
 - Hidden text in Word and PDF files. `links` reads all of `Document.text`,
-  including text that stage 5 flags as hidden. Whether it skips
-  `Document.hidden` spans is decided in stage 5 (Spec 8.4).
+  including text flagged as hidden, and keeps every edge (stage 5 plan,
+  question 3). What to do with an edge on hidden text is decided in stage 8.
 - Subject overrides, such as "the payment terms prevail": stage 8 (question 8).
 
 Reference styles this stage does not read: `cl. 5`, `Part 2`, "the clause above",

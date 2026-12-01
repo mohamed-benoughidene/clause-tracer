@@ -57,7 +57,9 @@ Reads a Word file. The bytes must be a Word package: another kind raises
 when the body has no visible character, and `UnreadableFileError` when the package or a part is
 refused. The reasons are `zip_invalid`, `zip64`, `too_many_members`,
 `duplicate_member`, `zip_encrypted`, `not_a_word_file`, `size_mismatch`,
-`zip_overlap`, `doctype`, `xml_invalid`, `word_alt_chunk` and `memory`. Every
+`zip_overlap`, `doctype`, `xml_invalid` and `word_alt_chunk`. When `lxml` runs
+out of memory the call raises `MemoryError`, which the child process of `cli`
+reports as `UnreadableFileError` with reason `memory`. Every
 part is read inside the size caps and parsed with the hardened parser. No
 side effects.
 
@@ -228,10 +230,10 @@ each page with more than one character in twenty unreadable,
 `WARNING_PDF_FORM_FIELDS` (`pdf_form_fields`) for each page that draws a form
 field holding a value, `WARNING_PDF_ANNOTATIONS` (`pdf_annotations`) for each
 page that holds a comment, a text box, a stamp, a drawing or another addition,
-`WARNING_CONTRAST_NOT_CHECKED` (`contrast_not_checked`) for each page that is
-too large to render for the contrast check,
 `WARNING_LAYERS_NOT_CHECKED` (`layers_not_checked`) when `pikepdf` cannot read
 the optional-content layers of a file that PDFium opens,
+`WARNING_CONTRAST_NOT_CHECKED` (`contrast_not_checked`) for each page that is
+too large to render for the contrast check,
 and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
 The value of a field is read, never its text: a widget whose own `/V` or whose
 form field's value is neither empty nor `Off` is filled. A page whose only
@@ -272,6 +274,8 @@ Known limits:
   no finding.
 - White text on a light grey fill, such as `D9D9D9`, is a known miss: the
   rendered spread is over the limit.
+- Very pale grey text on white is flagged only from level `#E8` and lighter;
+  `#E7` and darker are not flagged (measured 1 Dec 2026).
 - One dark pixel in the widened box keeps the spread high, so white text next
   to it is a known miss.
 - Text under other text or under a photo is a known miss: the render shows
@@ -313,6 +317,36 @@ Known limits of this limit: a text of about 5,000,000 invisible characters
 still ends as `UnreadableFileError` with reason `memory`, because the runs are
 collected before the findings; and a PDF with more than 50,000 items in which
 every page is scanned raises `InputTooLargeError`, not `ScannedPdfError`.
+
+`cli` limits the process that reads a file: 60 s, 1 GiB of memory, 5 s for each
+PDF page and a 64 MiB reply ([`cli` README](../cli/README.md)). `ingest` itself
+has no clock.
+
+## Thresholds
+`ingest/_thresholds.py` holds the numbers that decide what a reader finds, and
+`ingest/language.py` holds the last one. Each is an `[Assumption]`, tuned in
+testing.
+
+| Name | Value | What it decides |
+| --- | --- | --- |
+| `WORD_TINY_HALF_POINTS` | 4 | A Word run under this size, in half points, is tiny |
+| `WORD_MAX_LIST_START` | 32,767 | The highest list start that is used |
+| `WORD_MAX_LETTER_REPEATS` | 30 | The most repeats in a letter list label |
+| `LINE_BREAK_RATIO` | 0.7 | How far a baseline moves, in drawn sizes, to start a new line |
+| `DIRECTION_BREAK_DEGREES` | 10 | The change of direction that starts a new line |
+| `LINE_GAP_FACTOR` | 3.0 | The gap, in glyph heights, that splits a line for the furniture test |
+| `FURNITURE_BAND` | 0.08 | The share of the page height, at top and bottom, where furniture is looked for |
+| `FURNITURE_PAGE_SHARE` | 0.5 | The share of pages on which a line must repeat |
+| `FURNITURE_MIN_PAGES` | 3 | The fewest pages on which a line must repeat |
+| `UNDECODABLE_PAGE_RATIO` | 0.05 | The share of unreadable characters that warns about a page |
+| `SCANNED_MAX_READABLE` | 50 | A page with an image and fewer readable characters is scanned |
+| `TINY_FONT_PT` | 2.0 | The drawn size, in points, under which text is tiny |
+| `OPACITY_LIMIT` | 26 | The fill alpha, of 255, under which text is low contrast |
+| `CONTRAST_SPREAD_LIMIT` | 24 | The pixel spread, in grey levels, under which text is low contrast |
+| `CONTRAST_BOX_PAD_PX` | 1 | The pixels added around a glyph box for the contrast test |
+| `RENDER_SCALE` | 2.0 | The scale at which a page is rendered |
+| `MAX_RENDER_PIXELS` | 25,000,000 | The largest page that is rendered |
+| `MIN_WORDS_TO_JUDGE` | 10 | The fewest words before the language is judged |
 
 ## Shapes it returns
 A `Document` (from `core`). A text, Markdown or pasted input has no glyphs: it
@@ -442,13 +476,10 @@ paragraph. A line holding only spaces, tabs and byte-order marks counts as
 blank. The first clause starts at 0 and the last ends at the end of the text.
 The clauses cover the whole text: each starts where the one before ends.
 
-It does not read, in this stage:
+It does not read:
 
-- PDF files, glyphs, page boxes and furniture: the rest of stage 5.
-- PDF hidden text, and zero-width and bidi characters in a text file:
-  milestone 5.
 - Confusable letters and line-end hyphen joins in the match key: stage 8.
-- Cross-references, defined terms and schedule references: stage 3.
+- Cross-references, defined terms and schedule references: `links` finds them.
 - `A)` and `1)` without an opening bracket; "Section 5" and other keywords; a
   keyword with a decimal number ("Clause 5.1"); Roman numbers without a
   keyword; and unnumbered headings longer than 8 words or 60 characters, except
@@ -489,18 +520,24 @@ Only the owner edits these tables (Constitution T11):
 | --- | --- | --- |
 | `tests/tables/clause_split.toml` | `id`, `text`, `numbering`, then the expected `clauses` | S2-M3-T5 |
 | `tests/tables/not_english.toml` | `id`, `text`, `warned` | S2-M5-T3 |
+| `tests/tables/word_reading.toml` | `id`, `body`, `numbering`, `text`, `hidden`, `tracked_changes`, `side_text`, `warnings`, `styles`, `comments`, `footnotes`, `headers` | S5-M3-T9 |
+| `tests/tables/pdf_reading.toml` | `id`, `builder`, `args`, `text`, `furniture`, `undecodable`, `warnings`, `pages`, `error`, `details` | S5-M4-T12 |
+| `tests/tables/hidden_pairs.toml` | `id`, `pair`, `kind`, `builder`, `args`, `hidden`, `warnings`, `text` | S5-M5-T7 |
 
 The wide match fold's table lives in `core`: `core/tests/tables/match_fold.toml`
-(owner task S2-M5-T1).
+(owner tasks S2-M5-T1 and S5-M5-T8).
 
 ## Fuzzing
-`tests/test_file_mutation.py` changes the bytes of the sample files and of the
-test PDFs, then reads each changed file in a child: it must give a `Document` or
-a named input error. The test runs at the profile's example count on every
-change and at 2,000 examples in the nightly job.
+`tests/test_file_mutation.py`, at the top of the repo, changes the bytes of
+eleven seeds: five Word files built in the test, the Word sample, four built PDF
+files and the PDF sample. Each changed file is read in a child with a 20-second
+limit, and must give a `Document` or a named input error. A child that crashes
+or gives an invalid reply fails the test. The test runs at the profile's example
+count on every change and at 2,000 examples in the nightly job.
 
 Atheris is not added. It installs on Linux x86_64 only and does not guide native
-code (PDFium, qpdf, libxml2), and Windows is not fuzzed.
+code (PDFium, qpdf, libxml2). On Windows the file mutation test runs at the
+normal example count only: the nightly job runs on Linux.
 
 ## Run alone
 `.venv/bin/uv run python -m clause_tracer.ingest` reads
