@@ -200,7 +200,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Stale table: the `tests` README has no row for several test files, such as `test_child_runner.py` and `test_file_mutation.py` | [`tests` README](../../tests/README.md) |
 | Stale line: testing strategy 8 still says that Atheris runs at night; S5-M6-T5 did not add it | [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) |
 | Incomplete line: the `Fuzzing` section of the `ingest` README names the sample files and test PDFs as seeds and leaves out the five built Word files | [`ingest` README](../../src/clause_tracer/ingest/README.md#fuzzing) |
-| **Plan fault:** without `actionlint`, nothing checks the nightly workflow before it is on `main` | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | **Plan fault:** testing strategy 8 says Actions are pinned by commit; `check.yml` pins by tag | [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) |
 
 ### Decide before stage 6
