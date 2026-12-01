@@ -3,12 +3,12 @@
 | | |
 | --- | --- |
 | Stage | 5, `ingest` (Word and PDF) |
-| Status | In progress |
+| Status | Done |
 | Branch | One branch for each milestone, cut from `main`: `feat/ingest-m1-tools-and-fixtures`, `feat/ingest-m2-limits-and-child`, `feat/ingest-m3-word`, `feat/ingest-m4-pdf-text`, `feat/ingest-m5-hidden-text`, `feat/ingest-m6-sample-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 26 Nov 2026 |
 | Stage outline | [System design section 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
 
-**State (1 Dec 2026).** The owner accepted the plan. Question 26 of section 6 is open, and the others are as section 6 records them. All six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is merged (`d13d164`, pull request 247), and its Linux and Windows jobs were green on `d235fbd`. Checks by the lead and a code review found faults, and S5-M4-T15 to T25 fixed them before the merge. The owner's PDF reading table passes in every row. The PDF tests use invented files. M5 is built on `feat/ingest-m5-hidden-text` in S5-M5-T1 to T20: the hidden-text checks in the PDF reader, the Unicode checks in every reader, the owner's hidden-text pairs table, and the wide fold in `core`. The lead reviewed M5 and it passed. M5 is merged (`b37fb80`, pull request 248), and its Linux and Windows jobs were green on `a09ce27`, after S5-M5-T21. A check of the M5 tasks before the build led to changes in S5-M5-T1 to T8 and S5-M6-T3, and a new task, S5-M5-T10, which is built first; the build added S5-M5-T11 and T12, and the review added S5-M5-T13 to T20 (change log). M6 is built on `feat/ingest-m6-sample-and-close` (draft pull request 249): the PDF and Word samples, the outlines, the highlight pictures, the file mutation test, the nightly job, the Windows memory tests, S5-M6-T9 to T11, and the owner's answers on the tuned constants and on question 23. The measurement after M5 led to question 25 and S5-M6-T9. The S5-M6-T1 build led to question 26, which stays open until before stage 8. S5-M6-T8 closes the stage; the owner has not accepted it yet.
+**State (1 Dec 2026).** The owner accepted the plan. Question 26 of section 6 is open, and the others are as section 6 records them. All six milestones are written in full, and the owner confirmed the proposals of section 6.1. M1 is built and merged (`999e16e`, pull request 240). M2 is merged (`f3c35ec`, pull request 245), and its Linux and Windows jobs were green on `78c1f63`. A review found faults, and S5-M2-T11 to T13 fixed them before the merge. M3 is merged (`686227c`, pull request 246), and its Linux and Windows jobs were green on `b9f0bff`. A review found ten faults, and S5-M3-T11 to T16 fixed them before the merge. The owner's Word reading table is in `f88ec42`, and every row passes. No file saved by Word or LibreOffice has been tested. M4 is merged (`d13d164`, pull request 247), and its Linux and Windows jobs were green on `d235fbd`. Checks by the lead and a code review found faults, and S5-M4-T15 to T25 fixed them before the merge. The owner's PDF reading table passes in every row. The PDF tests use invented files. M5 is built on `feat/ingest-m5-hidden-text` in S5-M5-T1 to T20: the hidden-text checks in the PDF reader, the Unicode checks in every reader, the owner's hidden-text pairs table, and the wide fold in `core`. The lead reviewed M5 and it passed. M5 is merged (`b37fb80`, pull request 248), and its Linux and Windows jobs were green on `a09ce27`, after S5-M5-T21. A check of the M5 tasks before the build led to changes in S5-M5-T1 to T8 and S5-M6-T3, and a new task, S5-M5-T10, which is built first; the build added S5-M5-T11 and T12, and the review added S5-M5-T13 to T20 (change log). M6 is built on `feat/ingest-m6-sample-and-close` (draft pull request 249): the PDF and Word samples, the outlines, the highlight pictures, the file mutation test, the nightly job, the Windows memory tests, S5-M6-T9 to T11, and the owner's answers on the tuned constants and on question 23. The measurement after M5 led to question 25 and S5-M6-T9. The S5-M6-T1 build led to question 26, which stays open until before stage 8. S5-M6-T8 closes the stage: the Linux and Windows jobs were green on `6001d6c`, and the owner accepted the stage on 1 Dec 2026. Pull request 249 is not merged yet.
 
 ## 1. Goal
 
@@ -1593,7 +1593,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** testing strategy 8 and 12, T13.
   - **Depends on:** S5-M6-T5, S5-M6-T6
 
-- [ ] **S5-M6-T8: Close the stage**
+- [x] **S5-M6-T8: Close the stage**
   - **Build:** (1) Write section 9 "Notes for the next stage" of this plan: what stages 6 to 12 take from `ingest`: the `Document` shape changes (`side_text`, `schema_version` 2, the new `HiddenReason` members, the warning constants and their meaning, the page-as-shown rule, ligature glyphs sharing an index, `char_map` is `()` for Word); `cli.child_runner.read_file_in_child` and its limits, and that stage 12 must make the frozen app answer `--read-child`; the `on_page` budget; what stage 6 does with `read_file_in_child` (the runner calls it, the store keeps the raw bytes); that `links` keeps every edge and `privacy` replaces names in hidden text (question 3), and that stage 8 must never send hidden-layer text and must decide whether an edge on hidden text is covered by Rule 9; the look-alike letters reminder (stage 8, system design 15.8); the warning `word_symbol_unread` and its open words (Spec 13), and that comments, notes, headers and footers are not checked for symbols; the open words for the refused Word file with imported content, reason `word_alt_chunk` (Spec 13, stage 6 or 12); the line-end hyphen and the match-key limits; the known limits (row-wise columns, reversed streams, rotated-page order, near-white and theme colours, table fills, `1)` `A.` `I.` `a.` `i.` numbers, `OCMD` layers, chapter headers, data lines in the band, white on light grey, one dark pixel beside white text); the Atheris gap; the value of the page budget and the fact that it is a clock in `cli`; the `contrast_not_checked`, `layers_not_checked` and `word_notes` warnings and who reads them; the owner's wish to look at footnote handling again with real contracts; and question 26, the clause faults of a PDF, to be decided before stage 8. (2) Section 10 of the plan sums the deviations; section 9 repeats the ones the next stage must know. (3) Update the status lines: this plan's status to Done, `AGENTS.md` "Where the project stands" (stage 5 done, stage 6 next), `src/clause_tracer/README.md`, `README.md` if it lists stages, the table of `docs/plans/README.md`, `docs/system-design.md` 15.5 (say what stage 5 built) and `docs/testing-strategy.md` 13 (the nightly job and the Windows job are in place; the gaps that remain). (4) ADR 0007: add an amendment that records action items 1 to 4 as done (the function check as a lasting test, the licence check, the limit values, the pdfplumber cross-check) with the dates. (5) `ingest/README.md` is complete: every public name (`read_file`, `read_word_file`, `read_pdf_file`, the warning constants), the limits table, the thresholds table, the known limits, the samples, the golden and picture commands. (6) Run the whole check on Linux and read the Windows job. Ask the owner to accept the pull request.
   - **Files:** `docs/plans/stage-05-ingest-word-pdf.md`, `AGENTS.md`, `README.md`, `src/clause_tracer/README.md`, `docs/plans/README.md`, `docs/system-design.md`, `docs/testing-strategy.md`, `docs/adr/0007-document-reading-stack.md`, `src/clause_tracer/ingest/README.md`, `src/clause_tracer/links/README.md`, `tests/README.md`, `src/clause_tracer/cli/README.md`, `src/clause_tracer/ingest/samples/README.md`, `docs/README.md`, `reports/README.md`.
   - **Tests first:** None. The check is `scripts/check.sh` and a read of the docs against WRITING_DOCS.md section 9.
@@ -1694,18 +1694,27 @@ The owner left these points to the planner. Each is a value or a name that a tas
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13): hidden text is flagged, never removed; removed words of a tracked change are never in `Document.text`; every hostile file ends as a named input error inside its limits; every innocent look-alike raises no finding.
-- [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] The generated test PDFs and Word files give their known glyph positions and findings (outline "Done when").
-- [ ] Every hostile fixture ends as a named input error inside its limits (outline "Done when").
-- [ ] The highlight pictures match, and the owner has looked at them (outline "Done when").
-- [ ] `python -m clause_tracer.ingest` reads the PDF sample, and the golden files match.
-- [ ] Branch coverage of `ingest` is at least 85%.
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes with no errors.
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [x] Every promise the stage touches has its test (Constitution T13): hidden text is flagged, never removed; removed words of a tracked change are never in `Document.text`; every hostile file ends as a named input error inside its limits; every innocent look-alike raises no finding.
+- [x] The lines that state the project's status are updated (see the README, "When the stage is done").
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] The generated test PDFs and Word files give their known glyph positions and findings (outline "Done when").
+- [x] Every hostile fixture ends as a named input error inside its limits (outline "Done when").
+- [x] The highlight pictures match, and the owner has looked at them (outline "Done when").
+- [x] `python -m clause_tracer.ingest` reads the PDF sample, and the golden files match.
+- [x] Branch coverage of `ingest` is at least 85%.
+
+**Evidence (1 Dec 2026).**
+
+- Run 46681322059 on `6001d6c`: `scripts/check.sh` passed on Linux (3,250 tests, 1 skipped) and on Windows (3,238 tests, 13 skipped). On each, 2 `timing` tests are not selected and 1 test is an expected failure (question 26). Branch coverage of `ingest` was 97%.
+- The promises: `test_nothing_is_removed`, `test_hidden_run_is_flagged_and_kept`, `test_no_removed_word_in_text`, `tests/test_child_hostile.py` and `test_hidden_pairs_table.py`.
+- The known glyph positions, findings and pictures: `test_pdf_geometry.py`, `test_pictures.py` and `test_goldens.py`, in the same run. The owner said of the pictures on 30 Nov 2026: "i think they are right".
+- `python -m clause_tracer.ingest --input` on the PDF sample printed the same outline as its golden file.
+- The READMEs and status lines were checked by a review by a fresh agent, and its findings were checked and fixed in `6001d6c`.
+- The owner was told what was built, what is not proven and where the notes for the next stage are, and answered "i accept".
 
 ## 8. Change log
 
