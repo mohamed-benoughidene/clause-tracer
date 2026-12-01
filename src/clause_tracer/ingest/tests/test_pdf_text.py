@@ -9,7 +9,12 @@ from hypothesis import strategies as st
 
 from clause_tracer.core import Glyph, PageBox, Span
 from clause_tracer.ingest._pdf_model import CharRecord
-from clause_tracer.ingest._pdf_text import PageText, build_page_text, join_pages
+from clause_tracer.ingest._pdf_text import (
+    PageText,
+    _is_noncharacter,
+    build_page_text,
+    join_pages,
+)
 from clause_tracer.ingest._thresholds import LINE_BREAK_RATIO
 
 
@@ -162,6 +167,47 @@ def test_undecodable_codes() -> None:
     assert page.text == "\ufffd\ufffd\ufffd\ufffd"
     assert page.undecodable == (Span(start=0, end=4),)
     assert page.char_map == (0, 1, 2, 3)
+
+
+def test_noncharacters_are_undecodable() -> None:
+    codes = [0xFDD0, 0xFDEF, 0xFFFF, 0x1FFFE, 0x10FFFF]
+
+    page = page_text(
+        [rec(index, code, 72.0 + 6 * index, 100.0) for index, code in enumerate(codes)]
+    )
+
+    assert page.text == "\ufffd" * 5
+    assert page.undecodable == (Span(start=0, end=5),)
+    assert page.char_map == (0, 1, 2, 3, 4)
+
+
+def test_neighbours_of_noncharacters_are_read() -> None:
+    codes = [0xFDCF, 0xFDF0, 0xFFFC, 0x1FFFD]
+
+    page = page_text(
+        [rec(index, code, 72.0 + 6 * index, 100.0) for index, code in enumerate(codes)]
+    )
+
+    assert page.text == "".join(chr(code) for code in codes)
+    assert page.undecodable == ()
+
+
+def test_noncharacter_pair_is_undecodable() -> None:
+    page = page_text(
+        [
+            rec(0, 0xD83F, 72.0, 100.0, obj=9),
+            rec(1, 0xDFFF, 72.0, 100.0, obj=9),
+        ]
+    )
+
+    assert page.text == "\ufffd"
+    assert page.char_map == (0,)
+    assert page.record_of_char == (0,)
+    assert page.undecodable == (Span(start=0, end=1),)
+
+
+def test_there_are_66_noncharacters() -> None:
+    assert sum(_is_noncharacter(code) for code in range(0x110000)) == 66
 
 
 def test_unicode_error_keeps_the_character_and_counts() -> None:

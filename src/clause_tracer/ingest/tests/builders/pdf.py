@@ -630,6 +630,14 @@ def tounicode_fffd_page() -> BuiltPdf:
     )
 
 
+def tounicode_noncharacter_page() -> BuiltPdf:
+    """`A` maps to U+FDD0, a noncharacter."""
+    return BuiltPdf(
+        data=_raw_page(b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (A) Tj ET", cmap_hex="FDD0"),
+        placed=(),
+    )
+
+
 def zero_width_page() -> BuiltPdf:
     """`x`, a zero-width space, `y`, all read from one raw page."""
     return BuiltPdf(

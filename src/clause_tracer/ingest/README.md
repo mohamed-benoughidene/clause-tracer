@@ -161,8 +161,9 @@ the order of the content stream:
 - a line-end hyphen is written as `-` with its own glyph;
 - the two halves of a character above U+FFFF are one character;
 - a character that cannot be read is written as `�` and lies in an
-  undecodable span: code 0, U+FFFE, U+FFFD, a control character other than a
-  tab, a lone surrogate, or a character whose Unicode map is missing;
+  undecodable span: code 0, U+FFFD, a noncharacter (U+FDD0 to U+FDEF, and the
+  codes that end in `FFFE` or `FFFF` on each plane), a control character other
+  than a tab, a lone surrogate, or a character whose Unicode map is missing;
 - a space that PDFium generated has no glyph, and a generated line break is
   dropped, because the reader writes its own line break.
 
@@ -261,6 +262,8 @@ Known limits:
 - A superscript that moves the baseline by more than 0.7 of its size starts a
   new line.
 - A font with no Unicode map gives characters that are all undecodable.
+- A character map that gives U+FFFF gives no unreadable character: PDFium
+  returns the character's own code, and the page gets no warning for it.
 - Text drawn twice at one place is read from the first copy only.
 - The tags of a tagged PDF (`/Artifact`) are not read.
 - A layer set by `/OCMD`, by `/Usage` or by `/AS` is not read, and neither is

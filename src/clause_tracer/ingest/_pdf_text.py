@@ -17,7 +17,8 @@ from clause_tracer.ingest._pdf_model import CharRecord
 from clause_tracer.ingest._thresholds import DIRECTION_BREAK_DEGREES, LINE_BREAK_RATIO
 
 REPLACEMENT_CHARACTER: Final[str] = "\ufffd"
-_UNDECODABLE_CODES: Final[frozenset[int]] = frozenset({0x0000, 0xFFFE, 0xFFFD})
+_UNDECODABLE_CODES: Final[frozenset[int]] = frozenset({0x0000, 0xFFFD})
+_NONCHARACTER_BLOCK: Final[range] = range(0xFDD0, 0xFDF0)
 _TAB: Final[int] = 0x09
 _CR: Final[int] = 0x0D
 _LF: Final[int] = 0x0A
@@ -44,7 +45,12 @@ def _is_control(code: int) -> bool:
 
 
 def _is_undecodable_code(code: int) -> bool:
-    return code in _UNDECODABLE_CODES or _is_control(code)
+    return code in _UNDECODABLE_CODES or _is_control(code) or _is_noncharacter(code)
+
+
+def _is_noncharacter(code: int) -> bool:
+    """True for one of Unicode's 66 noncharacters."""
+    return code in _NONCHARACTER_BLOCK or (code & 0xFFFE) == 0xFFFE
 
 
 def _spans(indices: Sequence[int]) -> tuple[Span, ...]:
@@ -131,8 +137,11 @@ def build_page_text(page: int, records: Sequence[CharRecord]) -> PageText:
         elif low_position is not None:
             low = records[low_position]
             text = _astral_code(code, low.code)
+            is_noncharacter_pair = _is_noncharacter(ord(text))
+            if is_noncharacter_pair:
+                text = REPLACEMENT_CHARACTER
             has_glyph = True
-            is_undecodable = record.unicode_error or low.unicode_error
+            is_undecodable = is_noncharacter_pair or record.unicode_error or low.unicode_error
             taken.add(low_position)
         elif record.hyphen:
             text = "-"
