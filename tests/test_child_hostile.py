@@ -2,7 +2,6 @@
 
 import io
 import subprocess
-import sys
 from functools import cache
 from typing import Any, Literal
 
@@ -136,9 +135,6 @@ def test_too_slow() -> None:
     assert _reason(raised.value) == "too_slow"
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32", reason="committed memory differs: S5-M6-T6 tests Windows"
-)
 def test_too_greedy() -> None:
     with pytest.raises(UnreadableFileError) as raised:
         read_file_in_child(_big_part(), name="a.docx", limits=ChildLimits(memory_bytes=600 * _MIB))
@@ -271,9 +267,6 @@ def test_image_bomb_pages_run_out_of_time() -> None:
     assert _reason(raised.value) == "too_slow"
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32", reason="committed memory differs: S5-M6-T6 tests Windows"
-)
 def test_image_bomb_is_read_at_400_mib() -> None:
     document = read_file_in_child(
         _bomb_after_text(), name="a.pdf", limits=ChildLimits(memory_bytes=400 * _MIB)
