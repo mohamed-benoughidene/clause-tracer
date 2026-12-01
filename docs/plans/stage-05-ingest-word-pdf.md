@@ -1519,7 +1519,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** T11, outline "Done when" (the highlight pictures match and the owner has looked at them).
   - **Depends on:** S5-M6-T2, S5-M6-T3
 
-- [ ] **S5-M6-T10: A noncharacter in a PDF is unreadable (added 1 Dec 2026, built before S5-M6-T8)**
+- [x] **S5-M6-T10: A noncharacter in a PDF is unreadable (added 1 Dec 2026, built before S5-M6-T8)**
   - **Build:** Question 23. Unicode has 66 noncharacters: U+FDD0 to U+FDEF, and the two codes that end in `FFFE` and `FFFF` on each of the 17 planes. The PDF reader treats each of them as it treats the other unreadable codes. In `ingest/_pdf_text.py`:
     - add `_NONCHARACTER_BLOCK: Final[range] = range(0xFDD0, 0xFDF0)`;
     - change `_UNDECODABLE_CODES` to `frozenset({0x0000, 0xFFFD})`, because the new function covers `0xFFFE`;
@@ -1555,7 +1555,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** question 23, ADR 0012, "never guess" (Spec 5), T11, S3.
   - **Depends on:** S5-M6-T6, S5-M6-T7
 
-- [ ] **S5-M6-T11: The GitHub Actions are pinned by commit (added 1 Dec 2026, built before S5-M6-T8)**
+- [x] **S5-M6-T11: The GitHub Actions are pinned by commit (added 1 Dec 2026, built before S5-M6-T8)**
   - **Build:** Testing strategy 8 says that GitHub Actions are pinned by commit. In `.github/workflows/check.yml` (six lines) and `.github/workflows/nightly.yml` (three lines), change only the `uses:` lines, each to the one below for its Action. The commits are the ones that the label `v7` gave on 1 Dec 2026, and that run 46647515460 used. Do not look up other commits.
     ```yaml
           - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
