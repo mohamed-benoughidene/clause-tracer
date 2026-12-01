@@ -191,7 +191,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 
 | Point | Full text |
 | --- | --- |
-| Do noncharacters such as U+FFFF count as unreadable? (question 23) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
+| Build S5-M6-T10: the PDF reader marks noncharacters as unreadable (question 23, answered) | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | Are the tuned constants of the hidden-text and layout checks acceptable? (asked in S5-M6-T7) | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | Stale lines: the `ingest` README still says that `split_clauses` does not read PDF files or hidden characters "in this stage" | [`ingest` README](../../src/clause_tracer/ingest/README.md#what-the-splitter-reads-and-what-it-does-not) |
 | Stale rows: testing strategy 13 still lists gaps that are closed, such as the Windows job and the test PDFs | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
@@ -366,9 +366,11 @@ Accepted or recorded behaviour. A line here is a short name only.
 - Odd characters: no Unicode map, text drawn twice, a high superscript.
 - Hidden text can be missed: some layer settings, white on light grey, one dark pixel, text under a photo.
 - The tags of a tagged PDF are not read.
+- A character map that gives U+FFFF gives no unreadable character, because PDFium returns the character's own code (measured 1 Dec 2026).
 
 **`ingest`, all kinds** ([limits](../../src/clause_tracer/ingest/README.md#limits), [Unicode checks](../../src/clause_tracer/ingest/README.md#unicode-checks))
 
 - A line-end hyphen is kept. Look-alike letters are in the stage 8 table above.
+- Noncharacters are checked for PDF files only (S5-M6-T10): pasted text with U+FFFF or U+FDD0 gives no warning (measured 1 Dec 2026), and Word files are not tested.
 - About 5,000,000 invisible characters end as a memory error.
 - A fully scanned PDF with too many hidden items is refused for the items, not as a scan.
