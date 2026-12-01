@@ -1511,7 +1511,7 @@ Every hostile fixture raises its hidden-text finding, and every innocent look-al
   - **Rules:** question 7, question 1 (Linux and Windows memory), testing strategy 13.
   - **Depends on:** S5-M5-T6
 
-- [ ] **S5-M6-T7: The owner reads the pictures and goldens (Owner)**
+- [x] **S5-M6-T7: The owner reads the pictures and goldens (Owner)**
   - **Build:** The owner opens each composite picture in `src/clause_tracer/ingest/tests/goldens/pictures/` and checks that the darkened boxes lie on the chosen words (rotated and cropped pages included); reads the two new golden outlines and the sample PDF and Word sample (the PDF outline shows the known clause faults of question 26: the agent lists them to the owner with the outline); and says in chat whether the tuned constants (`CONTRAST_SPREAD_LIMIT`, `LINE_BREAK_RATIO`, the furniture band) are acceptable on the fixtures. The owner commits nothing for this task: the answer in chat is the record, and the agent records it in the change log. The agent never ticks this task before the owner says so.
   - **Files:** none.
   - **Tests first:** None.
@@ -1801,6 +1801,7 @@ The owner left these points to the planner. Each is a value or a name that a tas
 | 1 Dec 2026 | Question 23 answered, and the new task S5-M6-T10, built before S5-M6-T8: the PDF reader marks the 66 noncharacters as unreadable. A probe on the same day showed that a character map to U+FFFF gives the character's own code instead, so the task records that as a known limit. No existing test or expected value changes. | The owner's words in chat, 1 Dec 2026: "Yes, mark them" |
 | 1 Dec 2026 | `actionlint` 1.7.7 ran once on the three workflow files of that run, `nightly.yml` and `check.yml` among them, and found 0 errors (temporary run 46660456610). No step runs it again, so a later change of a workflow is not checked by it. | The owner's "yes" in chat, 1 Dec 2026 |
 | 1 Dec 2026 | New task S5-M6-T11, built before S5-M6-T8: the three GitHub Actions are pinned by commit, as testing strategy 8 already says, with one test that keeps it so. Dependabot still proposes updates each week. | The owner's "yes" in chat, 1 Dec 2026, to "Should we fix the Actions to exact commits?" |
+| 1 Dec 2026 | S5-M6-T7 answered: the owner accepts the three tuned constants for now: `CONTRAST_SPREAD_LIMIT` 24, `LINE_BREAK_RATIO` 0.7 and `FURNITURE_BAND` 0.08. The lead asked "Do you accept the three numbers for now?", and the owner answered "yes". "For now" means that the constants are accepted on the test files; tuning on real contracts belongs to stage 10. The rows of 30 Nov 2026 already record the pictures and the goldens. | The owner's answer in chat, 1 Dec 2026, given from the lead's plain-words table of what each number catches and misses, not from the files (T11). |
 
 
 ## 9. Notes for the next stage
