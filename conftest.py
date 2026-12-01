@@ -1,5 +1,6 @@
 """Shared pytest options and the golden-file helper."""
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -54,4 +55,14 @@ def check_golden(request: pytest.FixtureRequest) -> Callable[[Path, str], None]:
 
 
 settings.register_profile("clause_tracer", deadline=None)
-settings.load_profile("clause_tracer")
+settings.register_profile(
+    "nightly", max_examples=2000, derandomize=False, deadline=None, database=None
+)
+
+
+def load_hypothesis_profile() -> None:
+    """Load the profile named by `HYPOTHESIS_PROFILE`, or `clause_tracer` when it is not set."""
+    settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE") or "clause_tracer")
+
+
+load_hypothesis_profile()
