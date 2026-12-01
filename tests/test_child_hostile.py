@@ -2,6 +2,7 @@
 
 import io
 import subprocess
+import sys
 from functools import cache
 from typing import Any, Literal
 
@@ -135,6 +136,10 @@ def test_too_slow() -> None:
     assert _reason(raised.value) == "too_slow"
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="600 MiB does not stop this part on Windows: it ends at the word cap (run 46633934467)",
+)
 def test_too_greedy() -> None:
     with pytest.raises(UnreadableFileError) as raised:
         read_file_in_child(_big_part(), name="a.docx", limits=ChildLimits(memory_bytes=600 * _MIB))
