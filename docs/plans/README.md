@@ -200,7 +200,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Stale table: the `tests` README has no row for several test files, such as `test_child_runner.py` and `test_file_mutation.py` | [`tests` README](../../tests/README.md) |
 | The check that wheels exist for Python 3.12 and 3.13 on Linux and Windows is not ticked | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
 | **Plan fault:** without `actionlint`, nothing checks the nightly workflow before it is on `main` | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
-| **Plan fault:** S5-M6-T5 says every failure is fixed, but its files hold no file where a fix can go | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 | **Plan fault:** property tests that set `max_examples=1000` stay at 1,000 in the nightly run, where testing strategy 12 promises 2,000 | [testing strategy 12](../testing-strategy.md#12-when-each-test-runs) |
 | **Plan fault:** testing strategy 8 says Actions are pinned by commit; `check.yml` pins by tag | [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) |
 
