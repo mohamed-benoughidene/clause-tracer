@@ -137,7 +137,8 @@ def test_too_slow() -> None:
 
 
 @pytest.mark.skipif(
-    sys.platform == "win32", reason="committed memory differs: S5-M6-T6 tests Windows"
+    sys.platform == "win32",
+    reason="600 MiB does not stop this part on Windows: it ends at the word cap (run 46633934467)",
 )
 def test_too_greedy() -> None:
     with pytest.raises(UnreadableFileError) as raised:
@@ -271,9 +272,6 @@ def test_image_bomb_pages_run_out_of_time() -> None:
     assert _reason(raised.value) == "too_slow"
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32", reason="committed memory differs: S5-M6-T6 tests Windows"
-)
 def test_image_bomb_is_read_at_400_mib() -> None:
     document = read_file_in_child(
         _bomb_after_text(), name="a.pdf", limits=ChildLimits(memory_bytes=400 * _MIB)
@@ -297,3 +295,24 @@ def test_huge_page_is_not_rendered() -> None:
 
     assert InputWarning(code="contrast_not_checked", page=1) in document.warnings
     assert "Big page line." in document.text
+
+
+_HIDDEN_TEXT_LINE = ("a\u200b" * 1_000) + "a\n"
+
+
+def test_too_many_hidden_items_through_the_child() -> None:
+    data = (_HIDDEN_TEXT_LINE * 60).encode("utf-8")
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(data, name="a.txt")
+
+    assert raised.value.context == {"hidden_items": 50_001, "limit_hidden_items": 50_000}
+
+
+def test_a_million_hidden_items_is_refused_by_name() -> None:
+    data = (_HIDDEN_TEXT_LINE * 1_000).encode("utf-8")
+
+    with pytest.raises(InputTooLargeError) as raised:
+        read_file_in_child(data, name="a.txt")
+
+    assert raised.value.context["limit_hidden_items"] == 50_000

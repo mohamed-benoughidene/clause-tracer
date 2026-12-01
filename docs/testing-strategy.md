@@ -4,7 +4,7 @@
 
 This is the plan for testing version 1: which tests exist, what each must prove, which tools run them, when they run, and what must pass before a release. It covers the engine, the desktop shell and the installers.
 
-**Where things stand.** Today the repo has one smoke test per module and one end-to-end test of `--version`. Everything below is planned, not built. The plan follows the [Constitution](../Constitution.md)'s fifth principle (rules T1 to T13), and its choices are recorded in [ADR 0013](adr/0013-test-layers-and-release-gates.md), which the owner accepted on 12 Nov 2026. The evidence is in [the v1 design decisions report](../reports/Clause%20Tracer%20v1%20design%20decisions.md). The system being tested is described in [`system-design.md`](system-design.md).
+**Where things stand.** Build stages 1 to 5 are built, with their unit, property and file tests, golden files and owner tables. CI runs them on Linux and Windows, and a nightly job runs the property tests at 2,000 examples. The rest of this plan is not built yet (section 13 lists the gaps). The plan follows the [Constitution](../Constitution.md)'s fifth principle (rules T1 to T13), and its choices are recorded in [ADR 0013](adr/0013-test-layers-and-release-gates.md), which the owner accepted on 12 Nov 2026. The evidence is in [the v1 design decisions report](../reports/Clause%20Tracer%20v1%20design%20decisions.md). The system being tested is described in [`system-design.md`](system-design.md).
 
 ## 1. What the tests must prove
 
@@ -82,7 +82,7 @@ The product is named after its evidence trail, so the chain from an AI quote to 
 6. **Span to boxes.** Every non-generated character has a box inside its page.
 7. **End to end.** The last check before drawing agrees, by a different code path.
 
-**Tool: Hypothesis.** Use its built-in `ci` profile on every change, and a larger profile (2,000 examples) at night. The root `conftest.py` loads one profile, `clause_tracer`, on top of the profile Hypothesis has loaded (the `ci` profile in CI), with no deadline, so a slow first example fails neither a local run nor CI. The default text generator rarely produces the characters that break PDFs, so the tests use a custom "hazard" alphabet: ligatures, soft hyphens, curly quotes, zero-width characters, bidi controls and the `⟦` escape. Two traps to cover on purpose: folding can change a string's length (`ß` becomes `ss`), and offsets must count code points, not UTF-16 units. Every bug found becomes a committed `@example` (T6).
+**Tool: Hypothesis.** Use its built-in `ci` profile on every change, and a larger profile (2,000 examples) at night. The root `conftest.py` loads the profile that `HYPOTHESIS_PROFILE` names, or `clause_tracer` when it is not set; the nightly job sets `nightly`. `clause_tracer` sits on top of the profile Hypothesis has loaded (the `ci` profile in CI), with no deadline, so a slow first example fails neither a local run nor CI. The default text generator rarely produces the characters that break PDFs, so the tests use a custom "hazard" alphabet: ligatures, soft hyphens, curly quotes, zero-width characters, bidi controls and the `⟦` escape. Two traps to cover on purpose: folding can change a string's length (`ß` becomes `ss`), and offsets must count code points, not UTF-16 units. Every bug found becomes a committed `@example` (T6).
 
 **Pictures too.** Number tests built on a wrong formula pass happily. So a script writes test PDFs with known glyph positions (ligatures, two columns, headers and footers, rotated and cropped pages, white text, duplicate glyphs), and a visual test renders each highlighted page and compares it with a saved picture. To keep this stable: pin the renderer in `uv.lock`, turn anti-aliasing off, render in greyscale at a fixed scale, and compare only a mask of highlight-coloured pixels. Run it on Linux only. A saved picture is never updated in the same change as coordinate code without a person looking at it.
 
@@ -234,7 +234,7 @@ The report script adds the empty column; the owner fills it in. The shares marke
 | **Deleting a review** | Copy a review's blob, delete the review, and assert the blob can no longer be decrypted and the key row is gone |
 | **Auto-delete** | A fixed clock: the boundaries, a clock that jumps backwards, a laptop off for months, the "nothing sooner than 3 days" rule, and a crash between deleting the key and deleting the row |
 | **Storage settings** | Read back the settings that keep side files clean: temporary storage in memory, secure delete on, the log truncated after delete and on close |
-| **Hostile files** | Fixtures built in code: zip bombs, entity expansion, external relationships, huge page counts, deep nesting. Each must end as a named input error inside its time and memory limit. Hypothesis mutates files on every change; a heavier fuzzer (Atheris) runs at night |
+| **Hostile files** | Fixtures built in code: zip bombs, entity expansion, external relationships, huge page counts, deep nesting. Each must end as a named input error inside its time and memory limit. Hypothesis mutates files on every change, and the nightly job does it at 2,000 examples. Atheris is not added (section 13) |
 | **Hidden text and Unicode tricks** | Paired fixtures: one hostile, one innocent look-alike. Every hostile one raises the Read first row and every look-alike does not |
 | **The app window** | Added 13 Nov 2026, from the trial builds ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)). The packaged app runs on Linux and Windows and checks itself: a link to a web address does not load inside the window, no socket is listening, and a page cannot read another local file. The trial script is the starting point. **Still to add:** the installed app starts both with and without a session bus on Ubuntu, which covers the slow desktop-portal case (ADR 0009, 13 Nov 2026). Also run the app once under Wayland and once under X11, and install the package on the newest Ubuntu as well as the oldest |
 | **Bundled libraries are unchanged** | A build test compares the bundled `pikepdf` and PyGObject files with the hashes in each wheel's `RECORD` file. A changed file fails the build (Spec 8.4, ADR 0016) |
@@ -292,7 +292,7 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 | --- | --- |
 | **Every pull request** (`scripts/check.sh`, Linux) | Lint, format, types, import rules, unit, golden-file, contract, integration and end-to-end replay tests, property tests on the `ci` profile, highlight pictures, fixture checks, architecture tests, dependency and licence checks, all with sockets blocked (from build stage 6). Also branch coverage per package and the owner-table guard (from stage 1). Also the copy lint for fixed copy: it fails on sure signs of machine-made text and warns on soft ones ([ux-copy 1.1](ux-copy.md#11-signs-of-machine-made-text), decided 14 Nov 2026; the script is `scripts/copy_lint.py`, built 14 Nov 2026) |
 | **Every pull request, once files and paths are real** | The same suite on a Windows runner pinned to `windows-2025`, without the highlight pictures |
-| **Nightly** (from build stage 5) | Property tests at 2,000 examples; file fuzzing |
+| **Nightly** (from build stage 5) | Property tests at 2,000 examples; file fuzzing. The job is `.github/workflows/nightly.yml`: `ubuntu-latest`, 00:00 UTC (01:00 in Algeria), a 90-minute limit and `HYPOTHESIS_PROFILE=nightly`, which the root `conftest.py` reads. The property tests that set their own example count follow the profile, so the privacy property tests run 2,000 too. `workflow_dispatch` starts the job by hand |
 | **Weekly** | Vulnerability check of the lockfile |
 | **Before a release** | Mutation report; the largest paid run the budget allows (section 7.5); installer builds and packaged-app tests on both systems; the `.deb` installed on Ubuntu 24.04 and on the newest Ubuntu (the one Linux build, made on 24.04); the network check; signed checksums and build attestations; the blind self-test; text at 200% fits a 1366 px window with no sideways scrolling (section 9) |
 | **By hand** | A paid run, when a prompt, model or labelling change cannot be judged on saved replies. Never on push, and always under the spend cap |
@@ -307,15 +307,16 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 | No replay fake | 1: closed 16 Nov 2026 |
 | No coverage measurement; no guard on owner tables | 1: closed 16 Nov 2026 |
 | No suite-wide socket block (`pytest-socket`) | 6, with the first adapters |
-| No nightly job (Hypothesis at 2,000 examples, file fuzzing) | 5, with the hostile-file fuzzing |
+| No nightly job (Hypothesis at 2,000 examples, file fuzzing) | 5: the job is `.github/workflows/nightly.yml`, added 1 Dec 2026 |
+| No native-code fuzzing: Atheris installs on Linux x86_64 only and does not guide native code (PDFium, qpdf, libxml2), and the nightly run does not cover Windows | 5: kept as a known gap, recorded 1 Dec 2026 |
 | No samples or golden files in any module | 2 to 5, with each module: `ingest` closed 20 Nov 2026, `links` closed 21 Nov 2026, `privacy` closed 22 Nov 2026 |
-| No hostile-file fixtures or test PDFs | 5 (`ingest`) |
+| No hostile-file fixtures or test PDFs | 5 (`ingest`): closed 28 Nov 2026 |
 | No storage, deletion or leak tests | 6 (storage and runner) |
 | No planted-entity set | 7 (Presidio adapter) |
 | No saved AI replies | 8 and 9 |
 | No test set or answer keys | 10. Start writing the ten contracts during stage 1, because they take the longest |
 | No interface, protocol or installer tests | 12 |
-| CI runs on Linux only | 5: the Windows job runs from stage 5 |
+| CI runs on Linux only | 5: closed 28 Nov 2026, the Windows job runs from stage 5 |
 
 Each stage leaves `scripts/check.sh` passing, as the build plan already requires.
 

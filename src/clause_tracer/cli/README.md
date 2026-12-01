@@ -2,6 +2,14 @@
 
 Wires the modules together and is the only place that reads files, prints and starts processes (Spec 9).
 
+## Public calls
+
+`child_runner.read_file_in_child(data: bytes, *, name: str, limits: ChildLimits | None = None) -> Document`
+reads one file in a child process. It returns the `Document`, or raises the named
+`InputError` of the outcome table below. This is how the app reads an untrusted
+file. `ChildLimits`, in the same module, holds `timeout_s`, `memory_bytes` and
+`page_budget_s`; its defaults come from `child_limits.py`.
+
 ## The child process
 
 The parent never reads a contract in its own process. It starts a child, gives it the bytes and reads one reply, so that a hostile file cannot take the app down with it.

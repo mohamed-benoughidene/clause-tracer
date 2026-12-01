@@ -476,6 +476,18 @@ def cropped_page() -> BuiltPdf:
     )
 
 
+def cropped_visible_page() -> BuiltPdf:
+    """One page whose crop box holds its words (S5-M6-T3)."""
+    return build_pdf(
+        [
+            PageSpec(
+                items=(Text(x=72.0, baseline=500.0, text="Cropped page."),),
+                crop=(0.0, 0.0, 400.0, 600.0),
+            )
+        ]
+    )
+
+
 def blank_page() -> BuiltPdf:
     """One page with nothing on it."""
     return build_pdf([PageSpec()])
@@ -614,6 +626,14 @@ def tounicode_fffd_page() -> BuiltPdf:
     """`A` maps to U+FFFD, the replacement character."""
     return BuiltPdf(
         data=_raw_page(b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (A) Tj ET", cmap_hex="FFFD"),
+        placed=(),
+    )
+
+
+def tounicode_noncharacter_page() -> BuiltPdf:
+    """`A` maps to U+FDD0, a noncharacter."""
+    return BuiltPdf(
+        data=_raw_page(b"BT /F1 12 Tf 1 0 0 1 72 720 Tm (A) Tj ET", cmap_hex="FDD0"),
         placed=(),
     )
 

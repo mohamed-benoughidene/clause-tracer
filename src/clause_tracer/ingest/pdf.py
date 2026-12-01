@@ -19,6 +19,7 @@ from clause_tracer.core import (
     ScannedPdfError,
     UnreadableFileError,
 )
+from clause_tracer.ingest._hidden_items import check_items, item_count
 from clause_tracer.ingest._hidden_pdf import contrast_hidden, layers_hidden, records_hidden
 from clause_tracer.ingest._kind import detect_kind
 from clause_tracer.ingest._layers import off_layer_names
@@ -100,7 +101,8 @@ def read_pdf_file(
              the hidden findings of every check.
     Raises:  ValueError when the bytes are not a PDF (a caller bug);
              OldWordFileError for an OLE2 file; InputTooLargeError over
-             20 MB, 1,000 pages, 50,000 words or 400,000 characters;
+             20 MB, 1,000 pages, 50,000 words, 400,000 characters or 50,000
+             hidden items;
              EmptyInputError when no visible character is present;
              NotTextError for a NUL character; EncryptedPdfError when a
              password is needed; ScannedPdfError when every page is scanned;
@@ -129,6 +131,7 @@ def read_pdf_file(
         layers_failed = False
         words = 0
         chars = 0
+        items = 0
         for number in range(1, document.page_count + 1):
             if on_page is not None:
                 on_page(number)
@@ -146,6 +149,7 @@ def read_pdf_file(
             if chars > MAX_PDF_CHARS:
                 raise InputTooLargeError({"chars": chars, "limit_chars": MAX_PDF_CHARS})
             page = Page(number=number, width=width, height=height)
+            first_of_page = len(hidden)
             hidden.extend(records_hidden(page, page_text, records, page_start))
             if any(record.layers for record in records):
                 if not layers_checked:
@@ -159,6 +163,8 @@ def read_pdf_file(
             if bitmap is None:
                 contrast_pages.append(number)
             hidden.extend(contrast_hidden(page, page_text, records, bitmap, page_start))
+            items += item_count(hidden[first_of_page:])
+            check_items(items)
             texts.append(page_text)
             sizes.append((width, height))
             readable.append(readable_count(records, page_text))

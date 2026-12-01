@@ -7,7 +7,11 @@ from clause_tracer.core import Span
 from clause_tracer.ingest._pdf_pages import undecodable_pages
 from clause_tracer.ingest._pdf_text import PageText, build_page_text, join_pages
 from clause_tracer.ingest._pdfium import open_document, read_page_records
-from clause_tracer.ingest.tests.builders.pdf import identity_h_page, tounicode_fffd_page
+from clause_tracer.ingest.tests.builders.pdf import (
+    identity_h_page,
+    tounicode_fffd_page,
+    tounicode_noncharacter_page,
+)
 
 
 @contextmanager
@@ -84,6 +88,13 @@ def test_identity_h_font_without_tounicode_is_undecodable() -> None:
 
 def test_tounicode_to_fffd() -> None:
     with _page_text(tounicode_fffd_page().data) as page:
+        assert page.text == "\ufffd"
+        assert page.undecodable == (Span(start=0, end=1),)
+        assert undecodable_pages([page]) == (1,)
+
+
+def test_tounicode_to_a_noncharacter() -> None:
+    with _page_text(tounicode_noncharacter_page().data) as page:
         assert page.text == "\ufffd"
         assert page.undecodable == (Span(start=0, end=1),)
         assert undecodable_pages([page]) == (1,)

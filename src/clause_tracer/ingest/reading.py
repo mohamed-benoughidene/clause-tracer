@@ -25,6 +25,7 @@ from clause_tracer.core import (
     Span,
     TrackedChange,
 )
+from clause_tracer.ingest._hidden_items import check_items, item_count
 from clause_tracer.ingest._unicode_checks import find_invisible
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH, looks_not_english
 from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_WORDS, count_words
@@ -56,9 +57,9 @@ def read_text_file(data: bytes, *, kind: FileKind, name: str) -> Document:
     Input:   the file's bytes, its kind (TEXT or MARKDOWN) and its name.
     Output:  a Document whose text is the decoded bytes, character for character.
     Raises:  ValueError for any other kind (a caller bug); InputTooLargeError
-             over 20 MB or 50,000 words; NotUtf8Error for bytes that are not
-             strict UTF-8; NotTextError for a NUL character; EmptyInputError
-             when the text has no visible character.
+             over 20 MB, 50,000 words or 50,000 hidden items; NotUtf8Error for
+             bytes that are not strict UTF-8; NotTextError for a NUL character;
+             EmptyInputError when the text has no visible character.
     Effects: none. Does not read or write files (I11).
     """
 
@@ -78,10 +79,10 @@ def read_pasted_text(text: str) -> Document:
 
     Input:   the pasted text.
     Output:  a Document whose text is the input, character for character.
-    Raises:  InputTooLargeError over 20 MB in characters or bytes, or over
-             50,000 words; NotUtf8Error for a lone surrogate; NotTextError for
-             a NUL character; EmptyInputError when the text has no visible
-             character.
+    Raises:  InputTooLargeError over 20 MB in characters or bytes, over
+             50,000 words or over 50,000 hidden items; NotUtf8Error for a lone
+             surrogate; NotTextError for a NUL character; EmptyInputError when
+             the text has no visible character.
     Effects: none. Does not read or write files (I11).
     """
 
@@ -115,8 +116,10 @@ def _build_document(
     """Run the NUL, blank and word checks (steps 4, 5 and 6), then build (7).
 
     The Unicode checks join the hidden findings the reader gives, and the
-    whole list is sorted. The glyph, page, furniture and undecodable fields
-    are empty for text and Word files, and filled by the PDF reader.
+    whole list is sorted. The findings of the reader are counted against the
+    hidden-item limit before the Unicode checks run. The glyph, page,
+    furniture and undecodable fields are empty for text and Word files, and
+    filled by the PDF reader.
     """
 
     nul_offset = text.find("\x00")
@@ -128,11 +131,13 @@ def _build_document(
     words = count_words(text)
     if words > MAX_WORDS:
         raise InputTooLargeError({"words": words, "limit_words": MAX_WORDS})
+    used_items = item_count(hidden)
+    check_items(used_items)
     warnings = (
         *extra_warnings,
         *((InputWarning(code=WARNING_NOT_ENGLISH, page=None),) if looks_not_english(text) else ()),
     )
-    findings = (*hidden, *find_invisible(text, char_map, glyphs))
+    findings = (*hidden, *find_invisible(text, char_map, glyphs, used_items=used_items))
     return Document(
         schema_version=DOCUMENT_SCHEMA_VERSION,
         source=SourceFile(

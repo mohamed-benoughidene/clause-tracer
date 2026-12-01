@@ -10,6 +10,15 @@ Unit tests live beside each module, in `src/clause_tracer/<module>/tests/`.
 | `test_copy_lint.py` | The copy lint in `scripts/copy_lint.py`, with small inline strings. A tooling test, not an app test |
 | `test_golden_helper.py` | The golden-file helper in the root `conftest.py`, including the missing-file message and line endings |
 | `test_check_owner_tables.py` | The owner-table guard in `scripts/check_owner_tables.py`, including its git behaviour |
+| `test_workflow_pins.py` | Every GitHub Action in `.github/workflows/` is pinned by commit. A tooling test, not an app test |
 | `test_links_sample.py` | The `links` clause fixture against `ingest`, and the sample from text to link map |
 | `test_privacy_sample.py` | The `privacy` fixture against `ingest` and `links`, and the sample from text to placeholder text |
+| `test_check_licences.py` | The licence check in `scripts/check_licences.py`. A tooling test, not an app test |
+| `test_child_clean.py` | A clean text file read through a real child process |
+| `test_child_hostile.py` | Hostile files end as named input errors in a real child process |
+| `test_child_runner.py` | The runner when a name, a child or a read is unusual |
+| `test_limits_real.py` | The real memory limit of the child process |
+| `test_file_mutation.py` | A changed Word or PDF file ends as a document or a named input error |
+| `test_gitattributes.py` | The line-ending rules of the repo |
+| `test_hypothesis_profile.py` | The Hypothesis profiles of the repo, among them `nightly` |
 | `fixtures/` | Sample contracts and saved AI replies for the tests above. Empty so far; see its README |

@@ -164,3 +164,12 @@ The owner accepted this on 28 Nov 2026. It adds to the zip checks and comes from
 - **Compression.** A package with a member that is neither stored nor deflated is refused. These are the two methods that Word writes. For bzip2, one read step of Python is not bounded by the declared size: a file of 591 bytes, whose part declared 100 bytes, took about 800 MiB of memory before it was refused (measured on Linux, Python 3.13).
 - **Member count.** The count in the end record is written by the file's author and can be false: a package with 20,002 members whose record said 3 passed. The members are now counted again after the open. The early check of the record stays.
 
+## Amendment (1 Dec 2026): the action items at the end of stage 5
+
+The owner accepted this on 1 Dec 2026. It records what stage 5 did. The owner ticks the boxes above.
+
+- **Item 1, the PDFium functions.** The checks of 12 and 13 Nov are now also a lasting test, `ingest/tests/test_pdfium_functions.py` (26 Nov 2026), which runs on Linux and Windows.
+- **Item 2, the licence check.** `scripts/check_licences.py` allows `pikepdf` by name (26 Nov 2026).
+- **Item 3, the limits.** The limits are set and tested: with the child process (stage 5 milestone 2, 28 Nov 2026), then 400,000 characters for a PDF (28 Nov 2026) and 50,000 hidden items for any file (29 Nov 2026). The compression ratio is not a check (26 Nov amendment). The values are still `[Assumption]`. They were measured on Linux with invented files, apart from the reads of public real contracts that the stage 5 plan records. On Windows, no test shows that a file ends with the reason `memory`.
+- **Item 4, the cross-check.** `pdfplumber` is a test-only dependency, used by `ingest/tests/test_pdf_crosscheck.py` (28 Nov 2026).
+- **Item 6, the `ingest` README.** It now covers Word and PDF.

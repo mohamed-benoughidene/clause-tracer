@@ -9,14 +9,13 @@ import argparse
 import sys
 from pathlib import Path
 
-from clause_tracer.core import FileKind, InputError
+from clause_tracer.core import InputError
 from clause_tracer.ingest.clauses import split_clauses
+from clause_tracer.ingest.files import read_file
 from clause_tracer.ingest.outline import render_outline
-from clause_tracer.ingest.reading import read_text_file
 
 DEFAULT_INPUT = Path(__file__).parent / "samples" / "developer-agreement.txt"
 EXIT_INPUT_FILE = 3  # "input file", system design 6.2
-MARKDOWN_SUFFIXES = frozenset({".md", ".markdown"})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,7 +25,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     path: Path = args.input
 
-    kind = FileKind.MARKDOWN if path.suffix.lower() in MARKDOWN_SUFFIXES else FileKind.TEXT
     try:
         data = path.read_bytes()
     except OSError:
@@ -34,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_INPUT_FILE
 
     try:
-        document = read_text_file(data, kind=kind, name=path.name)
+        document = read_file(data, name=path.name)
     except InputError as error:
         print(f"clause_tracer.ingest: {error.code}", file=sys.stderr)
         return EXIT_INPUT_FILE

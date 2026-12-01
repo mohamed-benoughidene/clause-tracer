@@ -6,7 +6,7 @@ can hold them exactly. Not exported from `ingest`.
 
 from typing import Final
 
-from clause_tracer.core import Clause, Document
+from clause_tracer.core import Clause, Document, Span
 
 PREVIEW_CHARACTERS: Final[int] = 60
 
@@ -20,6 +20,71 @@ def _preview(text: str, start: int, end: int, *, full: bool) -> str:
     return words[:PREVIEW_CHARACTERS]
 
 
+def _words(text: str) -> str:
+    """The words of a text that is not part of the canonical text."""
+
+    return " ".join(text.split())[:PREVIEW_CHARACTERS]
+
+
+def _offsets(span: Span | None) -> tuple[str, str]:
+    """The two offsets, or a dash for both when there is no span."""
+
+    if span is None:
+        return "-", "-"
+    return str(span.start), str(span.end)
+
+
+def _section_lines(document: Document) -> list[str]:
+    """One line for each page, finding and side text, in a fixed order."""
+
+    lines: list[str] = []
+    for page in document.pages:
+        lines.append(f"page\t{page.number}\t{page.width}\t{page.height}")
+    for finding in document.hidden:
+        start, end = _offsets(finding.span)
+        preview = (
+            "-"
+            if finding.span is None
+            else _preview(document.text, finding.span.start, finding.span.end, full=False)
+        )
+        lines.append(f"hidden\t{finding.reason.value}\t{start}\t{end}\t{preview}")
+    for span in document.furniture:
+        preview = _preview(document.text, span.start, span.end, full=False)
+        lines.append(f"furniture\t{span.start}\t{span.end}\t{preview}")
+    for span in document.undecodable:
+        lines.append(f"undecodable\t{span.start}\t{span.end}")
+    for change in document.tracked_changes:
+        start, end = _offsets(change.span)
+        lines.append(
+            "\t".join(
+                (
+                    "tracked_change",
+                    change.author,
+                    start,
+                    end,
+                    _words(change.earlier),
+                    _words(change.new),
+                )
+            )
+        )
+    for item in document.side_text:
+        start, end = _offsets(item.span)
+        lines.append(
+            "\t".join(
+                (
+                    "side_text",
+                    item.kind.value,
+                    item.ref,
+                    item.author,
+                    start,
+                    end,
+                    _words(item.text),
+                )
+            )
+        )
+    return lines
+
+
 def render_outline(
     document: Document,
     clauses: tuple[Clause, ...],
@@ -31,7 +96,9 @@ def render_outline(
     Input:   one document and its clauses, in text order. `full` prints each
              sentence in full instead of its first 60 characters.
     Output:  one line per fact, ending with "\\n": three header lines, then a
-             line for each clause and a line for each of its sentences.
+             line for each clause and a line for each of its sentences, then
+             the page, hidden, furniture, undecodable, tracked-change and
+             side-text lines, each section only when it is not empty.
     Effects: none.
     """
 
@@ -74,4 +141,5 @@ def render_outline(
                     )
                 )
             )
+    outline.extend(_section_lines(document))
     return "\n".join(outline) + "\n"
