@@ -299,7 +299,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | --- | --- |
 | No file saved by Microsoft Word or LibreOffice has been tested | [stage 5 plan](stage-05-ingest-word-pdf.md) |
 | The PDF tests use invented files; real scans and Windows were not measured | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
-| The Windows memory limit of the reading process has no test until S5-M6-T6 | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
+| On Windows, no test shows that the reader reports reason `memory`: the 600 MiB limit of `test_too_greedy` does not stop that file there, and the test is skipped | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | The development machine runs Python 3.13 and CI runs 3.12 | [stage 5, section 4](stage-05-ingest-word-pdf.md#4-checks-before-starting) |
 | The image-bomb page-budget test is unstable, is marked `timing`, and no job runs it | [stage 5, section 8](stage-05-ingest-word-pdf.md#8-change-log) |
 | File fuzzing does not guide the native PDF and XML code, and Windows is not fuzzed | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
