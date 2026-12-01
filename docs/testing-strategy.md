@@ -292,7 +292,7 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 | --- | --- |
 | **Every pull request** (`scripts/check.sh`, Linux) | Lint, format, types, import rules, unit, golden-file, contract, integration and end-to-end replay tests, property tests on the `ci` profile, highlight pictures, fixture checks, architecture tests, dependency and licence checks, all with sockets blocked (from build stage 6). Also branch coverage per package and the owner-table guard (from stage 1). Also the copy lint for fixed copy: it fails on sure signs of machine-made text and warns on soft ones ([ux-copy 1.1](ux-copy.md#11-signs-of-machine-made-text), decided 14 Nov 2026; the script is `scripts/copy_lint.py`, built 14 Nov 2026) |
 | **Every pull request, once files and paths are real** | The same suite on a Windows runner pinned to `windows-2025`, without the highlight pictures |
-| **Nightly** (from build stage 5) | Property tests at 2,000 examples; file fuzzing |
+| **Nightly** (from build stage 5) | Property tests at 2,000 examples; file fuzzing. The job is `.github/workflows/nightly.yml`: `ubuntu-latest`, 00:00 UTC (01:00 in Algeria), a 90-minute limit and `HYPOTHESIS_PROFILE=nightly`, which the root `conftest.py` reads. The property tests that set their own example count follow the profile, so the privacy property tests run 2,000 too. `workflow_dispatch` starts the job by hand |
 | **Weekly** | Vulnerability check of the lockfile |
 | **Before a release** | Mutation report; the largest paid run the budget allows (section 7.5); installer builds and packaged-app tests on both systems; the `.deb` installed on Ubuntu 24.04 and on the newest Ubuntu (the one Linux build, made on 24.04); the network check; signed checksums and build attestations; the blind self-test; text at 200% fits a 1366 px window with no sideways scrolling (section 9) |
 | **By hand** | A paid run, when a prompt, model or labelling change cannot be judged on saved replies. Never on push, and always under the spend cap |
@@ -307,7 +307,8 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 | No replay fake | 1: closed 16 Nov 2026 |
 | No coverage measurement; no guard on owner tables | 1: closed 16 Nov 2026 |
 | No suite-wide socket block (`pytest-socket`) | 6, with the first adapters |
-| No nightly job (Hypothesis at 2,000 examples, file fuzzing) | 5, with the hostile-file fuzzing |
+| No nightly job (Hypothesis at 2,000 examples, file fuzzing) | 5: the job is `.github/workflows/nightly.yml`, added 1 Dec 2026 |
+| No native-code fuzzing: Atheris installs on Linux x86_64 only and does not guide native code (PDFium, qpdf, libxml2), and Windows is not fuzzed | 5: kept as a known gap, recorded 1 Dec 2026 |
 | No samples or golden files in any module | 2 to 5, with each module: `ingest` closed 20 Nov 2026, `links` closed 21 Nov 2026, `privacy` closed 22 Nov 2026 |
 | No hostile-file fixtures or test PDFs | 5 (`ingest`) |
 | No storage, deletion or leak tests | 6 (storage and runner) |

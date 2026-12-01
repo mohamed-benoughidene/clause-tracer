@@ -111,7 +111,10 @@ LAW_POOL: Final[tuple[tuple[str, PlaceholderKind], ...]] = POOL + (
 )
 LAW_SENTENCE: Final[str] = "This is governed by the laws of England and Wales."
 SETTINGS: Final[settings] = settings(
-    max_examples=1000, deadline=None, suppress_health_check=list(HealthCheck), database=None
+    max_examples=max(1000, settings().max_examples),
+    deadline=None,
+    suppress_health_check=list(HealthCheck),
+    database=None,
 )
 TEXTS: Final[SearchStrategy[str]] = st.text(alphabet=ALPHABET, max_size=40)
 OFFSETS: Final[SearchStrategy[object]] = st.one_of(

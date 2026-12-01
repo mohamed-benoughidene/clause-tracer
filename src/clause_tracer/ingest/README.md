@@ -490,6 +490,15 @@ Only the owner edits these tables (Constitution T11):
 The wide match fold's table lives in `core`: `core/tests/tables/match_fold.toml`
 (owner task S2-M5-T1).
 
+## Fuzzing
+`tests/test_file_mutation.py` changes the bytes of the sample files and of the
+test PDFs, then reads each changed file in a child: it must give a `Document` or
+a named input error. The test runs at the profile's example count on every
+change and at 2,000 examples in the nightly job.
+
+Atheris is not added. It installs on Linux x86_64 only and does not guide native
+code (PDFium, qpdf, libxml2), and Windows is not fuzzed.
+
 ## Run alone
 `.venv/bin/uv run python -m clause_tracer.ingest` reads
 `samples/developer-agreement.txt`.
