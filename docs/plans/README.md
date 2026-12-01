@@ -257,6 +257,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | The scan word `"legal"` also matches "legal fees" (stage 10) | [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
 | Check the reading order of two-column PDFs (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | 26 of 510 real PDF contracts gave low-contrast warnings that nobody inspected (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
+| Very pale grey text on white is not flagged down to level `#E7`; `#E8` and lighter are flagged (measured 1 Dec 2026, stage 10) | [`ingest` README](../../src/clause_tracer/ingest/README.md#read_pdf_file) |
 | Count how often real PDF contracts show the clause faults (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Look again at how Word footnotes are handled, with real contracts | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
 | Does Jev beat an AI model on steps 6a and 9? | [Spec 13](../spec.md#13-open-decisions-before-coding) |
