@@ -204,7 +204,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
 | `keyring` under PyInstaller, and the size limits of the Windows key store | [ADR 0006 action item 3](../adr/0006-encrypted-storage-and-secrets.md#action-items) |
 | No suite-wide socket block, and no storage, deletion or leak tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
-| Right after the stage 5 merge: the owner starts the nightly job once by hand and reads the run | [stage 5, section 5](stage-05-ingest-word-pdf.md#5-milestones-and-tasks) |
 
 ### Decide before stage 7 or 8
 

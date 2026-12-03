@@ -571,8 +571,8 @@ PDF libraries. Each library is imported in one file only.
 Runtime libraries (stage 5), each imported in one file of `ingest` only (B4):
 
 - `pypdfium2` 5.15.2 (PDFium 159.0.8149): `_pdfium.py`.
-- `pikepdf` 10.18.2: `_layers.py`.
-- `lxml` 6.1.3: `_xml.py`.
+- `pikepdf` 10.18.3: `_layers.py`.
+- `lxml` 6.2.1: `_xml.py`.
 
 Test-only tools (stage 5), imported only in a `tests/` folder or in `scripts/`:
 
