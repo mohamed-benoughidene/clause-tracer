@@ -156,11 +156,11 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `DerivedRecord` | `record_id: RecordId, schema_version: int, review_id: ReviewId, step: str, step_version: int, cache_key: str, output: bytes, finished_at: datetime` | A step's output, rebuildable from raw, found by cache key or by step (section 7, D2) |
 | `PositionCheck` | `review_id: ReviewId, position_id: PositionId, schema_version: int, decision: CheckDecision \| None, your_label: Level \| None, note: Wording \| None, changed_at: datetime` | The user's decision, label and note for one position, kept apart from derived data (section 5.1, Spec 4.4) |
 | `AutoDeletePolicy` | `schema_version: int, days: int, previous_days: int \| None, lowered_at: datetime \| None` | The auto-delete value last applied, and the higher value held for 3 days after a lowering (Spec 9) |
-
-`test_written_by.py` fails when a new text field is not a `Wording` and is not on its allow-list (ADR 0016).
 | `PlaybookProblem` | `position_id: PositionId \| None, code: PlaybookProblemCode` | One failed playbook check (Spec 4.1); `position_id` is `None` for a whole-playbook problem |
 | `CancelCheck` | a type alias: `Callable[[], bool]` | Returns True once the user has cancelled (ADR 0005) |
 | `check_before_drawing(document: Document, clause: Clause, evidence: Evidence, quote_text: str) -> DrawAllowed \| DrawRefused` | approval with the evidence, or a refusal naming one `DrawFailure` | The last check before drawing (system design 4.2): clause, then cited sentences, then the quote span inside them, then the folded quote found exactly once in the cited region and mapped back to the exact span. With glyphs, every quoted character's box must sit on its known page (invariant 6); a document without glyphs skips the boxes (decided 14 Nov 2026). Two types, so a refusal cannot pass as an approval (I4). Shares only the fold with the stage 8 quote check (system design 15.8) |
+
+`test_written_by.py` fails when a new text field is not a `Wording` and is not on its allow-list (ADR 0016).
 
 ## Ports
 The five ports are `typing.Protocol` classes in `ports.py` (P4, B3). Adapters are passed in,
