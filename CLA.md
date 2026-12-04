@@ -49,4 +49,4 @@ You only need to do this once. It then covers all your later contributions. If y
 
 ## 7. Questions
 
-If you have questions about this agreement, email mohamedbenoughidene@gmail.com.
+If you have questions about this agreement, send a direct message to [@heyitsmo_1](https://x.com/heyitsmo_1) on X.
