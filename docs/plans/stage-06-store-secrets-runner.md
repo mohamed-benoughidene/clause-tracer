@@ -347,6 +347,153 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T13, S3; ADR 0016 action item 3; [testing strategy 1](../testing-strategy.md#1-what-the-tests-must-prove).
   - **Depends on:** S6-M1-T4, S6-M1-T5.
 
+- [ ] **S6-M1-T17: The contract suite checks what is deleted and what is loaded (M1 code review)**
+  - **Build:** Tests only. No code in `src` changes. Append the code below, as it is, to the end of `tests/contracts/test_review_store_contract.py`, with two blank lines before it. No import changes.
+  - **Files:** `tests/contracts/test_review_store_contract.py`.
+  - **Tests first:** the five tests below. **They pass at once against `InMemoryReviewStore`, and that is expected:** the fake is already right, and these tests are for the real store of milestone 3. Do not change the fake or a test to make one fail. On 4 Dec 2026 the planner checked in a scratch copy that each of these broken stores fails at least one of them: a purge that removes only the row; a delete that also removes other reviews' data; a load of AI records that returns every review's records; a latest-derived load that ignores the step; a position check that moves `last_change` back.
+
+    ```python
+    def _fill_review(store: ReviewStore, review_id: str, at: datetime) -> None:
+        _add_review(store, review_id, at)
+        store.save_record(make_record(f"{review_id}-ai", review_id, at))
+        store.save_raw(make_raw_record(f"{review_id}-raw", review_id))
+        store.save_derived(make_derived_record(f"{review_id}-der", review_id))
+        store.save_position_check(make_position_check(review_id, "p1", at))
+
+
+    def _assert_holds_everything(store: ReviewStore, review_id: str, at: datetime) -> None:
+        review = ReviewId(review_id)
+        raw = make_raw_record(f"{review_id}-raw", review_id)
+        derived = make_derived_record(f"{review_id}-der", review_id)
+        assert store.load_review(review) is not None
+        assert store.load_records(review) == (make_record(f"{review_id}-ai", review_id, at),)
+        assert store.load_raw(review, RawKind.SOURCE_FILE) == (raw,)
+        assert store.load_derived(review, "key-1") == derived
+        assert store.load_latest_derived(review, "split") == derived
+        assert store.load_position_checks(review) == (make_position_check(review_id, "p1", at),)
+
+
+    def _assert_holds_nothing(store: ReviewStore, review_id: str) -> None:
+        review = ReviewId(review_id)
+        assert store.load_review(review) is None
+        assert store.load_records(review) == ()
+        assert store.load_raw(review, RawKind.SOURCE_FILE) == ()
+        assert store.load_derived(review, "key-1") is None
+        assert store.load_latest_derived(review, "split") is None
+        assert store.load_position_checks(review) == ()
+
+
+    def test_purge_removes_all_data_of_a_due_review_only(review_store: ReviewStore) -> None:
+        _fill_review(review_store, "review-1", NOW - timedelta(days=31))
+        _fill_review(review_store, "review-2", NOW - timedelta(days=29))
+        assert review_store.purge_expired(NOW, 30) == (ReviewId("review-1"),)
+        _assert_holds_nothing(review_store, "review-1")
+        _assert_holds_everything(review_store, "review-2", NOW - timedelta(days=29))
+
+
+    def test_delete_review_leaves_the_other_reviews(review_store: ReviewStore) -> None:
+        _fill_review(review_store, "review-1", NOW)
+        _fill_review(review_store, "review-2", NOW)
+        review_store.delete_review(ReviewId("review-1"))
+        _assert_holds_nothing(review_store, "review-1")
+        _assert_holds_everything(review_store, "review-2", NOW)
+
+
+    def test_loads_return_only_the_named_review(review_store: ReviewStore) -> None:
+        _fill_review(review_store, "review-1", NOW)
+        _fill_review(review_store, "review-2", NOW)
+        _assert_holds_everything(review_store, "review-1", NOW)
+        _assert_holds_everything(review_store, "review-2", NOW)
+
+
+    def test_latest_derived_keeps_steps_apart(review_store: ReviewStore) -> None:
+        _add_review(review_store, "review-1")
+        split = make_derived_record("der-1", "review-1", step="split", cache_key="key-1")
+        links = make_derived_record("der-2", "review-1", step="links", cache_key="key-2")
+        review_store.save_derived(split)
+        review_store.save_derived(links)
+        assert review_store.load_latest_derived(ReviewId("review-1"), "split") == split
+        assert review_store.load_latest_derived(ReviewId("review-1"), "links") == links
+
+
+    def test_older_check_never_moves_the_last_change_back(review_store: ReviewStore) -> None:
+        _add_review(review_store, "review-1")
+        check = make_position_check("review-1", "p1", NOW - timedelta(days=10))
+        review_store.save_position_check(check)
+        row = review_store.load_review(ReviewId("review-1"))
+        assert row is not None and row.last_change == NOW
+        assert review_store.load_position_checks(ReviewId("review-1")) == (check,)
+    ```
+
+  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py` reports 69 passed, and `scripts/check.sh` exits 0.
+  - **Rules:** D1, I8, T3, T13; [Spec 8.3](../spec.md#83-stored-data), [Spec 9](../spec.md#9-running-the-app); N5, N6.
+  - **Depends on:** S6-M1-T12, S6-M1-T13, S6-M1-T14.
+
+- [ ] **S6-M1-T18: The store refuses a time with no time zone (M1 code review)**
+  - **Build:** In `src/clause_tracer/core/fakes.py`, in `InMemoryReviewStore`:
+    - `create_review`: add these two lines as the first statements, before the draft check. The order of the checks is then: `created_at`, `last_change`, draft, duplicate.
+
+    ```python
+    self._check_aware(row.created_at)
+    self._check_aware(row.last_change)
+    ```
+
+    - `save_position_check`: add this line as the first statement, before `_require_review`.
+
+    ```python
+    self._check_aware(check.changed_at)
+    ```
+
+    - The check sits in the store and not in `ReviewRow` or `PositionCheck`, because `set_status` and `mark_changed` already check there.
+    - In `src/clause_tracer/core/ports.py`, replace the whole `Raises:` entry of the docstring of `create_review` with:
+
+    ```text
+    Raises: ValueError("datetime must be timezone-aware") for a naive
+        created_at or last_change, checked first, and nothing is stored;
+        ValueError("a new review starts as a draft") when the row is not a
+        Draft; DuplicateRecordError when a review with that id exists.
+    ```
+
+    - In the same file, replace the whole `Raises:` entry of the docstring of `save_position_check` with:
+
+    ```text
+    Raises: ValueError("datetime must be timezone-aware") for a naive
+        changed_at, checked first, and nothing is stored;
+        ReviewNotFoundError when the review has no row.
+    ```
+
+    - In `src/clause_tracer/core/README.md`, in the `ReviewStore` port row, after the sentence that starts "A new review must be a Draft", add: "`create_review` and `save_position_check` raise `ValueError("datetime must be timezone-aware")` for a naive time and store nothing."
+    - In `docs/system-design.md`, section 3.4, in the `ReviewStore` row, after the sentence that starts "Every record must belong to a review that has a row", add the same sentence.
+  - **Files:** `src/clause_tracer/core/fakes.py`, `src/clause_tracer/core/ports.py`, `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md`.
+  - **Tests first:** append the code below, as it is, to the end of `tests/contracts/test_review_store_contract.py`, with two blank lines before it. Run it before you change the fake and see both tests fail.
+
+    ```python
+    def test_naive_check_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+        _add_review(review_store, "review-1")
+        before = review_store.load_review(ReviewId("review-1"))
+        check = make_position_check("review-1", "p1", NOW.replace(tzinfo=None))
+        with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+            review_store.save_position_check(check)
+        assert review_store.load_position_checks(ReviewId("review-1")) == ()
+        assert review_store.load_review(ReviewId("review-1")) == before
+
+
+    def test_naive_row_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+        row = make_review_row("review-1", NOW)
+        naive = NOW.replace(tzinfo=None)
+        for bad in (
+            dataclasses.replace(row, created_at=naive),
+            dataclasses.replace(row, last_change=naive),
+        ):
+            with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+                review_store.create_review(bad)
+        assert review_store.list_reviews() == ()
+    ```
+
+  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py` reports 71 passed, and `scripts/check.sh` exits 0.
+  - **Rules:** D5, I8, T2, T3, S3; [Spec 9](../spec.md#9-running-the-app).
+  - **Depends on:** S6-M1-T17.
+
 ### M2: Secrets, keys and the key store
 
 When this milestone is done, the `SecretStore` contract suite passes against the fake, against the `keyring` adapter with an in-memory backend in the default suite, and against the real system password store in a marked CI step on both runners (Linux under `dbus-run-session` with gnome-keyring; Windows with no setup). A 32-byte master key can be made, saved and read back, or wrapped by a passphrase. The record of where the master key comes from has its shape and its bytes; where that record is saved is open question 2, for milestone 3.
@@ -1626,6 +1773,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 12 | What happens when the contract file cannot be read. | Milestone 5, S6-M5-T8 | `review` reads the file in the child process, and the playbook file, before it opens the store or makes a review. A file that cannot be read leaves nothing behind, and no passphrase is asked first. The other choice, make the Draft and delete it after a failed read, can leave a Draft behind if the app stops in between. |  Accepted, 4 Dec 2026: read the contract and the playbook file before the store opens or a review is made. |
 | 13 | The new command-line words: the playbook-file reasons, `cannot_open`, the refusals, Ctrl+C outside a run, the output lines of the five commands, the status words, the placeholder labels, the passphrase prompts, and one more sentence for a stopped draft ("Run `clause-tracer privacy --review [id]` to carry on."). The drafts are in the box of S6-M5-T4. Output lines and prompts carry no code. | Milestone 5, S6-M5-T4 | Accept the drafts as written. They pass the copy lint (0 FAIL, no new WARN, 3 Dec 2026). Four old warnings go quiet because the placeholder labels ("Address [number]" and others) match the prototype's privacy rows as wildcards; a label cannot hold more fixed words, so this is accepted knowingly. The two list rows are written as sentences ("Review [id]: [name], [status], last changed [date]"), because a row made only of slots matched any prototype text and hid 45 real lint warnings. |  Accepted, 4 Dec 2026: the drafts in the box of S6-M5-T4, and the four quieted lint warnings. |
 | 14 | The static host test. Testing strategy 8 allows "only two host strings in the package: OpenRouter and the GitHub release page". The Word reader holds four XML namespace names that start `http://schemas.openxmlformats.org/`. They are names in the Word file format; the app never opens them. The test also needs a scope: which files and which text it reads. | Milestone 6, S6-M6-T2 | (a) Allow the four namespace names by their exact text, so a fifth one, or any other address on that host, fails the test. (b) Read only the strings of the package's `.py` files outside `tests/` folders. Comments and data files (the starter playbook, the samples) are not read; a scan of `samples/` would fail on the email address in the sample contract. (c) Write the known limit in testing strategy 8: a host written without `https://` is caught only in lower case and with a common ending (so that `check.sh` and `logger.info` are not taken for hosts); the network check at release covers the rest. The other choice, no exception, makes the test fail on the Word reader as it is today. The tasks are written this way. | Accepted, 4 Dec 2026: the four Word namespace names allowed by their exact text; only the strings of the package's `.py` files outside `tests/`; the known limit written in testing strategy 8. |
+| 15 | The auto-delete setting is lowered a second time while the computer clock is behind. S6-M1-T8 step 4 writes `lowered_at=now`, so `lowered_at` moves back, and the 3-day wait that already runs can end early when the clock is right again. The `clock_behind` row of the owner table covers only an unchanged setting. Found by the M1 code review (4 Dec 2026). | Milestone 5, before S6-M5-T7 (`run_auto_delete` calls `apply_auto_delete_setting`) | Never move `lowered_at` back while a higher value is held: keep the later of the stored `lowered_at` and `now`. This needs a new rule in the code and a new owner table row | Open |
 
 ## 7. Done when
 
@@ -1646,6 +1794,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | Date | Change | Why |
 | --- | --- | --- |
 | 4 Dec 2026 | S6-M1-T7: the lead agent typed the 11 rows of `auto_delete_policy.toml`. The owner approved each case in chat (1 to 5 from drawings, 6 to 10 mostly one at a time in words) and gave leave to type them, for this table only. Case 6 has two rows, one per later moment | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
+| 4 Dec 2026 | Added tasks S6-M1-T17 (five contract tests: what a purge and a delete remove, what a load returns, an older position check) and S6-M1-T18 (`create_review` and `save_position_check` refuse a time with no time zone). Added open question 15 | The M1 code review found six faults; the owner asked in chat for these six fixes. The clock point waits for the owner's rule (question 15). Three small points of the review are not in these tasks |
 
 ## 9. Notes for the next stage
 
