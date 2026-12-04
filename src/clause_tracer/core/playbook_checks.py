@@ -33,6 +33,10 @@ def _mismatch_problem(position: Position) -> PlaybookProblem:
 
 
 def _number_problems(position: Position, rule: NumberRule) -> list[PlaybookProblem]:
+    limits_are_finite = rule.preferred_limit.is_finite() and rule.acceptable_limit.is_finite()
+    if not limits_are_finite:
+        # A NaN cannot be compared, so it is the only problem of this position.
+        return [PlaybookProblem(position_id=position.id, code=PlaybookProblemCode.LIMIT_NOT_FINITE)]
     negative = rule.preferred_limit < 0 or rule.acceptable_limit < 0
     over_100 = rule.unit is Unit.PERCENT and (
         rule.preferred_limit > 100 or rule.acceptable_limit > 100

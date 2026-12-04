@@ -9,8 +9,17 @@ from datetime import datetime
 from typing import Protocol
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
-from clause_tracer.core.ids import ReviewId
+from clause_tracer.core.enums import RawKind, ReviewStatus
+from clause_tracer.core.ids import PlaybookId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
+from clause_tracer.core.playbook import Playbook
+from clause_tracer.core.store_records import (
+    AutoDeletePolicy,
+    DerivedRecord,
+    PositionCheck,
+    RawRecord,
+    ReviewRow,
+)
 
 # Returns True once the user has cancelled.
 CancelCheck = Callable[[], bool]
@@ -46,15 +55,37 @@ class PiiDetector(Protocol):
 
 
 class ReviewStore(Protocol):
-    """The encrypted store of raw AI records (ADR 0006)."""
+    """The encrypted store of reviews, their records and user state (ADR 0006)."""
+
+    def create_review(self, row: ReviewRow) -> None:
+        """Store a new review.
+
+        Input: the review's row, which must be a Draft.
+        Output: None.
+        Raises: ValueError("a new review starts as a draft") when the row is not
+            a Draft; DuplicateRecordError when a review with that id exists.
+        Side effects: the row is stored, encrypted (ADR 0006).
+        """
+        ...
+
+    def load_review(self, review_id: ReviewId) -> ReviewRow | None:
+        """Load one review's row.
+
+        Input: the review id.
+        Output: the stored row, or None.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
 
     def save_record(self, record: AiRecord) -> None:
         """Append one AI record.
 
-        Input: one AiRecord, raw and append-only (D1).
+        Input: one AiRecord, raw and append-only (D1). Its review must have a row.
         Output: None.
-        Raises: DuplicateRecordError when a saved record already holds that
-            record_id (append-only, D1).
+        Raises: ReviewNotFoundError when the review has no row;
+            DuplicateRecordError when a saved record of any kind already holds
+            that record_id (append-only, D1).
         Side effects: the record is stored, encrypted (ADR 0006).
         """
         ...
@@ -69,36 +100,199 @@ class ReviewStore(Protocol):
         """
         ...
 
-    def list_reviews(self) -> tuple[ReviewId, ...]:
-        """List the reviews that hold at least one record.
+    def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None:
+        """Move a review by the Spec 6.3 table.
+
+        Input: the review id, the new status, and the time of the move.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row; ValueError for a
+            naive `at`, or for a move Spec 6.3 does not allow.
+        Side effects: stores the new status. A move into Running sets last_change
+            to the later of its old value and `at`; the same status changes
+            nothing (I8).
+        """
+        ...
+
+    def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+        """Restart a review's auto-delete clock.
+
+        Input: the review id, and the time of the change.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row; ValueError for a
+            naive `at`.
+        Side effects: last_change becomes the later of its old value and `at`, so a
+            clock that jumped backwards never makes a review due sooner.
+        """
+        ...
+
+    def save_raw(self, record: RawRecord) -> None:
+        """Append one raw record.
+
+        Input: one RawRecord, raw and append-only (D1).
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row;
+            DuplicateRecordError when the record id is taken.
+        Side effects: the record is stored, encrypted (ADR 0006).
+        """
+        ...
+
+    def load_raw(self, review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]:
+        """Load one review's raw records of one kind.
+
+        Input: the review id and the kind.
+        Output: those records in the order saved, or ().
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def save_derived(self, record: DerivedRecord) -> None:
+        """Append one derived record.
+
+        Input: one DerivedRecord (D2).
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row;
+            DuplicateRecordError when the record id is taken, or when the review
+            already holds a derived record with that cache key.
+        Side effects: the record is stored, encrypted (ADR 0006).
+        """
+        ...
+
+    def load_derived(self, review_id: ReviewId, cache_key: str) -> DerivedRecord | None:
+        """Load one derived record by its cache key.
+
+        Input: the review id and the cache key.
+        Output: the record, or None.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def load_latest_derived(self, review_id: ReviewId, step: str) -> DerivedRecord | None:
+        """Load the last saved derived record of one step.
+
+        Input: the review id and the step name.
+        Output: the record, or None.
+        Raises: None.
+        Side effects: None. Used so Resume keeps a finished step whatever the
+            current model (N5).
+        """
+        ...
+
+    def save_position_check(self, check: PositionCheck) -> None:
+        """Store the user's check for one position.
+
+        Input: the check.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row.
+        Side effects: replaces the stored check of the same review and position,
+            and sets last_change to the later of its old value and changed_at.
+        """
+        ...
+
+    def load_position_checks(self, review_id: ReviewId) -> tuple[PositionCheck, ...]:
+        """Load one review's checks.
+
+        Input: the review id.
+        Output: the checks, sorted by position id, or ().
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def save_playbook(self, playbook: Playbook) -> None:
+        """Store a playbook.
+
+        Input: the playbook.
+        Output: None.
+        Raises: StarterPlaybookError when the stored playbook with that id is a
+            starter and differs from the new one.
+        Side effects: replaces a stored playbook with the same id; saving an equal
+            playbook again does nothing (I8).
+        """
+        ...
+
+    def load_playbook(self, playbook_id: PlaybookId) -> Playbook | None:
+        """Load one playbook.
+
+        Input: the playbook id.
+        Output: the playbook, or None.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def list_playbooks(self) -> tuple[Playbook, ...]:
+        """List every stored playbook.
 
         Input: None.
-        Output: the ids of those reviews, sorted.
+        Output: the playbooks, sorted by id.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def delete_playbook(self, playbook_id: PlaybookId) -> None:
+        """Remove one playbook.
+
+        Input: the playbook id.
+        Output: None.
+        Raises: StarterPlaybookError when the stored playbook is a starter.
+        Side effects: the playbook is removed; a missing id does nothing (I8).
+            Review rows that name it keep its id.
+        """
+        ...
+
+    def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
+        """Load the store's auto-delete policy.
+
+        Input: None.
+        Output: the stored policy, or None when none was saved.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def save_auto_delete_policy(self, policy: AutoDeletePolicy) -> None:
+        """Store the store's auto-delete policy.
+
+        Input: the policy.
+        Output: None.
+        Raises: None.
+        Side effects: replaces the stored policy.
+        """
+        ...
+
+    def list_reviews(self) -> tuple[ReviewId, ...]:
+        """List every stored review.
+
+        Input: None.
+        Output: the ids of every stored review row, sorted.
         Raises: None.
         Side effects: None.
         """
         ...
 
     def delete_review(self, review_id: ReviewId) -> None:
-        """Remove one review and its records.
+        """Remove one review, its records and its checks.
 
         Input: the review id to remove.
         Output: None.
         Raises: None.
-        Side effects: the review and its records are removed; a missing review
-            does nothing (I8).
+        Side effects: the review, its records and its checks are removed, and the
+            ids of all its records are freed; a missing review does nothing (I8).
         """
         ...
 
     def purge_expired(self, now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]:
         """Delete every review that is due under the auto-delete rules.
 
-        Input: the time now, and the auto-delete setting in days.
+        Input: the time now, and the auto-delete value in force in days.
         Output: the ids of the reviews deleted, sorted.
         Raises: None.
-        Side effects: the due reviews and their records are removed. Until stage 6
-            adds user state, a review's last change is the latest finished_at of
-            its records (system design 3.4).
+        Side effects: the due reviews and their data are removed. A review's last
+            change is its row's last_change. A Running review is never deleted;
+            when it falls due, it waits until it stops (N6).
         """
         ...
 

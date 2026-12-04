@@ -88,3 +88,11 @@ class PlaybookProblem:
 
     position_id: PositionId | None
     code: PlaybookProblemCode
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CostTotal:
+    """A review's cost: the sum of known prices, and the number of calls with no price (N18)."""
+
+    known_usd: Decimal
+    unpriced_calls: int

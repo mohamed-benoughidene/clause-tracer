@@ -9,7 +9,8 @@ hits" (high). Every constant is an assumption until the first paid run.
 import math
 from decimal import ROUND_HALF_UP, Decimal
 
-from clause_tracer.core.checks import CallPrices, CostInputs, CostRange
+from clause_tracer.core.ai import AiRecord
+from clause_tracer.core.checks import CallPrices, CostInputs, CostRange, CostTotal
 
 TASK_TOKENS_PER_CALL = 1000
 OUTPUT_TOKENS_PER_CALL = 400
@@ -80,3 +81,22 @@ def estimate_cost(inputs: CostInputs) -> CostRange:
         _COST_QUANTUM, rounding=ROUND_HALF_UP
     )
     return CostRange(calls=calls, low_usd=low_usd, high_usd=high_usd)
+
+
+def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
+    """The cost so far: the sum of known prices, and the count of calls with no price.
+
+    A record is priced only when it holds a reply and that reply's usage holds a
+    cost. A failed call counts as unpriced, because its cost is not known. A
+    missing price is never estimated (N18, Q-B6).
+    """
+
+    known_usd = Decimal("0")
+    unpriced_calls = 0
+    for record in records:
+        reply = record.reply
+        if reply is not None and reply.usage.cost_usd is not None:
+            known_usd += reply.usage.cost_usd
+        else:
+            unpriced_calls += 1
+    return CostTotal(known_usd=known_usd, unpriced_calls=unpriced_calls)

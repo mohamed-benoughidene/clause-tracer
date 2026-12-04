@@ -5,6 +5,7 @@ import enum
 import clause_tracer.core as core
 from clause_tracer.core import (
     Answer,
+    CheckDecision,
     Direction,
     DoubtCode,
     DrawFailure,
@@ -16,6 +17,7 @@ from clause_tracer.core import (
     PlaybookProblemCode,
     PositionType,
     PrivacyMode,
+    RawKind,
     ReasonCode,
     ReviewStatus,
     ScanFinding,
@@ -57,6 +59,15 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
     WrittenBy: ("CODE", "AI", "USER"),
     ReviewStatus: ("DRAFT", "RUNNING", "INTERRUPTED", "FAILED", "READY_TO_CHECK", "DONE"),
     PrivacyMode: ("ON", "OFF"),
+    RawKind: (
+        "SOURCE_FILE",
+        "PASTED_TEXT",
+        "PARTY_DETAILS",
+        "CONFIRMED_PLACEHOLDERS",
+        "PLAYBOOK_SNAPSHOT",
+        "DETECTOR_FINDINGS",
+    ),
+    CheckDecision: ("LOOKS_RIGHT", "ASK_ABOUT_IT", "CHANGED", "DOES_NOT_MATTER"),
     FileKind: ("PDF", "WORD", "TEXT", "MARKDOWN", "PASTED"),
     PlaceholderKind: ("PERSON", "COMPANY", "ADDRESS", "EMAIL", "PHONE", "ID", "BANK"),
     SegmentKind: ("COPY", "ENTITY", "ESCAPE"),
@@ -120,6 +131,7 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
         "YES_NOT_BETTER",
         "MISSING_LEVEL_NOT_NO_LEVEL",
         "LEVEL_TEXT_EMPTY",
+        "LIMIT_NOT_FINITE",
     ),
 }
 

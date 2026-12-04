@@ -2,12 +2,15 @@
 
 import tomllib
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from clause_tracer.core import (
+    Direction,
     Level,
+    NumberRule,
     Playbook,
     PlaybookId,
     PlaybookProblem,
@@ -15,6 +18,7 @@ from clause_tracer.core import (
     Position,
     PositionId,
     PositionType,
+    Unit,
     WordsRule,
     check_playbook,
 )
@@ -73,6 +77,61 @@ def test_starter_playbook_passes() -> None:
     # The starter playbook of Spec 7 has no problems (Spec 4.1).
     sample = parse_sample(tomllib.loads(SAMPLE.read_text(encoding="utf-8")))
     assert check_playbook(sample.playbook) == ()
+
+
+def _number_playbook(preferred: Decimal, acceptable: Decimal, unit: Unit) -> Playbook:
+    return Playbook(
+        id=PlaybookId("pb-1"),
+        schema_version=1,
+        name="Test",
+        side="service provider",
+        customer_id=None,
+        starter=False,
+        positions=(
+            Position(
+                id=PositionId("p1"),
+                topic="Days until I'm paid",
+                type=PositionType.NUMBER,
+                rule=NumberRule(
+                    unit=unit,
+                    direction=Direction.LOWER_IS_BETTER,
+                    preferred_limit=preferred,
+                    acceptable_limit=acceptable,
+                ),
+                missing_level=Level.UNSURE,
+                why_note=None,
+            ),
+        ),
+    )
+
+
+def _limit_not_finite_problem() -> tuple[PlaybookProblem, ...]:
+    return (
+        PlaybookProblem(
+            position_id=PositionId("p1"),
+            code=PlaybookProblemCode.LIMIT_NOT_FINITE,
+        ),
+    )
+
+
+def test_nan_limit_is_a_problem() -> None:
+    playbook = _number_playbook(Decimal("NaN"), Decimal("30"), Unit.DAYS)
+    assert check_playbook(playbook) == _limit_not_finite_problem()
+
+
+def test_signalling_nan_limit_is_a_problem() -> None:
+    playbook = _number_playbook(Decimal("15"), Decimal("sNaN"), Unit.DAYS)
+    assert check_playbook(playbook) == _limit_not_finite_problem()
+
+
+def test_infinite_limit_is_a_problem() -> None:
+    playbook = _number_playbook(Decimal("15"), Decimal("Infinity"), Unit.DAYS)
+    assert check_playbook(playbook) == _limit_not_finite_problem()
+
+
+def test_negative_infinite_limit_is_a_problem() -> None:
+    playbook = _number_playbook(Decimal("-Infinity"), Decimal("30"), Unit.PERCENT)
+    assert check_playbook(playbook) == _limit_not_finite_problem()
 
 
 def test_rule_type_mismatch() -> None:
