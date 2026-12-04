@@ -143,7 +143,7 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 
 Each check names the milestone that needs it. If one fails, stop and bring it to the owner.
 
-- [ ] **(M1)** The whole free suite passes with all sockets blocked on Windows. Checked on Linux (Python 3.13.5, 3 Dec 2026: 3,250 passed, 1 skipped, 1 xfailed). Windows is checked by the CI run of S6-M1-T1.
+- [x] **(M1)** The whole free suite passes with all sockets blocked on Windows. Checked on Linux (Python 3.13.5, 3 Dec 2026: 3,250 passed, 1 skipped, 1 xfailed). Windows is checked by the CI run of S6-M1-T1.
 - [ ] **(M2)** Argon2id derives a key and `aes_key_wrap` wraps one, with `cryptography` 50.0.2, on both CI runners. Ticked when the milestone 2 pull request passes CI: S6-M2-T3's tests run in the default suite on both runners. Context7, 3 Dec 2026: `Argon2id(*, salt, length, iterations, lanes, memory_cost, ad=None, secret=None)`, `memory_cost` in KiB (64 MiB is `65536`), and it raises `UnsupportedAlgorithm` when the OpenSSL build lacks it; a wrong key in `aes_key_unwrap` raises `InvalidUnwrap`.
 - [x] **(M2)** Whether `keyring` ships type hints (`py.typed`), for mypy strict. Yes: `keyring` 25.7.0 ships `py.typed`, and its base class `KeyringBackend` types `get_password`, `set_password` and `delete_password` (installed package read, 3 Dec 2026). `pywin32-ctypes` has none: S6-M2-T1 adds a mypy override.
 - [x] **(M2)** The 2,560-byte limit of a Windows credential, in Microsoft's documentation (not in the keyring docs). Microsoft Learn, `CREDENTIALW`, read 3 Dec 2026: `CredentialBlobSize` "cannot be larger than CRED_MAX_CREDENTIAL_BLOB_SIZE (5*512) bytes"; `CRED_PERSIST_LOCAL_MACHINE` is "not visible to logon sessions for this user on other computers".
