@@ -530,3 +530,75 @@ def test_policy_survives_deleting_a_review(review_store: ReviewStore) -> None:
     review_store.save_auto_delete_policy(policy)
     review_store.delete_review(ReviewId("review-1"))
     assert review_store.load_auto_delete_policy() == policy
+
+
+def _fill_review(store: ReviewStore, review_id: str, at: datetime) -> None:
+    _add_review(store, review_id, at)
+    store.save_record(make_record(f"{review_id}-ai", review_id, at))
+    store.save_raw(make_raw_record(f"{review_id}-raw", review_id))
+    store.save_derived(make_derived_record(f"{review_id}-der", review_id))
+    store.save_position_check(make_position_check(review_id, "p1", at))
+
+
+def _assert_holds_everything(store: ReviewStore, review_id: str, at: datetime) -> None:
+    review = ReviewId(review_id)
+    raw = make_raw_record(f"{review_id}-raw", review_id)
+    derived = make_derived_record(f"{review_id}-der", review_id)
+    assert store.load_review(review) is not None
+    assert store.load_records(review) == (make_record(f"{review_id}-ai", review_id, at),)
+    assert store.load_raw(review, RawKind.SOURCE_FILE) == (raw,)
+    assert store.load_derived(review, "key-1") == derived
+    assert store.load_latest_derived(review, "split") == derived
+    assert store.load_position_checks(review) == (make_position_check(review_id, "p1", at),)
+
+
+def _assert_holds_nothing(store: ReviewStore, review_id: str) -> None:
+    review = ReviewId(review_id)
+    assert store.load_review(review) is None
+    assert store.load_records(review) == ()
+    assert store.load_raw(review, RawKind.SOURCE_FILE) == ()
+    assert store.load_derived(review, "key-1") is None
+    assert store.load_latest_derived(review, "split") is None
+    assert store.load_position_checks(review) == ()
+
+
+def test_purge_removes_all_data_of_a_due_review_only(review_store: ReviewStore) -> None:
+    _fill_review(review_store, "review-1", NOW - timedelta(days=31))
+    _fill_review(review_store, "review-2", NOW - timedelta(days=29))
+    assert review_store.purge_expired(NOW, 30) == (ReviewId("review-1"),)
+    _assert_holds_nothing(review_store, "review-1")
+    _assert_holds_everything(review_store, "review-2", NOW - timedelta(days=29))
+
+
+def test_delete_review_leaves_the_other_reviews(review_store: ReviewStore) -> None:
+    _fill_review(review_store, "review-1", NOW)
+    _fill_review(review_store, "review-2", NOW)
+    review_store.delete_review(ReviewId("review-1"))
+    _assert_holds_nothing(review_store, "review-1")
+    _assert_holds_everything(review_store, "review-2", NOW)
+
+
+def test_loads_return_only_the_named_review(review_store: ReviewStore) -> None:
+    _fill_review(review_store, "review-1", NOW)
+    _fill_review(review_store, "review-2", NOW)
+    _assert_holds_everything(review_store, "review-1", NOW)
+    _assert_holds_everything(review_store, "review-2", NOW)
+
+
+def test_latest_derived_keeps_steps_apart(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    split = make_derived_record("der-1", "review-1", step="split", cache_key="key-1")
+    links = make_derived_record("der-2", "review-1", step="links", cache_key="key-2")
+    review_store.save_derived(split)
+    review_store.save_derived(links)
+    assert review_store.load_latest_derived(ReviewId("review-1"), "split") == split
+    assert review_store.load_latest_derived(ReviewId("review-1"), "links") == links
+
+
+def test_older_check_never_moves_the_last_change_back(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    check = make_position_check("review-1", "p1", NOW - timedelta(days=10))
+    review_store.save_position_check(check)
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW
+    assert review_store.load_position_checks(ReviewId("review-1")) == (check,)

@@ -347,7 +347,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T13, S3; ADR 0016 action item 3; [testing strategy 1](../testing-strategy.md#1-what-the-tests-must-prove).
   - **Depends on:** S6-M1-T4, S6-M1-T5.
 
-- [ ] **S6-M1-T17: The contract suite checks what is deleted and what is loaded (M1 code review)**
+- [x] **S6-M1-T17: The contract suite checks what is deleted and what is loaded (M1 code review)**
   - **Build:** Tests only. No code in `src` changes. Append the code below, as it is, to the end of `tests/contracts/test_review_store_contract.py`, with two blank lines before it. No import changes.
   - **Files:** `tests/contracts/test_review_store_contract.py`.
   - **Tests first:** the five tests below. **They pass at once against `InMemoryReviewStore`, and that is expected:** the fake is already right, and these tests are for the real store of milestone 3. Do not change the fake or a test to make one fail. On 4 Dec 2026 the planner checked in a scratch copy that each of these broken stores fails at least one of them: a purge that removes only the row; a delete that also removes other reviews' data; a load of AI records that returns every review's records; a latest-derived load that ignores the step; a position check that moves `last_change` back.
