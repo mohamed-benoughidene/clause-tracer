@@ -92,7 +92,7 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 | Q-B10 | `sqlcipher3` is allowed by the SHA-256 of its LICENSE file; a mypy override for `sqlcipher3` | `scripts/README.md` (S6-M3-T1) |
 | N2 | One notices file with the full SQLCipher (BSD-3-Clause) and OpenSSL (Apache-2.0) texts, in the change that adds `sqlcipher3` | `THIRD_PARTY_NOTICES.md` (S6-M3-T1) |
 | N4 | `cipher_memory_security` stays off, with the reasons written down | ADR 0006 (S6-M3-T9) |
-| Open question 4 | The review key seals everything of one review: its row, its AI, raw and derived records and its position checks | System design 5.2 (S6-M3-T9) |
+| Open question 4 | The review key seals everything of one review: its row, its AI, raw and derived records and its position checks. Changed 4 Dec 2026: each review's status and date of last change are also plain columns (S6-M3-T12). | System design 5.2 (S6-M3-T9) |
 | Open question 5 | HKDF-SHA256 makes two keys from the master key: one opens the SQLCipher file, one wraps the review keys | System design 5.2, ADR 0006 (S6-M3-T9) |
 
 **Owner decisions used by milestone 4** (all 3 Dec 2026):
@@ -1146,7 +1146,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
 - The storage adapter takes the raw 32-byte master key. It never imports `adapters/keyring` and never asks for a passphrase: `cli` gets the master key and passes it in (milestone 5). So the "never switch silently" flow is tested in milestone 5; this milestone gives it the files to check.
 - Two files sit in the data folder: `reviews.db` (the SQLCipher file) and `key-source.json` (the bytes of `key_source_to_bytes`, open question 2). Making a store writes `key-source.json` first, then `reviews.db`. Opening a store with no `key-source.json` is `StorageCorruptError`; the adapter never writes a new one beside an existing database.
 - Two keys come from the master key with HKDF-SHA256: one opens the SQLCipher file, the other wraps the review keys (open question 5).
-- Each review has its own random 32-byte key, wrapped by the second key with AES key wrap. Everything that belongs to one review is sealed with that key: its row, its AI, raw and derived records, and its position checks (open question 4). Only ids, kinds, step names, cache keys, request hashes and schema versions stay as plain columns, inside the encrypted file.
+- Each review has its own random 32-byte key, wrapped by the second key with AES key wrap. Everything that belongs to one review is sealed with that key: its row, its AI, raw and derived records, and its position checks (open question 4). Only ids, kinds, step names, cache keys, request hashes and schema versions stay as plain columns, inside the encrypted file. Changed 4 Dec 2026: each review's status and date of last change are also plain columns (S6-M3-T12).
 - A sealed blob is a random 12-byte nonce followed by the AES-GCM output. The associated data is the compact JSON list `[table, review_id, item_id, schema_version]`, encoded UTF-8, so an id that contains `|` cannot make two places look alike (system design 5.2 names `review_id | record_id | schema_version`; the table name is added so a blob cannot move between tables).
 - Every stored shape is the canonical JSON of `core`'s `to_plain` form. Reading one back rebuilds it with Pydantic, writes it again, and compares the bytes: any difference is `StorageCorruptError`. That one check covers the `__type__` names at every level (Q-A6), the union of the three rule kinds, dropped keys and loose type changes.
 - Deleting a review removes its key row and all its rows in one transaction, then truncates the write-ahead log. At open, rows whose review has no key row are removed.
@@ -1367,7 +1367,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Done when:** the tests pass, the full-disk test of T10 still passes, and `scripts/check.sh` exits 0.
   - **Depends on:** S6-M3-T10.
 
-- [ ] **S6-M3-T12: Date and status as plain columns (owner, 4 Dec 2026)**
+- [x] **S6-M3-T12: Date and status as plain columns (owner, 4 Dec 2026)**
   - **Build:**
     - `migrations.py`: table `reviews` gets `status TEXT NOT NULL, last_change TEXT NOT NULL` before `blob`. Version 1 is changed in place, because nothing is released or merged yet; from the first merge, a migration is only added at the end.
     - `review_store.py`: `create_review` and `_write_row` write both columns: `row.status.value` and `row.last_change.astimezone(UTC).isoformat()`.

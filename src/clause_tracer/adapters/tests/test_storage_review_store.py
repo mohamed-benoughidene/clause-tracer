@@ -1,6 +1,7 @@
 """The encrypted ReviewStore on its own (S6-M3-T6)."""
 
-from datetime import UTC, datetime
+import dataclasses
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ from clause_tracer.core import (
     PlaybookId,
     RawKind,
     ReviewId,
+    ReviewStatus,
     StorageCorruptError,
 )
 from clause_tracer.core.tests.shapes_for_tests import (
@@ -153,3 +155,114 @@ def test_review_without_its_key_is_swept_at_open(tmp_path: Path) -> None:
             assert rows[0][0] == 0
     finally:
         reopened.close()
+
+
+_DAMAGED_BLOB = b"x" * 40
+
+
+def _damaged_review(database: Database, review_id: str, last_change: datetime) -> None:
+    store = _store(database)
+    store.create_review(make_review_row(review_id, last_change))
+    database.execute("UPDATE reviews SET blob = ? WHERE review_id = ?", (_DAMAGED_BLOB, review_id))
+
+
+def _plain_columns(database: Database, review_id: str) -> tuple[object, object]:
+    rows = database.execute(
+        "SELECT status, last_change FROM reviews WHERE review_id = ?", (review_id,)
+    )
+    return rows[0][0], rows[0][1]
+
+
+def test_damaged_review_does_not_block_the_list(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_review(database, "review-1", NOW)
+        assert _store(database).list_reviews() == (ReviewId("review-1"),)
+    finally:
+        database.close()
+
+
+def test_damaged_review_is_purged_when_due(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_review(database, "review-1", NOW - timedelta(days=31))
+        assert _store(database).purge_expired(NOW, 30) == (ReviewId("review-1"),)
+        assert _store(database).list_reviews() == ()
+    finally:
+        database.close()
+
+
+def test_damaged_review_is_kept_until_due(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_review(database, "review-1", NOW - timedelta(days=29))
+        assert _store(database).purge_expired(NOW, 30) == ()
+        assert _store(database).list_reviews() == (ReviewId("review-1"),)
+    finally:
+        database.close()
+
+
+def test_damaged_review_can_be_deleted(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_review(database, "review-1", NOW)
+        store = _store(database)
+        store.delete_review(ReviewId("review-1"))
+        assert store.list_reviews() == ()
+    finally:
+        database.close()
+
+
+def test_plain_columns_follow_the_row(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        review = ReviewId("review-1")
+        store.create_review(make_review_row("review-1", NOW))
+
+        def check_columns() -> None:
+            row = store.load_review(review)
+            assert row is not None
+            assert _plain_columns(database, "review-1") == (
+                row.status.value,
+                row.last_change.astimezone(UTC).isoformat(),
+            )
+
+        check_columns()
+        store.set_status(review, ReviewStatus.RUNNING, NOW)
+        check_columns()
+        store.mark_changed(review, NOW + timedelta(hours=1))
+        check_columns()
+        store.save_position_check(make_position_check("review-1", "p1", NOW + timedelta(hours=2)))
+        check_columns()
+    finally:
+        database.close()
+
+
+def test_column_that_disagrees_is_corrupt(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        store.create_review(make_review_row("review-1", NOW))
+        database.execute("UPDATE reviews SET status = 'done' WHERE review_id = ?", ("review-1",))
+        with pytest.raises(StorageCorruptError) as raised:
+            store.load_review(ReviewId("review-1"))
+        assert dict(raised.value.context) == {"part": "review_row"}
+    finally:
+        database.close()
+
+
+def test_last_change_is_stored_in_utc(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        offset = timezone(timedelta(hours=2))
+        row = dataclasses.replace(
+            make_review_row("review-1", NOW),
+            last_change=datetime(2026, 11, 16, 11, 0, 0, tzinfo=offset),
+        )
+        store.create_review(row)
+        assert _plain_columns(database, "review-1")[1] == "2026-11-16T09:00:00+00:00"
+        assert store.load_review(ReviewId("review-1")) == row
+    finally:
+        database.close()

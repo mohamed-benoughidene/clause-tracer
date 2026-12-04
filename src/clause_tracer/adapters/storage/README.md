@@ -22,6 +22,7 @@ Calls from `cli`, shaped by the `ReviewStore` and `SecretStore` ports in `core`.
 - A sealed blob is a fresh 12-byte nonce followed by the AES-GCM output. Its associated data is the compact JSON list `[table, review_id, item_id, schema_version]`.
 - `SqlCipherSecretStore` returns a secret `str`, or `None` when none is stored.
 - The master key is 32 bytes; a wrapped review key is 40 bytes.
+- Each review's status and date of last change are plain columns inside the encrypted file, so auto-delete and "Delete all reviews" work on a review that cannot be read (owner, 4 Dec 2026).
 
 ## Files on disk
 - `reviews.db`: the SQLCipher file.

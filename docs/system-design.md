@@ -391,7 +391,8 @@ The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md
 
 - **The encrypted file uses `sqlcipher3`** (decided 12 Nov 2026 after both candidates passed the same leak test on Linux; ADR 0006 amendment).
 - **Deleting a review destroys its key.** The blobs cannot then be read, whatever the disk keeps. This matters because an app cannot overwrite a block on an SSD.
-- **Blobs are bound to their place.** `review_id | record_id | schema_version` is passed as associated data, so a blob cannot be swapped for another.
+- **Blobs are bound to their place.** The compact list `[table, review_id, item_id, schema_version]` is passed as associated data, so a blob cannot be swapped for another.
+- **Two values stay unsealed.** Each review's status and date of last change are plain columns inside the encrypted file, so auto-delete and "Delete all reviews" work on a review that cannot be read (owner, 4 Dec 2026).
 - **Files.** `reviews.db` is the encrypted file; `key-source.json` beside it says, once, where the master key comes from, and holds no secret in plain form. HKDF makes two keys from the master key: one opens the file, one wraps the review keys (owner, 3 Dec 2026).
 - **Nothing readable is left in side files.** Temporary storage stays in memory, secure delete is on, and the write-ahead log is truncated after a delete and on close.
 - **The honest claim.** "Encrypted at rest. Once its key is destroyed, a review is unreadable by this app." Not "securely erased". A backup made earlier still holds the old key, and the app says so.

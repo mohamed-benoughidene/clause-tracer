@@ -8,7 +8,7 @@ versions stay as plain columns, inside the encrypted file.
 
 import dataclasses
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import UTC, datetime
 
 from clause_tracer.adapters.storage.codec import decode, decode_ai_record, encode
 from clause_tracer.adapters.storage.crypto import (
@@ -36,6 +36,7 @@ from clause_tracer.core import (
     ReviewStatus,
     StarterPlaybookError,
     StepInputs,
+    StorageCorruptError,
     can_move,
     is_due,
 )
@@ -77,8 +78,15 @@ class SqlCipherReviewStore:
                 (row.review_id, wrapped),
             )
             self._database.execute(
-                "INSERT INTO reviews (review_id, schema_version, blob) VALUES (?, ?, ?)",
-                (row.review_id, row.schema_version, blob),
+                "INSERT INTO reviews (review_id, schema_version, status, last_change, blob) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    row.review_id,
+                    row.schema_version,
+                    row.status.value,
+                    _last_change_text(row),
+                    blob,
+                ),
             )
 
     def load_review(self, review_id: ReviewId) -> ReviewRow | None:
@@ -88,13 +96,18 @@ class SqlCipherReviewStore:
         if review_key is None:
             return None
         rows = self._database.execute(
-            "SELECT schema_version, blob FROM reviews WHERE review_id = ?", (review_id,)
+            "SELECT schema_version, status, last_change, blob FROM reviews WHERE review_id = ?",
+            (review_id,),
         )
         if not rows:
             return None
         schema_version = int(rows[0][0])
         aad = associated_data("reviews", review_id, review_id, schema_version)
-        return decode(open_sealed(review_key, aad, bytes(rows[0][1])), ReviewRow, part="review_row")
+        row = decode(open_sealed(review_key, aad, bytes(rows[0][3])), ReviewRow, part="review_row")
+        stored_columns = (str(rows[0][1]), str(rows[0][2]))
+        if stored_columns != _plain_columns(row):
+            raise StorageCorruptError({"part": "review_row"})
+        return row
 
     def save_record(self, record: AiRecord) -> None:
         """Append one AI record; the record id is taken across every review (D1)."""
@@ -357,13 +370,13 @@ class SqlCipherReviewStore:
         )
 
     def list_reviews(self) -> tuple[ReviewId, ...]:
-        """Return the sorted ids of every stored review row."""
+        """Return the sorted ids of every review that has a key row. It opens no blob."""
 
-        rows = self._database.execute("SELECT review_id FROM reviews ORDER BY review_id")
-        ids = (ReviewId(str(row[0])) for row in rows)
-        return tuple(
-            sorted(review_id for review_id in ids if self.load_review(review_id) is not None)
+        rows = self._database.execute(
+            "SELECT reviews.review_id FROM reviews "
+            "JOIN review_keys ON review_keys.review_id = reviews.review_id"
         )
+        return tuple(sorted(ReviewId(str(row[0])) for row in rows))
 
     def delete_review(self, review_id: ReviewId) -> None:
         """Remove the review, its records and its checks; a missing review does nothing (I8)."""
@@ -378,20 +391,18 @@ class SqlCipherReviewStore:
     def purge_expired(self, now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]:
         """Delete every review due under the auto-delete rules; return their ids, sorted."""
 
+        rows = self._database.execute(
+            "SELECT reviews.review_id, reviews.status, reviews.last_change FROM reviews "
+            "JOIN review_keys ON review_keys.review_id = reviews.review_id"
+        )
         due = [
-            review_id
-            for review_id in self.list_reviews()
-            if self._is_due(review_id, now, auto_delete_days)
+            ReviewId(str(row[0]))
+            for row in rows
+            if _is_due_columns(str(row[1]), str(row[2]), now, auto_delete_days)
         ]
         for review_id in due:
             self.delete_review(review_id)
         return tuple(sorted(due))
-
-    def _is_due(self, review_id: ReviewId, now: datetime, auto_delete_days: int) -> bool:
-        row = self.load_review(review_id)
-        if row is None or row.status is ReviewStatus.RUNNING:
-            return False
-        return is_due(row.last_change, auto_delete_days, now)
 
     def _delete_key(self, review_id: ReviewId) -> None:
         self._database.execute("DELETE FROM review_keys WHERE review_id = ?", (review_id,))
@@ -435,8 +446,15 @@ class SqlCipherReviewStore:
             review_key, "reviews", row.review_id, row.review_id, row.schema_version, row
         )
         self._database.execute(
-            "UPDATE reviews SET schema_version = ?, blob = ? WHERE review_id = ?",
-            (row.schema_version, blob, row.review_id),
+            "UPDATE reviews SET schema_version = ?, status = ?, last_change = ?, blob = ? "
+            "WHERE review_id = ?",
+            (
+                row.schema_version,
+                row.status.value,
+                _last_change_text(row),
+                blob,
+                row.review_id,
+            ),
         )
 
     def _require_row(self, review_id: ReviewId) -> ReviewRow:
@@ -487,3 +505,23 @@ class SqlCipherReviewStore:
     def _check_aware(at: datetime) -> None:
         if at.tzinfo is None:
             raise ValueError("datetime must be timezone-aware")
+
+
+def _last_change_text(row: ReviewRow) -> str:
+    """The last change as UTC text, the form of the plain column."""
+
+    return row.last_change.astimezone(UTC).isoformat()
+
+
+def _plain_columns(row: ReviewRow) -> tuple[str, str]:
+    """The status and last change of a row, written as the plain columns hold them."""
+
+    return row.status.value, _last_change_text(row)
+
+
+def _is_due_columns(status: str, last_change: str, now: datetime, days: int) -> bool:
+    """True when a stored review that is not Running is due, read from its plain columns."""
+
+    if status == ReviewStatus.RUNNING.value:
+        return False
+    return is_due(datetime.fromisoformat(last_change), days, now)

@@ -8,7 +8,7 @@ from typing import Final
 MIGRATIONS: Final[tuple[str, ...]] = (
     (
         "CREATE TABLE review_keys (review_id TEXT PRIMARY KEY, wrapped_key BLOB NOT NULL) STRICT;\n"  # noqa: E501
-        "CREATE TABLE reviews (review_id TEXT PRIMARY KEY, schema_version INTEGER NOT NULL, blob BLOB NOT NULL) STRICT;\n"  # noqa: E501
+        "CREATE TABLE reviews (review_id TEXT PRIMARY KEY, schema_version INTEGER NOT NULL, status TEXT NOT NULL, last_change TEXT NOT NULL, blob BLOB NOT NULL) STRICT;\n"  # noqa: E501
         "CREATE TABLE records (seq INTEGER PRIMARY KEY, record_id TEXT NOT NULL UNIQUE, review_id TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('ai', 'raw', 'derived')), raw_kind TEXT, step TEXT, cache_key TEXT, request_sha256 TEXT, schema_version INTEGER NOT NULL, blob BLOB NOT NULL) STRICT;\n"  # noqa: E501
         "CREATE INDEX records_by_review ON records (review_id, kind, seq);\n"
         "CREATE UNIQUE INDEX derived_cache_key ON records (review_id, cache_key) WHERE kind = 'derived';\n"  # noqa: E501

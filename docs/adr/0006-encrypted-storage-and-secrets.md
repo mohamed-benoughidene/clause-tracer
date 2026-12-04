@@ -134,3 +134,4 @@ Milestone 3 builds the store.
 - A wrong key wrote nothing to standard error in the stage 6 test (3 Dec 2026), and a test keeps it so.
 - HKDF-SHA256 makes two keys from the master key: one opens the file, one wraps the review keys. Each review key seals everything of one review (owner, 3 Dec 2026).
 - A delete removes the key row, the records, the checks and the review row in one transaction, then truncates the log. At open, rows whose review has no key row are removed.
+- Each review's status and date of last change are plain columns inside the encrypted file, so auto-delete and "Delete all reviews" work on a review that cannot be read (owner, 4 Dec 2026).
