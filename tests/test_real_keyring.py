@@ -13,6 +13,7 @@ from clause_tracer.adapters.keyring import (
     decode_master_key,
     encode_master_key,
 )
+from clause_tracer.core import KeyStoreState
 
 pytestmark = pytest.mark.real_keyring
 
@@ -47,6 +48,13 @@ def test_real_backend_is_pinned(
         from keyring.backends.fail import Keyring as FailKeyring
 
         assert type(store.backend) is FailKeyring
+
+
+def test_real_store_state_is_ready(
+    real_store: tuple[KeyringSecretStore, str],
+) -> None:
+    store, _prefix = real_store
+    assert store.state() is KeyStoreState.READY
 
 
 def test_real_store_holds_the_largest_secret(

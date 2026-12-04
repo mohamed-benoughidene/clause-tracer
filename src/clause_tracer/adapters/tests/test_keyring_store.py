@@ -157,6 +157,85 @@ def test_secret_service_not_available_is_absent() -> None:
         assert sys.platform == "win32"
 
 
+def _state_when_the_service_raises(monkeypatch: pytest.MonkeyPatch, error: Exception) -> object:
+    """Ask the real Linux backend for its state, with SecretStorage patched."""
+    if sys.platform == "linux":
+        import secretstorage
+
+        def refused(connection: object, session: object = None) -> None:
+            raise error
+
+        monkeypatch.setattr(secretstorage, "dbus_init", object)
+        monkeypatch.setattr(secretstorage, "get_default_collection", refused)
+        try:
+            return KeyringSecretStore().state()
+        except SecretStoreUnavailableError as raised:
+            return raised.context["reason"]
+    raise AssertionError("the Secret Service is on Linux only")
+
+
+def _unavailable_after(reply_name: str) -> Exception:
+    """Build the error SecretStorage raises from a D-Bus error reply (Linux)."""
+    if sys.platform == "linux":
+        from jeepney.wrappers import DBusErrorResponse
+        from secretstorage.exceptions import SecretServiceNotAvailableException
+
+        reply = DBusErrorResponse.__new__(DBusErrorResponse)
+        reply.name = reply_name
+        reply.data = ()
+        error = SecretServiceNotAvailableException("x")
+        error.__cause__ = reply
+        return error
+    raise AssertionError("the Secret Service is on Linux only")
+
+
+def test_no_secret_service_on_the_bus_is_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    if sys.platform == "linux":
+        error = _unavailable_after("org.freedesktop.DBus.Error.ServiceUnknown")
+        assert _state_when_the_service_raises(monkeypatch, error) is KeyStoreState.ABSENT
+    else:
+        assert sys.platform == "win32"
+
+
+@pytest.mark.parametrize(
+    "reply_name",
+    ["org.freedesktop.DBus.Error.NoReply", "org.freedesktop.DBus.Error.Spawn.ExecFailed"],
+)
+def test_a_service_that_fails_is_not_absent(
+    monkeypatch: pytest.MonkeyPatch, reply_name: str
+) -> None:
+    if sys.platform == "linux":
+        error = _unavailable_after(reply_name)
+        assert _state_when_the_service_raises(monkeypatch, error) == "failed"
+    else:
+        assert sys.platform == "win32"
+
+
+def test_closed_create_window_is_locked(monkeypatch: pytest.MonkeyPatch) -> None:
+    if sys.platform == "linux":
+        from secretstorage.exceptions import PromptDismissedException
+
+        error = PromptDismissedException("Prompt dismissed.")
+        assert _state_when_the_service_raises(monkeypatch, error) is KeyStoreState.LOCKED
+    else:
+        assert sys.platform == "win32"
+
+
+def test_other_dbus_error_is_failed() -> None:
+    if sys.platform == "linux":
+        from jeepney.wrappers import DBusErrorResponse
+
+        reply = DBusErrorResponse.__new__(DBusErrorResponse)
+        reply.name = "org.freedesktop.DBus.Error.AccessDenied"
+        reply.data = ()
+        store = KeyringSecretStore(backend=_RaisingBackend(reply))
+        with pytest.raises(SecretStoreUnavailableError) as raised:
+            store.get_secret(PROVIDER_ID)
+        assert raised.value.context == {"provider_id": PROVIDER_ID, "reason": "failed"}
+    else:
+        assert sys.platform == "win32"
+
+
 def test_pinned_backend_class() -> None:
     backend = pinned_backend()
     if sys.platform == "linux":

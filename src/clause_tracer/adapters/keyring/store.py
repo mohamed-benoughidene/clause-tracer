@@ -4,6 +4,7 @@ import sys
 from typing import NoReturn, Protocol
 
 from keyring.errors import (
+    InitError,
     KeyringError,
     KeyringLocked,
     NoKeyringError,
@@ -15,6 +16,7 @@ from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
 WINDOWS_CREDENTIAL_LIMIT_BYTES = 2560
 DEFAULT_SERVICE_PREFIX = "clause-tracer"
 STATE_PROBE_ID = "state-probe"
+_SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"
 
 
 class PasswordBackend(Protocol):
@@ -49,24 +51,39 @@ def pinned_backend() -> PasswordBackend:
     return fail_backend
 
 
+def _classify_secret_service(error: Exception) -> str | None:
+    """Return the reason for a Secret Service error, or None for any other (Linux)."""
+    if sys.platform == "linux":
+        from jeepney.wrappers import DBusErrorResponse
+        from secretstorage.exceptions import (
+            PromptDismissedException,
+            SecretServiceNotAvailableException,
+            SecretStorageException,
+        )
+
+        cause = error.__cause__ if isinstance(error, InitError) else error
+        if isinstance(cause, PromptDismissedException):
+            return "locked"
+        if isinstance(cause, SecretServiceNotAvailableException):
+            reply = cause.__cause__
+            service_failed = isinstance(reply, DBusErrorResponse) and reply.name != _SERVICE_UNKNOWN
+            return "failed" if service_failed else "absent"
+        if isinstance(cause, (SecretStorageException, DBusErrorResponse)):
+            return "failed"
+    return None
+
+
 def _classify(error: Exception) -> str | None:
     """Return locked, absent, failed, or None when it is not a backend error."""
     if isinstance(error, KeyringLocked):
         return "locked"
     if isinstance(error, NoKeyringError):
         return "absent"
+    secret_service_reason = _classify_secret_service(error)
+    if secret_service_reason is not None:
+        return secret_service_reason
     if isinstance(error, (KeyringError, OSError, RuntimeError)):
         return "failed"
-    if sys.platform == "linux":
-        from secretstorage.exceptions import (
-            SecretServiceNotAvailableException,
-            SecretStorageException,
-        )
-
-        if isinstance(error, SecretServiceNotAvailableException):
-            return "absent"
-        if isinstance(error, SecretStorageException):
-            return "failed"
     if sys.platform == "win32":
         from win32ctypes.pywin32.pywintypes import error as Win32Error
 

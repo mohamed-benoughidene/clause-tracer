@@ -78,6 +78,10 @@ ignore_missing_imports = true
 module = ["win32ctypes", "win32ctypes.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["jeepney", "jeepney.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["src", "tests"]
 addopts = ["--import-mode=importlib", "-m", "not timing and not real_keyring", "--disable-socket"]

@@ -119,4 +119,5 @@ The `keyring` adapter is built for stage 6, milestone 2.
 - The `KEYRING_PROPERTY_*` environment properties are cleared, so a setting in the environment cannot change the collection, the scheme or the persistence.
 - On Windows the backend saves for this computer only (`CRED_PERSIST_LOCAL_MACHINE`, N3).
 - A closed unlock window is not "no password store": it is `LOCKED` and stops with exit 5, and it never leads to a passphrase (N13a).
+- A closed window that creates a first password store is treated the same way: `LOCKED`, never a passphrase (owner, 4 Dec 2026).
 - The real password store is tested in a marked CI step: Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, Windows with no setup (Q-B11).

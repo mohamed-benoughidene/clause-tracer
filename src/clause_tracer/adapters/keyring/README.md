@@ -20,7 +20,7 @@ Calls from `cli`, shaped by the `SecretStore` port in `core`.
 A secret is a `str`, or `None` when nothing is stored. `state()` returns `KeyStoreState.READY`, `ABSENT` or `LOCKED`. A wrap is a `PassphraseWrap` from `core`; its wrapped key is 40 bytes. The master key is always 32 bytes. The adapter never saves a secret in plain text.
 
 ## Errors
-- `SecretStoreUnavailableError` with `context["provider_id"]` and `context["reason"]`: `"locked"` when the user closed the unlock window (N13a), `"absent"` when there is no password store, `"failed"` for anything else. The adapter never falls back to a passphrase by itself.
+- `SecretStoreUnavailableError` with `context["provider_id"]` and `context["reason"]`: `"locked"` when the user closed the unlock window or the window that creates a first password store (N13a; owner, 4 Dec 2026), `"absent"` when no password store answers on this computer, `"failed"` for anything else. The adapter never falls back to a passphrase by itself.
 - `WrongPassphraseError` when the passphrase does not unwrap the master key; a damaged wrapped key looks the same (C7-02).
 - `StorageCorruptError` with `context["part"] == "master_key"` when the saved master key text is not 64 lower-case hex characters.
 - `ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")` on every system, and `ValueError("the passphrase is empty")` and `ValueError("a master key is 32 bytes")`.
@@ -30,6 +30,7 @@ A secret is a `str`, or `None` when nothing is stored. `state()` returns `KeySto
 - The passphrase path is used only where Linux has no password store. Its cryptography is tested on both systems.
 - The real Secret Service is tested on CI with gnome-keyring only, not on a KDE or other desktop.
 - `put_secret` deletes the old secret before it sets the new one, so Windows keeps no old copy. If the app stops between the two, that secret is lost. The master key is saved once, when a store is made.
+- If a computer cannot show the password store window, making a new store may stop every time with `"locked"`. This was not tested.
 
 ## Depends on
 `core` only.

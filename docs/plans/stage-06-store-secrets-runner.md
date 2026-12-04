@@ -716,7 +716,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** S1, S3; Q-D5, Q-A5, Q-B7, N3, N13a; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9.
   - **Depends on:** S6-M2-T5.
 
-- [ ] **S6-M2-T7: Read the Linux password store errors correctly (review of 4 Dec 2026)**
+- [x] **S6-M2-T7: Read the Linux password store errors correctly (review of 4 Dec 2026)**
   - **Why:** `keyring` 25.7.0 wraps a SecretStorage error from `get_default_collection` in `InitError`, so "no password store" and a closed "create a password store" window were both `"failed"`. A D-Bus error that SecretStorage does not convert was not caught at all. Seen in a run on a private, empty message bus, 4 Dec 2026.
   - **Build:** In `src/clause_tracer/adapters/keyring/store.py`, add `InitError,` as the first name of the `from keyring.errors import (...)` list, and add `_SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"` on the line after `STATE_PROBE_ID`. Replace the whole function `_classify` with these two functions. This replaces the S6-M2-T4 rule for the three reasons: `"absent"` means no password store answers on this computer; a service that is there but fails or does not answer in time is `"failed"`; a window the user closed is `"locked"`.
 
