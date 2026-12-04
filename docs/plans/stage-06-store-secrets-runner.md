@@ -676,7 +676,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** I3, I5, I8; ADR 0006 (pinned backend, never `keyrings.alt`); Q-A4 (4), Q-B7, N3, N13a, O-70, finding 3.
   - **Depends on:** S6-M2-T3.
 
-- [ ] **S6-M2-T5: The contract suite and the marked CI step (Q-B11, Q-F4)**
+- [x] **S6-M2-T5: The contract suite and the marked CI step (Q-B11, Q-F4)**
   - **Build:**
     - In `pyproject.toml`, `[tool.pytest.ini_options]`: change the `-m` value in `addopts` to `"not timing and not real_keyring"`, and add the marker `"real_keyring: uses this computer's real password store; run only with -m real_keyring and CLAUSE_TRACER_REAL_KEYRING=1 (S6-M2-T5)"`. A later `-m` on the command line wins over the one in `addopts` (pytest source: `-m` is a `store` option and `addopts` is put before the command line; Context7, 3 Dec 2026; seen in this repo with `-m timing`).
     - In `tests/contracts/test_secret_store_contract.py`:

@@ -80,8 +80,11 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["src", "tests"]
-addopts = ["--import-mode=importlib", "-m", "not timing", "--disable-socket"]
-markers = ["timing: a measurement, not a check; run with -m timing (S5-M4-T3)"]
+addopts = ["--import-mode=importlib", "-m", "not timing and not real_keyring", "--disable-socket"]
+markers = [
+    "timing: a measurement, not a check; run with -m timing (S5-M4-T3)",
+    "real_keyring: uses this computer's real password store; run only with -m real_keyring and CLAUSE_TRACER_REAL_KEYRING=1 (S6-M2-T5)",
+]
 
 [tool.importlinter]
 root_package = "clause_tracer"

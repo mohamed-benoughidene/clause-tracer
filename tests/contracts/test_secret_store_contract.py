@@ -1,28 +1,68 @@
 """The SecretStore behaviour suite (S1-M4-T4, T2, ADR 0006).
 
-Run against each fake now, and against the real adapter from stage 6.
+Run against the fake, the keyring adapter with an in-memory backend, and
+the real password store (marked `real_keyring`).
 """
 
+import os
+import sys
+import uuid
+from collections.abc import Iterator
+
+import keyring
 import pytest
 
+from clause_tracer.adapters.keyring import InMemoryPasswordBackend, KeyringSecretStore
 from clause_tracer.core import InMemorySecretStore, SecretStore, SecretStoreUnavailableError
 
+PROVIDER_ID = "openrouter"
 
-@pytest.fixture(params=["in_memory"])
-def secret_store(request: pytest.FixtureRequest) -> SecretStore:
+
+def _assert_pinned(backend: object) -> None:
+    if sys.platform == "linux":
+        from keyring.backends.SecretService import Keyring as SecretKeyring
+
+        assert type(backend) is SecretKeyring
+    elif sys.platform == "win32":
+        from keyring.backends.Windows import WinVaultKeyring
+
+        assert type(backend) is WinVaultKeyring
+    else:
+        assert type(backend) is keyring.backends.fail.Keyring
+
+
+@pytest.fixture(
+    params=[
+        "in_memory",
+        "keyring_memory",
+        pytest.param("keyring_real", marks=pytest.mark.real_keyring),
+    ]
+)
+def secret_store(request: pytest.FixtureRequest) -> Iterator[SecretStore]:
     if request.param == "in_memory":
-        return InMemorySecretStore()
+        yield InMemorySecretStore()
+        return
+    if request.param == "keyring_memory":
+        yield KeyringSecretStore(backend=InMemoryPasswordBackend())
+        return
+    if request.param == "keyring_real":
+        if os.environ.get("CLAUSE_TRACER_REAL_KEYRING") != "1":
+            pytest.fail("set CLAUSE_TRACER_REAL_KEYRING=1 to use the real password store")
+        store = KeyringSecretStore(service_prefix=f"clause-tracer-test-{uuid.uuid4().hex}")
+        _assert_pinned(store.backend)
+        yield store
+        store.delete_secret(PROVIDER_ID)
+        return
     raise AssertionError(f"unknown secret store param {request.param}")
 
 
-@pytest.fixture(params=["in_memory"])
+@pytest.fixture(params=["in_memory", "keyring_fail"])
 def unavailable_secret_store(request: pytest.FixtureRequest) -> SecretStore:
     if request.param == "in_memory":
         return InMemorySecretStore(available=False)
+    if request.param == "keyring_fail":
+        return KeyringSecretStore(backend=keyring.backends.fail.Keyring())
     raise AssertionError(f"unknown secret store param {request.param}")
-
-
-PROVIDER_ID = "openrouter"
 
 
 def test_put_then_get(secret_store: SecretStore) -> None:

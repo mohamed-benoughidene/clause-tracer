@@ -299,6 +299,8 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 
 **Architecture tests** (T9) go beyond `lint-imports`: importing `core` loads only the standard library; importing `cli` does not load Presidio or spaCy; every module has a `README.md`, `tests/`, `samples/` and `__main__`.
 
+From build stage 6, a marked step runs the real-password-store tests: on Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, on Windows with no setup. It fails and never skips.
+
 ## 13. Gaps today, and the order to close them
 
 | Gap | Closed in build stage |
