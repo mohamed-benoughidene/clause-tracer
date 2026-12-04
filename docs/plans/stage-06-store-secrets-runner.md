@@ -1645,7 +1645,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 
 | Date | Change | Why |
 | --- | --- | --- |
-| None | | |
+| 4 Dec 2026 | S6-M1-T7: the lead agent typed the 11 rows of `auto_delete_policy.toml`. The owner approved each case in chat (1 to 5 from drawings, 6 to 10 mostly one at a time in words) and gave leave to type them, for this table only. Case 6 has two rows, one per later moment | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 
 ## 9. Notes for the next stage
 
