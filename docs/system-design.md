@@ -377,7 +377,7 @@ Record ids are one space across AI, raw and derived records (stage 6). Every sto
 
 ### 5.2 Where it is stored
 
-The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md)). The passphrase fallback uses Argon2id or scrypt; that choice is still open (ADR 0006 action item 2).
+The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md)). The passphrase fallback uses Argon2id (64 MiB, 3 passes, 4 lanes, a 16-byte salt) and AES key wrap. The salt, the settings and the wrapped key are kept in a `KeySourceRecord`, which says once, when the store is made, where the master key comes from; the app never switches source silently (owner, 3 Dec 2026).
 
 ```text
  OS password store ──► master key (32 random bytes) ──┬─► opens the encrypted SQLite file
@@ -760,7 +760,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 
 - **Builds.**
   - **Store:** `sqlcipher3` with a key per review, associated data, the pragmas, numbered migrations with a backup first, and raw, derived and user-state records. Every stored wording keeps its written-by value (ADR 0016).
-  - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015).
+  - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015). Built in stage 6, milestone 2: the backend pinned by direct import, Windows saves for this computer only, a closed unlock window stops with exit 5.
   - **Auto-delete:** runs at start-up and while the engine runs. "Delete all reviews" also clears temporary files and logs (Spec 8.3).
   - **Runner:** the hand-written runner in `cli`, with `StepSpec`, cache keys, the call and parse split, statuses, cancel and events.
   - **Commands:** settings loaded once, exit codes, logs that carry no contract text, and the `review` and `resume` commands (section 6.2).

@@ -66,7 +66,7 @@ The project owner accepted a hybrid on 12 Nov 2026. One choice inside it is stil
 **Pros:** mainstream library and natural per-review keys.
 **Cons:** leaks metadata such as review counts and timestamps.
 
-For the passphrase, scrypt from `cryptography` avoids a dependency. The research recommends Argon2id and names scrypt as a close runner-up; its wording on which one lost is unclear, so treat the two as near-equal until action item 2 is done.
+For the passphrase, scrypt from `cryptography` avoids a dependency. The research recommends Argon2id and names scrypt as a close runner-up; its wording on which one lost is unclear, so treat the two as near-equal until action item 2 is done (done: Argon2id, 3 Dec 2026).
 
 ## Trade-off Analysis
 The package and design facts are verified. The hybrid is judgement. It fixes the weakness of each single design: Option C cannot shred one review, and Option D leaks metadata. With a key per review, random 96-bit nonces stay far below the 2^32 limit in [NIST SP 800-38D](https://nvlpubs.nist.gov/nistpubs/legacy/sp/nistspecialpublication800-38d.pdf). Nonce reuse is still fatal, so tests must cover it. Keyring behaviour is verified; the rest of the secrets design is judgement.
@@ -83,8 +83,8 @@ The honest claim is smaller than "erased", because an app cannot overwrite an SS
 
 ## Action Items
 1. [ ] Read the licence file inside the `apsw-sqlite3mc` wheel and check SQLite3MC's per-page authentication.
-2. [ ] Check whether the pinned `cryptography` ships Argon2id and AES key wrap. If not, decide between `argon2-cffi` and scrypt.
-3. [ ] Confirm `keyring` works under PyInstaller on Windows and Linux, and check Credential Manager size limits.
+2. [x] Argon2id from `cryptography` 50.0.2, 64 MiB, 3 passes, 4 lanes; owner, 3 Dec 2026.
+3. [ ] Confirm `keyring` works under PyInstaller on Windows and Linux (moved to stage 12; the size half is done: a test against 2,560 bytes, 3 Dec 2026).
 4. [ ] Write tests: pragma read-back, canary byte scan with a positive control, crypto-shredding, and a crash between key deletion and row deletion.
 5. [x] Update Spec 8.3 with the honest claim and the backup note, and add matching lines to `docs/ux-copy.md` (done 12 Nov 2026).
 6. [ ] Try both `apsw-sqlite3mc` and `sqlcipher3` on Linux and in Windows CI, then bring the choice to the owner.
@@ -110,3 +110,13 @@ Still to do: run the same test in Windows CI; add the SQLCipher credit to the Ab
 ## Amendment (13 Nov 2026): the store checks pass on Windows
 
 The leak test from 12 Nov was run on GitHub's Windows Server 2025 and 2022 runners with `sqlcipher3` (SQLCipher 4.20.0). A marker string written to the encrypted file was found nowhere on disk, while open or after closing, including the write-ahead files. A wrong key and no key were both refused. A round trip through the Windows key store (`keyring`, WinVault backend) worked. The same script passes on Debian 13 with the Secret Service backend. Not tested: a real user desktop, and the passphrase fallback.
+
+## Amendment (4 Dec 2026): the secrets adapter (stage 6)
+
+The `keyring` adapter is built for stage 6, milestone 2.
+
+- The backend class is built directly for each system and is never found by `keyring` (Q-B7).
+- The `KEYRING_PROPERTY_*` environment properties are cleared, so a setting in the environment cannot change the collection, the scheme or the persistence.
+- On Windows the backend saves for this computer only (`CRED_PERSIST_LOCAL_MACHINE`, N3).
+- A closed unlock window is not "no password store": it is `LOCKED` and stops with exit 5, and it never leads to a passphrase (N13a).
+- The real password store is tested in a marked CI step: Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, Windows with no setup (Q-B11).

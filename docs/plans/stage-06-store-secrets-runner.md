@@ -701,7 +701,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** T7, T8; [testing strategy 3, 8 and 12](../testing-strategy.md#3-five-layers); ADR 0006; Q-B11, Q-F4, O-51, O-108, finding 3.
   - **Depends on:** S6-M2-T4.
 
-- [ ] **S6-M2-T6: The adapter's README, `__main__` and the docs**
+- [x] **S6-M2-T6: The adapter's README, `__main__` and the docs**
   - **Build:** Create `src/clause_tracer/adapters/keyring/__main__.py` with `def main() -> int`. It needs no real key and no password store (Q-D5, Constitution S1). It wraps the master key `bytes(range(32))` with the salt `bytes(range(100, 116))` and the passphrase `"sample passphrase"` (invented values, defined in the file), unwraps it, and does a put, get and delete through `KeyringSecretStore(backend=InMemoryPasswordBackend())`. It prints exactly these lines and returns 0:
     - `pinned backend on this system: <module>.<class>` (the class of `pinned_backend()`, which makes no system call);
     - `master key: 32 bytes; wrapped: 40 bytes; unwrapped: matches`;

@@ -299,6 +299,8 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 
 **Architecture tests** (T9) go beyond `lint-imports`: importing `core` loads only the standard library; importing `cli` does not load Presidio or spaCy; every module has a `README.md`, `tests/`, `samples/` and `__main__`.
 
+A module is one of the nine packages of ADR 0004. Inside `adapters`, each adapter folder also has its own README and `__main__`, and shares `tests/` and `samples/` (owner, 3 Dec 2026).
+
 From build stage 6, a marked step runs the real-password-store tests: on Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, on Windows with no setup. It fails and never skips.
 
 ## 13. Gaps today, and the order to close them
