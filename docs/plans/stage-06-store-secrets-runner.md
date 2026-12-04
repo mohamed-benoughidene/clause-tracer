@@ -226,7 +226,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T11, [testing strategy 10](../testing-strategy.md#10-keeping-agent-written-tests-honest).
   - **Depends on:** None.
 
-- [ ] **S6-M1-T7: Auto-delete policy table (Owner)**
+- [x] **S6-M1-T7: Auto-delete policy table (Owner)**
   - **Build:** Owner only. The rows of `auto_delete_policy.toml`. Columns: `id` (str); the stored policy before the change, all three optional and absent when nothing is stored yet: `before_days` (int), `before_previous_days` (int), `before_lowered_at` (offset datetime, written like `2026-11-01T09:00:00Z`); `setting` (int, the auto-delete value in Settings: 7, 30 or 90); `now` (offset datetime); and the expected answers: `after_days` (int), `after_previous_days` (int, absent for none), `after_lowered_at` (offset datetime, absent for none), `in_force` (int, the value auto-delete uses at `now`), `later` (offset datetime), `in_force_later` (int, the value it uses at `later`). Cases to cover, proposed, owner to check: nothing stored yet; the same value again; a raised value; a lowered value, with `later` exactly 3 days after `now` and one second before that; a value lowered twice within 3 days (90 to 30, then 30 to 7 a day later: the 90 is held for 3 days from the second change); a value raised during the 3 days, above and below the held value; a value lowered again after the 3 days ended; a clock behind `lowered_at`. The rules the code follows are in S6-M1-T8. The AI agent does not write or change it (T11).
   - **Files:** `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`.
   - **Tests first:** None. The owner's values are the expected answers.
@@ -234,7 +234,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T11, [Spec 9](../spec.md#9-running-the-app) (auto-delete), N7.
   - **Depends on:** S6-M1-T6.
 
-- [ ] **S6-M1-T8: Auto-delete policy rules (N7, rule ii)**
+- [x] **S6-M1-T8: Auto-delete policy rules (N7, rule ii)**
   - **Build:** In `src/clause_tracer/core/auto_delete.py`, add two pure functions. Each raises `ValueError("datetime must be timezone-aware")` for a naive `now` and, for `apply_auto_delete_setting`, `ValueError("days must be 1 or more")` when `setting_days < 1` (the existing `_check_datetime` and `_check_days`).
     - `def apply_auto_delete_setting(policy: AutoDeletePolicy | None, setting_days: int, now: datetime) -> AutoDeletePolicy`. Let `held` be `policy.previous_days` when `policy` is not `None`, `policy.previous_days` is not `None`, `policy.lowered_at` is not `None` and `now < policy.lowered_at + LOWERING_GRACE`; otherwise `held` is `None`. Then, in this order:
       1. `policy is None`: return `AutoDeletePolicy(schema_version=1, days=setting_days, previous_days=None, lowered_at=None)`.
@@ -1655,4 +1655,4 @@ Filled in when the stage is done.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 4 Dec 2026 | S6-M1-T8 | Built before the owner table existed | The T8 code and tests were committed before the owner wrote the T7 rows, although the plan lists T7 as a dependency of T8 | No |
