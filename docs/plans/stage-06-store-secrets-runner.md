@@ -607,7 +607,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** D6, I7, S3, T1, T13; Spec 8.3; [system design 5.2](../system-design.md#52-where-it-is-stored); ADR 0006; Q-A4 (4), Q-A5, N13a, finding 8; Q-F2.
   - **Depends on:** S6-M2-T1.
 
-- [ ] **S6-M2-T3: The master key and the passphrase wrap**
+- [x] **S6-M2-T3: The master key and the passphrase wrap**
   - **Build:** Create `src/clause_tracer/adapters/keyring/master_key.py`. It imports `Argon2id` from `cryptography.hazmat.primitives.kdf.argon2`, and `aes_key_wrap`, `aes_key_unwrap` and `InvalidUnwrap` from `cryptography.hazmat.primitives.keywrap` (Context7, `cryptography` 50.0.2 docs, 3 Dec 2026).
     - Constants: `MASTER_KEY_BYTES = 32`, `SALT_BYTES = 16`, `MASTER_KEY_ID = "master-key"`, `ARGON2_MEMORY_COST_KIB = 65536` (64 MiB), `ARGON2_ITERATIONS = 3`, `ARGON2_LANES = 4` (RFC 9106's second recommended option, Q-A5).
     - `def new_master_key() -> bytes`: `secrets.token_bytes(MASTER_KEY_BYTES)`.
