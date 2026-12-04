@@ -126,6 +126,8 @@ Code contributions are accepted under the [Contributor License Agreement](CLA.md
 
 Clause Tracer is **source available** under the [Functional Source License 1.1](LICENSE) (FSL-1.1-ALv2).
 
+The licences of bundled third-party components are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 - **Free** to use, change and share for any purpose except a competing product or service. That includes paid work for your own customers.
 - **Paid** to host it as a service for others, or to sell something that offers the same features. See [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
 - **Each version becomes Apache 2.0** two years after its release.

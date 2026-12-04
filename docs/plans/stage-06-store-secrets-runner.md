@@ -1165,7 +1165,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
 - A plain Pydantic `TypeAdapter` reads a base64 text into `bytes` as its UTF-8 bytes, which is wrong. A `BaseModel` box with `val_json_bytes="base64"` reads it correctly, and the setting reaches the standard dataclasses inside it. `TypeAdapter(dataclass, config=...)` raises `PydanticUserError` (`type-adapter-config-unused`).
 - AES-GCM (`cryptography`): `AESGCM(key).encrypt(nonce, data, associated_data)` returns the ciphertext with a 16-byte tag at the end; `decrypt` raises `cryptography.exceptions.InvalidTag` for a wrong key, nonce, associated data or a changed byte. HKDF: `HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=...)`; `salt=None` uses a zero salt, which suits a key that is already random (Context7, 3 Dec 2026).
 
-- [ ] **S6-M3-T1: The `sqlcipher3` package, its licence and the notices file (Q-B10, N2)**
+- [x] **S6-M3-T1: The `sqlcipher3` package, its licence and the notices file (Q-B10, N2)**
   - **Build:**
     - Run `.venv/bin/uv add sqlcipher3==0.6.5`. The lock resolves (checked 3 Dec 2026 on a copy of `pyproject.toml` and `uv.lock`: 42 packages).
     - In `pyproject.toml`, add a mypy override after the `lxml` one: `module = ["sqlcipher3", "sqlcipher3.*"]`, `ignore_missing_imports = true`. Every value read from `sqlcipher3` is then `Any`: convert each one where it is read (`int(row[0])`, `str(row[0])`, `bytes(row[0])`), so mypy strict passes without `cast`.
