@@ -1312,7 +1312,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** I5, I8, T3, T4; ADR 0006, ADR 0015; [Spec 8.3](../spec.md#83-stored-data); N13 (b).
   - **Depends on:** S6-M3-T5.
 
-- [ ] **S6-M3-T8: Encryption at rest and deletion (testing strategy 8)**
+- [x] **S6-M3-T8: Encryption at rest and deletion (testing strategy 8)**
   - **Build:** Create `src/clause_tracer/adapters/tests/test_storage_at_rest.py`, with these helpers in the file:
     - `def canary_forms(text: str) -> tuple[bytes, ...]`: `text.encode("utf-8")`, `text.encode("utf-16-le")`, `text.encode("utf-16-be")`, `text.casefold().encode("utf-8")`.
     - `def files_holding(folder: Path, text: str) -> list[str]`: walks every file under `folder` (`rglob("*")`, files only) and returns the sorted relative paths of those whose bytes, or whose bytes in lower case (`data.lower()`), contain any of `canary_forms(text)`.
@@ -2301,3 +2301,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M3-T5 | The migration is written as concatenated string literals with `# noqa: E501` on the long schema lines; two tests join their nested `with` statements | Ruff's line-length and `SIM117` rules; the SQL text and the test steps are the same | No |
 | 4 Dec 2026 | S6-M3-T6 | Ruff rewrapped several expressions in `review_store.py` and its test file | The formatter changed only line breaks; the methods, the SQL and the tests are the same | No |
 | 4 Dec 2026 | S6-M3-T7 | `Database` keeps its connection after `close()` and guards a second close with an `_open` flag; ruff also rewrapped one line in `secret_store.py` | A use after close must raise `sqlcipher3.ProgrammingError`, which `SqlCipherSecretStore` turns into `SecretStoreUnavailableError`; before this, the closed `Database` had no connection object. The port's behaviour is the same | No |
+| 4 Dec 2026 | S6-M3-T8 | Ruff removed one unused import and rewrapped several lines in the two test files | Ruff's unused-import and formatter rules; the scan, the child and the assertions are the same | No |
