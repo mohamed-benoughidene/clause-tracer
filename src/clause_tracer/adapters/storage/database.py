@@ -47,9 +47,14 @@ class Database:
         self._open = False
 
     def execute(self, sql: str, parameters: Sequence[object] = ()) -> list[tuple[Any, ...]]:
-        """Run one statement and return its rows."""
+        """Run one statement and return its rows; damage on disk is `StorageCorruptError`."""
 
-        return list(self._connection.execute(sql, parameters).fetchall())
+        try:
+            return list(self._connection.execute(sql, parameters).fetchall())
+        except sqlcipher3.DatabaseError as error:
+            if _is_disk_damage(error):
+                raise StorageCorruptError({"part": "database"}) from None
+            raise
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
@@ -157,6 +162,17 @@ def open_database(
         database._abandon()
         raise
     return database
+
+
+SQLITE_CORRUPT: Final = 11
+SQLITE_NOT_A_DATABASE: Final = 26
+
+
+def _is_disk_damage(error: sqlcipher3.DatabaseError) -> bool:
+    """True when SQLite says the file is damaged or is not a database."""
+
+    code = getattr(error, "sqlite_errorcode", None)
+    return code in (SQLITE_CORRUPT, SQLITE_NOT_A_DATABASE)
 
 
 def _is_unmigrated(database: Database) -> bool:

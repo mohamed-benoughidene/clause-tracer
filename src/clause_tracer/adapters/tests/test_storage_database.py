@@ -1,10 +1,12 @@
 """The database file, its pragmas and migrations (S6-M3-T5)."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 import sqlcipher3
 
+from clause_tracer.adapters.storage import SqlCipherReviewStore
 from clause_tracer.adapters.storage.crypto import derive_keys
 from clause_tracer.adapters.storage.database import (
     DATABASE_FILE,
@@ -21,8 +23,10 @@ from clause_tracer.core import (
     StorageCorruptError,
     key_source_to_bytes,
 )
+from clause_tracer.core.tests.shapes_for_tests import EchoInputs, make_review_row
 
 SAMPLE_KEY = bytes(range(32))
+NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
 KEY_SOURCE = KeySourceRecord(
     schema_version=1, source=KeySource.SYSTEM_KEY_STORE, passphrase_wrap=None
 )
@@ -296,3 +300,28 @@ def test_failed_commit_rolls_back(tmp_path: Path) -> None:
         with database.transaction():
             database.execute("INSERT INTO parent (id) VALUES (?)", (1,))
         assert database.execute("SELECT count(*) FROM parent")[0][0] == 1
+
+
+def test_changed_bit_on_disk_is_corrupt(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+    store.create_review(make_review_row("review-1", NOW))
+    page_size = int(database.execute("PRAGMA cipher_page_size")[0][0])
+    rootpage = database.execute(
+        "SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = 'reviews'"
+    )[0][0]
+    database.close()
+
+    database_path = tmp_path / DATABASE_FILE
+    offset = (rootpage - 1) * page_size + 100
+    damaged = bytearray(database_path.read_bytes())
+    damaged[offset] ^= 0x01
+    database_path.write_bytes(bytes(damaged))
+
+    reopened = open_database(tmp_path, SAMPLE_KEY)
+    try:
+        with pytest.raises(StorageCorruptError) as raised:
+            reopened.execute("SELECT * FROM reviews")
+        assert dict(raised.value.context) == {"part": "database"}
+    finally:
+        reopened.close()

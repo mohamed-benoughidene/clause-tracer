@@ -1360,7 +1360,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Done when:** the tests pass and `scripts/check.sh` exits 0.
   - **Depends on:** S6-M3-T5.
 
-- [ ] **S6-M3-T11: Disk damage is `StorageCorruptError`**
+- [x] **S6-M3-T11: Disk damage is `StorageCorruptError`**
   - **Build:** In `Database.execute`, catch `sqlcipher3.DatabaseError`. When `getattr(error, "sqlite_errorcode", None)` is 11 (`SQLITE_CORRUPT`) or 26 (`SQLITE_NOTADB`), raise `StorageCorruptError({"part": "database"}) from None`. Otherwise raise the same error unchanged: `IntegrityError` and `OperationalError` are subclasses and other code relies on them. (`sqlcipher3` 0.6.5 gives `sqlite_errorcode`; local run, 4 Dec 2026.)
   - **Files:** `database.py`, `test_storage_database.py`.
   - **Tests first:** `test_changed_bit_on_disk_is_corrupt` (create a review; read `PRAGMA cipher_page_size` and the `rootpage` of table `reviews` from `sqlite_master`; close; flip one bit at offset `(rootpage - 1) * page_size + 100`; open, then reading that table raises `StorageCorruptError` with `{"part": "database"}`).
