@@ -1222,7 +1222,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** D4, I9, I7, T1; [system design 3.4](../system-design.md#34-core-shapes-for-stage-1) (Pydantic at the edge); Q-A6, O-44, O-76, F-30.
   - **Depends on:** S6-M3-T2; milestone 1 (the store shapes).
 
-- [ ] **S6-M3-T4: Keys and sealed blobs (open questions 4 and 5)**
+- [x] **S6-M3-T4: Keys and sealed blobs (open questions 4 and 5)**
   - **Build:** Create `src/clause_tracer/adapters/storage/crypto.py`:
     - `PAGE_KEY_INFO: Final = b"clause-tracer/sqlcipher-page-key/v1"` and `WRAP_KEY_INFO: Final = b"clause-tracer/review-key-wrap/v1"`.
     - `def derive_keys(master_key: bytes) -> tuple[bytes, bytes]`: raises `ValueError("the master key is 32 bytes")` when `len(master_key) != 32`; returns `(page_key, wrap_key)`, each `HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=<info>).derive(master_key)` with the two infos above (a new `HKDF` object for each; one object derives once).
@@ -2297,3 +2297,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M1-T20 | `scripts/check.sh` ran after the code commit, with the table rows still uncommitted, not before it | The owner-table guard refuses a full check while code and an owner table are both uncommitted, which the task text did not allow for | No |
 | 4 Dec 2026 | S6-M3-T2 | The test writes `'...'.encode()` instead of the plan's `'...'.encode("utf-8")` | Ruff rule UP012 refuses the explicit UTF-8 argument; the bytes are the same | No |
 | 4 Dec 2026 | S6-M3-T3 | `decode_ai_record` holds the inputs box in a local `box` variable, and drops a `cast` that mypy calls redundant; ruff format also split two lines | The inline `_Box[input_classes[step]]` line got the `type: ignore` moved by the formatter, and mypy strict reports the cast as redundant; the same objects are built | No |
+| 4 Dec 2026 | S6-M3-T4 | Ruff sorted the imports and rewrapped the two `HKDF(...)` lines | Ruff's import rule and formatter; the keys are the same | No |
