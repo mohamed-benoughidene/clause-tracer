@@ -436,7 +436,7 @@ One base `ClauseTracerError(code, context)` in `core`, with a small tree of expe
 
 ## 7. Caching, resume and cost
 
-**The runner** is about 200 lines of plain Python in `cli`, with no orchestration framework ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md)). Each step is a `StepSpec(name, version, run)`. The runner computes a key from the step name and version, prompt hash, model, privacy mode and the hashes of the step's inputs. If the store holds a finished output for that key, it loads it. Otherwise the step runs and its output is saved under the key.
+**The runner** is about 200 lines of plain Python in `cli`, with no orchestration framework ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md)). Each step is a `StepSpec(name, version, run)`. The runner computes a key from the step name and version, prompt hash, model, privacy mode and the hashes of the step's inputs. If the store holds a finished output for that key, it loads it. Otherwise the step runs and its output is saved under the key. Before each AI call the runner asks `cli` for a frozen copy of the current settings and reads the privacy mode from the review's own record, so a change applies from the next AI call and never in the middle of one ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md), amendment of 3 Dec 2026).
 
 **Each AI step is split in two.** The *call* is cached as a raw reply, keyed by a hash of the exact request. The *parse* is a pure, separately versioned function of that raw reply. Three things follow from this one mechanism:
 

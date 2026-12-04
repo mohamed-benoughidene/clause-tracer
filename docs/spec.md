@@ -263,7 +263,7 @@ A fixed sequence run by the app's code. The AI never decides what runs next and 
 - **Display:** a PDF contract's original pages are shown as pictures of the page: nothing in the file runs, and its links open only after the warning in 4.3. All text the app pulls out of the contract (quotes, summaries), and all playbook and AI text, is shown as plain text in the app and the report PDF, never as formatted text or links. Placeholders are restored by code only when they exactly match a known placeholder. An unknown placeholder counts as a broken reply. No confidence percentages or meters are shown anywhere, including Jev's probabilities.
 - **AI wording:** every piece of text the AI wrote carries one fixed line: "Every quote and number was checked against the contract; the wording was written by AI." Text that code built carries no such line (ADR 0011), and AI text is stored with the written-by value AI.
 - **Written-by metadata:** every stored piece of text — labels, reasons, messages, rewrites — keeps a written-by value: code, AI, or the user. A PDF export that includes AI-written text carries a machine-readable mark in the file's own metadata (ADR 0016).
-- **Mid-run changes:** a changed key, model or privacy mode applies from the next AI call.
+- **Mid-run changes:** a changed key, model or privacy mode applies from the next AI call. A call already sent finishes with the old values, and a running review does not stop. Settings are still read once at start-up; the engine takes a fresh copy before each AI call ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md), amendment of 3 Dec 2026).
 
 ### 6.3 Review statuses
 

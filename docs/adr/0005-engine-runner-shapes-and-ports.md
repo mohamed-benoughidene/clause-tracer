@@ -121,3 +121,13 @@ Writing the stage 1 task plan found points about `core` shapes and ports that no
 - **A new reason code**, `UNLIMITED_UNCLEAR`, joins the label reasons: "unlimited" on a position where higher is better is unsure (see the amendment of 14 Nov 2026 in ADR 0012).
 
 [The system design](../system-design.md) section 3.4 lists every shape, port and fake exactly.
+
+## Amendment (3 Dec 2026): settings during a run
+
+Spec 6.2 says that a changed key, model or privacy mode applies from the next AI call. Constitution I13 says that settings are loaded once at start-up. The project owner settled on 3 Dec 2026 that both hold, in this way:
+
+- **The settings file is read once, at start-up** (I13). It is checked there, and a missing setting fails there.
+- **The runner asks for the current settings before each AI call.** `cli` passes the runner a function that returns a frozen `Settings` copy. The runner calls it once per AI call and uses that copy for the whole call, so no setting changes in the middle of a call. Steps that already finished are not run again.
+- **On the command line,** the function returns the copy read at start-up, so an edit to the settings file is seen by the next command. In the desktop app (stage 12), a change made in Settings goes to the engine, is checked there, and replaces the copy; it then applies from the next AI call.
+- **Privacy mode is kept per review.** The `Settings` value is only the default for new reviews, and changing it never changes an existing review (Spec 8.3). Each review keeps its own privacy mode in its own record, and the runner reads it from there. A change to a review's privacy mode applies from that review's next AI call.
+- **Each AI call records** the provider, the model and the privacy mode it used (Spec 6.2).
