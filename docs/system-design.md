@@ -157,6 +157,9 @@ The values column gives the exact member names.
 | `PrivacyMode` | `ON`, `OFF` | Neutral. The adapter maps it to the provider's settings (ADR 0015) |
 | `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS` | The raw data other than AI records (Spec 6.3, section 5.1) |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` | The user's decision on one position (Spec 4.4) |
+| `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` | Where the master key comes from (Q-A4) |
+| `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` | What the system password store said when asked (N13a) |
+| `KeyDerivation` | `ARGON2ID` | How the passphrase makes the key (Q-A5) |
 | `FileKind` | `PDF`, `WORD`, `TEXT`, `MARKDOWN`, `PASTED` | Spec 9 file types |
 | `PlaceholderKind` | `PERSON`, `COMPANY`, `ADDRESS`, `EMAIL`, `PHONE`, `ID`, `BANK` | Spec 4.2 |
 | `SegmentKind` | `COPY`, `ENTITY`, `ESCAPE` | The placeholder map (section 4.2) |
@@ -244,6 +247,8 @@ The values column gives the exact member names.
 | `DerivedRecord` | `record_id: RecordId`, `schema_version: int`, `review_id: ReviewId`, `step: str`, `step_version: int`, `cache_key: str`, `output: bytes`, `finished_at: datetime` | A step's output, rebuildable from raw, found by cache key or by step (section 7, D2) |
 | `PositionCheck` | `review_id: ReviewId`, `position_id: PositionId`, `schema_version: int`, `decision: CheckDecision \| None`, `your_label: Level \| None`, `note: Wording \| None`, `changed_at: datetime` | The user's decision, label and note for one position, kept apart from derived data (section 5.1, Spec 4.4) |
 | `AutoDeletePolicy` | `schema_version: int`, `days: int`, `previous_days: int \| None`, `lowered_at: datetime \| None` | The auto-delete value last applied, and the higher value held for 3 days after a lowering (Spec 9) |
+| `PassphraseWrap` | `schema_version: int`, `derivation: KeyDerivation`, `memory_cost_kib: int`, `iterations: int`, `lanes: int`, `salt: bytes`, `wrapped_key: bytes` | The master key wrapped by a passphrase, with the Argon2id settings and salt that unwrap it (section 5.2, ADR 0006) |
+| `KeySourceRecord` | `schema_version: int`, `source: KeySource`, `passphrase_wrap: PassphraseWrap \| None` | Where the master key comes from, recorded once when the store is made and never switched silently (section 5.2) |
 
 **Errors.** `ClauseTracerError(code, context)` and its tree (section 6.4). The list in [the report's errors section](../reports/Clause%20Tracer%20pipeline%20architecture.md#errors-carry-codes-and-only-the-edge-turns-them-into-words) is the starting list. Stage 1 builds it exactly so (14 Nov 2026):
 
@@ -251,7 +256,7 @@ The values column gives the exact member names.
 - Four groups, each a direct subclass of `ClauseTracerError`: `InputError`, `ModelServiceError`, `LocalError`, and `ReviewCancelled` (the cancellation group is this one class). The base and the three group classes have `code = ""`.
 - Input errors, with their codes: `UnreadableFileError` `unreadable_file`, `ScannedPdfError` `scanned_pdf`, `OldWordFileError` `old_word_file`, `InputTooLargeError` `input_too_large`, `NotUtf8Error` `not_utf8`, `EmptyInputError` `empty_input` (a file or paste with no character other than spaces and line breaks, Spec 14.2; added 17 Nov 2026), `NotTextError` `not_text` (a file or paste that holds a NUL character; added 19 Nov 2026), `EncryptedPdfError` `encrypted_pdf`, `PlaybookFormatError` `playbook_format`.
 - Model-service errors: `NetworkUnavailableError` `network_unavailable`, `InvalidApiKeyError` `invalid_api_key`, `NoCreditError` `no_credit`, `RateLimitedError` `rate_limited`, `NoPrivateModelError` `no_private_model`, `ModelTimeoutError` `model_timeout`, `ModelReplyInvalidError` `model_reply_invalid`. `RateLimitedError` is the one leaf with an extra argument: `retry_after_seconds: int | None = None`, the wait the AI service asked for. It is kept as `self.retry_after_seconds` and, when given, as `context["retry_after_seconds"]`. A negative value raises `ValueError` (added 14 Nov 2026).
-- Local errors: `SecretStoreUnavailableError` `secret_store_unavailable`, `StorageCorruptError` `storage_corrupt`, `SchemaTooNewError` `schema_too_new`, `ConfigError` `config`, `DuplicateRecordError` `duplicate_record`, `ReviewNotFoundError` `review_not_found`, `StarterPlaybookError` `starter_playbook`.
+- Local errors: `SecretStoreUnavailableError` `secret_store_unavailable`, `StorageCorruptError` `storage_corrupt`, `SchemaTooNewError` `schema_too_new`, `ConfigError` `config`, `DuplicateRecordError` `duplicate_record`, `ReviewNotFoundError` `review_not_found`, `StarterPlaybookError` `starter_playbook`, `WrongPassphraseError` `wrong_passphrase`.
 - Cancellation: `ReviewCancelled` `review_cancelled`.
 
 **Ports** (section 3.1). The method lists are drafted against the fakes in stage 1. Each real adapter must later pass the same contract suite ([`testing-strategy.md`](testing-strategy.md) section 3).
@@ -372,7 +377,7 @@ Record ids are one space across AI, raw and derived records (stage 6). Every sto
 
 ### 5.2 Where it is stored
 
-The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md)). The passphrase fallback uses Argon2id or scrypt; that choice is still open (ADR 0006 action item 2).
+The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md)). The passphrase fallback uses Argon2id (64 MiB, 3 passes, 4 lanes, a 16-byte salt) and AES key wrap. The salt, the settings and the wrapped key are kept in a `KeySourceRecord`, which says once, when the store is made, where the master key comes from; the app never switches source silently (owner, 3 Dec 2026).
 
 ```text
  OS password store ──► master key (32 random bytes) ──┬─► opens the encrypted SQLite file
@@ -755,7 +760,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 
 - **Builds.**
   - **Store:** `sqlcipher3` with a key per review, associated data, the pragmas, numbered migrations with a backup first, and raw, derived and user-state records. Every stored wording keeps its written-by value (ADR 0016).
-  - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015).
+  - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015). Built in stage 6, milestone 2: the backend pinned by direct import, Windows saves for this computer only, a closed unlock window stops with exit 5.
   - **Auto-delete:** runs at start-up and while the engine runs. "Delete all reviews" also clears temporary files and logs (Spec 8.3).
   - **Runner:** the hand-written runner in `cli`, with `StepSpec`, cache keys, the call and parse split, statuses, cancel and events.
   - **Commands:** settings loaded once, exit codes, logs that carry no contract text, and the `review` and `resume` commands (section 6.2).

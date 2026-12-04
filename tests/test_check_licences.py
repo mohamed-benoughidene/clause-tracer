@@ -27,6 +27,7 @@ _spec.loader.exec_module(licences)
         ("pypdfium2", "BSD-3-Clause, Apache-2.0, dependency licenses", True),
         ("pypdfium2", "GPL-3.0-only", False),
         ("a", "MIT AND Apache-2.0", True),
+        ("cffi", "MIT-0", True),
         ("a", "GPL-3.0-only OR MIT", True),
         ("a", "MIT AND GPL-3.0-only", False),
         ("a", "GPL-3.0-only AND MIT", False),

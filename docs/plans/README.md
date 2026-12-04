@@ -231,7 +231,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Several reviews open at once (the docs disagree: system design 15.6 says stage 6, Spec 13 says before the stage that builds the shell) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The playbook file format, and which module reads it | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
 | How the command-line tool does the privacy check (settle before stage 9 sends anything) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
-| Argon2id or scrypt for the passphrase | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
 | How a stored `AiRecord` is read back with the input shape of its step | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
 | Where the helper that chains the privacy calls lives | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | How the tool marks places where a finder could not be sure (`Doubt`) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
@@ -239,7 +238,6 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Words for the warning `word_symbol_unread` (stage 6 or 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
 | One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
-| `keyring` under PyInstaller, and the size limits of the Windows key store | [ADR 0006 action item 3](../adr/0006-encrypted-storage-and-secrets.md#action-items) |
 | No storage, deletion or leak tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 
 ### Decide before stage 7 or 8

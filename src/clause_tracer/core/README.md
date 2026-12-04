@@ -28,6 +28,9 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `PrivacyMode` | `ON`, `OFF` |
 | `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS` |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` |
+| `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` |
+| `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` |
+| `KeyDerivation` | `ARGON2ID` |
 | `FileKind` | `PDF`, `WORD`, `TEXT`, `MARKDOWN`, `PASTED` |
 | `PlaceholderKind` | `PERSON`, `COMPANY`, `ADDRESS`, `EMAIL`, `PHONE`, `ID`, `BANK` |
 | `SegmentKind` | `COPY`, `ENTITY`, `ESCAPE` |
@@ -80,6 +83,7 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `DuplicateRecordError` | Local | `duplicate_record` |
 | `ReviewNotFoundError` | Local | `review_not_found` |
 | `StarterPlaybookError` | Local | `starter_playbook` |
+| `WrongPassphraseError` | Local | `wrong_passphrase` |
 
 `RateLimitedError` is the one leaf with an extra keyword argument,
 `retry_after_seconds: int | None = None`: the wait the AI service asked for. It is kept as
@@ -156,6 +160,8 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `DerivedRecord` | `record_id: RecordId, schema_version: int, review_id: ReviewId, step: str, step_version: int, cache_key: str, output: bytes, finished_at: datetime` | A step's output, rebuildable from raw, found by cache key or by step (section 7, D2) |
 | `PositionCheck` | `review_id: ReviewId, position_id: PositionId, schema_version: int, decision: CheckDecision \| None, your_label: Level \| None, note: Wording \| None, changed_at: datetime` | The user's decision, label and note for one position, kept apart from derived data (section 5.1, Spec 4.4) |
 | `AutoDeletePolicy` | `schema_version: int, days: int, previous_days: int \| None, lowered_at: datetime \| None` | The auto-delete value last applied, and the higher value held for 3 days after a lowering (Spec 9) |
+| `PassphraseWrap` | `schema_version: int, derivation: KeyDerivation, memory_cost_kib: int, iterations: int, lanes: int, salt: bytes, wrapped_key: bytes` | The master key wrapped by a passphrase, with the Argon2id settings and salt that unwrap it (section 5.2, ADR 0006). `memory_cost_kib` 65,536 to 1,048,576, `iterations` 3 to 10, `lanes` 4 |
+| `KeySourceRecord` | `schema_version: int, source: KeySource, passphrase_wrap: PassphraseWrap \| None` | Where the master key comes from, recorded once when the store is made and never switched silently (section 5.2) |
 | `PlaybookProblem` | `position_id: PositionId \| None, code: PlaybookProblemCode` | One failed playbook check (Spec 4.1); `position_id` is `None` for a whole-playbook problem |
 | `CancelCheck` | a type alias: `Callable[[], bool]` | Returns True once the user has cancelled (ADR 0005) |
 | `check_before_drawing(document: Document, clause: Clause, evidence: Evidence, quote_text: str) -> DrawAllowed \| DrawRefused` | approval with the evidence, or a refusal naming one `DrawFailure` | The last check before drawing (system design 4.2): clause, then cited sentences, then the quote span inside them, then the folded quote found exactly once in the cited region and mapped back to the exact span. With glyphs, every quoted character's box must sit on its known page (invariant 6); a document without glyphs skips the boxes (decided 14 Nov 2026). Two types, so a refusal cannot pass as an approval (I4). Shares only the fold with the stage 8 quote check (system design 15.8) |
@@ -233,6 +239,8 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are 
 | `protected_until_after_lowering(lowered_at: datetime) -> datetime` | `lowered_at + LOWERING_GRACE` | The end of the three-day grace held after the setting was lowered. `WARNING_WINDOW` and `LOWERING_GRACE` are both `timedelta(days=3)` |
 | `apply_auto_delete_setting(policy: AutoDeletePolicy \| None, setting_days: int, now: datetime) -> AutoDeletePolicy` | the policy after the setting is applied | The store keeps the last value applied. A lowered value waits 3 days; lowering twice within the grace keeps the highest value, held for 3 days from the second change; a raised value below the held value keeps the held value (N7, rule ii). `ValueError("days must be 1 or more")` and `ValueError("datetime must be timezone-aware")`. While the clock is behind `lowered_at`, a lower setting is not applied and the policy is returned unchanged |
 | `days_in_force(policy: AutoDeletePolicy, now: datetime) -> int` | the value auto-delete uses at `now` | The higher value while a lowered value is inside its 3-day grace; a clock behind `lowered_at` keeps the higher value too (N7) |
+| `key_source_to_bytes(record: KeySourceRecord) -> bytes` | the record as canonical JSON bytes | Keys sorted, separators `,` and `:`, `allow_nan=False`, UTF-8. The two bytes fields are standard base64 text (Q-A5) |
+| `key_source_from_bytes(data: bytes) -> KeySourceRecord` | the record read back | Raises `StorageCorruptError({"part": "key_source"})` for bytes that are not UTF-8, JSON that does not parse, a repeated key, `NaN` or `Infinity`, a missing or extra key, an `int` field that is not exactly an `int`, an unknown enum value, bad base64, nesting too deep to read, a `schema_version` below 1, or a shape check that raises `ValueError`. Raises `SchemaTooNewError({"part": "key_source", "found": n, "known": 1})` for a `schema_version` above 1 in either object, checked before the keys |
 
 Two folds: `fold_for_quote_check` is the narrow Spec 2 fold that confirms a quote; `fold_for_matching` is the wide fold for finding names, terms and keywords. A quote is never confirmed on the wide fold.
 

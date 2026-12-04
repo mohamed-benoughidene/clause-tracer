@@ -57,6 +57,9 @@ from clause_tracer.core.enums import (
     DrawFailure,
     FileKind,
     HiddenReason,
+    KeyDerivation,
+    KeySource,
+    KeyStoreState,
     Level,
     PiiSource,
     PlaceholderKind,
@@ -102,6 +105,7 @@ from clause_tracer.core.errors import (
     StarterPlaybookError,
     StorageCorruptError,
     UnreadableFileError,
+    WrongPassphraseError,
 )
 from clause_tracer.core.fakes import (
     FakePiiDetector,
@@ -120,6 +124,12 @@ from clause_tracer.core.ids import (
     RecordId,
     ReviewId,
     SentenceId,
+)
+from clause_tracer.core.key_records import (
+    KeySourceRecord,
+    PassphraseWrap,
+    key_source_from_bytes,
+    key_source_to_bytes,
 )
 from clause_tracer.core.labels import (
     combine_rule_4,
@@ -282,6 +292,10 @@ __all__: list[str] = [
     "InMemorySecretStore",
     "InvalidApiKeyError",
     "JudgedLevel",
+    "KeyDerivation",
+    "KeySource",
+    "KeySourceRecord",
+    "KeyStoreState",
     "LabelInput",
     "LAW_WORDS",
     "LENGTH_CAPS",
@@ -311,6 +325,7 @@ __all__: list[str] = [
     "Page",
     "PageBox",
     "Party",
+    "PassphraseWrap",
     "PiiDetector",
     "PiiSource",
     "PiiSuggestion",
@@ -376,6 +391,7 @@ __all__: list[str] = [
     "Wording",
     "WordsRule",
     "WrittenBy",
+    "WrongPassphraseError",
     "YesNoRule",
     "apply_auto_delete_setting",
     "assert_all_used",
@@ -394,6 +410,8 @@ __all__: list[str] = [
     "in_warning_window",
     "is_better",
     "is_due",
+    "key_source_from_bytes",
+    "key_source_to_bytes",
     "label_all",
     "label_position",
     "level_for_limits",

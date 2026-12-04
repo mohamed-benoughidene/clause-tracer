@@ -122,6 +122,27 @@ class CheckDecision(StrEnum):
     DOES_NOT_MATTER = "does_not_matter"
 
 
+class KeySource(StrEnum):
+    """Where the master key comes from (Q-A4)."""
+
+    SYSTEM_KEY_STORE = "system_key_store"
+    PASSPHRASE = "passphrase"
+
+
+class KeyStoreState(StrEnum):
+    """What the system password store said when asked (N13a)."""
+
+    READY = "ready"
+    ABSENT = "absent"
+    LOCKED = "locked"
+
+
+class KeyDerivation(StrEnum):
+    """How the passphrase makes the key (Q-A5)."""
+
+    ARGON2ID = "argon2id"
+
+
 class FileKind(StrEnum):
     """Spec 9 file types."""
 

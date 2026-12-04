@@ -20,6 +20,7 @@ ALLOWED: Final[frozenset[str]] = frozenset(
     {
         "MIT",
         "MIT License",
+        "MIT-0",
         "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD License",

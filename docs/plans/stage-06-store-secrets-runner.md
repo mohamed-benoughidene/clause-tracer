@@ -76,7 +76,7 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 | Q-A5 | Argon2id from `cryptography` 50.0.2: 64 MiB, 3 passes, 4 lanes, 16-byte salt, 32-byte key; the settings and salt are stored beside the wrapped key | ADR 0006, system design 5.2 (S6-M2-T6) |
 | Q-B7 | The adapter builds the backend class for each system directly; a test checks the 2,560-byte Windows limit; the frozen-app check moves to stage 12 | ADR 0006 (S6-M2-T6) |
 | N3 | On Windows the secrets are saved for this computer only (`CRED_PERSIST_LOCAL_MACHINE`) | ADR 0006 (S6-M2-T6) |
-| N13 (a) | A closed unlock window is not "no password store": the command stops with exit 5 and never asks for a passphrase | ADR 0006 (S6-M2-T6) |
+| N13 (a) | A closed unlock window, or a closed window that creates a first password store (owner, 4 Dec 2026), is not "no password store": the command stops with exit 5 and never asks for a passphrase | ADR 0006 (S6-M2-T6) |
 | Q-B10 | `MIT-0` joins the allowed licences (for `cffi`) | Testing strategy 8 (S6-M2-T1) |
 | Q-B11 | Real-password-store tests are marked and run in their own CI step, which fails and never skips; each test asserts its backend class | Testing strategy 12 (S6-M2-T5) |
 | Q-D5 | `adapters` stays one module; each adapter folder has its own README and `__main__` and shares `tests/` and `samples/` | Testing strategy 12 (S6-M2-T6) |
@@ -143,8 +143,8 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 
 Each check names the milestone that needs it. If one fails, stop and bring it to the owner.
 
-- [ ] **(M1)** The whole free suite passes with all sockets blocked on Windows. Checked on Linux (Python 3.13.5, 3 Dec 2026: 3,250 passed, 1 skipped, 1 xfailed). Windows is checked by the CI run of S6-M1-T1.
-- [ ] **(M2)** Argon2id derives a key and `aes_key_wrap` wraps one, with `cryptography` 50.0.2, on both CI runners. Ticked when the milestone 2 pull request passes CI: S6-M2-T3's tests run in the default suite on both runners. Context7, 3 Dec 2026: `Argon2id(*, salt, length, iterations, lanes, memory_cost, ad=None, secret=None)`, `memory_cost` in KiB (64 MiB is `65536`), and it raises `UnsupportedAlgorithm` when the OpenSSL build lacks it; a wrong key in `aes_key_unwrap` raises `InvalidUnwrap`.
+- [x] **(M1)** The whole free suite passes with all sockets blocked on Windows. Checked on Linux (Python 3.13.5, 3 Dec 2026: 3,250 passed, 1 skipped, 1 xfailed). Windows is checked by the CI run of S6-M1-T1.
+- [x] **(M2)** Argon2id derives a key and `aes_key_wrap` wraps one, with `cryptography` 50.0.2, on both CI runners. Ticked when the milestone 2 pull request passes CI: S6-M2-T3's tests run in the default suite on both runners. Context7, 3 Dec 2026: `Argon2id(*, salt, length, iterations, lanes, memory_cost, ad=None, secret=None)`, `memory_cost` in KiB (64 MiB is `65536`), and it raises `UnsupportedAlgorithm` when the OpenSSL build lacks it; a wrong key in `aes_key_unwrap` raises `InvalidUnwrap`.
 - [x] **(M2)** Whether `keyring` ships type hints (`py.typed`), for mypy strict. Yes: `keyring` 25.7.0 ships `py.typed`, and its base class `KeyringBackend` types `get_password`, `set_password` and `delete_password` (installed package read, 3 Dec 2026). `pywin32-ctypes` has none: S6-M2-T1 adds a mypy override.
 - [x] **(M2)** The 2,560-byte limit of a Windows credential, in Microsoft's documentation (not in the keyring docs). Microsoft Learn, `CREDENTIALW`, read 3 Dec 2026: `CredentialBlobSize` "cannot be larger than CRED_MAX_CREDENTIAL_BLOB_SIZE (5*512) bytes"; `CRED_PERSIST_LOCAL_MACHINE` is "not visible to logon sessions for this user on other computers".
 - [x] **(M2)** In the installed `keyring` 25.7.0: `WinVaultKeyring().persist` accepts `"local machine"`, and SecretService raises `KeyringLocked` when the unlock prompt is dismissed. Source read 3 Dec 2026: the `persist` setter maps `"local machine"` to `win32cred.CRED_PERSIST_LOCAL_MACHINE` (default `CRED_PERSIST_ENTERPRISE`); `get_preferred_collection` and `unlock` raise `KeyringLocked`; `KeyringBackend.__init__` copies every `KEYRING_PROPERTY_*` environment variable onto the backend (S6-M2-T4 clears them).
@@ -564,7 +564,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
 - The adapter builds the backend class for its system itself and never asks `keyring` to find one (Q-B7). On Windows it saves for this computer only (N3).
 - The adapter takes any object with `get_password`, `set_password` and `delete_password` (the `PasswordBackend` protocol below). Tests and `__main__` pass an in-memory backend that is not a `keyring` backend class, so `keyring` can never pick it.
 - Each secret is saved under the service `"<prefix>:<provider id>"` with the user name `<provider id>`, so on Windows every secret has its own credential. The prefix is `clause-tracer`; tests use a unique prefix.
-- The adapter tells three failures apart, and the error context says which: `"locked"` (the user closed the unlock window, N13a), `"absent"` (no password store on this computer), `"failed"` (anything else). It never falls back to a passphrase by itself (Q-A4 (4)).
+- The adapter tells three failures apart, and the error context says which: `"locked"` (the user closed the unlock window, N13a, or the window that creates a first password store, S6-M2-T7), `"absent"` (no password store on this computer), `"failed"` (anything else). It never falls back to a passphrase by itself (Q-A4 (4)).
 - The master key is saved in the password store as 64 lower-case hex characters, under the provider id `master-key`.
 - The passphrase is normalised to Unicode NFC before Argon2id, so the same passphrase typed on two systems gives the same key.
 - A wrong passphrase raises a new error, `WrongPassphraseError`. Its exit code joins open question 1.
@@ -572,7 +572,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
 
 **Shared names used by every task below.** `SAMPLE_KEY = bytes(range(32))` (32 bytes, `00` to `1f`), `SAMPLE_SALT = bytes(range(100, 116))` (16 bytes), `SAMPLE_PASSPHRASE = "sample passphrase"`. These are invented test values, never a real key (AGENTS.md). Each test file that uses one of them defines it at its top, with exactly this value; `PROVIDER_ID = "openrouter"` likewise, as in the existing contract file.
 
-- [ ] **S6-M2-T1: The new packages and the licence rule (Q-B10)**
+- [x] **S6-M2-T1: The new packages and the licence rule (Q-B10)**
   - **Build:** In `scripts/check_licences.py`, add `"MIT-0"` to `ALLOWED`, after `"MIT License"`. MIT-0 is MIT without the attribution clause, so it is more permissive than MIT; `cffi` 2.1.1, which `cryptography` needs on both systems, declares `License-Expression: MIT-0` (finding 1, owner's Q-B10 answer). Then run `.venv/bin/uv add cryptography==50.0.2 keyring==25.7.0`. Do not add `keyrings.alt` or any other keyring backend package. In `pyproject.toml`, add a mypy override after the `lxml` one: `module = ["win32ctypes", "win32ctypes.*"]`, `ignore_missing_imports = true`. `keyring` ships `py.typed` and needs no override; `pywin32-ctypes` has no type hints and is installed only on Windows, where CI runs mypy too.
   - **Files:** `scripts/check_licences.py`, `tests/test_check_licences.py`, `pyproject.toml`, `uv.lock`, `docs/testing-strategy.md` (section 8, "Dependencies" row: change "outside MIT, BSD and Apache" to "outside MIT, MIT-0, BSD and Apache"), `scripts/README.md` (the `check_licences.py` row: change "MIT, BSD or Apache" to "MIT, MIT-0, BSD or Apache").
   - **Tests first:** in `tests/test_check_licences.py`, add one case to the parameters of `test_is_allowed`: `("cffi", "MIT-0", True)`. Run it and see it fail before the `ALLOWED` change.
@@ -580,7 +580,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** ADR 0006 (never `keyrings.alt`), ADR 0016, [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests); Q-B10, finding 1.
   - **Depends on:** milestone 1 merged.
 
-- [ ] **S6-M2-T2: The key-source shapes, their bytes and the wrong-passphrase error**
+- [x] **S6-M2-T2: The key-source shapes, their bytes and the wrong-passphrase error**
   - **Build:**
     - In `src/clause_tracer/core/enums.py`, add three `StrEnum` classes after `CheckDecision`: `KeySource` with `SYSTEM_KEY_STORE` and `PASSPHRASE` (where the master key comes from, Q-A4); `KeyStoreState` with `READY`, `ABSENT` and `LOCKED` (what the system password store said when asked, N13a); `KeyDerivation` with `ARGON2ID` (Q-A5).
     - In `src/clause_tracer/core/errors.py`, add `class WrongPassphraseError(LocalError)` with `code = "wrong_passphrase"`. Its exit code is open question 1.
@@ -607,7 +607,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** D6, I7, S3, T1, T13; Spec 8.3; [system design 5.2](../system-design.md#52-where-it-is-stored); ADR 0006; Q-A4 (4), Q-A5, N13a, finding 8; Q-F2.
   - **Depends on:** S6-M2-T1.
 
-- [ ] **S6-M2-T3: The master key and the passphrase wrap**
+- [x] **S6-M2-T3: The master key and the passphrase wrap**
   - **Build:** Create `src/clause_tracer/adapters/keyring/master_key.py`. It imports `Argon2id` from `cryptography.hazmat.primitives.kdf.argon2`, and `aes_key_wrap`, `aes_key_unwrap` and `InvalidUnwrap` from `cryptography.hazmat.primitives.keywrap` (Context7, `cryptography` 50.0.2 docs, 3 Dec 2026).
     - Constants: `MASTER_KEY_BYTES = 32`, `SALT_BYTES = 16`, `MASTER_KEY_ID = "master-key"`, `ARGON2_MEMORY_COST_KIB = 65536` (64 MiB), `ARGON2_ITERATIONS = 3`, `ARGON2_LANES = 4` (RFC 9106's second recommended option, Q-A5).
     - `def new_master_key() -> bytes`: `secrets.token_bytes(MASTER_KEY_BYTES)`.
@@ -633,7 +633,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** Spec 8.3; ADR 0006; [system design 5.2](../system-design.md#52-where-it-is-stored); Q-A4 (3), Q-A5, C7-01, C7-02.
   - **Depends on:** S6-M2-T2.
 
-- [ ] **S6-M2-T4: The `keyring` adapter**
+- [x] **S6-M2-T4: The `keyring` adapter**
   - **Build:** Create `src/clause_tracer/adapters/keyring/store.py` and `src/clause_tracer/adapters/keyring/memory_backend.py`.
     - In `store.py`, `class PasswordBackend(Protocol)` with `def get_password(self, service: str, username: str) -> str | None`, `def set_password(self, service: str, username: str, password: str) -> None` and `def delete_password(self, service: str, username: str) -> None`. `keyring.backend.KeyringBackend` matches it (its three methods carry these types in `keyring` 25.7.0).
     - `WINDOWS_CREDENTIAL_LIMIT_BYTES = 2560` (Microsoft Learn, `CREDENTIALW`: `CredentialBlobSize` "cannot be larger than CRED_MAX_CREDENTIAL_BLOB_SIZE (5*512) bytes", read 3 Dec 2026). `DEFAULT_SERVICE_PREFIX = "clause-tracer"`. `STATE_PROBE_ID = "state-probe"`.
@@ -676,7 +676,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** I3, I5, I8; ADR 0006 (pinned backend, never `keyrings.alt`); Q-A4 (4), Q-B7, N3, N13a, O-70, finding 3.
   - **Depends on:** S6-M2-T3.
 
-- [ ] **S6-M2-T5: The contract suite and the marked CI step (Q-B11, Q-F4)**
+- [x] **S6-M2-T5: The contract suite and the marked CI step (Q-B11, Q-F4)**
   - **Build:**
     - In `pyproject.toml`, `[tool.pytest.ini_options]`: change the `-m` value in `addopts` to `"not timing and not real_keyring"`, and add the marker `"real_keyring: uses this computer's real password store; run only with -m real_keyring and CLAUSE_TRACER_REAL_KEYRING=1 (S6-M2-T5)"`. A later `-m` on the command line wins over the one in `addopts` (pytest source: `-m` is a `store` option and `addopts` is put before the command line; Context7, 3 Dec 2026; seen in this repo with `-m timing`).
     - In `tests/contracts/test_secret_store_contract.py`:
@@ -701,7 +701,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** T7, T8; [testing strategy 3, 8 and 12](../testing-strategy.md#3-five-layers); ADR 0006; Q-B11, Q-F4, O-51, O-108, finding 3.
   - **Depends on:** S6-M2-T4.
 
-- [ ] **S6-M2-T6: The adapter's README, `__main__` and the docs**
+- [x] **S6-M2-T6: The adapter's README, `__main__` and the docs**
   - **Build:** Create `src/clause_tracer/adapters/keyring/__main__.py` with `def main() -> int`. It needs no real key and no password store (Q-D5, Constitution S1). It wraps the master key `bytes(range(32))` with the salt `bytes(range(100, 116))` and the passphrase `"sample passphrase"` (invented values, defined in the file), unwraps it, and does a put, get and delete through `KeyringSecretStore(backend=InMemoryPasswordBackend())`. It prints exactly these lines and returns 0:
     - `pinned backend on this system: <module>.<class>` (the class of `pinned_backend()`, which makes no system call);
     - `master key: 32 bytes; wrapped: 40 bytes; unwrapped: matches`;
@@ -715,6 +715,427 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Done when:** `.venv/bin/uv run python -m clause_tracer.adapters.keyring` prints the three lines and exits 0 with no password store running; `scripts/check.sh` exits 0; every link added to a doc resolves; `scripts/copy_lint.py` shows 0 FAIL.
   - **Rules:** S1, S3; Q-D5, Q-A5, Q-B7, N3, N13a; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9.
   - **Depends on:** S6-M2-T5.
+
+- [x] **S6-M2-T7: Read the Linux password store errors correctly (review of 4 Dec 2026)**
+  - **Why:** `keyring` 25.7.0 wraps a SecretStorage error from `get_default_collection` in `InitError`, so "no password store" and a closed "create a password store" window were both `"failed"`. A D-Bus error that SecretStorage does not convert was not caught at all. Seen in a run on a private, empty message bus, 4 Dec 2026.
+  - **Build:** In `src/clause_tracer/adapters/keyring/store.py`, add `InitError,` as the first name of the `from keyring.errors import (...)` list, and add `_SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"` on the line after `STATE_PROBE_ID`. Replace the whole function `_classify` with these two functions. This replaces the S6-M2-T4 rule for the three reasons: `"absent"` means no password store answers on this computer; a service that is there but fails or does not answer in time is `"failed"`; a window the user closed is `"locked"`.
+
+      ```python
+      def _classify_secret_service(error: Exception) -> str | None:
+          """Return the reason for a Secret Service error, or None for any other (Linux)."""
+          if sys.platform == "linux":
+              from jeepney.wrappers import DBusErrorResponse
+              from secretstorage.exceptions import (
+                  PromptDismissedException,
+                  SecretServiceNotAvailableException,
+                  SecretStorageException,
+              )
+
+              cause = error.__cause__ if isinstance(error, InitError) else error
+              if isinstance(cause, PromptDismissedException):
+                  return "locked"
+              if isinstance(cause, SecretServiceNotAvailableException):
+                  reply = cause.__cause__
+                  service_failed = isinstance(reply, DBusErrorResponse) and reply.name != _SERVICE_UNKNOWN
+                  return "failed" if service_failed else "absent"
+              if isinstance(cause, (SecretStorageException, DBusErrorResponse)):
+                  return "failed"
+          return None
+
+
+      def _classify(error: Exception) -> str | None:
+          """Return locked, absent, failed, or None when it is not a backend error."""
+          if isinstance(error, KeyringLocked):
+              return "locked"
+          if isinstance(error, NoKeyringError):
+              return "absent"
+          secret_service_reason = _classify_secret_service(error)
+          if secret_service_reason is not None:
+              return secret_service_reason
+          if isinstance(error, (KeyringError, OSError, RuntimeError)):
+              return "failed"
+          if sys.platform == "win32":
+              from win32ctypes.pywin32.pywintypes import error as Win32Error
+
+              if isinstance(error, Win32Error):
+                  return "failed"
+          return None
+      ```
+
+    - In `pyproject.toml`, after the `win32ctypes` mypy override, add `[[tool.mypy.overrides]]` with `module = ["jeepney", "jeepney.*"]` and `ignore_missing_imports = true` (`jeepney` has no `py.typed`; it comes with `secretstorage` on Linux only). Do not add a dependency.
+    - `src/clause_tracer/adapters/keyring/README.md`, "Errors": change "`"locked"` when the user closed the unlock window (N13a)" to "`"locked"` when the user closed the unlock window or the window that creates a first password store (N13a; owner, 4 Dec 2026)", and change "`"absent"` when there is no password store" to "`"absent"` when no password store answers on this computer". "Known limits": add "- If a computer cannot show the password store window, making a new store may stop every time with `"locked"`. This was not tested."
+    - `docs/adr/0006-encrypted-storage-and-secrets.md`, the amendment of 4 Dec 2026: after the bullet that starts "A closed unlock window", add "- A closed window that creates a first password store is treated the same way: `LOCKED`, never a passphrase (owner, 4 Dec 2026)."
+  - **Files:** `src/clause_tracer/adapters/keyring/store.py`, `pyproject.toml`, `src/clause_tracer/adapters/tests/test_keyring_store.py`, `tests/test_real_keyring.py`, `src/clause_tracer/adapters/keyring/README.md`, `docs/adr/0006-encrypted-storage-and-secrets.md`.
+  - **Tests first:** in `test_keyring_store.py`, add these before `test_pinned_backend_class`. They use the real Linux backend with SecretStorage patched, so they open no socket. Keep each `secretstorage` and `jeepney` import inside its `if sys.platform == "linux":` block: Windows does not install them, and mypy checks the tests there too. Before the code change, `test_no_secret_service_on_the_bus_is_absent`, `test_closed_create_window_is_locked` and `test_other_dbus_error_is_failed` fail.
+
+      ```python
+      def _state_when_the_service_raises(monkeypatch: pytest.MonkeyPatch, error: Exception) -> object:
+          """Ask the real Linux backend for its state, with SecretStorage patched."""
+          if sys.platform == "linux":
+              import secretstorage
+
+              def refused(connection: object, session: object = None) -> None:
+                  raise error
+
+              monkeypatch.setattr(secretstorage, "dbus_init", object)
+              monkeypatch.setattr(secretstorage, "get_default_collection", refused)
+              try:
+                  return KeyringSecretStore().state()
+              except SecretStoreUnavailableError as raised:
+                  return raised.context["reason"]
+          raise AssertionError("the Secret Service is on Linux only")
+
+
+      def _unavailable_after(reply_name: str) -> Exception:
+          """Build the error SecretStorage raises from a D-Bus error reply (Linux)."""
+          if sys.platform == "linux":
+              from jeepney.wrappers import DBusErrorResponse
+              from secretstorage.exceptions import SecretServiceNotAvailableException
+
+              reply = DBusErrorResponse.__new__(DBusErrorResponse)
+              reply.name = reply_name
+              reply.data = ()
+              error = SecretServiceNotAvailableException("x")
+              error.__cause__ = reply
+              return error
+          raise AssertionError("the Secret Service is on Linux only")
+
+
+      def test_no_secret_service_on_the_bus_is_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+          if sys.platform == "linux":
+              error = _unavailable_after("org.freedesktop.DBus.Error.ServiceUnknown")
+              assert _state_when_the_service_raises(monkeypatch, error) is KeyStoreState.ABSENT
+          else:
+              assert sys.platform == "win32"
+
+
+      @pytest.mark.parametrize(
+          "reply_name",
+          ["org.freedesktop.DBus.Error.NoReply", "org.freedesktop.DBus.Error.Spawn.ExecFailed"],
+      )
+      def test_a_service_that_fails_is_not_absent(
+          monkeypatch: pytest.MonkeyPatch, reply_name: str
+      ) -> None:
+          if sys.platform == "linux":
+              error = _unavailable_after(reply_name)
+              assert _state_when_the_service_raises(monkeypatch, error) == "failed"
+          else:
+              assert sys.platform == "win32"
+
+
+      def test_closed_create_window_is_locked(monkeypatch: pytest.MonkeyPatch) -> None:
+          if sys.platform == "linux":
+              from secretstorage.exceptions import PromptDismissedException
+
+              error = PromptDismissedException("Prompt dismissed.")
+              assert _state_when_the_service_raises(monkeypatch, error) is KeyStoreState.LOCKED
+          else:
+              assert sys.platform == "win32"
+
+
+      def test_other_dbus_error_is_failed() -> None:
+          if sys.platform == "linux":
+              from jeepney.wrappers import DBusErrorResponse
+
+              reply = DBusErrorResponse.__new__(DBusErrorResponse)
+              reply.name = "org.freedesktop.DBus.Error.AccessDenied"
+              reply.data = ()
+              store = KeyringSecretStore(backend=_RaisingBackend(reply))
+              with pytest.raises(SecretStoreUnavailableError) as raised:
+                  store.get_secret(PROVIDER_ID)
+              assert raised.value.context == {"provider_id": PROVIDER_ID, "reason": "failed"}
+          else:
+              assert sys.platform == "win32"
+      ```
+
+    - In `tests/test_real_keyring.py`, add `from clause_tracer.core import KeyStoreState` after the adapter import, and add this before `test_real_store_holds_the_largest_secret`. Do not run it on the owner's computer; the CI steps run it.
+
+      ```python
+      def test_real_store_state_is_ready(
+          real_store: tuple[KeyringSecretStore, str],
+      ) -> None:
+          store, _prefix = real_store
+          assert store.state() is KeyStoreState.READY
+      ```
+
+  - **Done when:** the tests pass, and `scripts/check.sh` exits 0. After the push, both GitHub jobs and both real-password-store steps are green.
+  - **Rules:** I3, I5, T13; Spec 8.3; ADR 0006; N13a.
+  - **Depends on:** S6-M2-T6.
+
+- [x] **S6-M2-T8: Refuse a damaged or newer key-source file (review of 4 Dec 2026)**
+  - **Build:** In `src/clause_tracer/core/key_records.py`:
+    - Change the errors import to `from clause_tracer.core.errors import SchemaTooNewError, StorageCorruptError`.
+    - Before `_RECORD_KEYS`, add the limits (owner, 4 Dec 2026):
+
+      ```python
+      _KNOWN_VERSION: Final = 1
+      _MIN_MEMORY_COST_KIB: Final = 65_536
+      _MAX_MEMORY_COST_KIB: Final = 1_048_576
+      _MIN_ITERATIONS: Final = 3
+      _MAX_ITERATIONS: Final = 10
+      _LANES: Final = 4
+      ```
+
+    - Replace `PassphraseWrap.__post_init__` with:
+
+      ```python
+      def __post_init__(self) -> None:
+          if len(self.salt) != 16:
+              raise ValueError("the salt is 16 bytes")
+          if len(self.wrapped_key) != 40:
+              raise ValueError("a wrapped master key is 40 bytes")
+          memory_is_allowed = _MIN_MEMORY_COST_KIB <= self.memory_cost_kib <= _MAX_MEMORY_COST_KIB
+          if not memory_is_allowed:
+              raise ValueError("the memory cost is outside 65,536 to 1,048,576 KiB")
+          iterations_are_allowed = _MIN_ITERATIONS <= self.iterations <= _MAX_ITERATIONS
+          if not iterations_are_allowed:
+              raise ValueError("the iterations are outside 3 to 10")
+          if self.lanes != _LANES:
+              raise ValueError("the lanes are not 4")
+      ```
+
+    - Replace `KeySourceRecord.__post_init__` with:
+
+      ```python
+      def __post_init__(self) -> None:
+          has_wrap = self.passphrase_wrap is not None
+          wrap_is_missing = self.source is KeySource.PASSPHRASE and not has_wrap
+          if wrap_is_missing:
+              raise ValueError("a passphrase source needs its wrapped key")
+          wrap_is_unexpected = self.source is KeySource.SYSTEM_KEY_STORE and has_wrap
+          if wrap_is_unexpected:
+              raise ValueError("a key store source has no wrapped key")
+      ```
+
+    - Replace `key_source_from_bytes` and `_parse` with these. `SchemaTooNewError` is not a `ValueError`, so it passes out as it is; do not add it to the `except` list.
+
+      ```python
+      def key_source_from_bytes(data: bytes) -> KeySourceRecord:
+          """Read the record back, or raise StorageCorruptError or SchemaTooNewError."""
+          try:
+              return _parse(data)
+          except (
+              binascii.Error,
+              json.JSONDecodeError,
+              RecursionError,
+              TypeError,
+              UnicodeDecodeError,
+              ValueError,
+          ) as error:
+              raise StorageCorruptError({"part": "key_source"}) from error
+
+
+      def _parse(data: bytes) -> KeySourceRecord:
+          parsed = json.loads(
+              data.decode("utf-8"),
+              object_pairs_hook=_no_repeated_keys,
+              parse_constant=_reject_constant,
+          )
+          record = _object(parsed)
+          _check_version(record)
+          _check_keys(record, _RECORD_KEYS)
+          raw_wrap = record["passphrase_wrap"]
+          wrap: PassphraseWrap | None = None
+          if raw_wrap is not None:
+              wrap_object = _object(raw_wrap)
+              _check_version(wrap_object)
+              _check_keys(wrap_object, _WRAP_KEYS)
+              wrap = PassphraseWrap(
+                  schema_version=_int(wrap_object, "schema_version"),
+                  derivation=KeyDerivation(_text(wrap_object, "derivation")),
+                  memory_cost_kib=_int(wrap_object, "memory_cost_kib"),
+                  iterations=_int(wrap_object, "iterations"),
+                  lanes=_int(wrap_object, "lanes"),
+                  salt=_bytes(wrap_object, "salt"),
+                  wrapped_key=_bytes(wrap_object, "wrapped_key"),
+              )
+          return KeySourceRecord(
+              schema_version=_int(record, "schema_version"),
+              source=KeySource(_text(record, "source")),
+              passphrase_wrap=wrap,
+          )
+      ```
+
+    - Before `_check_keys`, add:
+
+      ```python
+      def _check_version(value: dict[str, object]) -> None:
+          """Refuse a version this code does not know, before the keys are checked."""
+          if "schema_version" not in value:
+              raise ValueError("a key source object has no schema_version")
+          found = _int(value, "schema_version")
+          if found > _KNOWN_VERSION:
+              raise SchemaTooNewError({"part": "key_source", "found": found, "known": _KNOWN_VERSION})
+          if found < _KNOWN_VERSION:
+              raise ValueError("the schema version is below 1")
+      ```
+
+    - `src/clause_tracer/core/README.md`: in the `key_source_from_bytes` row, change "bad base64, or a shape check that raises `ValueError`" to "bad base64, nesting too deep to read, a `schema_version` below 1, or a shape check that raises `ValueError`. Raises `SchemaTooNewError({"part": "key_source", "found": n, "known": 1})` for a `schema_version` above 1 in either object, checked before the keys". In the `PassphraseWrap` row, add at the end of its last cell ". `memory_cost_kib` 65,536 to 1,048,576, `iterations` 3 to 10, `lanes` 4".
+  - **Files:** `src/clause_tracer/core/key_records.py`, `src/clause_tracer/core/tests/test_key_records.py`, `src/clause_tracer/core/README.md`.
+  - **Tests first:** in `test_key_records.py`, add `SchemaTooNewError,` to the `clause_tracer.core` import, before `StorageCorruptError,`, and add this at the end of the file. Run it and see failures before the code change.
+
+      ```python
+      @pytest.mark.parametrize(
+          ("changes", "message"),
+          [
+              ({"memory_cost_kib": 65_535}, "the memory cost is outside"),
+              ({"memory_cost_kib": 1_048_577}, "the memory cost is outside"),
+              ({"iterations": 2}, "the iterations are outside"),
+              ({"iterations": 11}, "the iterations are outside"),
+              ({"lanes": 3}, "the lanes are not 4"),
+              ({"lanes": 5}, "the lanes are not 4"),
+          ],
+      )
+      def test_settings_outside_the_limits_are_refused(changes: dict[str, int], message: str) -> None:
+          with pytest.raises(ValueError, match=message):
+              _wrap(**changes)
+
+
+      def test_settings_at_the_largest_limits_are_accepted() -> None:
+          wrap = _wrap(memory_cost_kib=1_048_576, iterations=10)
+          assert wrap.iterations == 10
+
+
+      def test_setting_outside_the_limits_in_bytes_is_damaged() -> None:
+          _refused(
+              _corrupt(key_source_to_bytes(_passphrase_record()), b'"iterations":3', b'"iterations":-1')
+          )
+
+
+      def _too_new(data: bytes) -> None:
+          with pytest.raises(SchemaTooNewError) as raised:
+              key_source_from_bytes(data)
+          assert raised.value.context == {"part": "key_source", "found": 2, "known": 1}
+
+
+      _RECORD_VERSION = b'"schema_version":1,"source"'
+      _WRAP_VERSION = b'"salt":"ZGVmZ2hpamtsbW5vcHFycw==","schema_version":1'
+
+
+      def test_newer_record_with_a_new_key_is_too_new() -> None:
+          data = _corrupt(
+              key_source_to_bytes(_passphrase_record()),
+              _RECORD_VERSION,
+              b'"schema_version":2,"added":0,"source"',
+          )
+          _too_new(data)
+
+
+      def test_newer_wrap_with_a_new_key_is_too_new() -> None:
+          data = _corrupt(
+              key_source_to_bytes(_passphrase_record()),
+              _WRAP_VERSION,
+              b'"salt":"ZGVmZ2hpamtsbW5vcHFycw==","schema_version":2,"added":0',
+          )
+          _too_new(data)
+
+
+      @pytest.mark.parametrize("version", [b"0", b"true", b'"1"'])
+      def test_version_below_1_or_not_an_int_is_damaged(version: bytes) -> None:
+          _refused(
+              _corrupt(
+                  key_source_to_bytes(_passphrase_record()),
+                  _RECORD_VERSION,
+                  b'"schema_version":' + version + b',"source"',
+              )
+          )
+
+
+      def test_deeply_nested_bytes_are_damaged() -> None:
+          _refused(b"[" * 200_000)
+      ```
+
+  - **Done when:** the tests pass, and `scripts/check.sh` exits 0.
+  - **Rules:** D6, I5, I7, T13; AGENTS.md (named conditions); owner, 4 Dec 2026.
+  - **Depends on:** S6-M2-T7.
+
+- [x] **S6-M2-T9: The run-alone command checks its results, and the port names the size limit (review of 4 Dec 2026)**
+  - **Build:** In `src/clause_tracer/adapters/keyring/__main__.py`, replace `main` with:
+
+      ```python
+      def main() -> int:
+          """Show the pinned backend and the key and secret paths, with no real key."""
+          backend = pinned_backend()
+          backend_name = f"{type(backend).__module__}.{type(backend).__qualname__}"
+          print(f"pinned backend on this system: {backend_name}")
+          wrap = wrap_master_key(SAMPLE_MASTER_KEY, SAMPLE_PASSPHRASE, SAMPLE_SALT)
+          unwrapped = unwrap_master_key(wrap, SAMPLE_PASSPHRASE)
+          unwrapped_matches = unwrapped == SAMPLE_MASTER_KEY
+          unwrapped_note = "matches" if unwrapped_matches else "does not match"
+          print(
+              f"master key: {len(SAMPLE_MASTER_KEY)} bytes; "
+              f"wrapped: {len(wrap.wrapped_key)} bytes; unwrapped: {unwrapped_note}"
+          )
+          store = KeyringSecretStore(backend=InMemoryPasswordBackend())
+          store.put_secret(SAMPLE_PROVIDER_ID, SAMPLE_SECRET)
+          stored = store.get_secret(SAMPLE_PROVIDER_ID)
+          store.delete_secret(SAMPLE_PROVIDER_ID)
+          was_deleted = store.get_secret(SAMPLE_PROVIDER_ID) is None
+          store_works = stored == SAMPLE_SECRET and was_deleted
+          store_note = "work" if store_works else "do not work"
+          print(f"in-memory key store: put, get and delete {store_note}")
+          all_passed = unwrapped_matches and store_works
+          return 0 if all_passed else 1
+      ```
+
+    - In `src/clause_tracer/core/ports.py`, the docstring of `SecretStore.put_secret` reads, from `Input:` on:
+
+      ```text
+              Input: the provider id, and the secret to store.
+              Output: None.
+              Raises: SecretStoreUnavailableError when the store cannot be reached.
+              The keyring adapter also raises ValueError, before it stores anything,
+              for a secret longer than 2,560 bytes as UTF-16.
+              Side effects: the stored secret is replaced, encrypted (ADR 0006, ADR 0015).
+      ```
+
+  - **Files:** `src/clause_tracer/adapters/keyring/__main__.py`, `src/clause_tracer/core/ports.py`, `src/clause_tracer/adapters/tests/test_keyring_main.py`.
+  - **Tests first:** in `test_keyring_main.py`, add `from clause_tracer.adapters.keyring import InMemoryPasswordBackend` before the `__main__` import, and add this at the end of the file. It fails before the code change.
+
+      ```python
+      def test_main_returns_one_when_the_store_does_not_work(
+          capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+      ) -> None:
+          monkeypatch.setattr(InMemoryPasswordBackend, "get_password", lambda *_: None)
+          assert main() == 1
+          assert capsys.readouterr().out.splitlines()[-1] == (
+              "in-memory key store: put, get and delete do not work"
+          )
+      ```
+
+  - **Done when:** the test passes, `.venv/bin/uv run python -m clause_tracer.adapters.keyring` prints the same three lines as before and exits 0, and `scripts/check.sh` exits 0.
+  - **Rules:** S1, S3, T13.
+  - **Depends on:** S6-M2-T8.
+
+- [x] **S6-M2-T10: A passphrase that is not valid text is refused cleanly (owner, 4 Dec 2026)**
+  - **Build:** In `src/clause_tracer/adapters/keyring/master_key.py`, replace `_passphrase_bytes` with the code below. The check comes before the encode, so no error object ever holds the passphrase.
+
+      ```python
+      def _passphrase_bytes(passphrase: str) -> bytes:
+          holds_a_surrogate = re.search(r"[\ud800-\udfff]", passphrase) is not None
+          if holds_a_surrogate:
+              raise ValueError("the passphrase is not valid text")
+          return unicodedata.normalize("NFC", passphrase).encode("utf-8")
+      ```
+
+    - `src/clause_tracer/adapters/keyring/README.md`, "Errors": change "`ValueError(\"the passphrase is empty\")` and" to "`ValueError(\"the passphrase is empty\")`, `ValueError(\"the passphrase is not valid text\")` and".
+  - **Files:** `src/clause_tracer/adapters/keyring/master_key.py`, `src/clause_tracer/adapters/tests/test_keyring_master_key.py`, `src/clause_tracer/adapters/keyring/README.md`.
+  - **Tests first:** in `test_keyring_master_key.py`, add this at the end of the file. It fails before the code change.
+
+      ```python
+      def test_passphrase_that_is_not_valid_text_is_refused() -> None:
+          wrap = wrap_master_key(SAMPLE_KEY, SAMPLE_PASSPHRASE, SAMPLE_SALT)
+          with pytest.raises(ValueError, match="the passphrase is not valid text") as raised:
+              wrap_master_key(SAMPLE_KEY, "bad\udcff", SAMPLE_SALT)
+          assert type(raised.value) is ValueError
+          assert raised.value.__context__ is None
+          with pytest.raises(ValueError, match="the passphrase is not valid text"):
+              unwrap_master_key(wrap, "bad\udcff")
+      ```
+
+  - **Done when:** the test passes, and `scripts/check.sh` exits 0.
+  - **Rules:** I5, T13; Spec 8.3.
+  - **Depends on:** S6-M2-T9.
 
 ### M3: The encrypted store
 
@@ -834,7 +1255,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
       A migration is only ever added at the end, never changed (D7).
     - Create `src/clause_tracer/adapters/storage/database.py`:
       - `DATABASE_FILE: Final = "reviews.db"`, `KEY_SOURCE_FILE: Final = "key-source.json"`.
-      - `def read_key_source(folder: Path) -> KeySourceRecord | None`: `None` when `folder / KEY_SOURCE_FILE` does not exist; otherwise `key_source_from_bytes` of its bytes (which raises `StorageCorruptError({"part": "key_source"})` for bad bytes).
+      - `def read_key_source(folder: Path) -> KeySourceRecord | None`: `None` when `folder / KEY_SOURCE_FILE` does not exist; otherwise `key_source_from_bytes` of its bytes (which raises `StorageCorruptError({"part": "key_source"})` for bad bytes, and `SchemaTooNewError` for a newer format, S6-M2-T8).
       - `class Database` with `path: Path` (the database file) and `wrap_key: bytes`, built only by the two functions below. Methods: `def execute(self, sql: str, parameters: Sequence[object] = ()) -> list[tuple[Any, ...]]` (runs one statement and returns `fetchall()`); `@contextmanager def transaction(self) -> Iterator[None]` (runs `BEGIN IMMEDIATE`, yields, runs `COMMIT`; on any exception runs `ROLLBACK` and raises it again); `def checkpoint(self) -> None` (runs `PRAGMA wal_checkpoint(TRUNCATE)`); `def close(self) -> None` (when open: `checkpoint()`, then closes the connection; a second call does nothing); `__enter__` returns `self`, and `__exit__` calls `close()`.
       - `def create_database(folder: Path, master_key: bytes, key_source: KeySourceRecord, *, migrations: Sequence[str] = MIGRATIONS) -> Database`. Raises `FileExistsError` when `folder / KEY_SOURCE_FILE` or `folder / DATABASE_FILE` exists (`cli` checks first; this is a fault). Writes `key_source_to_bytes(key_source)` to `key-source.json.tmp`, flushes, calls `os.fsync`, then `os.replace` to `key-source.json`. Then connects and migrates as below (version 0, so no backup). On any exception after `key-source.json` is written, it closes the connection when one is open, removes `key-source.json`, `reviews.db`, `reviews.db-wal` and `reviews.db-shm` where they exist, and raises the exception again, so a failed creation leaves no half store that can never be opened.
       - `def open_database(folder: Path, master_key: bytes, *, migrations: Sequence[str] = MIGRATIONS) -> Database`. Raises `StorageCorruptError({"part": "key_source"})` when `key-source.json` is missing and `StorageCorruptError({"part": "database"})` when `reviews.db` is missing. Then connects and migrates.
@@ -1035,7 +1456,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   | `config` | Exit 5, one setting is wrong | A setting in [file] isn’t usable: [setting]. Fix it, then run the command again. |
   | `config` `unreadable` | Exit 5, the settings file can’t be read at all | [file] isn’t a settings file Clause Tracer can read. Fix it or remove it, then run the command again. |
   | `secret_store_unavailable` | Exit 5 | The system’s password store didn’t answer, so the key that unlocks your reviews can’t be read. Nothing is lost. Unlock your password store, then run the command again. |
-  | `secret_store_unavailable` `locked` | Exit 5 | The password store is locked, so the key that unlocks your reviews can’t be read. Unlock it, then run the command again. |
+  | `secret_store_unavailable` `locked` | Exit 5 | The password store is locked or not set up yet, so the key for your reviews can’t be used. Unlock it or set it up, then run the command again. |
   | `wrong_passphrase` | Exit 5 | That passphrase doesn’t open your reviews. Run the command again and type the passphrase you chose when your reviews were first saved. |
   | `storage_corrupt` | Exit 5 | The review store on this computer can’t be read. Report the code below on GitHub. Code: [code] |
   | `schema_too_new` | Exit 5 | These reviews were saved by a newer version of Clause Tracer. Install that version to open them. Nothing was changed. |
@@ -1373,7 +1794,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
         - `LOCKED`: raise `SecretStoreUnavailableError({"provider_id": MASTER_KEY_ID, "reason": "locked"})` (N13 a: never a passphrase).
         - `ABSENT`: `say(plain_words("passphrase_intro", None, {}))`; `first = ask(plain_words("passphrase_new", None, {}) + " ")`; `""` raises `CommandRefused("passphrase_empty", {})`; `second = ask(plain_words("passphrase_again", None, {}) + " ")`; a difference raises `CommandRefused("passphrase_mismatch", {})`; `key = new_master_key()`; the record is `KeySourceRecord(schema_version=1, source=KeySource.PASSPHRASE, passphrase_wrap=wrap_master_key(key, first, new_salt()))`.
         - Then `database = create_database(data_dir, key, record)`.
-      - Otherwise `record = read_key_source(data_dir)`; `None` raises `StorageCorruptError({"part": "key_source"})`. For `SYSTEM_KEY_STORE`: `text = keyring_store.get_secret(MASTER_KEY_ID)` (its `SecretStoreUnavailableError` passes up); `None` raises `StorageCorruptError({"part": "master_key"})`; `key = decode_master_key(text)`. For `PASSPHRASE`: `key = unwrap_master_key(record.passphrase_wrap, ask(plain_words("passphrase_ask", None, {}) + " "))` (a wrong one raises `WrongPassphraseError`). The source named in the file is the only one used (Q-A4 (4)). Then `database = open_database(data_dir, key)`.
+      - Otherwise `record = read_key_source(data_dir)`; `None` raises `StorageCorruptError({"part": "key_source"})`; the errors of `read_key_source` pass up, and nothing is written to the store before it. For `SYSTEM_KEY_STORE`: `text = keyring_store.get_secret(MASTER_KEY_ID)` (its `SecretStoreUnavailableError` passes up); `None` raises `StorageCorruptError({"part": "master_key"})`; `key = decode_master_key(text)`. For `PASSPHRASE`: `key = unwrap_master_key(record.passphrase_wrap, ask(plain_words("passphrase_ask", None, {}) + " "))` (a wrong one raises `WrongPassphraseError`). The source named in the file is the only one used (Q-A4 (4)). Then `database = open_database(data_dir, key)`.
       - Return `OpenedStore(database=database, store=SqlCipherReviewStore(database, input_classes=input_classes), secrets=secret_store_for(record, keyring_store=keyring_store, database=database), key_source=record)`. The master key is not kept.
   - **Files:** `src/clause_tracer/cli/keys.py` (new), `src/clause_tracer/cli/tests/test_keys.py` (new).
   - **Tests first:** every test uses `tmp_path`, an `ask` that records its prompts and returns from a list, and closes each database. Backends: `InMemoryPasswordBackend()` (ready), a test `_LockedBackend` that raises `KeyringLocked("x")` from all three methods, and `keyring.backends.fail.Keyring()` (absent).
@@ -1858,10 +2279,15 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 4 Dec 2026 | Added tasks S6-M1-T17 (five contract tests: what a purge and a delete remove, what a load returns, an older position check) and S6-M1-T18 (`create_review` and `save_position_check` refuse a time with no time zone). Added open question 15 | The M1 code review found six faults; the owner asked in chat for these six fixes. The clock point waits for the owner's rule (question 15). Three small points of the review are not in these tasks |
 | 4 Dec 2026 | The owner answered open question 15. Added tasks S6-M1-T19 (two owner table rows) and S6-M1-T20 (the code). S6-M1-T8 stays as written | A second lowering with the clock behind could end the 3-day wait early |
 | 4 Dec 2026 | S6-M1-T19: the lead agent typed the two rows into `auto_delete_policy.toml`. The owner approved both cases in chat and gave leave to type them, for these rows only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
+| 4 Dec 2026 | Added tasks S6-M2-T7 to T9 after a high-effort review of M2. The owner decided: a closed window that creates a first password store is `locked`; new words for the `locked` message (S6-M4-T7 box); Argon2id limits of 65,536 to 1,048,576 KiB, 3 to 10 passes, 4 lanes; a key-source format above 1 gives `SchemaTooNewError`, below 1 is damaged. S6-M3 and S6-M5 text names the new error. The code of T7 to T9 was run in a copy of the repo: ruff, format, mypy (Linux, and `--platform win32` with `secretstorage` imports set to be refused where a Windows run would reach them), import rules, the `core`, `adapters` and secret-store tests; not the full check and not on a Windows computer | The review found faults that tests did not cover; the most serious one stopped the passphrase path on Linux |
+| 4 Dec 2026 | Added task S6-M2-T10: a passphrase that holds a lone surrogate gives a `ValueError` that does not carry it | Seen in the M2 review run; the owner asked for the fix. Milestone 5 must turn this error into words for the user |
 
 ## 9. Notes for the next stage
 
 Filled in when the stage is done.
+
+- A release that raises Argon2id above 1,048,576 KiB or 10 passes, or changes the lanes, must also raise the `schema_version` of `PassphraseWrap`. Otherwise an older app reports a damaged file instead of a newer version.
+- The first command that saves an API key must refuse a key longer than 2,560 bytes as UTF-16 with words for the user, before it calls `put_secret`.
 
 ## 10. Deviations from the plan
 

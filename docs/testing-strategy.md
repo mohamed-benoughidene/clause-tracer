@@ -238,7 +238,7 @@ The report script adds the empty column; the owner fills it in. The shares marke
 | **Hidden text and Unicode tricks** | Paired fixtures: one hostile, one innocent look-alike. Every hostile one raises the Read first row and every look-alike does not |
 | **The app window** | Added 13 Nov 2026, from the trial builds ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)). The packaged app runs on Linux and Windows and checks itself: a link to a web address does not load inside the window, no socket is listening, and a page cannot read another local file. The trial script is the starting point. **Still to add:** the installed app starts both with and without a session bus on Ubuntu, which covers the slow desktop-portal case (ADR 0009, 13 Nov 2026). Also run the app once under Wayland and once under X11, and install the package on the newest Ubuntu as well as the oldest |
 | **Bundled libraries are unchanged** | A build test compares the bundled `pikepdf` and PyGObject files with the hashes in each wheel's `RECORD` file. A changed file fails the build (Spec 8.4, ADR 0016) |
-| **Dependencies** | The lockfile is installed locked. Known vulnerabilities are checked on every change and weekly. A licence check fails on anything outside MIT, BSD and Apache in the runtime group, except `pikepdf` (MPL-2.0), PyGObject (LGPL), `pillow` (MIT-CMU), `typing-extensions` (PSF-2.0) and `pypdfium2` (its compound licence text), which are allowed by name ([ADR 0007](adr/0007-document-reading-stack.md), [ADR 0016](adr/0016-legal-positions-without-a-lawyer.md)). Secret scanning covers the whole history. GitHub Actions are pinned by commit |
+| **Dependencies** | The lockfile is installed locked. Known vulnerabilities are checked on every change and weekly. A licence check fails on anything outside MIT, MIT-0, BSD and Apache in the runtime group, except `pikepdf` (MPL-2.0), PyGObject (LGPL), `pillow` (MIT-CMU), `typing-extensions` (PSF-2.0) and `pypdfium2` (its compound licence text), which are allowed by name ([ADR 0007](adr/0007-document-reading-stack.md), [ADR 0016](adr/0016-legal-positions-without-a-lawyer.md)). Secret scanning covers the whole history. GitHub Actions are pinned by commit |
 | **Test-only tools** | `reportlab` builds the PDF fixtures, `pillow` writes the images inside them, and `pdfplumber` cross-checks the PDF reader (added 26 Nov 2026, stage 5). The app code never uses them (`pillow` still ships, because `pikepdf` requires it), and an architecture test fails when one is imported outside a `tests/` folder or `scripts/` |
 
 Two honest limits. Sockets blocked in Python do not stop a native library, so the release-level network check matters. And no test can prove what an AI provider keeps, so that promise stays worded as "asks for" ([`system-design.md`](system-design.md) section 9.3).
@@ -298,6 +298,10 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 | **By hand** | A paid run, when a prompt, model or labelling change cannot be judged on saved replies. Never on push, and always under the spend cap |
 
 **Architecture tests** (T9) go beyond `lint-imports`: importing `core` loads only the standard library; importing `cli` does not load Presidio or spaCy; every module has a `README.md`, `tests/`, `samples/` and `__main__`.
+
+A module is one of the nine packages of ADR 0004. Inside `adapters`, each adapter folder also has its own README and `__main__`, and shares `tests/` and `samples/` (owner, 3 Dec 2026).
+
+From build stage 6, a marked step runs the real-password-store tests: on Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, on Windows with no setup. It fails and never skips.
 
 ## 13. Gaps today, and the order to close them
 

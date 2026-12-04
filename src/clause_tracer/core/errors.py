@@ -150,3 +150,7 @@ class ReviewNotFoundError(LocalError):
 
 class StarterPlaybookError(LocalError):
     code: ClassVar[str] = "starter_playbook"
+
+
+class WrongPassphraseError(LocalError):
+    code: ClassVar[str] = "wrong_passphrase"

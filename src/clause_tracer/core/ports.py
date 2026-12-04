@@ -320,6 +320,8 @@ class SecretStore(Protocol):
         Input: the provider id, and the secret to store.
         Output: None.
         Raises: SecretStoreUnavailableError when the store cannot be reached.
+        The keyring adapter also raises ValueError, before it stores anything,
+        for a secret longer than 2,560 bytes as UTF-16.
         Side effects: the stored secret is replaced, encrypted (ADR 0006, ADR 0015).
         """
         ...
