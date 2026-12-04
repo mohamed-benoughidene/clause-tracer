@@ -44,6 +44,7 @@ class Database:
         self.path = path
         self.wrap_key = wrap_key
         self._connection: Any = None
+        self._open = False
 
     def execute(self, sql: str, parameters: Sequence[object] = ()) -> list[tuple[Any, ...]]:
         """Run one statement and return its rows."""
@@ -70,11 +71,11 @@ class Database:
     def close(self) -> None:
         """Checkpoint and close the file; a second call does nothing."""
 
-        if self._connection is None:
+        if not self._open:
             return
         self.checkpoint()
         self._connection.close()
-        self._connection = None
+        self._open = False
 
     def __enter__(self) -> "Database":
         return self
@@ -107,9 +108,9 @@ def create_database(
         database = _connect(database_path, master_key)
         _migrate(database, migrations)
     except BaseException:
-        if database is not None and database._connection is not None:
+        if database is not None and database._open:
             database._connection.close()
-            database._connection = None
+            database._open = False
         for name in (
             KEY_SOURCE_FILE,
             DATABASE_FILE,
@@ -156,6 +157,7 @@ def _connect(path: Path, master_key: bytes) -> Database:
     connection.execute("PRAGMA secure_delete = ON")
     connection.execute("PRAGMA journal_size_limit = 0")
     database._connection = connection
+    database._open = True
     return database
 
 

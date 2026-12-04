@@ -1,7 +1,7 @@
 """The SecretStore behaviour suite (S1-M4-T4, T2, ADR 0006).
 
-Run against the fake, the keyring adapter with an in-memory backend, and
-the real password store (marked `real_keyring`).
+Run against the fake, the keyring adapter with an in-memory backend, the
+real password store (marked `real_keyring`), and the store-backed adapter.
 """
 
 import os
@@ -13,9 +13,20 @@ import keyring
 import pytest
 
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend, KeyringSecretStore
-from clause_tracer.core import InMemorySecretStore, SecretStore, SecretStoreUnavailableError
+from clause_tracer.adapters.storage import SqlCipherSecretStore, create_database
+from clause_tracer.core import (
+    InMemorySecretStore,
+    KeySource,
+    KeySourceRecord,
+    SecretStore,
+    SecretStoreUnavailableError,
+)
 
 PROVIDER_ID = "openrouter"
+SAMPLE_KEY = bytes(range(32))
+KEY_SOURCE = KeySourceRecord(
+    schema_version=1, source=KeySource.SYSTEM_KEY_STORE, passphrase_wrap=None
+)
 
 
 def _assert_pinned(backend: object) -> None:
@@ -35,6 +46,7 @@ def _assert_pinned(backend: object) -> None:
     params=[
         "in_memory",
         "keyring_memory",
+        "sqlcipher",
         pytest.param("keyring_real", marks=pytest.mark.real_keyring),
     ]
 )
@@ -44,6 +56,12 @@ def secret_store(request: pytest.FixtureRequest) -> Iterator[SecretStore]:
         return
     if request.param == "keyring_memory":
         yield KeyringSecretStore(backend=InMemoryPasswordBackend())
+        return
+    if request.param == "sqlcipher":
+        tmp_path = request.getfixturevalue("tmp_path")
+        database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+        yield SqlCipherSecretStore(database)
+        database.close()
         return
     if request.param == "keyring_real":
         if os.environ.get("CLAUSE_TRACER_REAL_KEYRING") != "1":
@@ -56,12 +74,20 @@ def secret_store(request: pytest.FixtureRequest) -> Iterator[SecretStore]:
     raise AssertionError(f"unknown secret store param {request.param}")
 
 
-@pytest.fixture(params=["in_memory", "keyring_fail"])
-def unavailable_secret_store(request: pytest.FixtureRequest) -> SecretStore:
+@pytest.fixture(params=["in_memory", "keyring_fail", "sqlcipher_closed"])
+def unavailable_secret_store(request: pytest.FixtureRequest) -> Iterator[SecretStore]:
     if request.param == "in_memory":
-        return InMemorySecretStore(available=False)
+        yield InMemorySecretStore(available=False)
+        return
     if request.param == "keyring_fail":
-        return KeyringSecretStore(backend=keyring.backends.fail.Keyring())
+        yield KeyringSecretStore(backend=keyring.backends.fail.Keyring())
+        return
+    if request.param == "sqlcipher_closed":
+        tmp_path = request.getfixturevalue("tmp_path")
+        database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+        database.close()
+        yield SqlCipherSecretStore(database)
+        return
     raise AssertionError(f"unknown secret store param {request.param}")
 
 
