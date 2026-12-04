@@ -183,7 +183,12 @@ from clause_tracer.core.ports import (
     SecretStore,
 )
 from clause_tracer.core.quote_fold import fold_for_quote_check
-from clause_tracer.core.request_hash import request_sha256, to_plain
+from clause_tracer.core.request_hash import (
+    canonical_json_bytes,
+    request_json_bytes,
+    request_sha256,
+    to_plain,
+)
 from clause_tracer.core.results import (
     CallFailed,
     CheckedValue,
@@ -419,6 +424,8 @@ __all__: list[str] = [
     "mask_abbreviations",
     "number_verdicts",
     "protected_until_after_lowering",
+    "canonical_json_bytes",
+    "request_json_bytes",
     "request_sha256",
     "sort_reasons",
     "spans_overlap",

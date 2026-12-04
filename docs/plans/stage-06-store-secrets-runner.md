@@ -1185,7 +1185,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) (Dependencies); ADR 0006, ADR 0007; Q-B10, N2, O-107.
   - **Depends on:** None.
 
-- [ ] **S6-M3-T2: The canonical JSON bytes in `core`**
+- [x] **S6-M3-T2: The canonical JSON bytes in `core`**
   - **Build:** This changes stage 1 code. In `src/clause_tracer/core/request_hash.py`:
     - Add `def canonical_json_bytes(value: object) -> bytes`: `json.dumps(to_plain(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")`. Docstring: "The one serialised form of a shape: what the store saves and what the request hash reads."
     - Add `def request_json_bytes(request: AiRequest) -> bytes`, which returns `canonical_json_bytes(request)`.
@@ -2295,3 +2295,4 @@ Filled in when the stage is done.
 | --- | --- | --- | --- | --- |
 | 4 Dec 2026 | S6-M1-T8 | Built before the owner table existed | The T8 code and tests were committed before the owner wrote the T7 rows, although the plan lists T7 as a dependency of T8 | No |
 | 4 Dec 2026 | S6-M1-T20 | `scripts/check.sh` ran after the code commit, with the table rows still uncommitted, not before it | The owner-table guard refuses a full check while code and an owner table are both uncommitted, which the task text did not allow for | No |
+| 4 Dec 2026 | S6-M3-T2 | The test writes `'...'.encode()` instead of the plan's `'...'.encode("utf-8")` | Ruff rule UP012 refuses the explicit UTF-8 argument; the bytes are the same | No |

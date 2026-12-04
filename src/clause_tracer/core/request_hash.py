@@ -57,18 +57,25 @@ def to_plain(value: object) -> object:
     raise TypeError(f"cannot hash {type(value).__name__}")
 
 
-def request_sha256(request: AiRequest) -> str:
-    """Hash the exact request: sha256 of the plain form, serialised deterministically.
+def canonical_json_bytes(value: object) -> bytes:
+    """The one serialised form of a shape: what the store saves and what the request hash reads."""
 
-    The plain form is serialised with sort_keys=True, separators (",", ":"),
-    ensure_ascii=False and allow_nan=False, encoded UTF-8.
-    """
-
-    payload = json.dumps(
-        to_plain(request),
+    return json.dumps(
+        to_plain(value),
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
         allow_nan=False,
-    )
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    ).encode("utf-8")
+
+
+def request_json_bytes(request: AiRequest) -> bytes:
+    """The exact request bytes that the hash reads."""
+
+    return canonical_json_bytes(request)
+
+
+def request_sha256(request: AiRequest) -> str:
+    """Hash the exact request: sha256 of `request_json_bytes`."""
+
+    return hashlib.sha256(request_json_bytes(request)).hexdigest()
