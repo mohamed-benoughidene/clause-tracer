@@ -1347,7 +1347,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
 
 **Fix tasks from the code review of 4 Dec 2026.** They change behaviour that T5 to T9 describe; where they differ, these tasks win. They quote no code.
 
-- [ ] **S6-M3-T10: The database file survives failures**
+- [x] **S6-M3-T10: The database file survives failures**
   - **Build:** In `src/clause_tracer/adapters/storage/database.py`:
     - `transaction()`: `COMMIT` runs inside the same `try` as the yielded block. On any exception, run `ROLLBACK` only when `self._connection.in_transaction` is true, then raise the first error again. (On a full disk SQLite has already rolled back.)
     - Add `Database._abandon()`: when open, close the connection with no checkpoint and mark it closed. Use it on every failure path: `create_database` (in place of its inline close), `open_database` (any exception from `_migrate`) and `_migrate` (`SchemaTooNewError`, in place of `close()`).

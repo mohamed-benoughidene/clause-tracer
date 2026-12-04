@@ -201,3 +201,98 @@ def test_failed_migration_changes_nothing(tmp_path: Path) -> None:
             for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
         assert "extra" not in tables
+
+
+def test_failed_backup_leaves_no_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
+        pass
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v1"
+    temporary = tmp_path / f"{DATABASE_FILE}.backup-v1.tmp"
+
+    def copy_then_fail(source: object, target: Path, *_args: object) -> None:
+        Path(target).write_bytes(b"partial copy")
+        raise OSError("the disk failed during the copy")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("shutil.copyfile", copy_then_fail)
+        with pytest.raises(OSError):
+            open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, _EXTRA_MIGRATION))
+    assert not backup.exists()
+    assert not temporary.exists()
+
+    with open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, _EXTRA_MIGRATION)):
+        pass
+    assert backup.stat().st_size > 1000
+
+
+def test_empty_database_file_is_corrupt(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
+        pass
+    database_path = tmp_path / DATABASE_FILE
+    database_path.write_bytes(b"")
+    with pytest.raises(StorageCorruptError) as raised:
+        open_database(tmp_path, bytes(32))
+    assert dict(raised.value.context) == {"part": "database"}
+    assert database_path.stat().st_size == 0
+
+
+def test_unmigrated_database_is_corrupt(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE) as database:
+        database.execute("PRAGMA user_version = 0")
+    with pytest.raises(StorageCorruptError) as raised:
+        open_database(tmp_path, SAMPLE_KEY)
+    assert dict(raised.value.context) == {"part": "database"}
+
+
+def test_failed_migration_closes_the_connection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
+        pass
+    recorded: list[object] = []
+    real_connect = sqlcipher3.connect
+
+    def record_connect(*args: object, **kwargs: object) -> object:
+        connection = real_connect(*args, **kwargs)
+        recorded.append(connection)
+        return connection
+
+    monkeypatch.setattr(
+        "clause_tracer.adapters.storage.database.sqlcipher3.connect", record_connect
+    )
+    broken = "CREATE TABLE extra (x TEXT) STRICT;\nNOT SQL;\n"
+    with pytest.raises(sqlcipher3.OperationalError):
+        open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, broken))
+    assert len(recorded) == 1
+    with pytest.raises(sqlcipher3.ProgrammingError):
+        recorded[0].execute("SELECT 1")  # type: ignore[attr-defined]
+
+
+def test_full_disk_reports_the_real_error(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE) as database:
+        with database.transaction():
+            database.execute("CREATE TABLE blobs (payload BLOB) STRICT")
+            database.execute("INSERT INTO blobs (payload) VALUES (?)", (b"small",))
+        page_count = database.execute("PRAGMA page_count")[0][0]
+        database.execute(f"PRAGMA max_page_count = {page_count + 3}")
+        with pytest.raises(sqlcipher3.OperationalError, match="full"), database.transaction():
+            database.execute("INSERT INTO blobs (payload) VALUES (?)", (bytes(1_000_000),))
+        with database.transaction():
+            database.execute("INSERT INTO blobs (payload) VALUES (?)", (b"after",))
+        assert database.execute("SELECT count(*) FROM blobs")[0][0] == 2
+
+
+def test_failed_commit_rolls_back(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE) as database:
+        database.execute("PRAGMA foreign_keys = ON")
+        database.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY) STRICT")
+        database.execute(
+            "CREATE TABLE child (parent_id INTEGER REFERENCES parent (id) "
+            "DEFERRABLE INITIALLY DEFERRED) STRICT"
+        )
+        with pytest.raises(sqlcipher3.IntegrityError), database.transaction():
+            database.execute("INSERT INTO child (parent_id) VALUES (?)", (1,))
+        assert database.execute("SELECT count(*) FROM child")[0][0] == 0
+        with database.transaction():
+            database.execute("INSERT INTO parent (id) VALUES (?)", (1,))
+        assert database.execute("SELECT count(*) FROM parent")[0][0] == 1

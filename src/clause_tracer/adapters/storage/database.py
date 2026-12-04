@@ -58,10 +58,11 @@ class Database:
         self._connection.execute("BEGIN IMMEDIATE")
         try:
             yield
+            self._connection.execute("COMMIT")
         except BaseException:
-            self._connection.execute("ROLLBACK")
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
             raise
-        self._connection.execute("COMMIT")
 
     def checkpoint(self) -> None:
         """Move the write-ahead log into the file and truncate it."""
@@ -74,6 +75,14 @@ class Database:
         if not self._open:
             return
         self.checkpoint()
+        self._connection.close()
+        self._open = False
+
+    def _abandon(self) -> None:
+        """Close the file with no checkpoint, after a failure; a second call does nothing."""
+
+        if not self._open:
+            return
         self._connection.close()
         self._open = False
 
@@ -95,7 +104,8 @@ def create_database(
 
     key_source_path = folder / KEY_SOURCE_FILE
     database_path = folder / DATABASE_FILE
-    if key_source_path.exists() or database_path.exists():
+    some_file_exists = key_source_path.exists() or database_path.exists()
+    if some_file_exists:
         raise FileExistsError(f"{KEY_SOURCE_FILE} or {DATABASE_FILE} already exists")
     temporary = folder / f"{KEY_SOURCE_FILE}.tmp"
     with temporary.open("wb") as handle:
@@ -108,9 +118,8 @@ def create_database(
         database = _connect(database_path, master_key)
         _migrate(database, migrations)
     except BaseException:
-        if database is not None and database._open:
-            database._connection.close()
-            database._open = False
+        if database is not None:
+            database._abandon()
         for name in (
             KEY_SOURCE_FILE,
             DATABASE_FILE,
@@ -132,11 +141,28 @@ def open_database(
 
     if not (folder / KEY_SOURCE_FILE).exists():
         raise StorageCorruptError({"part": "key_source"})
-    if not (folder / DATABASE_FILE).exists():
+    database_path = folder / DATABASE_FILE
+    if not database_path.exists():
         raise StorageCorruptError({"part": "database"})
-    database = _connect(folder / DATABASE_FILE, master_key)
-    _migrate(database, migrations)
+    # An empty file is damage: SQLCipher would treat it as a new database
+    # and write a header, so this check comes before connecting.
+    if database_path.stat().st_size == 0:
+        raise StorageCorruptError({"part": "database"})
+    database = _connect(database_path, master_key)
+    try:
+        if _is_unmigrated(database):
+            raise StorageCorruptError({"part": "database"})
+        _migrate(database, migrations)
+    except BaseException:
+        database._abandon()
+        raise
     return database
+
+
+def _is_unmigrated(database: Database) -> bool:
+    """True when the file has no schema version, so it cannot be a finished store."""
+
+    return int(database.execute("PRAGMA user_version")[0][0]) == 0
 
 
 def _connect(path: Path, master_key: bytes) -> Database:
@@ -152,10 +178,14 @@ def _connect(path: Path, master_key: bytes) -> Database:
     except sqlcipher3.DatabaseError:
         connection.close()
         raise StorageCorruptError({"part": "database"}) from None
-    connection.execute("PRAGMA journal_mode = WAL")
-    connection.execute("PRAGMA temp_store = 2")
-    connection.execute("PRAGMA secure_delete = ON")
-    connection.execute("PRAGMA journal_size_limit = 0")
+    try:
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.execute("PRAGMA temp_store = 2")
+        connection.execute("PRAGMA secure_delete = ON")
+        connection.execute("PRAGMA journal_size_limit = 0")
+    except BaseException:
+        connection.close()
+        raise
     database._connection = connection
     database._open = True
     return database
@@ -166,16 +196,31 @@ def _migrate(database: Database, migrations: Sequence[str]) -> None:
 
     current = int(database.execute("PRAGMA user_version")[0][0])
     if current > len(migrations):
-        database.close()
+        database._abandon()
         raise SchemaTooNewError({"found": current, "known": len(migrations)})
-    if 0 < current < len(migrations):
+    has_older_schema = 0 < current < len(migrations)
+    if has_older_schema:
         database.checkpoint()
         backup = database.path.with_name(f"{database.path.name}.backup-v{current}")
         if not backup.exists():
-            shutil.copyfile(database.path, backup)
+            _write_backup(database.path, backup)
     for number in range(current + 1, len(migrations) + 1):
         with database.transaction():
             for statement in migrations[number - 1].split(";\n"):
                 if statement.strip():
                     database.execute(statement)
             database.execute(f"PRAGMA user_version = {number}")
+
+
+def _write_backup(source: Path, backup: Path) -> None:
+    """Copy the file to a temporary name, flush it to disk, then give it the backup name."""
+
+    temporary = backup.with_name(f"{backup.name}.tmp")
+    try:
+        shutil.copyfile(source, temporary)
+        with temporary.open("r+b") as handle:
+            os.fsync(handle.fileno())
+        os.replace(temporary, backup)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
