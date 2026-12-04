@@ -580,7 +580,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** ADR 0006 (never `keyrings.alt`), ADR 0016, [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests); Q-B10, finding 1.
   - **Depends on:** milestone 1 merged.
 
-- [ ] **S6-M2-T2: The key-source shapes, their bytes and the wrong-passphrase error**
+- [x] **S6-M2-T2: The key-source shapes, their bytes and the wrong-passphrase error**
   - **Build:**
     - In `src/clause_tracer/core/enums.py`, add three `StrEnum` classes after `CheckDecision`: `KeySource` with `SYSTEM_KEY_STORE` and `PASSPHRASE` (where the master key comes from, Q-A4); `KeyStoreState` with `READY`, `ABSENT` and `LOCKED` (what the system password store said when asked, N13a); `KeyDerivation` with `ARGON2ID` (Q-A5).
     - In `src/clause_tracer/core/errors.py`, add `class WrongPassphraseError(LocalError)` with `code = "wrong_passphrase"`. Its exit code is open question 1.

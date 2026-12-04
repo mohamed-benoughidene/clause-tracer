@@ -34,6 +34,7 @@ from clause_tracer.core import (
     HiddenText,
     InputWarning,
     JudgedLevel,
+    KeySourceRecord,
     LabelInput,
     Level,
     LinkMap,
@@ -48,6 +49,7 @@ from clause_tracer.core import (
     Page,
     PageBox,
     Party,
+    PassphraseWrap,
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderText,
@@ -291,6 +293,16 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
         "changed_at",
     ),
     AutoDeletePolicy: ("schema_version", "days", "previous_days", "lowered_at"),
+    PassphraseWrap: (
+        "schema_version",
+        "derivation",
+        "memory_cost_kib",
+        "iterations",
+        "lanes",
+        "salt",
+        "wrapped_key",
+    ),
+    KeySourceRecord: ("schema_version", "source", "passphrase_wrap"),
 }
 
 
