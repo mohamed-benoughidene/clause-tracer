@@ -32,7 +32,7 @@ def pinned_backend() -> PasswordBackend:
     if sys.platform == "win32":
         from keyring.backends.Windows import WinVaultKeyring
 
-        windows_backend = WinVaultKeyring()
+        windows_backend = WinVaultKeyring()  # type: ignore[no-untyped-call]
         vars(windows_backend).clear()
         windows_backend.persist = "local machine"
         return windows_backend
