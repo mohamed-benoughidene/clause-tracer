@@ -1049,7 +1049,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** D6, I5, I7, T13; AGENTS.md (named conditions); owner, 4 Dec 2026.
   - **Depends on:** S6-M2-T7.
 
-- [ ] **S6-M2-T9: The run-alone command checks its results, and the port names the size limit (review of 4 Dec 2026)**
+- [x] **S6-M2-T9: The run-alone command checks its results, and the port names the size limit (review of 4 Dec 2026)**
   - **Build:** In `src/clause_tracer/adapters/keyring/__main__.py`, replace `main` with:
 
       ```python
