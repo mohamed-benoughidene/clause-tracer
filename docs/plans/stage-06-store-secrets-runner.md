@@ -1868,3 +1868,4 @@ Filled in when the stage is done.
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
 | 4 Dec 2026 | S6-M1-T8 | Built before the owner table existed | The T8 code and tests were committed before the owner wrote the T7 rows, although the plan lists T7 as a dependency of T8 | No |
+| 4 Dec 2026 | S6-M1-T20 | `scripts/check.sh` ran after the code commit, with the table rows still uncommitted, not before it | The owner-table guard refuses a full check while code and an owner table are both uncommitted, which the task text did not allow for | No |
