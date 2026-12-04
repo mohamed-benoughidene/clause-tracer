@@ -53,33 +53,36 @@ def main() -> int:
                 last_change=NOW,
             )
         )
-        store.save_raw(
-            RawRecord(
-                record_id=RecordId("raw-1"),
-                schema_version=1,
-                review_id=ReviewId("review-1"),
-                kind=RawKind.SOURCE_FILE,
-                payload=SAMPLE_TEXT,
-                saved_at=NOW,
-            )
+        saved = RawRecord(
+            record_id=RecordId("raw-1"),
+            schema_version=1,
+            review_id=ReviewId("review-1"),
+            kind=RawKind.SOURCE_FILE,
+            payload=SAMPLE_TEXT,
+            saved_at=NOW,
         )
+        store.save_raw(saved)
         database.close()
         print("store made: reviews.db and key-source.json")
 
         reopened = open_database(folder, MASTER_KEY)
         try:
             reader = SqlCipherReviewStore(reopened, input_classes={})
-            reader.load_raw(ReviewId("review-1"), RawKind.SOURCE_FILE)
+            loaded = reader.load_raw(ReviewId("review-1"), RawKind.SOURCE_FILE)
         finally:
             reopened.close()
-        print("one review saved, closed, opened and read back")
+        read_back_differs = loaded != (saved,)
+        if read_back_differs:
+            print("one review saved, closed, opened: the record read back differs")
+        else:
+            print("one review saved, closed, opened and read back")
 
         found = any(
             SAMPLE_TEXT in path.read_bytes() for path in folder.rglob("*") if path.is_file()
         )
         note = "yes" if found else "no"
         print(f"sample text found in the files on disk: {note}")
-    return 0
+    return 1 if read_back_differs or found else 0
 
 
 if __name__ == "__main__":

@@ -17,7 +17,6 @@ from clause_tracer.adapters.storage import (
 )
 from clause_tracer.adapters.storage.crypto import (
     associated_data,
-    new_review_key,
     open_sealed,
     unwrap_review_key,
 )
@@ -26,10 +25,11 @@ from clause_tracer.adapters.tests.at_rest_child import (
     CANARY,
     KEY_SOURCE,
     MASTER_KEY,
+    NOW,
     fill_store,
 )
 from clause_tracer.core import PlaybookId, RawKind, ReviewId, StorageCorruptError
-from clause_tracer.core.tests.shapes_for_tests import EchoInputs
+from clause_tracer.core.tests.shapes_for_tests import EchoInputs, make_review_row
 
 
 def canary_forms(text: str) -> tuple[bytes, ...]:
@@ -145,6 +145,7 @@ def test_deleted_review_cannot_be_read(side_folders: tuple[Path, Path]) -> None:
     database = fill_store(data)
     try:
         store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+        store.create_review(make_review_row("review-2", NOW))
         wrapped = database.execute(
             "SELECT wrapped_key FROM review_keys WHERE review_id = ?", ("review-1",)
         )[0][0]
@@ -155,7 +156,10 @@ def test_deleted_review_cannot_be_read(side_folders: tuple[Path, Path]) -> None:
 
         store.delete_review(ReviewId("review-1"))
         assert not database.execute("SELECT 1 FROM review_keys WHERE review_id = ?", ("review-1",))
+        remaining = database.execute("SELECT wrapped_key FROM review_keys")
+        assert len(remaining) == 1
+        other_key = unwrap_review_key(database.wrap_key, bytes(remaining[0][0]))
         with pytest.raises(StorageCorruptError):
-            open_sealed(new_review_key(), aad, bytes(blob))
+            open_sealed(other_key, aad, bytes(blob))
     finally:
         database.close()

@@ -65,7 +65,8 @@ class SqlCipherReviewStore:
         self._check_aware(row.last_change)
         if not can_move(None, row.status):
             raise ValueError("a new review starts as a draft")
-        if self._has_key(row.review_id) or self._has_row(row.review_id):
+        review_id_is_taken = self._has_key(row.review_id) or self._has_row(row.review_id)
+        if review_id_is_taken:
             raise DuplicateRecordError({"review_id": row.review_id})
         review_key = new_review_key()
         wrapped = wrap_review_key(self._database.wrap_key, review_key)
@@ -315,7 +316,8 @@ class SqlCipherReviewStore:
         """Store a playbook; a starter cannot be changed (Q-B5)."""
 
         stored = self.load_playbook(playbook.id)
-        if stored is not None and stored.starter:
+        stored_is_starter = stored is not None and stored.starter
+        if stored_is_starter:
             if stored != playbook:
                 raise StarterPlaybookError({"playbook_id": playbook.id})
             return

@@ -72,7 +72,9 @@ def decode_ai_record(data: bytes, input_classes: Mapping[str, type[StepInputs]])
     except (UnicodeDecodeError, ValueError, TypeError, KeyError, ValidationError):
         raise StorageCorruptError({"part": "ai_record"}) from None
     record = dataclasses.replace(record, request=dataclasses.replace(record.request, inputs=inputs))
-    if encode(record) != data or request_sha256(record.request) != record.request_sha256:
+    bytes_are_unchanged = encode(record) == data
+    hash_matches_request = request_sha256(record.request) == record.request_sha256
+    if not (bytes_are_unchanged and hash_matches_request):
         raise StorageCorruptError({"part": "ai_record"})
     return record
 

@@ -1391,7 +1391,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Done when:** the tests pass and `scripts/check.sh` exits 0.
   - **Depends on:** S6-M3-T12.
 
-- [ ] **S6-M3-T14: The run-alone check, the delete test and two small points**
+- [x] **S6-M3-T14: The run-alone check, the delete test and two small points**
   - **Build:**
     - `__main__.py`: compare the loaded raw records with the one saved. Print "one review saved, closed, opened and read back" when equal, else "one review saved, closed, opened: the record read back differs". Return 1 when they differ or the scan finds the sample text, else 0.
     - `codec.py`: put the two tests of the last `if` of `decode_ai_record` in well-named booleans. Do the same for any other `if` in `adapters/storage/` that joins two tests.
@@ -2357,6 +2357,10 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M1-T8 | Built before the owner table existed | The T8 code and tests were committed before the owner wrote the T7 rows, although the plan lists T7 as a dependency of T8 | No |
 | 4 Dec 2026 | S6-M1-T20 | `scripts/check.sh` ran after the code commit, with the table rows still uncommitted, not before it | The owner-table guard refuses a full check while code and an owner table are both uncommitted, which the task text did not allow for | No |
 | 4 Dec 2026 | S6-M3-T2 | The test writes `'...'.encode()` instead of the plan's `'...'.encode("utf-8")` | Ruff rule UP012 refuses the explicit UTF-8 argument; the bytes are the same | No |
+| 4 Dec 2026 | S6-M3-T10 | Lint fixes in the new test code: one long line wrapped, and two nested `with` blocks combined | Ruff rules E501 and SIM117; no expected value changed | No |
+| 4 Dec 2026 | S6-M3-T11 | The bit-flip test reads with `SELECT * FROM reviews` in place of a count of the table | `count(*)` reads only the page header, so the damaged cell was never read and no error came | No |
+| 4 Dec 2026 | S6-M3-T12 | The system design bullet "Blobs are bound to their place." now reads the plan's wording, `[table, review_id, item_id, schema_version]` | The doc still named `review_id \| record_id \| schema_version`, which the code no longer uses | No |
+| 4 Dec 2026 | S6-M3-T10 to S6-M3-T14 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check ran on GitHub | Owner: this computer is weak (owner, 4 Dec 2026) | No |
 | 4 Dec 2026 | S6-M3-T3 | `decode_ai_record` holds the inputs box in a local `box` variable, and drops a `cast` that mypy calls redundant; ruff format also split two lines | The inline `_Box[input_classes[step]]` line got the `type: ignore` moved by the formatter, and mypy strict reports the cast as redundant; the same objects are built | No |
 | 4 Dec 2026 | S6-M3-T4 | Ruff sorted the imports and rewrapped the two `HKDF(...)` lines | Ruff's import rule and formatter; the keys are the same | No |
 | 4 Dec 2026 | S6-M3-T5 | The migration is written as concatenated string literals with `# noqa: E501` on the long schema lines; two tests join their nested `with` statements | Ruff's line-length and `SIM117` rules; the SQL text and the test steps are the same | No |
