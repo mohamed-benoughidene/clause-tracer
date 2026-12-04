@@ -54,6 +54,6 @@ Prices depend on how you use Clause Tracer:
 
 ## Contact
 
-Email mohamedbenoughidene@gmail.com, with `Commercial licence` in the subject line. Tell us who you are, how you plan to use Clause Tracer, and roughly how many users or customers you expect.
+Send a direct message to [@heyitsmo_1](https://x.com/heyitsmo_1) on X, starting with `Commercial licence`. Tell us who you are, how you plan to use Clause Tracer, and roughly how many users or customers you expect.
 
 This page is a summary. A commercial licence is a separate written agreement between you and the Licensor, and that signed agreement is the binding contract.

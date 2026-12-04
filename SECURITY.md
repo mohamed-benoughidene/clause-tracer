@@ -7,7 +7,7 @@ Clause Tracer handles contracts, which are often confidential. If you find a way
 **Don't open a public issue for a security problem.** Report it in one of these ways:
 
 1. **GitHub (preferred):** go to the repo's [Security tab](https://github.com/mohamed-benoughidene/clause-tracer/security) and choose **Report a vulnerability**. Only the maintainer can see your report.
-2. **Email:** mohamedbenoughidene@gmail.com, with `[SECURITY] Clause Tracer` in the subject line.
+2. **X:** send a direct message to [@heyitsmo_1](https://x.com/heyitsmo_1), starting with `[SECURITY] Clause Tracer`.
 
 Please include:
 
