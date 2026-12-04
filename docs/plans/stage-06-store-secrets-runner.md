@@ -60,6 +60,7 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 | N5 | Resume keeps every finished step whatever the current model, so the store finds a finished step by review and step name | System design 7 (S6-M1-T12 method) |
 | N6 | Send, Resume and Retry restart the auto-delete clock; a Running review is never deleted | Spec 9 (S6-M1-T10, T11) |
 | N7 | Rule (ii): the store keeps the last value applied; a lowered value waits 3 days, during which the old value applies | Spec 9, system design 15.6 (S6-M1-T8) |
+| Open question 15 | While the clock is behind the last lowering, a lower value is not applied (owner, 4 Dec 2026) | Spec 9, system design 15.6 (S6-M1-T19, T20) |
 | N19 | "Keep it" sets the last change to now (here: to the later of the stored value and now) | Spec 9 (S6-M1-T10) |
 | Q-B1 | Stage 6 builds the engine rules of auto-delete; the warning, its confirm window and the count of affected reviews are stage 12 | System design 15.6 (S6-M1-T8) |
 | N15 | `check_playbook` reports a non-finite limit with a new problem code instead of raising | `core` README, system design 3.4 (S6-M1-T2) |
@@ -493,6 +494,66 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py` reports 71 passed, and `scripts/check.sh` exits 0.
   - **Rules:** D5, I8, T2, T3, S3; [Spec 9](../spec.md#9-running-the-app).
   - **Depends on:** S6-M1-T17.
+
+- [ ] **S6-M1-T19: Table rows for a lowering with the clock behind (Owner)**
+  - **Build:** Owner only, or the lead agent with the owner's leave for these rows. Append the two rows below to the end of `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`, with one blank line before them. **Do not commit them yet:** the first row fails until S6-M1-T20 is built, and a commit must pass `scripts/check.sh`.
+
+    ```toml
+    [[case]]
+    id = "lowered_clock_behind_refused"
+    before_days = 30
+    before_previous_days = 90
+    before_lowered_at = 2026-11-10T09:00:00Z
+    setting = 7
+    now = 2026-11-01T09:00:00Z
+    after_days = 30
+    after_previous_days = 90
+    after_lowered_at = 2026-11-10T09:00:00Z
+    in_force = 90
+    later = 2026-11-02T09:00:00Z
+    in_force_later = 90
+
+    [[case]]
+    id = "lowered_clock_right_again"
+    before_days = 30
+    before_previous_days = 90
+    before_lowered_at = 2026-11-10T09:00:00Z
+    setting = 7
+    now = 2026-11-11T09:00:00Z
+    after_days = 7
+    after_previous_days = 90
+    after_lowered_at = 2026-11-11T09:00:00Z
+    in_force = 90
+    later = 2026-11-14T09:00:00Z
+    in_force_later = 7
+    ```
+
+  - **Files:** `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`.
+  - **Tests first:** None. The owner's values are the expected answers. On today's code, only `lowered_clock_behind_refused` fails.
+  - **Done when:** the owner has approved the rows and they are in the file. The commit and the tick come at the end of S6-M1-T20.
+  - **Rules:** T11, [Spec 9](../spec.md#9-running-the-app); open question 15.
+  - **Depends on:** S6-M1-T18.
+
+- [ ] **S6-M1-T20: A lower value waits while the clock is behind (open question 15)**
+  - **Build:** In `src/clause_tracer/core/auto_delete.py`, in `apply_auto_delete_setting`:
+    - Add the lines below directly after `if setting_days == policy.days: return policy` (the two lines of that check), before the raise branch.
+
+    ```python
+    if setting_days < policy.days and policy.previous_days is not None:
+        clock_is_behind = policy.lowered_at is not None and now < policy.lowered_at
+        if clock_is_behind:
+            return policy
+    ```
+
+    - In the docstring, add this line after the sentence that ends "keeps the held value.": "A lower value is not applied while the clock is behind the last lowering."
+    - In `src/clause_tracer/core/README.md`, in the `apply_auto_delete_setting` row, add at the end of the last cell: "While the clock is behind `lowered_at`, a lower setting is not applied and the policy is returned unchanged."
+    - In `docs/system-design.md`, section 15.6, add at the end of the "Auto-delete rules" bullet: "While the clock is behind the last lowering, a lower value is not applied (owner, 4 Dec 2026); a later start applies it, because `run_auto_delete` applies `settings.auto_delete_days` at every start and after each sent run (S6-M5-T7)."
+    - Do not change the test file. Do not change the table.
+  - **Files:** `src/clause_tracer/core/auto_delete.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md`.
+  - **Tests first:** the rows of S6-M1-T19 are in the working tree. Run `.venv/bin/uv run pytest src/clause_tracer/core/tests/test_auto_delete_policy.py` before the change and see only `test_auto_delete_policy_table[lowered_clock_behind_refused]` fail.
+  - **Done when:** that test file reports 17 passed, and `scripts/check.sh` exits 0. Then make two commits. First: the three files above and this task's tick, with the footer `Task: S6-M1-T20`; the table stays out of it. Second: `auto_delete_policy.toml` and the tick of S6-M1-T19, with the footer `Task: S6-M1-T19` and no `.py` file.
+  - **Rules:** T1, T2, T11, S3; [Spec 9](../spec.md#9-running-the-app); N7, open question 15. The rule needs `run_auto_delete` (S6-M5-T7) to apply the setting at every start and after each sent run.
+  - **Depends on:** S6-M1-T19.
 
 ### M2: Secrets, keys and the key store
 
@@ -1773,7 +1834,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 12 | What happens when the contract file cannot be read. | Milestone 5, S6-M5-T8 | `review` reads the file in the child process, and the playbook file, before it opens the store or makes a review. A file that cannot be read leaves nothing behind, and no passphrase is asked first. The other choice, make the Draft and delete it after a failed read, can leave a Draft behind if the app stops in between. |  Accepted, 4 Dec 2026: read the contract and the playbook file before the store opens or a review is made. |
 | 13 | The new command-line words: the playbook-file reasons, `cannot_open`, the refusals, Ctrl+C outside a run, the output lines of the five commands, the status words, the placeholder labels, the passphrase prompts, and one more sentence for a stopped draft ("Run `clause-tracer privacy --review [id]` to carry on."). The drafts are in the box of S6-M5-T4. Output lines and prompts carry no code. | Milestone 5, S6-M5-T4 | Accept the drafts as written. They pass the copy lint (0 FAIL, no new WARN, 3 Dec 2026). Four old warnings go quiet because the placeholder labels ("Address [number]" and others) match the prototype's privacy rows as wildcards; a label cannot hold more fixed words, so this is accepted knowingly. The two list rows are written as sentences ("Review [id]: [name], [status], last changed [date]"), because a row made only of slots matched any prototype text and hid 45 real lint warnings. |  Accepted, 4 Dec 2026: the drafts in the box of S6-M5-T4, and the four quieted lint warnings. |
 | 14 | The static host test. Testing strategy 8 allows "only two host strings in the package: OpenRouter and the GitHub release page". The Word reader holds four XML namespace names that start `http://schemas.openxmlformats.org/`. They are names in the Word file format; the app never opens them. The test also needs a scope: which files and which text it reads. | Milestone 6, S6-M6-T2 | (a) Allow the four namespace names by their exact text, so a fifth one, or any other address on that host, fails the test. (b) Read only the strings of the package's `.py` files outside `tests/` folders. Comments and data files (the starter playbook, the samples) are not read; a scan of `samples/` would fail on the email address in the sample contract. (c) Write the known limit in testing strategy 8: a host written without `https://` is caught only in lower case and with a common ending (so that `check.sh` and `logger.info` are not taken for hosts); the network check at release covers the rest. The other choice, no exception, makes the test fail on the Word reader as it is today. The tasks are written this way. | Accepted, 4 Dec 2026: the four Word namespace names allowed by their exact text; only the strings of the package's `.py` files outside `tests/`; the known limit written in testing strategy 8. |
-| 15 | The auto-delete setting is lowered a second time while the computer clock is behind. S6-M1-T8 step 4 writes `lowered_at=now`, so `lowered_at` moves back, and the 3-day wait that already runs can end early when the clock is right again. The `clock_behind` row of the owner table covers only an unchanged setting. Found by the M1 code review (4 Dec 2026). | Milestone 5, before S6-M5-T7 (`run_auto_delete` calls `apply_auto_delete_setting`) | Never move `lowered_at` back while a higher value is held: keep the later of the stored `lowered_at` and `now`. This needs a new rule in the code and a new owner table row | Open |
+| 15 | The auto-delete setting is lowered a second time while the computer clock is behind. S6-M1-T8 step 4 writes `lowered_at=now`, so `lowered_at` moves back, and the 3-day wait that already runs can end early when the clock is right again. The `clock_behind` row of the owner table covers only an unchanged setting. Found by the M1 code review (4 Dec 2026). | S6-M1-T19 and T20 | While the clock is behind the last lowering, do not apply a lower value. A later start with a right clock applies it, and the 3 days count from then | Accepted, 4 Dec 2026: as recommended. Recorded in [Spec 9](../spec.md#9-running-the-app) |
 
 ## 7. Done when
 
@@ -1795,6 +1856,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | --- | --- | --- |
 | 4 Dec 2026 | S6-M1-T7: the lead agent typed the 11 rows of `auto_delete_policy.toml`. The owner approved each case in chat (1 to 5 from drawings, 6 to 10 mostly one at a time in words) and gave leave to type them, for this table only. Case 6 has two rows, one per later moment | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 | 4 Dec 2026 | Added tasks S6-M1-T17 (five contract tests: what a purge and a delete remove, what a load returns, an older position check) and S6-M1-T18 (`create_review` and `save_position_check` refuse a time with no time zone). Added open question 15 | The M1 code review found six faults; the owner asked in chat for these six fixes. The clock point waits for the owner's rule (question 15). Three small points of the review are not in these tasks |
+| 4 Dec 2026 | The owner answered open question 15. Added tasks S6-M1-T19 (two owner table rows) and S6-M1-T20 (the code). S6-M1-T8 stays as written | A second lowering with the clock behind could end the 3-day wait early |
 
 ## 9. Notes for the next stage
 
