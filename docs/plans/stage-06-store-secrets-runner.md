@@ -1238,7 +1238,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** I7, T1; ADR 0006; [system design 5.2](../system-design.md#52-where-it-is-stored); O-02, O-03, O-21; open questions 4 and 5.
   - **Depends on:** S6-M3-T1.
 
-- [ ] **S6-M3-T5: The database file, its pragmas and migrations**
+- [x] **S6-M3-T5: The database file, its pragmas and migrations**
   - **Build:**
     - Create `src/clause_tracer/adapters/storage/migrations.py` with `MIGRATIONS: Final[tuple[str, ...]]`, holding one entry, the SQL script of version 1, exactly:
       ```sql
@@ -2298,3 +2298,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M3-T2 | The test writes `'...'.encode()` instead of the plan's `'...'.encode("utf-8")` | Ruff rule UP012 refuses the explicit UTF-8 argument; the bytes are the same | No |
 | 4 Dec 2026 | S6-M3-T3 | `decode_ai_record` holds the inputs box in a local `box` variable, and drops a `cast` that mypy calls redundant; ruff format also split two lines | The inline `_Box[input_classes[step]]` line got the `type: ignore` moved by the formatter, and mypy strict reports the cast as redundant; the same objects are built | No |
 | 4 Dec 2026 | S6-M3-T4 | Ruff sorted the imports and rewrapped the two `HKDF(...)` lines | Ruff's import rule and formatter; the keys are the same | No |
+| 4 Dec 2026 | S6-M3-T5 | The migration is written as concatenated string literals with `# noqa: E501` on the long schema lines; two tests join their nested `with` statements | Ruff's line-length and `SIM117` rules; the SQL text and the test steps are the same | No |
