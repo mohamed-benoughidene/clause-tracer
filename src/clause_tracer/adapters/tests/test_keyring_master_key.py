@@ -107,3 +107,13 @@ def test_saved_bytes_hold_no_plain_secret() -> None:
     assert SAMPLE_KEY not in data
     assert SAMPLE_KEY.hex().encode("ascii") not in data
     assert base64.b64encode(SAMPLE_KEY) not in data
+
+
+def test_passphrase_that_is_not_valid_text_is_refused() -> None:
+    wrap = wrap_master_key(SAMPLE_KEY, SAMPLE_PASSPHRASE, SAMPLE_SALT)
+    with pytest.raises(ValueError, match="the passphrase is not valid text") as raised:
+        wrap_master_key(SAMPLE_KEY, "bad\udcff", SAMPLE_SALT)
+    assert type(raised.value) is ValueError
+    assert raised.value.__context__ is None
+    with pytest.raises(ValueError, match="the passphrase is not valid text"):
+        unwrap_master_key(wrap, "bad\udcff")

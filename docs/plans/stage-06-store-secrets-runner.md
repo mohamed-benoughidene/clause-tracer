@@ -1107,7 +1107,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** S1, S3, T13.
   - **Depends on:** S6-M2-T8.
 
-- [ ] **S6-M2-T10: A passphrase that is not valid text is refused cleanly (owner, 4 Dec 2026)**
+- [x] **S6-M2-T10: A passphrase that is not valid text is refused cleanly (owner, 4 Dec 2026)**
   - **Build:** In `src/clause_tracer/adapters/keyring/master_key.py`, replace `_passphrase_bytes` with the code below. The check comes before the encode, so no error object ever holds the passphrase.
 
       ```python

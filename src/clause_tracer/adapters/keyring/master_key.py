@@ -94,4 +94,7 @@ def unwrap_master_key(wrap: PassphraseWrap, passphrase: str) -> bytes:
 
 
 def _passphrase_bytes(passphrase: str) -> bytes:
+    holds_a_surrogate = re.search(r"[\ud800-\udfff]", passphrase) is not None
+    if holds_a_surrogate:
+        raise ValueError("the passphrase is not valid text")
     return unicodedata.normalize("NFC", passphrase).encode("utf-8")

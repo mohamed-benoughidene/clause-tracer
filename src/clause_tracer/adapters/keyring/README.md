@@ -23,7 +23,7 @@ A secret is a `str`, or `None` when nothing is stored. `state()` returns `KeySto
 - `SecretStoreUnavailableError` with `context["provider_id"]` and `context["reason"]`: `"locked"` when the user closed the unlock window or the window that creates a first password store (N13a; owner, 4 Dec 2026), `"absent"` when no password store answers on this computer, `"failed"` for anything else. The adapter never falls back to a passphrase by itself.
 - `WrongPassphraseError` when the passphrase does not unwrap the master key; a damaged wrapped key looks the same (C7-02).
 - `StorageCorruptError` with `context["part"] == "master_key"` when the saved master key text is not 64 lower-case hex characters.
-- `ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")` on every system, and `ValueError("the passphrase is empty")` and `ValueError("a master key is 32 bytes")`.
+- `ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")` on every system, and `ValueError("the passphrase is empty")`, `ValueError("the passphrase is not valid text")` and `ValueError("a master key is 32 bytes")`.
 
 ## Known limits
 - The frozen app is checked in stage 12 (Q-B7).
