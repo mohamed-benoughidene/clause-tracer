@@ -1281,7 +1281,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** D6, D7, D8, I5, I7, T4; ADR 0006 (pragmas, action item 4), its amendment of 12 Nov 2026 (stderr); O-01, O-04, O-05, O-06, O-61, O-69; N4; open question 2.
   - **Depends on:** S6-M3-T4; milestone 2 (`KeySourceRecord`, `key_source_to_bytes`, `key_source_from_bytes`).
 
-- [ ] **S6-M3-T6: The encrypted `ReviewStore`**
+- [x] **S6-M3-T6: The encrypted `ReviewStore`**
   - **Build:** Create `src/clause_tracer/adapters/storage/review_store.py` with `class SqlCipherReviewStore`, built as `SqlCipherReviewStore(database: Database, *, input_classes: Mapping[str, type[StepInputs]])`. It has every method of the `ReviewStore` port after milestone 1, with the same rules, errors and messages as `InMemoryReviewStore`; the contract suite is the judge. How each part is stored:
     - **Review keys.** `create_review` makes a review key, and in one transaction inserts `(review_id, wrap_review_key(database.wrap_key, key))` into `review_keys` and the sealed row into `reviews`. Every other per-review method reads and unwraps that key; a review with no key row is a review with no row (`ReviewNotFoundError` where the fake raises it).
     - **Sealed blobs.** The plaintext is `encode(shape)`. The associated data is `associated_data(table, review_id, item_id, schema_version)` with: `reviews` and the review id as `item_id`; `records` and the record id; `position_checks` and the position id. Reading opens the blob, then `decode` (or `decode_ai_record`) with `part` set to `"review_row"`, `"ai_record"`, `"raw_record"`, `"derived_record"` or `"position_check"`.
@@ -2299,3 +2299,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M3-T3 | `decode_ai_record` holds the inputs box in a local `box` variable, and drops a `cast` that mypy calls redundant; ruff format also split two lines | The inline `_Box[input_classes[step]]` line got the `type: ignore` moved by the formatter, and mypy strict reports the cast as redundant; the same objects are built | No |
 | 4 Dec 2026 | S6-M3-T4 | Ruff sorted the imports and rewrapped the two `HKDF(...)` lines | Ruff's import rule and formatter; the keys are the same | No |
 | 4 Dec 2026 | S6-M3-T5 | The migration is written as concatenated string literals with `# noqa: E501` on the long schema lines; two tests join their nested `with` statements | Ruff's line-length and `SIM117` rules; the SQL text and the test steps are the same | No |
+| 4 Dec 2026 | S6-M3-T6 | Ruff rewrapped several expressions in `review_store.py` and its test file | The formatter changed only line breaks; the methods, the SQL and the tests are the same | No |
