@@ -30,9 +30,10 @@ Calls from `cli`, shaped by the `ReviewStore` and `SecretStore` ports in `core`.
 - `reviews.db.backup-v<n>`: a copy made before migration `n + 1` runs. The first copy is kept.
 
 ## Errors
-- `StorageCorruptError` with `context["part"]`: `"key_source"` for a missing or damaged key-source file; `"database"` for a missing file or a wrong key; `"review_key"` for a wrapped key that does not unwrap; `"blob"` for a sealed blob that does not open; and `"review_row"`, `"ai_record"`, `"raw_record"`, `"derived_record"`, `"position_check"`, `"playbook"` or `"auto_delete_policy"` for a shape that does not read back. `decode_ai_record` gives `{"part": "ai_record", "step": <step>}` for an unknown step.
+- `StorageCorruptError` with `context["part"]`: `"key_source"` for a missing or damaged key-source file; `"database"` for a missing or empty file, a file with no schema version, a wrong key or damage on disk; `"review_key"` for a wrapped key that does not unwrap; `"blob"` for a sealed blob that does not open; and `"review_row"`, `"ai_record"`, `"raw_record"`, `"derived_record"`, `"position_check"`, `"playbook"` or `"auto_delete_policy"` for a shape that does not read back. `decode_ai_record` gives `{"part": "ai_record", "step": <step>}` for an unknown step.
 - `SchemaTooNewError` with `{"found": n, "known": m}` for a database or a key-source file from a newer version.
 - `SecretStoreUnavailableError` with `{"provider_id": ..., "reason": "failed"}` when the database is closed.
+- `ValueError("the record does not read back")` when a save could not be read back, and `ValueError("the secret is not valid text")` for a secret with a lone surrogate.
 - `FileExistsError` when `create_database` finds a key-source file or a database already.
 
 ## Known limits

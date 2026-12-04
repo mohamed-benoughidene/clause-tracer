@@ -2,8 +2,9 @@
 
 Everything of one review is sealed with that review's key: its row, its
 AI, raw and derived records and its position checks (open question 4).
-Only ids, kinds, step names, cache keys, request hashes and schema
-versions stay as plain columns, inside the encrypted file.
+Only ids, kinds, step names, cache keys, request hashes, schema
+versions, and each review's status and date of last change stay as plain
+columns, inside the encrypted file.
 """
 
 import dataclasses
