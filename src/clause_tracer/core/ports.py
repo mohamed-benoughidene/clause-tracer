@@ -62,8 +62,10 @@ class ReviewStore(Protocol):
 
         Input: the review's row, which must be a Draft.
         Output: None.
-        Raises: ValueError("a new review starts as a draft") when the row is not
-            a Draft; DuplicateRecordError when a review with that id exists.
+        Raises: ValueError("datetime must be timezone-aware") for a naive
+            created_at or last_change, checked first, and nothing is stored;
+            ValueError("a new review starts as a draft") when the row is not a
+            Draft; DuplicateRecordError when a review with that id exists.
         Side effects: the row is stored, encrypted (ADR 0006).
         """
         ...
@@ -184,7 +186,9 @@ class ReviewStore(Protocol):
 
         Input: the check.
         Output: None.
-        Raises: ReviewNotFoundError when the review has no row.
+        Raises: ValueError("datetime must be timezone-aware") for a naive
+            changed_at, checked first, and nothing is stored;
+            ReviewNotFoundError when the review has no row.
         Side effects: replaces the stored check of the same review and position,
             and sets last_change to the later of its old value and changed_at.
         """

@@ -602,3 +602,25 @@ def test_older_check_never_moves_the_last_change_back(review_store: ReviewStore)
     row = review_store.load_review(ReviewId("review-1"))
     assert row is not None and row.last_change == NOW
     assert review_store.load_position_checks(ReviewId("review-1")) == (check,)
+
+
+def test_naive_check_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    check = make_position_check("review-1", "p1", NOW.replace(tzinfo=None))
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.save_position_check(check)
+    assert review_store.load_position_checks(ReviewId("review-1")) == ()
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_naive_row_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+    row = make_review_row("review-1", NOW)
+    naive = NOW.replace(tzinfo=None)
+    for bad in (
+        dataclasses.replace(row, created_at=naive),
+        dataclasses.replace(row, last_change=naive),
+    ):
+        with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+            review_store.create_review(bad)
+    assert review_store.list_reviews() == ()

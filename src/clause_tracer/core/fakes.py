@@ -144,6 +144,8 @@ class InMemoryReviewStore:
     def create_review(self, row: ReviewRow) -> None:
         """Store a new review; it must start as a Draft (Spec 6.3)."""
 
+        self._check_aware(row.created_at)
+        self._check_aware(row.last_change)
         if not can_move(None, row.status):
             raise ValueError("a new review starts as a draft")
         if row.review_id in self._rows:
@@ -240,6 +242,7 @@ class InMemoryReviewStore:
     def save_position_check(self, check: PositionCheck) -> None:
         """Store the user's check for one position, replacing any stored check."""
 
+        self._check_aware(check.changed_at)
         row = self._require_review(check.review_id)
         self._checks.setdefault(check.review_id, {})[check.position_id] = check
         self._rows[check.review_id] = dataclasses.replace(

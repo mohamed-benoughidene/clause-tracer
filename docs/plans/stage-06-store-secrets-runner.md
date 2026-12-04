@@ -429,7 +429,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, I8, T3, T13; [Spec 8.3](../spec.md#83-stored-data), [Spec 9](../spec.md#9-running-the-app); N5, N6.
   - **Depends on:** S6-M1-T12, S6-M1-T13, S6-M1-T14.
 
-- [ ] **S6-M1-T18: The store refuses a time with no time zone (M1 code review)**
+- [x] **S6-M1-T18: The store refuses a time with no time zone (M1 code review)**
   - **Build:** In `src/clause_tracer/core/fakes.py`, in `InMemoryReviewStore`:
     - `create_review`: add these two lines as the first statements, before the draft check. The order of the checks is then: `created_at`, `last_change`, draft, duplicate.
 
