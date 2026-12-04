@@ -79,13 +79,10 @@ def apply_auto_delete_setting(
     _check_datetime(now)
     _check_days(setting_days)
     held: int | None = None
-    if (
-        policy is not None
-        and policy.previous_days is not None
-        and policy.lowered_at is not None
-        and now < policy.lowered_at + LOWERING_GRACE
-    ):
-        held = policy.previous_days
+    if policy is not None and policy.previous_days is not None and policy.lowered_at is not None:
+        grace_is_running = now < policy.lowered_at + LOWERING_GRACE
+        if grace_is_running:
+            held = policy.previous_days
     if policy is None:
         return AutoDeletePolicy(
             schema_version=1, days=setting_days, previous_days=None, lowered_at=None
@@ -120,10 +117,8 @@ def days_in_force(policy: AutoDeletePolicy, now: datetime) -> int:
     """
 
     _check_datetime(now)
-    if (
-        policy.previous_days is not None
-        and policy.lowered_at is not None
-        and now < policy.lowered_at + LOWERING_GRACE
-    ):
-        return policy.previous_days
+    if policy.previous_days is not None and policy.lowered_at is not None:
+        grace_is_running = now < policy.lowered_at + LOWERING_GRACE
+        if grace_is_running:
+            return policy.previous_days
     return policy.days
