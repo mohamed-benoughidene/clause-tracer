@@ -163,6 +163,8 @@ class InMemoryReviewStore:
         self._require_review(record.review_id)
         if record.record_id in self._record_ids:
             raise DuplicateRecordError({"record_id": record.record_id})
+        if request_sha256(record.request) != record.request_sha256:
+            raise ValueError("the record does not read back")
         self._record_ids.add(record.record_id)
         self._records.setdefault(record.review_id, []).append(record)
 

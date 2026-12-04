@@ -4,6 +4,8 @@ Used only when there is no system password store. The API key lives in the
 encrypted file, never in a plain or second file (Spec 8.3).
 """
 
+import re
+
 import sqlcipher3
 
 from clause_tracer.adapters.storage.database import Database
@@ -34,6 +36,9 @@ class SqlCipherSecretStore:
     def put_secret(self, provider_id: str, secret: str) -> None:
         """Store one secret, replacing any stored one."""
 
+        holds_a_surrogate = re.search(r"[\ud800-\udfff]", secret) is not None
+        if holds_a_surrogate:
+            raise ValueError("the secret is not valid text")
         try:
             self._database.execute(
                 "INSERT INTO secrets (provider_id, secret) VALUES (?, ?) "

@@ -21,6 +21,7 @@ from clause_tracer.core import (
     ReviewId,
     ReviewStatus,
     StorageCorruptError,
+    request_sha256,
 )
 from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
@@ -264,5 +265,43 @@ def test_last_change_is_stored_in_utc(tmp_path: Path) -> None:
         store.create_review(row)
         assert _plain_columns(database, "review-1")[1] == "2026-11-16T09:00:00+00:00"
         assert store.load_review(ReviewId("review-1")) == row
+    finally:
+        database.close()
+
+
+def test_unknown_step_is_refused_at_save(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        store.create_review(make_review_row("review-1", NOW))
+        good = make_record("rec-1", "review-1", NOW)
+        store.save_record(good)
+        base = make_record("rec-2", "review-1", NOW)
+        unknown_request = dataclasses.replace(base.request, step="unknown")
+        unknown = dataclasses.replace(
+            base,
+            step="unknown",
+            request=unknown_request,
+            request_sha256=request_sha256(unknown_request),
+        )
+        with pytest.raises(ValueError, match="the record does not read back"):
+            store.save_record(unknown)
+        assert store.load_records(ReviewId("review-1")) == (good,)
+    finally:
+        database.close()
+
+
+def test_text_that_cannot_be_encoded_is_refused(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        row = dataclasses.replace(make_review_row("review-1", NOW), name="a\udcff")
+        with pytest.raises(ValueError, match="the record does not read back") as raised:
+            store.create_review(row)
+        assert raised.value.__context__ is None
+        assert raised.value.__cause__ is None
+        assert store.load_review(ReviewId("review-1")) is None
+        keys = database.execute("SELECT count(*) FROM review_keys")
+        assert keys[0][0] == 0
     finally:
         database.close()

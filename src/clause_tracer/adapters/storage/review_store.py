@@ -322,7 +322,7 @@ class SqlCipherReviewStore:
         self._database.execute(
             "INSERT INTO playbooks (playbook_id, json) VALUES (?, ?) "
             "ON CONFLICT (playbook_id) DO UPDATE SET json = excluded.json",
-            (playbook.id, encode(playbook)),
+            (playbook.id, _checked_bytes(playbook, self._input_classes)),
         )
 
     def load_playbook(self, playbook_id: PlaybookId) -> Playbook | None:
@@ -366,7 +366,7 @@ class SqlCipherReviewStore:
         self._database.execute(
             "INSERT INTO auto_delete_policy (slot, json) VALUES (1, ?) "
             "ON CONFLICT (slot) DO UPDATE SET json = excluded.json",
-            (encode(policy),),
+            (_checked_bytes(policy, self._input_classes),),
         )
 
     def list_reviews(self) -> tuple[ReviewId, ...]:
@@ -489,8 +489,8 @@ class SqlCipherReviewStore:
         rows = self._database.execute("SELECT 1 FROM records WHERE record_id = ?", (record_id,))
         return bool(rows)
 
-    @staticmethod
     def _seal(
+        self,
         review_key: bytes,
         table: str,
         review_id: ReviewId,
@@ -499,7 +499,7 @@ class SqlCipherReviewStore:
         shape: object,
     ) -> bytes:
         aad = associated_data(table, review_id, item_id, schema_version)
-        return seal(review_key, aad, encode(shape))
+        return seal(review_key, aad, _checked_bytes(shape, self._input_classes))
 
     @staticmethod
     def _check_aware(at: datetime) -> None:
@@ -525,3 +525,21 @@ def _is_due_columns(status: str, last_change: str, now: datetime, days: int) -> 
     if status == ReviewStatus.RUNNING.value:
         return False
     return is_due(datetime.fromisoformat(last_change), days, now)
+
+
+def _checked_bytes(shape: object, input_classes: Mapping[str, type[StepInputs]]) -> bytes:
+    """Encode a shape and read the bytes back; a shape that does not read back is refused."""
+
+    data = b""
+    does_not_read_back = False
+    try:
+        data = encode(shape)
+        if isinstance(shape, AiRecord):
+            decode_ai_record(data, input_classes)
+        else:
+            decode(data, type(shape), part="shape")
+    except (ValueError, TypeError, StorageCorruptError):
+        does_not_read_back = True
+    if does_not_read_back:
+        raise ValueError("the record does not read back")
+    return data

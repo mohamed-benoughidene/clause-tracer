@@ -640,3 +640,11 @@ def test_naive_row_time_raises_and_saves_nothing(review_store: ReviewStore) -> N
         with pytest.raises(ValueError, match="datetime must be timezone-aware"):
             review_store.create_review(bad)
     assert review_store.list_reviews() == ()
+
+
+def test_save_record_with_wrong_hash_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    record = dataclasses.replace(make_record("rec-1", "review-1", NOW), request_sha256="0" * 64)
+    with pytest.raises(ValueError, match="the record does not read back"):
+        review_store.save_record(record)
+    assert review_store.load_records(ReviewId("review-1")) == ()

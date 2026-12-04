@@ -66,6 +66,7 @@ class ReviewStore(Protocol):
             created_at or last_change, checked first, and nothing is stored;
             ValueError("a new review starts as a draft") when the row is not a
             Draft; DuplicateRecordError when a review with that id exists.
+            The encrypted store raises ValueError for a value it could not read back.
         Side effects: the row is stored, encrypted (ADR 0006).
         """
         ...
@@ -88,6 +89,8 @@ class ReviewStore(Protocol):
         Raises: ReviewNotFoundError when the review has no row;
             DuplicateRecordError when a saved record of any kind already holds
             that record_id (append-only, D1).
+            ValueError("the record does not read back") when the request hash does not match
+            the request; the encrypted store raises it for any record it could not read back.
         Side effects: the record is stored, encrypted (ADR 0006).
         """
         ...
@@ -134,6 +137,7 @@ class ReviewStore(Protocol):
         Output: None.
         Raises: ReviewNotFoundError when the review has no row;
             DuplicateRecordError when the record id is taken.
+            The encrypted store raises ValueError for a value it could not read back.
         Side effects: the record is stored, encrypted (ADR 0006).
         """
         ...
@@ -156,6 +160,7 @@ class ReviewStore(Protocol):
         Raises: ReviewNotFoundError when the review has no row;
             DuplicateRecordError when the record id is taken, or when the review
             already holds a derived record with that cache key.
+            The encrypted store raises ValueError for a value it could not read back.
         Side effects: the record is stored, encrypted (ADR 0006).
         """
         ...
@@ -189,6 +194,7 @@ class ReviewStore(Protocol):
         Raises: ValueError("datetime must be timezone-aware") for a naive
             changed_at, checked first, and nothing is stored;
             ReviewNotFoundError when the review has no row.
+            The encrypted store raises ValueError for a value it could not read back.
         Side effects: replaces the stored check of the same review and position,
             and sets last_change to the later of its old value and changed_at.
         """
@@ -211,6 +217,7 @@ class ReviewStore(Protocol):
         Output: None.
         Raises: StarterPlaybookError when the stored playbook with that id is a
             starter and differs from the new one.
+            The encrypted store raises ValueError for a value it could not read back.
         Side effects: replaces a stored playbook with the same id; saving an equal
             playbook again does nothing (I8).
         """
@@ -262,7 +269,7 @@ class ReviewStore(Protocol):
 
         Input: the policy.
         Output: None.
-        Raises: None.
+        Raises: ValueError for a value the encrypted store could not read back.
         Side effects: replaces the stored policy.
         """
         ...

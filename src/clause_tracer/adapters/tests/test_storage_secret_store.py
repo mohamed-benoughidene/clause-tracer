@@ -50,3 +50,14 @@ def test_unavailable_reason_is_failed(tmp_path: Path) -> None:
     with pytest.raises(SecretStoreUnavailableError) as raised:
         store.get_secret(PROVIDER_ID)
     assert dict(raised.value.context) == {"provider_id": "openrouter", "reason": "failed"}
+
+
+def test_surrogate_secret_is_refused(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = SqlCipherSecretStore(database)
+        with pytest.raises(ValueError, match="the secret is not valid text"):
+            store.put_secret(PROVIDER_ID, "sk-\udcff")
+        assert store.get_secret(PROVIDER_ID) is None
+    finally:
+        database.close()

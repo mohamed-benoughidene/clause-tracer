@@ -1380,7 +1380,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Done when:** the tests and the contract suite pass, and `scripts/check.sh` exits 0.
   - **Depends on:** S6-M3-T6.
 
-- [ ] **S6-M3-T13: A save that cannot be read back is refused (owner, 4 Dec 2026)**
+- [x] **S6-M3-T13: A save that cannot be read back is refused (owner, 4 Dec 2026)**
   - **Build:**
     - `review_store.py`: one helper makes the bytes of every shape the store saves (sealed shapes, playbooks and the policy). It encodes, then reads the bytes back (`decode_ai_record` with the store's `input_classes` for an `AiRecord`, else `decode` with the shape's own class). When `ValueError`, `TypeError` or `StorageCorruptError` happens (`UnicodeEncodeError` is a `ValueError`), raise `ValueError("the record does not read back")` **after** the `except` block has ended, so the new error has no `__context__` or `__cause__` that holds saved text. No call to `encode` stays outside the helper.
     - `secret_store.py`: `put_secret` first checks for a lone surrogate (a character from U+D800 to U+DFFF) and raises `ValueError("the secret is not valid text")`, as the passphrase check of S6-M2-T10 does.
