@@ -633,7 +633,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** Spec 8.3; ADR 0006; [system design 5.2](../system-design.md#52-where-it-is-stored); Q-A4 (3), Q-A5, C7-01, C7-02.
   - **Depends on:** S6-M2-T2.
 
-- [ ] **S6-M2-T4: The `keyring` adapter**
+- [x] **S6-M2-T4: The `keyring` adapter**
   - **Build:** Create `src/clause_tracer/adapters/keyring/store.py` and `src/clause_tracer/adapters/keyring/memory_backend.py`.
     - In `store.py`, `class PasswordBackend(Protocol)` with `def get_password(self, service: str, username: str) -> str | None`, `def set_password(self, service: str, username: str, password: str) -> None` and `def delete_password(self, service: str, username: str) -> None`. `keyring.backend.KeyringBackend` matches it (its three methods carry these types in `keyring` 25.7.0).
     - `WINDOWS_CREDENTIAL_LIMIT_BYTES = 2560` (Microsoft Learn, `CREDENTIALW`: `CredentialBlobSize` "cannot be larger than CRED_MAX_CREDENTIAL_BLOB_SIZE (5*512) bytes", read 3 Dec 2026). `DEFAULT_SERVICE_PREFIX = "clause-tracer"`. `STATE_PROBE_ID = "state-probe"`.

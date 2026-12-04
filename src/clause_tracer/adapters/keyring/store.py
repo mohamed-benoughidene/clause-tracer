@@ -1,0 +1,152 @@
+"""Fit the system password store to the SecretStore port (S6-M2-T4)."""
+
+import sys
+from typing import NoReturn, Protocol
+
+from keyring.errors import (
+    KeyringError,
+    KeyringLocked,
+    NoKeyringError,
+    PasswordDeleteError,
+)
+
+from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
+
+WINDOWS_CREDENTIAL_LIMIT_BYTES = 2560
+DEFAULT_SERVICE_PREFIX = "clause-tracer"
+STATE_PROBE_ID = "state-probe"
+
+
+class PasswordBackend(Protocol):
+    """What the store needs from a password backend."""
+
+    def get_password(self, service: str, username: str) -> str | None: ...
+
+    def set_password(self, service: str, username: str, password: str) -> None: ...
+
+    def delete_password(self, service: str, username: str) -> None: ...
+
+
+def pinned_backend() -> PasswordBackend:
+    """Build the backend class for this system, never through keyring."""
+    if sys.platform == "win32":
+        from keyring.backends.Windows import WinVaultKeyring
+
+        windows_backend = WinVaultKeyring()
+        vars(windows_backend).clear()
+        windows_backend.persist = "local machine"
+        return windows_backend
+    if sys.platform == "linux":
+        from keyring.backends.SecretService import Keyring
+
+        linux_backend = Keyring()  # type: ignore[no-untyped-call]
+        vars(linux_backend).clear()
+        return linux_backend
+    from keyring.backends.fail import Keyring as FailKeyring
+
+    fail_backend = FailKeyring()
+    vars(fail_backend).clear()
+    return fail_backend
+
+
+def _classify(error: Exception) -> str | None:
+    """Return locked, absent, failed, or None when it is not a backend error."""
+    if isinstance(error, KeyringLocked):
+        return "locked"
+    if isinstance(error, NoKeyringError):
+        return "absent"
+    if isinstance(error, (KeyringError, OSError, RuntimeError)):
+        return "failed"
+    if sys.platform == "linux":
+        from secretstorage.exceptions import (
+            SecretServiceNotAvailableException,
+            SecretStorageException,
+        )
+
+        if isinstance(error, SecretServiceNotAvailableException):
+            return "absent"
+        if isinstance(error, SecretStorageException):
+            return "failed"
+    if sys.platform == "win32":
+        from win32ctypes.pywin32.pywintypes import error as Win32Error
+
+        if isinstance(error, Win32Error):
+            return "failed"
+    return None
+
+
+class KeyringSecretStore:
+    """The SecretStore port over the system password store (ADR 0006)."""
+
+    def __init__(
+        self,
+        *,
+        service_prefix: str = DEFAULT_SERVICE_PREFIX,
+        backend: PasswordBackend | None = None,
+    ) -> None:
+        self._service_prefix = service_prefix
+        self._backend = pinned_backend() if backend is None else backend
+
+    @property
+    def backend(self) -> PasswordBackend:
+        """Return the backend in use."""
+        return self._backend
+
+    def get_secret(self, provider_id: str) -> str | None:
+        """Read one secret, or None when nothing is stored."""
+        try:
+            return self._backend.get_password(self._service(provider_id), provider_id)
+        except Exception as error:
+            self._raise(provider_id, error)
+
+    def put_secret(self, provider_id: str, secret: str) -> None:
+        """Store one secret, deleting the old copy first."""
+        if len(secret.encode("utf-16-le")) > WINDOWS_CREDENTIAL_LIMIT_BYTES:
+            raise ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")
+        service = self._service(provider_id)
+        try:
+            self._backend.delete_password(service, provider_id)
+        except PasswordDeleteError:
+            pass
+        except Exception as error:
+            self._raise(provider_id, error)
+        try:
+            self._backend.set_password(service, provider_id, secret)
+        except Exception as error:
+            self._raise(provider_id, error)
+
+    def delete_secret(self, provider_id: str) -> None:
+        """Remove one secret; a missing id does nothing (I8)."""
+        try:
+            self._backend.delete_password(self._service(provider_id), provider_id)
+        except PasswordDeleteError:
+            return
+        except Exception as error:
+            self._raise(provider_id, error)
+
+    def state(self) -> KeyStoreState:
+        """Ask the system password store whether it is ready, absent or locked."""
+        try:
+            self._backend.get_password(self._service(STATE_PROBE_ID), STATE_PROBE_ID)
+        except Exception as error:
+            reason = _classify(error)
+            if reason == "locked":
+                return KeyStoreState.LOCKED
+            if reason == "absent":
+                return KeyStoreState.ABSENT
+            if reason == "failed":
+                raise SecretStoreUnavailableError(
+                    {"provider_id": STATE_PROBE_ID, "reason": "failed"}
+                ) from error
+            raise
+        return KeyStoreState.READY
+
+    def _service(self, provider_id: str) -> str:
+        return f"{self._service_prefix}:{provider_id}"
+
+    @staticmethod
+    def _raise(provider_id: str, error: Exception) -> NoReturn:
+        reason = _classify(error)
+        if reason is None:
+            raise error
+        raise SecretStoreUnavailableError({"provider_id": provider_id, "reason": reason}) from error
