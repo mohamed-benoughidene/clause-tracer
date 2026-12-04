@@ -22,11 +22,12 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | --- | --- |
 | [TEMPLATE.md](TEMPLATE.md) | The form every plan follows. Copy it to start a plan |
 | `stage-NN-name.md` | The plan for build stage NN. One file for each stage. `name` is the stage's short name from the table in system design section 15, in kebab case |
-| [stage-01-core.md](stage-01-core.md) | The plan for build stage 1, `core` |
+| [stage-01-core.md](stage-01-core.md) | The plan for build stage 1, `core`. **Stage 6 also changes `core`:** [stage 6, milestone 1](stage-06-store-secrets-runner.md#m1-core-shapes-the-store-contract-and-the-socket-block) adds store methods and shapes, the Spec 6.3 status table, the cost total, the auto-delete policy, a new playbook check code and the written-by test (tasks S6-M1-T2 to S6-M1-T16). The stage 1 plan itself is done and is not changed; read both before you change `core` |
 | [stage-02-ingest.md](stage-02-ingest.md) | The plan for build stage 2, `ingest` for text, Markdown and pasted text |
 | [stage-03-links.md](stage-03-links.md) | The plan for build stage 3, `links` |
 | [stage-04-privacy.md](stage-04-privacy.md) | The plan for build stage 4, `privacy` |
 | [stage-05-ingest-word-pdf.md](stage-05-ingest-word-pdf.md) | The plan for build stage 5, `ingest` for Word and PDF |
+| [stage-06-store-secrets-runner.md](stage-06-store-secrets-runner.md) | The plan for build stage 6: the encrypted store, secrets, the runner and the first commands. Milestone 1 changes `core` (see the stage 1 row) |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -128,6 +129,42 @@ List the ones that govern the stage under "Read first" in the plan, so the perso
 12. **Set the status to Draft** and bring the plan to the owner. Add it to the table in this README.
 
 Write in British English, in short plain sentences, as [WRITING_DOCS.md](../../WRITING_DOCS.md) asks.
+
+### Work in checkpoints
+
+A plan takes several long sessions, and a session can lose detail when its context is summarised. So the planner works through fixed checkpoints and saves after each one. The stage 6 plan was written this way (3 and 4 Dec 2026).
+
+**The notes file.** Keep one working file, `research_notes/Stage N planning/checkpoints.md`. The `research_notes/` folder is git-ignored, so the file never reaches the repo. It holds:
+
+- a first line, "Where I stopped", that says the last finished step and the next one. Update it after every step, and read it first when a session starts;
+- the checkpoint table below, with a status for each row;
+- one section for each checkpoint's output, and a log of the owner's answers with their dates.
+
+**The checkpoints.**
+
+| # | Checkpoint | Output it leaves in the notes |
+| --- | --- | --- |
+| 0 | Collect the context: the module READMEs, the stage outline, the notes of the stages before | "Context so far" |
+| 1 | Read every source in "Read before planning" above | What each source asks of the stage |
+| 2 | Build the obligation table: every "Builds", "Done when" and "Tests" item of section 15.N | The table that the hand-over check uses later |
+| 3 | List the open questions, with no answers: the "Not yet decided" points, the stage's rows of [the one list](#open-questions-gaps-and-known-limits), the leftovers of earlier stages, and every place where two docs disagree | The open-question list |
+| 4 | Check the code as it stands, and confirm each library fact: in Context7, or by a local run, never from memory. Write the date and the source beside each fact | Facts for part 4, "Checks before starting" |
+| 5 | Bring the open questions to the owner, one at a time, in plain words. A question may first get a research report with a recommended answer; the owner accepts, changes or refuses each one | The answers log. Record each answer in its home doc |
+| 6 | Draft the milestones, ordered by dependency, each with the result it shows. Show them to the owner | The milestone list |
+| 7 | Write the tasks, one milestone at a time (see below) | The plan file, filled milestone by milestone |
+| 8 | Run the hand-over check below, fix what it finds, and bring the plan to the owner | A plan the owner can accept |
+
+**One milestone at a time.** In checkpoint 7, repeat these steps for each milestone:
+
+1. Ask the owner before you write the milestone.
+2. Draft its shapes, rules and tasks in the notes.
+3. Write any code the plan quotes in scratch files first, and run `ruff`, the formatter and `mypy --strict` on it. The code in the plan must be equal, byte for byte, to the checked scratch file.
+4. Have the draft reviewed by a second, stronger model before you write it into the plan.
+5. Write the milestone into the plan. Put each new question in part 6 with a recommendation, and do not answer it.
+6. Bring the milestone's rules and questions to the owner. Record each answer in part 6, in its home doc, and in a table "Owner decisions used by milestone N" in part 3, which says where each decision is recorded.
+7. Update "Where I stopped". Then go to the next milestone.
+
+Keep a copy of the plan before each large edit, outside the repo, so that a bad edit can be undone.
 
 ### Before you hand it over
 
@@ -264,6 +301,23 @@ One line for each point that is not settled, not proven or knowingly not handled
 | spaCy under PyInstaller, and the start-up time and memory of the built app | [ADR 0008 action item 4](../adr/0008-personal-data-detection-bundle.md#action-items), [ADR 0009 action item 4](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
 | Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No interface, protocol or installer tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+
+### Work moved from stage 6 to a later stage
+
+The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named stage must put it in that stage's plan.
+
+| Work | Moved to | Full text |
+| --- | --- | --- |
+| The four privacy fixes (untick, merge, split, replace text) and computing doubt marks, before anything is sent | Stage 9, first milestone | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| The cost estimate shown before sending, the spend ledger and the cap | Stage 9 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| Re-run (Spec 6.3) | Stage 8 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
+| The message's ticks and tone, the message itself and suggestions, kept as user state, with their store shapes | Stage 11 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), system design 3.4 "Left to later stages" |
+| Customers, their store shape and the Customers screen (no stage 6 command makes a customer) | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), system design 3.4 "Left to later stages" |
+| Done and Undo (Spec 6.3) | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
+| Fixing a wrong clause split by hand | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| `keyring` inside the frozen app | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| The "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| Auto-delete on a timer while the engine runs (a command runs it at its start and after each sent run) | Stage 12, with `serve` | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 
 ### No stage set
 
