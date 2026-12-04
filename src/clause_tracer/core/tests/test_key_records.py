@@ -12,6 +12,7 @@ from clause_tracer.core import (
     KeySource,
     KeySourceRecord,
     PassphraseWrap,
+    SchemaTooNewError,
     StorageCorruptError,
     key_source_from_bytes,
     key_source_to_bytes,
@@ -151,3 +152,73 @@ def test_short_salt_in_bytes_is_refused() -> None:
 
 def test_not_utf8_is_refused() -> None:
     _refused(b"\xff" + key_source_to_bytes(_passphrase_record()))
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"memory_cost_kib": 65_535}, "the memory cost is outside"),
+        ({"memory_cost_kib": 1_048_577}, "the memory cost is outside"),
+        ({"iterations": 2}, "the iterations are outside"),
+        ({"iterations": 11}, "the iterations are outside"),
+        ({"lanes": 3}, "the lanes are not 4"),
+        ({"lanes": 5}, "the lanes are not 4"),
+    ],
+)
+def test_settings_outside_the_limits_are_refused(changes: dict[str, int], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        _wrap(**changes)
+
+
+def test_settings_at_the_largest_limits_are_accepted() -> None:
+    wrap = _wrap(memory_cost_kib=1_048_576, iterations=10)
+    assert wrap.iterations == 10
+
+
+def test_setting_outside_the_limits_in_bytes_is_damaged() -> None:
+    _refused(
+        _corrupt(key_source_to_bytes(_passphrase_record()), b'"iterations":3', b'"iterations":-1')
+    )
+
+
+def _too_new(data: bytes) -> None:
+    with pytest.raises(SchemaTooNewError) as raised:
+        key_source_from_bytes(data)
+    assert raised.value.context == {"part": "key_source", "found": 2, "known": 1}
+
+
+_RECORD_VERSION = b'"schema_version":1,"source"'
+_WRAP_VERSION = b'"salt":"ZGVmZ2hpamtsbW5vcHFycw==","schema_version":1'
+
+
+def test_newer_record_with_a_new_key_is_too_new() -> None:
+    data = _corrupt(
+        key_source_to_bytes(_passphrase_record()),
+        _RECORD_VERSION,
+        b'"schema_version":2,"added":0,"source"',
+    )
+    _too_new(data)
+
+
+def test_newer_wrap_with_a_new_key_is_too_new() -> None:
+    data = _corrupt(
+        key_source_to_bytes(_passphrase_record()),
+        _WRAP_VERSION,
+        b'"salt":"ZGVmZ2hpamtsbW5vcHFycw==","schema_version":2,"added":0',
+    )
+    _too_new(data)
+
+
+@pytest.mark.parametrize("version", [b"0", b"true", b'"1"'])
+def test_version_below_1_or_not_an_int_is_damaged(version: bytes) -> None:
+    _refused(
+        _corrupt(
+            key_source_to_bytes(_passphrase_record()),
+            _RECORD_VERSION,
+            b'"schema_version":' + version + b',"source"',
+        )
+    )
+
+
+def test_deeply_nested_bytes_are_damaged() -> None:
+    _refused(b"[" * 200_000)

@@ -7,7 +7,14 @@ from dataclasses import dataclass
 from typing import Any, Final, cast
 
 from clause_tracer.core.enums import KeyDerivation, KeySource
-from clause_tracer.core.errors import StorageCorruptError
+from clause_tracer.core.errors import SchemaTooNewError, StorageCorruptError
+
+_KNOWN_VERSION: Final = 1
+_MIN_MEMORY_COST_KIB: Final = 65_536
+_MAX_MEMORY_COST_KIB: Final = 1_048_576
+_MIN_ITERATIONS: Final = 3
+_MAX_ITERATIONS: Final = 10
+_LANES: Final = 4
 
 _RECORD_KEYS: Final[frozenset[str]] = frozenset({"schema_version", "source", "passphrase_wrap"})
 _WRAP_KEYS: Final[frozenset[str]] = frozenset(
@@ -40,6 +47,14 @@ class PassphraseWrap:
             raise ValueError("the salt is 16 bytes")
         if len(self.wrapped_key) != 40:
             raise ValueError("a wrapped master key is 40 bytes")
+        memory_is_allowed = _MIN_MEMORY_COST_KIB <= self.memory_cost_kib <= _MAX_MEMORY_COST_KIB
+        if not memory_is_allowed:
+            raise ValueError("the memory cost is outside 65,536 to 1,048,576 KiB")
+        iterations_are_allowed = _MIN_ITERATIONS <= self.iterations <= _MAX_ITERATIONS
+        if not iterations_are_allowed:
+            raise ValueError("the iterations are outside 3 to 10")
+        if self.lanes != _LANES:
+            raise ValueError("the lanes are not 4")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -51,9 +66,12 @@ class KeySourceRecord:
     passphrase_wrap: PassphraseWrap | None
 
     def __post_init__(self) -> None:
-        if self.source is KeySource.PASSPHRASE and self.passphrase_wrap is None:
+        has_wrap = self.passphrase_wrap is not None
+        wrap_is_missing = self.source is KeySource.PASSPHRASE and not has_wrap
+        if wrap_is_missing:
             raise ValueError("a passphrase source needs its wrapped key")
-        if self.source is KeySource.SYSTEM_KEY_STORE and self.passphrase_wrap is not None:
+        wrap_is_unexpected = self.source is KeySource.SYSTEM_KEY_STORE and has_wrap
+        if wrap_is_unexpected:
             raise ValueError("a key store source has no wrapped key")
 
 
@@ -81,12 +99,13 @@ def key_source_to_bytes(record: KeySourceRecord) -> bytes:
 
 
 def key_source_from_bytes(data: bytes) -> KeySourceRecord:
-    """Read the record back, or raise StorageCorruptError."""
+    """Read the record back, or raise StorageCorruptError or SchemaTooNewError."""
     try:
         return _parse(data)
     except (
         binascii.Error,
         json.JSONDecodeError,
+        RecursionError,
         TypeError,
         UnicodeDecodeError,
         ValueError,
@@ -101,11 +120,13 @@ def _parse(data: bytes) -> KeySourceRecord:
         parse_constant=_reject_constant,
     )
     record = _object(parsed)
+    _check_version(record)
     _check_keys(record, _RECORD_KEYS)
     raw_wrap = record["passphrase_wrap"]
     wrap: PassphraseWrap | None = None
     if raw_wrap is not None:
         wrap_object = _object(raw_wrap)
+        _check_version(wrap_object)
         _check_keys(wrap_object, _WRAP_KEYS)
         wrap = PassphraseWrap(
             schema_version=_int(wrap_object, "schema_version"),
@@ -142,6 +163,17 @@ def _object(value: object) -> dict[str, object]:
     if not all(isinstance(key, str) for key in value):
         raise ValueError("a key source key is not text")
     return cast("dict[str, object]", value)
+
+
+def _check_version(value: dict[str, object]) -> None:
+    """Refuse a version this code does not know, before the keys are checked."""
+    if "schema_version" not in value:
+        raise ValueError("a key source object has no schema_version")
+    found = _int(value, "schema_version")
+    if found > _KNOWN_VERSION:
+        raise SchemaTooNewError({"part": "key_source", "found": found, "known": _KNOWN_VERSION})
+    if found < _KNOWN_VERSION:
+        raise ValueError("the schema version is below 1")
 
 
 def _check_keys(value: dict[str, object], expected: frozenset[str]) -> None:

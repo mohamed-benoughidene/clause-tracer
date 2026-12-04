@@ -862,7 +862,7 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** I3, I5, T13; Spec 8.3; ADR 0006; N13a.
   - **Depends on:** S6-M2-T6.
 
-- [ ] **S6-M2-T8: Refuse a damaged or newer key-source file (review of 4 Dec 2026)**
+- [x] **S6-M2-T8: Refuse a damaged or newer key-source file (review of 4 Dec 2026)**
   - **Build:** In `src/clause_tracer/core/key_records.py`:
     - Change the errors import to `from clause_tracer.core.errors import SchemaTooNewError, StorageCorruptError`.
     - Before `_RECORD_KEYS`, add the limits (owner, 4 Dec 2026):
