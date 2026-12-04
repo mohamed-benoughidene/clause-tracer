@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 6: `core` (store contract), `adapters/storage`, `adapters/keyring`, `cli` |
-| Status | Accepted |
+| Status | In progress |
 | Branch | One branch for each milestone: `feat/core-m1-store-contract`, `feat/adapters-m2-keyring`, `feat/adapters-m3-encrypted-store`, `feat/cli-m4-runner`, `feat/cli-m5-commands`, `feat/cli-m6-checks-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 4 Dec 2026 |
 | Stage outline | [System design section 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
@@ -165,7 +165,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
 
 **Shared names used by every task below.** `NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)`, as in the existing contract file. "Builders" are test-only functions in `src/clause_tracer/core/tests/shapes_for_tests.py`, never exported from `core`.
 
-- [ ] **S6-M1-T1: The suite-wide socket block**
+- [x] **S6-M1-T1: The suite-wide socket block**
   - **Build:** Run `.venv/bin/uv add --dev pytest-socket==0.8.1`. In `pyproject.toml`, set `addopts = ["--import-mode=importlib", "-m", "not timing", "--disable-socket"]`. Do not add `--allow-unix-socket` (Q-B11: the default suite blocks Unix sockets too). Create `tests/test_socket_block.py`, which imports `SocketBlockedError` with `from pytest_socket import SocketBlockedError` (pytest-socket 0.8.1 source, read 3 Dec 2026: `SocketBlockedError` is a `RuntimeError` in `src/pytest_socket/__init__.py`, and `--allow-unix-socket` is the flag that would allow Unix sockets).
   - **Files:** `pyproject.toml`, `uv.lock`, `tests/test_socket_block.py`, `docs/testing-strategy.md` (section 13: delete the row "No suite-wide socket block (`pytest-socket`)"), `docs/plans/README.md` (in "Decide before stage 6", change the last row's text to "No storage, deletion or leak tests yet").
   - **Tests first:** in `tests/test_socket_block.py`: `test_inet_socket_is_blocked` (`socket.socket(socket.AF_INET, socket.SOCK_STREAM)` raises `SocketBlockedError`); `test_name_lookup_is_blocked` (`socket.getaddrinfo("localhost", 80)` raises `SocketBlockedError`); `test_unix_socket_is_blocked` (when `hasattr(socket, "AF_UNIX")`, `socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)` raises `SocketBlockedError`; otherwise assert `sys.platform == "win32"`, so the test never skips quietly). Run them once without `--disable-socket` in `addopts` and see all three fail.
@@ -173,7 +173,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T7, T8, [testing strategy 2, 8, 12](../testing-strategy.md#2-principles), [ADR 0005](../adr/0005-engine-runner-shapes-and-ports.md) amendment of 12 Nov 2026, Q-B11.
   - **Depends on:** None.
 
-- [ ] **S6-M1-T2: A non-finite playbook limit is a problem (N15)**
+- [x] **S6-M1-T2: A non-finite playbook limit is a problem (N15)**
   - **Build:** In `src/clause_tracer/core/enums.py`, append `LIMIT_NOT_FINITE = "limit_not_finite"` as the last member of `PlaybookProblemCode` (D5: add, never rename). In `src/clause_tracer/core/playbook_checks.py`, at the start of `_number_problems`, set `limits_are_finite = rule.preferred_limit.is_finite() and rule.acceptable_limit.is_finite()`; when it is false, return `[PlaybookProblem(position_id=position.id, code=PlaybookProblemCode.LIMIT_NOT_FINITE)]` and run no other number check for that position (a NaN cannot be compared).
   - **Files:** `src/clause_tracer/core/enums.py`, `src/clause_tracer/core/playbook_checks.py`, `src/clause_tracer/core/tests/test_playbook_checks.py`, `src/clause_tracer/core/tests/test_enums.py` (append `"LIMIT_NOT_FINITE"` to the `PlaybookProblemCode` tuple), `src/clause_tracer/core/README.md` (the `PlaybookProblemCode` row and the `check_playbook` row: "a NaN or infinite limit gives only `LIMIT_NOT_FINITE` for that position"), `docs/system-design.md` (section 3.4, the `PlaybookProblemCode` row: add `LIMIT_NOT_FINITE`).
   - **Tests first:** in `test_playbook_checks.py`, add the helper `_number_playbook(preferred: Decimal, acceptable: Decimal, unit: Unit) -> Playbook`, which returns `Playbook(id=PlaybookId("pb-1"), schema_version=1, name="Test", side="service provider", customer_id=None, starter=False, positions=(Position(id=PositionId("p1"), topic="Days until I'm paid", type=PositionType.NUMBER, rule=NumberRule(unit=unit, direction=Direction.LOWER_IS_BETTER, preferred_limit=preferred, acceptable_limit=acceptable), missing_level=Level.UNSURE, why_note=None),))`. Each test below expects `check_playbook(...) == (PlaybookProblem(position_id=PositionId("p1"), code=PlaybookProblemCode.LIMIT_NOT_FINITE),)`: `test_nan_limit_is_a_problem` (`Decimal("NaN")`, `Decimal("30")`, `Unit.DAYS`); `test_signalling_nan_limit_is_a_problem` (`Decimal("15")`, `Decimal("sNaN")`, `Unit.DAYS`); `test_infinite_limit_is_a_problem` (`Decimal("15")`, `Decimal("Infinity")`, `Unit.DAYS`); `test_negative_infinite_limit_is_a_problem` (`Decimal("-Infinity")`, `Decimal("30")`, `Unit.PERCENT`).
@@ -181,7 +181,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D4, D5, S3, T1; N15 (the stage 1 plan stays unchanged).
   - **Depends on:** None.
 
-- [ ] **S6-M1-T3: The Spec 6.3 transition table (Q-B2)**
+- [x] **S6-M1-T3: The Spec 6.3 transition table (Q-B2)**
   - **Build:** Create `src/clause_tracer/core/status_moves.py` with `ALLOWED_MOVES: frozenset[tuple[ReviewStatus | None, ReviewStatus]]` holding exactly these 11 pairs, where `None` stands for "(new)": `(None, DRAFT)`, `(DRAFT, RUNNING)`, `(RUNNING, READY_TO_CHECK)`, `(RUNNING, INTERRUPTED)`, `(RUNNING, FAILED)`, `(INTERRUPTED, RUNNING)`, `(FAILED, RUNNING)`, `(READY_TO_CHECK, DONE)`, `(DONE, READY_TO_CHECK)`, `(READY_TO_CHECK, RUNNING)`, `(DONE, RUNNING)` (all `ReviewStatus` members). Add `def can_move(current: ReviewStatus | None, new: ReviewStatus) -> bool`, which returns `(current, new) in ALLOWED_MOVES`. Deleting is not a status and is not in the table. Export `ALLOWED_MOVES` and `can_move` from `clause_tracer.core`.
   - **Files:** `src/clause_tracer/core/status_moves.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/tests/test_status_moves.py`, `src/clause_tracer/core/README.md` ("Functions": `can_move`, and `ALLOWED_MOVES` with its 11 pairs), `docs/system-design.md` (section 15.6, add a bullet under "Builds": "**Statuses** (owner, 3 Dec 2026): stage 6 builds Draft, Running, Ready to check, Interrupted and Failed, with Resume and Retry (Retry is Resume on a Failed review). The whole Spec 6.3 table is one pure table in `core` (`ALLOWED_MOVES`). Re-run comes in stage 8, Done and Undo in stage 12."; section 15.8, add "Re-run (Spec 6.3) is built here (owner, 3 Dec 2026)."; section 15.12, add "Done and Undo (Spec 6.3) are built here (owner, 3 Dec 2026).").
   - **Tests first:** in `test_status_moves.py`: `test_allowed_moves_match_spec_6_3` (`ALLOWED_MOVES` equals the 11 pairs, written out in the test); `test_every_other_move_is_refused` (over every `current` in `(None, *ReviewStatus)` and every `new` in `ReviewStatus`, `can_move` is true for exactly the 11 pairs and false for the other 31); `test_same_status_is_not_a_move` (`can_move(status, status)` is false for each member); `test_only_a_new_review_becomes_a_draft` (`can_move(current, ReviewStatus.DRAFT)` is true only for `current=None`).
@@ -189,7 +189,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T1, S3, [Spec 6.3](../spec.md#63-review-statuses), Q-B2.
   - **Depends on:** None.
 
-- [ ] **S6-M1-T4: The cost total (N18, Q-B6)**
+- [x] **S6-M1-T4: The cost total (N18, Q-B6)**
   - **Build:** In `src/clause_tracer/core/checks.py`, add `@dataclass(frozen=True, slots=True, kw_only=True) class CostTotal` with exactly `known_usd: Decimal` and `unpriced_calls: int`. In `src/clause_tracer/core/cost.py`, add `def total_cost(records: tuple[AiRecord, ...]) -> CostTotal`. A record counts as priced when `record.reply is not None and record.reply.usage.cost_usd is not None`; `known_usd` is `Decimal("0")` plus the sum of the priced costs, with no rounding; `unpriced_calls` is the number of the other records (a failed call with no reply counts as unpriced, because its cost is not known). A missing price is never estimated. Export both from `clause_tracer.core`.
   - **Files:** `src/clause_tracer/core/checks.py`, `src/clause_tracer/core/cost.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/tests/test_cost.py`, `src/clause_tracer/core/tests/test_shapes.py` (add `CostTotal: ("known_usd", "unpriced_calls")` to `EXPECTED_FIELDS`), `src/clause_tracer/core/README.md` (shape and function rows), `docs/system-design.md` (section 3.4: after the "Shapes for the stage 1 functions" table, add the heading line "**Shapes added in stage 6** (the owner approves them with the stage 6 plan):" and a table with the columns Shape, Fields, Why, holding one row: `CostTotal` | `known_usd: Decimal`, `unpriced_calls: int` | A review's cost: the sum of known prices, and the number of AI calls with no price (N18); section 6.1, after the events list: "A review's cost is the sum of the cost of its stored AI records, never a separate counter (`total_cost`). The total keeps the number of calls with no price; when it is more than 0, the sum is shown as \"at least\" (owner, 3 Dec 2026)."; section 15.6, under "Builds": "**Cost:** the cost total of a review from its stored AI records. The ledger and the cap are stage 9.").
   - **Tests first:** in `test_cost.py`, add the helper `_record_with_cost(record_id: str, cost: Decimal | None) -> AiRecord`, which returns `dataclasses.replace(make_record(record_id, "review-1", NOW), reply=dataclasses.replace(make_reply(), usage=Usage(input_tokens=10, cached_input_tokens=0, output_tokens=5, cost_usd=cost)))`. Tests: `test_total_of_no_records_is_complete_zero` (`total_cost(())` is `CostTotal(known_usd=Decimal("0"), unpriced_calls=0)`); `test_total_sums_known_prices` (costs `Decimal("0.0012")` and `Decimal("0.0030")` give `known_usd == Decimal("0.0042")`, `unpriced_calls == 0`); `test_call_without_price_is_counted` (costs `Decimal("0.0012")` and `None` give `Decimal("0.0012")` and 1); `test_failed_call_is_counted_as_unpriced` (`dataclasses.replace(make_record("rec-1", "review-1", NOW), reply=None, error_code="model_timeout")` gives `Decimal("0")` and 1).
@@ -197,7 +197,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T1, D1, S3, Q-B6, N18, [Spec 9](../spec.md#9-running-the-app) (cost recorded per review).
   - **Depends on:** None.
 
-- [ ] **S6-M1-T5: The stage 6 store shapes, enums and errors**
+- [x] **S6-M1-T5: The stage 6 store shapes, enums and errors**
   - **Build:**
     - In `src/clause_tracer/core/enums.py`, add two `StrEnum` classes after `PrivacyMode`. `RawKind` (Spec 6.3 and system design 5.1, the raw data other than AI records): `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`. `CheckDecision` (Spec 4.4): `LOOKS_RIGHT` (the tick, "Looks right", or "Yes, it's a walk-away"), `ASK_ABOUT_IT`, `CHANGED` ("Change it" or "No, change the label…"), `DOES_NOT_MATTER`.
     - In `src/clause_tracer/core/errors.py`, add `class ReviewNotFoundError(LocalError)` with `code = "review_not_found"`, and `class StarterPlaybookError(LocalError)` with `code = "starter_playbook"`. Their exit codes are open question 1 (section 6), for milestone 4.
@@ -218,7 +218,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, D2, D5, D6, I7, S3, T1; [system design 5.1](../system-design.md#51-three-kinds-of-data); ADR 0016; Q-B5, N7, N19; Q-F2 (the owner approves these shapes with the plan).
   - **Depends on:** S6-M1-T4 (the system design table).
 
-- [ ] **S6-M1-T6: Empty owner table for the auto-delete policy**
+- [x] **S6-M1-T6: Empty owner table for the auto-delete policy**
   - **Build:** Create `src/clause_tracer/core/tests/tables/auto_delete_policy.toml` holding exactly two lines: the `HEADER` line of `owner_tables.py` (`# Expected answers. Only the owner edits this file. Constitution T11.`), then `# Format: docs/plans/stage-06-store-secrets-runner.md, task S6-M1-T7.` This commit holds the file and the plan tick, and no code, so the owner-table guard passes.
   - **Files:** `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`.
   - **Tests first:** None. The file has no rows yet.
@@ -249,7 +249,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T1, T2, T11, T13, [Spec 9](../spec.md#9-running-the-app), N7.
   - **Depends on:** S6-M1-T5, S6-M1-T7.
 
-- [ ] **S6-M1-T9: Every review has a row**
+- [x] **S6-M1-T9: Every review has a row**
   - **Build:** Change `ReviewStore` in `src/clause_tracer/core/ports.py` and `InMemoryReviewStore` in `src/clause_tracer/core/fakes.py`. Each new port method has a docstring with `Input`, `Output`, `Raises` and `Side effects`, as the existing ones do. `purge_expired` does not change in this task (S6-M1-T11 changes it).
     - New `def create_review(self, row: ReviewRow) -> None`. Raises `ValueError("a new review starts as a draft")` when `can_move(None, row.status)` is false; `DuplicateRecordError({"review_id": row.review_id})` when a row with that id exists. Stores the row.
     - New `def load_review(self, review_id: ReviewId) -> ReviewRow | None`. The stored row, or `None`.
@@ -267,7 +267,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, D5, I8, T3, S3; Q-D4.
   - **Depends on:** S6-M1-T3, S6-M1-T5.
 
-- [ ] **S6-M1-T10: Status moves and the clock**
+- [x] **S6-M1-T10: Status moves and the clock**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`. Both raise `ValueError("datetime must be timezone-aware")` for a naive `at`, and `ReviewNotFoundError({"review_id": review_id})` when no row exists. In the fake, update a row with `dataclasses.replace`.
     - `def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None`. When `status` equals the stored status, nothing changes (I8). Otherwise raises `ValueError(f"cannot move a review from {current} to {status}")` (the two `StrEnum` values, such as `draft` and `ready_to_check`) when `can_move(current, status)` is false. Otherwise stores the new status, and when `status is ReviewStatus.RUNNING` sets `last_change` to `max(last_change, at)`.
     - `def mark_changed(self, review_id: ReviewId, at: datetime) -> None`. Sets `last_change` to `max(last_change, at)`. Used for "Keep it" and the privacy confirmation.
@@ -277,7 +277,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** I8, T2, T3, S3; [Spec 6.3](../spec.md#63-review-statuses), [Spec 9](../spec.md#9-running-the-app); N6, N19, Q-B1, Q-B2.
   - **Depends on:** S6-M1-T9.
 
-- [ ] **S6-M1-T11: Auto-delete reads the row**
+- [x] **S6-M1-T11: Auto-delete reads the row**
   - **Build:** Change `purge_expired(now, auto_delete_days)` in `ReviewStore` and `InMemoryReviewStore`. It keeps its signature (D5). `auto_delete_days` is the value in force (`days_in_force`). It deletes every review whose row's status is not `RUNNING` and for which `is_due(row.last_change, auto_delete_days, now)` is true, and returns their ids, sorted (N6: a due Running review waits until it stops). Remove the stand-in (the latest `finished_at` of a review's records) from the code and from every docstring.
   - **Files:** `src/clause_tracer/core/ports.py`, `src/clause_tracer/core/fakes.py`, `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md` (section 3.4, the `ReviewStore` row: remove "Until stage 6 adds user state, a review's last change is the latest `finished_at` of its records" and state the new rule; section 3.4, "Decided for stage 1", the line on `ReviewStore` stays), `docs/spec.md` (section 9, "Auto-delete": after the sentence added in S6-M1-T10, add "A running review is never deleted; when it falls due, it waits until it stops (owner, 3 Dec 2026).").
   - **Tests first:** in the three stage 1 purge tests, replace the stand-in comment with "A review's last change is its row's last_change (stage 6)."; their expected values do not change. New contract tests: `test_purge_skips_a_running_review` (created at `NOW - timedelta(days=40)`, running at `NOW - timedelta(days=40)`: `purge_expired(NOW, 30) == ()`, and the review is still listed); `test_purge_reads_the_row_not_the_records` (created at `NOW - timedelta(days=40)`, a record finished at `NOW - timedelta(days=40)`, `mark_changed` at `NOW - timedelta(days=1)`: `purge_expired(NOW, 30) == ()`); `test_purge_removes_a_due_review_with_no_records` (created at `NOW - timedelta(days=31)`, no record: `purge_expired(NOW, 30)` returns its id).
@@ -285,7 +285,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, T2, T3, T13, S3; [Spec 9](../spec.md#9-running-the-app); N6, N7.
   - **Depends on:** S6-M1-T10.
 
-- [ ] **S6-M1-T12: Raw and derived records in the store**
+- [x] **S6-M1-T12: Raw and derived records in the store**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`. Record ids are one space across `AiRecord`, `RawRecord` and `DerivedRecord`: an id saved as one kind cannot be saved as another (system design 5.2: the id is part of each blob's associated data in milestone 3).
     - `def save_raw(self, record: RawRecord) -> None`. Raises `ReviewNotFoundError({"review_id": record.review_id})` when the review has no row, then `DuplicateRecordError({"record_id": record.record_id})` when the id is taken. Append-only (D1).
     - `def load_raw(self, review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]`. The review's raw records of that kind, in the order saved, or `()`.
@@ -299,7 +299,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, D2, D5, I8, T3, S3; [system design 5.1, 7](../system-design.md#51-three-kinds-of-data); N5, Q-A3 (the confirmation is a raw record).
   - **Depends on:** S6-M1-T9.
 
-- [ ] **S6-M1-T13: Position checks in the store**
+- [x] **S6-M1-T13: Position checks in the store**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`:
     - `def save_position_check(self, check: PositionCheck) -> None`. Raises `ReviewNotFoundError({"review_id": check.review_id})` when the review has no row. Replaces the stored check of the same `(review_id, position_id)`; user state is not append-only (system design 5.1). Sets the row's `last_change` to `max(last_change, check.changed_at)` (Spec 9: a check is a change; the same rule as `mark_changed`).
     - `def load_position_checks(self, review_id: ReviewId) -> tuple[PositionCheck, ...]`. Sorted by `position_id`, or `()`.
@@ -310,7 +310,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, I8, T3, T13, S3; ADR 0016; [Spec 4.4](../spec.md#44-checking), [Spec 9](../spec.md#9-running-the-app).
   - **Depends on:** S6-M1-T10.
 
-- [ ] **S6-M1-T14: Playbooks in the store, with the starter guard (Q-B5)**
+- [x] **S6-M1-T14: Playbooks in the store, with the starter guard (Q-B5)**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`:
     - `def save_playbook(self, playbook: Playbook) -> None`. Stores it, replacing a stored playbook with the same id. Raises `StarterPlaybookError({"playbook_id": playbook.id})` when the stored playbook with that id has `starter=True` and differs from the new one; saving an equal playbook again does nothing (I8).
     - `def load_playbook(self, playbook_id: PlaybookId) -> Playbook | None`.
@@ -322,7 +322,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, I8, T3, S3; [Spec 4.1](../spec.md#41-playbooks), [Spec 6.3](../spec.md#63-review-statuses), [Spec 8.3](../spec.md#83-stored-data) (playbooks are stored encrypted, milestone 3); Q-B5.
   - **Depends on:** S6-M1-T9.
 
-- [ ] **S6-M1-T15: The auto-delete policy in the store**
+- [x] **S6-M1-T15: The auto-delete policy in the store**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`: `def load_auto_delete_policy(self) -> AutoDeletePolicy | None` (the stored policy, or `None` when none was saved) and `def save_auto_delete_policy(self, policy: AutoDeletePolicy) -> None` (replaces the stored one). The policy belongs to the whole store, so `delete_review` leaves it.
   - **Files:** `src/clause_tracer/core/ports.py`, `src/clause_tracer/core/fakes.py`, `src/clause_tracer/core/tests/test_ports.py` (the two names and stubs), `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md` (section 3.4, the `ReviewStore` row).
   - **Tests first:** contract tests: `test_missing_policy_is_none`; `test_saved_policy_loads_back_equal` (`AutoDeletePolicy(schema_version=1, days=7, previous_days=30, lowered_at=NOW)`); `test_saving_a_policy_again_replaces_it`; `test_policy_survives_deleting_a_review`.
@@ -330,7 +330,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, T3, S3, N7.
   - **Depends on:** S6-M1-T5, S6-M1-T9.
 
-- [ ] **S6-M1-T16: The written-by schema test (ADR 0016 action item 3)**
+- [x] **S6-M1-T16: The written-by schema test (ADR 0016 action item 3)**
   - **Build:** Create `src/clause_tracer/core/tests/test_written_by.py` with the helper `def plain_text_fields(shapes: Iterable[type]) -> frozenset[str]`. For each dataclass, it reads `typing.get_type_hints(shape)` and returns `"Shape.field"` for every field whose type holds `str`: the type is `str`, or any argument from `typing.get_args` holds `str`, checked again inside each argument. A `NewType` id (`ReviewId` and the others) and a `Wording` field do not hold `str` by this rule. Add `PLAIN_TEXT_FIELDS: frozenset[str]`, exactly these 64 names, each with the reason it is not wording:
     - Ids, codes, hashes and names of steps, prompts and schemas: `AiRecord.step`, `AiRecord.request_sha256`, `AiRecord.error_code`, `AiRequest.step`, `AiRequest.prompt_id`, `AiRequest.schema_id`, `AiReply.generation_id`, `CallFailed.code`, `InputWarning.code`, `PlaceholderEntity.id`, `Segment.entity_id`, `SourceFile.sha256`, `DerivedRecord.step`, `DerivedRecord.cache_key`, `NotCoveredClause.clause_type`, `Clause.numbering_source`, `SideText.ref`.
     - Models, providers and settings: `AiRequest.model`, `AiReply.model_used`, `AiReply.provider_used`, `Settings.default_model`, `Settings.step_models`, `Settings.data_dir`, `Settings.log_level`.
