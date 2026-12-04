@@ -1,7 +1,7 @@
 # adapters
 
 ## Purpose
-Fit real outside tools (OpenRouter, Presidio, storage, keyring) to the ports defined in core. `keyring` is built in stage 6; the others come later.
+Fit real outside tools (OpenRouter, Presidio, storage, keyring) to the ports defined in core. `keyring` and `storage` are built in stage 6; the others come later.
 
 ## Spec
 `docs/spec.md` sections 8 and 9.

@@ -1328,7 +1328,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** T4, T13; [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) (Encryption at rest, Deleting a review); ADR 0006 action item 4; O-21, O-47, O-57, O-58.
   - **Depends on:** S6-M3-T6, S6-M3-T7.
 
-- [ ] **S6-M3-T9: The storage README, `__main__` and the docs**
+- [x] **S6-M3-T9: The storage README, `__main__` and the docs**
   - **Build:** Create `src/clause_tracer/adapters/storage/__main__.py` with `def main() -> int`. In a `tempfile.TemporaryDirectory()`, it creates a store with the invented master key `bytes(range(32))` (defined in the file) and `KeySourceRecord(schema_version=1, source=KeySource.SYSTEM_KEY_STORE, passphrase_wrap=None)`, saves one review row and one raw record holding `b"Payment is due in 30 days."`, closes, opens again, loads the record, and prints exactly these lines, then returns 0:
     - `SQLCipher <PRAGMA cipher_version>; <PRAGMA cipher_provider_version>`;
     - `store made: reviews.db and key-source.json`;

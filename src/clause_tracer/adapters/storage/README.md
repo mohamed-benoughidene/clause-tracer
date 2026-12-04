@@ -1,19 +1,45 @@
 # adapters/storage
 
 ## Purpose
-Fit encrypted storage of reviews, playbooks and customers to a port defined in `core`.
+Fit the encrypted SQLCipher file to the `ReviewStore` and `SecretStore` ports.
 
 ## Spec
 `docs/spec.md` sections 8 and 9.
 
-## Input shape (planned)
-Calls shaped by the port in `core`.
+## Input shape
+Calls from `cli`, shaped by the `ReviewStore` and `SecretStore` ports in `core`.
 
-## Output shape (planned)
-Results shaped by the port in `core`.
+- `create_database(folder, master_key, key_source, *, migrations=MIGRATIONS) -> Database` writes `key-source.json`, then makes `reviews.db`. `open_database(folder, master_key, *, migrations=MIGRATIONS) -> Database` opens one. `read_key_source(folder) -> KeySourceRecord | None` reads the record beside the file. `DATABASE_FILE` is `"reviews.db"` and `KEY_SOURCE_FILE` is `"key-source.json"`. `MIGRATIONS` holds the numbered SQL scripts.
+- `Database` holds `path` and `wrap_key`, and has `execute(sql, parameters=())`, `transaction()`, `checkpoint()` and `close()`.
+- `SqlCipherReviewStore(database, *, input_classes)` implements every method of the `ReviewStore` port. `input_classes` maps a step name to its `StepInputs` class.
+- `SqlCipherSecretStore(database)` implements the three methods of the `SecretStore` port.
+- `encode(value) -> bytes` returns the stored bytes; `decode(data, shape, *, part)` and `decode_ai_record(data, input_classes)` read them back.
+- `derive_keys(master_key) -> tuple[bytes, bytes]` makes the page key and the wrap key with HKDF-SHA256. `new_review_key()`, `wrap_review_key(wrap_key, review_key)` and `unwrap_review_key(wrap_key, wrapped)` make and wrap a review key. `associated_data(table, review_id, item_id, schema_version)`, `seal(review_key, aad, plaintext)` and `open_sealed(review_key, aad, blob)` bind and seal a blob. `PAGE_KEY_INFO` and `WRAP_KEY_INFO` are the HKDF info strings.
+
+## Output shape
+- `create_database` and `open_database` return an open `Database`. A failed creation leaves no file.
+- A stored shape is the canonical JSON of `to_plain`. Reading it rebuilds the shape with Pydantic and compares the bytes again.
+- A sealed blob is a fresh 12-byte nonce followed by the AES-GCM output. Its associated data is the compact JSON list `[table, review_id, item_id, schema_version]`.
+- `SqlCipherSecretStore` returns a secret `str`, or `None` when none is stored.
+- The master key is 32 bytes; a wrapped review key is 40 bytes.
+
+## Files on disk
+- `reviews.db`: the SQLCipher file.
+- `key-source.json`: the `key_source_to_bytes` record, written once when the store is made. It holds no secret in plain form.
+- `reviews.db.backup-v<n>`: a copy made before migration `n + 1` runs. The first copy is kept.
+
+## Errors
+- `StorageCorruptError` with `context["part"]`: `"key_source"` for a missing or damaged key-source file; `"database"` for a missing file or a wrong key; `"review_key"` for a wrapped key that does not unwrap; `"blob"` for a sealed blob that does not open; and `"review_row"`, `"ai_record"`, `"raw_record"`, `"derived_record"`, `"position_check"`, `"playbook"` or `"auto_delete_policy"` for a shape that does not read back. `decode_ai_record` gives `{"part": "ai_record", "step": <step>}` for an unknown step.
+- `SchemaTooNewError` with `{"found": n, "known": m}` for a database or a key-source file from a newer version.
+- `SecretStoreUnavailableError` with `{"provider_id": ..., "reason": "failed"}` when the database is closed.
+- `FileExistsError` when `create_database` finds a key-source file or a database already.
+
+## Known limits
+- A backup made before a migration keeps the old keys, so a review deleted later can still be read from it (system design 5.2, the honest claim).
+- The review key protects deleted data only where the disk keeps old blocks. The app cannot overwrite a block on an SSD.
 
 ## Depends on
-core only.
+`core` only.
 
 ## Run alone
-Not yet. When it's built, add a `__main__.py` so it runs alone against a sample (Constitution S1): `.venv/bin/uv run python -m clause_tracer.adapters.storage`. It must not need a real key or contract to do that.
+`.venv/bin/uv run python -m clause_tracer.adapters.storage`
