@@ -495,7 +495,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, I8, T2, T3, S3; [Spec 9](../spec.md#9-running-the-app).
   - **Depends on:** S6-M1-T17.
 
-- [ ] **S6-M1-T19: Table rows for a lowering with the clock behind (Owner)**
+- [x] **S6-M1-T19: Table rows for a lowering with the clock behind (Owner)**
   - **Build:** Owner only, or the lead agent with the owner's leave for these rows. Append the two rows below to the end of `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`, with one blank line before them. **Do not commit them yet:** the first row fails until S6-M1-T20 is built, and a commit must pass `scripts/check.sh`.
 
     ```toml

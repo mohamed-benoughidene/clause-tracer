@@ -135,3 +135,31 @@ after_lowered_at = 2026-11-10T09:00:00Z
 in_force = 90
 later = 2026-11-02T09:00:00Z
 in_force_later = 90
+
+[[case]]
+id = "lowered_clock_behind_refused"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-10T09:00:00Z
+setting = 7
+now = 2026-11-01T09:00:00Z
+after_days = 30
+after_previous_days = 90
+after_lowered_at = 2026-11-10T09:00:00Z
+in_force = 90
+later = 2026-11-02T09:00:00Z
+in_force_later = 90
+
+[[case]]
+id = "lowered_clock_right_again"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-10T09:00:00Z
+setting = 7
+now = 2026-11-11T09:00:00Z
+after_days = 7
+after_previous_days = 90
+after_lowered_at = 2026-11-11T09:00:00Z
+in_force = 90
+later = 2026-11-14T09:00:00Z
+in_force_later = 7
