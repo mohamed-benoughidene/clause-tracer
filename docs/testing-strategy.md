@@ -65,7 +65,7 @@ This keeps the shape the Constitution asks for (T4): many unit tests, some integ
 | `checking` | Reply validation, quote check, the four match searches, retries, fallbacks | A quote found twice inside the cited sentences fails. An unknown clause id is a broken reply. A timeout or a rate limit never becomes Missing. A keyword hit triggers the pair check. Two "no" answers give `MATCH_UNCONFIRMED`. A failed scan falls back to the template after one retry |
 | `writing` | Edits applied by code; rewrite rules; re-check of every affected position | An `old` piece not in the clause is rejected. A new number not in the preferred level fails. Placeholders and defined terms survive |
 | `outputs` | The message and the report | Every ticked topic appears. No acceptable limit appears. `[TO]` and `[FROM]` are filled by code. Report text is plain text |
-| `adapters` | Each adapter behaves like its fake | The same suite runs against `FakeReviewStore` and the real store, and against the replay client and the real client fed saved bodies |
+| `adapters` | Each adapter behaves like its fake | The same suite runs against `InMemoryReviewStore` and the real store, and against the replay client and the real client fed saved bodies |
 | `cli` | The runner, resume, cancel, exit codes, the stdio protocol | A cache key changes when any input changes. Resume makes no call that was already paid for. Each error code maps to its exit code. A protocol version mismatch fails at start-up |
 
 Each module also keeps its smoke test, so it always runs alone (S1, S2).
@@ -306,7 +306,6 @@ These are the project's own targets, anchored on a common industry guide (60% ac
 | No label-rule tables, no property tests | 1 (`core`): closed 16 Nov 2026 |
 | No replay fake | 1: closed 16 Nov 2026 |
 | No coverage measurement; no guard on owner tables | 1: closed 16 Nov 2026 |
-| No suite-wide socket block (`pytest-socket`) | 6, with the first adapters |
 | No nightly job (Hypothesis at 2,000 examples, file fuzzing) | 5: the job is `.github/workflows/nightly.yml`, added 1 Dec 2026 |
 | No native-code fuzzing: Atheris installs on Linux x86_64 only and does not guide native code (PDFium, qpdf, libxml2), and the nightly run does not cover Windows | 5: kept as a known gap, recorded 1 Dec 2026 |
 | No samples or golden files in any module | 2 to 5, with each module: `ingest` closed 20 Nov 2026, `links` closed 21 Nov 2026, `privacy` closed 22 Nov 2026 |

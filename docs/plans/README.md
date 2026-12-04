@@ -240,7 +240,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
 | One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
 | `keyring` under PyInstaller, and the size limits of the Windows key store | [ADR 0006 action item 3](../adr/0006-encrypted-storage-and-secrets.md#action-items) |
-| No suite-wide socket block, and no storage, deletion or leak tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| No storage, deletion or leak tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 
 ### Decide before stage 7 or 8
 
@@ -356,6 +356,10 @@ Found 27 Nov 2026 and not fixed. Each can leave a name readable. Full text: [sta
 ### Known limits by module
 
 Accepted or recorded behaviour. A line here is a short name only.
+
+**`core`** ([stage 6, question 15](stage-06-store-secrets-runner.md#6-open-questions))
+
+- After a clock that was ahead at a lowering, a later lowering is not applied until that date passes. Reviews are kept longer, never deleted sooner.
 
 **`privacy`** ([full list](../../src/clause_tracer/privacy/README.md#known-limits))
 

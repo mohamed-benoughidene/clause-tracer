@@ -4,13 +4,36 @@ Run against the in-memory fake now, and against the real encrypted
 adapter from stage 6 (ADR 0005, 14 Nov amendment).
 """
 
+import dataclasses
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from clause_tracer.core import DuplicateRecordError, InMemoryReviewStore, ReviewStore
-from clause_tracer.core.ids import ReviewId
-from clause_tracer.core.tests.shapes_for_tests import make_record
+from clause_tracer.core import (
+    AutoDeletePolicy,
+    CheckDecision,
+    CustomerId,
+    DuplicateRecordError,
+    InMemoryReviewStore,
+    Level,
+    PlaybookId,
+    RawKind,
+    ReviewId,
+    ReviewNotFoundError,
+    ReviewStatus,
+    ReviewStore,
+    StarterPlaybookError,
+    Wording,
+    WrittenBy,
+)
+from clause_tracer.core.tests.shapes_for_tests import (
+    make_derived_record,
+    make_playbook,
+    make_position_check,
+    make_raw_record,
+    make_record,
+    make_review_row,
+)
 
 NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
 
@@ -22,13 +45,19 @@ def review_store(request: pytest.FixtureRequest) -> ReviewStore:
     raise AssertionError(f"unknown review store param {request.param}")
 
 
+def _add_review(store: ReviewStore, review_id: str, last_change: datetime = NOW) -> None:
+    store.create_review(make_review_row(review_id, last_change))
+
+
 def test_saved_record_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
     record = make_record("rec-1", "review-1", NOW)
     review_store.save_record(record)
     assert review_store.load_records(ReviewId("review-1")) == (record,)
 
 
 def test_records_load_in_save_order(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
     first = make_record("rec-1", "review-1", NOW)
     second = make_record("rec-2", "review-1", NOW + timedelta(minutes=1))
     review_store.save_record(second)
@@ -38,6 +67,8 @@ def test_records_load_in_save_order(review_store: ReviewStore) -> None:
 
 def test_duplicate_record_id_raises(review_store: ReviewStore) -> None:
     # Append-only (D1): the id is taken across every review.
+    _add_review(review_store, "review-1")
+    _add_review(review_store, "review-2")
     review_store.save_record(make_record("rec-1", "review-1", NOW))
     with pytest.raises(DuplicateRecordError) as raised:
         review_store.save_record(make_record("rec-1", "review-2", NOW))
@@ -49,14 +80,15 @@ def test_unknown_review_has_no_records(review_store: ReviewStore) -> None:
 
 
 def test_list_reviews_is_sorted(review_store: ReviewStore) -> None:
-    review_store.save_record(make_record("rec-1", "review-2", NOW))
-    review_store.save_record(make_record("rec-2", "review-10", NOW))
-    review_store.save_record(make_record("rec-3", "review-1", NOW))
+    _add_review(review_store, "review-2")
+    _add_review(review_store, "review-10")
+    _add_review(review_store, "review-1")
     expected = (ReviewId("review-1"), ReviewId("review-10"), ReviewId("review-2"))
     assert review_store.list_reviews() == expected
 
 
 def test_delete_review_twice_succeeds(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
     review_store.save_record(make_record("rec-1", "review-1", NOW))
     review_store.delete_review(ReviewId("review-1"))
     review_store.delete_review(ReviewId("review-1"))
@@ -64,31 +96,531 @@ def test_delete_review_twice_succeeds(review_store: ReviewStore) -> None:
 
 
 def test_delete_removes_the_records(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
     review_store.save_record(make_record("rec-1", "review-1", NOW))
     review_store.delete_review(ReviewId("review-1"))
     assert review_store.load_records(ReviewId("review-1")) == ()
 
 
 def test_purge_removes_only_due_reviews(review_store: ReviewStore) -> None:
-    # A review's last change is the latest finished_at of its records
-    # (the stage 1 stand-in, system design 3.4).
-    late = make_record("rec-1", "review-late", NOW - timedelta(days=31))
-    early = make_record("rec-2", "review-early", NOW - timedelta(days=29))
-    review_store.save_record(late)
-    review_store.save_record(early)
+    # A review's last change is its row's last_change (stage 6).
+    _add_review(review_store, "review-late", NOW - timedelta(days=31))
+    _add_review(review_store, "review-early", NOW - timedelta(days=29))
     assert review_store.purge_expired(NOW, 30) == (ReviewId("review-late"),)
     assert review_store.list_reviews() == (ReviewId("review-early"),)
 
 
 def test_purge_with_nothing_due_returns_empty(review_store: ReviewStore) -> None:
-    review_store.save_record(make_record("rec-1", "review-1", NOW - timedelta(days=29)))
+    _add_review(review_store, "review-1", NOW - timedelta(days=29))
     assert review_store.purge_expired(NOW, 30) == ()
     assert review_store.list_reviews() == (ReviewId("review-1"),)
 
 
 def test_purge_with_clock_behind_removes_nothing(review_store: ReviewStore) -> None:
     # Spec 9: a clock behind the last change deletes nothing.
-    review_store.save_record(make_record("rec-1", "review-1", NOW))
+    _add_review(review_store, "review-1", NOW)
     before = NOW - timedelta(days=365)
     assert review_store.purge_expired(before, 7) == ()
     assert review_store.list_reviews() == (ReviewId("review-1"),)
+
+
+def test_save_record_for_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError) as raised:
+        review_store.save_record(make_record("rec-1", "review-1", NOW))
+    assert raised.value.context["review_id"] == "review-1"
+
+
+def test_created_review_loads_back_equal(review_store: ReviewStore) -> None:
+    row = make_review_row("review-1", NOW)
+    review_store.create_review(row)
+    assert review_store.load_review(ReviewId("review-1")) == row
+
+
+def test_load_unknown_review_is_none(review_store: ReviewStore) -> None:
+    assert review_store.load_review(ReviewId("review-1")) is None
+
+
+def test_create_twice_raises(review_store: ReviewStore) -> None:
+    review_store.create_review(make_review_row("review-1", NOW))
+    with pytest.raises(DuplicateRecordError) as raised:
+        review_store.create_review(make_review_row("review-1", NOW))
+    assert raised.value.context["review_id"] == "review-1"
+
+
+def test_new_review_must_be_a_draft(review_store: ReviewStore) -> None:
+    running = dataclasses.replace(make_review_row("review-1", NOW), status=ReviewStatus.RUNNING)
+    with pytest.raises(ValueError, match="a new review starts as a draft"):
+        review_store.create_review(running)
+
+
+def test_list_reviews_includes_a_review_with_no_records(
+    review_store: ReviewStore,
+) -> None:
+    _add_review(review_store, "review-1")
+    assert review_store.list_reviews() == (ReviewId("review-1"),)
+
+
+def test_delete_removes_the_row(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_review(ReviewId("review-1")) is None
+
+
+def test_status_moves_follow_the_table(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+    running = review_store.load_review(ReviewId("review-1"))
+    assert running is not None and running.status is ReviewStatus.RUNNING
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.READY_TO_CHECK, NOW)
+    ready = review_store.load_review(ReviewId("review-1"))
+    assert ready is not None and ready.status is ReviewStatus.READY_TO_CHECK
+
+
+def test_illegal_move_raises_and_changes_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    with pytest.raises(ValueError, match="cannot move a review from draft to ready_to_check"):
+        review_store.set_status(ReviewId("review-1"), ReviewStatus.READY_TO_CHECK, NOW)
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_same_status_changes_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.DRAFT, NOW + timedelta(days=5))
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_set_status_of_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+
+
+def test_move_into_running_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW + timedelta(days=5))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=5)
+
+
+def test_other_moves_keep_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW + timedelta(days=1))
+    review_store.set_status(
+        ReviewId("review-1"), ReviewStatus.READY_TO_CHECK, NOW + timedelta(days=2)
+    )
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=1)
+
+    _add_review(review_store, "review-2")
+    review_store.set_status(ReviewId("review-2"), ReviewStatus.RUNNING, NOW + timedelta(days=1))
+    review_store.set_status(ReviewId("review-2"), ReviewStatus.INTERRUPTED, NOW + timedelta(days=2))
+    second = review_store.load_review(ReviewId("review-2"))
+    assert second is not None and second.last_change == NOW + timedelta(days=1)
+
+
+def test_mark_changed_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.mark_changed(ReviewId("review-1"), NOW + timedelta(days=3))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=3)
+
+
+def test_clock_behind_never_moves_the_last_change_back(
+    review_store: ReviewStore,
+) -> None:
+    _add_review(review_store, "review-1")
+    review_store.mark_changed(ReviewId("review-1"), NOW - timedelta(days=10))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW - timedelta(days=10))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW
+
+
+def test_mark_changed_of_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.mark_changed(ReviewId("review-1"), NOW)
+
+
+def test_naive_time_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    naive = NOW.replace(tzinfo=None)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, naive)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.mark_changed(ReviewId("review-1"), naive)
+
+
+def test_purge_skips_a_running_review(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1", NOW - timedelta(days=40))
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW - timedelta(days=40))
+    assert review_store.purge_expired(NOW, 30) == ()
+    assert review_store.list_reviews() == (ReviewId("review-1"),)
+
+
+def test_purge_reads_the_row_not_the_records(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1", NOW - timedelta(days=40))
+    review_store.save_record(make_record("rec-1", "review-1", NOW - timedelta(days=40)))
+    review_store.mark_changed(ReviewId("review-1"), NOW - timedelta(days=1))
+    assert review_store.purge_expired(NOW, 30) == ()
+
+
+def test_purge_removes_a_due_review_with_no_records(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1", NOW - timedelta(days=31))
+    assert review_store.purge_expired(NOW, 30) == (ReviewId("review-1"),)
+
+
+def test_raw_record_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    record = make_raw_record("raw-1", "review-1")
+    review_store.save_raw(record)
+    assert review_store.load_raw(ReviewId("review-1"), RawKind.SOURCE_FILE) == (record,)
+
+
+def test_raw_records_load_by_kind_in_save_order(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    first = make_raw_record("raw-1", "review-1")
+    second = make_raw_record("raw-2", "review-1")
+    confirmed = make_raw_record("raw-3", "review-1", RawKind.CONFIRMED_PLACEHOLDERS)
+    for record in (second, confirmed, first):
+        review_store.save_raw(record)
+    assert review_store.load_raw(ReviewId("review-1"), RawKind.SOURCE_FILE) == (
+        second,
+        first,
+    )
+
+
+def test_raw_for_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_raw(make_raw_record("raw-1", "review-1"))
+
+
+def test_record_ids_are_one_space(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_record(make_record("rec-1", "review-1", NOW))
+    with pytest.raises(DuplicateRecordError) as raw_raised:
+        review_store.save_raw(make_raw_record("rec-1", "review-1"))
+    assert raw_raised.value.context["record_id"] == "rec-1"
+    with pytest.raises(DuplicateRecordError) as derived_raised:
+        review_store.save_derived(make_derived_record("rec-1", "review-1"))
+    assert derived_raised.value.context["record_id"] == "rec-1"
+
+
+def test_derived_record_loads_by_cache_key(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    record = make_derived_record("der-1", "review-1")
+    review_store.save_derived(record)
+    assert review_store.load_derived(ReviewId("review-1"), "key-1") == record
+
+
+def test_missing_derived_record_is_none(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    assert review_store.load_derived(ReviewId("review-1"), "key-1") is None
+
+
+def test_same_cache_key_twice_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_derived(make_derived_record("der-1", "review-1"))
+    with pytest.raises(DuplicateRecordError) as raised:
+        review_store.save_derived(make_derived_record("der-2", "review-1"))
+    assert raised.value.context["review_id"] == "review-1"
+    assert raised.value.context["cache_key"] == "key-1"
+
+
+def test_same_cache_key_in_two_reviews_is_allowed(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    _add_review(review_store, "review-2")
+    review_store.save_derived(make_derived_record("der-1", "review-1"))
+    review_store.save_derived(make_derived_record("der-2", "review-2"))
+
+
+def test_latest_derived_is_the_last_saved(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    first = make_derived_record("der-1", "review-1", cache_key="key-1")
+    second = make_derived_record("der-2", "review-1", cache_key="key-2")
+    review_store.save_derived(first)
+    review_store.save_derived(second)
+    assert review_store.load_latest_derived(ReviewId("review-1"), "split") == second
+
+
+def test_missing_latest_derived_is_none(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    assert review_store.load_latest_derived(ReviewId("review-1"), "split") is None
+
+
+def test_derived_for_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_derived(make_derived_record("der-1", "review-1"))
+
+
+def test_delete_removes_raw_and_derived(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_raw(make_raw_record("raw-1", "review-1"))
+    review_store.save_derived(make_derived_record("der-1", "review-1"))
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_raw(ReviewId("review-1"), RawKind.SOURCE_FILE) == ()
+    assert review_store.load_derived(ReviewId("review-1"), "key-1") is None
+
+
+def test_deleted_review_frees_its_record_ids(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_record(make_record("rec-1", "review-1", NOW))
+    review_store.save_raw(make_raw_record("raw-1", "review-1"))
+    review_store.save_derived(make_derived_record("der-1", "review-1"))
+    review_store.delete_review(ReviewId("review-1"))
+    _add_review(review_store, "review-2")
+    review_store.save_record(make_record("rec-1", "review-2", NOW))
+    review_store.save_raw(make_raw_record("raw-1", "review-2"))
+    review_store.save_derived(make_derived_record("der-1", "review-2"))
+
+
+def test_position_check_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    check = make_position_check("review-1", "p1", NOW)
+    review_store.save_position_check(check)
+    assert review_store.load_position_checks(ReviewId("review-1")) == (check,)
+
+
+def test_saving_a_check_again_replaces_it(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_position_check(make_position_check("review-1", "p1", NOW))
+    changed = dataclasses.replace(
+        make_position_check("review-1", "p1", NOW + timedelta(days=1)),
+        decision=CheckDecision.CHANGED,
+        your_label=Level.WALK_AWAY,
+    )
+    review_store.save_position_check(changed)
+    assert review_store.load_position_checks(ReviewId("review-1")) == (changed,)
+
+
+def test_checks_load_sorted_by_position_id(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    for position_id in ("p2", "p10", "p1"):
+        review_store.save_position_check(make_position_check("review-1", position_id, NOW))
+    loaded = review_store.load_position_checks(ReviewId("review-1"))
+    assert tuple(check.position_id for check in loaded) == ("p1", "p10", "p2")
+
+
+def test_check_note_keeps_written_by(review_store: ReviewStore) -> None:
+    # Promise test: every stored text keeps a written-by value.
+    _add_review(review_store, "review-1")
+    note = Wording(text="Ask about the 60 days.", written_by=WrittenBy.USER)
+    check = dataclasses.replace(
+        make_position_check("review-1", "p1", NOW),
+        decision=CheckDecision.ASK_ABOUT_IT,
+        note=note,
+    )
+    review_store.save_position_check(check)
+    loaded = review_store.load_position_checks(ReviewId("review-1"))
+    assert loaded[0].note is not None
+    assert loaded[0].note.written_by is WrittenBy.USER
+
+
+def test_check_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_position_check(make_position_check("review-1", "p1", NOW + timedelta(days=2)))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=2)
+
+
+def test_check_for_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_position_check(make_position_check("review-1", "p1", NOW))
+
+
+def test_delete_removes_the_checks(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_position_check(make_position_check("review-1", "p1", NOW))
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_position_checks(ReviewId("review-1")) == ()
+
+
+def test_saved_playbook_loads_back_equal(review_store: ReviewStore) -> None:
+    playbook = make_playbook("pb-1")
+    review_store.save_playbook(playbook)
+    assert review_store.load_playbook(PlaybookId("pb-1")) == playbook
+
+
+def test_missing_playbook_is_none(review_store: ReviewStore) -> None:
+    assert review_store.load_playbook(PlaybookId("pb-1")) is None
+
+
+def test_saving_again_replaces_a_user_playbook(review_store: ReviewStore) -> None:
+    review_store.save_playbook(make_playbook("pb-1"))
+    review_store.save_playbook(make_playbook("pb-1", name="Freelancer 2"))
+    loaded = review_store.load_playbook(PlaybookId("pb-1"))
+    assert loaded is not None and loaded.name == "Freelancer 2"
+
+
+def test_list_playbooks_is_sorted(review_store: ReviewStore) -> None:
+    for playbook_id in ("pb-2", "pb-10", "pb-1"):
+        review_store.save_playbook(make_playbook(playbook_id))
+    loaded = review_store.list_playbooks()
+    assert tuple(playbook.id for playbook in loaded) == ("pb-1", "pb-10", "pb-2")
+
+
+def test_changing_a_starter_raises(review_store: ReviewStore) -> None:
+    starter = make_playbook("pb-1", starter=True)
+    review_store.save_playbook(starter)
+    with pytest.raises(StarterPlaybookError) as raised:
+        review_store.save_playbook(make_playbook("pb-1", name="Changed"))
+    assert raised.value.context["playbook_id"] == "pb-1"
+    assert review_store.load_playbook(PlaybookId("pb-1")) == starter
+
+
+def test_equal_starter_save_does_nothing(review_store: ReviewStore) -> None:
+    starter = make_playbook("pb-1", starter=True)
+    review_store.save_playbook(starter)
+    review_store.save_playbook(starter)
+    assert review_store.load_playbook(PlaybookId("pb-1")) == starter
+
+
+def test_deleting_a_starter_raises(review_store: ReviewStore) -> None:
+    review_store.save_playbook(make_playbook("pb-1", starter=True))
+    with pytest.raises(StarterPlaybookError):
+        review_store.delete_playbook(PlaybookId("pb-1"))
+
+
+def test_delete_playbook_twice_succeeds(review_store: ReviewStore) -> None:
+    review_store.save_playbook(make_playbook("pb-1"))
+    review_store.delete_playbook(PlaybookId("pb-1"))
+    review_store.delete_playbook(PlaybookId("pb-1"))
+    assert review_store.list_playbooks() == ()
+
+
+def test_review_keeps_the_id_of_a_deleted_playbook(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_playbook(make_playbook("playbook-1"))
+    review_store.delete_playbook(PlaybookId("playbook-1"))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.playbook_id == PlaybookId("playbook-1")
+    assert review_store.load_playbook(PlaybookId("playbook-1")) is None
+
+
+def test_playbook_survives_deleting_a_review(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    playbook = dataclasses.replace(make_playbook("pb-1"), customer_id=CustomerId("cust-1"))
+    review_store.save_playbook(playbook)
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_playbook(PlaybookId("pb-1")) == playbook
+
+
+def test_missing_policy_is_none(review_store: ReviewStore) -> None:
+    assert review_store.load_auto_delete_policy() is None
+
+
+def test_saved_policy_loads_back_equal(review_store: ReviewStore) -> None:
+    policy = AutoDeletePolicy(schema_version=1, days=7, previous_days=30, lowered_at=NOW)
+    review_store.save_auto_delete_policy(policy)
+    assert review_store.load_auto_delete_policy() == policy
+
+
+def test_saving_a_policy_again_replaces_it(review_store: ReviewStore) -> None:
+    first = AutoDeletePolicy(schema_version=1, days=7, previous_days=None, lowered_at=None)
+    second = AutoDeletePolicy(schema_version=1, days=30, previous_days=None, lowered_at=None)
+    review_store.save_auto_delete_policy(first)
+    review_store.save_auto_delete_policy(second)
+    assert review_store.load_auto_delete_policy() == second
+
+
+def test_policy_survives_deleting_a_review(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    policy = AutoDeletePolicy(schema_version=1, days=7, previous_days=None, lowered_at=None)
+    review_store.save_auto_delete_policy(policy)
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_auto_delete_policy() == policy
+
+
+def _fill_review(store: ReviewStore, review_id: str, at: datetime) -> None:
+    _add_review(store, review_id, at)
+    store.save_record(make_record(f"{review_id}-ai", review_id, at))
+    store.save_raw(make_raw_record(f"{review_id}-raw", review_id))
+    store.save_derived(make_derived_record(f"{review_id}-der", review_id))
+    store.save_position_check(make_position_check(review_id, "p1", at))
+
+
+def _assert_holds_everything(store: ReviewStore, review_id: str, at: datetime) -> None:
+    review = ReviewId(review_id)
+    raw = make_raw_record(f"{review_id}-raw", review_id)
+    derived = make_derived_record(f"{review_id}-der", review_id)
+    assert store.load_review(review) is not None
+    assert store.load_records(review) == (make_record(f"{review_id}-ai", review_id, at),)
+    assert store.load_raw(review, RawKind.SOURCE_FILE) == (raw,)
+    assert store.load_derived(review, "key-1") == derived
+    assert store.load_latest_derived(review, "split") == derived
+    assert store.load_position_checks(review) == (make_position_check(review_id, "p1", at),)
+
+
+def _assert_holds_nothing(store: ReviewStore, review_id: str) -> None:
+    review = ReviewId(review_id)
+    assert store.load_review(review) is None
+    assert store.load_records(review) == ()
+    assert store.load_raw(review, RawKind.SOURCE_FILE) == ()
+    assert store.load_derived(review, "key-1") is None
+    assert store.load_latest_derived(review, "split") is None
+    assert store.load_position_checks(review) == ()
+
+
+def test_purge_removes_all_data_of_a_due_review_only(review_store: ReviewStore) -> None:
+    _fill_review(review_store, "review-1", NOW - timedelta(days=31))
+    _fill_review(review_store, "review-2", NOW - timedelta(days=29))
+    assert review_store.purge_expired(NOW, 30) == (ReviewId("review-1"),)
+    _assert_holds_nothing(review_store, "review-1")
+    _assert_holds_everything(review_store, "review-2", NOW - timedelta(days=29))
+
+
+def test_delete_review_leaves_the_other_reviews(review_store: ReviewStore) -> None:
+    _fill_review(review_store, "review-1", NOW)
+    _fill_review(review_store, "review-2", NOW)
+    review_store.delete_review(ReviewId("review-1"))
+    _assert_holds_nothing(review_store, "review-1")
+    _assert_holds_everything(review_store, "review-2", NOW)
+
+
+def test_loads_return_only_the_named_review(review_store: ReviewStore) -> None:
+    _fill_review(review_store, "review-1", NOW)
+    _fill_review(review_store, "review-2", NOW)
+    _assert_holds_everything(review_store, "review-1", NOW)
+    _assert_holds_everything(review_store, "review-2", NOW)
+
+
+def test_latest_derived_keeps_steps_apart(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    split = make_derived_record("der-1", "review-1", step="split", cache_key="key-1")
+    links = make_derived_record("der-2", "review-1", step="links", cache_key="key-2")
+    review_store.save_derived(split)
+    review_store.save_derived(links)
+    assert review_store.load_latest_derived(ReviewId("review-1"), "split") == split
+    assert review_store.load_latest_derived(ReviewId("review-1"), "links") == links
+
+
+def test_older_check_never_moves_the_last_change_back(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    check = make_position_check("review-1", "p1", NOW - timedelta(days=10))
+    review_store.save_position_check(check)
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW
+    assert review_store.load_position_checks(ReviewId("review-1")) == (check,)
+
+
+def test_naive_check_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    check = make_position_check("review-1", "p1", NOW.replace(tzinfo=None))
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.save_position_check(check)
+    assert review_store.load_position_checks(ReviewId("review-1")) == ()
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_naive_row_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+    row = make_review_row("review-1", NOW)
+    naive = NOW.replace(tzinfo=None)
+    for bad in (
+        dataclasses.replace(row, created_at=naive),
+        dataclasses.replace(row, last_change=naive),
+    ):
+        with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+            review_store.create_review(bad)
+    assert review_store.list_reviews() == ()

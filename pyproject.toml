@@ -33,6 +33,7 @@ dev = [
     "reportlab==5.1.2",
     "pillow==13.0.0",
     "pdfplumber==0.11.11",
+    "pytest-socket==0.8.1",
 ]  # uv lives in .venv, so sync must keep it
 
 [tool.uv]
@@ -73,7 +74,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["src", "tests"]
-addopts = ["--import-mode=importlib", "-m", "not timing"]
+addopts = ["--import-mode=importlib", "-m", "not timing", "--disable-socket"]
 markers = ["timing: a measurement, not a check; run with -m timing (S5-M4-T3)"]
 
 [tool.importlinter]

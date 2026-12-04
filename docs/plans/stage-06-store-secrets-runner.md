@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 6: `core` (store contract), `adapters/storage`, `adapters/keyring`, `cli` |
-| Status | Accepted |
+| Status | In progress |
 | Branch | One branch for each milestone: `feat/core-m1-store-contract`, `feat/adapters-m2-keyring`, `feat/adapters-m3-encrypted-store`, `feat/cli-m4-runner`, `feat/cli-m5-commands`, `feat/cli-m6-checks-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 4 Dec 2026 |
 | Stage outline | [System design section 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
@@ -60,6 +60,7 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 | N5 | Resume keeps every finished step whatever the current model, so the store finds a finished step by review and step name | System design 7 (S6-M1-T12 method) |
 | N6 | Send, Resume and Retry restart the auto-delete clock; a Running review is never deleted | Spec 9 (S6-M1-T10, T11) |
 | N7 | Rule (ii): the store keeps the last value applied; a lowered value waits 3 days, during which the old value applies | Spec 9, system design 15.6 (S6-M1-T8) |
+| Open question 15 | While the clock is behind the last lowering, a lower value is not applied (owner, 4 Dec 2026) | Spec 9, system design 15.6 (S6-M1-T19, T20) |
 | N19 | "Keep it" sets the last change to now (here: to the later of the stored value and now) | Spec 9 (S6-M1-T10) |
 | Q-B1 | Stage 6 builds the engine rules of auto-delete; the warning, its confirm window and the count of affected reviews are stage 12 | System design 15.6 (S6-M1-T8) |
 | N15 | `check_playbook` reports a non-finite limit with a new problem code instead of raising | `core` README, system design 3.4 (S6-M1-T2) |
@@ -165,7 +166,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
 
 **Shared names used by every task below.** `NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)`, as in the existing contract file. "Builders" are test-only functions in `src/clause_tracer/core/tests/shapes_for_tests.py`, never exported from `core`.
 
-- [ ] **S6-M1-T1: The suite-wide socket block**
+- [x] **S6-M1-T1: The suite-wide socket block**
   - **Build:** Run `.venv/bin/uv add --dev pytest-socket==0.8.1`. In `pyproject.toml`, set `addopts = ["--import-mode=importlib", "-m", "not timing", "--disable-socket"]`. Do not add `--allow-unix-socket` (Q-B11: the default suite blocks Unix sockets too). Create `tests/test_socket_block.py`, which imports `SocketBlockedError` with `from pytest_socket import SocketBlockedError` (pytest-socket 0.8.1 source, read 3 Dec 2026: `SocketBlockedError` is a `RuntimeError` in `src/pytest_socket/__init__.py`, and `--allow-unix-socket` is the flag that would allow Unix sockets).
   - **Files:** `pyproject.toml`, `uv.lock`, `tests/test_socket_block.py`, `docs/testing-strategy.md` (section 13: delete the row "No suite-wide socket block (`pytest-socket`)"), `docs/plans/README.md` (in "Decide before stage 6", change the last row's text to "No storage, deletion or leak tests yet").
   - **Tests first:** in `tests/test_socket_block.py`: `test_inet_socket_is_blocked` (`socket.socket(socket.AF_INET, socket.SOCK_STREAM)` raises `SocketBlockedError`); `test_name_lookup_is_blocked` (`socket.getaddrinfo("localhost", 80)` raises `SocketBlockedError`); `test_unix_socket_is_blocked` (when `hasattr(socket, "AF_UNIX")`, `socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)` raises `SocketBlockedError`; otherwise assert `sys.platform == "win32"`, so the test never skips quietly). Run them once without `--disable-socket` in `addopts` and see all three fail.
@@ -173,7 +174,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T7, T8, [testing strategy 2, 8, 12](../testing-strategy.md#2-principles), [ADR 0005](../adr/0005-engine-runner-shapes-and-ports.md) amendment of 12 Nov 2026, Q-B11.
   - **Depends on:** None.
 
-- [ ] **S6-M1-T2: A non-finite playbook limit is a problem (N15)**
+- [x] **S6-M1-T2: A non-finite playbook limit is a problem (N15)**
   - **Build:** In `src/clause_tracer/core/enums.py`, append `LIMIT_NOT_FINITE = "limit_not_finite"` as the last member of `PlaybookProblemCode` (D5: add, never rename). In `src/clause_tracer/core/playbook_checks.py`, at the start of `_number_problems`, set `limits_are_finite = rule.preferred_limit.is_finite() and rule.acceptable_limit.is_finite()`; when it is false, return `[PlaybookProblem(position_id=position.id, code=PlaybookProblemCode.LIMIT_NOT_FINITE)]` and run no other number check for that position (a NaN cannot be compared).
   - **Files:** `src/clause_tracer/core/enums.py`, `src/clause_tracer/core/playbook_checks.py`, `src/clause_tracer/core/tests/test_playbook_checks.py`, `src/clause_tracer/core/tests/test_enums.py` (append `"LIMIT_NOT_FINITE"` to the `PlaybookProblemCode` tuple), `src/clause_tracer/core/README.md` (the `PlaybookProblemCode` row and the `check_playbook` row: "a NaN or infinite limit gives only `LIMIT_NOT_FINITE` for that position"), `docs/system-design.md` (section 3.4, the `PlaybookProblemCode` row: add `LIMIT_NOT_FINITE`).
   - **Tests first:** in `test_playbook_checks.py`, add the helper `_number_playbook(preferred: Decimal, acceptable: Decimal, unit: Unit) -> Playbook`, which returns `Playbook(id=PlaybookId("pb-1"), schema_version=1, name="Test", side="service provider", customer_id=None, starter=False, positions=(Position(id=PositionId("p1"), topic="Days until I'm paid", type=PositionType.NUMBER, rule=NumberRule(unit=unit, direction=Direction.LOWER_IS_BETTER, preferred_limit=preferred, acceptable_limit=acceptable), missing_level=Level.UNSURE, why_note=None),))`. Each test below expects `check_playbook(...) == (PlaybookProblem(position_id=PositionId("p1"), code=PlaybookProblemCode.LIMIT_NOT_FINITE),)`: `test_nan_limit_is_a_problem` (`Decimal("NaN")`, `Decimal("30")`, `Unit.DAYS`); `test_signalling_nan_limit_is_a_problem` (`Decimal("15")`, `Decimal("sNaN")`, `Unit.DAYS`); `test_infinite_limit_is_a_problem` (`Decimal("15")`, `Decimal("Infinity")`, `Unit.DAYS`); `test_negative_infinite_limit_is_a_problem` (`Decimal("-Infinity")`, `Decimal("30")`, `Unit.PERCENT`).
@@ -181,7 +182,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D4, D5, S3, T1; N15 (the stage 1 plan stays unchanged).
   - **Depends on:** None.
 
-- [ ] **S6-M1-T3: The Spec 6.3 transition table (Q-B2)**
+- [x] **S6-M1-T3: The Spec 6.3 transition table (Q-B2)**
   - **Build:** Create `src/clause_tracer/core/status_moves.py` with `ALLOWED_MOVES: frozenset[tuple[ReviewStatus | None, ReviewStatus]]` holding exactly these 11 pairs, where `None` stands for "(new)": `(None, DRAFT)`, `(DRAFT, RUNNING)`, `(RUNNING, READY_TO_CHECK)`, `(RUNNING, INTERRUPTED)`, `(RUNNING, FAILED)`, `(INTERRUPTED, RUNNING)`, `(FAILED, RUNNING)`, `(READY_TO_CHECK, DONE)`, `(DONE, READY_TO_CHECK)`, `(READY_TO_CHECK, RUNNING)`, `(DONE, RUNNING)` (all `ReviewStatus` members). Add `def can_move(current: ReviewStatus | None, new: ReviewStatus) -> bool`, which returns `(current, new) in ALLOWED_MOVES`. Deleting is not a status and is not in the table. Export `ALLOWED_MOVES` and `can_move` from `clause_tracer.core`.
   - **Files:** `src/clause_tracer/core/status_moves.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/tests/test_status_moves.py`, `src/clause_tracer/core/README.md` ("Functions": `can_move`, and `ALLOWED_MOVES` with its 11 pairs), `docs/system-design.md` (section 15.6, add a bullet under "Builds": "**Statuses** (owner, 3 Dec 2026): stage 6 builds Draft, Running, Ready to check, Interrupted and Failed, with Resume and Retry (Retry is Resume on a Failed review). The whole Spec 6.3 table is one pure table in `core` (`ALLOWED_MOVES`). Re-run comes in stage 8, Done and Undo in stage 12."; section 15.8, add "Re-run (Spec 6.3) is built here (owner, 3 Dec 2026)."; section 15.12, add "Done and Undo (Spec 6.3) are built here (owner, 3 Dec 2026).").
   - **Tests first:** in `test_status_moves.py`: `test_allowed_moves_match_spec_6_3` (`ALLOWED_MOVES` equals the 11 pairs, written out in the test); `test_every_other_move_is_refused` (over every `current` in `(None, *ReviewStatus)` and every `new` in `ReviewStatus`, `can_move` is true for exactly the 11 pairs and false for the other 31); `test_same_status_is_not_a_move` (`can_move(status, status)` is false for each member); `test_only_a_new_review_becomes_a_draft` (`can_move(current, ReviewStatus.DRAFT)` is true only for `current=None`).
@@ -189,7 +190,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T1, S3, [Spec 6.3](../spec.md#63-review-statuses), Q-B2.
   - **Depends on:** None.
 
-- [ ] **S6-M1-T4: The cost total (N18, Q-B6)**
+- [x] **S6-M1-T4: The cost total (N18, Q-B6)**
   - **Build:** In `src/clause_tracer/core/checks.py`, add `@dataclass(frozen=True, slots=True, kw_only=True) class CostTotal` with exactly `known_usd: Decimal` and `unpriced_calls: int`. In `src/clause_tracer/core/cost.py`, add `def total_cost(records: tuple[AiRecord, ...]) -> CostTotal`. A record counts as priced when `record.reply is not None and record.reply.usage.cost_usd is not None`; `known_usd` is `Decimal("0")` plus the sum of the priced costs, with no rounding; `unpriced_calls` is the number of the other records (a failed call with no reply counts as unpriced, because its cost is not known). A missing price is never estimated. Export both from `clause_tracer.core`.
   - **Files:** `src/clause_tracer/core/checks.py`, `src/clause_tracer/core/cost.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/tests/test_cost.py`, `src/clause_tracer/core/tests/test_shapes.py` (add `CostTotal: ("known_usd", "unpriced_calls")` to `EXPECTED_FIELDS`), `src/clause_tracer/core/README.md` (shape and function rows), `docs/system-design.md` (section 3.4: after the "Shapes for the stage 1 functions" table, add the heading line "**Shapes added in stage 6** (the owner approves them with the stage 6 plan):" and a table with the columns Shape, Fields, Why, holding one row: `CostTotal` | `known_usd: Decimal`, `unpriced_calls: int` | A review's cost: the sum of known prices, and the number of AI calls with no price (N18); section 6.1, after the events list: "A review's cost is the sum of the cost of its stored AI records, never a separate counter (`total_cost`). The total keeps the number of calls with no price; when it is more than 0, the sum is shown as \"at least\" (owner, 3 Dec 2026)."; section 15.6, under "Builds": "**Cost:** the cost total of a review from its stored AI records. The ledger and the cap are stage 9.").
   - **Tests first:** in `test_cost.py`, add the helper `_record_with_cost(record_id: str, cost: Decimal | None) -> AiRecord`, which returns `dataclasses.replace(make_record(record_id, "review-1", NOW), reply=dataclasses.replace(make_reply(), usage=Usage(input_tokens=10, cached_input_tokens=0, output_tokens=5, cost_usd=cost)))`. Tests: `test_total_of_no_records_is_complete_zero` (`total_cost(())` is `CostTotal(known_usd=Decimal("0"), unpriced_calls=0)`); `test_total_sums_known_prices` (costs `Decimal("0.0012")` and `Decimal("0.0030")` give `known_usd == Decimal("0.0042")`, `unpriced_calls == 0`); `test_call_without_price_is_counted` (costs `Decimal("0.0012")` and `None` give `Decimal("0.0012")` and 1); `test_failed_call_is_counted_as_unpriced` (`dataclasses.replace(make_record("rec-1", "review-1", NOW), reply=None, error_code="model_timeout")` gives `Decimal("0")` and 1).
@@ -197,7 +198,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T1, D1, S3, Q-B6, N18, [Spec 9](../spec.md#9-running-the-app) (cost recorded per review).
   - **Depends on:** None.
 
-- [ ] **S6-M1-T5: The stage 6 store shapes, enums and errors**
+- [x] **S6-M1-T5: The stage 6 store shapes, enums and errors**
   - **Build:**
     - In `src/clause_tracer/core/enums.py`, add two `StrEnum` classes after `PrivacyMode`. `RawKind` (Spec 6.3 and system design 5.1, the raw data other than AI records): `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`. `CheckDecision` (Spec 4.4): `LOOKS_RIGHT` (the tick, "Looks right", or "Yes, it's a walk-away"), `ASK_ABOUT_IT`, `CHANGED` ("Change it" or "No, change the label…"), `DOES_NOT_MATTER`.
     - In `src/clause_tracer/core/errors.py`, add `class ReviewNotFoundError(LocalError)` with `code = "review_not_found"`, and `class StarterPlaybookError(LocalError)` with `code = "starter_playbook"`. Their exit codes are open question 1 (section 6), for milestone 4.
@@ -218,7 +219,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, D2, D5, D6, I7, S3, T1; [system design 5.1](../system-design.md#51-three-kinds-of-data); ADR 0016; Q-B5, N7, N19; Q-F2 (the owner approves these shapes with the plan).
   - **Depends on:** S6-M1-T4 (the system design table).
 
-- [ ] **S6-M1-T6: Empty owner table for the auto-delete policy**
+- [x] **S6-M1-T6: Empty owner table for the auto-delete policy**
   - **Build:** Create `src/clause_tracer/core/tests/tables/auto_delete_policy.toml` holding exactly two lines: the `HEADER` line of `owner_tables.py` (`# Expected answers. Only the owner edits this file. Constitution T11.`), then `# Format: docs/plans/stage-06-store-secrets-runner.md, task S6-M1-T7.` This commit holds the file and the plan tick, and no code, so the owner-table guard passes.
   - **Files:** `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`.
   - **Tests first:** None. The file has no rows yet.
@@ -226,7 +227,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T11, [testing strategy 10](../testing-strategy.md#10-keeping-agent-written-tests-honest).
   - **Depends on:** None.
 
-- [ ] **S6-M1-T7: Auto-delete policy table (Owner)**
+- [x] **S6-M1-T7: Auto-delete policy table (Owner)**
   - **Build:** Owner only. The rows of `auto_delete_policy.toml`. Columns: `id` (str); the stored policy before the change, all three optional and absent when nothing is stored yet: `before_days` (int), `before_previous_days` (int), `before_lowered_at` (offset datetime, written like `2026-11-01T09:00:00Z`); `setting` (int, the auto-delete value in Settings: 7, 30 or 90); `now` (offset datetime); and the expected answers: `after_days` (int), `after_previous_days` (int, absent for none), `after_lowered_at` (offset datetime, absent for none), `in_force` (int, the value auto-delete uses at `now`), `later` (offset datetime), `in_force_later` (int, the value it uses at `later`). Cases to cover, proposed, owner to check: nothing stored yet; the same value again; a raised value; a lowered value, with `later` exactly 3 days after `now` and one second before that; a value lowered twice within 3 days (90 to 30, then 30 to 7 a day later: the 90 is held for 3 days from the second change); a value raised during the 3 days, above and below the held value; a value lowered again after the 3 days ended; a clock behind `lowered_at`. The rules the code follows are in S6-M1-T8. The AI agent does not write or change it (T11).
   - **Files:** `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`.
   - **Tests first:** None. The owner's values are the expected answers.
@@ -234,7 +235,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T11, [Spec 9](../spec.md#9-running-the-app) (auto-delete), N7.
   - **Depends on:** S6-M1-T6.
 
-- [ ] **S6-M1-T8: Auto-delete policy rules (N7, rule ii)**
+- [x] **S6-M1-T8: Auto-delete policy rules (N7, rule ii)**
   - **Build:** In `src/clause_tracer/core/auto_delete.py`, add two pure functions. Each raises `ValueError("datetime must be timezone-aware")` for a naive `now` and, for `apply_auto_delete_setting`, `ValueError("days must be 1 or more")` when `setting_days < 1` (the existing `_check_datetime` and `_check_days`).
     - `def apply_auto_delete_setting(policy: AutoDeletePolicy | None, setting_days: int, now: datetime) -> AutoDeletePolicy`. Let `held` be `policy.previous_days` when `policy` is not `None`, `policy.previous_days` is not `None`, `policy.lowered_at` is not `None` and `now < policy.lowered_at + LOWERING_GRACE`; otherwise `held` is `None`. Then, in this order:
       1. `policy is None`: return `AutoDeletePolicy(schema_version=1, days=setting_days, previous_days=None, lowered_at=None)`.
@@ -249,7 +250,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T1, T2, T11, T13, [Spec 9](../spec.md#9-running-the-app), N7.
   - **Depends on:** S6-M1-T5, S6-M1-T7.
 
-- [ ] **S6-M1-T9: Every review has a row**
+- [x] **S6-M1-T9: Every review has a row**
   - **Build:** Change `ReviewStore` in `src/clause_tracer/core/ports.py` and `InMemoryReviewStore` in `src/clause_tracer/core/fakes.py`. Each new port method has a docstring with `Input`, `Output`, `Raises` and `Side effects`, as the existing ones do. `purge_expired` does not change in this task (S6-M1-T11 changes it).
     - New `def create_review(self, row: ReviewRow) -> None`. Raises `ValueError("a new review starts as a draft")` when `can_move(None, row.status)` is false; `DuplicateRecordError({"review_id": row.review_id})` when a row with that id exists. Stores the row.
     - New `def load_review(self, review_id: ReviewId) -> ReviewRow | None`. The stored row, or `None`.
@@ -267,7 +268,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, D5, I8, T3, S3; Q-D4.
   - **Depends on:** S6-M1-T3, S6-M1-T5.
 
-- [ ] **S6-M1-T10: Status moves and the clock**
+- [x] **S6-M1-T10: Status moves and the clock**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`. Both raise `ValueError("datetime must be timezone-aware")` for a naive `at`, and `ReviewNotFoundError({"review_id": review_id})` when no row exists. In the fake, update a row with `dataclasses.replace`.
     - `def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None`. When `status` equals the stored status, nothing changes (I8). Otherwise raises `ValueError(f"cannot move a review from {current} to {status}")` (the two `StrEnum` values, such as `draft` and `ready_to_check`) when `can_move(current, status)` is false. Otherwise stores the new status, and when `status is ReviewStatus.RUNNING` sets `last_change` to `max(last_change, at)`.
     - `def mark_changed(self, review_id: ReviewId, at: datetime) -> None`. Sets `last_change` to `max(last_change, at)`. Used for "Keep it" and the privacy confirmation.
@@ -277,7 +278,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** I8, T2, T3, S3; [Spec 6.3](../spec.md#63-review-statuses), [Spec 9](../spec.md#9-running-the-app); N6, N19, Q-B1, Q-B2.
   - **Depends on:** S6-M1-T9.
 
-- [ ] **S6-M1-T11: Auto-delete reads the row**
+- [x] **S6-M1-T11: Auto-delete reads the row**
   - **Build:** Change `purge_expired(now, auto_delete_days)` in `ReviewStore` and `InMemoryReviewStore`. It keeps its signature (D5). `auto_delete_days` is the value in force (`days_in_force`). It deletes every review whose row's status is not `RUNNING` and for which `is_due(row.last_change, auto_delete_days, now)` is true, and returns their ids, sorted (N6: a due Running review waits until it stops). Remove the stand-in (the latest `finished_at` of a review's records) from the code and from every docstring.
   - **Files:** `src/clause_tracer/core/ports.py`, `src/clause_tracer/core/fakes.py`, `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md` (section 3.4, the `ReviewStore` row: remove "Until stage 6 adds user state, a review's last change is the latest `finished_at` of its records" and state the new rule; section 3.4, "Decided for stage 1", the line on `ReviewStore` stays), `docs/spec.md` (section 9, "Auto-delete": after the sentence added in S6-M1-T10, add "A running review is never deleted; when it falls due, it waits until it stops (owner, 3 Dec 2026).").
   - **Tests first:** in the three stage 1 purge tests, replace the stand-in comment with "A review's last change is its row's last_change (stage 6)."; their expected values do not change. New contract tests: `test_purge_skips_a_running_review` (created at `NOW - timedelta(days=40)`, running at `NOW - timedelta(days=40)`: `purge_expired(NOW, 30) == ()`, and the review is still listed); `test_purge_reads_the_row_not_the_records` (created at `NOW - timedelta(days=40)`, a record finished at `NOW - timedelta(days=40)`, `mark_changed` at `NOW - timedelta(days=1)`: `purge_expired(NOW, 30) == ()`); `test_purge_removes_a_due_review_with_no_records` (created at `NOW - timedelta(days=31)`, no record: `purge_expired(NOW, 30)` returns its id).
@@ -285,7 +286,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, T2, T3, T13, S3; [Spec 9](../spec.md#9-running-the-app); N6, N7.
   - **Depends on:** S6-M1-T10.
 
-- [ ] **S6-M1-T12: Raw and derived records in the store**
+- [x] **S6-M1-T12: Raw and derived records in the store**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`. Record ids are one space across `AiRecord`, `RawRecord` and `DerivedRecord`: an id saved as one kind cannot be saved as another (system design 5.2: the id is part of each blob's associated data in milestone 3).
     - `def save_raw(self, record: RawRecord) -> None`. Raises `ReviewNotFoundError({"review_id": record.review_id})` when the review has no row, then `DuplicateRecordError({"record_id": record.record_id})` when the id is taken. Append-only (D1).
     - `def load_raw(self, review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]`. The review's raw records of that kind, in the order saved, or `()`.
@@ -299,7 +300,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D1, D2, D5, I8, T3, S3; [system design 5.1, 7](../system-design.md#51-three-kinds-of-data); N5, Q-A3 (the confirmation is a raw record).
   - **Depends on:** S6-M1-T9.
 
-- [ ] **S6-M1-T13: Position checks in the store**
+- [x] **S6-M1-T13: Position checks in the store**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`:
     - `def save_position_check(self, check: PositionCheck) -> None`. Raises `ReviewNotFoundError({"review_id": check.review_id})` when the review has no row. Replaces the stored check of the same `(review_id, position_id)`; user state is not append-only (system design 5.1). Sets the row's `last_change` to `max(last_change, check.changed_at)` (Spec 9: a check is a change; the same rule as `mark_changed`).
     - `def load_position_checks(self, review_id: ReviewId) -> tuple[PositionCheck, ...]`. Sorted by `position_id`, or `()`.
@@ -310,7 +311,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, I8, T3, T13, S3; ADR 0016; [Spec 4.4](../spec.md#44-checking), [Spec 9](../spec.md#9-running-the-app).
   - **Depends on:** S6-M1-T10.
 
-- [ ] **S6-M1-T14: Playbooks in the store, with the starter guard (Q-B5)**
+- [x] **S6-M1-T14: Playbooks in the store, with the starter guard (Q-B5)**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`:
     - `def save_playbook(self, playbook: Playbook) -> None`. Stores it, replacing a stored playbook with the same id. Raises `StarterPlaybookError({"playbook_id": playbook.id})` when the stored playbook with that id has `starter=True` and differs from the new one; saving an equal playbook again does nothing (I8).
     - `def load_playbook(self, playbook_id: PlaybookId) -> Playbook | None`.
@@ -322,7 +323,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, I8, T3, S3; [Spec 4.1](../spec.md#41-playbooks), [Spec 6.3](../spec.md#63-review-statuses), [Spec 8.3](../spec.md#83-stored-data) (playbooks are stored encrypted, milestone 3); Q-B5.
   - **Depends on:** S6-M1-T9.
 
-- [ ] **S6-M1-T15: The auto-delete policy in the store**
+- [x] **S6-M1-T15: The auto-delete policy in the store**
   - **Build:** Add to `ReviewStore` and `InMemoryReviewStore`: `def load_auto_delete_policy(self) -> AutoDeletePolicy | None` (the stored policy, or `None` when none was saved) and `def save_auto_delete_policy(self, policy: AutoDeletePolicy) -> None` (replaces the stored one). The policy belongs to the whole store, so `delete_review` leaves it.
   - **Files:** `src/clause_tracer/core/ports.py`, `src/clause_tracer/core/fakes.py`, `src/clause_tracer/core/tests/test_ports.py` (the two names and stubs), `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md` (section 3.4, the `ReviewStore` row).
   - **Tests first:** contract tests: `test_missing_policy_is_none`; `test_saved_policy_loads_back_equal` (`AutoDeletePolicy(schema_version=1, days=7, previous_days=30, lowered_at=NOW)`); `test_saving_a_policy_again_replaces_it`; `test_policy_survives_deleting_a_review`.
@@ -330,7 +331,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** D5, T3, S3, N7.
   - **Depends on:** S6-M1-T5, S6-M1-T9.
 
-- [ ] **S6-M1-T16: The written-by schema test (ADR 0016 action item 3)**
+- [x] **S6-M1-T16: The written-by schema test (ADR 0016 action item 3)**
   - **Build:** Create `src/clause_tracer/core/tests/test_written_by.py` with the helper `def plain_text_fields(shapes: Iterable[type]) -> frozenset[str]`. For each dataclass, it reads `typing.get_type_hints(shape)` and returns `"Shape.field"` for every field whose type holds `str`: the type is `str`, or any argument from `typing.get_args` holds `str`, checked again inside each argument. A `NewType` id (`ReviewId` and the others) and a `Wording` field do not hold `str` by this rule. Add `PLAIN_TEXT_FIELDS: frozenset[str]`, exactly these 64 names, each with the reason it is not wording:
     - Ids, codes, hashes and names of steps, prompts and schemas: `AiRecord.step`, `AiRecord.request_sha256`, `AiRecord.error_code`, `AiRequest.step`, `AiRequest.prompt_id`, `AiRequest.schema_id`, `AiReply.generation_id`, `CallFailed.code`, `InputWarning.code`, `PlaceholderEntity.id`, `Segment.entity_id`, `SourceFile.sha256`, `DerivedRecord.step`, `DerivedRecord.cache_key`, `NotCoveredClause.clause_type`, `Clause.numbering_source`, `SideText.ref`.
     - Models, providers and settings: `AiRequest.model`, `AiReply.model_used`, `AiReply.provider_used`, `Settings.default_model`, `Settings.step_models`, `Settings.data_dir`, `Settings.log_level`.
@@ -346,6 +347,213 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Known gap, closed in milestone 4:** `RawRecord.payload` and `DerivedRecord.output` are bytes, so this test cannot see text inside them. Milestone 4 adds a runner task in which each step declares the `core` shape of its output, and the runner writes only that shape.
   - **Rules:** T13, S3; ADR 0016 action item 3; [testing strategy 1](../testing-strategy.md#1-what-the-tests-must-prove).
   - **Depends on:** S6-M1-T4, S6-M1-T5.
+
+- [x] **S6-M1-T17: The contract suite checks what is deleted and what is loaded (M1 code review)**
+  - **Build:** Tests only. No code in `src` changes. Append the code below, as it is, to the end of `tests/contracts/test_review_store_contract.py`, with two blank lines before it. No import changes.
+  - **Files:** `tests/contracts/test_review_store_contract.py`.
+  - **Tests first:** the five tests below. **They pass at once against `InMemoryReviewStore`, and that is expected:** the fake is already right, and these tests are for the real store of milestone 3. Do not change the fake or a test to make one fail. On 4 Dec 2026 the planner checked in a scratch copy that each of these broken stores fails at least one of them: a purge that removes only the row; a delete that also removes other reviews' data; a load of AI records that returns every review's records; a latest-derived load that ignores the step; a position check that moves `last_change` back.
+
+    ```python
+    def _fill_review(store: ReviewStore, review_id: str, at: datetime) -> None:
+        _add_review(store, review_id, at)
+        store.save_record(make_record(f"{review_id}-ai", review_id, at))
+        store.save_raw(make_raw_record(f"{review_id}-raw", review_id))
+        store.save_derived(make_derived_record(f"{review_id}-der", review_id))
+        store.save_position_check(make_position_check(review_id, "p1", at))
+
+
+    def _assert_holds_everything(store: ReviewStore, review_id: str, at: datetime) -> None:
+        review = ReviewId(review_id)
+        raw = make_raw_record(f"{review_id}-raw", review_id)
+        derived = make_derived_record(f"{review_id}-der", review_id)
+        assert store.load_review(review) is not None
+        assert store.load_records(review) == (make_record(f"{review_id}-ai", review_id, at),)
+        assert store.load_raw(review, RawKind.SOURCE_FILE) == (raw,)
+        assert store.load_derived(review, "key-1") == derived
+        assert store.load_latest_derived(review, "split") == derived
+        assert store.load_position_checks(review) == (make_position_check(review_id, "p1", at),)
+
+
+    def _assert_holds_nothing(store: ReviewStore, review_id: str) -> None:
+        review = ReviewId(review_id)
+        assert store.load_review(review) is None
+        assert store.load_records(review) == ()
+        assert store.load_raw(review, RawKind.SOURCE_FILE) == ()
+        assert store.load_derived(review, "key-1") is None
+        assert store.load_latest_derived(review, "split") is None
+        assert store.load_position_checks(review) == ()
+
+
+    def test_purge_removes_all_data_of_a_due_review_only(review_store: ReviewStore) -> None:
+        _fill_review(review_store, "review-1", NOW - timedelta(days=31))
+        _fill_review(review_store, "review-2", NOW - timedelta(days=29))
+        assert review_store.purge_expired(NOW, 30) == (ReviewId("review-1"),)
+        _assert_holds_nothing(review_store, "review-1")
+        _assert_holds_everything(review_store, "review-2", NOW - timedelta(days=29))
+
+
+    def test_delete_review_leaves_the_other_reviews(review_store: ReviewStore) -> None:
+        _fill_review(review_store, "review-1", NOW)
+        _fill_review(review_store, "review-2", NOW)
+        review_store.delete_review(ReviewId("review-1"))
+        _assert_holds_nothing(review_store, "review-1")
+        _assert_holds_everything(review_store, "review-2", NOW)
+
+
+    def test_loads_return_only_the_named_review(review_store: ReviewStore) -> None:
+        _fill_review(review_store, "review-1", NOW)
+        _fill_review(review_store, "review-2", NOW)
+        _assert_holds_everything(review_store, "review-1", NOW)
+        _assert_holds_everything(review_store, "review-2", NOW)
+
+
+    def test_latest_derived_keeps_steps_apart(review_store: ReviewStore) -> None:
+        _add_review(review_store, "review-1")
+        split = make_derived_record("der-1", "review-1", step="split", cache_key="key-1")
+        links = make_derived_record("der-2", "review-1", step="links", cache_key="key-2")
+        review_store.save_derived(split)
+        review_store.save_derived(links)
+        assert review_store.load_latest_derived(ReviewId("review-1"), "split") == split
+        assert review_store.load_latest_derived(ReviewId("review-1"), "links") == links
+
+
+    def test_older_check_never_moves_the_last_change_back(review_store: ReviewStore) -> None:
+        _add_review(review_store, "review-1")
+        check = make_position_check("review-1", "p1", NOW - timedelta(days=10))
+        review_store.save_position_check(check)
+        row = review_store.load_review(ReviewId("review-1"))
+        assert row is not None and row.last_change == NOW
+        assert review_store.load_position_checks(ReviewId("review-1")) == (check,)
+    ```
+
+  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py` reports 69 passed, and `scripts/check.sh` exits 0.
+  - **Rules:** D1, I8, T3, T13; [Spec 8.3](../spec.md#83-stored-data), [Spec 9](../spec.md#9-running-the-app); N5, N6.
+  - **Depends on:** S6-M1-T12, S6-M1-T13, S6-M1-T14.
+
+- [x] **S6-M1-T18: The store refuses a time with no time zone (M1 code review)**
+  - **Build:** In `src/clause_tracer/core/fakes.py`, in `InMemoryReviewStore`:
+    - `create_review`: add these two lines as the first statements, before the draft check. The order of the checks is then: `created_at`, `last_change`, draft, duplicate.
+
+    ```python
+    self._check_aware(row.created_at)
+    self._check_aware(row.last_change)
+    ```
+
+    - `save_position_check`: add this line as the first statement, before `_require_review`.
+
+    ```python
+    self._check_aware(check.changed_at)
+    ```
+
+    - The check sits in the store and not in `ReviewRow` or `PositionCheck`, because `set_status` and `mark_changed` already check there.
+    - In `src/clause_tracer/core/ports.py`, replace the whole `Raises:` entry of the docstring of `create_review` with:
+
+    ```text
+    Raises: ValueError("datetime must be timezone-aware") for a naive
+        created_at or last_change, checked first, and nothing is stored;
+        ValueError("a new review starts as a draft") when the row is not a
+        Draft; DuplicateRecordError when a review with that id exists.
+    ```
+
+    - In the same file, replace the whole `Raises:` entry of the docstring of `save_position_check` with:
+
+    ```text
+    Raises: ValueError("datetime must be timezone-aware") for a naive
+        changed_at, checked first, and nothing is stored;
+        ReviewNotFoundError when the review has no row.
+    ```
+
+    - In `src/clause_tracer/core/README.md`, in the `ReviewStore` port row, after the sentence that starts "A new review must be a Draft", add: "`create_review` and `save_position_check` raise `ValueError("datetime must be timezone-aware")` for a naive time and store nothing."
+    - In `docs/system-design.md`, section 3.4, in the `ReviewStore` row, after the sentence that starts "Every record must belong to a review that has a row", add the same sentence.
+  - **Files:** `src/clause_tracer/core/fakes.py`, `src/clause_tracer/core/ports.py`, `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md`.
+  - **Tests first:** append the code below, as it is, to the end of `tests/contracts/test_review_store_contract.py`, with two blank lines before it. Run it before you change the fake and see both tests fail.
+
+    ```python
+    def test_naive_check_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+        _add_review(review_store, "review-1")
+        before = review_store.load_review(ReviewId("review-1"))
+        check = make_position_check("review-1", "p1", NOW.replace(tzinfo=None))
+        with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+            review_store.save_position_check(check)
+        assert review_store.load_position_checks(ReviewId("review-1")) == ()
+        assert review_store.load_review(ReviewId("review-1")) == before
+
+
+    def test_naive_row_time_raises_and_saves_nothing(review_store: ReviewStore) -> None:
+        row = make_review_row("review-1", NOW)
+        naive = NOW.replace(tzinfo=None)
+        for bad in (
+            dataclasses.replace(row, created_at=naive),
+            dataclasses.replace(row, last_change=naive),
+        ):
+            with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+                review_store.create_review(bad)
+        assert review_store.list_reviews() == ()
+    ```
+
+  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py` reports 71 passed, and `scripts/check.sh` exits 0.
+  - **Rules:** D5, I8, T2, T3, S3; [Spec 9](../spec.md#9-running-the-app).
+  - **Depends on:** S6-M1-T17.
+
+- [x] **S6-M1-T19: Table rows for a lowering with the clock behind (Owner)**
+  - **Build:** Owner only, or the lead agent with the owner's leave for these rows. Append the two rows below to the end of `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`, with one blank line before them. **Do not commit them yet:** the first row fails until S6-M1-T20 is built, and a commit must pass `scripts/check.sh`.
+
+    ```toml
+    [[case]]
+    id = "lowered_clock_behind_refused"
+    before_days = 30
+    before_previous_days = 90
+    before_lowered_at = 2026-11-10T09:00:00Z
+    setting = 7
+    now = 2026-11-01T09:00:00Z
+    after_days = 30
+    after_previous_days = 90
+    after_lowered_at = 2026-11-10T09:00:00Z
+    in_force = 90
+    later = 2026-11-02T09:00:00Z
+    in_force_later = 90
+
+    [[case]]
+    id = "lowered_clock_right_again"
+    before_days = 30
+    before_previous_days = 90
+    before_lowered_at = 2026-11-10T09:00:00Z
+    setting = 7
+    now = 2026-11-11T09:00:00Z
+    after_days = 7
+    after_previous_days = 90
+    after_lowered_at = 2026-11-11T09:00:00Z
+    in_force = 90
+    later = 2026-11-14T09:00:00Z
+    in_force_later = 7
+    ```
+
+  - **Files:** `src/clause_tracer/core/tests/tables/auto_delete_policy.toml`.
+  - **Tests first:** None. The owner's values are the expected answers. On today's code, only `lowered_clock_behind_refused` fails.
+  - **Done when:** the owner has approved the rows and they are in the file. The commit and the tick come at the end of S6-M1-T20.
+  - **Rules:** T11, [Spec 9](../spec.md#9-running-the-app); open question 15.
+  - **Depends on:** S6-M1-T18.
+
+- [x] **S6-M1-T20: A lower value waits while the clock is behind (open question 15)**
+  - **Build:** In `src/clause_tracer/core/auto_delete.py`, in `apply_auto_delete_setting`:
+    - Add the lines below directly after `if setting_days == policy.days: return policy` (the two lines of that check), before the raise branch.
+
+    ```python
+    if setting_days < policy.days and policy.previous_days is not None:
+        clock_is_behind = policy.lowered_at is not None and now < policy.lowered_at
+        if clock_is_behind:
+            return policy
+    ```
+
+    - In the docstring, add this line after the sentence that ends "keeps the held value.": "A lower value is not applied while the clock is behind the last lowering."
+    - In `src/clause_tracer/core/README.md`, in the `apply_auto_delete_setting` row, add at the end of the last cell: "While the clock is behind `lowered_at`, a lower setting is not applied and the policy is returned unchanged."
+    - In `docs/system-design.md`, section 15.6, add at the end of the "Auto-delete rules" bullet: "While the clock is behind the last lowering, a lower value is not applied (owner, 4 Dec 2026); a later start applies it, because `run_auto_delete` applies `settings.auto_delete_days` at every start and after each sent run (S6-M5-T7)."
+    - Do not change the test file. Do not change the table.
+  - **Files:** `src/clause_tracer/core/auto_delete.py`, `src/clause_tracer/core/README.md`, `docs/system-design.md`.
+  - **Tests first:** the rows of S6-M1-T19 are in the working tree. Run `.venv/bin/uv run pytest src/clause_tracer/core/tests/test_auto_delete_policy.py` before the change and see only `test_auto_delete_policy_table[lowered_clock_behind_refused]` fail.
+  - **Done when:** that test file reports 17 passed, and `scripts/check.sh` exits 0. Then make two commits. First: the three files above and this task's tick, with the footer `Task: S6-M1-T20`; the table stays out of it. Second: `auto_delete_policy.toml` and the tick of S6-M1-T19, with the footer `Task: S6-M1-T19` and no `.py` file.
+  - **Rules:** T1, T2, T11, S3; [Spec 9](../spec.md#9-running-the-app); N7, open question 15. The rule needs `run_auto_delete` (S6-M5-T7) to apply the setting at every start and after each sent run.
+  - **Depends on:** S6-M1-T19.
 
 ### M2: Secrets, keys and the key store
 
@@ -1626,6 +1834,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 12 | What happens when the contract file cannot be read. | Milestone 5, S6-M5-T8 | `review` reads the file in the child process, and the playbook file, before it opens the store or makes a review. A file that cannot be read leaves nothing behind, and no passphrase is asked first. The other choice, make the Draft and delete it after a failed read, can leave a Draft behind if the app stops in between. |  Accepted, 4 Dec 2026: read the contract and the playbook file before the store opens or a review is made. |
 | 13 | The new command-line words: the playbook-file reasons, `cannot_open`, the refusals, Ctrl+C outside a run, the output lines of the five commands, the status words, the placeholder labels, the passphrase prompts, and one more sentence for a stopped draft ("Run `clause-tracer privacy --review [id]` to carry on."). The drafts are in the box of S6-M5-T4. Output lines and prompts carry no code. | Milestone 5, S6-M5-T4 | Accept the drafts as written. They pass the copy lint (0 FAIL, no new WARN, 3 Dec 2026). Four old warnings go quiet because the placeholder labels ("Address [number]" and others) match the prototype's privacy rows as wildcards; a label cannot hold more fixed words, so this is accepted knowingly. The two list rows are written as sentences ("Review [id]: [name], [status], last changed [date]"), because a row made only of slots matched any prototype text and hid 45 real lint warnings. |  Accepted, 4 Dec 2026: the drafts in the box of S6-M5-T4, and the four quieted lint warnings. |
 | 14 | The static host test. Testing strategy 8 allows "only two host strings in the package: OpenRouter and the GitHub release page". The Word reader holds four XML namespace names that start `http://schemas.openxmlformats.org/`. They are names in the Word file format; the app never opens them. The test also needs a scope: which files and which text it reads. | Milestone 6, S6-M6-T2 | (a) Allow the four namespace names by their exact text, so a fifth one, or any other address on that host, fails the test. (b) Read only the strings of the package's `.py` files outside `tests/` folders. Comments and data files (the starter playbook, the samples) are not read; a scan of `samples/` would fail on the email address in the sample contract. (c) Write the known limit in testing strategy 8: a host written without `https://` is caught only in lower case and with a common ending (so that `check.sh` and `logger.info` are not taken for hosts); the network check at release covers the rest. The other choice, no exception, makes the test fail on the Word reader as it is today. The tasks are written this way. | Accepted, 4 Dec 2026: the four Word namespace names allowed by their exact text; only the strings of the package's `.py` files outside `tests/`; the known limit written in testing strategy 8. |
+| 15 | The auto-delete setting is lowered a second time while the computer clock is behind. S6-M1-T8 step 4 writes `lowered_at=now`, so `lowered_at` moves back, and the 3-day wait that already runs can end early when the clock is right again. The `clock_behind` row of the owner table covers only an unchanged setting. Found by the M1 code review (4 Dec 2026). | S6-M1-T19 and T20 | While the clock is behind the last lowering, do not apply a lower value. A later start with a right clock applies it, and the 3 days count from then | Accepted, 4 Dec 2026: as recommended. Recorded in [Spec 9](../spec.md#9-running-the-app) |
 
 ## 7. Done when
 
@@ -1645,7 +1854,10 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 
 | Date | Change | Why |
 | --- | --- | --- |
-| None | | |
+| 4 Dec 2026 | S6-M1-T7: the lead agent typed the 11 rows of `auto_delete_policy.toml`. The owner approved each case in chat (1 to 5 from drawings, 6 to 10 mostly one at a time in words) and gave leave to type them, for this table only. Case 6 has two rows, one per later moment | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
+| 4 Dec 2026 | Added tasks S6-M1-T17 (five contract tests: what a purge and a delete remove, what a load returns, an older position check) and S6-M1-T18 (`create_review` and `save_position_check` refuse a time with no time zone). Added open question 15 | The M1 code review found six faults; the owner asked in chat for these six fixes. The clock point waits for the owner's rule (question 15). Three small points of the review are not in these tasks |
+| 4 Dec 2026 | The owner answered open question 15. Added tasks S6-M1-T19 (two owner table rows) and S6-M1-T20 (the code). S6-M1-T8 stays as written | A second lowering with the clock behind could end the 3-day wait early |
+| 4 Dec 2026 | S6-M1-T19: the lead agent typed the two rows into `auto_delete_policy.toml`. The owner approved both cases in chat and gave leave to type them, for these rows only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 
 ## 9. Notes for the next stage
 
@@ -1655,4 +1867,5 @@ Filled in when the stage is done.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 4 Dec 2026 | S6-M1-T8 | Built before the owner table existed | The T8 code and tests were committed before the owner wrote the T7 rows, although the plan lists T7 as a dependency of T8 | No |
+| 4 Dec 2026 | S6-M1-T20 | `scripts/check.sh` ran after the code commit, with the table rows still uncommitted, not before it | The owner-table guard refuses a full check while code and an owner table are both uncommitted, which the task text did not allow for | No |

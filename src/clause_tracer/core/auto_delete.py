@@ -10,6 +10,8 @@ deletes nothing.
 
 from datetime import datetime, timedelta
 
+from clause_tracer.core.store_records import AutoDeletePolicy
+
 WARNING_WINDOW = timedelta(days=3)
 LOWERING_GRACE = timedelta(days=3)
 
@@ -61,3 +63,67 @@ def protected_until_after_lowering(lowered_at: datetime) -> datetime:
 
     _check_datetime(lowered_at)
     return lowered_at + LOWERING_GRACE
+
+
+def apply_auto_delete_setting(
+    policy: AutoDeletePolicy | None, setting_days: int, now: datetime
+) -> AutoDeletePolicy:
+    """The policy after the auto-delete setting is applied at `now` (N7, rule ii).
+
+    The store keeps the last value applied. A lowered value waits three days,
+    during which the higher value still applies. Lowering twice within the
+    grace keeps the highest value, held for three days from the second change.
+    A raised value that is still below the held value keeps the held value.
+    A lower value is not applied while the clock is behind the last lowering.
+    """
+
+    _check_datetime(now)
+    _check_days(setting_days)
+    held: int | None = None
+    if policy is not None and policy.previous_days is not None and policy.lowered_at is not None:
+        grace_is_running = now < policy.lowered_at + LOWERING_GRACE
+        if grace_is_running:
+            held = policy.previous_days
+    if policy is None:
+        return AutoDeletePolicy(
+            schema_version=1, days=setting_days, previous_days=None, lowered_at=None
+        )
+    if setting_days == policy.days:
+        return policy
+    if setting_days < policy.days and policy.previous_days is not None:
+        clock_is_behind = policy.lowered_at is not None and now < policy.lowered_at
+        if clock_is_behind:
+            return policy
+    if setting_days > policy.days:
+        if held is not None and held > setting_days:
+            return AutoDeletePolicy(
+                schema_version=1,
+                days=setting_days,
+                previous_days=held,
+                lowered_at=policy.lowered_at,
+            )
+        return AutoDeletePolicy(
+            schema_version=1, days=setting_days, previous_days=None, lowered_at=None
+        )
+    return AutoDeletePolicy(
+        schema_version=1,
+        days=setting_days,
+        previous_days=max(policy.days, held or 0),
+        lowered_at=now,
+    )
+
+
+def days_in_force(policy: AutoDeletePolicy, now: datetime) -> int:
+    """The auto-delete value auto-delete uses at `now` (N7, rule ii).
+
+    While a lowered value is inside its three-day grace, the higher value
+    still applies. A clock behind `lowered_at` therefore keeps the higher
+    value too.
+    """
+
+    _check_datetime(now)
+    if policy.previous_days is not None and policy.lowered_at is not None:
+        grace_is_running = now < policy.lowered_at + LOWERING_GRACE
+        if grace_is_running:
+            return policy.previous_days
+    return policy.days

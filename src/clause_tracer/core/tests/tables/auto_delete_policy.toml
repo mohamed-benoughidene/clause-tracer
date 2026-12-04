@@ -1,0 +1,165 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Format: docs/plans/stage-06-store-secrets-runner.md, task S6-M1-T7.
+
+[[case]]
+id = "nothing_stored"
+setting = 30
+now = 2026-11-01T09:00:00Z
+after_days = 30
+in_force = 30
+later = 2026-11-04T09:00:00Z
+in_force_later = 30
+
+[[case]]
+id = "same_value"
+before_days = 30
+setting = 30
+now = 2026-11-01T09:00:00Z
+after_days = 30
+in_force = 30
+later = 2026-11-04T09:00:00Z
+in_force_later = 30
+
+[[case]]
+id = "raised"
+before_days = 30
+setting = 90
+now = 2026-11-01T09:00:00Z
+after_days = 90
+in_force = 90
+later = 2026-11-04T09:00:00Z
+in_force_later = 90
+
+[[case]]
+id = "lowered_three_days_passed"
+before_days = 90
+setting = 30
+now = 2026-11-01T09:00:00Z
+after_days = 30
+after_previous_days = 90
+after_lowered_at = 2026-11-01T09:00:00Z
+in_force = 90
+later = 2026-11-04T09:00:00Z
+in_force_later = 30
+
+[[case]]
+id = "lowered_one_second_short"
+before_days = 90
+setting = 30
+now = 2026-11-01T09:00:00Z
+after_days = 30
+after_previous_days = 90
+after_lowered_at = 2026-11-01T09:00:00Z
+in_force = 90
+later = 2026-11-04T08:59:59Z
+in_force_later = 90
+
+[[case]]
+id = "lowered_twice_first_end_date"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-01T09:00:00Z
+setting = 7
+now = 2026-11-02T09:00:00Z
+after_days = 7
+after_previous_days = 90
+after_lowered_at = 2026-11-02T09:00:00Z
+in_force = 90
+later = 2026-11-04T09:00:00Z
+in_force_later = 90
+
+[[case]]
+id = "lowered_twice_new_end_date"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-01T09:00:00Z
+setting = 7
+now = 2026-11-02T09:00:00Z
+after_days = 7
+after_previous_days = 90
+after_lowered_at = 2026-11-02T09:00:00Z
+in_force = 90
+later = 2026-11-05T09:00:00Z
+in_force_later = 7
+
+[[case]]
+id = "raised_above_held"
+before_days = 7
+before_previous_days = 30
+before_lowered_at = 2026-11-01T09:00:00Z
+setting = 90
+now = 2026-11-02T09:00:00Z
+after_days = 90
+in_force = 90
+later = 2026-11-04T09:00:00Z
+in_force_later = 90
+
+[[case]]
+id = "raised_below_held"
+before_days = 7
+before_previous_days = 90
+before_lowered_at = 2026-11-01T09:00:00Z
+setting = 30
+now = 2026-11-02T09:00:00Z
+after_days = 30
+after_previous_days = 90
+after_lowered_at = 2026-11-01T09:00:00Z
+in_force = 90
+later = 2026-11-04T09:00:00Z
+in_force_later = 30
+
+[[case]]
+id = "lowered_after_wait_ended"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-01T09:00:00Z
+setting = 7
+now = 2026-11-05T09:00:00Z
+after_days = 7
+after_previous_days = 30
+after_lowered_at = 2026-11-05T09:00:00Z
+in_force = 30
+later = 2026-11-08T09:00:00Z
+in_force_later = 7
+
+[[case]]
+id = "clock_behind"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-10T09:00:00Z
+setting = 30
+now = 2026-11-01T09:00:00Z
+after_days = 30
+after_previous_days = 90
+after_lowered_at = 2026-11-10T09:00:00Z
+in_force = 90
+later = 2026-11-02T09:00:00Z
+in_force_later = 90
+
+[[case]]
+id = "lowered_clock_behind_refused"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-10T09:00:00Z
+setting = 7
+now = 2026-11-01T09:00:00Z
+after_days = 30
+after_previous_days = 90
+after_lowered_at = 2026-11-10T09:00:00Z
+in_force = 90
+later = 2026-11-02T09:00:00Z
+in_force_later = 90
+
+[[case]]
+id = "lowered_clock_right_again"
+before_days = 30
+before_previous_days = 90
+before_lowered_at = 2026-11-10T09:00:00Z
+setting = 7
+now = 2026-11-11T09:00:00Z
+after_days = 7
+after_previous_days = 90
+after_lowered_at = 2026-11-11T09:00:00Z
+in_force = 90
+later = 2026-11-14T09:00:00Z
+in_force_later = 7

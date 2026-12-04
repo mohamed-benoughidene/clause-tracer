@@ -102,6 +102,26 @@ class PrivacyMode(StrEnum):
     OFF = "off"
 
 
+class RawKind(StrEnum):
+    """Raw data other than AI records (Spec 6.3, system design 5.1)."""
+
+    SOURCE_FILE = "source_file"
+    PASTED_TEXT = "pasted_text"
+    PARTY_DETAILS = "party_details"
+    CONFIRMED_PLACEHOLDERS = "confirmed_placeholders"
+    PLAYBOOK_SNAPSHOT = "playbook_snapshot"
+    DETECTOR_FINDINGS = "detector_findings"
+
+
+class CheckDecision(StrEnum):
+    """The user's decision on one position (Spec 4.4)."""
+
+    LOOKS_RIGHT = "looks_right"
+    ASK_ABOUT_IT = "ask_about_it"
+    CHANGED = "changed"
+    DOES_NOT_MATTER = "does_not_matter"
+
+
 class FileKind(StrEnum):
     """Spec 9 file types."""
 
@@ -239,6 +259,7 @@ class PlaybookProblemCode(StrEnum):
     YES_NOT_BETTER = "yes_not_better"
     MISSING_LEVEL_NOT_NO_LEVEL = "missing_level_not_no_level"
     LEVEL_TEXT_EMPTY = "level_text_empty"
+    LIMIT_NOT_FINITE = "limit_not_finite"
 
 
 UNSURE_REASONS: frozenset[ReasonCode] = frozenset(ReasonCode) - {

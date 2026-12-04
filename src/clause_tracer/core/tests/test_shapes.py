@@ -1,6 +1,7 @@
 """Every shape matches system design 3.4: names, fields, order (S3)."""
 
 import dataclasses
+from datetime import UTC, datetime
 from typing import get_type_hints
 
 import pytest
@@ -9,15 +10,19 @@ from clause_tracer.core import (
     AiRecord,
     AiReply,
     AiRequest,
+    AutoDeletePolicy,
     CallFailed,
     CallPrices,
+    CheckDecision,
     CheckedValue,
     Clause,
     ClauseId,
     CostInputs,
     CostRange,
+    CostTotal,
     CrossReference,
     DefinedTerm,
+    DerivedRecord,
     Document,
     Doubt,
     DoubtCode,
@@ -30,6 +35,7 @@ from clause_tracer.core import (
     InputWarning,
     JudgedLevel,
     LabelInput,
+    Level,
     LinkMap,
     MatchFound,
     MatchKey,
@@ -49,9 +55,14 @@ from clause_tracer.core import (
     PlaybookProblem,
     PlaybookSnapshot,
     Position,
+    PositionCheck,
+    PositionId,
     PromptMessage,
     QuoteFold,
+    RawRecord,
     ReasonCode,
+    ReviewId,
+    ReviewRow,
     ScanContext,
     Segment,
     Sentence,
@@ -68,6 +79,7 @@ from clause_tracer.core import (
     ValueVerdict,
     Wording,
     WordsRule,
+    WrittenBy,
     YesNoRule,
 )
 from clause_tracer.core.tests.shapes_for_tests import make_request
@@ -172,6 +184,7 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
         "prices",
     ),
     CostRange: ("calls", "low_usd", "high_usd"),
+    CostTotal: ("known_usd", "unpriced_calls"),
     PlaybookProblem: ("position_id", "code"),
     PageBox: ("page", "x0", "top", "x1", "bottom"),
     Page: ("number", "width", "height"),
@@ -247,6 +260,37 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
         "data_dir",
         "log_level",
     ),
+    ReviewRow: (
+        "review_id",
+        "schema_version",
+        "name",
+        "status",
+        "playbook_id",
+        "privacy_mode",
+        "created_at",
+        "last_change",
+    ),
+    RawRecord: ("record_id", "schema_version", "review_id", "kind", "payload", "saved_at"),
+    DerivedRecord: (
+        "record_id",
+        "schema_version",
+        "review_id",
+        "step",
+        "step_version",
+        "cache_key",
+        "output",
+        "finished_at",
+    ),
+    PositionCheck: (
+        "review_id",
+        "position_id",
+        "schema_version",
+        "decision",
+        "your_label",
+        "note",
+        "changed_at",
+    ),
+    AutoDeletePolicy: ("schema_version", "days", "previous_days", "lowered_at"),
 }
 
 
@@ -420,3 +464,41 @@ def test_document_with_side_text() -> None:
     side_text = SideText(kind=SideTextKind.COMMENT, ref="0", author="A", text="x")
     document = _text_document(side_text=(side_text,))
     assert document.side_text == (side_text,)
+
+
+def _position_check(
+    decision: CheckDecision | None,
+    your_label: Level | None,
+    note: Wording | None,
+) -> PositionCheck:
+    return PositionCheck(
+        review_id=ReviewId("review-1"),
+        position_id=PositionId("p1"),
+        schema_version=1,
+        decision=decision,
+        your_label=your_label,
+        note=note,
+        changed_at=datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC),
+    )
+
+
+def test_changed_check_needs_your_label() -> None:
+    with pytest.raises(ValueError, match="a changed decision needs your_label"):
+        _position_check(CheckDecision.CHANGED, None, None)
+
+
+def test_your_label_only_for_a_changed_decision() -> None:
+    with pytest.raises(ValueError, match="your_label is set only for a changed decision"):
+        _position_check(CheckDecision.LOOKS_RIGHT, Level.ACCEPTABLE, None)
+
+
+def test_note_is_written_by_the_user() -> None:
+    note = Wording(text="Ask about it.", written_by=WrittenBy.AI)
+    with pytest.raises(ValueError, match="a note is written by the user"):
+        _position_check(None, None, note)
+
+
+def test_unchecked_position_keeps_a_note() -> None:
+    note = Wording(text="Ask about it.", written_by=WrittenBy.USER)
+    check = _position_check(None, None, note)
+    assert check.note == note

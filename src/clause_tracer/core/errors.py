@@ -142,3 +142,11 @@ class ConfigError(LocalError):
 
 class DuplicateRecordError(LocalError):
     code: ClassVar[str] = "duplicate_record"
+
+
+class ReviewNotFoundError(LocalError):
+    code: ClassVar[str] = "review_not_found"
+
+
+class StarterPlaybookError(LocalError):
+    code: ClassVar[str] = "starter_playbook"

@@ -5,19 +5,32 @@ so does every module's run-alone command. Every real adapter must later
 pass the same contract suite in tests/contracts/ (ADR 0013, T12).
 """
 
+import dataclasses
 from collections.abc import Mapping
 from datetime import datetime, timedelta
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
 from clause_tracer.core.auto_delete import is_due
+from clause_tracer.core.enums import RawKind, ReviewStatus
 from clause_tracer.core.errors import (
     DuplicateRecordError,
     ModelServiceError,
+    ReviewNotFoundError,
     SecretStoreUnavailableError,
+    StarterPlaybookError,
 )
-from clause_tracer.core.ids import RecordId, ReviewId
+from clause_tracer.core.ids import PlaybookId, PositionId, RecordId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
+from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.request_hash import request_sha256
+from clause_tracer.core.status_moves import can_move
+from clause_tracer.core.store_records import (
+    AutoDeletePolicy,
+    DerivedRecord,
+    PositionCheck,
+    RawRecord,
+    ReviewRow,
+)
 
 
 class UnrecordedRequest(AssertionError):
@@ -116,15 +129,38 @@ class InMemorySecretStore:
 
 
 class InMemoryReviewStore:
-    """A ReviewStore fake that keeps raw AI records in memory (stage 1 stand-in)."""
+    """A ReviewStore fake that keeps every review in memory."""
 
     def __init__(self) -> None:
+        self._rows: dict[ReviewId, ReviewRow] = {}
         self._records: dict[ReviewId, list[AiRecord]] = {}
+        self._raw: dict[ReviewId, list[RawRecord]] = {}
+        self._derived: dict[ReviewId, list[DerivedRecord]] = {}
+        self._checks: dict[ReviewId, dict[PositionId, PositionCheck]] = {}
         self._record_ids: set[RecordId] = set()
+        self._playbooks: dict[PlaybookId, Playbook] = {}
+        self._auto_delete_policy: AutoDeletePolicy | None = None
+
+    def create_review(self, row: ReviewRow) -> None:
+        """Store a new review; it must start as a Draft (Spec 6.3)."""
+
+        self._check_aware(row.created_at)
+        self._check_aware(row.last_change)
+        if not can_move(None, row.status):
+            raise ValueError("a new review starts as a draft")
+        if row.review_id in self._rows:
+            raise DuplicateRecordError({"review_id": row.review_id})
+        self._rows[row.review_id] = row
+
+    def load_review(self, review_id: ReviewId) -> ReviewRow | None:
+        """Return the stored row, or None."""
+
+        return self._rows.get(review_id)
 
     def save_record(self, record: AiRecord) -> None:
         """Append one AI record; the record id is taken across every review (D1)."""
 
+        self._require_review(record.review_id)
         if record.record_id in self._record_ids:
             raise DuplicateRecordError({"record_id": record.record_id})
         self._record_ids.add(record.record_id)
@@ -135,33 +171,174 @@ class InMemoryReviewStore:
 
         return tuple(self._records.get(review_id, ()))
 
-    def list_reviews(self) -> tuple[ReviewId, ...]:
-        """Return the sorted ids of reviews that hold at least one record."""
+    def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None:
+        """Move a review by the Spec 6.3 table; a move into Running restarts the clock."""
 
-        return tuple(sorted(review for review, records in self._records.items() if records))
+        self._check_aware(at)
+        row = self._require_review(review_id)
+        if status is row.status:
+            return
+        if not can_move(row.status, status):
+            raise ValueError(f"cannot move a review from {row.status} to {status}")
+        last_change = row.last_change
+        if status is ReviewStatus.RUNNING:
+            last_change = max(last_change, at)
+        self._rows[review_id] = dataclasses.replace(row, status=status, last_change=last_change)
+
+    def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+        """Restart the auto-delete clock, never moving it backwards."""
+
+        self._check_aware(at)
+        row = self._require_review(review_id)
+        self._rows[review_id] = dataclasses.replace(row, last_change=max(row.last_change, at))
+
+    def save_raw(self, record: RawRecord) -> None:
+        """Append one raw record; raw data is append-only (D1)."""
+
+        self._require_review(record.review_id)
+        if record.record_id in self._record_ids:
+            raise DuplicateRecordError({"record_id": record.record_id})
+        self._record_ids.add(record.record_id)
+        self._raw.setdefault(record.review_id, []).append(record)
+
+    def load_raw(self, review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]:
+        """Return the review's raw records of that kind, in the order saved, or ()."""
+
+        return tuple(record for record in self._raw.get(review_id, ()) if record.kind is kind)
+
+    def save_derived(self, record: DerivedRecord) -> None:
+        """Append one derived record; its cache key is unique within its review (D2)."""
+
+        self._require_review(record.review_id)
+        if record.record_id in self._record_ids:
+            raise DuplicateRecordError({"record_id": record.record_id})
+        if any(
+            stored.cache_key == record.cache_key
+            for stored in self._derived.get(record.review_id, ())
+        ):
+            raise DuplicateRecordError(
+                {"review_id": record.review_id, "cache_key": record.cache_key}
+            )
+        self._record_ids.add(record.record_id)
+        self._derived.setdefault(record.review_id, []).append(record)
+
+    def load_derived(self, review_id: ReviewId, cache_key: str) -> DerivedRecord | None:
+        """Return the derived record with that cache key, or None."""
+
+        for record in self._derived.get(review_id, ()):
+            if record.cache_key == cache_key:
+                return record
+        return None
+
+    def load_latest_derived(self, review_id: ReviewId, step: str) -> DerivedRecord | None:
+        """Return the last saved derived record of that step, or None."""
+
+        found: DerivedRecord | None = None
+        for record in self._derived.get(review_id, ()):
+            if record.step == step:
+                found = record
+        return found
+
+    def save_position_check(self, check: PositionCheck) -> None:
+        """Store the user's check for one position, replacing any stored check."""
+
+        self._check_aware(check.changed_at)
+        row = self._require_review(check.review_id)
+        self._checks.setdefault(check.review_id, {})[check.position_id] = check
+        self._rows[check.review_id] = dataclasses.replace(
+            row, last_change=max(row.last_change, check.changed_at)
+        )
+
+    def load_position_checks(self, review_id: ReviewId) -> tuple[PositionCheck, ...]:
+        """Return the review's checks, sorted by position id, or ()."""
+
+        checks = self._checks.get(review_id, {})
+        return tuple(checks[position_id] for position_id in sorted(checks))
+
+    def save_playbook(self, playbook: Playbook) -> None:
+        """Store a playbook; a starter cannot be changed (Q-B5)."""
+
+        stored = self._playbooks.get(playbook.id)
+        if stored is not None and stored.starter:
+            if stored != playbook:
+                raise StarterPlaybookError({"playbook_id": playbook.id})
+            return
+        self._playbooks[playbook.id] = playbook
+
+    def load_playbook(self, playbook_id: PlaybookId) -> Playbook | None:
+        """Return the stored playbook, or None."""
+
+        return self._playbooks.get(playbook_id)
+
+    def list_playbooks(self) -> tuple[Playbook, ...]:
+        """Return every stored playbook, sorted by id."""
+
+        return tuple(self._playbooks[playbook_id] for playbook_id in sorted(self._playbooks))
+
+    def delete_playbook(self, playbook_id: PlaybookId) -> None:
+        """Remove a playbook; a starter cannot be deleted, and a missing id does nothing (I8)."""
+
+        stored = self._playbooks.get(playbook_id)
+        if stored is None:
+            return
+        if stored.starter:
+            raise StarterPlaybookError({"playbook_id": playbook_id})
+        del self._playbooks[playbook_id]
+
+    def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
+        """Return the stored policy, or None when none was saved."""
+
+        return self._auto_delete_policy
+
+    def save_auto_delete_policy(self, policy: AutoDeletePolicy) -> None:
+        """Replace the stored auto-delete policy."""
+
+        self._auto_delete_policy = policy
+
+    def list_reviews(self) -> tuple[ReviewId, ...]:
+        """Return the sorted ids of every stored review row."""
+
+        return tuple(sorted(self._rows))
 
     def delete_review(self, review_id: ReviewId) -> None:
-        """Remove the review and its records; a missing review does nothing (I8)."""
+        """Remove the review, its records and its checks; a missing review does nothing (I8)."""
 
+        self._rows.pop(review_id, None)
         for record in self._records.pop(review_id, []):
             self._record_ids.discard(record.record_id)
+        for raw in self._raw.pop(review_id, []):
+            self._record_ids.discard(raw.record_id)
+        for derived in self._derived.pop(review_id, []):
+            self._record_ids.discard(derived.record_id)
+        self._checks.pop(review_id, None)
 
     def purge_expired(self, now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]:
         """Delete every review due under the auto-delete rules; return their ids, sorted.
 
-        A review's last change is the latest finished_at of its records, the
-        stage 1 stand-in (system design 3.4); stage 6 adds user state.
+        A review's last change is its row's last_change (stage 6). A Running
+        review is never deleted; when it falls due, it waits until it stops (N6).
         """
 
         due = [
             review
-            for review, records in self._records.items()
-            if records
-            and is_due(max(record.finished_at for record in records), auto_delete_days, now)
+            for review, row in self._rows.items()
+            if row.status is not ReviewStatus.RUNNING
+            and is_due(row.last_change, auto_delete_days, now)
         ]
         for review in due:
             self.delete_review(review)
         return tuple(sorted(due))
+
+    def _require_review(self, review_id: ReviewId) -> ReviewRow:
+        row = self._rows.get(review_id)
+        if row is None:
+            raise ReviewNotFoundError({"review_id": review_id})
+        return row
+
+    @staticmethod
+    def _check_aware(at: datetime) -> None:
+        if at.tzinfo is None:
+            raise ValueError("datetime must be timezone-aware")
 
 
 class FixedClock:

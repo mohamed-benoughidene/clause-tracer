@@ -7,19 +7,50 @@ from clause_tracer.core import (
     AiRecord,
     AiReply,
     AiRequest,
+    AutoDeletePolicy,
     Clock,
+    DerivedRecord,
     PiiDetector,
     PiiSuggestion,
+    Playbook,
+    PositionCheck,
+    RawRecord,
+    ReviewRow,
+    ReviewStatus,
     ReviewStore,
     SecretStore,
 )
-from clause_tracer.core.ids import ReviewId
+from clause_tracer.core.enums import RawKind
+from clause_tracer.core.ids import PlaybookId, ReviewId
 
 PORT_METHODS: dict[type, frozenset[str]] = {
     AiClient: frozenset({"complete"}),
     PiiDetector: frozenset({"find"}),
     ReviewStore: frozenset(
-        {"save_record", "load_records", "list_reviews", "delete_review", "purge_expired"}
+        {
+            "create_review",
+            "load_review",
+            "save_record",
+            "load_records",
+            "set_status",
+            "mark_changed",
+            "save_raw",
+            "load_raw",
+            "save_derived",
+            "load_derived",
+            "load_latest_derived",
+            "save_position_check",
+            "load_position_checks",
+            "save_playbook",
+            "load_playbook",
+            "list_playbooks",
+            "delete_playbook",
+            "load_auto_delete_policy",
+            "save_auto_delete_policy",
+            "list_reviews",
+            "delete_review",
+            "purge_expired",
+        }
     ),
     SecretStore: frozenset({"get_secret", "put_secret", "delete_secret"}),
     Clock: frozenset({"now"}),
@@ -43,10 +74,61 @@ class _StubPiiDetector:
 
 
 class _StubReviewStore:
+    def create_review(self, row: ReviewRow) -> None:
+        raise NotImplementedError
+
+    def load_review(self, review_id: ReviewId) -> ReviewRow | None:
+        raise NotImplementedError
+
     def save_record(self, record: AiRecord) -> None:
         raise NotImplementedError
 
     def load_records(self, review_id: ReviewId) -> tuple[AiRecord, ...]:
+        raise NotImplementedError
+
+    def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None:
+        raise NotImplementedError
+
+    def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+        raise NotImplementedError
+
+    def save_raw(self, record: RawRecord) -> None:
+        raise NotImplementedError
+
+    def load_raw(self, review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]:
+        raise NotImplementedError
+
+    def save_derived(self, record: DerivedRecord) -> None:
+        raise NotImplementedError
+
+    def load_derived(self, review_id: ReviewId, cache_key: str) -> DerivedRecord | None:
+        raise NotImplementedError
+
+    def load_latest_derived(self, review_id: ReviewId, step: str) -> DerivedRecord | None:
+        raise NotImplementedError
+
+    def save_position_check(self, check: PositionCheck) -> None:
+        raise NotImplementedError
+
+    def load_position_checks(self, review_id: ReviewId) -> tuple[PositionCheck, ...]:
+        raise NotImplementedError
+
+    def save_playbook(self, playbook: Playbook) -> None:
+        raise NotImplementedError
+
+    def load_playbook(self, playbook_id: PlaybookId) -> Playbook | None:
+        raise NotImplementedError
+
+    def list_playbooks(self) -> tuple[Playbook, ...]:
+        raise NotImplementedError
+
+    def delete_playbook(self, playbook_id: PlaybookId) -> None:
+        raise NotImplementedError
+
+    def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
+        raise NotImplementedError
+
+    def save_auto_delete_policy(self, policy: AutoDeletePolicy) -> None:
         raise NotImplementedError
 
     def list_reviews(self) -> tuple[ReviewId, ...]:
