@@ -2,37 +2,35 @@
 
 from clause_tracer.core import ALLOWED_MOVES, ReviewStatus, can_move
 
+EXPECTED_MOVES = frozenset(
+    {
+        (None, ReviewStatus.DRAFT),
+        (ReviewStatus.DRAFT, ReviewStatus.RUNNING),
+        (ReviewStatus.RUNNING, ReviewStatus.READY_TO_CHECK),
+        (ReviewStatus.RUNNING, ReviewStatus.INTERRUPTED),
+        (ReviewStatus.RUNNING, ReviewStatus.FAILED),
+        (ReviewStatus.INTERRUPTED, ReviewStatus.RUNNING),
+        (ReviewStatus.FAILED, ReviewStatus.RUNNING),
+        (ReviewStatus.READY_TO_CHECK, ReviewStatus.DONE),
+        (ReviewStatus.DONE, ReviewStatus.READY_TO_CHECK),
+        (ReviewStatus.READY_TO_CHECK, ReviewStatus.RUNNING),
+        (ReviewStatus.DONE, ReviewStatus.RUNNING),
+    }
+)
+
 
 def test_allowed_moves_match_spec_6_3() -> None:
-    expected = frozenset(
-        {
-            (None, ReviewStatus.DRAFT),
-            (ReviewStatus.DRAFT, ReviewStatus.RUNNING),
-            (ReviewStatus.RUNNING, ReviewStatus.READY_TO_CHECK),
-            (ReviewStatus.RUNNING, ReviewStatus.INTERRUPTED),
-            (ReviewStatus.RUNNING, ReviewStatus.FAILED),
-            (ReviewStatus.INTERRUPTED, ReviewStatus.RUNNING),
-            (ReviewStatus.FAILED, ReviewStatus.RUNNING),
-            (ReviewStatus.READY_TO_CHECK, ReviewStatus.DONE),
-            (ReviewStatus.DONE, ReviewStatus.READY_TO_CHECK),
-            (ReviewStatus.READY_TO_CHECK, ReviewStatus.RUNNING),
-            (ReviewStatus.DONE, ReviewStatus.RUNNING),
-        }
-    )
-    assert expected == ALLOWED_MOVES
+    assert EXPECTED_MOVES == ALLOWED_MOVES
 
 
 def test_every_other_move_is_refused() -> None:
-    allowed = 0
-    refused = 0
-    for current in (None, *ReviewStatus):
-        for new in ReviewStatus:
-            if can_move(current, new):
-                allowed += 1
-            else:
-                refused += 1
-    assert allowed == 11
-    assert refused == 31
+    allowed = frozenset(
+        (current, new)
+        for current in (None, *ReviewStatus)
+        for new in ReviewStatus
+        if can_move(current, new)
+    )
+    assert allowed == EXPECTED_MOVES
 
 
 def test_same_status_is_not_a_move() -> None:
