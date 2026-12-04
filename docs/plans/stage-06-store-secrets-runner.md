@@ -1107,6 +1107,36 @@ When this milestone is done, the `SecretStore` contract suite passes against the
   - **Rules:** S1, S3, T13.
   - **Depends on:** S6-M2-T8.
 
+- [ ] **S6-M2-T10: A passphrase that is not valid text is refused cleanly (owner, 4 Dec 2026)**
+  - **Build:** In `src/clause_tracer/adapters/keyring/master_key.py`, replace `_passphrase_bytes` with the code below. The check comes before the encode, so no error object ever holds the passphrase.
+
+      ```python
+      def _passphrase_bytes(passphrase: str) -> bytes:
+          holds_a_surrogate = re.search(r"[\ud800-\udfff]", passphrase) is not None
+          if holds_a_surrogate:
+              raise ValueError("the passphrase is not valid text")
+          return unicodedata.normalize("NFC", passphrase).encode("utf-8")
+      ```
+
+    - `src/clause_tracer/adapters/keyring/README.md`, "Errors": change "`ValueError(\"the passphrase is empty\")` and" to "`ValueError(\"the passphrase is empty\")`, `ValueError(\"the passphrase is not valid text\")` and".
+  - **Files:** `src/clause_tracer/adapters/keyring/master_key.py`, `src/clause_tracer/adapters/tests/test_keyring_master_key.py`, `src/clause_tracer/adapters/keyring/README.md`.
+  - **Tests first:** in `test_keyring_master_key.py`, add this at the end of the file. It fails before the code change.
+
+      ```python
+      def test_passphrase_that_is_not_valid_text_is_refused() -> None:
+          wrap = wrap_master_key(SAMPLE_KEY, SAMPLE_PASSPHRASE, SAMPLE_SALT)
+          with pytest.raises(ValueError, match="the passphrase is not valid text") as raised:
+              wrap_master_key(SAMPLE_KEY, "bad\udcff", SAMPLE_SALT)
+          assert type(raised.value) is ValueError
+          assert raised.value.__context__ is None
+          with pytest.raises(ValueError, match="the passphrase is not valid text"):
+              unwrap_master_key(wrap, "bad\udcff")
+      ```
+
+  - **Done when:** the test passes, and `scripts/check.sh` exits 0.
+  - **Rules:** I5, T13; Spec 8.3.
+  - **Depends on:** S6-M2-T9.
+
 ### M3: The encrypted store
 
 When this milestone is done, the `ReviewStore` contract suite passes against the real `sqlcipher3` store in a temporary folder on both CI runners; the `SecretStore` contract suite passes against the store-backed secret store; and the encryption-at-rest, delete and pragma tests pass.
@@ -2250,6 +2280,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 4 Dec 2026 | The owner answered open question 15. Added tasks S6-M1-T19 (two owner table rows) and S6-M1-T20 (the code). S6-M1-T8 stays as written | A second lowering with the clock behind could end the 3-day wait early |
 | 4 Dec 2026 | S6-M1-T19: the lead agent typed the two rows into `auto_delete_policy.toml`. The owner approved both cases in chat and gave leave to type them, for these rows only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 | 4 Dec 2026 | Added tasks S6-M2-T7 to T9 after a high-effort review of M2. The owner decided: a closed window that creates a first password store is `locked`; new words for the `locked` message (S6-M4-T7 box); Argon2id limits of 65,536 to 1,048,576 KiB, 3 to 10 passes, 4 lanes; a key-source format above 1 gives `SchemaTooNewError`, below 1 is damaged. S6-M3 and S6-M5 text names the new error. The code of T7 to T9 was run in a copy of the repo: ruff, format, mypy (Linux, and `--platform win32` with `secretstorage` imports set to be refused where a Windows run would reach them), import rules, the `core`, `adapters` and secret-store tests; not the full check and not on a Windows computer | The review found faults that tests did not cover; the most serious one stopped the passphrase path on Linux |
+| 4 Dec 2026 | Added task S6-M2-T10: a passphrase that holds a lone surrogate gives a `ValueError` that does not carry it | Seen in the M2 review run; the owner asked for the fix. Milestone 5 must turn this error into words for the user |
 
 ## 9. Notes for the next stage
 
