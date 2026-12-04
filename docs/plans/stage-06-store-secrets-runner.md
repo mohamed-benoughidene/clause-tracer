@@ -534,7 +534,7 @@ When this milestone is done, the extended `ReviewStore` contract suite passes ag
   - **Rules:** T11, [Spec 9](../spec.md#9-running-the-app); open question 15.
   - **Depends on:** S6-M1-T18.
 
-- [ ] **S6-M1-T20: A lower value waits while the clock is behind (open question 15)**
+- [x] **S6-M1-T20: A lower value waits while the clock is behind (open question 15)**
   - **Build:** In `src/clause_tracer/core/auto_delete.py`, in `apply_auto_delete_setting`:
     - Add the lines below directly after `if setting_days == policy.days: return policy` (the two lines of that check), before the raise branch.
 
@@ -1857,6 +1857,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 4 Dec 2026 | S6-M1-T7: the lead agent typed the 11 rows of `auto_delete_policy.toml`. The owner approved each case in chat (1 to 5 from drawings, 6 to 10 mostly one at a time in words) and gave leave to type them, for this table only. Case 6 has two rows, one per later moment | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 | 4 Dec 2026 | Added tasks S6-M1-T17 (five contract tests: what a purge and a delete remove, what a load returns, an older position check) and S6-M1-T18 (`create_review` and `save_position_check` refuse a time with no time zone). Added open question 15 | The M1 code review found six faults; the owner asked in chat for these six fixes. The clock point waits for the owner's rule (question 15). Three small points of the review are not in these tasks |
 | 4 Dec 2026 | The owner answered open question 15. Added tasks S6-M1-T19 (two owner table rows) and S6-M1-T20 (the code). S6-M1-T8 stays as written | A second lowering with the clock behind could end the 3-day wait early |
+| 4 Dec 2026 | S6-M1-T19: the lead agent typed the two rows into `auto_delete_policy.toml`. The owner approved both cases in chat and gave leave to type them, for these rows only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 
 ## 9. Notes for the next stage
 

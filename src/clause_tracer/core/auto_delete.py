@@ -74,6 +74,7 @@ def apply_auto_delete_setting(
     during which the higher value still applies. Lowering twice within the
     grace keeps the highest value, held for three days from the second change.
     A raised value that is still below the held value keeps the held value.
+    A lower value is not applied while the clock is behind the last lowering.
     """
 
     _check_datetime(now)
@@ -89,6 +90,10 @@ def apply_auto_delete_setting(
         )
     if setting_days == policy.days:
         return policy
+    if setting_days < policy.days and policy.previous_days is not None:
+        clock_is_behind = policy.lowered_at is not None and now < policy.lowered_at
+        if clock_is_behind:
+            return policy
     if setting_days > policy.days:
         if held is not None and held > setting_days:
             return AutoDeletePolicy(
