@@ -1,5 +1,6 @@
 """The pure hash of the exact AI request (S1-M4-T2, system design 7)."""
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -12,6 +13,8 @@ from hypothesis import strategies as st
 from clause_tracer.core import (
     PrivacyMode,
     PromptMessage,
+    canonical_json_bytes,
+    request_json_bytes,
     request_sha256,
     to_plain,
 )
@@ -89,3 +92,24 @@ def test_rebuilt_copy_has_the_same_hash(text: str) -> None:
     first = make_request(inputs=EchoInputs(clause_id=ClauseId("4.2"), text=text))
     second = make_request(inputs=EchoInputs(clause_id=ClauseId("4.2"), text=text))
     assert request_sha256(first) == request_sha256(second)
+
+
+def test_hash_of_the_fixed_request_is_unchanged() -> None:
+    assert (
+        request_sha256(make_request())
+        == "6d710063dc6e294d7c969f912bd2c8e6bfc342c0b36fb5ddf8f8858ac9769da5"
+    )
+
+
+def test_hash_reads_the_request_bytes() -> None:
+    request = make_request()
+    assert request_sha256(request) == hashlib.sha256(request_json_bytes(request)).hexdigest()
+
+
+def test_canonical_bytes_sort_keys_and_keep_unicode() -> None:
+    assert canonical_json_bytes({"b": "é", "a": 1}) == '{"a":1,"b":"é"}'.encode()
+
+
+def test_canonical_bytes_refuse_nan() -> None:
+    with pytest.raises(ValueError):
+        canonical_json_bytes(float("nan"))

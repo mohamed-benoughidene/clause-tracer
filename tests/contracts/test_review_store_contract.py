@@ -1,20 +1,24 @@
 """The ReviewStore behaviour suite (S1-M4-T7, T3, ADR 0006).
 
-Run against the in-memory fake now, and against the real encrypted
-adapter from stage 6 (ADR 0005, 14 Nov amendment).
+Run against the in-memory fake and the real encrypted store in a
+temporary folder.
 """
 
 import dataclasses
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from clause_tracer.adapters.storage import SqlCipherReviewStore, create_database
 from clause_tracer.core import (
     AutoDeletePolicy,
     CheckDecision,
     CustomerId,
     DuplicateRecordError,
     InMemoryReviewStore,
+    KeySource,
+    KeySourceRecord,
     Level,
     PlaybookId,
     RawKind,
@@ -27,6 +31,7 @@ from clause_tracer.core import (
     WrittenBy,
 )
 from clause_tracer.core.tests.shapes_for_tests import (
+    EchoInputs,
     make_derived_record,
     make_playbook,
     make_position_check,
@@ -36,12 +41,23 @@ from clause_tracer.core.tests.shapes_for_tests import (
 )
 
 NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
+SAMPLE_KEY = bytes(range(32))
+KEY_SOURCE = KeySourceRecord(
+    schema_version=1, source=KeySource.SYSTEM_KEY_STORE, passphrase_wrap=None
+)
 
 
-@pytest.fixture(params=["in_memory"])
-def review_store(request: pytest.FixtureRequest) -> ReviewStore:
+@pytest.fixture(params=["in_memory", "sqlcipher"])
+def review_store(request: pytest.FixtureRequest) -> Iterator[ReviewStore]:
     if request.param == "in_memory":
-        return InMemoryReviewStore()
+        yield InMemoryReviewStore()
+        return
+    if request.param == "sqlcipher":
+        tmp_path = request.getfixturevalue("tmp_path")
+        database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+        yield SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+        database.close()
+        return
     raise AssertionError(f"unknown review store param {request.param}")
 
 
@@ -624,3 +640,11 @@ def test_naive_row_time_raises_and_saves_nothing(review_store: ReviewStore) -> N
         with pytest.raises(ValueError, match="datetime must be timezone-aware"):
             review_store.create_review(bad)
     assert review_store.list_reviews() == ()
+
+
+def test_save_record_with_wrong_hash_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    record = dataclasses.replace(make_record("rec-1", "review-1", NOW), request_sha256="0" * 64)
+    with pytest.raises(ValueError, match="the record does not read back"):
+        review_store.save_record(record)
+    assert review_store.load_records(ReviewId("review-1")) == ()

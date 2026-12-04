@@ -2,11 +2,13 @@
 
 A named package may use another licence when its text equals the stated
 one, so a changed licence fails. In any other text one choice of an `OR`
-is enough, and every piece of an `AND` or of a list must be allowed. See
-ADR 0007 action item 2 and its amendments, and docs/testing-strategy.md
-section 8.
+is enough, and every piece of an `AND` or of a list must be allowed. A
+package that declares no licence may be named with the SHA-256 of its
+licence file. See ADR 0007 action item 2 and its amendments, and
+docs/testing-strategy.md section 8.
 """
 
+import hashlib
 import importlib.metadata
 import re
 import tomllib
@@ -34,6 +36,13 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
     "pillow": "MIT-CMU",
     "typing-extensions": "PSF-2.0",
     "pypdfium2": "BSD-3-Clause, Apache-2.0, dependency licenses",
+    "sqlcipher3": "Zlib",
+}
+
+# SHA-256 of the package's LICENSE file, line endings normalised to LF (the
+# zlib licence; read from the 0.6.5 wheel, 3 Dec 2026).
+LICENCE_FILE_SHA256: Final[Mapping[str, str]] = {
+    "sqlcipher3": "fa23cf250126548e90008fe92de4ee76d485bfbb3592f5be8aa731775892a960"
 }
 
 _LIST_PATTERN: Final[re.Pattern[str]] = re.compile(r"[,;]")
@@ -97,7 +106,21 @@ def licence_text(name: str) -> str:
     ]
     if classifiers:
         return ", ".join(classifiers)
+    if name in LICENCE_FILE_SHA256 and _licence_file_matches(name):
+        return NAMED_EXCEPTIONS[name]
     return "unknown"
+
+
+def _licence_file_matches(name: str) -> bool:
+    """True when the package's licence file has the stated SHA-256."""
+    distribution = importlib.metadata.distribution(name)
+    for value in distribution.metadata.get_all("License-File") or ():
+        text = distribution.read_text(f"licenses/{value}")
+        if text is not None:
+            normalised = text.replace("\r\n", "\n").encode("utf-8")
+            if hashlib.sha256(normalised).hexdigest() == LICENCE_FILE_SHA256[name]:
+                return True
+    return False
 
 
 def is_allowed(name: str, text: str) -> bool:

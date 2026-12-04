@@ -85,7 +85,7 @@ The honest claim is smaller than "erased", because an app cannot overwrite an SS
 1. [ ] Read the licence file inside the `apsw-sqlite3mc` wheel and check SQLite3MC's per-page authentication.
 2. [x] Argon2id from `cryptography` 50.0.2, 64 MiB, 3 passes, 4 lanes; owner, 3 Dec 2026.
 3. [ ] Confirm `keyring` works under PyInstaller on Windows and Linux (moved to stage 12; the size half is done: a test against 2,560 bytes, 3 Dec 2026).
-4. [ ] Write tests: pragma read-back, canary byte scan with a positive control, crypto-shredding, and a crash between key deletion and row deletion.
+4. [x] Write tests: pragma read-back, canary byte scan with a positive control, crypto-shredding, and a crash between key deletion and row deletion.
 5. [x] Update Spec 8.3 with the honest claim and the backup note, and add matching lines to `docs/ux-copy.md` (done 12 Nov 2026).
 6. [ ] Try both `apsw-sqlite3mc` and `sqlcipher3` on Linux and in Windows CI, then bring the choice to the owner.
 
@@ -121,3 +121,17 @@ The `keyring` adapter is built for stage 6, milestone 2.
 - A closed unlock window is not "no password store": it is `LOCKED` and stops with exit 5, and it never leads to a passphrase (N13a).
 - A closed window that creates a first password store is treated the same way: `LOCKED`, never a passphrase (owner, 4 Dec 2026).
 - The real password store is tested in a marked CI step: Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, Windows with no setup (Q-B11).
+
+
+## Amendment (4 Dec 2026): the encrypted store (stage 6)
+
+Milestone 3 builds the store.
+
+- The key is sent in its raw form: `PRAGMA key = "x'<64 hex digits>'"` takes the 32 bytes with no key derivation.
+- `PRAGMA cipher_log_level = NONE` is set before `PRAGMA key`.
+- The pragmas read back `journal_mode` = `wal`, `temp_store` = `2`, `secure_delete` = `1`, `journal_size_limit` = `0`, and `cipher_memory_security` the string `'0'`. A test checks them.
+- `cipher_memory_security` is never sent. System design 5.3 does not cover malware in the user's account, and the contract text also sits in the process's memory (N4).
+- A wrong key wrote nothing to standard error in the stage 6 test (3 Dec 2026), and a test keeps it so.
+- HKDF-SHA256 makes two keys from the master key: one opens the file, one wraps the review keys. Each review key seals everything of one review (owner, 3 Dec 2026).
+- A delete removes the key row, the records, the checks and the review row in one transaction, then truncates the log. At open, rows whose review has no key row are removed.
+- Each review's status and date of last change are plain columns inside the encrypted file, so auto-delete and "Delete all reviews" work on a review that cannot be read (owner, 4 Dec 2026).

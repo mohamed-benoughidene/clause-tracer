@@ -92,7 +92,7 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 | Q-B10 | `sqlcipher3` is allowed by the SHA-256 of its LICENSE file; a mypy override for `sqlcipher3` | `scripts/README.md` (S6-M3-T1) |
 | N2 | One notices file with the full SQLCipher (BSD-3-Clause) and OpenSSL (Apache-2.0) texts, in the change that adds `sqlcipher3` | `THIRD_PARTY_NOTICES.md` (S6-M3-T1) |
 | N4 | `cipher_memory_security` stays off, with the reasons written down | ADR 0006 (S6-M3-T9) |
-| Open question 4 | The review key seals everything of one review: its row, its AI, raw and derived records and its position checks | System design 5.2 (S6-M3-T9) |
+| Open question 4 | The review key seals everything of one review: its row, its AI, raw and derived records and its position checks. Changed 4 Dec 2026: each review's status and date of last change are also plain columns (S6-M3-T12). | System design 5.2 (S6-M3-T9) |
 | Open question 5 | HKDF-SHA256 makes two keys from the master key: one opens the SQLCipher file, one wraps the review keys | System design 5.2, ADR 0006 (S6-M3-T9) |
 
 **Owner decisions used by milestone 4** (all 3 Dec 2026):
@@ -1146,7 +1146,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
 - The storage adapter takes the raw 32-byte master key. It never imports `adapters/keyring` and never asks for a passphrase: `cli` gets the master key and passes it in (milestone 5). So the "never switch silently" flow is tested in milestone 5; this milestone gives it the files to check.
 - Two files sit in the data folder: `reviews.db` (the SQLCipher file) and `key-source.json` (the bytes of `key_source_to_bytes`, open question 2). Making a store writes `key-source.json` first, then `reviews.db`. Opening a store with no `key-source.json` is `StorageCorruptError`; the adapter never writes a new one beside an existing database.
 - Two keys come from the master key with HKDF-SHA256: one opens the SQLCipher file, the other wraps the review keys (open question 5).
-- Each review has its own random 32-byte key, wrapped by the second key with AES key wrap. Everything that belongs to one review is sealed with that key: its row, its AI, raw and derived records, and its position checks (open question 4). Only ids, kinds, step names, cache keys, request hashes and schema versions stay as plain columns, inside the encrypted file.
+- Each review has its own random 32-byte key, wrapped by the second key with AES key wrap. Everything that belongs to one review is sealed with that key: its row, its AI, raw and derived records, and its position checks (open question 4). Only ids, kinds, step names, cache keys, request hashes and schema versions stay as plain columns, inside the encrypted file. Changed 4 Dec 2026: each review's status and date of last change are also plain columns (S6-M3-T12).
 - A sealed blob is a random 12-byte nonce followed by the AES-GCM output. The associated data is the compact JSON list `[table, review_id, item_id, schema_version]`, encoded UTF-8, so an id that contains `|` cannot make two places look alike (system design 5.2 names `review_id | record_id | schema_version`; the table name is added so a blob cannot move between tables).
 - Every stored shape is the canonical JSON of `core`'s `to_plain` form. Reading one back rebuilds it with Pydantic, writes it again, and compares the bytes: any difference is `StorageCorruptError`. That one check covers the `__type__` names at every level (Q-A6), the union of the three rule kinds, dropped keys and loose type changes.
 - Deleting a review removes its key row and all its rows in one transaction, then truncates the write-ahead log. At open, rows whose review has no key row are removed.
@@ -1165,7 +1165,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
 - A plain Pydantic `TypeAdapter` reads a base64 text into `bytes` as its UTF-8 bytes, which is wrong. A `BaseModel` box with `val_json_bytes="base64"` reads it correctly, and the setting reaches the standard dataclasses inside it. `TypeAdapter(dataclass, config=...)` raises `PydanticUserError` (`type-adapter-config-unused`).
 - AES-GCM (`cryptography`): `AESGCM(key).encrypt(nonce, data, associated_data)` returns the ciphertext with a 16-byte tag at the end; `decrypt` raises `cryptography.exceptions.InvalidTag` for a wrong key, nonce, associated data or a changed byte. HKDF: `HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=...)`; `salt=None` uses a zero salt, which suits a key that is already random (Context7, 3 Dec 2026).
 
-- [ ] **S6-M3-T1: The `sqlcipher3` package, its licence and the notices file (Q-B10, N2)**
+- [x] **S6-M3-T1: The `sqlcipher3` package, its licence and the notices file (Q-B10, N2)**
   - **Build:**
     - Run `.venv/bin/uv add sqlcipher3==0.6.5`. The lock resolves (checked 3 Dec 2026 on a copy of `pyproject.toml` and `uv.lock`: 42 packages).
     - In `pyproject.toml`, add a mypy override after the `lxml` one: `module = ["sqlcipher3", "sqlcipher3.*"]`, `ignore_missing_imports = true`. Every value read from `sqlcipher3` is then `Any`: convert each one where it is read (`int(row[0])`, `str(row[0])`, `bytes(row[0])`), so mypy strict passes without `cast`.
@@ -1185,7 +1185,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) (Dependencies); ADR 0006, ADR 0007; Q-B10, N2, O-107.
   - **Depends on:** None.
 
-- [ ] **S6-M3-T2: The canonical JSON bytes in `core`**
+- [x] **S6-M3-T2: The canonical JSON bytes in `core`**
   - **Build:** This changes stage 1 code. In `src/clause_tracer/core/request_hash.py`:
     - Add `def canonical_json_bytes(value: object) -> bytes`: `json.dumps(to_plain(value), sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")`. Docstring: "The one serialised form of a shape: what the store saves and what the request hash reads."
     - Add `def request_json_bytes(request: AiRequest) -> bytes`, which returns `canonical_json_bytes(request)`.
@@ -1197,7 +1197,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** D5, D8, T1, S3; Q-A6.
   - **Depends on:** None.
 
-- [ ] **S6-M3-T3: Reading stored JSON back (Q-A6)**
+- [x] **S6-M3-T3: Reading stored JSON back (Q-A6)**
   - **Build:** Create `src/clause_tracer/adapters/storage/codec.py`:
     - `class _Box[T](BaseModel)` with `model_config = ConfigDict(val_json_bytes="base64")` and one field `value: T`. Pydantic lives here, never in `core` (O-44).
     - `def encode(value: object) -> bytes`: returns `canonical_json_bytes(value)`.
@@ -1222,7 +1222,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** D4, I9, I7, T1; [system design 3.4](../system-design.md#34-core-shapes-for-stage-1) (Pydantic at the edge); Q-A6, O-44, O-76, F-30.
   - **Depends on:** S6-M3-T2; milestone 1 (the store shapes).
 
-- [ ] **S6-M3-T4: Keys and sealed blobs (open questions 4 and 5)**
+- [x] **S6-M3-T4: Keys and sealed blobs (open questions 4 and 5)**
   - **Build:** Create `src/clause_tracer/adapters/storage/crypto.py`:
     - `PAGE_KEY_INFO: Final = b"clause-tracer/sqlcipher-page-key/v1"` and `WRAP_KEY_INFO: Final = b"clause-tracer/review-key-wrap/v1"`.
     - `def derive_keys(master_key: bytes) -> tuple[bytes, bytes]`: raises `ValueError("the master key is 32 bytes")` when `len(master_key) != 32`; returns `(page_key, wrap_key)`, each `HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=<info>).derive(master_key)` with the two infos above (a new `HKDF` object for each; one object derives once).
@@ -1238,7 +1238,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** I7, T1; ADR 0006; [system design 5.2](../system-design.md#52-where-it-is-stored); O-02, O-03, O-21; open questions 4 and 5.
   - **Depends on:** S6-M3-T1.
 
-- [ ] **S6-M3-T5: The database file, its pragmas and migrations**
+- [x] **S6-M3-T5: The database file, its pragmas and migrations**
   - **Build:**
     - Create `src/clause_tracer/adapters/storage/migrations.py` with `MIGRATIONS: Final[tuple[str, ...]]`, holding one entry, the SQL script of version 1, exactly:
       ```sql
@@ -1252,7 +1252,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
       CREATE TABLE auto_delete_policy (slot INTEGER PRIMARY KEY CHECK (slot = 1), json BLOB NOT NULL) STRICT;
       CREATE TABLE secrets (provider_id TEXT PRIMARY KEY, secret TEXT NOT NULL) STRICT;
       ```
-      A migration is only ever added at the end, never changed (D7).
+      From the first merge, a migration is only ever added at the end, never changed (D7; S6-M3-T12).
     - Create `src/clause_tracer/adapters/storage/database.py`:
       - `DATABASE_FILE: Final = "reviews.db"`, `KEY_SOURCE_FILE: Final = "key-source.json"`.
       - `def read_key_source(folder: Path) -> KeySourceRecord | None`: `None` when `folder / KEY_SOURCE_FILE` does not exist; otherwise `key_source_from_bytes` of its bytes (which raises `StorageCorruptError({"part": "key_source"})` for bad bytes, and `SchemaTooNewError` for a newer format, S6-M2-T8).
@@ -1281,7 +1281,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** D6, D7, D8, I5, I7, T4; ADR 0006 (pragmas, action item 4), its amendment of 12 Nov 2026 (stderr); O-01, O-04, O-05, O-06, O-61, O-69; N4; open question 2.
   - **Depends on:** S6-M3-T4; milestone 2 (`KeySourceRecord`, `key_source_to_bytes`, `key_source_from_bytes`).
 
-- [ ] **S6-M3-T6: The encrypted `ReviewStore`**
+- [x] **S6-M3-T6: The encrypted `ReviewStore`**
   - **Build:** Create `src/clause_tracer/adapters/storage/review_store.py` with `class SqlCipherReviewStore`, built as `SqlCipherReviewStore(database: Database, *, input_classes: Mapping[str, type[StepInputs]])`. It has every method of the `ReviewStore` port after milestone 1, with the same rules, errors and messages as `InMemoryReviewStore`; the contract suite is the judge. How each part is stored:
     - **Review keys.** `create_review` makes a review key, and in one transaction inserts `(review_id, wrap_review_key(database.wrap_key, key))` into `review_keys` and the sealed row into `reviews`. Every other per-review method reads and unwraps that key; a review with no key row is a review with no row (`ReviewNotFoundError` where the fake raises it).
     - **Sealed blobs.** The plaintext is `encode(shape)`. The associated data is `associated_data(table, review_id, item_id, schema_version)` with: `reviews` and the review id as `item_id`; `records` and the record id; `position_checks` and the position id. Reading opens the blob, then `decode` (or `decode_ai_record`) with `part` set to `"review_row"`, `"ai_record"`, `"raw_record"`, `"derived_record"` or `"position_check"`.
@@ -1304,7 +1304,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** D1, D2, D5, D6, I8, T3, T4; ADR 0006; [system design 5.1, 5.2](../system-design.md#51-three-kinds-of-data); O-02, O-03, O-07, O-08, O-09, O-10, O-21, O-45, O-50, O-60, O-91; Q-A6; open question 4.
   - **Depends on:** S6-M3-T3, S6-M3-T5; milestone 1.
 
-- [ ] **S6-M3-T7: The `SecretStore` inside the encrypted file (N13 b)**
+- [x] **S6-M3-T7: The `SecretStore` inside the encrypted file (N13 b)**
   - **Build:** Create `src/clause_tracer/adapters/storage/secret_store.py` with `class SqlCipherSecretStore`, built as `SqlCipherSecretStore(database: Database)`. `get_secret` reads `secrets.secret` for the provider id, or `None`; `put_secret` runs `INSERT INTO secrets (provider_id, secret) VALUES (?, ?) ON CONFLICT (provider_id) DO UPDATE SET secret = excluded.secret`; `delete_secret` deletes the row (a missing one does nothing, I8). Any `sqlcipher3.Error` becomes `SecretStoreUnavailableError({"provider_id": provider_id, "reason": "failed"}) from None`, the same context shape as the keyring adapter. This class is used only when there is no system password store (milestone 5 wires it; Spec 8.3).
   - **Files:** `src/clause_tracer/adapters/storage/secret_store.py`, `src/clause_tracer/adapters/storage/__init__.py` (export `SqlCipherSecretStore`), `tests/contracts/test_secret_store_contract.py`, `src/clause_tracer/adapters/tests/test_storage_secret_store.py` (new).
   - **Tests first:** in the contract file, `secret_store` gets the param `"sqlcipher"` (a `SqlCipherSecretStore` on `create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)`, closed after the test), and `unavailable_secret_store` gets the param `"sqlcipher_closed"` (the same, with its database closed before the test). Update the docstring to name the store-backed adapter. In `test_storage_secret_store.py`: `test_secret_survives_close_and_open`; `test_secret_is_not_in_the_file` (after `put_secret(PROVIDER_ID, CANARY)` and close, no file in `tmp_path` holds `CANARY` in UTF-8); `test_unavailable_reason_is_failed` (`context == {"provider_id": "openrouter", "reason": "failed"}`).
@@ -1312,7 +1312,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** I5, I8, T3, T4; ADR 0006, ADR 0015; [Spec 8.3](../spec.md#83-stored-data); N13 (b).
   - **Depends on:** S6-M3-T5.
 
-- [ ] **S6-M3-T8: Encryption at rest and deletion (testing strategy 8)**
+- [x] **S6-M3-T8: Encryption at rest and deletion (testing strategy 8)**
   - **Build:** Create `src/clause_tracer/adapters/tests/test_storage_at_rest.py`, with these helpers in the file:
     - `def canary_forms(text: str) -> tuple[bytes, ...]`: `text.encode("utf-8")`, `text.encode("utf-16-le")`, `text.encode("utf-16-be")`, `text.casefold().encode("utf-8")`.
     - `def files_holding(folder: Path, text: str) -> list[str]`: walks every file under `folder` (`rglob("*")`, files only) and returns the sorted relative paths of those whose bytes, or whose bytes in lower case (`data.lower()`), contain any of `canary_forms(text)`.
@@ -1328,7 +1328,7 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Rules:** T4, T13; [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests) (Encryption at rest, Deleting a review); ADR 0006 action item 4; O-21, O-47, O-57, O-58.
   - **Depends on:** S6-M3-T6, S6-M3-T7.
 
-- [ ] **S6-M3-T9: The storage README, `__main__` and the docs**
+- [x] **S6-M3-T9: The storage README, `__main__` and the docs**
   - **Build:** Create `src/clause_tracer/adapters/storage/__main__.py` with `def main() -> int`. In a `tempfile.TemporaryDirectory()`, it creates a store with the invented master key `bytes(range(32))` (defined in the file) and `KeySourceRecord(schema_version=1, source=KeySource.SYSTEM_KEY_STORE, passphrase_wrap=None)`, saves one review row and one raw record holding `b"Payment is due in 30 days."`, closes, opens again, loads the record, and prints exactly these lines, then returns 0:
     - `SQLCipher <PRAGMA cipher_version>; <PRAGMA cipher_provider_version>`;
     - `store made: reviews.db and key-source.json`;
@@ -1344,6 +1344,62 @@ When this milestone is done, the `ReviewStore` contract suite passes against the
   - **Done when:** `.venv/bin/uv run python -m clause_tracer.adapters.storage` prints the four lines and exits 0; `scripts/check.sh` exits 0; every link added to a doc resolves; `scripts/copy_lint.py` shows 0 FAIL.
   - **Rules:** S1, S3; Q-D5, N4; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9; O-66.
   - **Depends on:** S6-M3-T8.
+
+**Fix tasks from the code review of 4 Dec 2026.** They change behaviour that T5 to T9 describe; where they differ, these tasks win. They quote no code.
+
+- [x] **S6-M3-T10: The database file survives failures**
+  - **Build:** In `src/clause_tracer/adapters/storage/database.py`:
+    - `transaction()`: `COMMIT` runs inside the same `try` as the yielded block. On any exception, run `ROLLBACK` only when `self._connection.in_transaction` is true, then raise the first error again. (On a full disk SQLite has already rolled back.)
+    - Add `Database._abandon()`: when open, close the connection with no checkpoint and mark it closed. Use it on every failure path: `create_database` (in place of its inline close), `open_database` (any exception from `_migrate`) and `_migrate` (`SchemaTooNewError`, in place of `close()`).
+    - `_connect`: when any statement after the successful key check raises, close the raw connection, then raise.
+    - `open_database`: when `reviews.db` has size 0, raise `StorageCorruptError({"part": "database"})` before connecting, so nothing is written. After `_connect`, when `PRAGMA user_version` is 0, abandon and raise the same error. `create_database` is unchanged: version 0 is normal there.
+    - The migration backup: copy to `<backup name>.tmp`, open that file with mode `"r+b"`, `os.fsync` it, then `os.replace` it to the backup name. On any exception remove the `.tmp` file (`missing_ok=True`) and raise. An existing backup is still kept.
+    - Give each `if` condition that joins two tests a well-named boolean (AGENTS.md).
+  - **Files:** `database.py`, `src/clause_tracer/adapters/tests/test_storage_database.py`.
+  - **Tests first:** `test_failed_backup_leaves_no_backup` (patch `shutil.copyfile` to write some bytes to its target and raise `OSError`; no backup and no `.tmp` file remain; a second open with the real function makes a backup that is larger than 1000 bytes); `test_empty_database_file_is_corrupt` (empty the file, open with `bytes(32)`: `{"part": "database"}`, and the size is still 0); `test_unmigrated_database_is_corrupt` (after `create_database`, set `PRAGMA user_version = 0`, close, open: the same error); `test_failed_migration_closes_the_connection` (wrap `database.sqlcipher3.connect` to record the real connection; after a failing migration, `execute("SELECT 1")` on it raises `sqlcipher3.ProgrammingError`); `test_full_disk_reports_the_real_error` (set `PRAGMA max_page_count` to the page count plus 3, insert a 1,000,000-byte blob into a test table inside `transaction()`: `sqlcipher3.OperationalError` whose text holds `full`; the next transaction works); `test_failed_commit_rolls_back` (`PRAGMA foreign_keys = ON` and a `DEFERRABLE INITIALLY DEFERRED` reference that the block breaks: `sqlcipher3.IntegrityError`; the next transaction works).
+  - **Done when:** the tests pass and `scripts/check.sh` exits 0.
+  - **Depends on:** S6-M3-T5.
+
+- [x] **S6-M3-T11: Disk damage is `StorageCorruptError`**
+  - **Build:** In `Database.execute`, catch `sqlcipher3.DatabaseError`. When `getattr(error, "sqlite_errorcode", None)` is 11 (`SQLITE_CORRUPT`) or 26 (`SQLITE_NOTADB`), raise `StorageCorruptError({"part": "database"}) from None`. Otherwise raise the same error unchanged: `IntegrityError` and `OperationalError` are subclasses and other code relies on them. (`sqlcipher3` 0.6.5 gives `sqlite_errorcode`; local run, 4 Dec 2026.)
+  - **Files:** `database.py`, `test_storage_database.py`.
+  - **Tests first:** `test_changed_bit_on_disk_is_corrupt` (create a review; read `PRAGMA cipher_page_size` and the `rootpage` of table `reviews` from `sqlite_master`; close; flip one bit at offset `(rootpage - 1) * page_size + 100`; open, then reading that table raises `StorageCorruptError` with `{"part": "database"}`).
+  - **Done when:** the tests pass, the full-disk test of T10 still passes, and `scripts/check.sh` exits 0.
+  - **Depends on:** S6-M3-T10.
+
+- [x] **S6-M3-T12: Date and status as plain columns (owner, 4 Dec 2026)**
+  - **Build:**
+    - `migrations.py`: table `reviews` gets `status TEXT NOT NULL, last_change TEXT NOT NULL` before `blob`. Version 1 is changed in place, because nothing is released or merged yet; from the first merge, a migration is only added at the end.
+    - `review_store.py`: `create_review` and `_write_row` write both columns: `row.status.value` and `row.last_change.astimezone(UTC).isoformat()`.
+    - `load_review` compares both columns with the opened row, written the same way; a difference is `StorageCorruptError({"part": "review_row"})`.
+    - `list_reviews` returns the sorted ids of `reviews` rows that have a `review_keys` row. It opens no blob.
+    - `purge_expired` reads `review_id, status, last_change` of those rows and opens no blob. A review is due when `status != ReviewStatus.RUNNING.value` and `is_due(datetime.fromisoformat(last_change), auto_delete_days, now)`. Replace `_is_due` to match. Never compare dates in SQL.
+    - Docs: system design 5.2, the bullet "Blobs are bound to their place." reads "The compact list `[table, review_id, item_id, schema_version]` is passed as associated data, so a blob cannot be swapped for another." Add after it the bullet "**Two values stay unsealed.** Each review's status and date of last change are plain columns inside the encrypted file, so auto-delete and \"Delete all reviews\" work on a review that cannot be read (owner, 4 Dec 2026)." Add the same sentence without the heading to the ADR 0006 amendment "the encrypted store (stage 6)", and to the storage README under "Output shape". In this plan, add to the M3 decides bullet about review keys: "Changed 4 Dec 2026: each review's status and date of last change are also plain columns (S6-M3-T12)." Add the same sentence at the end of the answer cell of open question 4.
+  - **Files:** `migrations.py`, `review_store.py`, `src/clause_tracer/adapters/tests/test_storage_review_store.py`, `docs/system-design.md`, `docs/adr/0006-encrypted-storage-and-secrets.md`, the storage `README.md`, this plan.
+  - **Tests first:** damage a review in a test by setting its `reviews.blob` to 40 bytes of `b"x"`. `test_damaged_review_does_not_block_the_list`; `test_damaged_review_is_purged_when_due`; `test_damaged_review_is_kept_until_due`; `test_damaged_review_can_be_deleted`; `test_plain_columns_follow_the_row` (after each of `set_status`, `mark_changed` and `save_position_check`, both columns match the loaded row); `test_column_that_disagrees_is_corrupt` (change `status` by hand); `test_last_change_is_stored_in_utc` (a row with a +02:00 offset: the column ends `+00:00` and `load_review` works). If the last one fails because the row itself does not read back, stop and report.
+  - **Done when:** the tests and the contract suite pass, and `scripts/check.sh` exits 0.
+  - **Depends on:** S6-M3-T6.
+
+- [x] **S6-M3-T13: A save that cannot be read back is refused (owner, 4 Dec 2026)**
+  - **Build:**
+    - `review_store.py`: one helper makes the bytes of every shape the store saves (sealed shapes, playbooks and the policy). It encodes, then reads the bytes back (`decode_ai_record` with the store's `input_classes` for an `AiRecord`, else `decode` with the shape's own class). When `ValueError`, `TypeError` or `StorageCorruptError` happens (`UnicodeEncodeError` is a `ValueError`), raise `ValueError("the record does not read back")` **after** the `except` block has ended, so the new error has no `__context__` or `__cause__` that holds saved text. No call to `encode` stays outside the helper.
+    - `secret_store.py`: `put_secret` first checks for a lone surrogate (a character from U+D800 to U+DFFF) and raises `ValueError("the secret is not valid text")`, as the passphrase check of S6-M2-T10 does.
+    - `core/fakes.py`: `InMemoryReviewStore.save_record` raises `ValueError("the record does not read back")` when `request_sha256(record.request) != record.request_sha256`, after its present checks.
+    - `core/ports.py`: in `ReviewStore.save_record`, add to `Raises`: "ValueError(\"the record does not read back\") when the request hash does not match the request; the encrypted store raises it for any record it could not read back." In `create_review`, `save_raw`, `save_derived`, `save_position_check`, `save_playbook` and `save_auto_delete_policy`, add: "The encrypted store raises ValueError for a value it could not read back."
+  - **Files:** `review_store.py`, `secret_store.py`, `fakes.py`, `ports.py`, `tests/contracts/test_review_store_contract.py`, `test_storage_review_store.py`, `test_storage_secret_store.py`.
+  - **Tests first:** contract: `test_save_record_with_wrong_hash_raises` (nothing is saved). Store: `test_unknown_step_is_refused_at_save` (an earlier good record still loads); `test_text_that_cannot_be_encoded_is_refused` (`create_review` with name `"a\udcff"`: `ValueError`, its `__context__` and `__cause__` are `None`, and no review or key row is stored). Secret store: `test_surrogate_secret_is_refused`. If an existing test now fails, stop and report; do not change it.
+  - **Done when:** the tests pass and `scripts/check.sh` exits 0.
+  - **Depends on:** S6-M3-T12.
+
+- [x] **S6-M3-T14: The run-alone check, the delete test and two small points**
+  - **Build:**
+    - `__main__.py`: compare the loaded raw records with the one saved. Print "one review saved, closed, opened and read back" when equal, else "one review saved, closed, opened: the record read back differs". Return 1 when they differ or the scan finds the sample text, else 0.
+    - `codec.py`: put the two tests of the last `if` of `decode_ai_record` in well-named booleans. Do the same for any other `if` in `adapters/storage/` that joins two tests.
+    - `test_deleted_review_cannot_be_read`: make a second review before the delete. In place of the last assertion with a new random key: after the delete, exactly one `wrapped_key` is left, and the key unwrapped from it raises `StorageCorruptError` on the copied blob.
+  - **Files:** `__main__.py`, `codec.py`, other storage modules, `test_storage_main.py`, `test_storage_at_rest.py`.
+  - **Tests first:** `test_main_returns_one_when_the_read_back_differs` (patch `SqlCipherReviewStore.load_raw` to return `()`); `test_main_returns_one_when_the_text_is_found` (patch the module's `SAMPLE_TEXT` to `b"schema_version"`, which `key-source.json` holds in plain form).
+  - **Done when:** the tests pass and `scripts/check.sh` exits 0.
+  - **Depends on:** S6-M3-T13.
 
 ### M4: The runner, settings, errors and words
 
@@ -2281,6 +2337,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 4 Dec 2026 | S6-M1-T19: the lead agent typed the two rows into `auto_delete_policy.toml`. The owner approved both cases in chat and gave leave to type them, for these rows only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code (T11) |
 | 4 Dec 2026 | Added tasks S6-M2-T7 to T9 after a high-effort review of M2. The owner decided: a closed window that creates a first password store is `locked`; new words for the `locked` message (S6-M4-T7 box); Argon2id limits of 65,536 to 1,048,576 KiB, 3 to 10 passes, 4 lanes; a key-source format above 1 gives `SchemaTooNewError`, below 1 is damaged. S6-M3 and S6-M5 text names the new error. The code of T7 to T9 was run in a copy of the repo: ruff, format, mypy (Linux, and `--platform win32` with `secretstorage` imports set to be refused where a Windows run would reach them), import rules, the `core`, `adapters` and secret-store tests; not the full check and not on a Windows computer | The review found faults that tests did not cover; the most serious one stopped the passphrase path on Linux |
 | 4 Dec 2026 | Added task S6-M2-T10: a passphrase that holds a lone surrogate gives a `ValueError` that does not carry it | Seen in the M2 review run; the owner asked for the fix. Milestone 5 must turn this error into words for the user |
+| 4 Dec 2026 | Added tasks S6-M3-T10 to T14 after a high-effort review of M3. The owner approved: each review's status and date of last change as plain columns inside the encrypted file (this changes the 3 Dec answer to open question 4), and a refusal at save time for a record that cannot be read back. Version 1 of the migrations is changed in place, because nothing is released or merged. The tasks quote no code, so no scratch run was made; Haiku builds them in a worktree | The review found 10 faults, and a later local run found that disk damage gave a raw database error |
 
 ## 9. Notes for the next stage
 
@@ -2288,6 +2345,10 @@ Filled in when the stage is done.
 
 - A release that raises Argon2id above 1,048,576 KiB or 10 passes, or changes the lanes, must also raise the `schema_version` of `PassphraseWrap`. Otherwise an older app reports a damaged file instead of a newer version.
 - The first command that saves an API key must refuse a key longer than 2,560 bytes as UTF-16 with words for the user, before it calls `put_secret`.
+- Milestone 5: `list_reviews` now returns the id of a damaged review, and `load_review` of it raises `StorageCorruptError`. The `list` command must not stop there; its words need the owner's approval.
+- A crash while the store is first made can leave `reviews.db` at version 0. It is now refused as damaged; no review is lost, and milestone 5 needs words that say how to start again.
+- A damaged playbook still makes `list_playbooks` fail as a whole.
+- Milestone 4: the saves can raise `ValueError`; every step name a run saves must be in `input_classes`.
 
 ## 10. Deviations from the plan
 
@@ -2295,3 +2356,14 @@ Filled in when the stage is done.
 | --- | --- | --- | --- | --- |
 | 4 Dec 2026 | S6-M1-T8 | Built before the owner table existed | The T8 code and tests were committed before the owner wrote the T7 rows, although the plan lists T7 as a dependency of T8 | No |
 | 4 Dec 2026 | S6-M1-T20 | `scripts/check.sh` ran after the code commit, with the table rows still uncommitted, not before it | The owner-table guard refuses a full check while code and an owner table are both uncommitted, which the task text did not allow for | No |
+| 4 Dec 2026 | S6-M3-T2 | The test writes `'...'.encode()` instead of the plan's `'...'.encode("utf-8")` | Ruff rule UP012 refuses the explicit UTF-8 argument; the bytes are the same | No |
+| 4 Dec 2026 | S6-M3-T10 | Lint fixes in the new test code: one long line wrapped, and two nested `with` blocks combined | Ruff rules E501 and SIM117; no expected value changed | No |
+| 4 Dec 2026 | S6-M3-T11 | The bit-flip test reads with `SELECT * FROM reviews` in place of a count of the table | `count(*)` reads only the page header, so the damaged cell was never read and no error came | No |
+| 4 Dec 2026 | S6-M3-T12 | The system design bullet "Blobs are bound to their place." now reads the plan's wording, `[table, review_id, item_id, schema_version]` | The doc still named `review_id \| record_id \| schema_version`, which the code no longer uses | No |
+| 4 Dec 2026 | S6-M3-T10 to S6-M3-T14 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check ran on GitHub | Owner: this computer is weak (owner, 4 Dec 2026) | No |
+| 4 Dec 2026 | S6-M3-T3 | `decode_ai_record` holds the inputs box in a local `box` variable, and drops a `cast` that mypy calls redundant; ruff format also split two lines | The inline `_Box[input_classes[step]]` line got the `type: ignore` moved by the formatter, and mypy strict reports the cast as redundant; the same objects are built | No |
+| 4 Dec 2026 | S6-M3-T4 | Ruff sorted the imports and rewrapped the two `HKDF(...)` lines | Ruff's import rule and formatter; the keys are the same | No |
+| 4 Dec 2026 | S6-M3-T5 | The migration is written as concatenated string literals with `# noqa: E501` on the long schema lines; two tests join their nested `with` statements | Ruff's line-length and `SIM117` rules; the SQL text and the test steps are the same | No |
+| 4 Dec 2026 | S6-M3-T6 | Ruff rewrapped several expressions in `review_store.py` and its test file | The formatter changed only line breaks; the methods, the SQL and the tests are the same | No |
+| 4 Dec 2026 | S6-M3-T7 | `Database` keeps its connection after `close()` and guards a second close with an `_open` flag; ruff also rewrapped one line in `secret_store.py` | A use after close must raise `sqlcipher3.ProgrammingError`, which `SqlCipherSecretStore` turns into `SecretStoreUnavailableError`; before this, the closed `Database` had no connection object. The port's behaviour is the same | No |
+| 4 Dec 2026 | S6-M3-T8 | Ruff removed one unused import and rewrapped several lines in the two test files | Ruff's unused-import and formatter rules; the scan, the child and the assertions are the same | No |

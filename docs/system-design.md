@@ -386,13 +386,14 @@ The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md
                                                       │
                                                       └─► wraps one key per review
                                                               │
-                                                              └─► AES-GCM blobs: contract bytes,
-                                                                  placeholder map, AI replies
+                                                              └─► AES-GCM blobs: everything of one review
 ```
 
 - **The encrypted file uses `sqlcipher3`** (decided 12 Nov 2026 after both candidates passed the same leak test on Linux; ADR 0006 amendment).
 - **Deleting a review destroys its key.** The blobs cannot then be read, whatever the disk keeps. This matters because an app cannot overwrite a block on an SSD.
-- **Blobs are bound to their place.** `review_id | record_id | schema_version` is passed as associated data, so a blob cannot be swapped for another.
+- **Blobs are bound to their place.** The compact list `[table, review_id, item_id, schema_version]` is passed as associated data, so a blob cannot be swapped for another.
+- **Two values stay unsealed.** Each review's status and date of last change are plain columns inside the encrypted file, so auto-delete and "Delete all reviews" work on a review that cannot be read (owner, 4 Dec 2026).
+- **Files.** `reviews.db` is the encrypted file; `key-source.json` beside it says, once, where the master key comes from, and holds no secret in plain form. HKDF makes two keys from the master key: one opens the file, one wraps the review keys (owner, 3 Dec 2026).
 - **Nothing readable is left in side files.** Temporary storage stays in memory, secure delete is on, and the write-ahead log is truncated after a delete and on close.
 - **The honest claim.** "Encrypted at rest. Once its key is destroyed, a review is unreadable by this app." Not "securely erased". A backup made earlier still holds the old key, and the app says so.
 
@@ -760,6 +761,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 
 - **Builds.**
   - **Store:** `sqlcipher3` with a key per review, associated data, the pragmas, numbered migrations with a backup first, and raw, derived and user-state records. Every stored wording keeps its written-by value (ADR 0016).
+  - **Read-back** (owner, 3 Dec 2026): a stored shape is the canonical JSON of `to_plain`; reading it rebuilds it with Pydantic and compares the bytes again; `cli` passes the map from step name to input class (Q-A6).
   - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015). Built in stage 6, milestone 2: the backend pinned by direct import, Windows saves for this computer only, a closed unlock window stops with exit 5.
   - **Auto-delete:** runs at start-up and while the engine runs. "Delete all reviews" also clears temporary files and logs (Spec 8.3).
   - **Runner:** the hand-written runner in `cli`, with `StepSpec`, cache keys, the call and parse split, statuses, cancel and events.
@@ -779,7 +781,6 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **The playbook file format**, and which module reads it. Spec 8.4 asks only for a strict format with size limits, and ADR 0004 names no module for it.
   - **How the command-line tool does the privacy check.** Spec 6.1 step 4 needs the user to confirm before anything is sent, and the `review` command in section 6.2 has no step for it. Settle this before stage 9 sends anything.
   - **Argon2id or scrypt** for the passphrase, if the pinned `cryptography` lacks Argon2id (ADR 0006 action item 2).
-  - **How a stored `AiRecord` is read back with its step's own input shape.** `AiRequest.inputs` is typed as the base class `StepInputs`, and Pydantic may not rebuild the subclass. The stage 1 `TypeAdapter` check records what happens.
 
 ### 15.7 Stage 7: the Presidio adapter
 

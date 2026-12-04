@@ -121,3 +121,56 @@ def test_runtime_packages_names_a_missing_package(
         licences.runtime_packages(pyproject)
 
     assert str(raised.value) == "licences: a is not installed"
+
+
+class _FakeWithLicenceFile:
+    def __init__(self, text: str | None) -> None:
+        self.metadata = Message()
+        self.metadata["License-File"] = "LICENSE"
+        self._text = text
+
+    def read_text(self, path: str) -> str | None:
+        return self._text if path == "licenses/LICENSE" else None
+
+
+def _fake_with_licence_file(text: str | None) -> _FakeWithLicenceFile:
+    return _FakeWithLicenceFile(text)
+
+
+def _installed_zlib_text() -> str:
+    text = importlib.metadata.distribution("sqlcipher3").read_text("licenses/LICENSE")
+    assert text is not None
+    return text
+
+
+def test_sqlcipher3_licence_file_is_zlib() -> None:
+    assert licences.licence_text("sqlcipher3") == "Zlib"
+    assert licences.is_allowed("sqlcipher3", "Zlib") is True
+
+
+def test_crlf_licence_file_still_matches(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _fake_with_licence_file(_installed_zlib_text().replace("\n", "\r\n"))
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
+
+    assert licences.licence_text("sqlcipher3") == "Zlib"
+
+
+def test_changed_licence_file_is_unknown(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _fake_with_licence_file(_installed_zlib_text() + "Extra term.\n")
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
+
+    assert licences.licence_text("sqlcipher3") == "unknown"
+
+
+def test_missing_licence_file_is_unknown(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _fake_with_licence_file(None)
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
+
+    assert licences.licence_text("sqlcipher3") == "unknown"
+
+
+def test_hash_applies_only_to_named_packages(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _fake_with_licence_file(_installed_zlib_text())
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
+
+    assert licences.licence_text("other") == "unknown"
