@@ -2625,7 +2625,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** testing strategy 11; T6; O-63.
   - **Depends on:** S6-M6-T2.
 
-- [ ] **S6-M6-T4: The docs and the notes for the next stage (O-84, O-114)**
+- [x] **S6-M6-T4: The docs and the notes for the next stage (O-84, O-114)**
   - **Build:** Docs only. Use the date of this task where `[date]` is written.
     1. **Section 9 of this plan, "Notes for the next stage".** Replace the line "Filled in when the stage is done." with the text below. Keep every bullet that section 9 already holds: put them after this text, under a line that holds only `**Found while building.**`.
        ```markdown
@@ -2744,15 +2744,15 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 
 - [ ] Every task above is ticked.
 - [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3).
+- [x] Each touched module's README records its shapes (Constitution S3).
 - [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
+- [x] The lines that state the project's status are updated (see the README, "When the stage is done").
 - [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] A review of the Spec 14.5 sample runs through the steps built so far (read, split, links, personal data).
-- [ ] It is saved encrypted.
-- [ ] It can be interrupted and resumed with no step run twice.
-- [ ] It is deleted on schedule by a fixed clock.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] A review of the Spec 14.5 sample runs through the steps built so far (read, split, links, personal data).
+- [x] It is saved encrypted.
+- [x] It can be interrupted and resumed with no step run twice.
+- [x] It is deleted on schedule by a fixed clock.
 
 ## 8. Change log
 
@@ -2778,7 +2778,17 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 
 ## 9. Notes for the next stage
 
-Filled in when the stage is done.
+Stage 6 built the encrypted store (`sqlcipher3`, with a key for each review), the system password store with a passphrase where there is none, the runner, the `.ctplaybook` reader and export, auto-delete, and the commands `review`, `privacy`, `send`, `resume` and `list`. A review runs the code steps only (read, split, links, personal data). No AI call and no label is built.
+
+- **Stage 7 (Presidio).** `cli/_wiring.build_cli_env` passes `NoDetector()`; stage 7 passes the Presidio detector and imports it inside `build_cli_env` only, never at the top of a module, so `test_importing_cli_loads_no_presidio_or_spacy` stays green. The `find` step stores the detector's findings as a `DETECTOR_FINDINGS` raw record and raises its version. The runner maps a detector error to its exit code (O-94).
+- **Stage 8.** Re-run (Spec 6.3, Q-B2). The replay fake runs end to end on the sample through the runner. A finished step is found by its name (N5).
+- **Stage 9, first milestone, before anything is sent.** The four privacy fixes and the doubt marks (N10, N20; the `PrivacyItem.doubt` slot is empty until then); typed party details on the command line (open question 9; `PARTY_DETAILS` is unused until then). Also stage 9: the cost estimate before sending, the spend ledger and the cap; `default_model` is empty until stage 9 picks the recommended model (open question 8); the API key's home is the store that `secret_store_for` returns (open question 3), and no stage 6 code reads an API key.
+- **Stage 11.** The message's ticks and tone and the message itself as user state; `review --output` (Q-D1).
+- **Stage 12.** `serve --stdio` over the same runner and events; the frozen app answers `--read-child` and uses `keyring` (Q-B7); the "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews (Q-B1, Q-B3); Done and Undo (Q-B2); fixing a clause split by hand (Q-B4); customers; how many reviews run at once and what a closed tab does (Q-A1); a rename must keep the source file name apart, because the `read` step reads `ReviewRow.name`; whether old starter versions are shown; the " (imported)" naming rule (open question 11); the screens for playbook export and "Delete all reviews", which have no command in stage 6; the SQLCipher credit on the About screen (O-103).
+- **Known limits.** See "Known limits" in the READMEs of [`adapters/storage`](../../src/clause_tracer/adapters/storage/README.md#known-limits), [`adapters/keyring`](../../src/clause_tracer/adapters/keyring/README.md#known-limits) and [`cli`](../../src/clause_tracer/cli/README.md#known-limits). The coverage floors count each package's own test files.
+- **Deviations.** No row of section 10 changes behaviour. For a later stage: `cli/env.py` takes a `CancelSwitch` protocol, which `CancelFlag` satisfies; and on the owner's computer only the quick checks ran, with the full check on GitHub.
+
+**Found while building.**
 
 - A release that raises Argon2id above 1,048,576 KiB or 10 passes, or changes the lanes, must also raise the `schema_version` of `PassphraseWrap`. Otherwise an older app reports a damaged file instead of a newer version.
 - The first command that saves an API key must refuse a key longer than 2,560 bytes as UTF-16 with words for the user, before it calls `put_secret`.

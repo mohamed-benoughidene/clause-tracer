@@ -11,8 +11,8 @@ Each module has one purpose, a README with its input and output shapes, its own 
 | `checking` | Match, extract, quote check, judge, explain, sort not-covered parts (steps 6a–7 and 9–11). Calls `core` to pick labels (step 8). |
 | `writing` | Rewrite a clause (step 12). |
 | `outputs` | The message and the report (steps 13-14). |
-| `adapters` | The edge: `openrouter`, `presidio`, `storage`, `keyring`. |
-| `cli` | Command-line entry point. Wires everything together. Also reads a file in a child process with limits. |
+| `adapters` | The edge: `storage` (the encrypted store) and `keyring` (the system password store) are built; `presidio` and `openrouter` come in stages 7 and 9. |
+| `cli` | Command-line entry point: the commands, the runner, settings, words and exit codes, and the `.ctplaybook` reader. Wires everything together. Also reads a file in a child process with limits. |
 
 ## Allowed dependency direction
 

@@ -6,11 +6,8 @@ Fit real outside tools (OpenRouter, Presidio, storage, keyring) to the ports def
 ## Spec
 `docs/spec.md` sections 8 and 9.
 
-## Input shape (planned)
-Calls from cli, shaped by ports in core.
-
-## Output shape (planned)
-Results shaped by ports in core.
+## Shapes
+Each adapter folder's README gives its shapes: [storage](storage/README.md), [keyring](keyring/README.md). `presidio` and `openrouter` are not built yet.
 
 ## Depends on
 core only.

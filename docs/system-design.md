@@ -778,13 +778,13 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Starters and deleted playbooks** (owner, 3 Dec 2026): the store refuses any change to a starter playbook. A Draft whose playbook was deleted cannot be sent; `send` asks for a playbook.
   - **Playbook file** (owner, 3 Dec 2026): strict JSON, `.ctplaybook`, read and written in `cli` (Q-A2, N14).
   - **Privacy check on the command line** (owner, 3 Dec 2026): `review` stops at a Draft; `privacy` shows the list and confirms it; `send` runs the review (Q-A3, Q-G1).
+- **Built (5 Dec 2026).** The lines above, with two limits: auto-delete runs at the start of each command and after each sent run (a timer comes in stage 12), and "Delete all reviews" is a function with no command yet; it deletes the reviews and the log files, and the app writes no temporary files. The commands are `review`, `privacy`, `send`, `resume` and `list`. A review runs the code steps only (read, split, links, personal data); no AI step and no label exist yet. The passphrase is asked only where there is no system password store; its key wrapping is tested on Linux and Windows, and the real password stores are tested in their own CI step ([the stage 6 plan](plans/stage-06-store-secrets-runner.md), section 9).
 - **Governed by.** [ADR 0006](adr/0006-encrypted-storage-and-secrets.md) and its amendments, ADR 0005, ADR 0015, ADR 0016.
 - **Changed from the report.** The storage choice is made: `sqlcipher3` in a hybrid design, not "after the A/B decision".
 - **Done when** a review of the sample runs through the steps built so far, is saved encrypted, can be interrupted and resumed with no step run twice, and is deleted on schedule by a fixed clock.
 - **Tests, in the testing strategy.** Section 4 (the `adapters` and `cli` rows), section 3 (the contract suite against each fake and real adapter), section 8 (encryption at rest, deleting a review, auto-delete, storage settings, leaks in logs).
 - **Not yet decided:**
   - **Several reviews open at once:** the engine part is decided (owner, 3 Dec 2026, Q-A1): one engine per data folder, held by a lock; the runner works per review; every event carries the review id; a Running review left by a crash becomes Interrupted at start-up. How many reviews run at once, and what a closed tab does, is decided in stage 12 (Spec 13).
-  - **Argon2id or scrypt** for the passphrase, if the pinned `cryptography` lacks Argon2id (ADR 0006 action item 2).
 
 ### 15.7 Stage 7: the Presidio adapter
 
@@ -821,6 +821,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Calls:** `httpx2` with timeouts and three tries with jitter and `Retry-After`, and no body or header ever logged.
   - **Other calls:** the cached-token count on every call, with a warning when caching misses; the key check, credit balance and model list (Spec 8.1).
   - **Spend ledger:** a cap per run and a $10 total, built and tested with the replay client before any key is used.
+  - **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line.
 - **Governed by.** ADR 0005 and its amendment, ADR 0010 and its amendments, ADR 0013 and its amendment, ADR 0015.
 - **Changed from the report.** No local stub server. The adapter is tested against saved bodies through `httpx2.MockTransport`, not `respx` (ADR 0005 and ADR 0013 amendments).
 - **Done when** the contract suite passes on saved bodies, and the first real run on the sample contract is made on the cheap model, only after the owner says go ([`testing-strategy.md`](testing-strategy.md) section 7.5, step 1).

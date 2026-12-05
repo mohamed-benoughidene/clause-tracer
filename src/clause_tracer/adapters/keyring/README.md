@@ -15,6 +15,7 @@ Calls from `cli`, shaped by the `SecretStore` port in `core`.
 - `new_master_key() -> bytes` returns 32 bytes; `new_salt() -> bytes` returns 16 bytes.
 - `encode_master_key(key) -> str` returns 64 lower-case hex characters; `decode_master_key(text) -> bytes` reads them back.
 - `wrap_master_key(master_key, passphrase, salt) -> PassphraseWrap` and `unwrap_master_key(wrap, passphrase) -> bytes` use Argon2id (64 MiB, 3 passes, 4 lanes) and AES key wrap. `MASTER_KEY_ID` is `"master-key"`; the Argon2id settings are the constants `ARGON2_MEMORY_COST_KIB`, `ARGON2_ITERATIONS` and `ARGON2_LANES`.
+- Further constants: `MASTER_KEY_BYTES` (32), `SALT_BYTES` (16), `WINDOWS_CREDENTIAL_LIMIT_BYTES` (2,560), `DEFAULT_SERVICE_PREFIX` (`"clause-tracer"`) and `STATE_PROBE_ID` (`"state-probe"`, the id that `state()` reads to ask whether the store answers).
 
 ## Output shape
 A secret is a `str`, or `None` when nothing is stored. `state()` returns `KeyStoreState.READY`, `ABSENT` or `LOCKED`. A wrap is a `PassphraseWrap` from `core`; its wrapped key is 40 bytes. The master key is always 32 bytes. The adapter never saves a secret in plain text.
