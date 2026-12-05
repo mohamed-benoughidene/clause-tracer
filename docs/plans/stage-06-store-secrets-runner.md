@@ -1694,9 +1694,20 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** B3, T2, I13; ADR 0005; O-105.
   - **Depends on:** S6-M4-T13.
 
+- [ ] **S6-M4-T18: The killed-holder test waits for Windows to free the lock**
+  - **Why:** `test_killed_holder_frees_the_lock` failed once on the Windows runner (5 Dec 2026, commit `5ec3f6d`): it asked for the lock right after `child.wait()` and got `EngineBusyError`. Neither the lock code nor the test had changed since they passed. Microsoft, `LockFileEx`, "Remarks" (read 5 Dec 2026): when a process ends with a file locked, Windows unlocks it, but the time that takes depends on available system resources.
+  - **Build:** Only the test file changes. `engine_lock.py` does not change.
+    - In `src/clause_tracer/cli/tests/test_engine_lock.py`, import `time` and add the helper `_enter_within(lock: EngineLock, seconds: float) -> None`. It takes a deadline of `time.monotonic()` plus `seconds`, then calls `lock.__enter__()` in a loop and returns when the call works. When the call raises `EngineBusyError`, it raises that error again if `time.monotonic()` has reached the deadline, and otherwise sleeps 0.1 seconds and tries again.
+    - In `test_killed_holder_frees_the_lock`, replace the final `with` block (after the `finally` that kills the child) with: make `lock = EngineLock(tmp_path)`, call `_enter_within(lock, 10.0)`, then assert `lock.held` inside a `try` whose `finally` calls `lock.__exit__(None, None, None)`.
+  - **Files:** `src/clause_tracer/cli/tests/test_engine_lock.py`.
+  - **Tests first:** the change above. No other test changes, and the check that a held lock is refused stays as it is.
+  - **Done when:** the test passes here and both CI runners pass.
+  - **Rules:** T2, I8; Q-A1.
+  - **Depends on:** S6-M4-T8.
+
 - [ ] **S6-M4-T16: The `cli` README and the docs**
   - **Build:** Docs only.
-    - `src/clause_tracer/cli/README.md`: new sections "The runner" (`StepSpec`, `run_steps`, `run_sent_review`, `sweep_running`, `RunDeps`, `RunResult`; the output rule; N8), "The cache key" (the six fields, `null` for unused fields, the input hashes, and the rule that a finished AI step is kept by name while nothing before it ran again; this closes ADR 0005 action item 3), "The call and the parse" (found again by request hash; a failed call is saved before its error; the step owns the reask; after a model change, an unfinished AI step sends its calls again), "Events", "Exit codes" (the table of S6-M4-T6), "Words" (`words.py` equals ux-copy 4.19), "Settings" (the file, its folders and defaults, and the getter), "The engine lock", "Logs and error details" (what a log line may hold). Every new public name in backticks.
+    - `src/clause_tracer/cli/README.md`: new sections "The runner" (`StepSpec`, `run_steps`, `run_sent_review`, `sweep_running`, `RunDeps`, `RunResult`; the output rule; N8), "The cache key" (the six fields, `null` for unused fields, the input hashes, and the rule that a finished AI step is kept by name while nothing before it ran again; this closes ADR 0005 action item 3), "The call and the parse" (found again by request hash; a failed call is saved before its error; the step owns the reask; after a model change, an unfinished AI step sends its calls again), "Events", "Exit codes" (the table of S6-M4-T6), "Words" (`words.py` equals ux-copy 4.19), "Settings" (the file, its folders and defaults, and the getter), "The engine lock" (with the Windows limit of S6-M4-T18: a command started just after an engine crashed can get `engine_busy` for a short time), "Logs and error details" (what a log line may hold). Every new public name in backticks.
     - `docs/adr/0005-engine-runner-shapes-and-ports.md`: tick action item 3, and add "## Amendment (3 Dec 2026): the runner's step shape and key" with four bullets: `StepSpec` also carries `output_shape`, `output_many`, `prompt_hash`, `raw_inputs` and `step_inputs`, and a step's output is a shape of `core` or a tuple of one; the key is the SHA-256 of the canonical JSON of six named fields, and a field a step does not use is `null` (Q-F1, open question 6); a finished AI step is kept by its name while nothing before it ran again, whatever the current model (N5); one engine per data folder holds a lock file (Q-A1).
     - `docs/system-design.md`: section 6.2, after the exit-code sentence, add "`ReviewNotFoundError` gives 2, `StarterPlaybookError` and `DuplicateRecordError` give 1, `WrongPassphraseError` and `EngineBusyError` give 5 (owner, 3 Dec 2026)."; section 6.4, at the end, add "The log and the \"Copy error details\" text hold the code, the class name, ids, counts and costs, never an error's message or a traceback (owner, 3 Dec 2026, Q-B3)."; section 7, after the first paragraph, add "A finished AI step is also kept by its name while nothing before it ran again, so Resume never pays again for a finished step after a model change (owner, 3 Dec 2026, N5). A field of the key that a step does not use is `null`."; section 15.6, under "Not yet decided", replace the "Several reviews open at once" bullet with "**Several reviews open at once:** the engine part is decided (owner, 3 Dec 2026, Q-A1): one engine per data folder, held by a lock; the runner works per review; every event carries the review id; a Running review left by a crash becomes Interrupted at start-up. How many reviews run at once, and what a closed tab does, is decided in stage 12 (Spec 13)."; section 15.12, under "Builds", add "How many reviews run at once and what closing a tab does (Q-A1, interface part)."
     - `docs/spec.md` section 13: on the line "Several reviews open at once", add "The engine part is decided (3 Dec 2026, system design 15.6); the interface part stays open for stage 12."
@@ -1704,7 +1715,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Files:** the five files above.
   - **Done when:** every link added resolves; `scripts/copy_lint.py` shows 0 FAIL; `scripts/check.sh` exits 0.
   - **Rules:** S3; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9; O-67; Q-A1, N16.
-  - **Depends on:** S6-M4-T1 to S6-M4-T15, and S6-M4-T17.
+  - **Depends on:** S6-M4-T1 to S6-M4-T15, S6-M4-T17 and S6-M4-T18.
 
 ### M5: Playbook files and the commands
 
@@ -2359,6 +2370,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 4 Dec 2026 | Added tasks S6-M3-T10 to T14 after a high-effort review of M3. The owner approved: each review's status and date of last change as plain columns inside the encrypted file (this changes the 3 Dec answer to open question 4), and a refusal at save time for a record that cannot be read back. Version 1 of the migrations is changed in place, because nothing is released or merged. The tasks quote no code, so no scratch run was made; Haiku builds them in a worktree | The review found 10 faults, and a later local run found that disk damage gave a raw database error |
 | 5 Dec 2026 | Added task S6-M4-T17 (`interrupt_running` on the store) and changed S6-M4-T13 and the start-up call of milestone 5: `sweep_running` takes no clock and opens no review. The owner approved. The task quotes no code, so no scratch run was made | As written, the sweep opened every review, so one damaged review would stop every start |
 | 5 Dec 2026 | S6-M4-T3: the lead agent typed the 27 rows of `exit_codes.toml`. The owner approved each case in chat, in groups, and gave leave to type them, for this table only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code |
+| 5 Dec 2026 | Added task S6-M4-T18: the killed-holder test of the engine lock retries for up to 10 seconds. The task quotes no code, so no scratch run was made | The test failed once on Windows, which frees the lock of a killed process after a short, unfixed time |
 
 ## 9. Notes for the next stage
 
@@ -2372,6 +2384,7 @@ Filled in when the stage is done.
 - Milestone 4: the saves can raise `ValueError`; every step name a run saves must be in `input_classes`.
 - Stage 8: a call is found by the hash of its request, whatever its attempt. A reask with the same request, or a resume after a reply that does not parse, gets the stored bad reply again and sends nothing. The first step that reads a reply must settle this.
 - An AI step that reads raw input itself, with no code step before it, can keep an old output when that input changes, because a finished AI step is also found by its name. Stage 6 saves raw input once per review, so nothing meets this yet.
+- On Windows, a command started just after an engine crashed can get `engine_busy` for a short time. The words for `engine_busy` already say to wait and run the command again.
 
 ## 10. Deviations from the plan
 
