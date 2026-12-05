@@ -136,5 +136,5 @@ Spec 6.2 says that a changed key, model or privacy mode applies from the next AI
 
 - **`StepSpec` also carries `output_shape`, `output_many`, `prompt_hash`, `raw_inputs` and `step_inputs`.** A step's output is a shape of `core`, or a tuple of one, so the store can check what it reads back.
 - **The key is the SHA-256 of the canonical JSON of six named fields**, and a field that a step does not use is `null` (Q-F1, open question 6).
-- **A finished AI step is kept by its name while nothing before it ran again**, whatever the current model (N5).
+- **A finished AI step is kept while its inputs are unchanged**, whatever the current model or privacy mode (N5; changed 5 Dec 2026). Its output is also saved under an input key: the same six fields with `model` and `privacy_mode` null.
 - **One engine per data folder holds a lock file** (Q-A1).

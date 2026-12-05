@@ -187,6 +187,46 @@ def echo_step(*, parts: int = 3, version: int = 1) -> StepSpec:
     )
 
 
+def judge_step() -> StepSpec:
+    """A stand-in AI step: it reads the count step and makes one call on it."""
+
+    def run(call: StepCall) -> Wording:
+        ai = call.ai
+        if ai is None:
+            raise TypeError("the judge step needs an AI caller")
+        count = call.outputs["count"]
+        if not isinstance(count, Wording):
+            raise TypeError("the count step did not return a wording")
+
+        def build(settings: CallSettings) -> AiRequest:
+            return AiRequest(
+                step="judge",
+                prompt_id="judge",
+                prompt_version=1,
+                inputs=EchoInputs(clause_id=ClauseId("1"), text=count.text),
+                messages=(PromptMessage(role="user", text=f"Judge {count.text}."),),
+                schema_id="echo-reply",
+                json_schema={"type": "object"},
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+                max_tokens=64,
+            )
+
+        reply = ai.call(build, attempt=1)
+        return Wording(text=reply.text, written_by=WrittenBy.AI)
+
+    return StepSpec(
+        name="judge",
+        version=1,
+        output_shape=Wording,
+        output_many=False,
+        prompt_hash=hashlib.sha256(b"judge prompt v1").hexdigest(),
+        raw_inputs=(),
+        step_inputs=("count",),
+        run=run,
+    )
+
+
 class CountingClient:
     """An AiClient fake that counts calls and can fail a chosen one."""
 

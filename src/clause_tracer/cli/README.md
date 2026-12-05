@@ -92,7 +92,7 @@ The reply is JSON and the codec validates it in strict mode, with no extra key a
 
 The key of a finished step is the SHA-256 of the canonical JSON of six named fields: `step`, `version`, `prompt_hash`, `model`, `privacy_mode` and `inputs`. A field that a step does not use is `null` (Q-F1, open question 6). `inputs` holds the SHA-256 of every raw record the step reads, under `raw:<kind>`, and of every step output it reads, under `step:<name>`, in save order.
 
-A finished AI step is also found by its name while nothing before it ran again, whatever the current model, so Resume never pays again for a finished step after a model change (N5). This closes ADR 0005 action item 3.
+A finished AI step is kept while its inputs are unchanged, whatever the current model or privacy mode, so Resume never pays again for a finished step after a model change (N5). Its output is saved twice: under its full key, and under its input key, which is the same six fields with `model` and `privacy_mode` null (`input_key`). A run tries the full key first, then the input key. A changed input, step version or prompt hash runs the step again. This closes ADR 0005 action item 3.
 
 ## The call and the parse
 

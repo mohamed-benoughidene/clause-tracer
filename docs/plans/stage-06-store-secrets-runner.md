@@ -1719,7 +1719,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
 
 **Fix tasks after the milestone 4 code review (owner, 5 Dec 2026).** Build S6-M4-T19 to T25 in this order, one commit each, with the footer `Task: S6-M4-Tn`. For each task, write the tests first and see the new ones fail (a test marked "guard" passes before and after), then change the code. **Done when, for every one of these tasks:** `.venv/bin/ruff check`, `.venv/bin/ruff format --check`, `.venv/bin/mypy src`, `.venv/bin/lint-imports`, `.venv/bin/python scripts/copy_lint.py` and the touched test files pass; GitHub runs the full check. Do not run `scripts/check.sh` on the owner's computer. If a test cannot pass as written, stop and report.
 
-- [ ] **S6-M4-T19: A finished AI step is kept only while its inputs are unchanged**
+- [x] **S6-M4-T19: A finished AI step is kept only while its inputs are unchanged**
   - **Why:** the runner remembered "an earlier step ran again" for one run only. After an interrupted run, the next run kept an AI output that was made from older inputs. This task replaces the `ran_again` rule of S6-M4-T11.
   - **Build:**
     - `steps.py`: `def input_key(spec: StepSpec, inputs: Mapping[str, str | tuple[str, ...]]) -> str` returns `cache_key(spec, model=None, privacy_mode=None, inputs=inputs)`. Docstring: "The key of an AI output without its model and privacy mode (N5)."

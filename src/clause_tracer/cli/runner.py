@@ -27,6 +27,7 @@ from clause_tracer.cli.steps import (
     StepSpec,
     cache_key,
     input_hashes,
+    input_key,
     model_for,
 )
 from clause_tracer.core import (
@@ -188,7 +189,6 @@ def run_steps(
 
     outputs: dict[str, object] = {}
     output_bytes: dict[str, bytes] = {}
-    ran_again = False
     total = len(steps)
     for index, spec in enumerate(steps, start=1):
         if cancel():
@@ -211,10 +211,9 @@ def run_steps(
         key = cache_key(spec, model=model, privacy_mode=privacy_mode, inputs=inputs)
 
         found = deps.store.load_derived(review_id, key)
-        if found is None and spec.prompt_hash is not None and not ran_again:
-            latest = deps.store.load_latest_derived(review_id, spec.name)
-            if latest is not None and latest.step_version == spec.version:
-                found = latest
+        is_missing_ai_output = found is None and spec.prompt_hash is not None
+        if is_missing_ai_output:
+            found = deps.store.load_derived(review_id, input_key(spec, inputs))
 
         value: object
         data: bytes
@@ -229,7 +228,6 @@ def run_steps(
             data = found.output
             from_store = True
         else:
-            ran_again = True
             ai = (
                 _StepAiCaller(review_id=review_id, step=spec.name, deps=deps, cancel=cancel)
                 if spec.prompt_hash is not None
@@ -246,18 +244,20 @@ def run_steps(
             )
             _check_shape(spec, value)
             data = encode(value)
-            deps.store.save_derived(
-                DerivedRecord(
-                    record_id=deps.new_record_id(),
-                    schema_version=1,
-                    review_id=review_id,
-                    step=spec.name,
-                    step_version=spec.version,
-                    cache_key=key,
-                    output=data,
-                    finished_at=deps.clock.now(),
+            save_keys = [input_key(spec, inputs), key] if spec.prompt_hash is not None else [key]
+            for save_key in save_keys:
+                deps.store.save_derived(
+                    DerivedRecord(
+                        record_id=deps.new_record_id(),
+                        schema_version=1,
+                        review_id=review_id,
+                        step=spec.name,
+                        step_version=spec.version,
+                        cache_key=save_key,
+                        output=data,
+                        finished_at=deps.clock.now(),
+                    )
                 )
-            )
             from_store = False
 
         outputs[spec.name] = value

@@ -121,3 +121,9 @@ def cache_key(
             }
         )
     ).hexdigest()
+
+
+def input_key(spec: StepSpec, inputs: Mapping[str, str | tuple[str, ...]]) -> str:
+    """The key of an AI output without its model and privacy mode (N5)."""
+
+    return cache_key(spec, model=None, privacy_mode=None, inputs=inputs)

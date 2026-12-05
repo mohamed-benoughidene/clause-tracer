@@ -14,7 +14,9 @@ from clause_tracer.cli.tests.steps_for_tests import (
     TEXT,
     CountingClient,
     RecordingSink,
+    count_step,
     echo_step,
+    judge_step,
     make_deps,
     make_row,
     never_cancelled,
@@ -179,6 +181,98 @@ def test_finished_ai_step_is_kept_after_a_model_change() -> None:
         [echo_step()],
         dataclasses.replace(
             deps, ai_client=second, get_settings=lambda: _settings("m2"), events=sink
+        ),
+        never_cancelled,
+    )
+    assert second.requests == []
+    finished = [event for event in sink.events if isinstance(event, StepFinished)]
+    assert [event.from_store for event in finished] == [True]
+
+
+def _save_second_text(store: InMemoryReviewStore) -> None:
+    store.save_raw(
+        RawRecord(
+            record_id=RecordId("raw-2"),
+            schema_version=1,
+            review_id=REVIEW,
+            kind=RawKind.PASTED_TEXT,
+            payload=b"Second text.",
+            saved_at=NOW,
+        )
+    )
+
+
+def test_old_answer_is_not_kept_after_an_interrupted_run() -> None:
+    store = _store()
+    steps = [count_step(), judge_step()]
+    deps = make_deps(store, ai_client=CountingClient())
+    run_steps(REVIEW, steps, deps, never_cancelled)
+    _save_second_text(store)
+    broken = CountingClient()
+    broken.fail_at = {1: NetworkUnavailableError()}
+    with pytest.raises(NetworkUnavailableError):
+        run_steps(REVIEW, steps, dataclasses.replace(deps, ai_client=broken), never_cancelled)
+    third = CountingClient()
+    outputs = run_steps(REVIEW, steps, dataclasses.replace(deps, ai_client=third), never_cancelled)
+    assert len(third.requests) == 1
+    assert third.requests[0].messages[-1].text == "Judge 38."
+    judged = outputs["judge"]
+    assert isinstance(judged, Wording)
+    assert judged.text == "Judge 38."
+
+
+def test_ai_step_is_kept_when_an_earlier_step_gives_the_same_output() -> None:
+    store = _store()
+    deps = make_deps(store, ai_client=CountingClient())
+    run_steps(REVIEW, [count_step(), judge_step()], deps, never_cancelled)
+    second = CountingClient()
+    sink = RecordingSink()
+    run_steps(
+        REVIEW,
+        [count_step(version=2), judge_step()],
+        dataclasses.replace(
+            deps, ai_client=second, get_settings=lambda: _settings("m2"), events=sink
+        ),
+        never_cancelled,
+    )
+    assert second.requests == []
+    finished = [event for event in sink.events if isinstance(event, StepFinished)]
+    assert [event.from_store for event in finished] == [False, True]
+
+
+def test_ai_step_runs_again_when_its_raw_input_changes() -> None:
+    store = _store()
+    deps = make_deps(store, ai_client=CountingClient())
+    run_steps(REVIEW, [echo_step()], deps, never_cancelled)
+    _save_second_text(store)
+    second = CountingClient()
+    sink = RecordingSink()
+    run_steps(
+        REVIEW,
+        [echo_step()],
+        dataclasses.replace(deps, ai_client=second, events=sink),
+        never_cancelled,
+    )
+    assert second.requests == []
+    finished = [event for event in sink.events if isinstance(event, StepFinished)]
+    assert [event.from_store for event in finished] == [False]
+
+
+def test_step_is_kept_after_the_settings_changed_during_it() -> None:
+    store = _store()
+    models = iter(["m0", "m1", "m2", "m3"])
+    first = dataclasses.replace(
+        make_deps(store, ai_client=CountingClient()),
+        get_settings=lambda: _settings(next(models)),
+    )
+    run_steps(REVIEW, [echo_step()], first, never_cancelled)
+    second = CountingClient()
+    sink = RecordingSink()
+    run_steps(
+        REVIEW,
+        [echo_step()],
+        dataclasses.replace(
+            first, ai_client=second, get_settings=lambda: _settings("m9"), events=sink
         ),
         never_cancelled,
     )

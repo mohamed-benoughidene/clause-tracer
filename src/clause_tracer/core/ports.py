@@ -181,8 +181,7 @@ class ReviewStore(Protocol):
         Input: the review id and the step name.
         Output: the record, or None.
         Raises: None.
-        Side effects: None. Used so Resume keeps a finished step whatever the
-            current model (N5).
+        Side effects: None.
         """
         ...
 
