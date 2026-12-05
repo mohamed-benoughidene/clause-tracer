@@ -292,8 +292,8 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
                 _print_item(env, item)
             if not env.stdout_is_terminal:
                 _line(env.stdout, plain_words("privacy_hidden_note", None, {}))
-            _line(env.stdout, plain_words("privacy_caution", None, {}))
-            _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+        _line(env.stdout, plain_words("privacy_caution", None, {}))
+        _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
     return ExitCode.OK
 
 

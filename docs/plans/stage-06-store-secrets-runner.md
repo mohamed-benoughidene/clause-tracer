@@ -2242,7 +2242,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I8, T2; S6-M5-T12 (the log holds faults only).
   - **Depends on:** S6-M5-T17.
 
-- [ ] **S6-M5-T19: An empty privacy list still shows the caution and the next step**
+- [x] **S6-M5-T19: An empty privacy list still shows the caution and the next step**
   - **Build:** In `privacy` in `commands.py`, move these two lines out of the `else:` block, to run after the whole `if not items:` / `else:` for both cases, at the same indent as `if not items:`:
     ```python
     _line(env.stdout, plain_words("privacy_caution", None, {}))

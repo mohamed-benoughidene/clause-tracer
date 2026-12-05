@@ -184,6 +184,22 @@ def test_doubt_slot_is_empty(tmp_path: Path) -> None:
     assert all(item.doubt is None for item in items)
 
 
+def test_empty_list_shows_the_caution_and_the_next_step(tmp_path: Path) -> None:
+    source = tmp_path / "plain.txt"
+    source.write_text("Payment is due in 30 days.\n", encoding="utf-8")
+    env = make_env(tmp_path, stdout_is_terminal=False)
+    review(env, input_path=source, playbook_path=None)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[0]
+    privacy(env, review_id=review_id, confirm=False)
+    text = _stdout(env)
+    assert "Items: 0" in text
+    assert "No personal details were found" in text
+    assert "The check can miss things." in text
+    assert "--confirm." in text
+    assert "Real names are shown only on the screen" not in text
+
+
 def test_control_characters_never_reach_the_screen(tmp_path: Path) -> None:
     source = tmp_path / "contract.txt"
     source.write_text(
