@@ -1,0 +1,158 @@
+"""The words of the command line (S6-M4-T7, Q-C0 to Q-C6)."""
+
+import re
+import string
+from pathlib import Path
+
+import clause_tracer.ingest
+from clause_tracer.cli.words import (
+    WORDS,
+    message_line,
+    shown_code,
+    variant_of,
+    words_for,
+    words_key,
+)
+from clause_tracer.core import (
+    ClauseTracerError,
+    ConfigError,
+    InputError,
+    InputTooLargeError,
+    LocalError,
+    ModelServiceError,
+    PlaybookFormatError,
+    ReviewCancelled,
+    UnreadableFileError,
+)
+
+ALLOWED_SLOTS = frozenset({"id", "n", "file", "setting", "status", "code"})
+
+
+def _rows_from_text(text: str) -> dict[tuple[str, str | None], str]:
+    start = text.index("### 4.19")
+    end = text.index("\n## ", start)
+    rows: dict[tuple[str, str | None], str] = {}
+    for line in text[start:end].splitlines():
+        if not line.startswith("|") or line.startswith("| ---") or line.startswith("| Key |"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 3:
+            continue
+        names = re.findall(r"`([^`]+)`", cells[0])
+        copy = re.sub(r"\[([a-z_]+)\]", r"{\1}", cells[2]).replace("`", "")
+        if len(names) == 1:
+            rows[(names[0], None)] = copy
+        else:
+            for variant in names[1:]:
+                rows[(names[0], variant)] = copy
+    return rows
+
+
+def _deck_rows() -> dict[tuple[str, str | None], str]:
+    text = (Path(__file__).parents[4] / "docs" / "ux-copy.md").read_text(encoding="utf-8")
+    return _rows_from_text(text)
+
+
+def _leaves() -> list[type[ClauseTracerError]]:
+    found: list[type[ClauseTracerError]] = []
+    stack: list[type[ClauseTracerError]] = [ClauseTracerError]
+    while stack:
+        current = stack.pop()
+        children = [
+            child
+            for child in current.__subclasses__()
+            if child.__module__ == "clause_tracer.core.errors"
+        ]
+        if children:
+            stack.extend(children)
+        else:
+            found.append(current)
+    return found
+
+
+def test_words_match_ux_copy() -> None:
+    assert _deck_rows() == dict(WORDS)
+
+
+def test_code_with_no_words_gets_the_general_words() -> None:
+    assert message_line("no_credit", None, {}) == message_line("internal", None, {}).replace(
+        "Code: internal", "Code: no_credit"
+    )
+
+
+def test_every_stage_6_code_has_words() -> None:
+    values: dict[str, str | int] = {
+        "id": "review-1",
+        "n": 1,
+        "file": "settings.json",
+        "setting": "log_level",
+        "status": "Draft",
+        "code": "example",
+    }
+    for leaf in _leaves():
+        is_input_leaf = issubclass(leaf, InputError) and leaf is not PlaybookFormatError
+        is_local_leaf = issubclass(leaf, LocalError)
+        holds_words = leaf is ReviewCancelled or is_input_leaf or is_local_leaf
+        if holds_words:
+            key, variant = words_key(leaf())
+            has_row = (key, variant) in WORDS or (key, None) in WORDS
+            assert has_row, key
+            assert words_for(*words_key(leaf()), values)
+    for name in dir(clause_tracer.ingest):
+        if name.startswith("WARNING_"):
+            assert (getattr(clause_tracer.ingest, name), None) in WORDS
+
+
+def test_only_named_slots() -> None:
+    for text in WORDS.values():
+        for _, field, _, _ in string.Formatter().parse(text):
+            if field is not None:
+                assert field in ALLOWED_SLOTS, field
+
+
+def test_too_large_variants() -> None:
+    cases: tuple[tuple[dict[str, str | int], str], ...] = (
+        ({"size_bytes": 1, "limit_bytes": 1}, "size"),
+        ({"size_chars": 1, "limit_chars": 1}, "size"),
+        ({"pages": 1, "limit_pages": 1}, "pages"),
+        ({"words": 1, "limit_words": 1}, "words"),
+        ({"chars": 1, "limit_chars": 1}, "chars"),
+        ({"hidden_items": 1, "limit_hidden_items": 1}, "hidden_items"),
+        ({"part": "word/document.xml", "size_bytes": 1, "limit_bytes": 1}, "part"),
+        ({"paragraphs": 1, "limit_paragraphs": 1}, "part"),
+    )
+    for context, variant in cases:
+        assert variant_of(InputTooLargeError(context)) == variant
+
+
+def test_unreadable_reason_falls_back() -> None:
+    unknown = UnreadableFileError({"reason": "zip_invalid"})
+    assert words_for(*words_key(unknown), {}) == WORDS[("unreadable_file", None)]
+    slow = UnreadableFileError({"reason": "too_slow"})
+    assert words_for(*words_key(slow), {}) == WORDS[("unreadable_file", "too_slow")]
+
+
+def test_cancelled_draft_has_its_own_words() -> None:
+    assert words_key(ReviewCancelled(), draft=True) == ("review_cancelled", "draft")
+    assert words_key(ReviewCancelled(), draft=False) == ("review_cancelled", None)
+    assert WORDS[("review_cancelled", "draft")] != WORDS[("review_cancelled", None)]
+
+
+def test_no_model_service_words_yet() -> None:
+    model_codes = {leaf.code for leaf in _leaves() if issubclass(leaf, ModelServiceError)}
+    assert model_codes
+    assert not any(key in model_codes for key, _ in WORDS)
+
+
+def test_line_adds_the_code() -> None:
+    assert message_line("word_notes", None, {}).endswith(" Code: word_notes")
+    internal = message_line("internal", None, {})
+    assert internal.endswith("Code: internal")
+    assert internal.count("Code:") == 1
+    assert message_line("review_cancelled", None, {"id": "review-1", "n": 2}) == (
+        "Review review-1 stopped at step 2. Finished steps are kept. Run clause-tracer resume "
+        "--review review-1 to carry on. Code: review_cancelled"
+    )
+    assert shown_code("config", "unreadable") == "config:unreadable"
+    assert shown_code("config", None) == "config"
+    assert isinstance(ConfigError(), LocalError)

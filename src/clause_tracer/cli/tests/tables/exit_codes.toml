@@ -1,0 +1,137 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Format: docs/plans/stage-06-store-secrets-runner.md, task S6-M4-T3.
+
+[[case]]
+id = "unreadable_file"
+error = "UnreadableFileError"
+exit = 3
+
+[[case]]
+id = "scanned_pdf"
+error = "ScannedPdfError"
+exit = 3
+
+[[case]]
+id = "old_word_file"
+error = "OldWordFileError"
+exit = 3
+
+[[case]]
+id = "input_too_large"
+error = "InputTooLargeError"
+exit = 3
+
+[[case]]
+id = "not_utf8"
+error = "NotUtf8Error"
+exit = 3
+
+[[case]]
+id = "empty_input"
+error = "EmptyInputError"
+exit = 3
+
+[[case]]
+id = "not_text"
+error = "NotTextError"
+exit = 3
+
+[[case]]
+id = "encrypted_pdf"
+error = "EncryptedPdfError"
+exit = 3
+
+[[case]]
+id = "playbook_format"
+error = "PlaybookFormatError"
+exit = 3
+
+[[case]]
+id = "network_unavailable"
+error = "NetworkUnavailableError"
+exit = 4
+
+[[case]]
+id = "invalid_api_key"
+error = "InvalidApiKeyError"
+exit = 4
+
+[[case]]
+id = "no_credit"
+error = "NoCreditError"
+exit = 4
+
+[[case]]
+id = "rate_limited"
+error = "RateLimitedError"
+exit = 4
+
+[[case]]
+id = "no_private_model"
+error = "NoPrivateModelError"
+exit = 4
+
+[[case]]
+id = "model_timeout"
+error = "ModelTimeoutError"
+exit = 4
+
+[[case]]
+id = "model_reply_invalid"
+error = "ModelReplyInvalidError"
+exit = 4
+
+[[case]]
+id = "secret_store_unavailable"
+error = "SecretStoreUnavailableError"
+exit = 5
+
+[[case]]
+id = "storage_corrupt"
+error = "StorageCorruptError"
+exit = 5
+
+[[case]]
+id = "schema_too_new"
+error = "SchemaTooNewError"
+exit = 5
+
+[[case]]
+id = "config"
+error = "ConfigError"
+exit = 5
+
+[[case]]
+id = "engine_busy"
+error = "EngineBusyError"
+exit = 5
+
+[[case]]
+id = "wrong_passphrase"
+error = "WrongPassphraseError"
+exit = 5
+
+[[case]]
+id = "review_not_found"
+error = "ReviewNotFoundError"
+exit = 2
+
+[[case]]
+id = "duplicate_record"
+error = "DuplicateRecordError"
+exit = 1
+
+[[case]]
+id = "starter_playbook"
+error = "StarterPlaybookError"
+exit = 1
+
+[[case]]
+id = "internal"
+error = "RuntimeError"
+exit = 1
+
+[[case]]
+id = "review_cancelled"
+error = "ReviewCancelled"
+exit = 6

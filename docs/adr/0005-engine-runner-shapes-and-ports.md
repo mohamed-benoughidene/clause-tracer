@@ -87,7 +87,7 @@ The facts about DBOS and Hamilton are verified. The choice of Option A over them
 ## Action Items
 1. [ ] Check `httpx2`'s maintainer, changelog and licence file before adding it with `uv add`.
 2. [ ] Confirm that Pydantic `TypeAdapter` validates straight into frozen, slotted dataclasses on the pinned version.
-3. [ ] Write the runner's cache-key rule and the call/parse split into `src/clause_tracer/cli/README.md`.
+3. [x] Write the runner's cache-key rule and the call/parse split into `src/clause_tracer/cli/README.md`.
 4. [ ] Record the `core` shapes and ports in `src/clause_tracer/core/README.md` when `core` is built (S3, write down input and output shapes).
 
 ## Amendment (12 Nov 2026): `httpx2` checked, and how to fake it in tests
@@ -131,3 +131,10 @@ Spec 6.2 says that a changed key, model or privacy mode applies from the next AI
 - **On the command line,** the function returns the copy read at start-up, so an edit to the settings file is seen by the next command. In the desktop app (stage 12), a change made in Settings goes to the engine, is checked there, and replaces the copy; it then applies from the next AI call.
 - **Privacy mode is kept per review.** The `Settings` value is only the default for new reviews, and changing it never changes an existing review (Spec 8.3). Each review keeps its own privacy mode in its own record, and the runner reads it from there. A change to a review's privacy mode applies from that review's next AI call.
 - **Each AI call records** the provider, the model and the privacy mode it used (Spec 6.2).
+
+## Amendment (3 Dec 2026): the runner's step shape and key
+
+- **`StepSpec` also carries `output_shape`, `output_many`, `prompt_hash`, `raw_inputs` and `step_inputs`.** A step's output is a shape of `core`, or a tuple of one, so the store can check what it reads back.
+- **The key is the SHA-256 of the canonical JSON of six named fields**, and a field that a step does not use is `null` (Q-F1, open question 6).
+- **A finished AI step is kept while its inputs are unchanged**, whatever the current model or privacy mode (N5; changed 5 Dec 2026). Its output is also saved under an input key: the same six fields with `model` and `privacy_mode` null.
+- **One engine per data folder holds a lock file** (Q-A1).

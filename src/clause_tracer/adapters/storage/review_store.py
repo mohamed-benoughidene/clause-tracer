@@ -407,6 +407,33 @@ class SqlCipherReviewStore:
             self.delete_review(review_id)
         return tuple(sorted(due))
 
+    def interrupt_running(self) -> tuple[ReviewId, ...]:
+        """Move every Running review to Interrupted; return their ids, sorted."""
+
+        with self._database.transaction():
+            rows = self._database.execute(
+                "SELECT reviews.review_id FROM reviews "
+                "JOIN review_keys ON review_keys.review_id = reviews.review_id "
+                "WHERE reviews.status = ?",
+                (ReviewStatus.RUNNING.value,),
+            )
+            review_ids = tuple(sorted(ReviewId(str(row[0])) for row in rows))
+            for review_id in review_ids:
+                try:
+                    row = self._require_row(review_id)
+                    self._write_row(
+                        self._require_key(review_id),
+                        dataclasses.replace(row, status=ReviewStatus.INTERRUPTED),
+                    )
+                except StorageCorruptError as error:
+                    if error.context.get("part") == "database":
+                        raise
+                    self._database.execute(
+                        "UPDATE reviews SET status = ? WHERE review_id = ?",
+                        (ReviewStatus.INTERRUPTED.value, review_id),
+                    )
+        return review_ids
+
     def _delete_key(self, review_id: ReviewId) -> None:
         self._database.execute("DELETE FROM review_keys WHERE review_id = ?", (review_id,))
 

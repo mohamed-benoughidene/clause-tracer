@@ -181,8 +181,7 @@ class ReviewStore(Protocol):
         Input: the review id and the step name.
         Output: the record, or None.
         Raises: None.
-        Side effects: None. Used so Resume keeps a finished step whatever the
-            current model (N5).
+        Side effects: None.
         """
         ...
 
@@ -304,6 +303,20 @@ class ReviewStore(Protocol):
         Side effects: the due reviews and their data are removed. A review's last
             change is its row's last_change. A Running review is never deleted;
             when it falls due, it waits until it stops (N6).
+        """
+        ...
+
+    def interrupt_running(self) -> tuple[ReviewId, ...]:
+        """Move every Running review to Interrupted.
+
+        Input: None.
+        Output: the ids of the reviews moved, sorted.
+        Raises: None. The encrypted store raises StorageCorruptError when the
+            database file itself is damaged.
+        Side effects: each Running review becomes Interrupted and its last_change
+            stays; with no Running review nothing changes (I8). The encrypted
+            store finds them by their plain status column; for a review it cannot
+            open, it changes that column only.
         """
         ...
 

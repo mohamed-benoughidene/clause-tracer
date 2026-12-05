@@ -144,6 +144,10 @@ class DuplicateRecordError(LocalError):
     code: ClassVar[str] = "duplicate_record"
 
 
+class EngineBusyError(LocalError):
+    code: ClassVar[str] = "engine_busy"
+
+
 class ReviewNotFoundError(LocalError):
     code: ClassVar[str] = "review_not_found"
 
