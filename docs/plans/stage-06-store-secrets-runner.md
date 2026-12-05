@@ -1901,7 +1901,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** D4, T1, T13; [Spec 4.1](../spec.md#41-playbooks); Q-A2, O-40.
   - **Depends on:** S6-M5-T1, S6-M5-T2.
 
-- [ ] **S6-M5-T4: The command-line words of milestone 5 (open question 13)**
+- [x] **S6-M5-T4: The command-line words of milestone 5 (open question 13)**
   - **Build:**
     - In `docs/ux-copy.md`, section 4.19: in its first paragraph, replace "The playbook-file words come with the playbook reader in build stage 6, milestone 5." with "Output lines and prompts carry no code; the When cell says \"no code\"."; in the row `review_cancelled` `draft`, add " Run `clause-tracer privacy --review [id]` to carry on." at the end of the Copy cell; and add, at the end of the table, the rows of the box at the end of this task, exactly. Checked 3 Dec 2026, and again 5 Dec 2026 with the three rows added that day, on a copy of the repo: `copy_lint.py` gives 0 FAIL and no new WARN. Five `deck-prototype-mismatch` warnings go away. One is a real match ("Ready to check"). Four are not: the label rows `Address [number]`, `Email [number]` and `ID [number]` act as wildcards and match the prototype's privacy rows (such as "Address 1 14 Harbour Street, Leeds LS1 4AB 1 place"). The owner accepts this with open question 13.
     - In `src/clause_tracer/cli/words.py`: add `def plain_words(key: str, variant: str | None, values: Mapping[str, str | int]) -> str`, which returns `words_for(key, variant, values)` with no code. `message_line` stays for errors, warnings and refusals.
