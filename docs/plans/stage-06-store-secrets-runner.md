@@ -1651,7 +1651,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** D5, I8, S3, T12; ADR 0006; `SECURITY.md`.
   - **Depends on:** milestone 3.
 
-- [ ] **S6-M4-T13: A sent run, its status and the start-up sweep**
+- [x] **S6-M4-T13: A sent run, its status and the start-up sweep**
   - **Build:** In `runner.py`:
     - `@dataclass(frozen=True, slots=True, kw_only=True) class RunResult` with `status: ReviewStatus`, `error: BaseException | None`, `step: str | None`, `index: int | None` and `cost: CostTotal`.
     - `def run_sent_review(review_id: ReviewId, steps: Sequence[StepSpec], deps: RunDeps, cancel: CancelCheck) -> RunResult`. When the row is missing, raise `ReviewNotFoundError({"review_id": review_id})`; when its status is not `RUNNING`, raise `ValueError("a sent review runs only while it is running")`. Run `run_steps` with a sink that passes each event on to `deps.events` and remembers the `step` and `index` of the last `StepStarted`. The step and index of the result are those of a `ReviewCancelled` context when it holds them, else those remembered. Then:

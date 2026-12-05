@@ -10,7 +10,16 @@ from types import MappingProxyType
 from typing import Any
 
 from clause_tracer.adapters.storage.codec import decode, encode
-from clause_tracer.cli.events import CallFinished, EventSink, StepFinished, StepStarted
+from clause_tracer.cli.engine_lock import EngineLock
+from clause_tracer.cli.events import (
+    CallFinished,
+    Event,
+    EventSink,
+    ReviewFailed,
+    ReviewInterrupted,
+    StepFinished,
+    StepStarted,
+)
 from clause_tracer.cli.settings_file import SettingsGetter
 from clause_tracer.cli.steps import (
     CallSettings,
@@ -26,7 +35,9 @@ from clause_tracer.core import (
     AiReply,
     AiRequest,
     CancelCheck,
+    ClauseTracerError,
     Clock,
+    CostTotal,
     DerivedRecord,
     ModelServiceError,
     PrivacyMode,
@@ -35,8 +46,10 @@ from clause_tracer.core import (
     ReviewCancelled,
     ReviewId,
     ReviewNotFoundError,
+    ReviewStatus,
     ReviewStore,
     request_sha256,
+    total_cost,
 )
 
 
@@ -144,6 +157,17 @@ class _StepAiCaller:
             )
         )
         return reply
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class RunResult:
+    """What a sent run did: its status, its error, its place and its cost."""
+
+    status: ReviewStatus
+    error: BaseException | None
+    step: str | None
+    index: int | None
+    cost: CostTotal
 
 
 def run_steps(
@@ -272,3 +296,81 @@ def _check_shape(spec: StepSpec, value: object) -> None:
         fits = type(value) is spec.output_shape
     if not fits:
         raise TypeError(f"step {spec.name} returned the wrong shape")
+
+
+def run_sent_review(
+    review_id: ReviewId,
+    steps: Sequence[StepSpec],
+    deps: RunDeps,
+    cancel: CancelCheck,
+) -> RunResult:
+    """Run a sent review, move its status, and return the result; its error is not raised."""
+
+    row = deps.store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    if row.status is not ReviewStatus.RUNNING:
+        raise ValueError("a sent review runs only while it is running")
+
+    remembered: list[StepStarted] = []
+
+    def sink(event: Event) -> None:
+        if isinstance(event, StepStarted):
+            remembered.append(event)
+        deps.events(event)
+
+    forwarding = dataclasses.replace(deps, events=sink)
+    error: Exception | None = None
+    try:
+        run_steps(review_id, steps, forwarding, cancel)
+    except Exception as caught:
+        error = caught
+
+    context: Mapping[str, str | int] = {}
+    if isinstance(error, ReviewCancelled):
+        context = error.context
+    last = remembered[-1] if remembered else None
+    step = str(context["step"]) if "step" in context else (last.step if last else None)
+    index = int(context["index"]) if "index" in context else (last.index if last else None)
+
+    if error is None:
+        status = ReviewStatus.READY_TO_CHECK
+    elif isinstance(error, (ModelServiceError, ReviewCancelled)):
+        status = ReviewStatus.INTERRUPTED
+    else:
+        status = ReviewStatus.FAILED
+    deps.store.set_status(review_id, status, deps.clock.now())
+    cost = total_cost(deps.store.load_records(review_id))
+
+    if isinstance(error, (ModelServiceError, ReviewCancelled)):
+        deps.events(
+            ReviewInterrupted(
+                review_id=review_id,
+                code=error.code,
+                step=step,
+                index=index,
+                known_usd=cost.known_usd,
+                unpriced_calls=cost.unpriced_calls,
+            )
+        )
+    elif error is not None:
+        code = error.code if isinstance(error, ClauseTracerError) else "internal"
+        deps.events(
+            ReviewFailed(
+                review_id=review_id,
+                code=code,
+                step=step,
+                index=index,
+                known_usd=cost.known_usd,
+                unpriced_calls=cost.unpriced_calls,
+            )
+        )
+    return RunResult(status=status, error=error, step=step, index=index, cost=cost)
+
+
+def sweep_running(store: ReviewStore, lock: EngineLock) -> tuple[ReviewId, ...]:
+    """Move every Running review to Interrupted, while the engine lock is held."""
+
+    if not lock.held:
+        raise ValueError("the sweep needs the engine lock")
+    return store.interrupt_running()

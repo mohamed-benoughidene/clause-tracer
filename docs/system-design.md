@@ -487,7 +487,7 @@ This gives 30 calls for the starter playbook (P 11, W 1) over 50 clauses: 11 + 2
 
 ### 8.1 Statuses
 
-Review statuses and their moves are fixed by Spec 6.3. The runner writes the status row after each step, so a crash leaves the review Interrupted, never half-finished.
+Review statuses and their moves are fixed by Spec 6.3. The runner saves each step's output when the step finishes. A review stays Running until its last step finishes; a crash leaves it Running, and at the next start-up, while it holds the engine lock, the engine moves every Running review to Interrupted (owner, 3 Dec 2026, Q-A1). For a review it cannot open, it changes the plain status only, so auto-delete still removes it (owner, 5 Dec 2026).
 
 ### 8.2 Calls to the AI service
 
