@@ -1,5 +1,6 @@
 """The `.ctplaybook` reader (S6-M5-T1)."""
 
+import dataclasses
 import json
 from decimal import Decimal
 from pathlib import Path
@@ -9,9 +10,12 @@ import pytest
 from clause_tracer.cli.playbook_file import (
     FORMAT_NAME,
     MAX_PLAYBOOK_BYTES,
+    playbook_file_bytes,
     read_playbook_file,
 )
+from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
+    CustomerId,
     Direction,
     Level,
     NumberRule,
@@ -230,3 +234,46 @@ def test_error_holds_no_file_text() -> None:
     error = _refused(_position(topic="Kestrel7Canary\u202e"), "hidden_characters")
     assert "Kestrel7Canary" not in error.context
     assert "Kestrel7Canary" not in str(error)
+
+
+def test_export_drops_customer_notes_and_starter() -> None:
+    starter = dataclasses.replace(load_starter(), customer_id=CustomerId("cust-1"))
+    data = playbook_file_bytes(starter)
+    for dropped in (b"why_note", b"customer_id", b"starter", b"starter-freelancer-v1"):
+        assert dropped not in data
+
+
+def test_export_reads_back() -> None:
+    starter = load_starter()
+    written = playbook_file_bytes(starter)
+    read = read_playbook_file(written, playbook_id=starter.id)
+    positions = tuple(dataclasses.replace(p, why_note=None) for p in starter.positions)
+    assert read == dataclasses.replace(
+        starter, customer_id=None, starter=False, positions=positions
+    )
+
+
+def test_export_writes_plain_limits() -> None:
+    playbook = read_playbook_file(SAMPLE_BYTES, playbook_id=PlaybookId("pb-1"))
+    rule = playbook.positions[0].rule
+    assert isinstance(rule, NumberRule)
+    position = dataclasses.replace(
+        playbook.positions[0],
+        rule=dataclasses.replace(
+            rule, preferred_limit=Decimal("1E+2"), acceptable_limit=Decimal("200")
+        ),
+    )
+    changed = dataclasses.replace(playbook, positions=(position,))
+    assert b'"preferred_limit": "100"' in playbook_file_bytes(changed)
+
+
+def test_export_refuses_what_it_cannot_read() -> None:
+    playbook = read_playbook_file(SAMPLE_BYTES, playbook_id=PlaybookId("pb-1"))
+    rule = playbook.positions[0].rule
+    assert isinstance(rule, NumberRule)
+    position = dataclasses.replace(
+        playbook.positions[0],
+        rule=dataclasses.replace(rule, preferred_limit=Decimal("1234567")),
+    )
+    with pytest.raises(ValueError, match="cannot be written"):
+        playbook_file_bytes(dataclasses.replace(playbook, positions=(position,)))

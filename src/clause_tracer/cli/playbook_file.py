@@ -5,6 +5,7 @@ A playbook file is untrusted text. Pydantic lives in `cli`, never in
 file's text (I9).
 """
 
+import json
 import unicodedata
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -222,3 +223,50 @@ def _to_position(position: _NumberPosition | _YesNoPosition | _WordsPosition) ->
         missing_level=position.missing_level,
         why_note=position.why_note,
     )
+
+
+def playbook_file_bytes(playbook: Playbook) -> bytes:
+    """Write one playbook as a playbook file (Spec 4.1, O-40).
+
+    The result always reads back, so a file the app writes is never lost.
+    """
+
+    data = {
+        "format": FORMAT_NAME,
+        "version": FORMAT_VERSION,
+        "name": playbook.name,
+        "side": playbook.side,
+        "positions": [_position_plain(position) for position in playbook.positions],
+    }
+    result = (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode(
+        "utf-8"
+    )
+    try:
+        read_playbook_file(result, playbook_id=playbook.id)
+    except PlaybookFormatError:
+        raise ValueError("this playbook cannot be written as a playbook file") from None
+    return result
+
+
+def _position_plain(position: Position) -> dict[str, object]:
+    plain: dict[str, object] = {
+        "type": position.type.value,
+        "id": position.id,
+        "topic": position.topic,
+    }
+    rule = position.rule
+    if isinstance(rule, NumberRule):
+        plain["unit"] = rule.unit.value
+        plain["direction"] = rule.direction.value
+        plain["preferred_limit"] = format(rule.preferred_limit, "f")
+        plain["acceptable_limit"] = format(rule.acceptable_limit, "f")
+    elif isinstance(rule, YesNoRule):
+        plain["question"] = rule.question
+        plain["yes_level"] = rule.yes_level.value
+        plain["no_level"] = rule.no_level.value
+    else:
+        plain["preferred"] = rule.preferred
+        plain["acceptable"] = rule.acceptable
+        plain["walk_away"] = rule.walk_away
+    plain["missing_level"] = position.missing_level.value
+    return plain
