@@ -107,6 +107,31 @@ def test_relative_data_dir_is_refused(folders: Path) -> None:
     assert raised.value.context == {"setting": "data_dir"}
 
 
+def test_nul_in_data_dir_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"data_dir": str(folders) + "\x00"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "data_dir"}
+
+
+def test_file_that_may_not_be_read_is_unreadable(
+    folders: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self: Path) -> bytes:
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "read_bytes", refuse)
+    with pytest.raises(ConfigError) as raised:
+        load_settings(folders / SETTINGS_FILE_NAME)
+    assert raised.value.context == {"reason": "unreadable"}
+
+
+def test_file_in_place_of_the_folder_gives_the_defaults(folders: Path) -> None:
+    (folders / "plain").write_text("not a folder", encoding="utf-8")
+    assert load_settings(folders / "plain" / SETTINGS_FILE_NAME) == _defaults()
+
+
 def test_broken_file_is_unreadable(folders: Path) -> None:
     path = folders / SETTINGS_FILE_NAME
     for data in (b"{", b'{"a":1,"a":2}', b'{"auto_delete_days": NaN}', b"[]"):

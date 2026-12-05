@@ -73,8 +73,11 @@ class _SettingsFile(BaseModel):
 def load_settings(path: Path) -> Settings:
     """Read the settings file, or the Spec 14.3 defaults when it is missing."""
 
-    file = _read_file(path) if path.exists() else _SettingsFile()
-    if file.data_dir is not None and not Path(file.data_dir).is_absolute():
+    file = _read_file(path)
+    is_bad_data_dir = file.data_dir is not None and (
+        "\x00" in file.data_dir or not Path(file.data_dir).is_absolute()
+    )
+    if is_bad_data_dir:
         raise ConfigError({"setting": "data_dir"})
     return Settings(
         default_model=file.default_model,
@@ -90,6 +93,8 @@ def load_settings(path: Path) -> Settings:
 def _read_file(path: Path) -> _SettingsFile:
     try:
         data = path.read_bytes()
+    except (FileNotFoundError, NotADirectoryError):
+        return _SettingsFile()
     except OSError:
         raise ConfigError({"reason": "unreadable"}) from None
     if len(data) > MAX_SETTINGS_BYTES:

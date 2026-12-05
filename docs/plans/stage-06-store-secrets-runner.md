@@ -1751,7 +1751,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I9; [Spec 8.4](../spec.md); Q-A2.
   - **Depends on:** S6-M4-T5.
 
-- [ ] **S6-M4-T21: An unreadable settings folder and a NUL in `data_dir` are settings errors**
+- [x] **S6-M4-T21: An unreadable settings folder and a NUL in `data_dir` are settings errors**
   - **Build:** in `settings_file.py`:
     - `load_settings` starts with `file = _read_file(path)` and no longer calls `path.exists()`.
     - `_read_file`: in the `try` around `path.read_bytes()`, `except (FileNotFoundError, NotADirectoryError): return _SettingsFile()` comes first; `except OSError` raises `ConfigError({"reason": "unreadable"}) from None`, as now.
