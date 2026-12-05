@@ -1682,7 +1682,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I7, T13, D4; [Spec 8.3](../spec.md#83-stored-data); [system design 9.1](../system-design.md#91-trust-boundaries) ("Engine → logs"); [testing strategy 8](../testing-strategy.md#8-privacy-and-security-tests); Q-B3, O-33, O-34, O-55, O-89.
   - **Depends on:** S6-M4-T6, S6-M4-T7, S6-M4-T13.
 
-- [ ] **S6-M4-T15: The composition root**
+- [x] **S6-M4-T15: The composition root**
   - **Build:** Create `src/clause_tracer/cli/_wiring.py` (ADR 0005: the one place that builds adapters):
     - `class SystemClock` (satisfies `Clock`): `now()` returns `datetime.now(UTC)` (system design 3.1: the real clock is standard library, in `cli`).
     - `class CancelFlag`: holds a `threading.Event`; `def set(self) -> None`; `def __call__(self) -> bool` returns whether it is set. One flag per run, so a cancel names one review (N16). Milestone 5 sets it from Ctrl+C.
