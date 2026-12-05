@@ -2612,7 +2612,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** testing strategy 8 ("No telemetry"); Spec 8.1; ADR 0015 (point 8); O-56; open question 14.
   - **Depends on:** S6-M6-T1.
 
-- [ ] **S6-M6-T3: The coverage floors of `adapters` and `cli` (O-63)**
+- [x] **S6-M6-T3: The coverage floors of `adapters` and `cli` (O-63)**
   - **Build:** In `scripts/check.sh`, after the line of `privacy`, add these two lines:
     ```bash
     run coverage report --include='src/clause_tracer/adapters/*' --fail-under=70

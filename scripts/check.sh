@@ -25,3 +25,5 @@ run coverage report --include='src/clause_tracer/core/*' --fail-under=95
 run coverage report --include='src/clause_tracer/ingest/*' --fail-under=85
 run coverage report --include='src/clause_tracer/links/*' --fail-under=85
 run coverage report --include='src/clause_tracer/privacy/*' --fail-under=85
+run coverage report --include='src/clause_tracer/adapters/*' --fail-under=70
+run coverage report --include='src/clause_tracer/cli/*' --fail-under=60

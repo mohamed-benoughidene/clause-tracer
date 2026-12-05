@@ -274,7 +274,7 @@ Limits to state plainly: the CI Windows machine is a server edition, so it will 
 
 ## 11. Coverage targets
 
-Branch coverage, set per package, because one global number lets a large well-tested module hide a weak one. Measurement arrives in build stage 1 with `coverage` (decided 14 Nov 2026): `scripts/check.sh` runs the tests under `coverage run --branch` and fails when `core` is under 95%. Each later package gets its floor in the stage that builds it.
+Branch coverage, set per package, because one global number lets a large well-tested module hide a weak one. Measurement arrives in build stage 1 with `coverage` (decided 14 Nov 2026): `scripts/check.sh` runs the tests under `coverage run --branch` and fails when `core` is under 95%. Each later package gets its floor in the stage that builds it. Stage 6 set `adapters` at 70% and `cli` at 60%. Each floor counts the package's own test files too, as every floor has since stage 1, and it is checked on both CI runners, so a file that runs on one system only counts as missed on the other.
 
 | Package | Branch coverage |
 | --- | --- |
