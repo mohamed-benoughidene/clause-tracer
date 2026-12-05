@@ -2222,7 +2222,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I11, T2; [AGENTS.md](../../AGENTS.md) "Treat contracts as untrusted".
   - **Depends on:** S6-M5-T16.
 
-- [ ] **S6-M5-T18: A stopped start leaves no Draft, and Ctrl+C is not logged as a fault**
+- [x] **S6-M5-T18: A stopped start leaves no Draft, and Ctrl+C is not logged as a fault**
   - **Build:** In `commands.py`:
     - Add `import contextlib`.
     - In `review`, put the two calls `engine.store.create_review(...)` and `engine.store.save_raw(...)`, with their arguments unchanged, inside one `try`, and add after it:
@@ -2769,3 +2769,4 @@ Filled in when the stage is done.
 | 5 Dec 2026 | S6-M5-T15, then S6-M5-T8 to S6-M5-T14 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |
 | 5 Dec 2026 | S6-M5-T12 | The fault log is one small `_LogFaults` context manager around a command's body, not an inline `try` in each command | Same order and the same `log_error` call. It reads the review id when the fault happens, which `review` needs because it makes the id inside the engine | No |
 | 5 Dec 2026 | S6-M5-T13 | `test_review_is_deleted_on_schedule` makes its own Draft, confirm and send instead of reusing the review of the first test | Pytest runs each test on its own folder; the checks and the two clock positions are the same | No |
+| 5 Dec 2026 | S6-M5-T18 | `ruff format` put the `privacy_mode` value of the `create_review` call on one line again | The manual reflow from the move in T16 was not the formatter's chosen form; the arguments and their meaning are unchanged | No |

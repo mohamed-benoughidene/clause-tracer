@@ -5,6 +5,7 @@ Each command checks what it can before the engine opens, then works inside
 name is printed.
 """
 
+import contextlib
 import dataclasses
 import logging
 import unicodedata
@@ -68,7 +69,7 @@ class _LogFaults:
         error: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        if error is not None and not isinstance(error, CommandRefused):
+        if isinstance(error, Exception) and not isinstance(error, CommandRefused):
             log_error(
                 self._logger,
                 error=error,
@@ -135,30 +136,35 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
         review_id = ReviewId(uuid.uuid4().hex)
         faults.review_id = review_id
         now = env.clock.now()
-        engine.store.create_review(
-            ReviewRow(
-                review_id=review_id,
-                schema_version=1,
-                name=name,
-                status=ReviewStatus.DRAFT,
-                playbook_id=playbook_id,
-                privacy_mode=(
-                    PrivacyMode.ON if engine.settings.private_mode_default else PrivacyMode.OFF
-                ),
-                created_at=now,
-                last_change=now,
+        try:
+            engine.store.create_review(
+                ReviewRow(
+                    review_id=review_id,
+                    schema_version=1,
+                    name=name,
+                    status=ReviewStatus.DRAFT,
+                    playbook_id=playbook_id,
+                    privacy_mode=(
+                        PrivacyMode.ON if engine.settings.private_mode_default else PrivacyMode.OFF
+                    ),
+                    created_at=now,
+                    last_change=now,
+                )
             )
-        )
-        engine.store.save_raw(
-            RawRecord(
-                record_id=new_record_id(),
-                schema_version=1,
-                review_id=review_id,
-                kind=RawKind.SOURCE_FILE,
-                payload=data,
-                saved_at=now,
+            engine.store.save_raw(
+                RawRecord(
+                    record_id=new_record_id(),
+                    schema_version=1,
+                    review_id=review_id,
+                    kind=RawKind.SOURCE_FILE,
+                    payload=data,
+                    saved_at=now,
+                )
             )
-        )
+        except BaseException:
+            with contextlib.suppress(Exception):
+                engine.store.delete_review(review_id)
+            raise
         for warning in document.warnings:
             values = {"n": warning.page} if warning.page is not None else {}
             _line(env.stderr, message_line(warning.code, None, values))

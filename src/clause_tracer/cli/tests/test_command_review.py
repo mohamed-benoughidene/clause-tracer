@@ -11,6 +11,8 @@ from typing import cast
 import pytest
 
 import clause_tracer.ingest
+from clause_tracer.adapters.storage import SqlCipherReviewStore
+from clause_tracer.cli.__main__ import main
 from clause_tracer.cli._wiring import CancelFlag
 from clause_tracer.cli.commands import review, screen_text
 from clause_tracer.cli.engine import open_engine
@@ -188,6 +190,37 @@ def test_large_playbook_is_read_only_to_the_limit(
         review(env, input_path=SAMPLE_CONTRACT, playbook_path=big)
     assert raised.value.context["reason"] == "too_large"
     assert sizes == [MAX_PLAYBOOK_BYTES + 1]
+
+
+def test_ctrl_c_while_saving_leaves_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = make_env(tmp_path)
+
+    def stop(self: object, record: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(SqlCipherReviewStore, "save_raw", stop)
+    assert main(["review", "--input", str(SAMPLE_CONTRACT)], env=env) == 6
+    monkeypatch.undo()
+    with open_engine(env) as engine:
+        assert not engine.store.list_reviews()
+    for path in (tmp_path / "data" / "logs").iterdir():
+        assert "error code=" not in path.read_text(encoding="utf-8", errors="replace")
+
+
+def test_failed_save_leaves_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    env = make_env(tmp_path)
+
+    def stop(self: object, record: object) -> None:
+        raise OSError("no space")
+
+    monkeypatch.setattr(SqlCipherReviewStore, "save_raw", stop)
+    with pytest.raises(OSError):
+        review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
+    monkeypatch.undo()
+    with open_engine(env) as engine:
+        assert not engine.store.list_reviews()
 
 
 def test_private_mode_follows_the_setting(tmp_path: Path) -> None:
