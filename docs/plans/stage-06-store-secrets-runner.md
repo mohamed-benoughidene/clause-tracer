@@ -1741,7 +1741,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** D2, T13; N5; open question 6; ADR 0005.
   - **Depends on:** S6-M4-T12.
 
-- [ ] **S6-M4-T20: The strict JSON gate refuses long numbers and lone surrogates**
+- [x] **S6-M4-T20: The strict JSON gate refuses long numbers and lone surrogates**
   - **Build:**
     - `strict_json.py`: `MAX_INT_DIGITS = 100  # [Assumption]`. Pass `parse_int=_bounded_int` to `json.loads`. `_bounded_int(text: str) -> int` raises `StrictJsonError("number_too_long")` when `len(text.lstrip("-")) > MAX_INT_DIGITS`, else returns `int(text)`.
     - `strict_json.py`: after `json.loads` succeeds, call `_refuse_lone_surrogates(value)` and then return the value. `_refuse_lone_surrogates(value: object) -> None` walks with an explicit list used as a stack (no recursion): for a `str`, call `.encode()` and turn `UnicodeEncodeError` into `StrictJsonError("lone_surrogate") from None`; for a `dict`, add its keys and its values; for a `list`, add its items.
@@ -2499,3 +2499,4 @@ Filled in when the stage is done.
 | 5 Dec 2026 | S6-M4-T11 | `run_steps` gives every step `ai=None`; S6-M4-T12 adds `_StepAiCaller` and passes it for an AI step | The plan puts the caller in T12, so T11 has nothing to build it with. No T11 test runs an AI step; T12 covers every AI-step test | No |
 | 5 Dec 2026 | S6-M4-T12 | `_StepAiCaller.call` raises `ReviewNotFoundError` when the review row is missing and `ValueError` when the AI client is missing; the echo test step raises `TypeError` when it has no caller | The first two narrow `ReviewRow \| None` and `AiClient \| None` for mypy strict; the last is test-only. `run_steps` already checks the client before any step runs | No |
 | 5 Dec 2026 | S6-M4-T12 | `test_a_new_version_runs_the_ai_step_again` asserts that the step runs again, stores a second output and sends 0 calls. The plan gave the test name only | A call is found by the hash of its exact request (ADR 0005), and the echo step builds the same requests in both versions | No |
+| 5 Dec 2026 | S6-M4-T20 | Ruff sorted the import block of `strict_json.py` and rewrapped one new test's `def` line in `test_settings_file.py` | Ruff's import rule and formatter; the code, the tests and the expected values are the same | No |

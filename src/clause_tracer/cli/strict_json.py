@@ -9,6 +9,8 @@ names a reason and never holds the data (I9).
 import json
 import math
 
+MAX_INT_DIGITS = 100  # [Assumption]
+
 
 class StrictJsonError(ValueError):
     """A JSON text the app refuses. The message is the reason only."""
@@ -28,16 +30,41 @@ def load_strict_json(data: bytes) -> object:
     if text.startswith("\ufeff"):
         raise StrictJsonError("not_json")
     try:
-        return json.loads(
+        value = json.loads(
             text,
             object_pairs_hook=_no_duplicate_keys,
             parse_constant=_refuse_constant,
             parse_float=_finite_float,
+            parse_int=_bounded_int,
         )
     except json.JSONDecodeError:
         raise StrictJsonError("not_json") from None
     except RecursionError:
         raise StrictJsonError("too_deep") from None
+    _refuse_lone_surrogates(value)
+    return value
+
+
+def _bounded_int(text: str) -> int:
+    if len(text.lstrip("-")) > MAX_INT_DIGITS:
+        raise StrictJsonError("number_too_long")
+    return int(text)
+
+
+def _refuse_lone_surrogates(value: object) -> None:
+    pending: list[object] = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            try:
+                item.encode()
+            except UnicodeEncodeError:
+                raise StrictJsonError("lone_surrogate") from None
+        elif isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

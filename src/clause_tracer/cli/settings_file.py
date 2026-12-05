@@ -103,6 +103,9 @@ def _read_file(path: Path) -> _SettingsFile:
     try:
         return _SettingsFile.model_validate(plain)
     except ValidationError as error:
+        has_no_place = not error.errors()[0]["loc"]
+        if has_no_place:
+            raise ConfigError({"reason": "unreadable"}) from None
         raise ConfigError({"setting": str(error.errors()[0]["loc"][0])}) from None
 
 

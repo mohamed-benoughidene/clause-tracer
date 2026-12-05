@@ -125,6 +125,30 @@ def test_error_holds_no_value_from_the_file(folders: Path) -> None:
     assert "Kestrel7Canary" not in str(raised.value)
 
 
+def test_values_the_gate_refuses_are_unreadable(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    for data in (
+        b'{"auto_delete_days": ' + b"9" * 5000 + b"}",
+        b'{"data_dir": "/x/\\ud800"}',
+        b'{"\\ud800": 1}',
+    ):
+        path.write_bytes(data)
+        with pytest.raises(ConfigError) as raised:
+            load_settings(path)
+        assert raised.value.context == {"reason": "unreadable"}
+
+
+def test_error_with_no_place_is_unreadable(folders: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {})
+    monkeypatch.setattr(
+        "clause_tracer.cli.settings_file.load_strict_json", lambda data: {"\ud800": 1}
+    )
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"reason": "unreadable"}
+
+
 def test_folders_follow_the_system(folders: Path) -> None:
     if sys.platform == "win32":
         assert config_dir() == folders / "roaming" / "Clause Tracer"

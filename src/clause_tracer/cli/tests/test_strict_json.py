@@ -44,6 +44,19 @@ def test_not_json_is_refused() -> None:
     assert _reason(b"{") == "not_json"
 
 
+def test_very_long_number_is_refused() -> None:
+    assert _reason(b'{"a":' + b"9" * 5000 + b"}") == "number_too_long"
+
+
+def test_lone_surrogate_is_refused() -> None:
+    for data in (b'"\\ud800"', b'{"a":["x","\\udfff"]}', b'{"\\ud800":1}'):
+        assert _reason(data) == "lone_surrogate"
+
+
+def test_surrogate_pair_is_read() -> None:
+    assert load_strict_json(b'"\\ud83d\\ude00"') == "\U0001f600"
+
+
 def test_error_holds_no_data() -> None:
     with pytest.raises(StrictJsonError) as raised:
         load_strict_json(b'{"Kestrel7Canary":1,"Kestrel7Canary":2}')
