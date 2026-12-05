@@ -2509,7 +2509,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** T9, S1; testing strategy 12 ("Architecture tests"); Q-D5; O-65, O-66.
   - **Depends on:** S6-M5-T14.
 
-- [ ] **S6-M6-T2: The static test of the two hosts (O-56, open question 14)**
+- [x] **S6-M6-T2: The static test of the two hosts (O-56, open question 14)**
   - **Build:** Create `tests/test_host_strings.py` exactly as below. It reads every string literal of every `.py` file in `src/clause_tracer` outside a `tests` folder, and fails on a web address or a host name whose host is not `openrouter.ai` or `github.com`. The four Word XML namespace names are allowed by their exact text: they are names in the file format, never addresses the app opens (owner, 4 Dec 2026, open question 14). If the test flags a module name inside a docstring or a message, such as `core.ai`, write it as its full dotted path (`clause_tracer.core.ai`); this is the only app change T2 allows. If it flags anything else, stop and ask the owner. In `tests/README.md`, add this row after the row of `test_architecture.py`:
     ```markdown
     | `test_host_strings.py` | The package's code names only the two allowed hosts (testing strategy 8) |
