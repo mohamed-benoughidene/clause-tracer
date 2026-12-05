@@ -2169,7 +2169,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** T3, T4, T13; [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) (Done when); O-46 to O-49.
   - **Depends on:** S6-M5-T12.
 
-- [ ] **S6-M5-T14: The `cli` README and the docs**
+- [x] **S6-M5-T14: The `cli` README and the docs**
   - **Build:** Docs only.
     - `src/clause_tracer/cli/README.md`: new sections "Commands" (the five commands, their flags, their output and exit codes, and the refusals with their exit codes), "The playbook file" (the format of S6-M5-T1, its limits, its reasons, export), "The starter", "Keys and the passphrase" (S6-M5-T5; the passphrase is typed for each command where there is no password store, N12; one saved key serves every data folder and is never written over), "The steps" (S6-M5-T6, and `NoDetector` until stage 7), "Start-up" (the order of S6-M5-T7; a data folder the app cannot use gives the `data_dir` settings error, S6-M5-T15), "Auto-delete" and "Real names on the screen" (N11 and the review name). Every new public name in backticks.
     - `src/clause_tracer/cli/samples/README.md`: as in S6-M5-T1.

@@ -396,6 +396,7 @@ The design is a **hybrid** ([ADR 0006](adr/0006-encrypted-storage-and-secrets.md
 - **Files.** `reviews.db` is the encrypted file; `key-source.json` beside it says, once, where the master key comes from, and holds no secret in plain form. HKDF makes two keys from the master key: one opens the file, one wraps the review keys (owner, 3 Dec 2026).
 - **Nothing readable is left in side files.** Temporary storage stays in memory, secure delete is on, and the write-ahead log is truncated after a delete and on close.
 - **The honest claim.** "Encrypted at rest. Once its key is destroyed, a review is unreadable by this app." Not "securely erased". A backup made earlier still holds the old key, and the app says so.
+- **One master key.** A new store uses a master key that the password store already holds, and never writes over it (owner, 5 Dec 2026).
 
 ### 5.3 What the password store does and does not protect
 
@@ -429,13 +430,16 @@ Requests that change data are safe to repeat (I14's idempotency rule, applied to
 ### 6.2 The command line
 
 ```text
-clause-tracer review --input contract.pdf --playbook freelancer.json --output report.pdf
+clause-tracer review --input contract.pdf [--playbook playbook.ctplaybook]
+clause-tracer privacy --review <id> [--confirm]
+clause-tracer send --review <id>
 clause-tracer resume --review <id>
+clause-tracer list
 clause-tracer serve --stdio
 python -m clause_tracer.<module> --input samples/…        # any module alone (S1)
 ```
 
-Exit codes are fixed in one place in `cli`: 0 success, 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable (I12). Results go to standard output and errors to standard error. `ReviewNotFoundError` gives 2, `StarterPlaybookError` and `DuplicateRecordError` give 1, `WrongPassphraseError` and `EngineBusyError` give 5 (owner, 3 Dec 2026).
+Exit codes are fixed in one place in `cli`: 0 success, 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable (I12). Results go to standard output and errors to standard error. `ReviewNotFoundError` gives 2, `StarterPlaybookError` and `DuplicateRecordError` give 1, `WrongPassphraseError` and `EngineBusyError` give 5 (owner, 3 Dec 2026). `review` stops at the privacy check with exit 0 (owner, 3 Dec 2026, N9). The refusals "not a draft", "not confirmed", "pick a playbook" and "not interrupted" give 2, the passphrase refusals 5, and Ctrl+C outside a run 6 (owner, 4 Dec 2026, open question 10). `--output` comes with the report in stage 11 (Q-D1).
 
 ### 6.3 The AI request
 
@@ -765,26 +769,26 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015). Built in stage 6, milestone 2: the backend pinned by direct import, Windows saves for this computer only, a closed unlock window stops with exit 5.
   - **Auto-delete:** runs at start-up and while the engine runs. "Delete all reviews" also clears temporary files and logs (Spec 8.3).
   - **Runner:** the hand-written runner in `cli`, with `StepSpec`, cache keys, the call and parse split, statuses, cancel and events.
-  - **Commands:** settings loaded once, exit codes, logs that carry no contract text, and the `review` and `resume` commands (section 6.2).
+  - **Commands:** settings loaded once, exit codes, logs that carry no contract text, and the commands `review`, `privacy`, `send`, `resume` and `list` (section 6.2).
   - **Playbooks:** reading the starter playbook and playbook files with a strict format and size limits, checked with the playbook checks that stage 1 builds in `core`, and exporting without the customer link or "why this matters" notes (Spec 4.1, 8.4).
   - **Store methods:** derived records by cache key and user state, added to `ReviewStore` as new methods (D5). A review's real last change then replaces the stage 1 stand-in (section 3.4, "Ports").
   - **Statuses** (owner, 3 Dec 2026): stage 6 builds Draft, Running, Ready to check, Interrupted and Failed, with Resume and Retry (Retry is Resume on a Failed review). The whole Spec 6.3 table is one pure table in `core` (`ALLOWED_MOVES`). Re-run comes in stage 8, Done and Undo in stage 12.
   - **Auto-delete rules** (owner, 3 Dec 2026): the store keeps the last auto-delete value applied (`AutoDeletePolicy`); a lowered value waits 3 days (`apply_auto_delete_setting`, `days_in_force`). The warning, its confirm window and the count of affected reviews are stage 12. While the clock is behind the last lowering, a lower value is not applied (owner, 4 Dec 2026); a later start applies it, because `run_auto_delete` applies `settings.auto_delete_days` at every start and after each sent run (S6-M5-T7).
   - **Cost:** the cost total of a review from its stored AI records. The ledger and the cap are stage 9.
   - **Starters and deleted playbooks** (owner, 3 Dec 2026): the store refuses any change to a starter playbook. A Draft whose playbook was deleted cannot be sent; `send` asks for a playbook.
+  - **Playbook file** (owner, 3 Dec 2026): strict JSON, `.ctplaybook`, read and written in `cli` (Q-A2, N14).
+  - **Privacy check on the command line** (owner, 3 Dec 2026): `review` stops at a Draft; `privacy` shows the list and confirms it; `send` runs the review (Q-A3, Q-G1).
 - **Governed by.** [ADR 0006](adr/0006-encrypted-storage-and-secrets.md) and its amendments, ADR 0005, ADR 0015, ADR 0016.
 - **Changed from the report.** The storage choice is made: `sqlcipher3` in a hybrid design, not "after the A/B decision".
 - **Done when** a review of the sample runs through the steps built so far, is saved encrypted, can be interrupted and resumed with no step run twice, and is deleted on schedule by a fixed clock.
 - **Tests, in the testing strategy.** Section 4 (the `adapters` and `cli` rows), section 3 (the contract suite against each fake and real adapter), section 8 (encryption at rest, deleting a review, auto-delete, storage settings, leaks in logs).
 - **Not yet decided:**
   - **Several reviews open at once:** the engine part is decided (owner, 3 Dec 2026, Q-A1): one engine per data folder, held by a lock; the runner works per review; every event carries the review id; a Running review left by a crash becomes Interrupted at start-up. How many reviews run at once, and what a closed tab does, is decided in stage 12 (Spec 13).
-  - **The playbook file format**, and which module reads it. Spec 8.4 asks only for a strict format with size limits, and ADR 0004 names no module for it.
-  - **How the command-line tool does the privacy check.** Spec 6.1 step 4 needs the user to confirm before anything is sent, and the `review` command in section 6.2 has no step for it. Settle this before stage 9 sends anything.
   - **Argon2id or scrypt** for the passphrase, if the pinned `cryptography` lacks Argon2id (ADR 0006 action item 2).
 
 ### 15.7 Stage 7: the Presidio adapter
 
-- **Builds.** Presidio with the adapter's own pinned config, `en_core_web_md` with ORGANIZATION on, loaded only in the step that needs it; a test of the loaded engine, model and recognisers; the planted-entity set.
+- **Builds.** Presidio with the adapter's own pinned config, `en_core_web_md` with ORGANIZATION on, loaded only in the step that needs it; a test of the loaded engine, model and recognisers; the planted-entity set. The `find` step stores the detector's findings as a raw record and raises its version (stage 6 passes `NoDetector`).
 - **Governed by.** ADR 0008.
 - **The adapter contract** (decided 21 Nov 2026, [stage 4 plan](plans/stage-04-privacy.md) questions 7 and 8). `PiiDetector.find` gets the whole text in one call, and its offsets are code points of exactly that text. The adapter does any chunking and offset mapping itself: windows overlap and break at white space, duplicates are removed, and nothing is silently truncated. If the adapter cannot cover the text, it raises and returns nothing. It returns spans only, never copied text. A detector error stops the run, and `privacy` does not catch it. The docstring of `PiiDetector` in `core/ports.py` says "Raises: None", which conflicts with failing closed. Stage 7 changes it in a `core` task.
 - **Changed from the report.** The bundle is decided: no recall race between bundling options. The medium model is measured on the planted-entity set, and a larger model or GLiNER comes in only under ADR 0008's switch rule.
@@ -835,6 +839,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 ### 15.11 Stage 11: `writing` and the rest of `outputs`
 
 - **Builds.**
+  - **Report:** `review --output` writes the report (Q-D1).
   - **Rewrite:** `writing.rewrite_clause` with the `{old, new}` edit form, applied by code. Known names are replaced in the clause and in the instruction, and Presidio checks the new text (Spec 4.6). `cli` then passes it to `checking`, which re-checks every affected position (ADR 0004). One suggestion per clause.
   - **Message:** the optional "Rewrite with AI", shown before and after, with every quote, number and name re-checked (ADR 0011 and its amendment). Code fills in names.
   - **Report:** the PDF built with ReportLab, all text plain. When it contains AI wording, it carries the fixed AI line on those pages and the written-by mark in its metadata, using the IPTC "digital source type" terms (ADR 0016).

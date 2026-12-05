@@ -2,6 +2,48 @@
 
 Wires the modules together and is the only place that reads files, prints and starts processes (Spec 9).
 
+## Commands
+
+`main` in `__main__.py` parses five subcommands and returns an exit code. `build_cli_env` in `_wiring.py` builds the real `CliEnv`, and a test passes its own `CliEnv` instead.
+
+| Command | Flags | What it does |
+| --- | --- | --- |
+| `review` | `--input <file>`, `--playbook <file>` | Reads the file, imports a playbook when given, saves a Draft and runs the Draft steps. It prints `draft_saved` and then `next_privacy`, and stops at the privacy check with exit 0. |
+| `privacy` | `--review <id>`, `--confirm` | Shows the privacy list, or confirms it. Real names appear only when standard output is a terminal; `--confirm` saves the `CONFIRMED_PLACEHOLDERS` record once. |
+| `send` | `--review <id>` | Runs a confirmed Draft whose playbook still exists. It saves the `PLAYBOOK_SNAPSHOT` record once, prints `review_ready` or the error words, then applies auto-delete. |
+| `resume` | `--review <id>` | Carries on an Interrupted review, or retries a Failed one. |
+| `list` | none | Prints one line per review, sorted by id, and changes nothing. The name appears only on a terminal. |
+
+The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `pick_playbook` and `not_interrupted`. The passphrase refusals `passphrase_mismatch`, `passphrase_empty`, `passphrase_unreadable` and `no_terminal` give exit 5. Ctrl+C outside a run gives exit 6 with `stopped_by_user`.
+
+## The playbook file
+
+A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `version` 1, a name, a side and 1 to `MAX_POSITIONS` (200) positions. `read_playbook_file(data, *, playbook_id, starter=False, allow_why_notes=False)` returns a `Playbook` or raises `PlaybookFormatError` with one reason: `too_large` over `MAX_PLAYBOOK_BYTES` (262,144 bytes), `not_json`, `duplicate_key`, `wrong_format`, `bad_content`, `newer_version`, `hidden_characters`, `why_notes` or `playbook_problem`. The command adds `unreadable` when it cannot read the file at all. A limit follows `LIMIT_PATTERN`. `playbook_file_bytes(playbook)` writes a playbook back; it leaves out the customer link and the "why this matters" notes.
+
+## The starter
+
+The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer-v1.ctplaybook` and `STARTER_ID` is `starter-freelancer-v1`. `load_starter()` reads it with `starter=True` and `allow_why_notes=True`. Each start saves it through the store, which refuses any change to a stored starter.
+
+## Keys and the passphrase
+
+`open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
+
+## The steps
+
+`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only and version 1, and the read step uses the child process in real use.
+
+## Start-up
+
+`open_engine(env)` opens the settings, the data folder, the engine lock, the log, the store and the starter, sweeps a Running review to Interrupted, then applies auto-delete. `Engine` holds the settings, the data folder, the logger, the `OpenedStore` and the runner's `RunDeps`. A data folder the app cannot use gives the `data_dir` settings error (`ConfigError`), and a failed start releases the lock.
+
+## Auto-delete
+
+`run_auto_delete` applies the setting at every start and after each sent run, and returns the ids it deleted. `delete_all_reviews` deletes every review and the log files, and keeps the playbooks, the policy, the key, `settings.json` and `engine.lock`. The date rules are `apply_auto_delete_setting` and `days_in_force` in `core`.
+
+## Real names on the screen
+
+`screen_text` replaces a control or format character with one space before it is printed, and never changes what is stored. A review's real name appears in `list` only when standard output is a terminal (N11).
+
 ## Public calls
 
 `child_runner.read_file_in_child(data: bytes, *, name: str, limits: ChildLimits | None = None) -> Document`

@@ -16,7 +16,7 @@ The project owner accepted a hybrid on 12 Nov 2026. One choice inside it is stil
 - **A per-review AES-GCM key** encrypts raw contract bytes and AI replies. A random master key wraps each review key. Deleting a review destroys its key.
 - **Associated data.** Each ciphertext passes `review_id|record_id|schema_version` as associated data, so blobs cannot be swapped between records.
 - **Pragmas.** `temp_store=2`, `secure_delete` on, `wal_checkpoint(TRUNCATE)` after a delete and on close, and `journal_size_limit=0`. A test reads them back.
-- **Secrets.** `keyring` with the backend pinned per OS. It stores only a random 32-byte master key. The fallback is an Argon2id passphrase. Never use a `keyrings.alt` plaintext backend.
+- **Secrets.** `keyring` with the backend pinned per OS. It stores only the random 32-byte master key and the API key; never contract data. The fallback is an Argon2id passphrase. Never use a `keyrings.alt` plaintext backend.
 - **The claim.** "Encrypted at rest; once its key is destroyed, unreadable by this app." Never "securely erased" or "forensically unrecoverable".
 
 ## Options Considered
@@ -121,6 +121,8 @@ The `keyring` adapter is built for stage 6, milestone 2.
 - A closed unlock window is not "no password store": it is `LOCKED` and stops with exit 5, and it never leads to a passphrase (N13a).
 - A closed window that creates a first password store is treated the same way: `LOCKED`, never a passphrase (owner, 4 Dec 2026).
 - The real password store is tested in a marked CI step: Linux under `dbus-run-session` with an unlocked gnome-keyring and Unix sockets allowed, Windows with no setup (Q-B11).
+- A new store uses a master key that the password store already holds, and never writes over it (owner, 5 Dec 2026).
+- With no password store, the API key is saved inside the encrypted file (N13 b).
 
 
 ## Amendment (4 Dec 2026): the encrypted store (stage 6)
