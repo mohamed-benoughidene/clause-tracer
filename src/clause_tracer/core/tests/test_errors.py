@@ -7,6 +7,7 @@ from clause_tracer.core import (
     DuplicateRecordError,
     EmptyInputError,
     EncryptedPdfError,
+    EngineBusyError,
     InputError,
     InputTooLargeError,
     InvalidApiKeyError,
@@ -55,6 +56,7 @@ LEAVES: tuple[type[Exception], ...] = (
     SchemaTooNewError,
     ConfigError,
     DuplicateRecordError,
+    EngineBusyError,
     ReviewCancelled,
     ReviewNotFoundError,
     StarterPlaybookError,
@@ -90,6 +92,7 @@ EXPECTED_CODES: dict[type[Exception], str] = {
     SchemaTooNewError: "schema_too_new",
     ConfigError: "config",
     DuplicateRecordError: "duplicate_record",
+    EngineBusyError: "engine_busy",
     ReviewCancelled: "review_cancelled",
     ReviewNotFoundError: "review_not_found",
     StarterPlaybookError: "starter_playbook",
@@ -108,7 +111,7 @@ def test_codes_are_unique_lower_snake_case() -> None:
     codes = [leaf.code for leaf in LEAVES]  # type: ignore[attr-defined]
     for code in codes:
         assert pattern.match(code), f"{code} is not lower snake case"
-    assert len(set(codes)) == 25
+    assert len(set(codes)) == 26
 
 
 def test_codes_match_system_design() -> None:

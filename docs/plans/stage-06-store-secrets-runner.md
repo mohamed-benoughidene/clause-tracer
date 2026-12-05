@@ -1421,7 +1421,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
 
 **Shared names used by the tasks below.** `NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)`. The test helpers of S6-M4-T11 to T13 live in `src/clause_tracer/cli/tests/steps_for_tests.py`, so that milestone 5's end-to-end test in `tests/` can import them. Canaries: `CONTRACT_CANARY = "Kestrel7Canary"`, `REVIEW_NAME_CANARY = "Osprey4Canary"`, `ERROR_CANARY = "Heron9Canary"`.
 
-- [ ] **S6-M4-T1: The second-engine error in `core`**
+- [x] **S6-M4-T1: The second-engine error in `core`**
   - **Build:** This changes stage 1 code. In `src/clause_tracer/core/errors.py`, add `class EngineBusyError(LocalError)` with `code = "engine_busy"`, after `DuplicateRecordError`. Export it from `clause_tracer.core`.
   - **Files:** `src/clause_tracer/core/errors.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/tests/test_errors.py`, `src/clause_tracer/core/README.md` ("Errors"), `docs/system-design.md` (section 3.4, the "Errors" paragraph: add `EngineBusyError`).
   - **Tests first:** in `test_errors.py`, add `EngineBusyError` to `LEAVES` and to `EXPECTED_CODES`; change `len(set(codes)) == 25` to `== 26`.
@@ -2367,3 +2367,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M3-T6 | Ruff rewrapped several expressions in `review_store.py` and its test file | The formatter changed only line breaks; the methods, the SQL and the tests are the same | No |
 | 4 Dec 2026 | S6-M3-T7 | `Database` keeps its connection after `close()` and guards a second close with an `_open` flag; ruff also rewrapped one line in `secret_store.py` | A use after close must raise `sqlcipher3.ProgrammingError`, which `SqlCipherSecretStore` turns into `SecretStoreUnavailableError`; before this, the closed `Database` had no connection object. The port's behaviour is the same | No |
 | 4 Dec 2026 | S6-M3-T8 | Ruff removed one unused import and rewrapped several lines in the two test files | Ruff's unused-import and formatter rules; the scan, the child and the assertions are the same | No |
+| 5 Dec 2026 | S6-M4-T1 to S6-M4-T12 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |

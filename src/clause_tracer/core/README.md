@@ -81,6 +81,7 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `SchemaTooNewError` | Local | `schema_too_new` |
 | `ConfigError` | Local | `config` |
 | `DuplicateRecordError` | Local | `duplicate_record` |
+| `EngineBusyError` | Local | `engine_busy` |
 | `ReviewNotFoundError` | Local | `review_not_found` |
 | `StarterPlaybookError` | Local | `starter_playbook` |
 | `WrongPassphraseError` | Local | `wrong_passphrase` |
