@@ -2111,7 +2111,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I12, I13, T2; [system design 6.2](../system-design.md#62-the-command-line); Q-A3, Q-D1, N9, O-35, O-38; open questions 11 and 12.
   - **Depends on:** S6-M5-T7, S6-M5-T15.
 
-- [ ] **S6-M5-T9: The `privacy` command (N11, Q-B9)**
+- [x] **S6-M5-T9: The `privacy` command (N11, Q-B9)**
   - **Build:** In `commands.py`:
     - `@dataclass(frozen=True, slots=True, kw_only=True) class PrivacyItem` with `row: int`, `placeholder: str`, `variants: tuple[str, ...]`, `places: int` and `doubt: Doubt | None`. `doubt` is always `None` in stage 6: it is the slot that the first milestone of stage 9 fills (Q-B9, N20).
     - `def privacy_items(document: Document, entities: Sequence[PlaceholderEntity]) -> tuple[PrivacyItem, ...]`: one per entity in order, `row` from 1; `placeholder = plain_words("placeholder_label", entity.kind.value, {"number": entity.number})`; `variants` the distinct texts `document.text[span.start:span.end]` of its spans in order of `span.start`, first one kept; `places = len(entity.spans)`.

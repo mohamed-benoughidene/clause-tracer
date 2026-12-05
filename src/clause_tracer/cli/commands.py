@@ -8,19 +8,26 @@ name is printed.
 import dataclasses
 import unicodedata
 import uuid
+from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, cast
 
+from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import ctrl_c_cancels, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.pipeline import draft_steps
 from clause_tracer.cli.playbook_file import read_playbook_file
+from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.runner import run_steps
 from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
+    Document,
+    Doubt,
+    PlaceholderEntity,
     Playbook,
     PlaybookFormatError,
     PlaybookId,
@@ -28,8 +35,10 @@ from clause_tracer.core import (
     RawKind,
     RawRecord,
     ReviewId,
+    ReviewNotFoundError,
     ReviewRow,
     ReviewStatus,
+    ReviewStore,
     UnreadableFileError,
 )
 
@@ -150,3 +159,141 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
 def _line(stream: TextIO, text: str) -> None:
     stream.write(text + "\n")
     stream.flush()
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class PrivacyItem:
+    """One placeholder in the privacy list of a Draft."""
+
+    row: int
+    placeholder: str
+    variants: tuple[str, ...]
+    places: int
+    doubt: Doubt | None
+
+
+def privacy_items(
+    document: Document, entities: Sequence[PlaceholderEntity]
+) -> tuple[PrivacyItem, ...]:
+    """One list item per entity, in order."""
+
+    items: list[PrivacyItem] = []
+    for row, entity in enumerate(entities, start=1):
+        variants: list[str] = []
+        seen: set[str] = set()
+        for span in sorted(entity.spans, key=lambda one: one.start):
+            text = document.text[span.start : span.end]
+            if text not in seen:
+                seen.add(text)
+                variants.append(text)
+        items.append(
+            PrivacyItem(
+                row=row,
+                placeholder=plain_words(
+                    "placeholder_label", entity.kind.value, {"number": entity.number}
+                ),
+                variants=tuple(variants),
+                places=len(entity.spans),
+                doubt=None,
+            )
+        )
+    return tuple(items)
+
+
+def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
+    """Show the privacy list of a Draft, or confirm it."""
+
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        if row is None:
+            raise ReviewNotFoundError({"review_id": review_id})
+        if row.status is not ReviewStatus.DRAFT:
+            raise CommandRefused(
+                "not_a_draft",
+                {
+                    "id": review_id,
+                    "status": plain_words("status", row.status.value, {}),
+                },
+            )
+        flag = env.new_cancel_flag()
+        with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+            outputs = run_steps(
+                review_id,
+                draft_steps(
+                    source_name=row.name,
+                    reader=env.reader,
+                    detector=env.detector,
+                ),
+                engine.deps,
+                flag,
+            )
+        now = env.clock.now()
+        if confirm:
+            _confirm_privacy(engine.store, review_id, outputs["group"], now)
+            _line(env.stdout, plain_words("privacy_confirmed", None, {"id": review_id}))
+            return ExitCode.OK
+
+        document = cast(Document, outputs["read"])
+        entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+        items = privacy_items(document, entities)
+        _line(
+            env.stdout,
+            plain_words("privacy_heading", None, {"id": review_id, "count": len(items)}),
+        )
+        if not items:
+            _line(env.stdout, plain_words("privacy_empty", None, {"id": review_id}))
+        else:
+            for item in items:
+                _print_item(env, item)
+            if not env.stdout_is_terminal:
+                _line(env.stdout, plain_words("privacy_hidden_note", None, {}))
+            _line(env.stdout, plain_words("privacy_caution", None, {}))
+            _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+    return ExitCode.OK
+
+
+def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:
+    payload = encode(group)
+    saved = store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
+    if any(record.payload == payload for record in saved):
+        store.mark_changed(review_id, now)
+        return
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.CONFIRMED_PLACEHOLDERS,
+            payload=payload,
+            saved_at=now,
+        )
+    )
+    store.mark_changed(review_id, now)
+
+
+def _print_item(env: CliEnv, item: PrivacyItem) -> None:
+    variants = " / ".join(screen_text(variant) for variant in item.variants)
+    if env.stdout_is_terminal:
+        variant = "one" if item.places == 1 else None
+        text = plain_words(
+            "privacy_row",
+            variant,
+            {
+                "row": item.row,
+                "placeholder": item.placeholder,
+                "variants": variants,
+                "places": item.places,
+            },
+        )
+    else:
+        variant = "hidden_one" if item.places == 1 else "hidden"
+        text = plain_words(
+            "privacy_row",
+            variant,
+            {
+                "row": item.row,
+                "placeholder": item.placeholder,
+                "places": item.places,
+            },
+        )
+    _line(env.stdout, text)
