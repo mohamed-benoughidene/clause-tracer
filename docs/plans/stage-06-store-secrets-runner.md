@@ -1412,7 +1412,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
 - **Settings** (Q-D3): the file is read once at start-up; the runner calls a getter before each AI call; a review's privacy mode comes from its own row.
 - **Code steps run while the review is a Draft; the AI steps run while it is Running** (N8). `run_steps` changes no status; `run_sent_review` moves a Running review to Ready to check, Interrupted or Failed.
 - **Every run gets the whole ordered step list** (planner). Steps that already finished are found in the store, so a sent run reads the outputs of the Draft steps through the same lookup. "Step [n]" in the words is the 1-based place of the step in that list.
-- **A finished step is found by its cache key** (ADR 0005). **A finished AI step is also kept by its name** when its version is the same and no step before it ran again in this run, so a model change never repays it (N5). A code step is found by its key only, so a changed input always runs it again.
+- **A finished step is found by its cache key** (ADR 0005). **A finished AI step is also kept while its inputs are unchanged**, whatever the current model, so a model change never repays it (N5; S6-M4-T19, 5 Dec 2026). A code step is found by its key only, so a changed input always runs it again.
 - **The cache key** (Q-F1, planner, with open question 6): SHA-256 of the canonical JSON of `step`, `version`, `prompt_hash`, `model`, `privacy_mode` and `inputs`. A field a step does not use is `null`: a code step has `null` for `prompt_hash`, `model` and `privacy_mode`.
 - **A step's output is one shape exported from `clause_tracer.core`, or a tuple of one such shape** (planner; closes the gap of S6-M1-T16). The runner writes nothing else. `split_clauses`, `find_personal_data` and `group_entities` return tuples, so the tuple form is needed in milestone 5. Local check, 3 Dec 2026: a `tuple[Clause, ...]` from `split_clauses` and a `Document` from `read_pasted_text` read back equal through the milestone 3 box, with the same bytes.
 - **The call and the parse** (ADR 0005): a call is found again by the hash of its exact request. A call already saved with a reply is never sent again. The step owns the one reask.
@@ -1716,6 +1716,97 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Done when:** every link added resolves; `scripts/copy_lint.py` shows 0 FAIL; `scripts/check.sh` exits 0.
   - **Rules:** S3; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9; O-67; Q-A1, N16.
   - **Depends on:** S6-M4-T1 to S6-M4-T15, S6-M4-T17 and S6-M4-T18.
+
+**Fix tasks after the milestone 4 code review (owner, 5 Dec 2026).** Build S6-M4-T19 to T25 in this order, one commit each, with the footer `Task: S6-M4-Tn`. For each task, write the tests first and see the new ones fail (a test marked "guard" passes before and after), then change the code. **Done when, for every one of these tasks:** `.venv/bin/ruff check`, `.venv/bin/ruff format --check`, `.venv/bin/mypy src`, `.venv/bin/lint-imports`, `.venv/bin/python scripts/copy_lint.py` and the touched test files pass; GitHub runs the full check. Do not run `scripts/check.sh` on the owner's computer. If a test cannot pass as written, stop and report.
+
+- [ ] **S6-M4-T19: A finished AI step is kept only while its inputs are unchanged**
+  - **Why:** the runner remembered "an earlier step ran again" for one run only. After an interrupted run, the next run kept an AI output that was made from older inputs. This task replaces the `ran_again` rule of S6-M4-T11.
+  - **Build:**
+    - `steps.py`: `def input_key(spec: StepSpec, inputs: Mapping[str, str | tuple[str, ...]]) -> str` returns `cache_key(spec, model=None, privacy_mode=None, inputs=inputs)`. Docstring: "The key of an AI output without its model and privacy mode (N5)."
+    - `runner.py`, `run_steps`: remove `ran_again` and the call of `load_latest_derived`. After `found = deps.store.load_derived(review_id, key)`, set `is_missing_ai_output = found is None and spec.prompt_hash is not None`; when it is true, `found = deps.store.load_derived(review_id, input_key(spec, inputs))`.
+    - `runner.py`, when the step runs: after the shape check and `data = encode(value)`, a code step saves one `DerivedRecord` under `key`, as now. An AI step (`prompt_hash is not None`) saves two, in this order: first under `input_key(spec, inputs)`, then under `key`. Each has its own `deps.new_record_id()` and `deps.clock.now()`, and the same other fields. A code step never uses `input_key`: its two keys are the same.
+  - **Files:** `src/clause_tracer/cli/steps.py`, `src/clause_tracer/cli/runner.py`, `src/clause_tracer/cli/tests/steps_for_tests.py`, `src/clause_tracer/cli/tests/test_runner_ai.py`, `src/clause_tracer/core/ports.py`, `src/clause_tracer/cli/README.md`, `docs/adr/0005-engine-runner-shapes-and-ports.md`, `docs/system-design.md`.
+  - **Tests first:**
+    - In `steps_for_tests.py`: `def judge_step() -> StepSpec`: name `judge`, version 1, `output_shape=Wording`, `output_many=False`, `prompt_hash=hashlib.sha256(b"judge prompt v1").hexdigest()`, `raw_inputs=()`, `step_inputs=("count",)`. Its run raises `TypeError` when `call.ai` is `None` or `call.outputs["count"]` is not a `Wording`. It calls `call.ai.call(build, attempt=1)` once; `build` returns `AiRequest(step="judge", prompt_id="judge", prompt_version=1, inputs=EchoInputs(clause_id=ClauseId("1"), text=count.text), messages=(PromptMessage(role="user", text=f"Judge {count.text}."),), schema_id="echo-reply", json_schema={"type": "object"}, model=settings.model, privacy_mode=settings.privacy_mode, max_tokens=64)`. It returns `Wording(text=reply.text, written_by=WrittenBy.AI)`.
+    - `test_old_answer_is_not_kept_after_an_interrupted_run`: run `[count_step(), judge_step()]` (the judge output is `"Judge 26."`). Save a second `PASTED_TEXT` record `raw-2` with payload `b"Second text."`. Run again with a client whose `fail_at={1: NetworkUnavailableError()}`: it raises. Run a third time with a new client: that client got exactly 1 request, with message `"Judge 38."`, and the judge output is `"Judge 38."`.
+    - `test_ai_step_is_kept_when_an_earlier_step_gives_the_same_output`: run `[count_step(), judge_step()]`; then run `[count_step(version=2), judge_step()]` with a new client, settings with model `m2` and a new sink: 0 requests, and the two `StepFinished` have `from_store` `[False, True]`.
+    - `test_ai_step_runs_again_when_its_raw_input_changes`: run `[echo_step()]`; save `raw-2` as above; run again with a new client and sink: the `StepFinished` has `from_store=False`, and the client got 0 requests, because each call is found by its request hash.
+    - `test_step_is_kept_after_the_settings_changed_during_it` (guard): run `[echo_step()]` with the getter of `test_settings_are_read_before_each_call` (`m0` to `m3`); then run with a new client and `get_settings` that returns model `m9`: 0 requests and `from_store=True`.
+    - The tests that exist stay unchanged and pass.
+  - **Docs:**
+    - `ports.py`, `load_latest_derived`: the "Side effects" line becomes "Side effects: None."
+    - `cli/README.md`, "The cache key": replace the sentence that starts "A finished AI step is also found by its name" with: "A finished AI step is kept while its inputs are unchanged, whatever the current model or privacy mode, so Resume never pays again for a finished step after a model change (N5). Its output is saved twice: under its full key, and under its input key, which is the same six fields with `model` and `privacy_mode` null (`input_key`). A run tries the full key first, then the input key. A changed input, step version or prompt hash runs the step again. This closes ADR 0005 action item 3."
+    - ADR 0005, the amendment "the runner's step shape and key": replace the bullet "A finished AI step is kept by its name while nothing before it ran again" with "- **A finished AI step is kept while its inputs are unchanged**, whatever the current model or privacy mode (N5; changed 5 Dec 2026). Its output is also saved under an input key: the same six fields with `model` and `privacy_mode` null."
+    - `system-design.md` section 7, first paragraph: replace "**The runner** is about 200 lines of plain Python in `cli`" with "**The runner** is plain Python in `cli`"; replace `StepSpec(name, version, run)` with `StepSpec(name, version, output_shape, output_many, prompt_hash, raw_inputs, step_inputs, run)`; replace the sentence that starts "A finished AI step is also kept by its name" with "A finished AI step is also saved under a key with no model and no privacy mode, so it is kept while its inputs are unchanged and Resume never pays again for it after a model change (owner, 3 Dec 2026, N5; changed 5 Dec 2026)."
+  - **Rules:** D2, T13; N5; open question 6; ADR 0005.
+  - **Depends on:** S6-M4-T12.
+
+- [ ] **S6-M4-T20: The strict JSON gate refuses long numbers and lone surrogates**
+  - **Build:**
+    - `strict_json.py`: `MAX_INT_DIGITS = 100  # [Assumption]`. Pass `parse_int=_bounded_int` to `json.loads`. `_bounded_int(text: str) -> int` raises `StrictJsonError("number_too_long")` when `len(text.lstrip("-")) > MAX_INT_DIGITS`, else returns `int(text)`.
+    - `strict_json.py`: after `json.loads` succeeds, call `_refuse_lone_surrogates(value)` and then return the value. `_refuse_lone_surrogates(value: object) -> None` walks with an explicit list used as a stack (no recursion): for a `str`, call `.encode()` and turn `UnicodeEncodeError` into `StrictJsonError("lone_surrogate") from None`; for a `dict`, add its keys and its values; for a `list`, add its items.
+    - `settings_file.py`, `except ValidationError`: when `error.errors()[0]["loc"]` is empty, raise `ConfigError({"reason": "unreadable"}) from None`; otherwise as now.
+  - **Files:** `src/clause_tracer/cli/strict_json.py`, `src/clause_tracer/cli/settings_file.py`, `src/clause_tracer/cli/tests/test_strict_json.py`, `src/clause_tracer/cli/tests/test_settings_file.py`, `src/clause_tracer/cli/README.md` (section "Settings", add: "The strict JSON gate also refuses a whole number of more than 100 digits and text with a lone surrogate.").
+  - **Tests first:** `test_very_long_number_is_refused` (`b'{"a":' + b"9" * 5000 + b"}"` gives `number_too_long`); `test_lone_surrogate_is_refused` (`b'"\\ud800"'`, `b'{"a":["x","\\udfff"]}'` and `b'{"\\ud800":1}'` give `lone_surrogate`); `test_surrogate_pair_is_read` (guard: `b'"\\ud83d\\ude00"'` gives `"\U0001f600"`); in `test_settings_file.py`, `test_values_the_gate_refuses_are_unreadable` (the file bytes `b'{"auto_delete_days": ' + b"9" * 5000 + b"}"`, `b'{"data_dir": "/x/\\ud800"}'` and `b'{"\\ud800": 1}'` each give the context `{"reason": "unreadable"}`) and `test_error_with_no_place_is_unreadable` (the file holds `{}`; `monkeypatch.setattr("clause_tracer.cli.settings_file.load_strict_json", lambda data: {"\ud800": 1})`; the context is `{"reason": "unreadable"}`).
+  - **Rules:** I9; [Spec 8.4](../spec.md); Q-A2.
+  - **Depends on:** S6-M4-T5.
+
+- [ ] **S6-M4-T21: An unreadable settings folder and a NUL in `data_dir` are settings errors**
+  - **Build:** in `settings_file.py`:
+    - `load_settings` starts with `file = _read_file(path)` and no longer calls `path.exists()`.
+    - `_read_file`: in the `try` around `path.read_bytes()`, `except (FileNotFoundError, NotADirectoryError): return _SettingsFile()` comes first; `except OSError` raises `ConfigError({"reason": "unreadable"}) from None`, as now.
+    - In `load_settings`: `is_bad_data_dir = file.data_dir is not None and ("\x00" in file.data_dir or not Path(file.data_dir).is_absolute())`; when true, raise `ConfigError({"setting": "data_dir"})`.
+  - **Files:** `src/clause_tracer/cli/settings_file.py`, `src/clause_tracer/cli/tests/test_settings_file.py`.
+  - **Tests first:** `test_file_that_may_not_be_read_is_unreadable` (`monkeypatch.setattr(Path, "read_bytes", ...)` with a function that raises `PermissionError`; `load_settings(folders / SETTINGS_FILE_NAME)` gives `{"reason": "unreadable"}`); `test_file_in_place_of_the_folder_gives_the_defaults` (guard: `folders / "plain"` is a file; `load_settings(folders / "plain" / SETTINGS_FILE_NAME) == _defaults()`); `test_nul_in_data_dir_is_refused` (`data_dir` is `str(folders) + "\x00"`: the context is `{"setting": "data_dir"}`).
+  - **Rules:** I9; open question 8.
+  - **Depends on:** S6-M4-T20.
+
+- [ ] **S6-M4-T22: A sent run that started always returns its result**
+  - **Why:** an error while the status or the cost was written or read escaped `run_sent_review`, and no last event was sent.
+  - **Build:**
+    - `events.py`: in `ReviewInterrupted` and `ReviewFailed`, `known_usd: Decimal | None` and `unpriced_calls: int | None`.
+    - `runner.py`: `RunResult.cost: CostTotal | None`. In `run_sent_review`, the run itself, the choice of `step` and `index` and the choice of `status` stay as now. Then:
+      1. `set_status` inside `try`; `except Exception as caught:` set `error = caught` (it replaces the run's error) and `status = ReviewStatus.RUNNING`, which the store still holds.
+      2. `cost: CostTotal | None = None`; inside `with contextlib.suppress(Exception):`, `cost = total_cost(deps.store.load_records(review_id))`. A failure here changes neither `error` nor `status`. The cost is never reported as zero when it cannot be read (N18).
+      3. Choose the last event from `error` as now. `known_usd` and `unpriced_calls` are `None` when `cost` is `None`. Send it inside `with contextlib.suppress(Exception):`.
+      4. Return the `RunResult`. The function now raises only before the run starts (no row, or not Running). An event that fails during the run still fails the run, as now.
+  - **Files:** `src/clause_tracer/cli/runner.py`, `src/clause_tracer/cli/events.py`, `src/clause_tracer/cli/tests/test_review_run.py`, `src/clause_tracer/cli/README.md`, `docs/system-design.md`.
+  - **Tests first:** in `test_review_run.py`, add `class _BreakingStore(InMemoryReviewStore)` with `break_records = False` and `break_status = False`; `load_records` raises `StorageCorruptError({"part": "ai_record"})` when `break_records`, `set_status` raises `StorageCorruptError({"part": "review_row"})` when `break_status`, else each calls the parent. Give `_store` the parameter `store: InMemoryReviewStore | None = None`, filled instead of a new one when given. Call `_store(breaking)`, then `_running(breaking)`, then set the flag.
+    - `test_unreadable_ai_records_give_no_cost` (`break_records`, steps `[echo_step()]` with a `CountingClient`: status `FAILED`, the error is a `StorageCorruptError`, `cost is None`, the last event is a `ReviewFailed` with `code="storage_corrupt"`, `known_usd is None`, `unpriced_calls is None`).
+    - `test_failed_status_write_after_a_good_run` (`break_status`, `[count_step()]`: result status `RUNNING`, the error is a `StorageCorruptError`, the last event is a `ReviewFailed`, the stored row is still `RUNNING`).
+    - `test_failed_status_write_replaces_the_run_error` (`break_status`, a step that raises `RuntimeError`: the error is a `StorageCorruptError`).
+    - `test_last_event_that_fails_is_dropped` (a sink that raises `BrokenPipeError` for `ReviewInterrupted` only; `[echo_step()]` with `fail_at={1: NoCreditError()}`: status `INTERRUPTED`, the error is the `NoCreditError`).
+    - `test_event_that_fails_during_the_run_fails_it` (a sink that raises `BrokenPipeError` for every event; `[count_step()]`: the call returns, status `FAILED`, the error is a `BrokenPipeError`).
+    - mypy: add the line `assert result.cost is not None` before the first use of `result.cost` in `test_finished_run_is_ready_to_check` and in `test_cancel_interrupts_with_the_cost_so_far`. No expected value changes.
+  - **Docs:** `cli/README.md`, the `run_sent_review` paragraph: replace "It returns the error in `RunResult.error` and never raises it" with "Once the run has started it returns the error in `RunResult.error` and does not raise it. When the status cannot be written, the result's status is Running, which the next start-up sweep moves to Interrupted, and that store error replaces the run's error. When the AI records cannot be read, `cost` and the event's cost fields are null. A last event the sink cannot take is dropped". `system-design.md` section 6.1, after "and `ReviewFailed(...)` with the same fields.": add "Their cost fields are null when the stored AI records cannot be read (owner, 5 Dec 2026)."
+  - **Rules:** I5, I6, I8, N18, T13.
+  - **Depends on:** S6-M4-T19.
+
+- [ ] **S6-M4-T23: A code with no words yet gets the general words**
+  - **Why:** the words of the model-service codes come in stage 9. Until then `report_error` raised `KeyError` for them.
+  - **Build:** in `words.py`, `_text_for` returns the row `(key, variant)`, else the row `(key, None)`, else `_WORDS[("internal", None)]`. The code shown stays the error's own code, and its exit code does not change.
+  - **Files:** `src/clause_tracer/cli/words.py`, `src/clause_tracer/cli/tests/test_words.py`, `src/clause_tracer/cli/tests/test_logs.py`, `docs/ux-copy.md` (section 4.19, the `internal` row, "When" cell: add "; also, for now, any code that has no words yet").
+  - **Tests first:** `test_code_with_no_words_gets_the_general_words` (`message_line("no_credit", None, {})` equals `message_line("internal", None, {}).replace("Code: internal", "Code: no_credit")`); in `test_logs.py`, `test_report_error_for_a_code_with_no_words` (`report_error(NoCreditError(), stream=..., logger=None, version="0.0.0", values={})` returns `ExitCode.MODEL_SERVICE`, and the stream holds `Code: no_credit`). In `test_every_stage_6_code_has_words`, so that the fallback cannot hide a missing row, add before the `words_for` line: `key, variant = words_key(leaf())`, `has_row = (key, variant) in WORDS or (key, None) in WORDS`, `assert has_row, key` (guard). `test_no_model_service_words_yet` stays.
+  - **Rules:** I7, T13; open question 7.
+  - **Depends on:** S6-M4-T7, S6-M4-T14.
+
+- [ ] **S6-M4-T24: The leak test uses the plan's canaries**
+  - **Build:** in `tests/test_leaks.py` set `CONTRACT_CANARY = "Kestrel7Canary"`, `REVIEW_NAME_CANARY = "Osprey4Canary"` and `ERROR_CANARY = "Heron9Canary"` (the shared names of this milestone). Nothing else changes.
+  - **Files:** `tests/test_leaks.py`.
+  - **Tests first:** none new; `tests/test_leaks.py` passes.
+  - **Rules:** T13.
+  - **Depends on:** S6-M4-T14.
+
+- [ ] **S6-M4-T25: Name the compound conditions**
+  - **Build:** behaviour does not change.
+    - `runner.py`, `_StepAiCaller.call`: `has_no_usable_reply = record.reply is None or record.error_code is not None`, then `if has_no_usable_reply: continue`. The next line stays `return record.reply`; if mypy then refuses its type, stop and report.
+    - `runner.py`, `_check_steps`: `is_missing_client = needs_ai and deps.ai_client is None`.
+    - `words.py`, `variant_of`: `names_a_part = "part" in error.context or "paragraphs" in error.context`.
+    - `words.py`, `words_key`: first `if not isinstance(error, ClauseTracerError): return ("internal", None)`; then `is_app_fault = isinstance(error, (DuplicateRecordError, StarterPlaybookError))` and `if is_app_fault: return ("internal", None)`. This keeps the type narrowing that mypy needs.
+  - **Files:** `src/clause_tracer/cli/runner.py`, `src/clause_tracer/cli/words.py`.
+  - **Tests first:** none new; the `cli` tests pass.
+  - **Rules:** `AGENTS.md` ("Put complex conditions into well-named boolean variables").
+  - **Depends on:** S6-M4-T19, S6-M4-T23.
 
 ### M5: Playbook files and the commands
 
@@ -2371,6 +2462,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | Added task S6-M4-T17 (`interrupt_running` on the store) and changed S6-M4-T13 and the start-up call of milestone 5: `sweep_running` takes no clock and opens no review. The owner approved. The task quotes no code, so no scratch run was made | As written, the sweep opened every review, so one damaged review would stop every start |
 | 5 Dec 2026 | S6-M4-T3: the lead agent typed the 27 rows of `exit_codes.toml`. The owner approved each case in chat, in groups, and gave leave to type them, for this table only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code |
 | 5 Dec 2026 | Added task S6-M4-T18: the killed-holder test of the engine lock retries for up to 10 seconds. The task quotes no code, so no scratch run was made | The test failed once on Windows, which frees the lock of a killed process after a short, unfixed time |
+| 5 Dec 2026 | Added tasks S6-M4-T19 to T25 after a high-effort review of M4, and changed the M4 rule for a finished AI step: it is kept while its inputs are unchanged, not "while nothing before it ran again" (it is saved a second time under a key with no model and no privacy mode; a changed prompt hash now runs the step again). Planner rules in T22: a failed status write replaces the run's error and leaves the status Running; an unreadable cost is null, never zero. Removed the section 9 note on an AI step that reads raw input, which T19 closes. The tasks quote no code, so no scratch run was made | The review found faults that tests did not cover; the most serious one kept an AI output made from older inputs. The owner asked for all of them to be fixed |
 
 ## 9. Notes for the next stage
 
@@ -2383,7 +2475,7 @@ Filled in when the stage is done.
 - A damaged playbook still makes `list_playbooks` fail as a whole.
 - Milestone 4: the saves can raise `ValueError`; every step name a run saves must be in `input_classes`.
 - Stage 8: a call is found by the hash of its request, whatever its attempt. A reask with the same request, or a resume after a reply that does not parse, gets the stored bad reply again and sends nothing. The first step that reads a reply must settle this.
-- An AI step that reads raw input itself, with no code step before it, can keep an old output when that input changes, because a finished AI step is also found by its name. Stage 6 saves raw input once per review, so nothing meets this yet.
+- Stage 9: add the words of the model-service codes before an AI client is connected. Until then the command line shows the general fault words with the code (S6-M4-T23).
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time. The words for `engine_busy` already say to wait and run the command again.
 
 ## 10. Deviations from the plan
