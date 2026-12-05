@@ -4,13 +4,20 @@ ADR 0005 keeps adapters out of the rules. `cli` builds them here and
 passes them in.
 """
 
+import io
+import sys
 import threading
 import uuid
 from datetime import UTC, datetime
+from typing import TextIO
 
+from clause_tracer.cli.child_runner import read_file_in_child
+from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.events import EventSink
+from clause_tracer.cli.keys import terminal_passphrase
+from clause_tracer.cli.pipeline import NoDetector
 from clause_tracer.cli.runner import RunDeps
-from clause_tracer.cli.settings_file import fixed_settings
+from clause_tracer.cli.settings_file import fixed_settings, settings_path
 from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
 
 
@@ -64,3 +71,31 @@ def build_run_deps(
         ai_client=ai_client,
         new_record_id=new_record_id,
     )
+
+
+def build_cli_env() -> CliEnv:
+    """Build the command-line environment from the real system."""
+
+    _reconfigure(sys.stdout)
+    _reconfigure(sys.stderr)
+    return CliEnv(
+        settings_path=settings_path(),
+        clock=SystemClock(),
+        password_backend=None,
+        ask_passphrase=terminal_passphrase,
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+        stdout_is_terminal=sys.stdout.isatty(),
+        reader=read_file_in_child,
+        detector=NoDetector(),
+        extra_steps=(),
+        ai_client=None,
+        input_classes={},
+        new_cancel_flag=CancelFlag,
+        catch_ctrl_c=True,
+    )
+
+
+def _reconfigure(stream: TextIO) -> None:
+    if isinstance(stream, io.TextIOWrapper):
+        stream.reconfigure(errors="replace")

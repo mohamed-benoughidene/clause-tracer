@@ -6,11 +6,13 @@ name is printed.
 """
 
 import dataclasses
+import logging
 import unicodedata
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from types import TracebackType
 from typing import TextIO, cast
 
 from clause_tracer import __version__
@@ -18,8 +20,8 @@ from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
 from clause_tracer.cli.env import CliEnv
-from clause_tracer.cli.exit_codes import ExitCode
-from clause_tracer.cli.logs import report_error
+from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
+from clause_tracer.cli.logs import log_error, report_error
 from clause_tracer.cli.pipeline import draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import read_playbook_file
 from clause_tracer.cli.refusals import CommandRefused
@@ -46,6 +48,32 @@ from clause_tracer.core import (
 )
 
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
+
+
+class _LogFaults:
+    """Log a fault while the engine is open, then let it pass."""
+
+    def __init__(self, logger: logging.Logger) -> None:
+        self._logger = logger
+        self.review_id: ReviewId | None = None
+
+    def __enter__(self) -> "_LogFaults":
+        return self
+
+    def __exit__(
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        if error is not None and not isinstance(error, CommandRefused):
+            log_error(
+                self._logger,
+                error=error,
+                exit_code=exit_code_for(error),
+                review_id=self.review_id,
+                step=None,
+            )
 
 
 def screen_text(text: str) -> str:
@@ -87,7 +115,7 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
             ),
         )
 
-    with open_engine(env) as engine:
+    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
         playbook_id = STARTER_ID
         if imported is not None:
             playbook_id = imported.id
@@ -99,6 +127,7 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
             else:
                 engine.store.save_playbook(imported)
         review_id = ReviewId(uuid.uuid4().hex)
+        faults.review_id = review_id
         now = env.clock.now()
         engine.store.create_review(
             ReviewRow(
@@ -206,7 +235,8 @@ def privacy_items(
 def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
     """Show the privacy list of a Draft, or confirm it."""
 
-    with open_engine(env) as engine:
+    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+        faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
             raise ReviewNotFoundError({"review_id": review_id})
@@ -305,7 +335,8 @@ def _print_item(env: CliEnv, item: PrivacyItem) -> None:
 def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Run a confirmed Draft and report its result."""
 
-    with open_engine(env) as engine:
+    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+        faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
             raise ReviewNotFoundError({"review_id": review_id})
@@ -339,7 +370,8 @@ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
 def resume(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Carry on a review that stopped, or retry one that failed."""
 
-    with open_engine(env) as engine:
+    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+        faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
             raise ReviewNotFoundError({"review_id": review_id})
@@ -392,7 +424,7 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
 def list_reviews(env: CliEnv) -> ExitCode:
     """Print one line per review, and change nothing."""
 
-    with open_engine(env) as engine:
+    with open_engine(env) as engine, _LogFaults(engine.logger):
         review_ids = engine.store.list_reviews()
         if not review_ids:
             _line(env.stdout, plain_words("list_empty", None, {}))

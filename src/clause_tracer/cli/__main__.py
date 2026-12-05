@@ -2,18 +2,109 @@
 
 import argparse
 from collections.abc import Sequence
+from pathlib import Path
 
 from clause_tracer import __version__
+from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli.commands import list_reviews, privacy, resume, review, send
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.logs import report_error
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.words import message_line
+from clause_tracer.core import ClauseTracerError, ReviewCancelled, ReviewId
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int:
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
+    chosen = env or build_cli_env()
+    review_id = ReviewId(getattr(args, "review", None) or "")
+    try:
+        if args.command == "review":
+            code = review(chosen, input_path=args.input, playbook_path=args.playbook)
+        elif args.command == "privacy":
+            code = privacy(chosen, review_id=review_id, confirm=args.confirm)
+        elif args.command == "send":
+            code = send(chosen, review_id=review_id)
+        elif args.command == "resume":
+            code = resume(chosen, review_id=review_id)
+        else:
+            code = list_reviews(chosen)
+        return int(code)
+    except CommandRefused as refusal:
+        _line(chosen, message_line(refusal.key, None, refusal.values))
+        return int(refusal.exit_code)
+    except KeyboardInterrupt:
+        _line(chosen, message_line("stopped_by_user", None, {}))
+        return int(ExitCode.INTERRUPTED)
+    except ReviewCancelled as error:
+        draft_id = error.context.get("review_id", "")
+        code = report_error(
+            error,
+            stream=chosen.stderr,
+            logger=None,
+            version=__version__,
+            values={"id": draft_id},
+            draft=True,
+        )
+        return int(code)
+    except Exception as error:
+        code = report_error(
+            error,
+            stream=chosen.stderr,
+            logger=None,
+            version=__version__,
+            values=error_values(error, env=chosen, review_id=str(review_id)),
+        )
+        return int(code)
+
+
+def error_values(error: Exception, *, env: CliEnv, review_id: str) -> dict[str, str | int]:
+    """The words' values for one fault; reads no file and raises nothing."""
+
+    values: dict[str, str | int] = {
+        "id": review_id,
+        "file": str(env.settings_path),
+        "status": "",
+        "code": "",
+        "n": 0,
+        "setting": "",
+        "folder": "",
+    }
+    context = error.context if isinstance(error, ClauseTracerError) else {}
+    values["n"] = context.get("page", 0)
+    values["setting"] = context.get("setting", "")
+    values["folder"] = context.get("folder", "")
+    return values
+
+
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="clause-tracer", description="Local-first contract review."
     )
     parser.add_argument("--version", action="version", version=f"clause-tracer {__version__}")
-    parser.parse_args(argv)
-    parser.print_help()
-    return 0
+    commands = parser.add_subparsers(dest="command")
+    review_command = commands.add_parser("review")
+    review_command.add_argument("--input", required=True, type=Path)
+    review_command.add_argument("--playbook", type=Path, default=None)
+    privacy_command = commands.add_parser("privacy")
+    privacy_command.add_argument("--review", required=True)
+    privacy_command.add_argument("--confirm", action="store_true")
+    send_command = commands.add_parser("send")
+    send_command.add_argument("--review", required=True)
+    resume_command = commands.add_parser("resume")
+    resume_command.add_argument("--review", required=True)
+    commands.add_parser("list")
+    return parser
+
+
+def _line(env: CliEnv, text: str) -> None:
+    env.stderr.write(text + "\n")
+    env.stderr.flush()
 
 
 if __name__ == "__main__":

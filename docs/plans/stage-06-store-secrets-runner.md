@@ -2145,7 +2145,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I8, T2; [Spec 9](../spec.md#9-running-the-app); N21.
   - **Depends on:** S6-M5-T8.
 
-- [ ] **S6-M5-T12: `main`, the composition root and the test environment**
+- [x] **S6-M5-T12: `main`, the composition root and the test environment**
   - **Build:**
     - In `src/clause_tracer/cli/__main__.py`, `def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int`. `argparse` with `--version` as now and subcommands (`add_subparsers(dest="command")`, not required): `review` (`--input`, required, a `Path`; `--playbook`, a `Path`), `privacy` (`--review`, required; `--confirm`, `store_true`), `send` (`--review`, required), `resume` (`--review`, required) and `list`. When `args.command` is `None`, call `parser.print_help()` and return 0, before any env is built, so `cli/tests/test_smoke.py` stays unchanged (planner, 5 Dec 2026). `env = env or build_cli_env()`. Then call the command of S6-M5-T8 to T11 and return `int` of its exit code. Around the call:
       - `CommandRefused`: write `message_line(refusal.key, None, refusal.values)` to `env.stderr`; return `int(refusal.exit_code)`.
