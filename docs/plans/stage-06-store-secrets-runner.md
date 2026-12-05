@@ -2125,7 +2125,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I7, T13; [Spec 4.2](../spec.md#42-privacy-check); Q-A3, Q-B9, N10, N11, N20, O-74, O-78, O-92.
   - **Depends on:** S6-M5-T8.
 
-- [ ] **S6-M5-T10: The `send` and `resume` commands (Q-G1, Q-B2, Q-B5)**
+- [x] **S6-M5-T10: The `send` and `resume` commands (Q-G1, Q-B2, Q-B5)**
   - **Build:** In `commands.py`:
     - `commands.py` imports `run_auto_delete` by name with `from clause_tracer.cli.engine import ...`, so a test can replace it there.
     - `def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode`: `set_status(row.review_id, ReviewStatus.RUNNING, env.clock.now())`; with a new flag and `ctrl_c_cancels`, `result = run_sent_review(row.review_id, sent_steps(source_name=row.name, reader=env.reader, detector=env.detector, extra=env.extra_steps), engine.deps, flag)`; then the result is reported first. When `result.status is READY_TO_CHECK`, print `review_ready` and set `code = ExitCode.OK`. Otherwise set `error = result.error`; when `error is None`, raise `ValueError("a run that is not ready has an error")` (this narrows the type for mypy; checked 5 Dec 2026 with `mypy --strict` on a scratch file); `code = report_error(error, stream=env.stderr, logger=engine.logger, version=__version__, values={"id": row.review_id, "n": result.index or 0}, review_id=row.review_id, step=result.step)`. Then `run_auto_delete(...)` (O-16), and return `code`. A fault in auto-delete passes up after the result is shown (planner, 5 Dec 2026).

@@ -13,15 +13,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import TextIO, cast
 
+from clause_tracer import __version__
 from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli._wiring import new_record_id
-from clause_tracer.cli.engine import ctrl_c_cancels, open_engine
+from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
-from clause_tracer.cli.pipeline import draft_steps
+from clause_tracer.cli.logs import report_error
+from clause_tracer.cli.pipeline import draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import read_playbook_file
 from clause_tracer.cli.refusals import CommandRefused
-from clause_tracer.cli.runner import run_steps
+from clause_tracer.cli.runner import run_sent_review, run_steps
 from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
@@ -297,3 +299,90 @@ def _print_item(env: CliEnv, item: PrivacyItem) -> None:
             },
         )
     _line(env.stdout, text)
+
+
+def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
+    """Run a confirmed Draft and report its result."""
+
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        if row is None:
+            raise ReviewNotFoundError({"review_id": review_id})
+        if row.status is not ReviewStatus.DRAFT:
+            raise CommandRefused(
+                "not_a_draft",
+                {
+                    "id": review_id,
+                    "status": plain_words("status", row.status.value, {}),
+                },
+            )
+        if not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS):
+            raise CommandRefused("not_confirmed", {"id": review_id})
+        playbook = engine.store.load_playbook(row.playbook_id)
+        if playbook is None:
+            raise CommandRefused("pick_playbook", {"id": review_id})
+        if not engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT):
+            engine.store.save_raw(
+                RawRecord(
+                    record_id=new_record_id(),
+                    schema_version=1,
+                    review_id=review_id,
+                    kind=RawKind.PLAYBOOK_SNAPSHOT,
+                    payload=encode(playbook),
+                    saved_at=env.clock.now(),
+                )
+            )
+        return _run_sent(env, engine, row)
+
+
+def resume(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
+    """Carry on a review that stopped, or retry one that failed."""
+
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        if row is None:
+            raise ReviewNotFoundError({"review_id": review_id})
+        if row.status not in (ReviewStatus.INTERRUPTED, ReviewStatus.FAILED):
+            raise CommandRefused(
+                "not_interrupted",
+                {
+                    "id": review_id,
+                    "status": plain_words("status", row.status.value, {}),
+                },
+            )
+        return _run_sent(env, engine, row)
+
+
+def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
+    engine.store.set_status(row.review_id, ReviewStatus.RUNNING, env.clock.now())
+    flag = env.new_cancel_flag()
+    with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+        result = run_sent_review(
+            row.review_id,
+            sent_steps(
+                source_name=row.name,
+                reader=env.reader,
+                detector=env.detector,
+                extra=env.extra_steps,
+            ),
+            engine.deps,
+            flag,
+        )
+    if result.status is ReviewStatus.READY_TO_CHECK:
+        _line(env.stdout, plain_words("review_ready", None, {"id": row.review_id}))
+        code = ExitCode.OK
+    else:
+        error = result.error
+        if error is None:
+            raise ValueError("a run that is not ready has an error")
+        code = report_error(
+            error,
+            stream=env.stderr,
+            logger=engine.logger,
+            version=__version__,
+            values={"id": row.review_id, "n": result.index or 0},
+            review_id=row.review_id,
+            step=result.step,
+        )
+    run_auto_delete(engine.store, engine.settings, env.clock, engine.logger)
+    return code
