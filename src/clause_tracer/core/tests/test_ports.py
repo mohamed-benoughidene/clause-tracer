@@ -50,6 +50,7 @@ PORT_METHODS: dict[type, frozenset[str]] = {
             "list_reviews",
             "delete_review",
             "purge_expired",
+            "interrupt_running",
         }
     ),
     SecretStore: frozenset({"get_secret", "put_secret", "delete_secret"}),
@@ -138,6 +139,9 @@ class _StubReviewStore:
         raise NotImplementedError
 
     def purge_expired(self, now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]:
+        raise NotImplementedError
+
+    def interrupt_running(self) -> tuple[ReviewId, ...]:
         raise NotImplementedError
 
 

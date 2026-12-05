@@ -1632,7 +1632,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** D1, D8, T3, T7, T13; [system design 7, 8.2, 8.3](../system-design.md#7-caching-resume-and-cost); ADR 0005; [Spec 6.2](../spec.md#62-rules-for-every-ai-step); Q-D3, N5; open question 6.
   - **Depends on:** S6-M4-T11.
 
-- [ ] **S6-M4-T17: The store moves Running reviews to Interrupted (build before S6-M4-T13)**
+- [x] **S6-M4-T17: The store moves Running reviews to Interrupted (build before S6-M4-T13)**
   - **Why:** the sweep of S6-M4-T13 would open every review to read its status, so one damaged review in any status would stop every start. A damaged review must also not survive auto-delete (`SECURITY.md`). Owner, 5 Dec 2026.
   - **Build:** This changes stage 1 code and the milestone 3 store.
     - `src/clause_tracer/core/ports.py`, in `ReviewStore`, after `purge_expired`: `def interrupt_running(self) -> tuple[ReviewId, ...]`. Docstring, in the form of the other methods: "Move every Running review to Interrupted." Input: None. Output: the ids of the reviews moved, sorted. Raises: None. The encrypted store raises StorageCorruptError when the database file itself is damaged. Side effects: each Running review becomes Interrupted and its last_change stays; with no Running review nothing changes (I8). The encrypted store finds them by their plain status column; for a review it cannot open, it changes that column only.

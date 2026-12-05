@@ -307,6 +307,20 @@ class ReviewStore(Protocol):
         """
         ...
 
+    def interrupt_running(self) -> tuple[ReviewId, ...]:
+        """Move every Running review to Interrupted.
+
+        Input: None.
+        Output: the ids of the reviews moved, sorted.
+        Raises: None. The encrypted store raises StorageCorruptError when the
+            database file itself is damaged.
+        Side effects: each Running review becomes Interrupted and its last_change
+            stays; with no Running review nothing changes (I8). The encrypted
+            store finds them by their plain status column; for a review it cannot
+            open, it changes that column only.
+        """
+        ...
+
 
 class SecretStore(Protocol):
     """Stores API keys, encrypted, under a provider id (ADR 0006, ADR 0015)."""

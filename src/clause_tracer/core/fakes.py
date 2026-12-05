@@ -331,6 +331,18 @@ class InMemoryReviewStore:
             self.delete_review(review)
         return tuple(sorted(due))
 
+    def interrupt_running(self) -> tuple[ReviewId, ...]:
+        """Move every Running review to Interrupted; return their ids, sorted."""
+
+        moved = sorted(
+            review for review, row in self._rows.items() if row.status is ReviewStatus.RUNNING
+        )
+        for review in moved:
+            self._rows[review] = dataclasses.replace(
+                self._rows[review], status=ReviewStatus.INTERRUPTED
+            )
+        return tuple(moved)
+
     def _require_review(self, review_id: ReviewId) -> ReviewRow:
         row = self._rows.get(review_id)
         if row is None:

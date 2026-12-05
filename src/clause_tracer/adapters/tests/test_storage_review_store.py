@@ -305,3 +305,82 @@ def test_text_that_cannot_be_encoded_is_refused(tmp_path: Path) -> None:
         assert keys[0][0] == 0
     finally:
         database.close()
+
+
+def _damaged_running_review(database: Database, review_id: str, last_change: datetime) -> None:
+    store = _store(database)
+    store.create_review(make_review_row(review_id, last_change))
+    store.set_status(ReviewId(review_id), ReviewStatus.RUNNING, last_change)
+    database.execute("UPDATE reviews SET blob = ? WHERE review_id = ?", (_DAMAGED_BLOB, review_id))
+
+
+def test_damaged_running_review_is_interrupted(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_running_review(database, "review-1", NOW)
+        store = _store(database)
+        assert store.interrupt_running() == (ReviewId("review-1"),)
+        assert _plain_columns(database, "review-1") == ("interrupted", NOW.isoformat())
+        with pytest.raises(StorageCorruptError):
+            store.load_review(ReviewId("review-1"))
+    finally:
+        database.close()
+
+
+def test_damaged_interrupted_review_is_purged_when_due(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_running_review(database, "review-1", NOW - timedelta(days=31))
+        store = _store(database)
+        assert store.interrupt_running() == (ReviewId("review-1"),)
+        assert store.purge_expired(NOW, 30) == (ReviewId("review-1"),)
+    finally:
+        database.close()
+
+
+def test_damaged_draft_does_not_stop_the_sweep(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        _damaged_review(database, "review-1", NOW)
+        store = _store(database)
+        store.create_review(make_review_row("review-2", NOW))
+        store.set_status(ReviewId("review-2"), ReviewStatus.RUNNING, NOW)
+        assert store.interrupt_running() == (ReviewId("review-2"),)
+        assert _plain_columns(database, "review-1")[0] == "draft"
+    finally:
+        database.close()
+
+
+def test_running_review_with_a_damaged_key_is_interrupted(tmp_path: Path) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        store.create_review(make_review_row("review-1", NOW))
+        store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+        database.execute(
+            "UPDATE review_keys SET wrapped_key = ? WHERE review_id = ?",
+            (_DAMAGED_BLOB, "review-1"),
+        )
+        assert store.interrupt_running() == (ReviewId("review-1"),)
+        assert _plain_columns(database, "review-1")[0] == "interrupted"
+    finally:
+        database.close()
+
+
+def test_database_damage_stops_the_sweep(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database = create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE)
+    try:
+        store = _store(database)
+        store.create_review(make_review_row("review-1", NOW))
+        store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+
+        def refuse(_self: SqlCipherReviewStore, _review_id: ReviewId) -> None:
+            raise StorageCorruptError({"part": "database"})
+
+        monkeypatch.setattr(SqlCipherReviewStore, "_require_row", refuse)
+        with pytest.raises(StorageCorruptError) as raised:
+            store.interrupt_running()
+        assert dict(raised.value.context) == {"part": "database"}
+        assert _plain_columns(database, "review-1")[0] == "running"
+    finally:
+        database.close()

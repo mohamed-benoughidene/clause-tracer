@@ -648,3 +648,31 @@ def test_save_record_with_wrong_hash_raises(review_store: ReviewStore) -> None:
     with pytest.raises(ValueError, match="the record does not read back"):
         review_store.save_record(record)
     assert review_store.load_records(ReviewId("review-1")) == ()
+
+
+def test_interrupt_running_moves_only_running_reviews(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    _add_review(review_store, "review-2")
+    _add_review(review_store, "review-3")
+    later = NOW + timedelta(hours=1)
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, later)
+    review_store.set_status(ReviewId("review-2"), ReviewStatus.RUNNING, later)
+    assert review_store.interrupt_running() == (ReviewId("review-1"), ReviewId("review-2"))
+    first = review_store.load_review(ReviewId("review-1"))
+    second = review_store.load_review(ReviewId("review-2"))
+    third = review_store.load_review(ReviewId("review-3"))
+    assert first is not None and first.status is ReviewStatus.INTERRUPTED
+    assert first.last_change == later
+    assert second is not None and second.status is ReviewStatus.INTERRUPTED
+    assert second.last_change == later
+    assert third is not None and third.status is ReviewStatus.DRAFT
+    assert third.last_change == NOW
+
+
+def test_interrupt_running_twice_moves_nothing_more(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+    assert review_store.interrupt_running() == (ReviewId("review-1"),)
+    assert review_store.interrupt_running() == ()
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.status is ReviewStatus.INTERRUPTED
