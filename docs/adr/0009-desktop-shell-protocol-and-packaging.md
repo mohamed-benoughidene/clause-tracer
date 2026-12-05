@@ -208,3 +208,7 @@ The project owner decided on 13 Nov 2026 which Linux systems version 1 supports.
 - **History, not changed:** the trial results for Ubuntu 22.04 and Linux Mint 21.3 above stay as they are. They show what an older target would have cost. They do not promise support.
 
 The oldest supported Windows version is still open ([system design](../system-design.md) section 13).
+
+## Note (3 Dec 2026)
+
+Terminating the engine after a timeout applies only when the whole app closes; a cancel stops one review (stage 6 plan, Q-A1).

@@ -435,7 +435,7 @@ clause-tracer serve --stdio
 python -m clause_tracer.<module> --input samples/…        # any module alone (S1)
 ```
 
-Exit codes are fixed in one place in `cli`: 0 success, 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable (I12). Results go to standard output and errors to standard error.
+Exit codes are fixed in one place in `cli`: 0 success, 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable (I12). Results go to standard output and errors to standard error. `ReviewNotFoundError` gives 2, `StarterPlaybookError` and `DuplicateRecordError` give 1, `WrongPassphraseError` and `EngineBusyError` give 5 (owner, 3 Dec 2026).
 
 ### 6.3 The AI request
 
@@ -453,11 +453,11 @@ The OpenRouter adapter sends `messages` with a strict JSON schema, `require_para
 
 ### 6.4 Errors
 
-One base `ClauseTracerError(code, context)` in `core`, with a small tree of expected failures: input errors, model-service errors, local errors and cancellation (I5, I6). The runner maps model-service errors and cancellation to **Interrupted**, other project errors to **Failed** with their code, and anything else to Failed with code `internal` plus a local log entry. A rate limit (`RateLimitedError`) is a named case beside wrong key, no credit, no internet and no private-mode model: the review is Interrupted, and the message says the AI service is busy or the key's limit is reached and shows the wait time when there is one. Only the edge turns a code into words, using [`ux-copy.md`](ux-copy.md) (I7).
+One base `ClauseTracerError(code, context)` in `core`, with a small tree of expected failures: input errors, model-service errors, local errors and cancellation (I5, I6). The runner maps model-service errors and cancellation to **Interrupted**, other project errors to **Failed** with their code, and anything else to Failed with code `internal` plus a local log entry. A rate limit (`RateLimitedError`) is a named case beside wrong key, no credit, no internet and no private-mode model: the review is Interrupted, and the message says the AI service is busy or the key's limit is reached and shows the wait time when there is one. Only the edge turns a code into words, using [`ux-copy.md`](ux-copy.md) (I7). The log and the "Copy error details" text hold the code, the class name, ids, counts and costs, never an error's message or a traceback (owner, 3 Dec 2026, Q-B3).
 
 ## 7. Caching, resume and cost
 
-**The runner** is about 200 lines of plain Python in `cli`, with no orchestration framework ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md)). Each step is a `StepSpec(name, version, run)`. The runner computes a key from the step name and version, prompt hash, model, privacy mode and the hashes of the step's inputs. If the store holds a finished output for that key, it loads it. Otherwise the step runs and its output is saved under the key. Before each AI call the runner asks `cli` for a frozen copy of the current settings and reads the privacy mode from the review's own record, so a change applies from the next AI call and never in the middle of one ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md), amendment of 3 Dec 2026).
+**The runner** is about 200 lines of plain Python in `cli`, with no orchestration framework ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md)). Each step is a `StepSpec(name, version, run)`. The runner computes a key from the step name and version, prompt hash, model, privacy mode and the hashes of the step's inputs. If the store holds a finished output for that key, it loads it. Otherwise the step runs and its output is saved under the key. Before each AI call the runner asks `cli` for a frozen copy of the current settings and reads the privacy mode from the review's own record, so a change applies from the next AI call and never in the middle of one ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md), amendment of 3 Dec 2026). A finished AI step is also kept by its name while nothing before it ran again, so Resume never pays again for a finished step after a model change (owner, 3 Dec 2026, N5). A field of the key that a step does not use is `null`.
 
 **Each AI step is split in two.** The *call* is cached as a raw reply, keyed by a hash of the exact request. The *parse* is a pure, separately versioned function of that raw reply. Three things follow from this one mechanism:
 
@@ -777,7 +777,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Done when** a review of the sample runs through the steps built so far, is saved encrypted, can be interrupted and resumed with no step run twice, and is deleted on schedule by a fixed clock.
 - **Tests, in the testing strategy.** Section 4 (the `adapters` and `cli` rows), section 3 (the contract suite against each fake and real adapter), section 8 (encryption at rest, deleting a review, auto-delete, storage settings, leaks in logs).
 - **Not yet decided:**
-  - **Several reviews open at once.** The prototype's window tabs assume it (Spec 13). Say whether one engine runs one review or several, and what the runner, the store and the cancel token do when two reviews run.
+  - **Several reviews open at once:** the engine part is decided (owner, 3 Dec 2026, Q-A1): one engine per data folder, held by a lock; the runner works per review; every event carries the review id; a Running review left by a crash becomes Interrupted at start-up. How many reviews run at once, and what a closed tab does, is decided in stage 12 (Spec 13).
   - **The playbook file format**, and which module reads it. Spec 8.4 asks only for a strict format with size limits, and ADR 0004 names no module for it.
   - **How the command-line tool does the privacy check.** Spec 6.1 step 4 needs the user to confirm before anything is sent, and the `review` command in section 6.2 has no step for it. Settle this before stage 9 sends anything.
   - **Argon2id or scrypt** for the passphrase, if the pinned `cryptography` lacks Argon2id (ADR 0006 action item 2).
@@ -852,6 +852,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Licences:** the third-party licences page, a build test that `pikepdf` and PyGObject ship unchanged, and the `pikepdf` source archive on each release.
   - **Release chain:** signed `SHA256SUMS`, build attestations, an SBOM and a reproducible Linux build.
   - Done and Undo (Spec 6.3) are built here (owner, 3 Dec 2026).
+  - How many reviews run at once and what closing a tab does (Q-A1, interface part).
 - **Shell rules from the trial builds** (ADR 0009, amendments of 12 and 13 Nov 2026):
   - Load pages from a `file://` address, never a bare path, with the built-in server off and `ALLOW_FILE_URLS` off. Load them from `_internal/`.
   - Refuse any navigation away from the app's own files, with a test (Spec 8.4).

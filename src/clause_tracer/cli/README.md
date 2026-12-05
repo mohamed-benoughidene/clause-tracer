@@ -79,3 +79,61 @@ The child process reads one file and writes one JSON reply. Both sides of the re
 | `MAX_CHILD_REPLY_BYTES` | The largest reply the parent reads: 64 MiB ([Assumption], system design 15.5). |
 
 The reply is JSON and the codec validates it in strict mode, with no extra key and no non-finite number. It never uses `pickle` and never evaluates the data. A validation message is never put into an error's context, because it can hold contract text.
+
+## The runner
+
+`StepSpec` says what one step needs and what it returns: `name`, `version`, `output_shape`, `output_many`, `prompt_hash`, `raw_inputs`, `step_inputs` and `run`. A step's output is a shape exported from `core`, or a tuple of that shape when `output_many` is true. `run_steps` runs the steps in order, saves each output under its cache key and returns the outputs by step name. The runner changes no status while the steps run (N8).
+
+`run_sent_review` runs a review that is Running, moves it to Ready to check, Interrupted or Failed, sends one `ReviewInterrupted` or `ReviewFailed` event with the cost so far, and returns a `RunResult`. It returns the error in `RunResult.error` and never raises it, so the command line maps it to its exit code and words. `RunResult` holds `status`, `error`, `step`, `index` and `cost`.
+
+`sweep_running` moves every Running review to Interrupted at start-up. It needs the engine lock, and it opens no review itself, so a damaged review does not stop the start (Q-A1). `RunDeps` holds what a run needs from its caller: the store, the clock, the event sink, the settings getter, the AI client and the record-id maker.
+
+## The cache key
+
+The key of a finished step is the SHA-256 of the canonical JSON of six named fields: `step`, `version`, `prompt_hash`, `model`, `privacy_mode` and `inputs`. A field that a step does not use is `null` (Q-F1, open question 6). `inputs` holds the SHA-256 of every raw record the step reads, under `raw:<kind>`, and of every step output it reads, under `step:<name>`, in save order.
+
+A finished AI step is also found by its name while nothing before it ran again, whatever the current model, so Resume never pays again for a finished step after a model change (N5). This closes ADR 0005 action item 3.
+
+## The call and the parse
+
+An AI step sends its calls through `StepCall.ai`. A call is found again by the hash of its exact request: when a stored record holds a reply for that hash, the call is not sent. A failed call is saved with its error code before its error is raised. The step owns its reask. After a model change, an unfinished AI step sends its calls again, because each request carries the model it uses.
+
+## Events
+
+`events.py` holds the five event shapes: `StepStarted`, `CallFinished`, `StepFinished`, `ReviewInterrupted` and `ReviewFailed`. Every event carries the review id, so a caller can tell two reviews apart in one stream (N16). `event_json` writes one event as one line of sorted JSON, and a Decimal keeps its exact text. `stream_sink` writes each event to one stream, and the command line prints them to standard error.
+
+## Exit codes
+
+`exit_codes.py` maps every error to one exit code. `exit_code_for` checks them in this order: `ReviewCancelled` gives 6, `ModelServiceError` 4, `InputError` 3, `ReviewNotFoundError` 2, `StarterPlaybookError` and `DuplicateRecordError` 1, any other `LocalError` 5, and anything else 1.
+
+| Code | Name | When |
+| --- | --- | --- |
+| 0 | `OK` | The command finished. |
+| 1 | `BUG` | A fault in the app, a starter playbook, or a duplicate record. |
+| 2 | `USAGE` | A missing review id, or argparse's own usage error. |
+| 3 | `INPUT_FILE` | The contract or playbook file cannot be read. |
+| 4 | `MODEL_SERVICE` | The AI service failed. |
+| 5 | `LOCAL` | The store, a setting, the password store or the engine lock. |
+| 6 | `INTERRUPTED` | The review stopped and can be resumed. |
+
+## Words
+
+`words.py` holds the words of the command line, equal to ux-copy 4.19. `words_key` picks the row for an error, `variant_of` picks the variant from its context, `words_for` fills the row, `shown_code` writes the code, and `message_line` adds the code unless the row already holds it (Q-C0). Code writes these words; the AI never does.
+
+## Settings
+
+`settings_file.py` reads one file, `settings.json`, in the config folder. On Windows the folder is `APPDATA/Clause Tracer` when `APPDATA` is set and absolute, else `AppData/Roaming/Clause Tracer` under the home folder; elsewhere it is `XDG_CONFIG_HOME/clause-tracer` or `.config/clause-tracer`. The data folder defaults to `LOCALAPPDATA/Clause Tracer` on Windows and `XDG_DATA_HOME/clause-tracer` or `.local/share/clause-tracer` elsewhere.
+
+The file holds `default_model` (empty before stage 9), `step_models`, `private_mode_default` (true), `send_why_notes` (false), `auto_delete_days` (30), `data_dir` (the default data folder) and `log_level` (`info`). `load_settings` refuses an unknown setting, a wrong type, a value that is not offered, a relative data folder and an unreadable file, with `ConfigError`. An error never holds a value from the file. `fixed_settings` returns a getter that always returns the same frozen copy; on the command line the runner asks it before each AI call (ADR 0005, amendment of 3 Dec 2026).
+
+## The engine lock
+
+`engine_lock.py` holds `engine.lock` in the data folder with an operating-system lock, so one engine runs per data folder (Q-A1). `EngineLock` is a context manager; `held` says whether this object holds the lock; a second lock on the same folder raises `EngineBusyError`. The system frees the lock when the process dies, and the file is never deleted.
+
+On Windows, a command started just after an engine crashed can get `engine_busy` for a short time, because Windows frees the lock of a killed process after a short, unfixed time (S6-M4-T18). The words for `engine_busy` already say to wait and run the command again.
+
+## Logs and error details
+
+`logs.py` opens a rotating log at `logs/clause-tracer.log` in the data folder: 1,000,000 bytes with 3 backups, both `[Assumption]` values. `open_log` opens it and `close_log` closes it; every test that opens a log closes it. `log_event` writes one event line. `log_error` writes `code=… class=… exit=… review=… step=…`. `error_details` returns the three lines of the "Copy error details" text: the app version, the step and the code. `report_error` prints the words, adds the details for exit codes 1, 3, 4 and 5, logs the error and returns the exit code.
+
+A log line and a details text hold codes, class names, ids, counts and costs. They never hold an error's message, its context or a traceback, because a contract's text can reach all three (Q-B3, Spec 8.3).
