@@ -8,6 +8,7 @@ import clause_tracer.ingest
 from clause_tracer.cli.words import (
     WORDS,
     message_line,
+    plain_words,
     shown_code,
     variant_of,
     words_for,
@@ -20,12 +21,42 @@ from clause_tracer.core import (
     InputTooLargeError,
     LocalError,
     ModelServiceError,
+    PlaceholderEntity,
+    PlaceholderKind,
     PlaybookFormatError,
     ReviewCancelled,
+    ReviewStatus,
+    Span,
+    StorageCorruptError,
     UnreadableFileError,
 )
+from clause_tracer.ingest import read_pasted_text
+from clause_tracer.privacy import anonymise
 
-ALLOWED_SLOTS = frozenset({"id", "n", "file", "setting", "status", "code"})
+ALLOWED_SLOTS = frozenset(
+    {
+        "id",
+        "n",
+        "file",
+        "setting",
+        "status",
+        "code",
+        "row",
+        "number",
+        "placeholder",
+        "variants",
+        "places",
+        "count",
+        "clauses",
+        "items",
+        "warnings",
+        "name",
+        "side",
+        "positions",
+        "date",
+        "folder",
+    }
+)
 
 
 def _rows_from_text(text: str) -> dict[tuple[str, str | None], str]:
@@ -88,6 +119,7 @@ def test_every_stage_6_code_has_words() -> None:
         "setting": "log_level",
         "status": "Draft",
         "code": "example",
+        "folder": "data",
     }
     for leaf in _leaves():
         is_input_leaf = issubclass(leaf, InputError) and leaf is not PlaybookFormatError
@@ -101,13 +133,37 @@ def test_every_stage_6_code_has_words() -> None:
     for name in dir(clause_tracer.ingest):
         if name.startswith("WARNING_"):
             assert (getattr(clause_tracer.ingest, name), None) in WORDS
+    for reason in (
+        "too_large",
+        "duplicate_key",
+        "not_json",
+        "wrong_format",
+        "newer_version",
+        "bad_content",
+        "hidden_characters",
+        "why_notes",
+        "playbook_problem",
+        "unreadable",
+    ):
+        assert (PlaybookFormatError.code, reason) in WORDS
+    assert (UnreadableFileError.code, "cannot_open") in WORDS
+    assert ("storage_corrupt", "unfinished") in WORDS
+    storage = StorageCorruptError({"part": "database", "reason": "unfinished"})
+    assert words_for(*words_key(storage), values)
 
 
 def test_only_named_slots() -> None:
-    for text in WORDS.values():
+    for (key, variant), text in WORDS.items():
         for _, field, _, _ in string.Formatter().parse(text):
-            if field is not None:
-                assert field in ALLOWED_SLOTS, field
+            if field is None:
+                continue
+            assert field in ALLOWED_SLOTS, field
+            if field == "folder":
+                assert (key, variant) == ("storage_corrupt", "unfinished")
+            if field == "variants":
+                assert key == "privacy_row"
+            if field == "name":
+                assert (key, variant) in {("list_row", None), ("playbook_imported", None)}
 
 
 def test_too_large_variants() -> None:
@@ -136,6 +192,27 @@ def test_cancelled_draft_has_its_own_words() -> None:
     assert words_key(ReviewCancelled(), draft=True) == ("review_cancelled", "draft")
     assert words_key(ReviewCancelled(), draft=False) == ("review_cancelled", None)
     assert WORDS[("review_cancelled", "draft")] != WORDS[("review_cancelled", None)]
+    assert plain_words("review_cancelled", "draft", {"id": "review-1"}) == (
+        "Review review-1 stopped before its privacy check. Finished steps are kept. Run "
+        "clause-tracer privacy --review review-1 to carry on."
+    )
+
+
+def test_plain_words_have_no_code() -> None:
+    assert plain_words("list_empty", None, {}) == "No reviews yet."
+
+
+def test_every_status_has_words() -> None:
+    for status in ReviewStatus:
+        assert ("status", status.value) in WORDS
+
+
+def test_placeholder_labels_match_privacy() -> None:
+    document = read_pasted_text("Pay Karim Benali now.")
+    for kind in PlaceholderKind:
+        entity = PlaceholderEntity(id="e-1", kind=kind, number=1, spans=(Span(start=4, end=16),))
+        label = plain_words("placeholder_label", kind.value, {"number": 1})
+        assert label in anonymise(document, (entity,)).text
 
 
 def test_no_model_service_words_yet() -> None:

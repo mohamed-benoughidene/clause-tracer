@@ -1,0 +1,219 @@
+"""The steps of a review (S6-M5-T6)."""
+
+from pathlib import Path
+
+import pytest
+
+import clause_tracer.ingest
+from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.cli.events import StepFinished
+from clause_tracer.cli.pipeline import (
+    NoDetector,
+    draft_steps,
+    sent_steps,
+)
+from clause_tracer.cli.runner import RunDeps, run_steps
+from clause_tracer.cli.tests.steps_for_tests import (
+    NOW,
+    RecordingSink,
+    make_deps,
+    make_row,
+    never_cancelled,
+)
+from clause_tracer.core import (
+    Document,
+    InMemoryReviewStore,
+    LinkMap,
+    PiiSuggestion,
+    PlaceholderEntity,
+    PlaceholderText,
+    RawKind,
+    RawRecord,
+    RecordId,
+    ReviewCancelled,
+    ReviewId,
+    UnreadableFileError,
+)
+from clause_tracer.ingest import read_file
+from clause_tracer.privacy import PrivacyInput
+
+SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+REVIEW = ReviewId("review-1")
+
+
+class CountingReader:
+    """Read a file in process, and count the calls."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+        self.names: list[str] = []
+
+    def __call__(self, data: bytes, *, name: str) -> Document:
+        self.calls += 1
+        self.names.append(name)
+        return read_file(data, name=name)
+
+
+def _make_review() -> tuple[InMemoryReviewStore, ReviewId]:
+    store = InMemoryReviewStore()
+    store.create_review(make_row(str(REVIEW), name="developer-agreement.txt"))
+    store.save_raw(
+        RawRecord(
+            record_id=RecordId("raw-1"),
+            schema_version=1,
+            review_id=REVIEW,
+            kind=RawKind.SOURCE_FILE,
+            payload=SAMPLE_CONTRACT.read_bytes(),
+            saved_at=NOW,
+        )
+    )
+    return store, REVIEW
+
+
+def _run_draft(
+    store: InMemoryReviewStore,
+    reader: CountingReader,
+    *,
+    deps: RunDeps | None = None,
+    events: RecordingSink | None = None,
+    cancel: object = never_cancelled,
+) -> dict[str, object]:
+    chosen = deps or make_deps(store, events=events)
+    steps = draft_steps(
+        source_name="developer-agreement.txt",
+        reader=reader,
+        detector=NoDetector(),
+    )
+    return dict(run_steps(REVIEW, steps, chosen, cancel))  # type: ignore[arg-type]
+
+
+def test_draft_steps_run_on_the_sample() -> None:
+    store, _ = _make_review()
+    reader = CountingReader()
+    outputs = _run_draft(store, reader)
+    assert set(outputs) == {"read", "split", "links", "find", "group"}
+    assert isinstance(outputs["links"], LinkMap)
+    assert outputs["links"].terms
+    assert isinstance(outputs["group"], tuple)
+    assert len(outputs["group"]) == 7
+    assert reader.calls == 1
+
+
+def test_draft_steps_run_once() -> None:
+    store, _ = _make_review()
+    reader = CountingReader()
+    events = RecordingSink()
+    deps = make_deps(store, events=events)
+    _run_draft(store, reader, deps=deps)
+    events.events.clear()
+    _run_draft(store, reader, deps=deps)
+    assert reader.calls == 1
+    finished = [event for event in events.events if isinstance(event, StepFinished)]
+    assert finished
+    assert all(event.from_store for event in finished)
+
+
+def test_already_read_document_is_used() -> None:
+    store, _ = _make_review()
+    reader = CountingReader()
+    document = read_file(SAMPLE_CONTRACT.read_bytes(), name="developer-agreement.txt")
+    deps = make_deps(store)
+    steps = draft_steps(
+        source_name="developer-agreement.txt",
+        reader=reader,
+        detector=NoDetector(),
+        already_read=document,
+    )
+    run_steps(REVIEW, steps, deps, never_cancelled)
+    assert reader.calls == 0
+
+
+def test_terms_reach_privacy(monkeypatch: pytest.MonkeyPatch) -> None:
+    store, _ = _make_review()
+    seen: list[PrivacyInput] = []
+
+    def recorder(case: PrivacyInput, detector: object) -> tuple[PiiSuggestion, ...]:
+        seen.append(case)
+        return ()
+
+    monkeypatch.setattr("clause_tracer.cli.pipeline.find_personal_data", recorder)
+    outputs = _run_draft(store, CountingReader())
+    assert isinstance(outputs["links"], LinkMap)
+    assert seen[0].terms == outputs["links"].terms
+
+
+def test_anonymise_reads_the_confirmed_list() -> None:
+    store, _ = _make_review()
+    reader = CountingReader()
+    deps = make_deps(store)
+    outputs = _run_draft(store, reader, deps=deps)
+    entities = outputs["group"]
+    assert isinstance(entities, tuple)
+    store.save_raw(
+        RawRecord(
+            record_id=RecordId("raw-confirmed"),
+            schema_version=1,
+            review_id=REVIEW,
+            kind=RawKind.CONFIRMED_PLACEHOLDERS,
+            payload=encode(entities),
+            saved_at=NOW,
+        )
+    )
+    steps = sent_steps(
+        source_name="developer-agreement.txt",
+        reader=reader,
+        detector=NoDetector(),
+    )
+    sent = run_steps(REVIEW, steps, deps, never_cancelled)
+    text = sent["anonymise"]
+    assert isinstance(text, PlaceholderText)
+    assert "Person 1" in text.text
+    assert "Karim Benali" not in text.text
+    assert reader.calls == 1
+
+
+def test_crashed_child_with_cancel_is_a_cancel() -> None:
+    store, _ = _make_review()
+    state = {"cancel": False}
+
+    def crashing_reader(data: bytes, *, name: str) -> Document:
+        state["cancel"] = True
+        raise UnreadableFileError({"reason": "child_crashed"})
+
+    deps = make_deps(store)
+    steps = draft_steps(
+        source_name="developer-agreement.txt",
+        reader=crashing_reader,
+        detector=NoDetector(),
+    )
+    with pytest.raises(ReviewCancelled) as raised:
+        run_steps(REVIEW, steps, deps, lambda: state["cancel"])
+    assert raised.value.context["step"] == "read"
+
+
+def test_crashed_child_without_cancel_is_an_input_error() -> None:
+    store, _ = _make_review()
+
+    def crashing_reader(data: bytes, *, name: str) -> Document:
+        raise UnreadableFileError({"reason": "child_crashed"})
+
+    deps = make_deps(store)
+    steps = draft_steps(
+        source_name="developer-agreement.txt",
+        reader=crashing_reader,
+        detector=NoDetector(),
+    )
+    with pytest.raises(UnreadableFileError):
+        run_steps(REVIEW, steps, deps, never_cancelled)
+
+
+def test_no_detector_finds_nothing() -> None:
+    assert NoDetector().find("Karim Benali, 14 Harbour Street") == ()
+
+
+def test_entities_are_the_group_output() -> None:
+    store, _ = _make_review()
+    outputs = _run_draft(store, CountingReader())
+    entities = outputs["group"]
+    assert isinstance(entities, tuple)
+    assert all(isinstance(entity, PlaceholderEntity) for entity in entities)

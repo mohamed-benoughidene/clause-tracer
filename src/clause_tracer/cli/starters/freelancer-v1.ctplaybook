@@ -1,0 +1,122 @@
+{
+  "format": "clause-tracer-playbook",
+  "version": 1,
+  "name": "Freelancer receiving a service agreement from the other side",
+  "side": "service provider",
+  "positions": [
+    {
+      "type": "number",
+      "id": "1",
+      "topic": "Days until I'm paid, from invoice date",
+      "unit": "days",
+      "direction": "lower_is_better",
+      "preferred_limit": "15",
+      "acceptable_limit": "30",
+      "missing_level": "unsure",
+      "why_note": "Rent is due on the 1st. Long waits mean I borrow."
+    },
+    {
+      "type": "number",
+      "id": "2",
+      "topic": "Upfront deposit",
+      "unit": "percent",
+      "direction": "higher_is_better",
+      "preferred_limit": "50",
+      "acceptable_limit": "25",
+      "missing_level": "walk_away",
+      "why_note": "A deposit shows they're committed, and I'm not working for free if they vanish."
+    },
+    {
+      "type": "yes_no",
+      "id": "3",
+      "topic": "Late payment fee exists",
+      "question": "Late payment fee exists",
+      "yes_level": "preferred",
+      "no_level": "acceptable",
+      "missing_level": "acceptable",
+      "why_note": "Without a fee, paying me late costs them nothing."
+    },
+    {
+      "type": "yes_no",
+      "id": "4",
+      "topic": "Paid for work done if the other side cancels",
+      "question": "Paid for work done if the other side cancels",
+      "yes_level": "preferred",
+      "no_level": "walk_away",
+      "missing_level": "walk_away",
+      "why_note": "If they cancel halfway, I've still spent the hours."
+    },
+    {
+      "type": "number",
+      "id": "5",
+      "topic": "Revision rounds included",
+      "unit": "rounds",
+      "direction": "lower_is_better",
+      "preferred_limit": "2",
+      "acceptable_limit": "3",
+      "missing_level": "walk_away",
+      "why_note": "Endless rounds can double the work for the same price."
+    },
+    {
+      "type": "yes_no",
+      "id": "6",
+      "topic": "Extra work is paid extra",
+      "question": "Extra work is paid extra",
+      "yes_level": "preferred",
+      "no_level": "walk_away",
+      "missing_level": "walk_away",
+      "why_note": "New requests should be new work, not free work."
+    },
+    {
+      "type": "yes_no",
+      "id": "7a",
+      "topic": "Ownership passes only after full payment",
+      "question": "Ownership passes only after full payment",
+      "yes_level": "preferred",
+      "no_level": "walk_away",
+      "missing_level": "walk_away",
+      "why_note": "Until I'm paid, the work should still be mine."
+    },
+    {
+      "type": "yes_no",
+      "id": "7b",
+      "topic": "If unpaid, I can reuse or resell the work",
+      "question": "If unpaid, I can reuse or resell the work",
+      "yes_level": "preferred",
+      "no_level": "acceptable",
+      "missing_level": "acceptable",
+      "why_note": "If they don't pay, I can still get something for the work."
+    },
+    {
+      "type": "yes_no",
+      "id": "8",
+      "topic": "I can show the work in my portfolio",
+      "question": "I can show the work in my portfolio",
+      "yes_level": "preferred",
+      "no_level": "acceptable",
+      "missing_level": "acceptable",
+      "why_note": "My portfolio is how I get the next job."
+    },
+    {
+      "type": "number",
+      "id": "9",
+      "topic": "Non-compete length",
+      "unit": "months",
+      "direction": "lower_is_better",
+      "preferred_limit": "0",
+      "acceptable_limit": "6",
+      "missing_level": "preferred",
+      "why_note": "A long non-compete can stop me working in my own field."
+    },
+    {
+      "type": "words",
+      "id": "10",
+      "topic": "My liability is capped",
+      "preferred": "At most the fees paid",
+      "acceptable": "Above the fees, up to 2x fees",
+      "walk_away": "Above 2x fees, a fixed sum, or uncapped",
+      "missing_level": "walk_away",
+      "why_note": "One mistake shouldn't cost me more than the job paid."
+    }
+  ]
+}

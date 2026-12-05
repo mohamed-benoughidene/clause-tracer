@@ -31,6 +31,7 @@ Calls from `cli`, shaped by the `ReviewStore` and `SecretStore` ports in `core`.
 
 ## Errors
 - `StorageCorruptError` with `context["part"]`: `"key_source"` for a missing or damaged key-source file; `"database"` for a missing or empty file, a file with no schema version, a wrong key or damage on disk; `"review_key"` for a wrapped key that does not unwrap; `"blob"` for a sealed blob that does not open; and `"review_row"`, `"ai_record"`, `"raw_record"`, `"derived_record"`, `"position_check"`, `"playbook"` or `"auto_delete_policy"` for a shape that does not read back. `decode_ai_record` gives `{"part": "ai_record", "step": <step>}` for an unknown step.
+A file with no schema version also gives `reason` `"unfinished"` and `folder`, the data folder.
 - `interrupt_running` also moves a damaged Running review: it changes the plain status column only, so auto-delete can remove the review when it is due. The review still does not open.
 - `SchemaTooNewError` with `{"found": n, "known": m}` for a database or a key-source file from a newer version.
 - `SecretStoreUnavailableError` with `{"provider_id": ..., "reason": "failed"}` when the database is closed.

@@ -570,7 +570,7 @@ The prototype has no page for this yet. It is reached from Help, and Spec 14.1 r
 
 ### 4.19 Command line (`clause-tracer`, build stage 6)
 
-The command line prints one line per error or warning: these words, then the code. Square brackets are filled in by code. Commands in backticks are printed without the backticks. argparse's own usage text (exit 2) is not app copy and stays as argparse writes it. The model-service words (exit 4) come in build stage 9, from section 4.6. The playbook-file words come with the playbook reader in build stage 6, milestone 5.
+The command line prints one line per error or warning: these words, then the code. Square brackets are filled in by code. Commands in backticks are printed without the backticks. argparse's own usage text (exit 2) is not app copy and stays as argparse writes it. The model-service words (exit 4) come in build stage 9, from section 4.6. Output lines and prompts carry no code; the When cell says "no code".
 
 | Key | When | Copy |
 | --- | --- | --- |
@@ -585,7 +585,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
 | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
 | `review_cancelled` | Exit 6, a sent review stopped | Review [id] stopped at step [n]. Finished steps are kept. Run `clause-tracer resume --review [id]` to carry on. |
-| `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. |
+| `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. Run `clause-tracer privacy --review [id]` to carry on. |
 | `not_interrupted` | `resume` on a review that isn’t interrupted | Review [id] isn’t interrupted, so there’s nothing to resume. Its status is [status]. |
 | `unreadable_file` | Exit 3, any reason not listed below | This file is damaged or isn’t a kind Clause Tracer can read, so it can’t be checked. Save a fresh copy from the program that made it and load that, or save the text as a .txt file and load that. |
 | `unreadable_file` `too_slow` `child_crashed` `memory` `child_reply_invalid` `child_reply_too_large` `child_reply_unencodable` `child_error_code_unknown` | Exit 3 | Reading this file stopped before it finished, so it can’t be checked. Save a fresh copy from the program that made it and load that, or save the text as a .txt file and load that. |
@@ -614,6 +614,59 @@ The command line prints one line per error or warning: these words, then the cod
 | `scanned_page` | Warning, per page | Page [n] is a picture, not text, so it is skipped. Read page [n] yourself. |
 | `undecodable_page` | Warning, per page | Some text on page [n] can’t be read as letters, so it is left out. Read page [n] yourself. |
 | `not_english` | Warning | This contract doesn’t look like it’s in English. Clause Tracer is built and tested for English contracts only. Fewer names and addresses are found for you, and more labels may be wrong or unsure. Check the privacy list carefully. |
+| `unreadable_file` `cannot_open` | Exit 3, the file named on the command line can’t be opened | This file can’t be opened. Check its name and folder, then run the command again. |
+| `playbook_format` `wrong_format` `not_json` `unreadable` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. Playbook files end in .ctplaybook. |
+| `playbook_format` `too_large` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It is larger than 256 KB, the limit for a playbook file. |
+| `playbook_format` `duplicate_key` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It names the same field twice, so what it says isn’t clear. |
+| `playbook_format` `newer_version` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It was saved by a newer version of Clause Tracer. Install that version to use it. |
+| `playbook_format` `bad_content` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. A field is missing, too long, or holds a value Clause Tracer doesn’t accept. |
+| `playbook_format` `hidden_characters` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds hidden characters, which can change what its text says. |
+| `playbook_format` `why_notes` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this matters” notes, and only the starter playbook may have them. |
+| `playbook_format` `playbook_problem` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. One of its positions can’t be checked, such as two positions with the same id or limits in the wrong order. |
+| `storage_corrupt` `unfinished` | Exit 5, the app stopped while it made the store | The review store was not finished when it was made, so it holds no reviews. Delete reviews.db and key-source.json in [folder], then run the command again. |
+| `not_a_draft` | Exit 2, `privacy` or `send` on a review that was already sent | Review [id] was already sent, so it can’t change here. Its status is [status]. |
+| `not_confirmed` | Exit 2, `send` before the privacy check is confirmed | Review [id] has no confirmed privacy check, so it can’t be sent. Run `clause-tracer privacy --review [id]`, check the list, then confirm it. |
+| `pick_playbook` | Exit 2, `send` on a draft whose playbook was deleted | The playbook of review [id] was deleted, so the review can’t be sent. Start a new review with another playbook. |
+| `passphrase_mismatch` | Exit 5 | The two passphrases don’t match. Run the command again and type the same passphrase twice. |
+| `passphrase_empty` | Exit 5 | The passphrase is empty. Run the command again and type a passphrase. |
+| `passphrase_unreadable` | Exit 5 | The passphrase holds characters Clause Tracer can’t read. Run the command again and type it again. |
+| `no_terminal` | Exit 5, a passphrase is needed and standard input isn’t a terminal | Your reviews are kept safe with a passphrase, and it can only be typed in a terminal. Run the command in a terminal. |
+| `stopped_by_user` | Exit 6, Ctrl+C outside a run | Clause Tracer stopped because you pressed Ctrl+C. |
+| `draft_saved` | Output of `review`, no code | Review [id] is saved as a draft. Clauses: [clauses] · Personal details found: [items] · Warnings: [warnings] |
+| `next_privacy` | Output, no code | Next, check the personal details: run `clause-tracer privacy --review [id]`. |
+| `privacy_heading` | Output, no code | What gets replaced in review [id] · Items: [count] |
+| `privacy_row` | Output, no code, standard output is a terminal | Item [row]: [placeholder], shown as [variants], in [places] places |
+| `privacy_row` `hidden` | Output, no code, standard output isn’t a terminal | Item [row]: [placeholder], in [places] places |
+| `privacy_row` `one` | Output, no code, standard output is a terminal, one place | Item [row]: [placeholder], shown as [variants], in 1 place |
+| `privacy_row` `hidden_one` | Output, no code, standard output isn’t a terminal, one place | Item [row]: [placeholder], in 1 place |
+| `privacy_hidden_note` | Output, no code, standard output isn’t a terminal | Real names are shown only on the screen, so this list shows placeholders only. |
+| `privacy_caution` | Output, no code | The check can miss things. Read the contract for any name or detail it missed. |
+| `privacy_empty` | Output, no code | No personal details were found in review [id]. |
+| `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
+| `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
+| `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
+| `list_row` | Output of `list`, no code, standard output is a terminal | Review [id]: [name], [status], last changed [date] |
+| `list_row` `hidden` | Output of `list`, no code, standard output isn’t a terminal | Review [id]: [status], last changed [date] |
+| `list_row` `damaged` | Output of `list`, no code | Review [id]: this review is damaged, so it can’t be shown. |
+| `list_empty` | Output of `list`, no code | No reviews yet. |
+| `status` `draft` | A status, no code | Draft |
+| `status` `running` | A status, no code | Running |
+| `status` `ready_to_check` | A status, no code | Ready to check |
+| `status` `interrupted` | A status, no code | Interrupted |
+| `status` `failed` | A status, no code | Failed |
+| `status` `done` | A status, no code | Done |
+| `placeholder_label` `person` | A placeholder, no code | Person [number] |
+| `placeholder_label` `company` | A placeholder, no code | Company [number] |
+| `placeholder_label` `address` | A placeholder, no code | Address [number] |
+| `placeholder_label` `email` | A placeholder, no code | Email [number] |
+| `placeholder_label` `phone` | A placeholder, no code | Phone [number] |
+| `placeholder_label` `id` | A placeholder, no code | ID [number] |
+| `placeholder_label` `bank` | A placeholder, no code | Bank [number] |
+| `playbook_imported` | Output of `review --playbook`, no code | Playbook “[name]” · Side: [side] · Positions: [positions] |
+| `passphrase_intro` | Before the first passphrase prompt, no code | This computer has no password store, so a passphrase keeps your reviews safe. If you forget it, your reviews can’t be opened again. |
+| `passphrase_new` | Prompt, no code; a space follows | Choose a passphrase: |
+| `passphrase_again` | Prompt, no code; a space follows | Type the passphrase again: |
+| `passphrase_ask` | Prompt, no code; a space follows | Passphrase for your reviews: |
 
 ## 5. Localisation notes
 
