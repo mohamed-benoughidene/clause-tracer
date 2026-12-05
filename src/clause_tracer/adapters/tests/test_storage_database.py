@@ -245,7 +245,11 @@ def test_unmigrated_database_is_corrupt(tmp_path: Path) -> None:
         database.execute("PRAGMA user_version = 0")
     with pytest.raises(StorageCorruptError) as raised:
         open_database(tmp_path, SAMPLE_KEY)
-    assert dict(raised.value.context) == {"part": "database"}
+    assert dict(raised.value.context) == {
+        "part": "database",
+        "reason": "unfinished",
+        "folder": str(tmp_path),
+    }
 
 
 def test_failed_migration_closes_the_connection(

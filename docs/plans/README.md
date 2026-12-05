@@ -229,10 +229,10 @@ One line for each point that is not settled, not proven or knowingly not handled
 | Point | Full text |
 | --- | --- |
 | Several reviews open at once (the docs disagree: system design 15.6 says stage 6, Spec 13 says before the stage that builds the shell) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands), [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| The playbook file format, and which module reads it | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
-| How the command-line tool does the privacy check (settle before stage 9 sends anything) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
-| Where the helper that chains the privacy calls lives | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| How the tool marks places where a finder could not be sure (`Doubt`) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
+| The playbook file format, and which module reads it Closed by stage 6, milestone 5. | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
+| How the command-line tool does the privacy check (settle before stage 9 sends anything) Closed by stage 6, milestone 5. | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
+| Where the helper that chains the privacy calls lives Closed by stage 6, milestone 5. | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
+| How the tool marks places where a finder could not be sure (`Doubt`) Closed by stage 6, milestone 5. | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Words for a Word file refused for imported content, `word_alt_chunk` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Words for the warning `word_symbol_unread` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
@@ -314,6 +314,8 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 | `keyring` inside the frozen app | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | The "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Auto-delete on a timer while the engine runs (a command runs it at its start and after each sent run) | Stage 12, with `serve` | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| Typed party details on the command line | Stage 9, first milestone | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), owner, 4 Dec 2026, open question 9 |
+| The detector's findings as a raw record | Stage 7 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 
 ### No stage set
 

@@ -1,0 +1,44 @@
+"""What the commands need from outside (S6-M5-T7).
+
+`env.py` imports nothing from `_wiring`, `commands` or `engine`, so the
+composition root can build it with no import loop.
+"""
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, TextIO
+
+from clause_tracer.adapters.keyring import PasswordBackend
+from clause_tracer.cli.keys import PassphraseSource
+from clause_tracer.cli.pipeline import Reader
+from clause_tracer.cli.steps import StepSpec
+from clause_tracer.core import AiClient, Clock, PiiDetector, StepInputs
+
+
+class CancelSwitch(Protocol):
+    """One run's cancel switch: a caller can set it and the run can read it."""
+
+    def set(self) -> None: ...
+
+    def __call__(self) -> bool: ...
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CliEnv:
+    """The things the commands need from outside."""
+
+    settings_path: Path
+    clock: Clock
+    password_backend: PasswordBackend | None
+    ask_passphrase: PassphraseSource
+    stdout: TextIO
+    stderr: TextIO
+    stdout_is_terminal: bool
+    reader: Reader
+    detector: PiiDetector
+    extra_steps: tuple[StepSpec, ...]
+    ai_client: AiClient | None
+    input_classes: Mapping[str, type[StepInputs]]
+    new_cancel_flag: Callable[[], CancelSwitch]
+    catch_ctrl_c: bool

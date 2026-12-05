@@ -1,0 +1,182 @@
+"""The engine: start, auto-delete and "Delete all reviews" (S6-M5-T7).
+
+Start-up order (planner): settings, the data folder, the engine lock, the
+log, the store, the starter, the sweep, then auto-delete.
+"""
+
+import dataclasses
+import logging
+import signal
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from types import FrameType
+
+from clause_tracer.adapters.keyring import KeyringSecretStore
+from clause_tracer.cli._wiring import build_run_deps
+from clause_tracer.cli.engine_lock import EngineLock
+from clause_tracer.cli.env import CancelSwitch, CliEnv
+from clause_tracer.cli.events import Event, EventSink, stream_sink
+from clause_tracer.cli.keys import OpenedStore, open_or_create_store
+from clause_tracer.cli.logs import LOG_DIR_NAME, close_log, log_event, open_log
+from clause_tracer.cli.runner import RunDeps, sweep_running
+from clause_tracer.cli.settings_file import load_settings
+from clause_tracer.cli.starter import load_starter
+from clause_tracer.core import (
+    Clock,
+    ConfigError,
+    ReviewId,
+    ReviewStore,
+    Settings,
+    apply_auto_delete_setting,
+    days_in_force,
+)
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class Engine:
+    """One open engine: the store, its log and the runner's dependencies."""
+
+    settings: Settings
+    data_dir: Path
+    logger: logging.Logger
+    opened: OpenedStore
+    deps: RunDeps
+
+    @property
+    def store(self) -> ReviewStore:
+        """The review store of this engine."""
+
+        return self.opened.store
+
+
+@contextmanager
+def open_engine(env: CliEnv) -> Iterator[Engine]:
+    """Start the engine, and close what it opened in reverse order."""
+
+    settings = load_settings(env.settings_path)
+    data_dir = Path(settings.data_dir)
+    try:
+        data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    except OSError:
+        raise ConfigError({"setting": "data_dir"}) from None
+    with _locked(data_dir) as lock:
+        try:
+            logger = open_log(data_dir, settings.log_level)
+        except OSError:
+            raise ConfigError({"setting": "data_dir"}) from None
+        opened: OpenedStore | None = None
+        try:
+            opened = open_or_create_store(
+                data_dir,
+                keyring_store=KeyringSecretStore(backend=env.password_backend),
+                ask=env.ask_passphrase,
+                say=_say_to(env),
+                input_classes=env.input_classes,
+            )
+            opened.store.save_playbook(load_starter())
+            sweep_running(opened.store, lock)
+            run_auto_delete(opened.store, settings, env.clock, logger)
+            deps = build_run_deps(
+                store=opened.store,
+                settings=settings,
+                events=_events_to(env, logger),
+                ai_client=env.ai_client,
+                clock=env.clock,
+            )
+            yield Engine(
+                settings=settings,
+                data_dir=data_dir,
+                logger=logger,
+                opened=opened,
+                deps=deps,
+            )
+        finally:
+            if opened is not None:
+                opened.database.close()
+            close_log(logger)
+
+
+@contextmanager
+def _locked(data_dir: Path) -> Iterator[EngineLock]:
+    """Hold the engine lock; a folder the app cannot use is a settings problem."""
+
+    lock = EngineLock(data_dir)
+    try:
+        lock.__enter__()
+    except OSError:
+        raise ConfigError({"setting": "data_dir"}) from None
+    try:
+        yield lock
+    finally:
+        lock.__exit__()
+
+
+def _say_to(env: CliEnv) -> Callable[[str], None]:
+    def say(text: str) -> None:
+        env.stderr.write(text + "\n")
+        env.stderr.flush()
+
+    return say
+
+
+def _events_to(env: CliEnv, logger: logging.Logger) -> EventSink:
+    to_stream = stream_sink(env.stderr)
+
+    def sink(event: Event) -> None:
+        to_stream(event)
+        log_event(logger, event)
+
+    return sink
+
+
+def run_auto_delete(
+    store: ReviewStore,
+    settings: Settings,
+    clock: Clock,
+    logger: logging.Logger,
+) -> tuple[ReviewId, ...]:
+    """Apply the auto-delete setting, then delete what is due."""
+
+    now = clock.now()
+    stored = store.load_auto_delete_policy()
+    policy = apply_auto_delete_setting(stored, settings.auto_delete_days, now)
+    if policy != stored:
+        store.save_auto_delete_policy(policy)
+    deleted = store.purge_expired(now, days_in_force(policy, now))
+    logger.info("auto_delete count=%d", len(deleted))
+    return deleted
+
+
+def delete_all_reviews(store: ReviewStore, data_dir: Path, logger: logging.Logger) -> int:
+    """Delete every review and the log files; keep the playbooks and the key."""
+
+    review_ids = store.list_reviews()
+    for review_id in review_ids:
+        store.delete_review(review_id)
+    close_log(logger)
+    log_dir = data_dir / LOG_DIR_NAME
+    if log_dir.is_dir():
+        for path in log_dir.iterdir():
+            if path.is_file():
+                path.unlink()
+    return len(review_ids)
+
+
+@contextmanager
+def ctrl_c_cancels(flag: CancelSwitch, *, enabled: bool) -> Iterator[None]:
+    """Turn Ctrl+C into a cancel of this run, and restore the old handler."""
+
+    if not enabled:
+        yield
+        return
+    previous = signal.getsignal(signal.SIGINT)
+
+    def handler(signum: int, frame: FrameType | None) -> None:
+        flag.set()
+
+    signal.signal(signal.SIGINT, handler)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, previous)

@@ -5,7 +5,9 @@ counts and costs. They never hold an error's message, its context or a
 traceback, because a contract's text can reach all three (Spec 8.3).
 """
 
+import errno
 import logging
+import sys
 from collections.abc import Mapping
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -52,6 +54,15 @@ def close_log(logger: logging.Logger) -> None:
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
         handler.close()
+
+
+def is_closed_output(error: BaseException) -> bool:
+    """True when a write failed because the reader of the output has gone."""
+
+    if isinstance(error, BrokenPipeError):
+        return True
+    is_windows = sys.platform == "win32"
+    return is_windows and isinstance(error, OSError) and error.errno == errno.EINVAL
 
 
 def log_event(logger: logging.Logger, event: Event) -> None:

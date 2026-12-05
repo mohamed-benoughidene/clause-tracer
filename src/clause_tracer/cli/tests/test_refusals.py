@@ -1,0 +1,29 @@
+"""The refusals that are not `core` errors (S6-M5-T4)."""
+
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.refusals import REFUSAL_EXIT, CommandRefused
+from clause_tracer.cli.words import WORDS
+
+
+def test_every_refusal_has_words_and_a_code() -> None:
+    for key in REFUSAL_EXIT:
+        assert (key, None) in WORDS
+
+
+def test_refusal_exit_codes() -> None:
+    expected = {
+        "not_a_draft": ExitCode.USAGE,
+        "not_confirmed": ExitCode.USAGE,
+        "pick_playbook": ExitCode.USAGE,
+        "not_interrupted": ExitCode.USAGE,
+        "passphrase_mismatch": ExitCode.LOCAL,
+        "passphrase_empty": ExitCode.LOCAL,
+        "passphrase_unreadable": ExitCode.LOCAL,
+        "no_terminal": ExitCode.LOCAL,
+        "stopped_by_user": ExitCode.INTERRUPTED,
+    }
+    assert dict(REFUSAL_EXIT) == expected
+
+
+def test_refusal_message_is_the_key() -> None:
+    assert str(CommandRefused("not_a_draft", {"id": "review-1"})) == "not_a_draft"
