@@ -209,6 +209,37 @@ def test_hidden_characters(hidden: str) -> None:
     _refused(_position(topic="Days" + hidden), "hidden_characters")
 
 
+@pytest.mark.parametrize(
+    "data",
+    [
+        _file(name="   "),
+        _file(side=" "),
+        _position(topic=" "),
+        _position(why_note=" "),
+        _file(
+            positions=[
+                {
+                    "type": "yes_no",
+                    "id": "1",
+                    "topic": "Late fee",
+                    "question": " ",
+                    "yes_level": "preferred",
+                    "no_level": "acceptable",
+                    "missing_level": "unsure",
+                }
+            ]
+        ),
+        _file(positions=[_words_position(preferred=" ")]),
+        _file(positions=[_words_position(acceptable=" ")]),
+        _file(positions=[_words_position(walk_away=" ")]),
+    ],
+)
+def test_blank_text_is_refused(data: bytes) -> None:
+    with pytest.raises(PlaybookFormatError) as caught:
+        read_playbook_file(data, playbook_id=PlaybookId("pb-1"), allow_why_notes=True)
+    assert caught.value.context == {"reason": "bad_content"}
+
+
 def test_plain_letter_reads() -> None:
     read_playbook_file(_position(topic="Délai de paiement"), playbook_id=PlaybookId("pb-1"))
 

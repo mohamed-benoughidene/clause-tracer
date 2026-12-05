@@ -2331,7 +2331,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I12; open question 17 (owner, 5 Dec 2026).
   - **Depends on:** S6-M5-T20.
 
-- [ ] **S6-M5-T22: A playbook file with a blank text is refused (open question 16)**
+- [x] **S6-M5-T22: A playbook file with a blank text is refused (open question 16)**
   - **Build:** In `src/clause_tracer/cli/playbook_file.py`:
     - Replace `_has_hidden_characters` with two functions. `_texts(file: _PlaybookFile) -> list[str]` holds the lines of `_has_hidden_characters` that build the list `texts`, unchanged, and returns `texts`. `_has_hidden_characters(file)` returns `any(_holds_hidden_character(text) for text in _texts(file))`.
     - Add:

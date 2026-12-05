@@ -121,6 +121,8 @@ def read_playbook_file(
     file = _read_file(data)
     if _has_hidden_characters(file):
         raise _refusal("hidden_characters")
+    if _has_blank_text(file):
+        raise _refusal("bad_content")
     if not allow_why_notes and any(position.why_note is not None for position in file.positions):
         raise _refusal("why_notes")
     playbook = _to_playbook(file, playbook_id=playbook_id, starter=starter)
@@ -164,7 +166,7 @@ def _read_file(data: bytes) -> _PlaybookFile:
         raise _refusal("bad_content") from None
 
 
-def _has_hidden_characters(file: _PlaybookFile) -> bool:
+def _texts(file: _PlaybookFile) -> list[str]:
     texts: list[str] = [file.name, file.side]
     for position in file.positions:
         texts.extend((position.id, position.topic))
@@ -176,7 +178,15 @@ def _has_hidden_characters(file: _PlaybookFile) -> bool:
             texts.extend((position.preferred, position.acceptable, position.walk_away))
         if position.why_note is not None:
             texts.append(position.why_note)
-    return any(_holds_hidden_character(text) for text in texts)
+    return texts
+
+
+def _has_hidden_characters(file: _PlaybookFile) -> bool:
+    return any(_holds_hidden_character(text) for text in _texts(file))
+
+
+def _has_blank_text(file: _PlaybookFile) -> bool:
+    return any(text.strip() == "" for text in _texts(file))
 
 
 def _holds_hidden_character(text: str) -> bool:
