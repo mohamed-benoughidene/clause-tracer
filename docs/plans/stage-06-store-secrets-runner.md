@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 6: `core` (store contract), `adapters/storage`, `adapters/keyring`, `cli` |
-| Status | In progress |
+| Status | Done |
 | Branch | One branch for each milestone: `feat/core-m1-store-contract`, `feat/adapters-m2-keyring`, `feat/adapters-m3-encrypted-store`, `feat/cli-m4-runner`, `feat/cli-m5-commands`, `feat/cli-m6-checks-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 4 Dec 2026 |
 | Stage outline | [System design section 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
@@ -145,8 +145,8 @@ The [plans README](README.md#work-moved-from-stage-6-to-a-later-stage) repeats t
 
 Each check names the milestone that needs it. If one fails, stop and bring it to the owner.
 
-- [x] **(M1)** The whole free suite passes with all sockets blocked on Windows. Checked on Linux (Python 3.13.5, 3 Dec 2026: 3,250 passed, 1 skipped, 1 xfailed). Windows is checked by the CI run of S6-M1-T1.
-- [x] **(M2)** Argon2id derives a key and `aes_key_wrap` wraps one, with `cryptography` 50.0.2, on both CI runners. Ticked when the milestone 2 pull request passes CI: S6-M2-T3's tests run in the default suite on both runners. Context7, 3 Dec 2026: `Argon2id(*, salt, length, iterations, lanes, memory_cost, ad=None, secret=None)`, `memory_cost` in KiB (64 MiB is `65536`), and it raises `UnsupportedAlgorithm` when the OpenSSL build lacks it; a wrong key in `aes_key_unwrap` raises `InvalidUnwrap`.
+- [x] **(M1)** The whole free suite passes with all sockets blocked on Windows. Checked on Linux (Python 3.13.5, 3 Dec 2026: 3,250 passed, 1 skipped, 1 xfailed). Windows is checked by the CI run of S6-M1-T1. Both CI jobs passed on that pull request (#265, head `1b3249b`, run 47321825204).
+- [x] **(M2)** Argon2id derives a key and `aes_key_wrap` wraps one, with `cryptography` 50.0.2, on both CI runners. Ticked when the milestone 2 pull request passes CI: S6-M2-T3's tests run in the default suite on both runners. Context7, 3 Dec 2026: `Argon2id(*, salt, length, iterations, lanes, memory_cost, ad=None, secret=None)`, `memory_cost` in KiB (64 MiB is `65536`), and it raises `UnsupportedAlgorithm` when the OpenSSL build lacks it; a wrong key in `aes_key_unwrap` raises `InvalidUnwrap`. Both CI jobs passed on that pull request (#266, head `cf6c38f`, run 47363417527).
 - [x] **(M2)** Whether `keyring` ships type hints (`py.typed`), for mypy strict. Yes: `keyring` 25.7.0 ships `py.typed`, and its base class `KeyringBackend` types `get_password`, `set_password` and `delete_password` (installed package read, 3 Dec 2026). `pywin32-ctypes` has none: S6-M2-T1 adds a mypy override.
 - [x] **(M2)** The 2,560-byte limit of a Windows credential, in Microsoft's documentation (not in the keyring docs). Microsoft Learn, `CREDENTIALW`, read 3 Dec 2026: `CredentialBlobSize` "cannot be larger than CRED_MAX_CREDENTIAL_BLOB_SIZE (5*512) bytes"; `CRED_PERSIST_LOCAL_MACHINE` is "not visible to logon sessions for this user on other computers".
 - [x] **(M2)** In the installed `keyring` 25.7.0: `WinVaultKeyring().persist` accepts `"local machine"`, and SecretService raises `KeyringLocked` when the unlock prompt is dismissed. Source read 3 Dec 2026: the `persist` setter maps `"local machine"` to `win32cred.CRED_PERSIST_LOCAL_MACHINE` (default `CRED_PERSIST_ENTERPRISE`); `get_preferred_collection` and `unlock` raise `KeyringLocked`; `KeyringBackend.__init__` copies every `KEYRING_PROPERTY_*` environment variable onto the backend (S6-M2-T4 clears them).
@@ -2368,7 +2368,9 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
 
 When this milestone is done, the coverage floors and the architecture tests are on, the docs match the code, and the notes for the next stage are written.
 
-**Build order.** T1 to T5 in number order, on the branch `feat/cli-m6-checks-and-close`. T1 to T3 add checks. If one of them fails on the code of milestones 1 to 5, stop and bring the failure to the lead: do not change app code to make it pass, do not lower a floor, and do not add a test that only raises a number (T6). The two `__main__.py` files of T1 are the only app files T1 to T3 add.
+**Build order.** T1 to T4, then T6, then T5, on the branch `feat/cli-m6-checks-and-close`. T1 to T3 and T6 add checks. If one of them fails on the code of milestones 1 to 5, stop and bring the failure to the lead: do not change app code to make it pass, do not lower a floor, and do not add a test that only raises a number (T6). The two `__main__.py` files of T1 are the only app files T1 to T3 add.
+
+**Checks on the owner's computer** (owner, 5 Dec 2026). Do not run `scripts/check.sh` there. Where a task of this milestone says that `scripts/check.sh` exits 0, or that a CI job passes, run only the quick checks (`ruff check`, `ruff format --check`, `mypy src scripts`, `lint-imports`, `scripts/copy_lint.py`, `scripts/check_owner_tables.py --commits main` and the tests of the folders the task touches), then tick the task. The full check runs on GitHub for the pull request, and the lead reads it there.
 
 **Facts checked for M6** (4 Dec 2026):
 
@@ -2376,7 +2378,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
 - Local run on the code of 4 Dec 2026: the string literals of the package outside `tests/` folders name one host, `schemas.openxmlformats.org`, in four Word XML namespace names (`ingest/_xml.py`, `ingest/_word_body.py` twice, `ingest/_word_side.py`). No file names `openrouter.ai` or `github.com` yet. A probe over the text of milestones 1 to 5 of this plan found that the endings `sh`, `info` and any ending matched in capitals hit Python and file names (`check.sh`, `logger.info`, `WrittenBy.AI`), so the host pattern reads lower case only and leaves those endings out; `call.ai` (an attribute in S6-M4 test code, not in a string) is the one name that remains.
 - Local run: the drafts of `tests/test_architecture.py` and `tests/test_host_strings.py` below pass `ruff check`, `ruff format --check` and `mypy --strict`. On the code of 4 Dec 2026, every test in them passes except the three that need the files of milestones 2, 3 and 5 (`cli/_wiring.py`, `cli/samples/`, the adapters' `__main__.py` files) and of S6-M6-T1.
 
-- [ ] **S6-M6-T1: The tests across modules (O-65, O-66)**
+- [x] **S6-M6-T1: The tests across modules (O-65, O-66)**
   - **Build:**
     - Create `tests/test_architecture.py` exactly as below. It checks three rules of testing strategy 12: importing `cli` loads no Presidio and no spaCy; each of the nine modules of ADR 0004 has a `README.md`, a `__main__.py`, a `tests/` folder and a `samples/` folder; and each adapter folder has its own `README.md` and `__main__.py` (Q-D5).
     - Create `src/clause_tracer/adapters/presidio/__main__.py` and `src/clause_tracer/adapters/openrouter/__main__.py`, each as `src/clause_tracer/checking/__main__.py` is, with its own name: the docstring `"""Run the presidio adapter alone: python -m clause_tracer.adapters.presidio."""` and the line `print("clause_tracer.adapters.presidio: not built yet (see README.md)")`; for the other, `openrouter` in both places.
@@ -2507,7 +2509,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** T9, S1; testing strategy 12 ("Architecture tests"); Q-D5; O-65, O-66.
   - **Depends on:** S6-M5-T14.
 
-- [ ] **S6-M6-T2: The static test of the two hosts (O-56, open question 14)**
+- [x] **S6-M6-T2: The static test of the two hosts (O-56, open question 14)**
   - **Build:** Create `tests/test_host_strings.py` exactly as below. It reads every string literal of every `.py` file in `src/clause_tracer` outside a `tests` folder, and fails on a web address or a host name whose host is not `openrouter.ai` or `github.com`. The four Word XML namespace names are allowed by their exact text: they are names in the file format, never addresses the app opens (owner, 4 Dec 2026, open question 14). If the test flags a module name inside a docstring or a message, such as `core.ai`, write it as its full dotted path (`clause_tracer.core.ai`); this is the only app change T2 allows. If it flags anything else, stop and ask the owner. In `tests/README.md`, add this row after the row of `test_architecture.py`:
     ```markdown
     | `test_host_strings.py` | The package's code names only the two allowed hosts (testing strategy 8) |
@@ -2610,7 +2612,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** testing strategy 8 ("No telemetry"); Spec 8.1; ADR 0015 (point 8); O-56; open question 14.
   - **Depends on:** S6-M6-T1.
 
-- [ ] **S6-M6-T3: The coverage floors of `adapters` and `cli` (O-63)**
+- [x] **S6-M6-T3: The coverage floors of `adapters` and `cli` (O-63)**
   - **Build:** In `scripts/check.sh`, after the line of `privacy`, add these two lines:
     ```bash
     run coverage report --include='src/clause_tracer/adapters/*' --fail-under=70
@@ -2618,47 +2620,356 @@ When this milestone is done, the coverage floors and the architecture tests are 
     ```
     In `docs/testing-strategy.md` section 11, after the sentence "Each later package gets its floor in the stage that builds it.", add: "Stage 6 set `adapters` at 70% and `cli` at 60%. Each floor counts the package's own test files too, as every floor has since stage 1, and it is checked on both CI runners, so a file that runs on one system only counts as missed on the other." In `scripts/README.md`, in the row of `check.sh`, replace "and an 85% floor for `ingest`, `links` and `privacy`." with "an 85% floor for `ingest`, `links` and `privacy`, 70% for `adapters` and 60% for `cli`."
   - **Files:** `scripts/check.sh`, `docs/testing-strategy.md`, `scripts/README.md`.
-  - **Tests first:** None. Run `scripts/check.sh` once with `--fail-under=100` on the `adapters` line, see it fail, then set it to 70.
-  - **Done when:** `scripts/check.sh` exits 0 on Linux, both CI jobs are green, and the lead records the two numbers of the Linux run and of the Windows run in section 8 of this plan. If a floor fails, stop and bring the report to the lead (see "Build order").
+  - **Tests first:** None. Run `.venv/bin/uv run coverage run -m pytest -q src/clause_tracer/adapters src/clause_tracer/cli tests`. Then run `.venv/bin/uv run coverage report --include='src/clause_tracer/adapters/*' --fail-under=100` and see it fail. Then run `.venv/bin/uv run coverage report --include='src/clause_tracer/adapters/*' --fail-under=70` and `.venv/bin/uv run coverage report --include='src/clause_tracer/cli/*' --fail-under=60` and see both pass.
+  - **Done when:** the two passing report commands of **Tests first** pass on the owner's computer. When the pull request is open, the lead reads both CI jobs and records the two numbers of the Linux run and of the Windows run in section 8 of this plan. If a floor fails, stop and bring the report to the lead (see "Build order").
   - **Rules:** testing strategy 11; T6; O-63.
   - **Depends on:** S6-M6-T2.
 
-- [ ] **S6-M6-T4: The docs and the notes for the next stage (O-84, O-114)**
+- [x] **S6-M6-T4: The docs and the notes for the next stage (O-84, O-114)**
   - **Build:** Docs only. Use the date of this task where `[date]` is written.
-    1. **Section 9 of this plan, "Notes for the next stage".** Replace "Filled in when the stage is done." with a short paragraph of what stage 6 built (the five commands, the encrypted store, the password store and passphrase, the runner, the `.ctplaybook` reader, auto-delete), then these bullets, each with its owner decision id:
+    1. **Section 9 of this plan, "Notes for the next stage".** Replace the line "Filled in when the stage is done." with the text below. Keep every bullet that section 9 already holds: put them after this text, under a line that holds only `**Found while building.**`.
+       ```markdown
+       Stage 6 built the encrypted store (`sqlcipher3`, with a key for each review), the system password store with a passphrase where there is none, the runner, the `.ctplaybook` reader and export, auto-delete, and the commands `review`, `privacy`, `send`, `resume` and `list`. A review runs the code steps only (read, split, links, personal data). No AI call and no label is built.
+
        - **Stage 7 (Presidio).** `cli/_wiring.build_cli_env` passes `NoDetector()`; stage 7 passes the Presidio detector and imports it inside `build_cli_env` only, never at the top of a module, so `test_importing_cli_loads_no_presidio_or_spacy` stays green. The `find` step stores the detector's findings as a `DETECTOR_FINDINGS` raw record and raises its version. The runner maps a detector error to its exit code (O-94).
        - **Stage 8.** Re-run (Spec 6.3, Q-B2). The replay fake runs end to end on the sample through the runner. A finished step is found by its name (N5).
        - **Stage 9, first milestone, before anything is sent.** The four privacy fixes and the doubt marks (N10, N20; the `PrivacyItem.doubt` slot is empty until then); typed party details on the command line (open question 9; `PARTY_DETAILS` is unused until then). Also stage 9: the cost estimate before sending, the spend ledger and the cap; `default_model` is empty until stage 9 picks the recommended model (open question 8); the API key's home is the store that `secret_store_for` returns (open question 3), and no stage 6 code reads an API key.
        - **Stage 11.** The message's ticks and tone and the message itself as user state; `review --output` (Q-D1).
        - **Stage 12.** `serve --stdio` over the same runner and events; the frozen app answers `--read-child` and uses `keyring` (Q-B7); the "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews (Q-B1, Q-B3); Done and Undo (Q-B2); fixing a clause split by hand (Q-B4); customers; how many reviews run at once and what a closed tab does (Q-A1); a rename must keep the source file name apart, because the `read` step reads `ReviewRow.name`; whether old starter versions are shown; the " (imported)" naming rule (open question 11); the screens for playbook export and "Delete all reviews", which have no command in stage 6; the SQLCipher credit on the About screen (O-103).
-       - **Known limits.** Each line of "Known limits" in the READMEs of `adapters/storage`, `adapters/keyring` and `cli`, in one bullet each. The coverage floors count each package's own test files.
-       - **Deviations.** A sum of section 10, one line for each deviation the next stage must know.
-    2. **Section 10** sums every deviation recorded during the stage. If there were none, it keeps its "None" row.
+       - **Known limits.** See "Known limits" in the READMEs of [`adapters/storage`](../../src/clause_tracer/adapters/storage/README.md#known-limits), [`adapters/keyring`](../../src/clause_tracer/adapters/keyring/README.md#known-limits) and [`cli`](../../src/clause_tracer/cli/README.md#known-limits). The coverage floors count each package's own test files.
+       - **Deviations.** No row of section 10 changes behaviour. For a later stage: `cli/env.py` takes a `CancelSwitch` protocol, which `CancelFlag` satisfies; and on the owner's computer only the quick checks ran, with the full check on GitHub.
+       ```
+    2. **Section 10.** Keep its rows. Add only the rows that your own tasks need.
     3. **Status lines.**
        - `AGENTS.md`, "Where the project stands": after the sentence that ends "with a time and a memory limit.", add "Build stage 6 is done: `adapters` holds the encrypted store (`sqlcipher3`, with a key for each review) and the system password store (`keyring`, with a passphrase where there is none), and `cli` holds the runner and the commands `review`, `privacy`, `send`, `resume` and `list`, which read a contract, show and confirm the privacy list, save each step encrypted, and resume after an interruption." Replace "`checking`, `writing`, `outputs` and `adapters` are still empty skeletons: each exists, runs alone and passes its smoke test. `cli` has only `--version` and the child process. No app feature is built yet. Stage 6, the encrypted store, secrets, the runner and the first commands, is next." with "`checking`, `writing` and `outputs` are still empty skeletons: each exists, runs alone and passes its smoke test. The `presidio` and `openrouter` adapters are not built yet. No AI call and no label is built yet. Stage 7, the Presidio adapter, is next."
        - `README.md`, the status line: replace "Build stages 1 to 5 of 12 are done:" with "Build stages 1 to 6 of 12 are done:", and replace ", and the privacy check that swaps names, addresses and numbers for placeholders and puts them back." with ", the privacy check that swaps names, addresses and numbers for placeholders and puts them back, and the first commands, which save each review encrypted on the user's computer." Keep "No app feature is usable yet."
        - `src/clause_tracer/README.md`: the `adapters` row becomes "The edge: `storage` (the encrypted store) and `keyring` (the system password store) are built; `presidio` and `openrouter` come in stages 7 and 9."; the `cli` row becomes "Command-line entry point: the commands, the runner, settings, words and exit codes, and the `.ctplaybook` reader. Wires everything together. Also reads a file in a child process with limits."
        - `src/clause_tracer/adapters/README.md`: replace the two sections "Input shape (planned)" and "Output shape (planned)" with one section "## Shapes" holding: "Each adapter folder's README gives its shapes: storage, keyring. `presidio` and `openrouter` are not built yet.", with "storage" written as `[storage](storage/README.md)` and "keyring" as `[keyring](keyring/README.md)`
-       - `docs/system-design.md` section 15.6: after the "Builds" bullet list, add "- **Built ([date]).** All of the line above, with the commands `review`, `privacy`, `send`, `resume` and `list`. A review runs the code steps only (read, split, links, personal data); no AI step and no label exist yet. The passphrase is asked only where there is no system password store; its key wrapping is tested on Linux and Windows, and the real password stores are tested in their own CI step (the stage 6 plan, section 9).", with "the stage 6 plan" written as `[the stage 6 plan](plans/stage-06-store-secrets-runner.md)` In section 15.9, under "Builds", add the bullet "- **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line."
+       - `docs/system-design.md` section 15.6: after the "Builds" bullet list, add the bullet below.
+         ```markdown
+         - **Built ([date]).** The lines above, with two limits: auto-delete runs at the start of each command and after each sent run (a timer comes in stage 12), and "Delete all reviews" is a function with no command yet; it deletes the reviews and the log files, and the app writes no temporary files. The commands are `review`, `privacy`, `send`, `resume` and `list`. A review runs the code steps only (read, split, links, personal data); no AI step and no label exist yet. The passphrase is asked only where there is no system password store; its key wrapping is tested on Linux and Windows, and the real password stores are tested in their own CI step ([the stage 6 plan](plans/stage-06-store-secrets-runner.md), section 9).
+         ```
+         In section 15.6, under "Not yet decided", delete the bullet that starts "**Argon2id or scrypt**" (stage 6 uses Argon2id, Q-A5). In section 15.9, under "Builds", add the bullet "- **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line."
        - `docs/testing-strategy.md` section 13: no row names stage 6 any more (S6-M1-T1 and S6-M3-T9 deleted them). Check this, and change nothing else there.
-    4. **The one list** in `docs/plans/README.md`. Under "Decide or do before stage 12", add the row "| How many reviews run at once, and what closing a tab does (the engine part was decided in stage 6) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |". Under "Work moved from stage 6 to a later stage", add the rows "| Typed party details on the command line | Stage 9, first milestone | [stage 6, section 9](stage-06-store-secrets-runner.md#9-notes-for-the-next-stage) |" (if S6-M5-T14 already added it, leave it) and "| The screens for playbook export and \"Delete all reviews\" (the functions exist; no command calls them) | Stage 12 | [stage 6, section 9](stage-06-store-secrets-runner.md#9-notes-for-the-next-stage) |". Then replace the whole table under "Decide before stage 6" with the one line "Every point was closed or moved when stage 6 closed ([date]). The heading stays, because the stage 6 plan links to it." Every row of that table was closed by a stage 6 task or moved by this step. Change "Last sweep: 1 Dec 2026, when stage 5 closed." to "Last sweep: [date], when stage 6 closed." Under "Known limits by module", add one row for each line of "Known limits" in the READMEs of `adapters/storage`, `adapters/keyring` and `cli`, in the form of the rows already there.
-    5. **READMEs.** Read `core`, `adapters`, `adapters/storage`, `adapters/keyring`, `cli`, `cli/samples` and `tests` READMEs against the code: every public name in `__all__` is named in backticks, and every command, file and exit code is described. Fix only what is missing or wrong, and list each fix in the pull request text.
-    6. **ADRs.** Read the stage 6 amendments of ADR 0005 and ADR 0006 against the code. If one disagrees with the code, stop and bring it to the lead; do not change either side.
-    7. **Section 4 of this plan.** Tick the open boxes of M1 (the socket block on Windows), M2 (Argon2id and AES key wrap on both runners) and M4 (the engine lock on Windows), each with the CI run that showed it, from the milestone pull requests.
-    8. Run `scripts/check.sh` on Linux and read both CI jobs and the real-password-store step on the branch.
-  - **Files:** `docs/plans/stage-06-store-secrets-runner.md`, `AGENTS.md`, `README.md`, `src/clause_tracer/README.md`, `src/clause_tracer/adapters/README.md`, `docs/system-design.md`, `docs/plans/README.md`, and any README of step 5 that needs a fix.
-  - **Tests first:** None. The checks are `scripts/check.sh`, `scripts/copy_lint.py` (0 FAIL) and a read of the docs against WRITING_DOCS.md section 9.
-  - **Done when:** every link added resolves; `scripts/check.sh` exits 0; both CI jobs and the real-password-store step are green; every box of section 7 except the owner's is ticked.
+    4. **The one list** in `docs/plans/README.md`. Under "Decide or do before stage 12", add the row "| How many reviews run at once, and what closing a tab does (the engine part was decided in stage 6) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |". Under "Work moved from stage 6 to a later stage", add the rows "| Typed party details on the command line | Stage 9, first milestone | [stage 6, section 9](stage-06-store-secrets-runner.md#9-notes-for-the-next-stage) |" (if S6-M5-T14 already added it, leave it) and "| The screens for playbook export and \"Delete all reviews\" (the functions exist; no command calls them) | Stage 12 | [stage 6, section 9](stage-06-store-secrets-runner.md#9-notes-for-the-next-stage) |". Then replace the whole table under "Decide before stage 6" with the one line "Every point was closed or moved when stage 6 closed ([date]). The heading stays, because the stage 6 plan links to it." Every row of that table was closed by a stage 6 task or moved by this step. Change "Last sweep: 1 Dec 2026, when stage 5 closed." to "Last sweep: [date], when stage 6 closed." Under "Known limits by module", add the three blocks of step 5 (b), after the block of `ingest`, all kinds.
+    5. **Exact additions.**
+       (a) At the end of `src/clause_tracer/cli/README.md`, add (words accepted by the owner, 5 Dec 2026):
+       ```markdown
+       ## Known limits
+
+       - A process that is killed, or a delete that fails, between the two saves of `review` can leave a Draft with no source file. `privacy` then shows the fault words until auto-delete removes it.
+       - If standard error is closed during `send` or `resume`, the run ends as Failed. `resume` retries it.
+       - On Windows, an `OSError` with `EINVAL` that reaches `main` is treated as a closed output: exit 5, with no words and no log line.
+       - A `logs` folder that exists but is read-only does not stop a command. Python prints "--- Logging error ---" and a traceback.
+       - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
+       - The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).
+       ```
+       (b) The three blocks for "Known limits by module" in `docs/plans/README.md`:
+       ```markdown
+       **`adapters/storage`** ([full list](../../src/clause_tracer/adapters/storage/README.md#known-limits))
+
+       - A backup made before a migration keeps the old keys.
+       - On a disk that keeps old blocks, such as an SSD, deleted data can stay; only the destroyed review key protects it.
+
+       **`adapters/keyring`** ([full list](../../src/clause_tracer/adapters/keyring/README.md#known-limits))
+
+       - The frozen app is not checked yet; the real Secret Service is tested with gnome-keyring only.
+       - The passphrase path is used only where Linux has no password store.
+       - A stop between delete and set in `put_secret` loses that secret.
+       - Without a password store window, making a store may stop with `locked` every time (not tested).
+
+       **`cli`** ([full list](../../src/clause_tracer/cli/README.md#known-limits))
+
+       - A stop during `review` can leave a Draft with no source file.
+       - Closed standard error during a run ends it as Failed.
+       - On Windows, a stray `EINVAL` ends a command with no words.
+       - A read-only `logs` folder prints a Python logging error.
+       - On Windows, `engine_busy` can show for a short time after a crash.
+       - The reading process is not a security sandbox (also under "Not proven yet").
+       ```
+       (c) In `src/clause_tracer/adapters/keyring/README.md`, at the end of the list under "Input shape", add:
+       ```markdown
+       - Further constants: `MASTER_KEY_BYTES` (32), `SALT_BYTES` (16), `WINDOWS_CREDENTIAL_LIMIT_BYTES` (2,560), `DEFAULT_SERVICE_PREFIX` (`"clause-tracer"`) and `STATE_PROBE_ID` (`"state-probe"`, the id that `state()` reads to ask whether the store answers).
+       ```
+       (d) In `tests/README.md`, before the row of `fixtures/`, add:
+       ```markdown
+       | `test_leaks.py` | No contract text reaches the logs or the error details (testing strategy 8) |
+       | `test_stage6_end_to_end.py` | The stage 6 commands on the sample, from Draft to Ready to check, and auto-delete on schedule |
+       | `test_real_keyring.py` | This computer's real password store; marked `real_keyring` and run in its own CI step |
+       | `test_socket_block.py` | The default suite blocks every socket, Unix sockets too |
+       ```
+       The lead compared the public names of `core`, `adapters/storage` and `adapters/keyring` with their READMEs (5 Dec 2026): only the five constants of (c) were missing.
+    6. **ADRs.** Nothing to do. The lead compared the stage 6 amendments of ADR 0005 and ADR 0006 with the code (5 Dec 2026) and found no disagreement.
+    7. **Section 7 of this plan.** Tick these boxes and no others: "Each touched module's README records its shapes", "The lines that state the project's status are updated", "Every deviation is recorded in section 10", and the four boxes about the sample review (it runs, it is saved encrypted, it can be interrupted and resumed, it is deleted on schedule), which `tests/test_stage6_end_to_end.py` shows. The lead ticks the others in T5.
+    8. Run the quick checks (see "Build order") and `scripts/copy_lint.py`.
+  - **Files:** `docs/plans/stage-06-store-secrets-runner.md`, `AGENTS.md`, `README.md`, `src/clause_tracer/README.md`, `src/clause_tracer/adapters/README.md`, `docs/system-design.md`, `docs/plans/README.md`, `src/clause_tracer/cli/README.md`, `src/clause_tracer/adapters/keyring/README.md`, `tests/README.md`.
+  - **Tests first:** None. The checks are the quick checks, `scripts/copy_lint.py` (0 FAIL) and a read of the docs against WRITING_DOCS.md section 9.
+  - **Done when:** every link added resolves; the quick checks pass; the boxes of step 7 are ticked. The lead reads both CI jobs and the real-password-store step on the pull request.
   - **Rules:** S3; WRITING_DOCS.md 2 and 9; plans README "When the stage is done"; O-84, O-114; recorded as out of scope: O-86, O-97 to O-101, O-103, O-104, O-111.
   - **Depends on:** S6-M6-T3.
 
-- [ ] **S6-M6-T5: The owner accepts the stage (Owner)**
-  - **Build:** The lead tells the owner in plain words what stage 6 built, what differs from the plan (section 10) and what stage 7 should know (section 9), and asks the owner to accept the stage. When the owner says yes, the lead records the answer and the date in section 8 and sets this plan's status to Done (the plans README table holds no status). The agent never ticks this task before the owner says so.
+- [x] **S6-M6-T6: Two tests that the T5 promise check found missing (testing strategy 8)**
+  - **Facts** (5 Dec 2026, the lead's runs in a scratch copy of the code of `808f7ff`):
+    - Testing strategy 8 promises that the log (the `-wal` file) is truncated after a delete and on close. Only the close had a test. `delete_review` already truncates it, and auto-delete deletes through `delete_review`.
+    - No test put marker words in a playbook's texts and then read the app's logs ("every private field").
+    - Both new tests pass on the code as it is. Both were seen to fail: without the `checkpoint()` call in `delete_review`, the first fails with a log of 32,992 bytes; with each playbook name written to the log in `run_auto_delete`, the second fails on `plover1canary`.
+    - `mypy` on `tests/test_leaks.py` reports two `arg-type` errors in `report_error` calls that are already there (S6-M4-T14). Do not run `mypy` on that file, and do not change those lines.
+  - **Build:** Tests and one README row only. Change no app code.
+    - In `src/clause_tracer/adapters/tests/test_storage_database.py`, add `ReviewId,` to the import from `clause_tracer.core`, between `KeySourceRecord,` and `SchemaTooNewError,`. Then add this function after `test_close_truncates_the_log`, with two empty lines before and after it:
+    ```python
+    def test_delete_truncates_the_log(tmp_path: Path) -> None:
+        with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE) as database:
+            store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+            store.create_review(make_review_row("review-1", NOW))
+            log = tmp_path / f"{DATABASE_FILE}-wal"
+            assert log.stat().st_size > 0
+            store.delete_review(ReviewId("review-1"))
+            assert not log.exists() or log.stat().st_size == 0
+    ```
+    - Replace the whole of `tests/test_leaks.py` with the text below, exactly:
+    ```python
+    """Leaks in the logs and the error details (S6-M4-T14, testing strategy 8)."""
+
+    import dataclasses
+    import io
+    import json
+    from pathlib import Path
+    from typing import cast
+
+    import clause_tracer.ingest
+    from clause_tracer.cli.__main__ import main
+    from clause_tracer.cli.engine import open_engine
+    from clause_tracer.cli.events import Event, stream_sink
+    from clause_tracer.cli.exit_codes import ExitCode
+    from clause_tracer.cli.logs import close_log, log_event, open_log, report_error
+    from clause_tracer.cli.runner import run_sent_review
+    from clause_tracer.cli.steps import StepCall, StepSpec
+    from clause_tracer.cli.tests.env_for_tests import make_env
+    from clause_tracer.cli.tests.steps_for_tests import (
+        NOW,
+        CountingClient,
+        echo_step,
+        make_deps,
+        make_row,
+    )
+    from clause_tracer.core import (
+        InMemoryReviewStore,
+        NoCreditError,
+        RawKind,
+        RawRecord,
+        RecordId,
+        ReviewCancelled,
+        ReviewId,
+        ReviewStatus,
+        Wording,
+    )
+
+    REVIEW_NAME_CANARY = "Osprey4Canary"
+    CONTRACT_CANARY = "Kestrel7Canary"
+    ERROR_CANARY = "Heron9Canary"
+    CANCELLED_REVIEW = ReviewId("review-1")
+    SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+    PLAYBOOK_CANARIES = (
+        "Plover1Canary",
+        "Plover2Canary",
+        "Plover3Canary",
+        "Plover4Canary",
+        "Plover5Canary",
+        "Plover6Canary",
+        "Plover7Canary",
+        "Plover8Canary",
+    )
+
+
+    def _sent_review(store: InMemoryReviewStore, review_id: ReviewId) -> None:
+        store.create_review(make_row(str(review_id), name=REVIEW_NAME_CANARY))
+        store.save_raw(
+            RawRecord(
+                record_id=RecordId(f"raw-{review_id}"),
+                schema_version=1,
+                review_id=review_id,
+                kind=RawKind.PASTED_TEXT,
+                payload=CONTRACT_CANARY.encode(),
+                saved_at=NOW,
+            )
+        )
+        store.set_status(review_id, ReviewStatus.RUNNING, NOW)
+
+
+    def _failing_step() -> StepSpec:
+        def run(call: StepCall) -> object:
+            raise RuntimeError(f"{ERROR_CANARY} {CONTRACT_CANARY}")
+
+        return StepSpec(
+            name="fail",
+            version=1,
+            output_shape=Wording,
+            output_many=False,
+            prompt_hash=None,
+            raw_inputs=(),
+            step_inputs=(),
+            run=run,
+        )
+
+
+    def _joined_log(tmp_path: Path, events: io.StringIO, errors: io.StringIO) -> str:
+        log_text = "\n".join(
+            path.read_text(encoding="utf-8") for path in sorted((tmp_path / "logs").iterdir())
+        )
+        return log_text + events.getvalue() + errors.getvalue()
+
+
+    def _squeezed(text: str) -> str:
+        return "".join(text.split())
+
+
+    def test_no_contract_or_error_text_reaches_the_logs(tmp_path: Path) -> None:
+        store = InMemoryReviewStore()
+        counter = iter(range(1, 1_000_000))
+
+        def next_record_id() -> RecordId:
+            return RecordId(f"rec-{next(counter)}")
+
+        event_stream = io.StringIO()
+        to_stream = stream_sink(event_stream)
+        logger = open_log(tmp_path, "info")
+
+        def sink(event: Event) -> None:
+            to_stream(event)
+            log_event(logger, event)
+
+        try:
+            _sent_review(store, ReviewId("review-2"))
+            deps = dataclasses.replace(make_deps(store, events=sink), new_record_id=next_record_id)
+            failed = run_sent_review(ReviewId("review-2"), [_failing_step()], deps, lambda: False)
+
+            _sent_review(store, ReviewId("review-3"))
+            client = CountingClient()
+            client.fail_at = {1: NoCreditError({"step": "echo"})}
+            interrupted = run_sent_review(
+                ReviewId("review-3"),
+                [echo_step(parts=1)],
+                dataclasses.replace(deps, ai_client=client),
+                lambda: False,
+            )
+
+            _sent_review(store, CANCELLED_REVIEW)
+            cancelled = {"value": False}
+            cancelling_client = CountingClient()
+            cancelling_client.on_call = lambda number: cancelled.__setitem__("value", number == 1)
+            stopped = run_sent_review(
+                CANCELLED_REVIEW,
+                [echo_step(parts=2)],
+                dataclasses.replace(deps, ai_client=cancelling_client),
+                lambda: cancelled["value"],
+            )
+
+            errors = io.StringIO()
+            report_error(failed.error, stream=errors, logger=logger, version="0.0.0", values={})
+            report_error(
+                stopped.error,
+                stream=errors,
+                logger=logger,
+                version="0.0.0",
+                values={"id": str(CANCELLED_REVIEW), "n": 2},
+            )
+        finally:
+            close_log(logger)
+
+        assert isinstance(failed.error, RuntimeError)
+        assert isinstance(interrupted.error, NoCreditError)
+        assert isinstance(stopped.error, ReviewCancelled)
+
+        joined = _joined_log(tmp_path, event_stream, errors)
+        for canary in (REVIEW_NAME_CANARY, CONTRACT_CANARY, ERROR_CANARY):
+            assert canary.casefold() not in joined.casefold()
+            assert canary.casefold() not in _squeezed(joined).casefold()
+
+        raw = store.load_raw(CANCELLED_REVIEW, RawKind.PASTED_TEXT)
+        assert raw[0].payload == CONTRACT_CANARY.encode()
+        assert "review-1" in joined
+        assert "code=internal" in joined
+
+
+    def _canary_playbook(*, why_note: str | None) -> dict[str, object]:
+        name, side, topic, question, preferred, acceptable, walk_away, _ = PLAYBOOK_CANARIES
+        words: dict[str, object] = {
+            "type": "words",
+            "id": "2",
+            "topic": topic,
+            "preferred": preferred,
+            "acceptable": acceptable,
+            "walk_away": walk_away,
+            "missing_level": "unsure",
+        }
+        if why_note is not None:
+            words["why_note"] = why_note
+        yes_no: dict[str, object] = {
+            "type": "yes_no",
+            "id": "1",
+            "topic": topic,
+            "question": question,
+            "yes_level": "preferred",
+            "no_level": "walk_away",
+            "missing_level": "walk_away",
+        }
+        return {
+            "format": "clause-tracer-playbook",
+            "version": 1,
+            "name": name,
+            "side": side,
+            "positions": [yes_no, words],
+        }
+
+
+    def test_no_playbook_text_reaches_the_logs(tmp_path: Path) -> None:
+        good = tmp_path / "good.ctplaybook"
+        good.write_text(json.dumps(_canary_playbook(why_note=None)), encoding="utf-8")
+        refused = tmp_path / "refused.ctplaybook"
+        refused.write_text(
+            json.dumps(_canary_playbook(why_note=PLAYBOOK_CANARIES[-1])), encoding="utf-8"
+        )
+        env = make_env(tmp_path)
+
+        review_args = ["review", "--input", str(SAMPLE_CONTRACT), "--playbook"]
+        assert main([*review_args, str(refused)], env=env) == ExitCode.INPUT_FILE
+        assert main([*review_args, str(good)], env=env) == 0
+        with open_engine(env) as engine:
+            review_id = str(engine.store.list_reviews()[0])
+            stored = [playbook.name for playbook in engine.store.list_playbooks()]
+        assert main(["privacy", "--review", review_id, "--confirm"], env=env) == 0
+        assert main(["send", "--review", review_id], env=env) == 0
+
+        assert "playbook_format:why_notes" in cast(io.StringIO, env.stderr).getvalue()
+        assert PLAYBOOK_CANARIES[0] in stored
+        assert PLAYBOOK_CANARIES[0] in cast(io.StringIO, env.stdout).getvalue()
+        errors = cast(io.StringIO, env.stderr).getvalue()
+        log_text = "\n".join(
+            path.read_text(encoding="utf-8") for path in sorted((tmp_path / "data" / "logs").iterdir())
+        )
+        assert review_id in log_text
+        joined = log_text + errors
+        for canary in PLAYBOOK_CANARIES:
+            assert canary.casefold() not in joined.casefold()
+            assert canary.casefold() not in _squeezed(joined).casefold()
+    ```
+    - In `tests/README.md`, change the row of `test_leaks.py` to:
+      ```markdown
+      | `test_leaks.py` | No contract or playbook text reaches the logs or the error details (testing strategy 8) |
+      ```
+  - **Files:** `src/clause_tracer/adapters/tests/test_storage_database.py`, `tests/test_leaks.py`, `tests/README.md`.
+  - **Tests first:** None. The task is two tests of code that exists, and the lead saw each of them fail (see **Facts**). Do not break app code to see it again.
+  - **Done when:** both files pass on the owner's computer and the quick checks pass (see "Build order"); the lead reads both CI jobs on the pull request. If a new test fails, stop and bring the failure to the lead.
+  - **Rules:** Constitution T13; testing strategy 8 ("Storage settings", "Leaks in requests and logs").
+  - **Depends on:** S6-M6-T4.
+
+- [x] **S6-M6-T5: The owner accepts the stage (Owner)**
+  - **Build:** First the lead reads the full check on GitHub, checks that every promise stage 6 touches has its test (Constitution T13), and ticks those boxes of section 7. Then the lead tells the owner in plain words what stage 6 built, what differs from the plan (section 10) and what stage 7 should know (section 9), and asks the owner to accept the stage. When the owner says yes, the lead records the answer and the date in section 8 and sets this plan's status to Done (the plans README table holds no status). The agent never ticks this task before the owner says so.
   - **Files:** `docs/plans/stage-06-store-secrets-runner.md`.
   - **Tests first:** None.
   - **Done when:** the owner has accepted the stage in chat, or has named what must change.
   - **Rules:** plans README "What the owner does" and "When the stage is done".
-  - **Depends on:** S6-M6-T4.
+  - **Depends on:** S6-M6-T6.
 
 ## 6. Open questions
 
@@ -2686,17 +2997,17 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] A review of the Spec 14.5 sample runs through the steps built so far (read, split, links, personal data).
-- [ ] It is saved encrypted.
-- [ ] It can be interrupted and resumed with no step run twice.
-- [ ] It is deleted on schedule by a fixed clock.
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes with no errors.
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [x] Every promise the stage touches has its test (Constitution T13).
+- [x] The lines that state the project's status are updated (see the README, "When the stage is done").
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] A review of the Spec 14.5 sample runs through the steps built so far (read, split, links, personal data).
+- [x] It is saved encrypted.
+- [x] It can be interrupted and resumed with no step run twice.
+- [x] It is deleted on schedule by a fixed clock.
 
 ## 8. Change log
 
@@ -2718,10 +3029,24 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | Milestone 5 changed before it is built, after a check against the merged milestone 4 code: S6-M5-T4, T5, T7 to T12 and T14. The owner approved the one-saved-key rule and the three messages. The planner rules are marked in the tasks. The section 4 engine-lock box is ticked. Run in scratch: the new words passed the copy lint; the type guard of T10 and the `reconfigure` call of T12 passed `mypy --strict`; the two `screen_text` cases of T8 and its file-name line gave the stated values on Linux. The new tasks and tests are not built or run | As written, a second data folder would write over the saved key, an error in a command with no `--review` would print a traceback, and control characters from a contract would reach the terminal |
 | 5 Dec 2026 | Added task S6-M5-T15, built before T8, after the check of T1 to T7: an `OSError` from the engine lock or the log gives the `data_dir` settings error. The owner approved. The quoted code and the test were run in a copy of `src` on Linux: both cases failed before and passed after, `test_engine.py` passed, ruff, format and `mypy --strict` of `engine.py` passed. Not run on Windows | A data folder the app cannot use still gave the general fault words |
 | 5 Dec 2026 | Added tasks S6-M5-T16 to T23 after a high-effort review of M5, and open questions 16 and 17 with the owner's answers. T16 replaces the order of step 1 of S6-M5-T8 (open question 11 was right); T19 replaces the "No items" sentence of S6-M5-T9. The quoted code was not built in a scratch copy; the closed-pipe pattern of T21 was run alone on Linux | The review found eight faults; the owner asked for fix tasks for all of them |
+| 5 Dec 2026 | Milestone 6 changed before it is built, after a check against the merged milestone 5 code; the owner approved. Build order: quick checks on the owner's computer, full check on GitHub. T3: a smaller red-first step. T4: exact text for section 9, the known limits (a new section in the `cli` README), five keyring constants, four test rows and the system design 15.6 correction; the CI runs added to section 4 here; the README and ADR reading steps done by the lead. T5: the lead ticks the last boxes of section 7. Run in a scratch copy on Linux: the two test files of T1 and T2 (8 passed with the two new `__main__.py` files; the expected 2 failed without them), ruff, format and mypy on them; coverage of `adapters` 96% and of `cli` 97% from the `adapters`, `cli` and `tests` folders. Not run on Windows | As written, T4 asked the implementer to copy a list that does not exist and to write summaries |
+| 5 Dec 2026 | S6-M6-T3 coverage, read by the lead on GitHub for pull request 270 at `808f7ff`: `adapters` 97% on Linux and 94% on Windows (floor 70%); `cli` 97% on Linux and 96% on Windows (floor 60%). | T3 asks the lead to record the numbers of both runs |
+| 5 Dec 2026 | Added task S6-M6-T6 (two tests: the log is truncated after a delete; no playbook text reaches the app's logs); the owner approved. T5 now depends on it. | The promise check of T5 (Constitution T13) found no test for these two parts of testing strategy 8 |
+| 5 Dec 2026 | The owner accepted stage 6 ("I accept it."), after being told what was built, how the build differs from the plan, and what stage 7 should know. All checks passed on pull request 270 at `ddcc807`. The plan is Done. | S6-M6-T5 |
 
 ## 9. Notes for the next stage
 
-Filled in when the stage is done.
+Stage 6 built the encrypted store (`sqlcipher3`, with a key for each review), the system password store with a passphrase where there is none, the runner, the `.ctplaybook` reader and export, auto-delete, and the commands `review`, `privacy`, `send`, `resume` and `list`. A review runs the code steps only (read, split, links, personal data). No AI call and no label is built.
+
+- **Stage 7 (Presidio).** `cli/_wiring.build_cli_env` passes `NoDetector()`; stage 7 passes the Presidio detector and imports it inside `build_cli_env` only, never at the top of a module, so `test_importing_cli_loads_no_presidio_or_spacy` stays green. The `find` step stores the detector's findings as a `DETECTOR_FINDINGS` raw record and raises its version. The runner maps a detector error to its exit code (O-94).
+- **Stage 8.** Re-run (Spec 6.3, Q-B2). The replay fake runs end to end on the sample through the runner. A finished step is found by its name (N5).
+- **Stage 9, first milestone, before anything is sent.** The four privacy fixes and the doubt marks (N10, N20; the `PrivacyItem.doubt` slot is empty until then); typed party details on the command line (open question 9; `PARTY_DETAILS` is unused until then). Also stage 9: the cost estimate before sending, the spend ledger and the cap; `default_model` is empty until stage 9 picks the recommended model (open question 8); the API key's home is the store that `secret_store_for` returns (open question 3), and no stage 6 code reads an API key.
+- **Stage 11.** The message's ticks and tone and the message itself as user state; `review --output` (Q-D1).
+- **Stage 12.** `serve --stdio` over the same runner and events; the frozen app answers `--read-child` and uses `keyring` (Q-B7); the "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews (Q-B1, Q-B3); Done and Undo (Q-B2); fixing a clause split by hand (Q-B4); customers; how many reviews run at once and what a closed tab does (Q-A1); a rename must keep the source file name apart, because the `read` step reads `ReviewRow.name`; whether old starter versions are shown; the " (imported)" naming rule (open question 11); the screens for playbook export and "Delete all reviews", which have no command in stage 6; the SQLCipher credit on the About screen (O-103).
+- **Known limits.** See "Known limits" in the READMEs of [`adapters/storage`](../../src/clause_tracer/adapters/storage/README.md#known-limits), [`adapters/keyring`](../../src/clause_tracer/adapters/keyring/README.md#known-limits) and [`cli`](../../src/clause_tracer/cli/README.md#known-limits). The coverage floors count each package's own test files.
+- **Deviations.** No row of section 10 changes behaviour. For a later stage: `cli/env.py` takes a `CancelSwitch` protocol, which `CancelFlag` satisfies; and on the owner's computer only the quick checks ran, with the full check on GitHub.
+
+**Found while building.**
 
 - A release that raises Argon2id above 1,048,576 KiB or 10 passes, or changes the lanes, must also raise the `schema_version` of `PassphraseWrap`. Otherwise an older app reports a damaged file instead of a newer version.
 - The first command that saves an API key must refuse a key longer than 2,560 bytes as UTF-16 with words for the user, before it calls `put_secret`.
@@ -2770,3 +3095,4 @@ Filled in when the stage is done.
 | 5 Dec 2026 | S6-M5-T12 | The fault log is one small `_LogFaults` context manager around a command's body, not an inline `try` in each command | Same order and the same `log_error` call. It reads the review id when the fault happens, which `review` needs because it makes the id inside the engine | No |
 | 5 Dec 2026 | S6-M5-T13 | `test_review_is_deleted_on_schedule` makes its own Draft, confirm and send instead of reusing the review of the first test | Pytest runs each test on its own folder; the checks and the two clock positions are the same | No |
 | 5 Dec 2026 | S6-M5-T18 | `ruff format` put the `privacy_mode` value of the `create_review` call on one line again | The manual reflow from the move in T16 was not the formatter's chosen form; the arguments and their meaning are unchanged | No |
+| 5 Dec 2026 | S6-M6-T1 | The printed line in `adapters/__main__.py` is two joined string literals, not the plan's single line | Ruff rule E501 (line length 100); the text that is printed is the same | No |

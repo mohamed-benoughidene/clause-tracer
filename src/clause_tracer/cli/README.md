@@ -179,3 +179,12 @@ On Windows, a command started just after an engine crashed can get `engine_busy`
 `logs.py` opens a rotating log at `logs/clause-tracer.log` in the data folder: 1,000,000 bytes with 3 backups, both `[Assumption]` values. `open_log` opens it and `close_log` closes it; every test that opens a log closes it. `log_event` writes one event line. `log_error` writes `code=… class=… exit=… review=… step=…`. `error_details` returns the three lines of the "Copy error details" text: the app version, the step and the code. `report_error` prints the words, adds the details for exit codes 1, 3, 4 and 5, logs the error and returns the exit code.
 
 A log line and a details text hold codes, class names, ids, counts and costs. They never hold an error's message, its context or a traceback, because a contract's text can reach all three (Q-B3, Spec 8.3).
+
+## Known limits
+
+- A process that is killed, or a delete that fails, between the two saves of `review` can leave a Draft with no source file. `privacy` then shows the fault words until auto-delete removes it.
+- If standard error is closed during `send` or `resume`, the run ends as Failed. `resume` retries it.
+- On Windows, an `OSError` with `EINVAL` that reaches `main` is treated as a closed output: exit 5, with no words and no log line.
+- A `logs` folder that exists but is read-only does not stop a command. Python prints "--- Logging error ---" and a traceback.
+- On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
+- The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).

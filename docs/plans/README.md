@@ -222,21 +222,11 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 1 Dec 2026, when stage 5 closed. A point worded in another way can still be missing.
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 5 Dec 2026, when stage 6 closed. A point worded in another way can still be missing.
 
 ### Decide before stage 6
 
-| Point | Full text |
-| --- | --- |
-| Several reviews open at once (the docs disagree: system design 15.6 says stage 6, Spec 13 says before the stage that builds the shell) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands), [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| The playbook file format, and which module reads it Closed by stage 6, milestone 5. | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
-| How the command-line tool does the privacy check (settle before stage 9 sends anything) Closed by stage 6, milestone 5. | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
-| Where the helper that chains the privacy calls lives Closed by stage 6, milestone 5. | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| How the tool marks places where a finder could not be sure (`Doubt`) Closed by stage 6, milestone 5. | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| Words for a Word file refused for imported content, `word_alt_chunk` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Words for the warning `word_symbol_unread` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
-| One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
+Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading stays, because the stage 6 plan links to it.
 
 ### Decide before stage 7 or 8
 
@@ -297,6 +287,7 @@ One line for each point that is not settled, not proven or knowingly not handled
 | spaCy under PyInstaller, and the start-up time and memory of the built app | [ADR 0008 action item 4](../adr/0008-personal-data-detection-bundle.md#action-items), [ADR 0009 action item 4](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
 | Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No interface, protocol or installer tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| How many reviews run at once, and what closing a tab does (the engine part was decided in stage 6) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 
 ### Work moved from stage 6 to a later stage
 
@@ -316,6 +307,7 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 | Auto-delete on a timer while the engine runs (a command runs it at its start and after each sent run) | Stage 12, with `serve` | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Typed party details on the command line | Stage 9, first milestone | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), owner, 4 Dec 2026, open question 9 |
 | The detector's findings as a raw record | Stage 7 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| The screens for playbook export and "Delete all reviews" (the functions exist; no command calls them) | Stage 12 | [stage 6, section 9](stage-06-store-secrets-runner.md#9-notes-for-the-next-stage) |
 
 ### No stage set
 
@@ -413,3 +405,24 @@ Accepted or recorded behaviour. A line here is a short name only.
 - Noncharacters are checked for PDF files only (S5-M6-T10): pasted text with U+FFFF or U+FDD0 gives no warning (measured 1 Dec 2026), and Word files are not tested.
 - About 5,000,000 invisible characters end as a memory error.
 - A fully scanned PDF with too many hidden items is refused for the items, not as a scan.
+
+**`adapters/storage`** ([full list](../../src/clause_tracer/adapters/storage/README.md#known-limits))
+
+- A backup made before a migration keeps the old keys.
+- On a disk that keeps old blocks, such as an SSD, deleted data can stay; only the destroyed review key protects it.
+
+**`adapters/keyring`** ([full list](../../src/clause_tracer/adapters/keyring/README.md#known-limits))
+
+- The frozen app is not checked yet; the real Secret Service is tested with gnome-keyring only.
+- The passphrase path is used only where Linux has no password store.
+- A stop between delete and set in `put_secret` loses that secret.
+- Without a password store window, making a store may stop with `locked` every time (not tested).
+
+**`cli`** ([full list](../../src/clause_tracer/cli/README.md#known-limits))
+
+- A stop during `review` can leave a Draft with no source file.
+- Closed standard error during a run ends it as Failed.
+- On Windows, a stray `EINVAL` ends a command with no words.
+- A read-only `logs` folder prints a Python logging error.
+- On Windows, `engine_busy` can show for a short time after a crash.
+- The reading process is not a security sandbox (also under "Not proven yet").

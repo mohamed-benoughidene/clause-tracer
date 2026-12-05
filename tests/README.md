@@ -7,6 +7,8 @@ Unit tests live beside each module, in `src/clause_tracer/<module>/tests/`.
 | --- | --- |
 | `contracts/` | One behaviour suite per port, run against each fake now and each real adapter from stage 6 |
 | `test_cli_end_to_end.py` | The command-line tool, run as a subprocess (the smoke test) |
+| `test_architecture.py` | Importing `cli` loads no Presidio or spaCy; every module and adapter folder has its files (testing strategy 12) |
+| `test_host_strings.py` | The package's code names only the two allowed hosts (testing strategy 8) |
 | `test_copy_lint.py` | The copy lint in `scripts/copy_lint.py`, with small inline strings. A tooling test, not an app test |
 | `test_golden_helper.py` | The golden-file helper in the root `conftest.py`, including the missing-file message and line endings |
 | `test_check_owner_tables.py` | The owner-table guard in `scripts/check_owner_tables.py`, including its git behaviour |
@@ -21,4 +23,8 @@ Unit tests live beside each module, in `src/clause_tracer/<module>/tests/`.
 | `test_file_mutation.py` | A changed Word or PDF file ends as a document or a named input error |
 | `test_gitattributes.py` | The line-ending rules of the repo |
 | `test_hypothesis_profile.py` | The Hypothesis profiles of the repo, among them `nightly` |
+| `test_leaks.py` | No contract or playbook text reaches the logs or the error details (testing strategy 8) |
+| `test_stage6_end_to_end.py` | The stage 6 commands on the sample, from Draft to Ready to check, and auto-delete on schedule |
+| `test_real_keyring.py` | This computer's real password store; marked `real_keyring` and run in its own CI step |
+| `test_socket_block.py` | The default suite blocks every socket, Unix sockets too |
 | `fixtures/` | Sample contracts and saved AI replies for the tests above. Empty so far; see its README |

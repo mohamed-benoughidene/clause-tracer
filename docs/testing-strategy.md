@@ -228,7 +228,7 @@ The report script adds the empty column; the owner fills it in. The shares marke
 | What | How it is tested |
 | --- | --- |
 | **Leaks in requests and logs** | Give every private field a unique canary token, including a known name typed into a playbook position and one typed into a rewrite instruction (both are replaced before sending, 13 Nov 2026, ADR 0008). Assert that no token, in any letter case or split form, appears in any request body captured at the transport, any log line, or the "Copy error details" text. Assert the positive too: the placeholder marker does appear |
-| **No telemetry** | The whole free suite runs with sockets blocked (`pytest-socket`). A static test allows only two host strings in the package: OpenRouter and the GitHub release page. At release, the packaged app runs once in a network namespace |
+| **No telemetry** | The whole free suite runs with sockets blocked (`pytest-socket`). A static test allows only two host strings in the package: OpenRouter and the GitHub release page. The test is `tests/test_host_strings.py`. It reads the strings of the package's Python code outside `tests/` folders; the four Word XML namespace names are allowed by their exact text, because they are names in the file format, never addresses the app opens (stage 6, open question 14). It does not read comments or data files, and a host written without `https://` is caught only in lower case and with a common ending; the network check at release covers the rest. At release, the packaged app runs once in a network namespace |
 | **Private mode** | A contract test over every step's request: private mode sends the zero-retention, no-data-collection and require-parameters fields, and no plugins or tools |
 | **Encryption at rest** | After a full fixture review, scan every file in the data and temporary folders for the canaries in UTF-8, UTF-16 and case-folded forms. Run it after a clean close and after a simulated crash. **Positive control:** the same scan on a deliberately unencrypted store must find the canary, or the test proves nothing |
 | **Deleting a review** | Copy a review's blob, delete the review, and assert the blob can no longer be decrypted and the key row is gone |
@@ -274,7 +274,7 @@ Limits to state plainly: the CI Windows machine is a server edition, so it will 
 
 ## 11. Coverage targets
 
-Branch coverage, set per package, because one global number lets a large well-tested module hide a weak one. Measurement arrives in build stage 1 with `coverage` (decided 14 Nov 2026): `scripts/check.sh` runs the tests under `coverage run --branch` and fails when `core` is under 95%. Each later package gets its floor in the stage that builds it.
+Branch coverage, set per package, because one global number lets a large well-tested module hide a weak one. Measurement arrives in build stage 1 with `coverage` (decided 14 Nov 2026): `scripts/check.sh` runs the tests under `coverage run --branch` and fails when `core` is under 95%. Each later package gets its floor in the stage that builds it. Stage 6 set `adapters` at 70% and `cli` at 60%. Each floor counts the package's own test files too, as every floor has since stage 1, and it is checked on both CI runners, so a file that runs on one system only counts as missed on the other.
 
 | Package | Branch coverage |
 | --- | --- |

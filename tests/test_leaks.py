@@ -2,12 +2,19 @@
 
 import dataclasses
 import io
+import json
 from pathlib import Path
+from typing import cast
 
+import clause_tracer.ingest
+from clause_tracer.cli.__main__ import main
+from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.events import Event, stream_sink
+from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.logs import close_log, log_event, open_log, report_error
 from clause_tracer.cli.runner import run_sent_review
 from clause_tracer.cli.steps import StepCall, StepSpec
+from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
     CountingClient,
@@ -31,6 +38,17 @@ REVIEW_NAME_CANARY = "Osprey4Canary"
 CONTRACT_CANARY = "Kestrel7Canary"
 ERROR_CANARY = "Heron9Canary"
 CANCELLED_REVIEW = ReviewId("review-1")
+SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+PLAYBOOK_CANARIES = (
+    "Plover1Canary",
+    "Plover2Canary",
+    "Plover3Canary",
+    "Plover4Canary",
+    "Plover5Canary",
+    "Plover6Canary",
+    "Plover7Canary",
+    "Plover8Canary",
+)
 
 
 def _sent_review(store: InMemoryReviewStore, review_id: ReviewId) -> None:
@@ -141,3 +159,66 @@ def test_no_contract_or_error_text_reaches_the_logs(tmp_path: Path) -> None:
     assert raw[0].payload == CONTRACT_CANARY.encode()
     assert "review-1" in joined
     assert "code=internal" in joined
+
+
+def _canary_playbook(*, why_note: str | None) -> dict[str, object]:
+    name, side, topic, question, preferred, acceptable, walk_away, _ = PLAYBOOK_CANARIES
+    words: dict[str, object] = {
+        "type": "words",
+        "id": "2",
+        "topic": topic,
+        "preferred": preferred,
+        "acceptable": acceptable,
+        "walk_away": walk_away,
+        "missing_level": "unsure",
+    }
+    if why_note is not None:
+        words["why_note"] = why_note
+    yes_no: dict[str, object] = {
+        "type": "yes_no",
+        "id": "1",
+        "topic": topic,
+        "question": question,
+        "yes_level": "preferred",
+        "no_level": "walk_away",
+        "missing_level": "walk_away",
+    }
+    return {
+        "format": "clause-tracer-playbook",
+        "version": 1,
+        "name": name,
+        "side": side,
+        "positions": [yes_no, words],
+    }
+
+
+def test_no_playbook_text_reaches_the_logs(tmp_path: Path) -> None:
+    good = tmp_path / "good.ctplaybook"
+    good.write_text(json.dumps(_canary_playbook(why_note=None)), encoding="utf-8")
+    refused = tmp_path / "refused.ctplaybook"
+    refused.write_text(
+        json.dumps(_canary_playbook(why_note=PLAYBOOK_CANARIES[-1])), encoding="utf-8"
+    )
+    env = make_env(tmp_path)
+
+    review_args = ["review", "--input", str(SAMPLE_CONTRACT), "--playbook"]
+    assert main([*review_args, str(refused)], env=env) == ExitCode.INPUT_FILE
+    assert main([*review_args, str(good)], env=env) == 0
+    with open_engine(env) as engine:
+        review_id = str(engine.store.list_reviews()[0])
+        stored = [playbook.name for playbook in engine.store.list_playbooks()]
+    assert main(["privacy", "--review", review_id, "--confirm"], env=env) == 0
+    assert main(["send", "--review", review_id], env=env) == 0
+
+    assert "playbook_format:why_notes" in cast(io.StringIO, env.stderr).getvalue()
+    assert PLAYBOOK_CANARIES[0] in stored
+    assert PLAYBOOK_CANARIES[0] in cast(io.StringIO, env.stdout).getvalue()
+    errors = cast(io.StringIO, env.stderr).getvalue()
+    log_text = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted((tmp_path / "data" / "logs").iterdir())
+    )
+    assert review_id in log_text
+    joined = log_text + errors
+    for canary in PLAYBOOK_CANARIES:
+        assert canary.casefold() not in joined.casefold()
+        assert canary.casefold() not in _squeezed(joined).casefold()

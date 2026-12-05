@@ -16,4 +16,4 @@ Results shaped by the port in `core`.
 core only.
 
 ## Run alone
-Not yet. When it's built, add a `__main__.py` so it runs alone against a sample (Constitution S1): `.venv/bin/uv run python -m clause_tracer.adapters.presidio`. It must not need a real key or contract to do that.
+`.venv/bin/uv run python -m clause_tracer.adapters.presidio` prints that it is not built yet. When it is built, it runs alone against a sample, with no real key and no real contract (Constitution S1).
