@@ -2045,7 +2045,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** B3, P3, D2, T1, T2; [system design 4.1](../system-design.md#41-the-fixed-pipeline); Q-B8, N8, O-46, O-87, O-88, O-90.
   - **Depends on:** milestone 4 (the runner).
 
-- [ ] **S6-M5-T7: The engine: start, auto-delete and "Delete all reviews"**
+- [x] **S6-M5-T7: The engine: start, auto-delete and "Delete all reviews"**
   - **Build:** Create `src/clause_tracer/cli/env.py` and `src/clause_tracer/cli/engine.py`.
     - In `env.py`, which imports nothing from `_wiring`, `commands` or `engine` (so `_wiring` can build it with no import loop): `@dataclass(frozen=True, slots=True, kw_only=True) class CliEnv`, the things the commands need from outside: `settings_path: Path`, `clock: Clock`, `password_backend: PasswordBackend | None` (`None` means `pinned_backend()`), `ask_passphrase: PassphraseSource`, `stdout: TextIO`, `stderr: TextIO`, `stdout_is_terminal: bool`, `reader: Reader`, `detector: PiiDetector`, `extra_steps: tuple[StepSpec, ...]`, `ai_client: AiClient | None`, `input_classes: Mapping[str, type[StepInputs]]`, `new_cancel_flag: Callable[[], CancelFlag]`, `catch_ctrl_c: bool`.
     - In `engine.py`, which imports `open_or_create_store` by name with `from clause_tracer.cli.keys import ...`, so a test can replace it there: `class Engine` with `settings: Settings`, `data_dir: Path`, `logger: logging.Logger`, `opened: OpenedStore`, `deps: RunDeps`, built only by `open_engine`. `@property def store(self) -> ReviewStore`.
