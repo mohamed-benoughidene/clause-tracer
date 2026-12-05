@@ -1594,7 +1594,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** T1, S3, D2; [system design 7](../system-design.md#7-caching-resume-and-cost); ADR 0005; Q-F1; open question 6.
   - **Depends on:** milestone 3 (`canonical_json_bytes`).
 
-- [ ] **S6-M4-T11: The runner runs and saves steps**
+- [x] **S6-M4-T11: The runner runs and saves steps**
   - **Build:** Create `src/clause_tracer/cli/runner.py`. It imports `encode` and `decode` from `clause_tracer.adapters.storage.codec` (the one Pydantic box, S6-M3-T3).
     - `@dataclass(frozen=True, slots=True, kw_only=True) class RunDeps` with `store: ReviewStore`, `clock: Clock`, `events: EventSink`, `get_settings: SettingsGetter`, `ai_client: AiClient | None` and `new_record_id: Callable[[], RecordId]`.
     - `def run_steps(review_id: ReviewId, steps: Sequence[StepSpec], deps: RunDeps, cancel: CancelCheck) -> Mapping[str, object]`. It changes no status (N8). Steps:
@@ -2368,3 +2368,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M3-T7 | `Database` keeps its connection after `close()` and guards a second close with an `_open` flag; ruff also rewrapped one line in `secret_store.py` | A use after close must raise `sqlcipher3.ProgrammingError`, which `SqlCipherSecretStore` turns into `SecretStoreUnavailableError`; before this, the closed `Database` had no connection object. The port's behaviour is the same | No |
 | 4 Dec 2026 | S6-M3-T8 | Ruff removed one unused import and rewrapped several lines in the two test files | Ruff's unused-import and formatter rules; the scan, the child and the assertions are the same | No |
 | 5 Dec 2026 | S6-M4-T1 to S6-M4-T12 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |
+| 5 Dec 2026 | S6-M4-T11 | `run_steps` gives every step `ai=None`; S6-M4-T12 adds `_StepAiCaller` and passes it for an AI step | The plan puts the caller in T12, so T11 has nothing to build it with. No T11 test runs an AI step; T12 covers every AI-step test | No |
