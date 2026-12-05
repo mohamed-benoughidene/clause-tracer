@@ -21,7 +21,7 @@ from clause_tracer.cli.logs import (
     open_log,
     report_error,
 )
-from clause_tracer.core import ReviewCancelled, ReviewId, StorageCorruptError
+from clause_tracer.core import NoCreditError, ReviewCancelled, ReviewId, StorageCorruptError
 
 
 @pytest.fixture
@@ -98,6 +98,15 @@ def test_report_error_prints_words_details_and_logs(tmp_path: Path, logger: logg
     lines = [line for line in _log_text(tmp_path).splitlines() if line]
     assert len(lines) == 1
     assert "code=storage_corrupt class=StorageCorruptError exit=5" in lines[0]
+
+
+def test_report_error_for_a_code_with_no_words() -> None:
+    stream = io.StringIO()
+    exit_code = report_error(
+        NoCreditError(), stream=stream, logger=None, version="0.0.0", values={}, step=None
+    )
+    assert exit_code is ExitCode.MODEL_SERVICE
+    assert "Code: no_credit" in stream.getvalue()
 
 
 def test_interrupt_prints_no_details(tmp_path: Path, logger: logging.Logger) -> None:

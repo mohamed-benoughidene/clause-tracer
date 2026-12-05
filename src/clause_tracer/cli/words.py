@@ -256,7 +256,8 @@ def message_line(key: str, variant: str | None, values: Mapping[str, str | int])
 
 
 def _text_for(key: str, variant: str | None) -> str:
-    try:
+    if (key, variant) in _WORDS:
         return _WORDS[(key, variant)]
-    except KeyError:
+    if (key, None) in _WORDS:
         return _WORDS[(key, None)]
+    return _WORDS[("internal", None)]

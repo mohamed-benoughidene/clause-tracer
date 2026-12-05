@@ -74,6 +74,12 @@ def test_words_match_ux_copy() -> None:
     assert _deck_rows() == dict(WORDS)
 
 
+def test_code_with_no_words_gets_the_general_words() -> None:
+    assert message_line("no_credit", None, {}) == message_line("internal", None, {}).replace(
+        "Code: internal", "Code: no_credit"
+    )
+
+
 def test_every_stage_6_code_has_words() -> None:
     values: dict[str, str | int] = {
         "id": "review-1",
@@ -88,6 +94,9 @@ def test_every_stage_6_code_has_words() -> None:
         is_local_leaf = issubclass(leaf, LocalError)
         holds_words = leaf is ReviewCancelled or is_input_leaf or is_local_leaf
         if holds_words:
+            key, variant = words_key(leaf())
+            has_row = (key, variant) in WORDS or (key, None) in WORDS
+            assert has_row, key
             assert words_for(*words_key(leaf()), values)
     for name in dir(clause_tracer.ingest):
         if name.startswith("WARNING_"):

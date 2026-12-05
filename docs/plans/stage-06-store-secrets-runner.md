@@ -1782,7 +1782,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I5, I6, I8, N18, T13.
   - **Depends on:** S6-M4-T19.
 
-- [ ] **S6-M4-T23: A code with no words yet gets the general words**
+- [x] **S6-M4-T23: A code with no words yet gets the general words**
   - **Why:** the words of the model-service codes come in stage 9. Until then `report_error` raised `KeyError` for them.
   - **Build:** in `words.py`, `_text_for` returns the row `(key, variant)`, else the row `(key, None)`, else `_WORDS[("internal", None)]`. The code shown stays the error's own code, and its exit code does not change.
   - **Files:** `src/clause_tracer/cli/words.py`, `src/clause_tracer/cli/tests/test_words.py`, `src/clause_tracer/cli/tests/test_logs.py`, `docs/ux-copy.md` (section 4.19, the `internal` row, "When" cell: add "; also, for now, any code that has no words yet").

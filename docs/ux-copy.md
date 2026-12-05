@@ -574,7 +574,7 @@ The command line prints one line per error or warning: these words, then the cod
 
 | Key | When | Copy |
 | --- | --- | --- |
-| `internal` | Exit 1, a fault in the app; also `duplicate_record` and `starter_playbook` | Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. Report the code below on GitHub. Code: [code] |
+| `internal` | Exit 1, a fault in the app; also `duplicate_record` and `starter_playbook`; also, for now, any code that has no words yet | Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. Report the code below on GitHub. Code: [code] |
 | `config` | Exit 5, one setting is wrong | A setting in [file] isn’t usable: [setting]. Fix it, then run the command again. |
 | `config` `unreadable` | Exit 5, the settings file can’t be read at all | [file] isn’t a settings file Clause Tracer can read. Fix it or remove it, then run the command again. |
 | `secret_store_unavailable` | Exit 5 | The system’s password store didn’t answer, so the key that unlocks your reviews can’t be read. Nothing is lost. Unlock your password store, then run the command again. |
