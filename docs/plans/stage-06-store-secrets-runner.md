@@ -1799,11 +1799,13 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
 
 - [ ] **S6-M4-T25: Name the compound conditions**
   - **Build:** behaviour does not change.
-    - `runner.py`, `_StepAiCaller.call`: `has_no_usable_reply = record.reply is None or record.error_code is not None`, then `if has_no_usable_reply: continue`. The next line stays `return record.reply`; if mypy then refuses its type, stop and report.
+    - `runner.py`, `_StepAiCaller.call`: replace `if record.reply is None or record.error_code is not None: continue` with two simple guards, in this order: `if record.reply is None: continue`, then `if record.error_code is not None: continue`. The next line stays `return record.reply`.
+    - `cli/README.md`, the `run_sent_review` paragraph: replace "does not raise it. When the status" with "does not raise it, so the command line maps it to its exit code and words. When the status", and replace "A last event the sink cannot take is dropped, so the command line maps the error to its exit code and words." with "A last event the sink cannot take is dropped."
+    - `docs/system-design.md` section 6.1: replace "when the stored AI records cannot be read (owner, 5 Dec 2026)." with "when the stored AI records cannot be read (S6-M4-T22, 5 Dec 2026)."
     - `runner.py`, `_check_steps`: `is_missing_client = needs_ai and deps.ai_client is None`.
     - `words.py`, `variant_of`: `names_a_part = "part" in error.context or "paragraphs" in error.context`.
     - `words.py`, `words_key`: first `if not isinstance(error, ClauseTracerError): return ("internal", None)`; then `is_app_fault = isinstance(error, (DuplicateRecordError, StarterPlaybookError))` and `if is_app_fault: return ("internal", None)`. This keeps the type narrowing that mypy needs.
-  - **Files:** `src/clause_tracer/cli/runner.py`, `src/clause_tracer/cli/words.py`.
+  - **Files:** `src/clause_tracer/cli/runner.py`, `src/clause_tracer/cli/words.py`, `src/clause_tracer/cli/README.md`, `docs/system-design.md`.
   - **Tests first:** none new; the `cli` tests pass.
   - **Rules:** `AGENTS.md` ("Put complex conditions into well-named boolean variables").
   - **Depends on:** S6-M4-T19, S6-M4-T23.
@@ -2463,6 +2465,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | S6-M4-T3: the lead agent typed the 27 rows of `exit_codes.toml`. The owner approved each case in chat, in groups, and gave leave to type them, for this table only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code |
 | 5 Dec 2026 | Added task S6-M4-T18: the killed-holder test of the engine lock retries for up to 10 seconds. The task quotes no code, so no scratch run was made | The test failed once on Windows, which frees the lock of a killed process after a short, unfixed time |
 | 5 Dec 2026 | Added tasks S6-M4-T19 to T25 after a high-effort review of M4, and changed the M4 rule for a finished AI step: it is kept while its inputs are unchanged, not "while nothing before it ran again" (it is saved a second time under a key with no model and no privacy mode; a changed prompt hash now runs the step again). Planner rules in T22: a failed status write replaces the run's error and leaves the status Running; an unreadable cost is null, never zero. Removed the section 9 note on an AI step that reads raw input, which T19 closes. The tasks quote no code, so no scratch run was made | The review found faults that tests did not cover; the most serious one kept an AI output made from older inputs. The owner asked for all of them to be fixed |
+| 5 Dec 2026 | S6-M4-T25 text fixed: two simple guards in place of one named condition, plus two wording fixes in the text of T22 (a broken README sentence, and a line that named the owner for a planner rule). The two guards passed `mypy src` in a scratch copy | mypy does not narrow a type through a named condition, so the first text could not pass |
 
 ## 9. Notes for the next stage
 
