@@ -1790,7 +1790,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I7, T13; open question 7.
   - **Depends on:** S6-M4-T7, S6-M4-T14.
 
-- [ ] **S6-M4-T24: The leak test uses the plan's canaries**
+- [x] **S6-M4-T24: The leak test uses the plan's canaries**
   - **Build:** in `tests/test_leaks.py` set `CONTRACT_CANARY = "Kestrel7Canary"`, `REVIEW_NAME_CANARY = "Osprey4Canary"` and `ERROR_CANARY = "Heron9Canary"` (the shared names of this milestone). Nothing else changes.
   - **Files:** `tests/test_leaks.py`.
   - **Tests first:** none new; `tests/test_leaks.py` passes.

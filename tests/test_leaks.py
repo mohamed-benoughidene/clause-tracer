@@ -27,9 +27,9 @@ from clause_tracer.core import (
     Wording,
 )
 
-REVIEW_NAME_CANARY = "Kestrel7Canary"
-CONTRACT_CANARY = "Heron9Canary"
-ERROR_CANARY = "Osprey3Canary"
+REVIEW_NAME_CANARY = "Osprey4Canary"
+CONTRACT_CANARY = "Kestrel7Canary"
+ERROR_CANARY = "Heron9Canary"
 CANCELLED_REVIEW = ReviewId("review-1")
 
 
