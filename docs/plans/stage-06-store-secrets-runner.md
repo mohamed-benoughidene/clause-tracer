@@ -1472,7 +1472,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I13, D4, I9, T2, S3; [Spec 14.3](../spec.md#143-settings); Q-D3; open question 8.
   - **Depends on:** S6-M4-T4; open question 8.
 
-- [ ] **S6-M4-T6: Exit codes**
+- [x] **S6-M4-T6: Exit codes**
   - **Build:** Create `src/clause_tracer/cli/exit_codes.py`.
     - `class ExitCode(IntEnum)`: `OK = 0`, `BUG = 1`, `USAGE = 2`, `INPUT_FILE = 3`, `MODEL_SERVICE = 4`, `LOCAL = 5`, `INTERRUPTED = 6` (system design 6.2, I12).
     - `def exit_code_for(error: BaseException) -> ExitCode`, checked in this order: `ReviewCancelled` gives 6; `ModelServiceError` 4; `InputError` 3; `ReviewNotFoundError` 2; `StarterPlaybookError` 1; `DuplicateRecordError` 1; `LocalError` 5 (this covers `WrongPassphraseError`); anything else 1. The three rows of open question 1 follow the owner's answer (3 Dec 2026); if the owner's table says otherwise, stop and ask.
