@@ -1694,7 +1694,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** B3, T2, I13; ADR 0005; O-105.
   - **Depends on:** S6-M4-T13.
 
-- [ ] **S6-M4-T18: The killed-holder test waits for Windows to free the lock**
+- [x] **S6-M4-T18: The killed-holder test waits for Windows to free the lock**
   - **Why:** `test_killed_holder_frees_the_lock` failed once on the Windows runner (5 Dec 2026, commit `5ec3f6d`): it asked for the lock right after `child.wait()` and got `EngineBusyError`. Neither the lock code nor the test had changed since they passed. Microsoft, `LockFileEx`, "Remarks" (read 5 Dec 2026): when a process ends with a file locked, Windows unlocks it, but the time that takes depends on available system resources.
   - **Build:** Only the test file changes. `engine_lock.py` does not change.
     - In `src/clause_tracer/cli/tests/test_engine_lock.py`, import `time` and add the helper `_enter_within(lock: EngineLock, seconds: float) -> None`. It takes a deadline of `time.monotonic()` plus `seconds`, then calls `lock.__enter__()` in a loop and returns when the call works. When the call raises `EngineBusyError`, it raises that error again if `time.monotonic()` has reached the deadline, and otherwise sleeps 0.1 seconds and tries again.

@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -44,6 +45,21 @@ def test_lock_file_stays(tmp_path: Path) -> None:
     assert (tmp_path / LOCK_FILE_NAME).exists()
 
 
+def _enter_within(lock: EngineLock, seconds: float) -> None:
+    """Take the lock, trying again until the deadline; give up with EngineBusyError."""
+
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            lock.__enter__()
+        except EngineBusyError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
+        else:
+            return
+
+
 def test_killed_holder_frees_the_lock(tmp_path: Path) -> None:
     child = subprocess.Popen(
         [sys.executable, "-I", "-c", HOLDER_SCRIPT, str(tmp_path)],
@@ -58,8 +74,12 @@ def test_killed_holder_frees_the_lock(tmp_path: Path) -> None:
     finally:
         child.kill()
         child.wait()
-    with EngineLock(tmp_path) as lock:
+    lock = EngineLock(tmp_path)
+    _enter_within(lock, 10.0)
+    try:
         assert lock.held
+    finally:
+        lock.__exit__(None, None, None)
 
 
 def test_held_follows_enter_and_exit(tmp_path: Path) -> None:
