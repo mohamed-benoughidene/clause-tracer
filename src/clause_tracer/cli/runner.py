@@ -104,7 +104,9 @@ class _StepAiCaller:
         for record in deps.store.load_records(self._review_id):
             if record.request_sha256 != sha:
                 continue
-            if record.reply is None or record.error_code is not None:
+            if record.reply is None:
+                continue
+            if record.error_code is not None:
                 continue
             return record.reply
         if self._cancel():
@@ -286,7 +288,8 @@ def _check_steps(steps: Sequence[StepSpec], deps: RunDeps) -> None:
                 raise ValueError(f"step {spec.name} needs {name}, which does not run before it")
         seen.append(spec.name)
     needs_ai = any(spec.prompt_hash is not None for spec in steps)
-    if needs_ai and deps.ai_client is None:
+    is_missing_client = needs_ai and deps.ai_client is None
+    if is_missing_client:
         raise ValueError("an AI step needs an AI client")
 
 

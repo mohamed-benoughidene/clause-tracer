@@ -213,7 +213,8 @@ def variant_of(error: ClauseTracerError) -> str | None:
         for name in ("hidden_items", "chars", "pages", "words"):
             if name in error.context:
                 return name
-        if "part" in error.context or "paragraphs" in error.context:
+        names_a_part = "part" in error.context or "paragraphs" in error.context
+        if names_a_part:
             return "part"
         return "size"
     reason = error.context.get("reason")
@@ -223,9 +224,10 @@ def variant_of(error: ClauseTracerError) -> str | None:
 def words_key(error: BaseException, *, draft: bool = False) -> tuple[str, str | None]:
     """The row that holds the words for one error (Q-C0)."""
 
-    if not isinstance(error, ClauseTracerError) or isinstance(
-        error, (DuplicateRecordError, StarterPlaybookError)
-    ):
+    if not isinstance(error, ClauseTracerError):
+        return ("internal", None)
+    is_app_fault = isinstance(error, (DuplicateRecordError, StarterPlaybookError))
+    if is_app_fault:
         return ("internal", None)
     if isinstance(error, ReviewCancelled):
         return ("review_cancelled", "draft") if draft else ("review_cancelled", None)

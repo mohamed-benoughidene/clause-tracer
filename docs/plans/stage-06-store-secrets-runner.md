@@ -1797,7 +1797,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** T13.
   - **Depends on:** S6-M4-T14.
 
-- [ ] **S6-M4-T25: Name the compound conditions**
+- [x] **S6-M4-T25: Name the compound conditions**
   - **Build:** behaviour does not change.
     - `runner.py`, `_StepAiCaller.call`: replace `if record.reply is None or record.error_code is not None: continue` with two simple guards, in this order: `if record.reply is None: continue`, then `if record.error_code is not None: continue`. The next line stays `return record.reply`.
     - `cli/README.md`, the `run_sent_review` paragraph: replace "does not raise it. When the status" with "does not raise it, so the command line maps it to its exit code and words. When the status", and replace "A last event the sink cannot take is dropped, so the command line maps the error to its exit code and words." with "A last event the sink cannot take is dropped."
