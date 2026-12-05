@@ -2368,7 +2368,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
 
 When this milestone is done, the coverage floors and the architecture tests are on, the docs match the code, and the notes for the next stage are written.
 
-**Build order.** T1 to T5 in number order, on the branch `feat/cli-m6-checks-and-close`. T1 to T3 add checks. If one of them fails on the code of milestones 1 to 5, stop and bring the failure to the lead: do not change app code to make it pass, do not lower a floor, and do not add a test that only raises a number (T6). The two `__main__.py` files of T1 are the only app files T1 to T3 add.
+**Build order.** T1 to T4, then T6, then T5, on the branch `feat/cli-m6-checks-and-close`. T1 to T3 and T6 add checks. If one of them fails on the code of milestones 1 to 5, stop and bring the failure to the lead: do not change app code to make it pass, do not lower a floor, and do not add a test that only raises a number (T6). The two `__main__.py` files of T1 are the only app files T1 to T3 add.
 
 **Checks on the owner's computer** (owner, 5 Dec 2026). Do not run `scripts/check.sh` there. Where a task of this milestone says that `scripts/check.sh` exits 0, or that a CI job passes, run only the quick checks (`ruff check`, `ruff format --check`, `mypy src scripts`, `lint-imports`, `scripts/copy_lint.py`, `scripts/check_owner_tables.py --commits main` and the tests of the folders the task touches), then tick the task. The full check runs on GitHub for the pull request, and the lead reads it there.
 
@@ -2708,13 +2708,268 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** S3; WRITING_DOCS.md 2 and 9; plans README "When the stage is done"; O-84, O-114; recorded as out of scope: O-86, O-97 to O-101, O-103, O-104, O-111.
   - **Depends on:** S6-M6-T3.
 
+- [ ] **S6-M6-T6: Two tests that the T5 promise check found missing (testing strategy 8)**
+  - **Facts** (5 Dec 2026, the lead's runs in a scratch copy of the code of `808f7ff`):
+    - Testing strategy 8 promises that the log (the `-wal` file) is truncated after a delete and on close. Only the close had a test. `delete_review` already truncates it, and auto-delete deletes through `delete_review`.
+    - No test put marker words in a playbook's texts and then read the app's logs ("every private field").
+    - Both new tests pass on the code as it is. Both were seen to fail: without the `checkpoint()` call in `delete_review`, the first fails with a log of 32,992 bytes; with each playbook name written to the log in `run_auto_delete`, the second fails on `plover1canary`.
+    - `mypy` on `tests/test_leaks.py` reports two `arg-type` errors in `report_error` calls that are already there (S6-M4-T14). Do not run `mypy` on that file, and do not change those lines.
+  - **Build:** Tests and one README row only. Change no app code.
+    - In `src/clause_tracer/adapters/tests/test_storage_database.py`, add `ReviewId,` to the import from `clause_tracer.core`, between `KeySourceRecord,` and `SchemaTooNewError,`. Then add this function after `test_close_truncates_the_log`, with two empty lines before and after it:
+    ```python
+    def test_delete_truncates_the_log(tmp_path: Path) -> None:
+        with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE) as database:
+            store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+            store.create_review(make_review_row("review-1", NOW))
+            log = tmp_path / f"{DATABASE_FILE}-wal"
+            assert log.stat().st_size > 0
+            store.delete_review(ReviewId("review-1"))
+            assert not log.exists() or log.stat().st_size == 0
+    ```
+    - Replace the whole of `tests/test_leaks.py` with the text below, exactly:
+    ```python
+    """Leaks in the logs and the error details (S6-M4-T14, testing strategy 8)."""
+
+    import dataclasses
+    import io
+    import json
+    from pathlib import Path
+    from typing import cast
+
+    import clause_tracer.ingest
+    from clause_tracer.cli.__main__ import main
+    from clause_tracer.cli.engine import open_engine
+    from clause_tracer.cli.events import Event, stream_sink
+    from clause_tracer.cli.exit_codes import ExitCode
+    from clause_tracer.cli.logs import close_log, log_event, open_log, report_error
+    from clause_tracer.cli.runner import run_sent_review
+    from clause_tracer.cli.steps import StepCall, StepSpec
+    from clause_tracer.cli.tests.env_for_tests import make_env
+    from clause_tracer.cli.tests.steps_for_tests import (
+        NOW,
+        CountingClient,
+        echo_step,
+        make_deps,
+        make_row,
+    )
+    from clause_tracer.core import (
+        InMemoryReviewStore,
+        NoCreditError,
+        RawKind,
+        RawRecord,
+        RecordId,
+        ReviewCancelled,
+        ReviewId,
+        ReviewStatus,
+        Wording,
+    )
+
+    REVIEW_NAME_CANARY = "Osprey4Canary"
+    CONTRACT_CANARY = "Kestrel7Canary"
+    ERROR_CANARY = "Heron9Canary"
+    CANCELLED_REVIEW = ReviewId("review-1")
+    SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+    PLAYBOOK_CANARIES = (
+        "Plover1Canary",
+        "Plover2Canary",
+        "Plover3Canary",
+        "Plover4Canary",
+        "Plover5Canary",
+        "Plover6Canary",
+        "Plover7Canary",
+        "Plover8Canary",
+    )
+
+
+    def _sent_review(store: InMemoryReviewStore, review_id: ReviewId) -> None:
+        store.create_review(make_row(str(review_id), name=REVIEW_NAME_CANARY))
+        store.save_raw(
+            RawRecord(
+                record_id=RecordId(f"raw-{review_id}"),
+                schema_version=1,
+                review_id=review_id,
+                kind=RawKind.PASTED_TEXT,
+                payload=CONTRACT_CANARY.encode(),
+                saved_at=NOW,
+            )
+        )
+        store.set_status(review_id, ReviewStatus.RUNNING, NOW)
+
+
+    def _failing_step() -> StepSpec:
+        def run(call: StepCall) -> object:
+            raise RuntimeError(f"{ERROR_CANARY} {CONTRACT_CANARY}")
+
+        return StepSpec(
+            name="fail",
+            version=1,
+            output_shape=Wording,
+            output_many=False,
+            prompt_hash=None,
+            raw_inputs=(),
+            step_inputs=(),
+            run=run,
+        )
+
+
+    def _joined_log(tmp_path: Path, events: io.StringIO, errors: io.StringIO) -> str:
+        log_text = "\n".join(
+            path.read_text(encoding="utf-8") for path in sorted((tmp_path / "logs").iterdir())
+        )
+        return log_text + events.getvalue() + errors.getvalue()
+
+
+    def _squeezed(text: str) -> str:
+        return "".join(text.split())
+
+
+    def test_no_contract_or_error_text_reaches_the_logs(tmp_path: Path) -> None:
+        store = InMemoryReviewStore()
+        counter = iter(range(1, 1_000_000))
+
+        def next_record_id() -> RecordId:
+            return RecordId(f"rec-{next(counter)}")
+
+        event_stream = io.StringIO()
+        to_stream = stream_sink(event_stream)
+        logger = open_log(tmp_path, "info")
+
+        def sink(event: Event) -> None:
+            to_stream(event)
+            log_event(logger, event)
+
+        try:
+            _sent_review(store, ReviewId("review-2"))
+            deps = dataclasses.replace(make_deps(store, events=sink), new_record_id=next_record_id)
+            failed = run_sent_review(ReviewId("review-2"), [_failing_step()], deps, lambda: False)
+
+            _sent_review(store, ReviewId("review-3"))
+            client = CountingClient()
+            client.fail_at = {1: NoCreditError({"step": "echo"})}
+            interrupted = run_sent_review(
+                ReviewId("review-3"),
+                [echo_step(parts=1)],
+                dataclasses.replace(deps, ai_client=client),
+                lambda: False,
+            )
+
+            _sent_review(store, CANCELLED_REVIEW)
+            cancelled = {"value": False}
+            cancelling_client = CountingClient()
+            cancelling_client.on_call = lambda number: cancelled.__setitem__("value", number == 1)
+            stopped = run_sent_review(
+                CANCELLED_REVIEW,
+                [echo_step(parts=2)],
+                dataclasses.replace(deps, ai_client=cancelling_client),
+                lambda: cancelled["value"],
+            )
+
+            errors = io.StringIO()
+            report_error(failed.error, stream=errors, logger=logger, version="0.0.0", values={})
+            report_error(
+                stopped.error,
+                stream=errors,
+                logger=logger,
+                version="0.0.0",
+                values={"id": str(CANCELLED_REVIEW), "n": 2},
+            )
+        finally:
+            close_log(logger)
+
+        assert isinstance(failed.error, RuntimeError)
+        assert isinstance(interrupted.error, NoCreditError)
+        assert isinstance(stopped.error, ReviewCancelled)
+
+        joined = _joined_log(tmp_path, event_stream, errors)
+        for canary in (REVIEW_NAME_CANARY, CONTRACT_CANARY, ERROR_CANARY):
+            assert canary.casefold() not in joined.casefold()
+            assert canary.casefold() not in _squeezed(joined).casefold()
+
+        raw = store.load_raw(CANCELLED_REVIEW, RawKind.PASTED_TEXT)
+        assert raw[0].payload == CONTRACT_CANARY.encode()
+        assert "review-1" in joined
+        assert "code=internal" in joined
+
+
+    def _canary_playbook(*, why_note: str | None) -> dict[str, object]:
+        name, side, topic, question, preferred, acceptable, walk_away, _ = PLAYBOOK_CANARIES
+        words: dict[str, object] = {
+            "type": "words",
+            "id": "2",
+            "topic": topic,
+            "preferred": preferred,
+            "acceptable": acceptable,
+            "walk_away": walk_away,
+            "missing_level": "unsure",
+        }
+        if why_note is not None:
+            words["why_note"] = why_note
+        yes_no: dict[str, object] = {
+            "type": "yes_no",
+            "id": "1",
+            "topic": topic,
+            "question": question,
+            "yes_level": "preferred",
+            "no_level": "walk_away",
+            "missing_level": "walk_away",
+        }
+        return {
+            "format": "clause-tracer-playbook",
+            "version": 1,
+            "name": name,
+            "side": side,
+            "positions": [yes_no, words],
+        }
+
+
+    def test_no_playbook_text_reaches_the_logs(tmp_path: Path) -> None:
+        good = tmp_path / "good.ctplaybook"
+        good.write_text(json.dumps(_canary_playbook(why_note=None)), encoding="utf-8")
+        refused = tmp_path / "refused.ctplaybook"
+        refused.write_text(
+            json.dumps(_canary_playbook(why_note=PLAYBOOK_CANARIES[-1])), encoding="utf-8"
+        )
+        env = make_env(tmp_path)
+
+        review_args = ["review", "--input", str(SAMPLE_CONTRACT), "--playbook"]
+        assert main([*review_args, str(refused)], env=env) == ExitCode.INPUT_FILE
+        assert main([*review_args, str(good)], env=env) == 0
+        with open_engine(env) as engine:
+            review_id = str(engine.store.list_reviews()[0])
+            stored = [playbook.name for playbook in engine.store.list_playbooks()]
+        assert main(["privacy", "--review", review_id, "--confirm"], env=env) == 0
+        assert main(["send", "--review", review_id], env=env) == 0
+
+        assert "playbook_format:why_notes" in cast(io.StringIO, env.stderr).getvalue()
+        assert PLAYBOOK_CANARIES[0] in stored
+        assert PLAYBOOK_CANARIES[0] in cast(io.StringIO, env.stdout).getvalue()
+        errors = cast(io.StringIO, env.stderr).getvalue()
+        log_text = "\n".join(
+            path.read_text(encoding="utf-8") for path in sorted((tmp_path / "data" / "logs").iterdir())
+        )
+        assert review_id in log_text
+        joined = log_text + errors
+        for canary in PLAYBOOK_CANARIES:
+            assert canary.casefold() not in joined.casefold()
+            assert canary.casefold() not in _squeezed(joined).casefold()
+    ```
+    - In `tests/README.md`, change the row of `test_leaks.py` to:
+      ```markdown
+      | `test_leaks.py` | No contract or playbook text reaches the logs or the error details (testing strategy 8) |
+      ```
+  - **Files:** `src/clause_tracer/adapters/tests/test_storage_database.py`, `tests/test_leaks.py`, `tests/README.md`.
+  - **Tests first:** None. The task is two tests of code that exists, and the lead saw each of them fail (see **Facts**). Do not break app code to see it again.
+  - **Done when:** both files pass on the owner's computer and the quick checks pass (see "Build order"); the lead reads both CI jobs on the pull request. If a new test fails, stop and bring the failure to the lead.
+  - **Rules:** Constitution T13; testing strategy 8 ("Storage settings", "Leaks in requests and logs").
+  - **Depends on:** S6-M6-T4.
+
 - [ ] **S6-M6-T5: The owner accepts the stage (Owner)**
   - **Build:** First the lead reads the full check on GitHub, checks that every promise stage 6 touches has its test (Constitution T13), and ticks those boxes of section 7. Then the lead tells the owner in plain words what stage 6 built, what differs from the plan (section 10) and what stage 7 should know (section 9), and asks the owner to accept the stage. When the owner says yes, the lead records the answer and the date in section 8 and sets this plan's status to Done (the plans README table holds no status). The agent never ticks this task before the owner says so.
   - **Files:** `docs/plans/stage-06-store-secrets-runner.md`.
   - **Tests first:** None.
   - **Done when:** the owner has accepted the stage in chat, or has named what must change.
   - **Rules:** plans README "What the owner does" and "When the stage is done".
-  - **Depends on:** S6-M6-T4.
+  - **Depends on:** S6-M6-T6.
 
 ## 6. Open questions
 
@@ -2776,6 +3031,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | Added tasks S6-M5-T16 to T23 after a high-effort review of M5, and open questions 16 and 17 with the owner's answers. T16 replaces the order of step 1 of S6-M5-T8 (open question 11 was right); T19 replaces the "No items" sentence of S6-M5-T9. The quoted code was not built in a scratch copy; the closed-pipe pattern of T21 was run alone on Linux | The review found eight faults; the owner asked for fix tasks for all of them |
 | 5 Dec 2026 | Milestone 6 changed before it is built, after a check against the merged milestone 5 code; the owner approved. Build order: quick checks on the owner's computer, full check on GitHub. T3: a smaller red-first step. T4: exact text for section 9, the known limits (a new section in the `cli` README), five keyring constants, four test rows and the system design 15.6 correction; the CI runs added to section 4 here; the README and ADR reading steps done by the lead. T5: the lead ticks the last boxes of section 7. Run in a scratch copy on Linux: the two test files of T1 and T2 (8 passed with the two new `__main__.py` files; the expected 2 failed without them), ruff, format and mypy on them; coverage of `adapters` 96% and of `cli` 97% from the `adapters`, `cli` and `tests` folders. Not run on Windows | As written, T4 asked the implementer to copy a list that does not exist and to write summaries |
 | 5 Dec 2026 | S6-M6-T3 coverage, read by the lead on GitHub for pull request 270 at `808f7ff`: `adapters` 97% on Linux and 94% on Windows (floor 70%); `cli` 97% on Linux and 96% on Windows (floor 60%). | T3 asks the lead to record the numbers of both runs |
+| 5 Dec 2026 | Added task S6-M6-T6 (two tests: the log is truncated after a delete; no playbook text reaches the app's logs); the owner approved. T5 now depends on it. | The promise check of T5 (Constitution T13) found no test for these two parts of testing strategy 8 |
 
 ## 9. Notes for the next stage
 
