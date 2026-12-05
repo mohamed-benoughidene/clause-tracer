@@ -1,0 +1,143 @@
+"""Leaks in the logs and the error details (S6-M4-T14, testing strategy 8)."""
+
+import dataclasses
+import io
+from pathlib import Path
+
+from clause_tracer.cli.events import Event, stream_sink
+from clause_tracer.cli.logs import close_log, log_event, open_log, report_error
+from clause_tracer.cli.runner import run_sent_review
+from clause_tracer.cli.steps import StepCall, StepSpec
+from clause_tracer.cli.tests.steps_for_tests import (
+    NOW,
+    CountingClient,
+    echo_step,
+    make_deps,
+    make_row,
+)
+from clause_tracer.core import (
+    InMemoryReviewStore,
+    NoCreditError,
+    RawKind,
+    RawRecord,
+    RecordId,
+    ReviewCancelled,
+    ReviewId,
+    ReviewStatus,
+    Wording,
+)
+
+REVIEW_NAME_CANARY = "Kestrel7Canary"
+CONTRACT_CANARY = "Heron9Canary"
+ERROR_CANARY = "Osprey3Canary"
+CANCELLED_REVIEW = ReviewId("review-1")
+
+
+def _sent_review(store: InMemoryReviewStore, review_id: ReviewId) -> None:
+    store.create_review(make_row(str(review_id), name=REVIEW_NAME_CANARY))
+    store.save_raw(
+        RawRecord(
+            record_id=RecordId(f"raw-{review_id}"),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.PASTED_TEXT,
+            payload=CONTRACT_CANARY.encode(),
+            saved_at=NOW,
+        )
+    )
+    store.set_status(review_id, ReviewStatus.RUNNING, NOW)
+
+
+def _failing_step() -> StepSpec:
+    def run(call: StepCall) -> object:
+        raise RuntimeError(f"{ERROR_CANARY} {CONTRACT_CANARY}")
+
+    return StepSpec(
+        name="fail",
+        version=1,
+        output_shape=Wording,
+        output_many=False,
+        prompt_hash=None,
+        raw_inputs=(),
+        step_inputs=(),
+        run=run,
+    )
+
+
+def _joined_log(tmp_path: Path, events: io.StringIO, errors: io.StringIO) -> str:
+    log_text = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted((tmp_path / "logs").iterdir())
+    )
+    return log_text + events.getvalue() + errors.getvalue()
+
+
+def _squeezed(text: str) -> str:
+    return "".join(text.split())
+
+
+def test_no_contract_or_error_text_reaches_the_logs(tmp_path: Path) -> None:
+    store = InMemoryReviewStore()
+    counter = iter(range(1, 1_000_000))
+
+    def next_record_id() -> RecordId:
+        return RecordId(f"rec-{next(counter)}")
+
+    event_stream = io.StringIO()
+    to_stream = stream_sink(event_stream)
+    logger = open_log(tmp_path, "info")
+
+    def sink(event: Event) -> None:
+        to_stream(event)
+        log_event(logger, event)
+
+    try:
+        _sent_review(store, ReviewId("review-2"))
+        deps = dataclasses.replace(make_deps(store, events=sink), new_record_id=next_record_id)
+        failed = run_sent_review(ReviewId("review-2"), [_failing_step()], deps, lambda: False)
+
+        _sent_review(store, ReviewId("review-3"))
+        client = CountingClient()
+        client.fail_at = {1: NoCreditError({"step": "echo"})}
+        interrupted = run_sent_review(
+            ReviewId("review-3"),
+            [echo_step(parts=1)],
+            dataclasses.replace(deps, ai_client=client),
+            lambda: False,
+        )
+
+        _sent_review(store, CANCELLED_REVIEW)
+        cancelled = {"value": False}
+        cancelling_client = CountingClient()
+        cancelling_client.on_call = lambda number: cancelled.__setitem__("value", number == 1)
+        stopped = run_sent_review(
+            CANCELLED_REVIEW,
+            [echo_step(parts=2)],
+            dataclasses.replace(deps, ai_client=cancelling_client),
+            lambda: cancelled["value"],
+        )
+
+        errors = io.StringIO()
+        report_error(failed.error, stream=errors, logger=logger, version="0.0.0", values={})
+        report_error(
+            stopped.error,
+            stream=errors,
+            logger=logger,
+            version="0.0.0",
+            values={"id": str(CANCELLED_REVIEW), "n": 2},
+        )
+    finally:
+        close_log(logger)
+
+    assert isinstance(failed.error, RuntimeError)
+    assert isinstance(interrupted.error, NoCreditError)
+    assert isinstance(stopped.error, ReviewCancelled)
+
+    joined = _joined_log(tmp_path, event_stream, errors)
+    for canary in (REVIEW_NAME_CANARY, CONTRACT_CANARY, ERROR_CANARY):
+        assert canary.casefold() not in joined.casefold()
+        assert canary.casefold() not in _squeezed(joined).casefold()
+
+    raw = store.load_raw(CANCELLED_REVIEW, RawKind.PASTED_TEXT)
+    assert raw[0].payload == CONTRACT_CANARY.encode()
+    assert "review-1" in joined
+    assert "code=internal" in joined

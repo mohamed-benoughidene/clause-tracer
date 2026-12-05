@@ -1667,7 +1667,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I5, I6, I8, T13; [Spec 6.3](../spec.md#63-review-statuses); [system design 6.4, 8.1, 8.3](../system-design.md#64-errors); Q-A1 (4), Q-B2, Q-B6, N6, O-94.
   - **Depends on:** S6-M4-T8, S6-M4-T12, S6-M4-T17.
 
-- [ ] **S6-M4-T14: Logs, "Copy error details" and the leak tests (Q-B3)**
+- [x] **S6-M4-T14: Logs, "Copy error details" and the leak tests (Q-B3)**
   - **Build:** Create `src/clause_tracer/cli/logs.py`.
     - `LOG_DIR_NAME = "logs"`, `LOG_FILE_NAME = "clause-tracer.log"`, `LOG_MAX_BYTES = 1_000_000` and `LOG_BACKUPS = 3`, each marked `[Assumption]` in a comment. `LOGGER_NAME = "clause_tracer"`.
     - `def open_log(data_dir: Path, level: str) -> logging.Logger`: makes `data_dir / LOG_DIR_NAME` with `mode=0o700` and `exist_ok=True`; takes `logging.getLogger(LOGGER_NAME)`, removes and closes its handlers, sets `propagate = False` and the level (`level.upper()`); adds `logging.handlers.RotatingFileHandler(path, maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUPS, encoding="utf-8", delay=True)` with the format `"%(asctime)s %(levelname)s %(message)s"` (Context7, CPython `RotatingFileHandler`, 3 Dec 2026).
