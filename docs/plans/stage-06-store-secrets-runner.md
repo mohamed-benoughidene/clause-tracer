@@ -1563,7 +1563,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** T2, T4, I8; [system design 6.1](../system-design.md#61-the-engine-protocol); Q-A1 (1).
   - **Depends on:** S6-M4-T1.
 
-- [ ] **S6-M4-T9: Events (N16)**
+- [x] **S6-M4-T9: Events (N16)**
   - **Build:** Create `src/clause_tracer/cli/events.py` with these frozen, slotted, keyword-only dataclasses, fields in this order:
     - `StepStarted`: `review_id: ReviewId`, `step: str`, `index: int`, `total: int`.
     - `CallFinished`: `review_id: ReviewId`, `step: str`, `attempt: int`, `cost_usd: Decimal | None`, `input_tokens: int`, `cached_input_tokens: int`, `output_tokens: int`.

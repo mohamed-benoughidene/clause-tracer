@@ -422,7 +422,7 @@ The shell and the engine exchange one JSON object per line. Every message carrie
 | `delete_review`, `delete_all` | Deletion (idempotent, I8) |
 | Playbook, customer and settings requests | The remaining screens |
 
-The engine sends **events** on the same channel: `StepStarted`, `CallFinished(cost, tokens)`, `StepFinished`, `ReviewInterrupted`, `ReviewFailed(code)`. The command-line tool prints the same events to standard error. A review's cost is the sum of the cost of its stored AI records, never a separate counter (`total_cost`). The total keeps the number of calls with no price; when it is more than 0, the sum is shown as "at least" (owner, 3 Dec 2026).
+The engine sends **events** on the same channel. Every event carries `review_id` (owner, 3 Dec 2026, N16): `StepStarted(review_id, step, index, total)`, `CallFinished(review_id, step, attempt, cost_usd, input_tokens, cached_input_tokens, output_tokens)`, `StepFinished(review_id, step, index, total, from_store)`, `ReviewInterrupted(review_id, code, step, index, known_usd, unpriced_calls)` and `ReviewFailed(...)` with the same fields. Cancel names a review. The command-line tool prints the same events to standard error, one JSON object per line. A review's cost is the sum of the cost of its stored AI records, never a separate counter (`total_cost`). The total keeps the number of calls with no price; when it is more than 0, the sum is shown as "at least" (owner, 3 Dec 2026).
 
 Requests that change data are safe to repeat (I14's idempotency rule, applied to a local protocol). Errors come back as a code plus ids, never as contract text, because the user can copy error details (Spec 8.3).
 
