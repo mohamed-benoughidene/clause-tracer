@@ -9,7 +9,7 @@ import dataclasses
 import unicodedata
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO, cast
 
@@ -41,6 +41,7 @@ from clause_tracer.core import (
     ReviewRow,
     ReviewStatus,
     ReviewStore,
+    StorageCorruptError,
     UnreadableFileError,
 )
 
@@ -386,3 +387,51 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
         )
     run_auto_delete(engine.store, engine.settings, env.clock, engine.logger)
     return code
+
+
+def list_reviews(env: CliEnv) -> ExitCode:
+    """Print one line per review, and change nothing."""
+
+    with open_engine(env) as engine:
+        review_ids = engine.store.list_reviews()
+        if not review_ids:
+            _line(env.stdout, plain_words("list_empty", None, {}))
+            return ExitCode.OK
+        for review_id in review_ids:
+            try:
+                row = engine.store.load_review(review_id)
+            except StorageCorruptError as error:
+                if error.context.get("part") == "database":
+                    raise
+                _line(
+                    env.stdout,
+                    plain_words("list_row", "damaged", {"id": review_id}),
+                )
+                continue
+            if row is None:
+                continue
+            _print_row(env, row)
+    return ExitCode.OK
+
+
+def _print_row(env: CliEnv, row: ReviewRow) -> None:
+    status = plain_words("status", row.status.value, {})
+    date = row.last_change.astimezone(UTC).date().isoformat()
+    if env.stdout_is_terminal:
+        text = plain_words(
+            "list_row",
+            None,
+            {
+                "id": row.review_id,
+                "name": screen_text(row.name),
+                "status": status,
+                "date": date,
+            },
+        )
+    else:
+        text = plain_words(
+            "list_row",
+            "hidden",
+            {"id": row.review_id, "status": status, "date": date},
+        )
+    _line(env.stdout, text)
