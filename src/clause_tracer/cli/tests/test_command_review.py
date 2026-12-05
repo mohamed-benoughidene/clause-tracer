@@ -120,6 +120,33 @@ def test_bad_playbook_stops_before_the_store(tmp_path: Path) -> None:
     assert not (tmp_path / "data").exists()
 
 
+def test_playbook_line_comes_before_the_contract_is_read(tmp_path: Path) -> None:
+    seen: list[str] = []
+
+    def reader(data: bytes, *, name: str) -> Document:
+        seen.append(_stdout(env))
+        return read_file(data, name=name)
+
+    env = make_env(tmp_path, reader=reader)
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
+    assert "Playbook “Sample”" in seen[0]
+
+
+def test_bad_playbook_stops_before_the_contract_is_read(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.ctplaybook"
+    bad.write_text("not a playbook", encoding="utf-8")
+    names: list[str] = []
+
+    def reader(data: bytes, *, name: str) -> Document:
+        names.append(name)
+        return read_file(data, name=name)
+
+    env = make_env(tmp_path, reader=reader)
+    with pytest.raises(PlaybookFormatError):
+        review(env, input_path=SAMPLE_CONTRACT, playbook_path=bad)
+    assert names == []
+
+
 def test_private_mode_follows_the_setting(tmp_path: Path) -> None:
     env = make_env(tmp_path, settings={"private_mode_default": False})
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)

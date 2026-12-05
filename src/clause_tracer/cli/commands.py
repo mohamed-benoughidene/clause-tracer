@@ -88,13 +88,6 @@ def screen_text(text: str) -> str:
 def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> ExitCode:
     """Save a Draft for one contract file, then run its Draft steps."""
 
-    try:
-        data = input_path.read_bytes()
-    except OSError:
-        raise UnreadableFileError({"reason": "cannot_open"}) from None
-    name = input_path.name.encode("utf-8", "replace").decode("utf-8")
-    document = env.reader(data, name=name)
-
     imported: Playbook | None = None
     if playbook_path is not None:
         try:
@@ -114,6 +107,13 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
                 },
             ),
         )
+
+    try:
+        data = input_path.read_bytes()
+    except OSError:
+        raise UnreadableFileError({"reason": "cannot_open"}) from None
+    name = input_path.name.encode("utf-8", "replace").decode("utf-8")
+    document = env.reader(data, name=name)
 
     with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
         playbook_id = STARTER_ID

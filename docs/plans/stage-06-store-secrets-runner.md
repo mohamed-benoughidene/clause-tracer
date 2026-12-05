@@ -2185,7 +2185,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
 
 **Fixes from the milestone 5 code review (5 Dec 2026).** Build S6-M5-T16 to T23 in order, before milestone 6. Each task is one commit with its `Task:` footer, and ticks its own box. Each is written against the code as the task before it leaves it. "Quick checks" means ruff, the format check, mypy, the import rules, the copy lint and the touched tests; the full check runs on GitHub. Do not change an existing test or its expected values; if one fails, stop and report. Do not edit an owner table.
 
-- [ ] **S6-M5-T16: The playbook line comes before the contract is read (open question 11)**
+- [x] **S6-M5-T16: The playbook line comes before the contract is read (open question 11)**
   - **Build:** In `review` in `src/clause_tracer/cli/commands.py`, move the whole playbook block to the top of the function: the line `imported: Playbook | None = None` and the `if playbook_path is not None:` block with everything inside it. After the move the order is: playbook block, then the `try` that reads `input_path`, then `name = ...`, then `document = env.reader(data, name=name)`, then `with open_engine(env) ...`. No other line changes. This replaces the order in step 1 of S6-M5-T8.
   - **Files:** `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_review.py`.
   - **Tests first:**
