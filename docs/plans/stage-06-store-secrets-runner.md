@@ -2059,6 +2059,43 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I13, T2, T13; [Spec 8.3, 9](../spec.md#83-stored-data); Q-A1, Q-B1, N6, N7, O-15, O-16, O-20, O-49, O-59.
   - **Depends on:** S6-M5-T2, S6-M5-T5, S6-M5-T6.
 
+- [ ] **S6-M5-T15: A data folder the app cannot use (build this before S6-M5-T8)**
+  - **Build:** In `src/clause_tracer/cli/engine.py`:
+    - Add this function above `_say_to`:
+
+      ```python
+      @contextmanager
+      def _locked(data_dir: Path) -> Iterator[EngineLock]:
+          """Hold the engine lock; a folder the app cannot use is a settings problem."""
+
+          lock = EngineLock(data_dir)
+          try:
+              lock.__enter__()
+          except OSError:
+              raise ConfigError({"setting": "data_dir"}) from None
+          try:
+              yield lock
+          finally:
+              lock.__exit__()
+      ```
+
+    - In `open_engine`, replace the two lines `with EngineLock(data_dir) as lock:` and `logger = open_log(data_dir, settings.log_level)` with:
+
+      ```python
+          with _locked(data_dir) as lock:
+              try:
+                  logger = open_log(data_dir, settings.log_level)
+              except OSError:
+                  raise ConfigError({"setting": "data_dir"}) from None
+      ```
+
+    - Nothing else changes. `EngineBusyError` is not an `OSError`, so it passes up as before.
+  - **Files:** `src/clause_tracer/cli/engine.py`, `src/clause_tracer/cli/tests/test_engine.py`.
+  - **Tests first:** add `test_data_dir_that_cannot_be_used`, with `@pytest.mark.parametrize("name", ["engine.lock", "logs"])`. It makes `tmp_path / "data"`, then puts a blocker at `tmp_path / "data" / name`: for `logs` a file, for `engine.lock` a folder. `open_engine(make_env(tmp_path))` raises `ConfigError` with `context == {"setting": "data_dir"}`. Then it removes the blocker, and a second `open_engine` of the same env works.
+  - **Done when:** both cases fail before the change and pass after it, the other tests of `test_engine.py` pass, and `scripts/check.sh` exits 0.
+  - **Rules:** I12, T13; extends the `data_dir` rule of S6-M5-T7 (planner, 5 Dec 2026); the owner approved this task (5 Dec 2026).
+  - **Depends on:** S6-M5-T7.
+
 - [ ] **S6-M5-T8: The `review` command**
   - **Build:** Create `src/clause_tracer/cli/commands.py` with `def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> ExitCode`:
     1. Before the engine opens (open question 12): `data = input_path.read_bytes()` (an `OSError` raises `UnreadableFileError({"reason": "cannot_open"}) from None`); `name = input_path.name.encode("utf-8", "replace").decode("utf-8")`, so a file name that is not valid text can still be saved (planner, 5 Dec 2026); `name` is used below for the reader, the row and the steps; `document = env.reader(data, name=name)`. When `playbook_path` is given: its bytes (an `OSError` raises `PlaybookFormatError({"reason": "unreadable"}) from None`), then `imported = read_playbook_file(..., playbook_id=PlaybookId(uuid.uuid4().hex))`, then print `plain_words("playbook_imported", None, {"name": screen_text(imported.name), "side": screen_text(imported.side), "positions": len(imported.positions)})` to `env.stdout`.
@@ -2072,7 +2109,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Tests first:** with `make_env` (an in-process reader that wraps `read_file`): `test_review_saves_a_draft` (exit 0; one review in the store, a Draft named `developer-agreement.txt` with the starter's id and `PrivacyMode.ON`; its `SOURCE_FILE` payload equals the file's bytes; stdout holds the `draft_saved` line with `Clauses: ` and the `next_privacy` line; stdout holds no `Karim Benali`); `test_unreadable_file_leaves_no_review` (a reader that raises `ScannedPdfError()`: the error passes up, and the engine was never opened, so no data folder exists); `test_missing_file` (`UnreadableFileError`, `context == {"reason": "cannot_open"}`); `test_imported_playbook_is_used` (the sample `.ctplaybook`: the row's playbook id is not `STARTER_ID`, stdout holds `Playbook “Sample”`); `test_same_import_twice_is_saved_once` (two reviews with the same file: one non-starter playbook in the store); `test_bad_playbook_stops_before_the_store` (`PlaybookFormatError`; no data folder); `test_private_mode_follows_the_setting` (`private_mode_default: false` in the settings file gives `PrivacyMode.OFF`); `test_warnings_are_printed` (a reader that returns the sample document with `warnings=(InputWarning(code="not_english", page=None),)`: stderr holds the `not_english` line ending `Code: not_english`); `test_warnings_survive_a_stop` (the same warning, and a reader that also sets the shared cancel flag: `review` raises `ReviewCancelled`, and stderr holds the `not_english` line); `test_screen_text` (`screen_text("a\x1b\n\u202e\u200bb\udcff") == "a    b "`, and `screen_text("Zoë Ltd") == "Zoë Ltd"`); `test_odd_file_name_is_saved` (skipped on Windows: a copy of the sample made with the name `os.fsdecode(b"a\xff.txt")`; exit 0, and the row's name is `a?.txt`).
   - **Done when:** the tests pass, and `scripts/check.sh` exits 0.
   - **Rules:** I12, I13, T2; [system design 6.2](../system-design.md#62-the-command-line); Q-A3, Q-D1, N9, O-35, O-38; open questions 11 and 12.
-  - **Depends on:** S6-M5-T7.
+  - **Depends on:** S6-M5-T7, S6-M5-T15.
 
 - [ ] **S6-M5-T9: The `privacy` command (N11, Q-B9)**
   - **Build:** In `commands.py`:
@@ -2134,7 +2171,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
 
 - [ ] **S6-M5-T14: The `cli` README and the docs**
   - **Build:** Docs only.
-    - `src/clause_tracer/cli/README.md`: new sections "Commands" (the five commands, their flags, their output and exit codes, and the refusals with their exit codes), "The playbook file" (the format of S6-M5-T1, its limits, its reasons, export), "The starter", "Keys and the passphrase" (S6-M5-T5; the passphrase is typed for each command where there is no password store, N12; one saved key serves every data folder and is never written over), "The steps" (S6-M5-T6, and `NoDetector` until stage 7), "Start-up" (the order of S6-M5-T7), "Auto-delete" and "Real names on the screen" (N11 and the review name). Every new public name in backticks.
+    - `src/clause_tracer/cli/README.md`: new sections "Commands" (the five commands, their flags, their output and exit codes, and the refusals with their exit codes), "The playbook file" (the format of S6-M5-T1, its limits, its reasons, export), "The starter", "Keys and the passphrase" (S6-M5-T5; the passphrase is typed for each command where there is no password store, N12; one saved key serves every data folder and is never written over), "The steps" (S6-M5-T6, and `NoDetector` until stage 7), "Start-up" (the order of S6-M5-T7; a data folder the app cannot use gives the `data_dir` settings error, S6-M5-T15), "Auto-delete" and "Real names on the screen" (N11 and the review name). Every new public name in backticks.
     - `src/clause_tracer/cli/samples/README.md`: as in S6-M5-T1.
     - `docs/system-design.md`: section 6.2, replace the code block with the five commands, `clause-tracer serve --stdio` (stage 12) and the module line, and after the exit-code sentence add "`review` stops at the privacy check with exit 0 (owner, 3 Dec 2026, N9). The refusals \"not a draft\", \"not confirmed\", \"pick a playbook\" and \"not interrupted\" give 2, the passphrase refusals 5, and Ctrl+C outside a run 6 (owner, 4 Dec 2026, open question 10). `--output` comes with the report in stage 11 (Q-D1)."; section 15.6, under "Builds", the **Commands** bullet becomes "settings loaded once, exit codes, logs that carry no contract text, and the commands `review`, `privacy`, `send`, `resume` and `list` (section 6.2)"; under "Not yet decided", delete the items "The playbook file format" and "How the command-line tool does the privacy check", and add under "Builds" "**Playbook file** (owner, 3 Dec 2026): strict JSON, `.ctplaybook`, read and written in `cli` (Q-A2, N14)." and "**Privacy check on the command line** (owner, 3 Dec 2026): `review` stops at a Draft; `privacy` shows the list and confirms it; `send` runs the review (Q-A3, Q-G1)."; section 15.11, under "Builds", add "`review --output` writes the report (Q-D1)."; section 15.7, under "Builds", add "The `find` step stores the detector's findings as a raw record and raises its version (stage 6 passes `NoDetector`)."
     - `docs/spec.md` section 13: mark the playbook-file line "Decided 3 Dec 2026: strict JSON, `.ctplaybook` (system design 15.6)."
@@ -2144,7 +2181,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Files:** the six files above.
   - **Done when:** every link added resolves; `scripts/copy_lint.py` shows 0 FAIL; `scripts/check.sh` exits 0.
   - **Rules:** S3; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9; O-35 to O-40, O-72, O-74, O-77, O-78.
-  - **Depends on:** S6-M5-T1 to S6-M5-T13.
+  - **Depends on:** S6-M5-T1 to S6-M5-T13, and S6-M5-T15.
 
 ### M6: Close the stage
 
@@ -2496,6 +2533,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | S6-M4-T25 text fixed: two simple guards in place of one named condition, plus two wording fixes in the text of T22 (a broken README sentence, and a line that named the owner for a planner rule). The two guards passed `mypy src` in a scratch copy | mypy does not narrow a type through a named condition, so the first text could not pass |
 | 5 Dec 2026 | S6-M4-T19 to T25 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests, plus the cli, core and leak tests once at the end). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |
 | 5 Dec 2026 | Milestone 5 changed before it is built, after a check against the merged milestone 4 code: S6-M5-T4, T5, T7 to T12 and T14. The owner approved the one-saved-key rule and the three messages. The planner rules are marked in the tasks. The section 4 engine-lock box is ticked. Run in scratch: the new words passed the copy lint; the type guard of T10 and the `reconfigure` call of T12 passed `mypy --strict`; the two `screen_text` cases of T8 and its file-name line gave the stated values on Linux. The new tasks and tests are not built or run | As written, a second data folder would write over the saved key, an error in a command with no `--review` would print a traceback, and control characters from a contract would reach the terminal |
+| 5 Dec 2026 | Added task S6-M5-T15, built before T8, after the check of T1 to T7: an `OSError` from the engine lock or the log gives the `data_dir` settings error. The owner approved. The quoted code and the test were run in a copy of `src` on Linux: both cases failed before and passed after, `test_engine.py` passed, ruff, format and `mypy --strict` of `engine.py` passed. Not run on Windows | A data folder the app cannot use still gave the general fault words |
 
 ## 9. Notes for the next stage
 
@@ -2509,6 +2547,8 @@ Filled in when the stage is done.
 - Stage 8: a call is found by the hash of its request, whatever its attempt. A reask with the same request, or a resume after a reply that does not parse, gets the stored bad reply again and sends nothing. The first step that reads a reply must settle this.
 - Stage 9: add the words of the model-service codes before an AI client is connected. Until then the command line shows the general fault words with the code (S6-M4-T23).
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time. The words for `engine_busy` already say to wait and run the command again.
+- A store that already exists in a read-only folder shows the damaged-store words (`part` `database`, with no `reason`, so no advice to delete): `_connect` in `adapters/storage/database.py` treats any database error of its first read as damage. Stage 12 should tell the two apart.
+- A `logs` folder that exists but is read-only does not stop a command: the log opens late, so Python prints "--- Logging error ---" and a traceback at the first log line (a local run, 5 Dec 2026). S6-M5-T15 does not cover it. Stage 12 should give it words.
 
 ## 10. Deviations from the plan
 
@@ -2537,3 +2577,5 @@ Filled in when the stage is done.
 | 5 Dec 2026 | S6-M5-T6 | `test_draft_steps_run_once` clears the recorded events between the two runs, so it checks only the second run's `StepFinished` events | The first run's events are in the same list, and the plan asks for every event of the second run to be `from_store=True` | No |
 | 5 Dec 2026 | S6-M5-T7 | `env.py` defines a small `CancelSwitch` protocol in place of `CancelFlag` | `env.py` must not import `_wiring`, and `CancelFlag` lives there; `CancelFlag` satisfies the protocol | No |
 | 5 Dec 2026 | S6-M5-T1 to S6-M5-T7 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |
+| 5 Dec 2026 | S6-M5-T4 | The leaf loop of `test_every_stage_6_code_has_words` still leaves out `PlaybookFormatError`. The test checks that each reason's row and the `cannot_open` row exist as keys; only the `unfinished` error is turned into words | Found in the lead's check; a run showed that `words_key` picks the right row for the `unfinished`, `why_notes` and `cannot_open` errors | No |
+| 5 Dec 2026 | S6-M5-T5 | `_open_existing` raises `StorageCorruptError({"part": "key_source"})` for a passphrase record with no wrap | Found in the lead's check; the plan does not name this guard, which narrows the type | No |
