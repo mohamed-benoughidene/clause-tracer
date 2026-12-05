@@ -2708,7 +2708,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** S3; WRITING_DOCS.md 2 and 9; plans README "When the stage is done"; O-84, O-114; recorded as out of scope: O-86, O-97 to O-101, O-103, O-104, O-111.
   - **Depends on:** S6-M6-T3.
 
-- [ ] **S6-M6-T6: Two tests that the T5 promise check found missing (testing strategy 8)**
+- [x] **S6-M6-T6: Two tests that the T5 promise check found missing (testing strategy 8)**
   - **Facts** (5 Dec 2026, the lead's runs in a scratch copy of the code of `808f7ff`):
     - Testing strategy 8 promises that the log (the `-wal` file) is truncated after a delete and on close. Only the close had a test. `delete_review` already truncates it, and auto-delete deletes through `delete_review`.
     - No test put marker words in a playbook's texts and then read the app's logs ("every private field").

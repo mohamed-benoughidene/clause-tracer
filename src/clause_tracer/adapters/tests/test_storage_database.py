@@ -19,6 +19,7 @@ from clause_tracer.adapters.storage.migrations import MIGRATIONS
 from clause_tracer.core import (
     KeySource,
     KeySourceRecord,
+    ReviewId,
     SchemaTooNewError,
     StorageCorruptError,
     key_source_to_bytes,
@@ -126,6 +127,16 @@ def test_close_truncates_the_log(tmp_path: Path) -> None:
     database.close()
     log = tmp_path / f"{DATABASE_FILE}-wal"
     assert not log.exists() or log.stat().st_size == 0
+
+
+def test_delete_truncates_the_log(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE) as database:
+        store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+        store.create_review(make_review_row("review-1", NOW))
+        log = tmp_path / f"{DATABASE_FILE}-wal"
+        assert log.stat().st_size > 0
+        store.delete_review(ReviewId("review-1"))
+        assert not log.exists() or log.stat().st_size == 0
 
 
 def test_new_store_is_at_the_last_version(tmp_path: Path) -> None:

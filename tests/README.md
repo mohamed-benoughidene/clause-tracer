@@ -23,7 +23,7 @@ Unit tests live beside each module, in `src/clause_tracer/<module>/tests/`.
 | `test_file_mutation.py` | A changed Word or PDF file ends as a document or a named input error |
 | `test_gitattributes.py` | The line-ending rules of the repo |
 | `test_hypothesis_profile.py` | The Hypothesis profiles of the repo, among them `nightly` |
-| `test_leaks.py` | No contract text reaches the logs or the error details (testing strategy 8) |
+| `test_leaks.py` | No contract or playbook text reaches the logs or the error details (testing strategy 8) |
 | `test_stage6_end_to_end.py` | The stage 6 commands on the sample, from Draft to Ready to check, and auto-delete on schedule |
 | `test_real_keyring.py` | This computer's real password store; marked `real_keyring` and run in its own CI step |
 | `test_socket_block.py` | The default suite blocks every socket, Unix sockets too |
