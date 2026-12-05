@@ -1,15 +1,18 @@
 """Command-line entry point: clause-tracer."""
 
 import argparse
+import contextlib
+import os
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TextIO
 
 from clause_tracer import __version__
 from clause_tracer.cli._wiring import build_cli_env
 from clause_tracer.cli.commands import list_reviews, privacy, resume, review, send
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
-from clause_tracer.cli.logs import report_error
+from clause_tracer.cli.logs import is_closed_output, report_error
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.words import message_line
 from clause_tracer.core import ClauseTracerError, ReviewCancelled, ReviewId
@@ -53,6 +56,10 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
         )
         return int(code)
     except Exception as error:
+        if is_closed_output(error):
+            _silence(chosen.stdout)
+            _silence(chosen.stderr)
+            return int(ExitCode.LOCAL)
         code = report_error(
             error,
             stream=chosen.stderr,
@@ -105,6 +112,15 @@ def _parser() -> argparse.ArgumentParser:
 def _line(env: CliEnv, text: str) -> None:
     env.stderr.write(text + "\n")
     env.stderr.flush()
+
+
+def _silence(stream: TextIO) -> None:
+    """Send what is left for a closed output to nowhere, so the exit stays quiet."""
+
+    with contextlib.suppress(OSError, ValueError):
+        number = stream.fileno()
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, number)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
 """Logs and the "Copy error details" text (S6-M4-T14, Q-B3)."""
 
+import errno
 import io
 import logging
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -16,6 +18,7 @@ from clause_tracer.cli.logs import (
     LOG_FILE_NAME,
     close_log,
     error_details,
+    is_closed_output,
     log_error,
     log_event,
     open_log,
@@ -123,6 +126,13 @@ def test_interrupt_prints_no_details(tmp_path: Path, logger: logging.Logger) -> 
     assert "Review review-1 stopped at step 2." in printed
     assert "Code: review_cancelled" in printed
     assert "Step:" not in printed
+
+
+def test_is_closed_output() -> None:
+    assert is_closed_output(BrokenPipeError())
+    assert is_closed_output(OSError(errno.EINVAL, "x")) is (sys.platform == "win32")
+    assert not is_closed_output(OSError(errno.ENOSPC, "x"))
+    assert not is_closed_output(RuntimeError())
 
 
 def test_no_log_before_settings() -> None:

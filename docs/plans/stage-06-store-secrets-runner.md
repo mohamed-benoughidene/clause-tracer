@@ -2268,7 +2268,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I12.
   - **Depends on:** S6-M5-T19.
 
-- [ ] **S6-M5-T21: A closed output stops the command quietly with exit 5 (open question 17)**
+- [x] **S6-M5-T21: A closed output stops the command quietly with exit 5 (open question 17)**
   - **Build:**
     - In `src/clause_tracer/cli/logs.py`, add `import errno` and `import sys`, and:
       ```python

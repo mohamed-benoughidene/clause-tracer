@@ -1,6 +1,8 @@
 """`main`, the composition root and the test environment (S6-M5-T12)."""
 
+import dataclasses
 import io
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -19,6 +21,24 @@ from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.core import Document, UnreadableFileError
 
 SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+
+_CLOSED_PIPE_SCRIPT = """
+import dataclasses, sys
+from pathlib import Path
+
+from clause_tracer.cli.__main__ import main
+from clause_tracer.cli.tests.env_for_tests import make_env
+
+sys.stdin.readline()
+env = make_env(Path(sys.argv[1]))
+env = dataclasses.replace(env, stdout=sys.stdout, stderr=sys.stderr)
+raise SystemExit(main(["list"], env=env))
+"""
+
+
+class _ClosedOutput(io.StringIO):
+    def write(self, text: str) -> int:
+        raise BrokenPipeError
 
 
 def _stderr(env: CliEnv) -> str:
@@ -122,6 +142,33 @@ def test_unfinished_store_names_the_folder(tmp_path: Path, monkeypatch: pytest.M
     env = make_env(tmp_path)
     assert main(["list"], env=env) == 5
     assert "key-source.json in X" in _stderr(env)
+
+
+def test_closed_output_is_quiet(tmp_path: Path) -> None:
+    env = dataclasses.replace(make_env(tmp_path), stdout=_ClosedOutput())
+    assert main(["list"], env=env) == 5
+    assert _stderr(env) == ""
+    for path in (tmp_path / "data" / "logs").iterdir():
+        assert "error code=" not in path.read_text(encoding="utf-8", errors="replace")
+
+
+def test_closed_pipe_is_quiet_for_real(tmp_path: Path) -> None:
+    process = subprocess.Popen(
+        [sys.executable, "-c", _CLOSED_PIPE_SCRIPT, str(tmp_path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert process.stdin is not None
+    assert process.stdout is not None
+    assert process.stderr is not None
+    process.stdout.close()
+    process.stdin.write(b"go\n")
+    process.stdin.close()
+    stderr = process.stderr.read()
+    process.stderr.close()
+    assert process.wait(timeout=60) == 5
+    assert stderr == b""
 
 
 def test_odd_letters_never_crash_the_output(monkeypatch: pytest.MonkeyPatch) -> None:

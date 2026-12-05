@@ -22,7 +22,7 @@ from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
-from clause_tracer.cli.logs import log_error, report_error
+from clause_tracer.cli.logs import is_closed_output, log_error, report_error
 from clause_tracer.cli.pipeline import draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
 from clause_tracer.cli.refusals import CommandRefused
@@ -70,14 +70,17 @@ class _LogFaults:
         error: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        if isinstance(error, Exception) and not isinstance(error, CommandRefused):
-            log_error(
-                self._logger,
-                error=error,
-                exit_code=exit_code_for(error),
-                review_id=self.review_id,
-                step=None,
-            )
+        if not isinstance(error, Exception) or isinstance(error, CommandRefused):
+            return
+        if is_closed_output(error):
+            return
+        log_error(
+            self._logger,
+            error=error,
+            exit_code=exit_code_for(error),
+            review_id=self.review_id,
+            step=None,
+        )
 
 
 def screen_text(text: str) -> str:
