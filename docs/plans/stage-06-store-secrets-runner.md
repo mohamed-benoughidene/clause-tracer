@@ -1445,7 +1445,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** T11, I12; [system design 6.2](../system-design.md#62-the-command-line); open question 1.
   - **Depends on:** S6-M4-T2.
 
-- [ ] **S6-M4-T4: The strict JSON gate**
+- [x] **S6-M4-T4: The strict JSON gate**
   - **Build:** Create `src/clause_tracer/cli/strict_json.py`. Milestone 5's `.ctplaybook` reader uses it too (Q-A2).
     - `class StrictJsonError(ValueError)`: `def __init__(self, reason: str) -> None` calls `super().__init__(reason)` and sets `self.reason = reason`. The message is the reason only, never the data.
     - `def load_strict_json(data: bytes) -> object`. Steps, in order: decode with `data.decode("utf-8")` (a `UnicodeDecodeError` raises `StrictJsonError("not_utf8")`); when the text starts with `"﻿"`, raise `StrictJsonError("not_json")`; then `json.loads(text, object_pairs_hook=_no_duplicate_keys, parse_constant=_refuse_constant, parse_float=_finite_float)`. Catch `json.JSONDecodeError` and raise `StrictJsonError("not_json")`, and catch `RecursionError` and raise `StrictJsonError("too_deep")`, each `from None`.
