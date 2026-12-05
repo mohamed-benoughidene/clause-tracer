@@ -29,6 +29,7 @@ from clause_tracer.core import (
     ReviewId,
     ReviewStatus,
     StorageCorruptError,
+    UnreadableFileError,
     Wording,
     WrittenBy,
 )
@@ -224,6 +225,32 @@ def test_retry_a_failed_review(tmp_path: Path) -> None:
         row = engine.store.load_review(review_id)
         assert row is not None
         assert row.status is ReviewStatus.READY_TO_CHECK
+
+
+def _slow_page_step() -> StepSpec:
+    def run(call: StepCall) -> Wording:
+        raise UnreadableFileError({"reason": "page_too_slow", "page": 5})
+
+    return StepSpec(
+        name="slow",
+        version=1,
+        output_shape=Wording,
+        output_many=False,
+        prompt_hash=None,
+        raw_inputs=(),
+        step_inputs=(),
+        run=run,
+    )
+
+
+def test_slow_page_in_a_sent_run_names_the_page(tmp_path: Path) -> None:
+    env, review_id = _prepared(tmp_path, extra_steps=(_slow_page_step(),))
+    assert send(env, review_id=review_id) is ExitCode.INPUT_FILE
+    assert "Reading page 5" in _stderr(env)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is ReviewStatus.FAILED
 
 
 def test_resume_a_draft_is_refused(tmp_path: Path) -> None:

@@ -30,6 +30,7 @@ from clause_tracer.cli.runner import run_sent_review, run_steps
 from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
+    ClauseTracerError,
     Document,
     Doubt,
     InputTooLargeError,
@@ -420,12 +421,14 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
         error = result.error
         if error is None:
             raise ValueError("a run that is not ready has an error")
+        index = result.index or 0
+        context = error.context if isinstance(error, ClauseTracerError) else {}
         code = report_error(
             error,
             stream=env.stderr,
             logger=engine.logger,
             version=__version__,
-            values={"id": row.review_id, "n": result.index or 0},
+            values={"id": row.review_id, "n": context.get("page", index)},
             review_id=row.review_id,
             step=result.step,
         )

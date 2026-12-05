@@ -2255,7 +2255,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** [Spec 4.2](../spec.md#42-privacy-check); I7.
   - **Depends on:** S6-M5-T18.
 
-- [ ] **S6-M5-T20: A slow page in a sent run names the page**
+- [x] **S6-M5-T20: A slow page in a sent run names the page**
   - **Build:** In `_run_sent` in `commands.py`, in the `else:` block, directly before `code = report_error(`, add:
     ```python
     index = result.index or 0
