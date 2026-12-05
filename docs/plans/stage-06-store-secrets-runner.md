@@ -1550,7 +1550,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   | `not_english` | Warning | This contract doesn’t look like it’s in English. Clause Tracer is built and tested for English contracts only. Fewer names and addresses are found for you, and more labels may be wrong or unsure. Check the privacy list carefully. |
   ````
 
-- [ ] **S6-M4-T8: The engine lock (Q-A1)**
+- [x] **S6-M4-T8: The engine lock (Q-A1)**
   - **Build:** Create `src/clause_tracer/cli/engine_lock.py`. At the top, `if sys.platform == "win32": import msvcrt` and `else: import fcntl`, so each system type-checks only its own import.
     - `LOCK_FILE_NAME = "engine.lock"`.
     - `class EngineLock`: `def __init__(self, data_dir: Path) -> None` stores the path `data_dir / LOCK_FILE_NAME` and holds no file. `@property def held(self) -> bool`. `def __enter__(self) -> "EngineLock"` and `def __exit__(self, *args: object) -> None`.
