@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 6: `core` (store contract), `adapters/storage`, `adapters/keyring`, `cli` |
-| Status | In progress |
+| Status | Done |
 | Branch | One branch for each milestone: `feat/core-m1-store-contract`, `feat/adapters-m2-keyring`, `feat/adapters-m3-encrypted-store`, `feat/cli-m4-runner`, `feat/cli-m5-commands`, `feat/cli-m6-checks-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 4 Dec 2026 |
 | Stage outline | [System design section 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
@@ -2963,7 +2963,7 @@ When this milestone is done, the coverage floors and the architecture tests are 
   - **Rules:** Constitution T13; testing strategy 8 ("Storage settings", "Leaks in requests and logs").
   - **Depends on:** S6-M6-T4.
 
-- [ ] **S6-M6-T5: The owner accepts the stage (Owner)**
+- [x] **S6-M6-T5: The owner accepts the stage (Owner)**
   - **Build:** First the lead reads the full check on GitHub, checks that every promise stage 6 touches has its test (Constitution T13), and ticks those boxes of section 7. Then the lead tells the owner in plain words what stage 6 built, what differs from the plan (section 10) and what stage 7 should know (section 9), and asks the owner to accept the stage. When the owner says yes, the lead records the answer and the date in section 8 and sets this plan's status to Done (the plans README table holds no status). The agent never ticks this task before the owner says so.
   - **Files:** `docs/plans/stage-06-store-secrets-runner.md`.
   - **Tests first:** None.
@@ -2997,12 +2997,12 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
+- [x] Every task above is ticked.
 - [x] `scripts/check.sh` passes with no errors.
 - [x] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
+- [x] Every promise the stage touches has its test (Constitution T13).
 - [x] The lines that state the project's status are updated (see the README, "When the stage is done").
-- [ ] The owner has been told what was built, and what the next stage should know.
+- [x] The owner has been told what was built, and what the next stage should know.
 - [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
 - [x] A review of the Spec 14.5 sample runs through the steps built so far (read, split, links, personal data).
 - [x] It is saved encrypted.
@@ -3032,6 +3032,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | Milestone 6 changed before it is built, after a check against the merged milestone 5 code; the owner approved. Build order: quick checks on the owner's computer, full check on GitHub. T3: a smaller red-first step. T4: exact text for section 9, the known limits (a new section in the `cli` README), five keyring constants, four test rows and the system design 15.6 correction; the CI runs added to section 4 here; the README and ADR reading steps done by the lead. T5: the lead ticks the last boxes of section 7. Run in a scratch copy on Linux: the two test files of T1 and T2 (8 passed with the two new `__main__.py` files; the expected 2 failed without them), ruff, format and mypy on them; coverage of `adapters` 96% and of `cli` 97% from the `adapters`, `cli` and `tests` folders. Not run on Windows | As written, T4 asked the implementer to copy a list that does not exist and to write summaries |
 | 5 Dec 2026 | S6-M6-T3 coverage, read by the lead on GitHub for pull request 270 at `808f7ff`: `adapters` 97% on Linux and 94% on Windows (floor 70%); `cli` 97% on Linux and 96% on Windows (floor 60%). | T3 asks the lead to record the numbers of both runs |
 | 5 Dec 2026 | Added task S6-M6-T6 (two tests: the log is truncated after a delete; no playbook text reaches the app's logs); the owner approved. T5 now depends on it. | The promise check of T5 (Constitution T13) found no test for these two parts of testing strategy 8 |
+| 5 Dec 2026 | The owner accepted stage 6 ("I accept it."), after being told what was built, how the build differs from the plan, and what stage 7 should know. All checks passed on pull request 270 at `ddcc807`. The plan is Done. | S6-M6-T5 |
 
 ## 9. Notes for the next stage
 
