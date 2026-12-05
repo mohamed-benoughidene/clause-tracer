@@ -2059,7 +2059,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I13, T2, T13; [Spec 8.3, 9](../spec.md#83-stored-data); Q-A1, Q-B1, N6, N7, O-15, O-16, O-20, O-49, O-59.
   - **Depends on:** S6-M5-T2, S6-M5-T5, S6-M5-T6.
 
-- [ ] **S6-M5-T15: A data folder the app cannot use (build this before S6-M5-T8)**
+- [x] **S6-M5-T15: A data folder the app cannot use (build this before S6-M5-T8)**
   - **Build:** In `src/clause_tracer/cli/engine.py`:
     - Add this function above `_say_to`:
 

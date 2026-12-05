@@ -157,3 +157,24 @@ def test_data_dir_that_is_a_file(tmp_path: Path) -> None:
     with pytest.raises(ConfigError) as raised, open_engine(env):
         pass
     assert raised.value.context == {"setting": "data_dir"}
+
+
+@pytest.mark.parametrize("name", ["engine.lock", "logs"])
+def test_data_dir_that_cannot_be_used(tmp_path: Path, name: str) -> None:
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    blocker = data_dir / name
+    if name == "logs":
+        blocker.write_text("x", encoding="utf-8")
+    else:
+        blocker.mkdir()
+    env = make_env(tmp_path)
+    with pytest.raises(ConfigError) as raised, open_engine(env):
+        pass
+    assert raised.value.context == {"setting": "data_dir"}
+    if blocker.is_dir():
+        blocker.rmdir()
+    else:
+        blocker.unlink()
+    with open_engine(env):
+        pass

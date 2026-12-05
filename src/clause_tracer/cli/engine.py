@@ -60,8 +60,11 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
         data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     except OSError:
         raise ConfigError({"setting": "data_dir"}) from None
-    with EngineLock(data_dir) as lock:
-        logger = open_log(data_dir, settings.log_level)
+    with _locked(data_dir) as lock:
+        try:
+            logger = open_log(data_dir, settings.log_level)
+        except OSError:
+            raise ConfigError({"setting": "data_dir"}) from None
         opened: OpenedStore | None = None
         try:
             opened = open_or_create_store(
@@ -92,6 +95,21 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
             if opened is not None:
                 opened.database.close()
             close_log(logger)
+
+
+@contextmanager
+def _locked(data_dir: Path) -> Iterator[EngineLock]:
+    """Hold the engine lock; a folder the app cannot use is a settings problem."""
+
+    lock = EngineLock(data_dir)
+    try:
+        lock.__enter__()
+    except OSError:
+        raise ConfigError({"setting": "data_dir"}) from None
+    try:
+        yield lock
+    finally:
+        lock.__exit__()
 
 
 def _say_to(env: CliEnv) -> Callable[[str], None]:
