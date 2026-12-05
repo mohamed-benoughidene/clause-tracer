@@ -1437,7 +1437,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** T11, [testing strategy 10](../testing-strategy.md#10-keeping-agent-written-tests-honest); Q-F3.
   - **Depends on:** None.
 
-- [ ] **S6-M4-T3: Exit-code table (Owner)**
+- [x] **S6-M4-T3: Exit-code table (Owner)**
   - **Build:** Owner only. The `[[case]]` rows of `exit_codes.toml`, one per error. Columns: `id` (str); `error` (str, the name of an error class exported from `clause_tracer.core`, or `RuntimeError` for an error that is not the project's); `exit` (int, 0 to 6). Every leaf error class of `core` needs a row, with `ReviewCancelled`, and one `RuntimeError` row. The fixed codes are in system design 6.2: 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable. Settled already: `DuplicateRecordError` is 1 (N22); `EngineBusyError`, `ConfigError`, `SecretStoreUnavailableError`, `StorageCorruptError` and `SchemaTooNewError` are 5 (Q-C6); `ReviewCancelled` is 6; a model-service error is 4, even though it also leaves the review Interrupted. Open question 1 settles `ReviewNotFoundError`, `StarterPlaybookError` and `WrongPassphraseError`. The AI agent does not write or change it (T11).
   - **Files:** `src/clause_tracer/cli/tests/tables/exit_codes.toml`.
   - **Tests first:** None. The owner's values are the expected answers.
@@ -2358,6 +2358,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 4 Dec 2026 | Added task S6-M2-T10: a passphrase that holds a lone surrogate gives a `ValueError` that does not carry it | Seen in the M2 review run; the owner asked for the fix. Milestone 5 must turn this error into words for the user |
 | 4 Dec 2026 | Added tasks S6-M3-T10 to T14 after a high-effort review of M3. The owner approved: each review's status and date of last change as plain columns inside the encrypted file (this changes the 3 Dec answer to open question 4), and a refusal at save time for a record that cannot be read back. Version 1 of the migrations is changed in place, because nothing is released or merged. The tasks quote no code, so no scratch run was made; Haiku builds them in a worktree | The review found 10 faults, and a later local run found that disk damage gave a raw database error |
 | 5 Dec 2026 | Added task S6-M4-T17 (`interrupt_running` on the store) and changed S6-M4-T13 and the start-up call of milestone 5: `sweep_running` takes no clock and opens no review. The owner approved. The task quotes no code, so no scratch run was made | As written, the sweep opened every review, so one damaged review would stop every start |
+| 5 Dec 2026 | S6-M4-T3: the lead agent typed the 27 rows of `exit_codes.toml`. The owner approved each case in chat, in groups, and gave leave to type them, for this table only | The owner cannot edit the table by hand. The expected answers come from the owner's approval and not from running the code |
 
 ## 9. Notes for the next stage
 
