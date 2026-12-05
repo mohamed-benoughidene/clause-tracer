@@ -2161,7 +2161,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** B3, I7, I12, I13; ADR 0005; [system design 6.2](../system-design.md#62-the-command-line); Q-B3, O-105.
   - **Depends on:** S6-M5-T8 to S6-M5-T11.
 
-- [ ] **S6-M5-T13: The end-to-end test of the stage (O-46 to O-49)**
+- [x] **S6-M5-T13: The end-to-end test of the stage (O-46 to O-49)**
   - **Build:** Create `tests/test_stage6_end_to_end.py`. It calls `main` with `make_env` and the real child reader (`read_file_in_child`), so the contract is read in a child process as in use.
   - **Tests first:** `test_sample_review_from_draft_to_ready_to_check` (**promise test**, the stage's Done-when, O-46, O-47, O-48): `review --input SAMPLE_CONTRACT` (exit 0); `privacy --review <id>` (exit 0, 7 items); `privacy --review <id> --confirm`; `send --review <id>` with `extra_steps=(echo_step(),)` and a `CountingClient` whose `on_call` sets the shared cancel flag after call 1 (exit 6, status Interrupted in `list`); `resume --review <id>` with a new `make_env` on the same `tmp_path` and `backend` and a new `CountingClient` (exit 0; it got 2 requests; `list` shows `Ready to check`). Then no file under the data folder holds `Karim Benali` in UTF-8 (**encrypted at rest**, O-47; positive control: the sample's bytes hold it). `test_review_is_deleted_on_schedule` (**promise test**, O-49: after the review above, first move the clock to 30 days minus 1 second after the resume and run `list`: the review is still listed; then move it to 30 days plus 1 second and run `list`: it prints `No reviews yet.`. The order matters, because a deleted review cannot come back).
   - **Files:** `tests/test_stage6_end_to_end.py` (new).
