@@ -4,6 +4,7 @@ The runner works per review, keeps no module-level state, and finds a
 finished step by its cache key before it runs anything again.
 """
 
+import contextlib
 import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType
@@ -168,7 +169,7 @@ class RunResult:
     error: BaseException | None
     step: str | None
     index: int | None
-    cost: CostTotal
+    cost: CostTotal | None
 
 
 def run_steps(
@@ -339,32 +340,43 @@ def run_sent_review(
         status = ReviewStatus.INTERRUPTED
     else:
         status = ReviewStatus.FAILED
-    deps.store.set_status(review_id, status, deps.clock.now())
-    cost = total_cost(deps.store.load_records(review_id))
+    try:
+        deps.store.set_status(review_id, status, deps.clock.now())
+    except Exception as caught:
+        error = caught
+        status = ReviewStatus.RUNNING
+
+    cost: CostTotal | None = None
+    with contextlib.suppress(Exception):
+        cost = total_cost(deps.store.load_records(review_id))
+    known_usd = cost.known_usd if cost is not None else None
+    unpriced_calls = cost.unpriced_calls if cost is not None else None
 
     if isinstance(error, (ModelServiceError, ReviewCancelled)):
-        deps.events(
-            ReviewInterrupted(
-                review_id=review_id,
-                code=error.code,
-                step=step,
-                index=index,
-                known_usd=cost.known_usd,
-                unpriced_calls=cost.unpriced_calls,
+        with contextlib.suppress(Exception):
+            deps.events(
+                ReviewInterrupted(
+                    review_id=review_id,
+                    code=error.code,
+                    step=step,
+                    index=index,
+                    known_usd=known_usd,
+                    unpriced_calls=unpriced_calls,
+                )
             )
-        )
     elif error is not None:
         code = error.code if isinstance(error, ClauseTracerError) else "internal"
-        deps.events(
-            ReviewFailed(
-                review_id=review_id,
-                code=code,
-                step=step,
-                index=index,
-                known_usd=cost.known_usd,
-                unpriced_calls=cost.unpriced_calls,
+        with contextlib.suppress(Exception):
+            deps.events(
+                ReviewFailed(
+                    review_id=review_id,
+                    code=code,
+                    step=step,
+                    index=index,
+                    known_usd=known_usd,
+                    unpriced_calls=unpriced_calls,
+                )
             )
-        )
     return RunResult(status=status, error=error, step=step, index=index, cost=cost)
 
 

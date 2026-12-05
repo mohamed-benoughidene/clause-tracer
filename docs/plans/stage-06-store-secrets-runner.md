@@ -1761,7 +1761,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I9; open question 8.
   - **Depends on:** S6-M4-T20.
 
-- [ ] **S6-M4-T22: A sent run that started always returns its result**
+- [x] **S6-M4-T22: A sent run that started always returns its result**
   - **Why:** an error while the status or the cost was written or read escaped `run_sent_review`, and no last event was sent.
   - **Build:**
     - `events.py`: in `ReviewInterrupted` and `ReviewFailed`, `known_usd: Decimal | None` and `unpriced_calls: int | None`.
@@ -2500,3 +2500,4 @@ Filled in when the stage is done.
 | 5 Dec 2026 | S6-M4-T12 | `_StepAiCaller.call` raises `ReviewNotFoundError` when the review row is missing and `ValueError` when the AI client is missing; the echo test step raises `TypeError` when it has no caller | The first two narrow `ReviewRow \| None` and `AiClient \| None` for mypy strict; the last is test-only. `run_steps` already checks the client before any step runs | No |
 | 5 Dec 2026 | S6-M4-T12 | `test_a_new_version_runs_the_ai_step_again` asserts that the step runs again, stores a second output and sends 0 calls. The plan gave the test name only | A call is found by the hash of its exact request (ADR 0005), and the echo step builds the same requests in both versions | No |
 | 5 Dec 2026 | S6-M4-T20 | Ruff sorted the import block of `strict_json.py` and rewrapped one new test's `def` line in `test_settings_file.py` | Ruff's import rule and formatter; the code, the tests and the expected values are the same | No |
+| 5 Dec 2026 | S6-M4-T22 | Ruff rewrapped one new call in `test_review_run.py` (`run_sent_review` in `test_failed_status_write_after_a_good_run`) | Ruff's line-length rule E501 and the formatter; the test and its expected values are the same | No |

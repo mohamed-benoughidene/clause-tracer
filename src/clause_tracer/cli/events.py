@@ -49,8 +49,8 @@ class ReviewInterrupted:
     code: str
     step: str | None
     index: int | None
-    known_usd: Decimal
-    unpriced_calls: int
+    known_usd: Decimal | None
+    unpriced_calls: int | None
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -59,8 +59,8 @@ class ReviewFailed:
     code: str
     step: str | None
     index: int | None
-    known_usd: Decimal
-    unpriced_calls: int
+    known_usd: Decimal | None
+    unpriced_calls: int | None
 
 
 Event = StepStarted | CallFinished | StepFinished | ReviewInterrupted | ReviewFailed

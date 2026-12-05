@@ -1,14 +1,14 @@
 """A sent run, its status and the start-up sweep (S6-M4-T13)."""
 
 import dataclasses
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from clause_tracer.cli.engine_lock import EngineLock
-from clause_tracer.cli.events import ReviewFailed, ReviewInterrupted, event_json
+from clause_tracer.cli.events import Event, EventSink, ReviewFailed, ReviewInterrupted, event_json
 from clause_tracer.cli.runner import run_sent_review, sweep_running
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.cli.tests.steps_for_tests import (
@@ -23,6 +23,7 @@ from clause_tracer.cli.tests.steps_for_tests import (
     never_cancelled,
 )
 from clause_tracer.core import (
+    AiRecord,
     EmptyInputError,
     InMemoryReviewStore,
     NoCreditError,
@@ -33,6 +34,7 @@ from clause_tracer.core import (
     ReviewCancelled,
     ReviewId,
     ReviewStatus,
+    StorageCorruptError,
     Wording,
 )
 
@@ -40,10 +42,10 @@ REVIEW = ReviewId("review-1")
 ERROR_CANARY = "Heron9Canary"
 
 
-def _store() -> InMemoryReviewStore:
-    store = InMemoryReviewStore()
-    store.create_review(make_row("review-1"))
-    store.save_raw(
+def _store(store: InMemoryReviewStore | None = None) -> InMemoryReviewStore:
+    filled = store if store is not None else InMemoryReviewStore()
+    filled.create_review(make_row("review-1"))
+    filled.save_raw(
         RawRecord(
             record_id=RecordId("raw-1"),
             schema_version=1,
@@ -53,7 +55,36 @@ def _store() -> InMemoryReviewStore:
             saved_at=NOW,
         )
     )
-    return store
+    return filled
+
+
+class _BreakingStore(InMemoryReviewStore):
+    """A store whose AI records or review row can be made unreadable or unwritable."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.break_records = False
+        self.break_status = False
+
+    def load_records(self, review_id: ReviewId) -> tuple[AiRecord, ...]:
+        if self.break_records:
+            raise StorageCorruptError({"part": "ai_record"})
+        return super().load_records(review_id)
+
+    def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None:
+        if self.break_status:
+            raise StorageCorruptError({"part": "review_row"})
+        super().set_status(review_id, status, at)
+
+
+def _refusing(refused: type) -> EventSink:
+    """An event sink that cannot take an event of the refused kind."""
+
+    def sink(event: Event) -> None:
+        if isinstance(event, refused):
+            raise BrokenPipeError
+
+    return sink
 
 
 def _running(store: InMemoryReviewStore) -> None:
@@ -87,6 +118,7 @@ def test_finished_run_is_ready_to_check() -> None:
     )
     assert result.status is ReviewStatus.READY_TO_CHECK
     assert result.error is None
+    assert result.cost is not None
     assert result.cost.known_usd == Decimal("0.0030")
     assert result.cost.unpriced_calls == 0
 
@@ -143,6 +175,7 @@ def test_cancel_interrupts_with_the_cost_so_far() -> None:
     result = run_sent_review(REVIEW, [echo_step()], make_deps(store, ai_client=client), cancel)
     assert result.status is ReviewStatus.INTERRUPTED
     assert isinstance(result.error, ReviewCancelled)
+    assert result.cost is not None
     assert result.cost.known_usd == Decimal("0.0010")
     assert result.cost.unpriced_calls == 0
 
@@ -230,3 +263,80 @@ def test_sweep_needs_the_lock(tmp_path: Path) -> None:
     lock = EngineLock(tmp_path)
     with pytest.raises(ValueError, match="the sweep needs the engine lock"):
         sweep_running(store, lock)
+
+
+def test_unreadable_ai_records_give_no_cost() -> None:
+    breaking = _BreakingStore()
+    _store(breaking)
+    _running(breaking)
+    breaking.break_records = True
+    sink = RecordingSink()
+    result = run_sent_review(
+        REVIEW,
+        [echo_step()],
+        make_deps(breaking, ai_client=CountingClient(), events=sink),
+        never_cancelled,
+    )
+    assert result.status is ReviewStatus.FAILED
+    assert isinstance(result.error, StorageCorruptError)
+    assert result.cost is None
+    last = sink.events[-1]
+    assert isinstance(last, ReviewFailed)
+    assert last.code == "storage_corrupt"
+    assert last.known_usd is None
+    assert last.unpriced_calls is None
+
+
+def test_failed_status_write_after_a_good_run() -> None:
+    breaking = _BreakingStore()
+    _store(breaking)
+    _running(breaking)
+    breaking.break_status = True
+    sink = RecordingSink()
+    result = run_sent_review(
+        REVIEW, [count_step()], make_deps(breaking, events=sink), never_cancelled
+    )
+    assert result.status is ReviewStatus.RUNNING
+    assert isinstance(result.error, StorageCorruptError)
+    last = sink.events[-1]
+    assert isinstance(last, ReviewFailed)
+    row = breaking.load_review(REVIEW)
+    assert row is not None and row.status is ReviewStatus.RUNNING
+
+
+def test_failed_status_write_replaces_the_run_error() -> None:
+    breaking = _BreakingStore()
+    _store(breaking)
+    _running(breaking)
+    breaking.break_status = True
+    result = run_sent_review(
+        REVIEW,
+        [_raising_step(RuntimeError(ERROR_CANARY))],
+        make_deps(breaking),
+        never_cancelled,
+    )
+    assert isinstance(result.error, StorageCorruptError)
+
+
+def test_last_event_that_fails_is_dropped() -> None:
+    store = _store()
+    _running(store)
+    client = CountingClient()
+    client.fail_at = {1: NoCreditError()}
+    deps = make_deps(store, ai_client=client, events=_refusing(ReviewInterrupted))
+    result = run_sent_review(REVIEW, [echo_step()], deps, never_cancelled)
+    assert result.status is ReviewStatus.INTERRUPTED
+    assert isinstance(result.error, NoCreditError)
+
+
+def test_event_that_fails_during_the_run_fails_it() -> None:
+    store = _store()
+    _running(store)
+    result = run_sent_review(
+        REVIEW,
+        [count_step()],
+        make_deps(store, events=_refusing(object)),
+        never_cancelled,
+    )
+    assert result.status is ReviewStatus.FAILED
+    assert isinstance(result.error, BrokenPipeError)
