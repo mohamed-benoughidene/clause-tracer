@@ -1616,7 +1616,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** D1, D2, T2, T3, S3, B3; [system design 7](../system-design.md#7-caching-resume-and-cost); ADR 0005; N5, N8, Q-A1 (2); closes the known gap of S6-M1-T16.
   - **Depends on:** S6-M4-T5, S6-M4-T9, S6-M4-T10; milestone 3.
 
-- [ ] **S6-M4-T12: The AI call, and the stand-in AI step**
+- [x] **S6-M4-T12: The AI call, and the stand-in AI step**
   - **Build:** In `runner.py`, `class _StepAiCaller` (satisfies `AiCaller`), built by `run_steps` for each AI step with the review id, the step name, `deps` and `cancel`. `def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply`:
     1. `settings = deps.get_settings()`, once for this call (Q-D3). `row = deps.store.load_review(review_id)`. `call_settings = CallSettings(model=model_for(settings, step), privacy_mode=row.privacy_mode)`.
     2. `request = build(call_settings)`. When `request.step`, `request.model` or `request.privacy_mode` differs from the step and `call_settings`, raise `ValueError("the request does not match its step and settings")`.
@@ -2369,3 +2369,4 @@ Filled in when the stage is done.
 | 4 Dec 2026 | S6-M3-T8 | Ruff removed one unused import and rewrapped several lines in the two test files | Ruff's unused-import and formatter rules; the scan, the child and the assertions are the same | No |
 | 5 Dec 2026 | S6-M4-T1 to S6-M4-T12 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |
 | 5 Dec 2026 | S6-M4-T11 | `run_steps` gives every step `ai=None`; S6-M4-T12 adds `_StepAiCaller` and passes it for an AI step | The plan puts the caller in T12, so T11 has nothing to build it with. No T11 test runs an AI step; T12 covers every AI-step test | No |
+| 5 Dec 2026 | S6-M4-T12 | `_StepAiCaller.call` raises `ReviewNotFoundError` when the review row is missing and `ValueError` when the AI client is missing; the echo test step raises `TypeError` when it has no caller | The first two narrow `ReviewRow \| None` and `AiClient \| None` for mypy strict; the last is test-only. `run_steps` already checks the client before any step runs | No |

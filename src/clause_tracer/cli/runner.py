@@ -10,14 +10,25 @@ from types import MappingProxyType
 from typing import Any
 
 from clause_tracer.adapters.storage.codec import decode, encode
-from clause_tracer.cli.events import EventSink, StepFinished, StepStarted
+from clause_tracer.cli.events import CallFinished, EventSink, StepFinished, StepStarted
 from clause_tracer.cli.settings_file import SettingsGetter
-from clause_tracer.cli.steps import StepCall, StepSpec, cache_key, input_hashes, model_for
+from clause_tracer.cli.steps import (
+    CallSettings,
+    StepCall,
+    StepSpec,
+    cache_key,
+    input_hashes,
+    model_for,
+)
 from clause_tracer.core import (
     AiClient,
+    AiRecord,
+    AiReply,
+    AiRequest,
     CancelCheck,
     Clock,
     DerivedRecord,
+    ModelServiceError,
     PrivacyMode,
     RawKind,
     RecordId,
@@ -25,6 +36,7 @@ from clause_tracer.core import (
     ReviewId,
     ReviewNotFoundError,
     ReviewStore,
+    request_sha256,
 )
 
 
@@ -38,6 +50,100 @@ class RunDeps:
     get_settings: SettingsGetter
     ai_client: AiClient | None
     new_record_id: Callable[[], RecordId]
+
+
+class _StepAiCaller:
+    """The AI call of one step (S6-M4-T12)."""
+
+    def __init__(
+        self,
+        *,
+        review_id: ReviewId,
+        step: str,
+        deps: RunDeps,
+        cancel: CancelCheck,
+    ) -> None:
+        self._review_id = review_id
+        self._step = step
+        self._deps = deps
+        self._cancel = cancel
+
+    def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply:
+        deps = self._deps
+        settings = deps.get_settings()
+        row = deps.store.load_review(self._review_id)
+        if row is None:
+            raise ReviewNotFoundError({"review_id": self._review_id})
+        call_settings = CallSettings(
+            model=model_for(settings, self._step), privacy_mode=row.privacy_mode
+        )
+        request = build(call_settings)
+        matches = (
+            request.step == self._step
+            and request.model == call_settings.model
+            and request.privacy_mode == call_settings.privacy_mode
+        )
+        if not matches:
+            raise ValueError("the request does not match its step and settings")
+        sha = request_sha256(request)
+        for record in deps.store.load_records(self._review_id):
+            if record.request_sha256 != sha:
+                continue
+            if record.reply is None or record.error_code is not None:
+                continue
+            return record.reply
+        if self._cancel():
+            raise ReviewCancelled({"review_id": self._review_id, "step": self._step})
+        started = deps.clock.now()
+        client = deps.ai_client
+        if client is None:
+            raise ValueError("an AI step needs an AI client")
+        try:
+            reply = client.complete(request)
+        except ModelServiceError as error:
+            deps.store.save_record(
+                AiRecord(
+                    record_id=deps.new_record_id(),
+                    schema_version=1,
+                    review_id=self._review_id,
+                    step=self._step,
+                    attempt=attempt,
+                    request_sha256=sha,
+                    request=request,
+                    reply=None,
+                    error_code=error.code,
+                    started_at=started,
+                    finished_at=deps.clock.now(),
+                )
+            )
+            raise
+        deps.store.save_record(
+            AiRecord(
+                record_id=deps.new_record_id(),
+                schema_version=1,
+                review_id=self._review_id,
+                step=self._step,
+                attempt=attempt,
+                request_sha256=sha,
+                request=request,
+                reply=reply,
+                error_code=None,
+                started_at=started,
+                finished_at=deps.clock.now(),
+            )
+        )
+        deps.events(
+            CallFinished(
+                review_id=self._review_id,
+                step=self._step,
+                attempt=attempt,
+                cost_usd=reply.usage.cost_usd,
+                input_tokens=reply.usage.input_tokens,
+                cached_input_tokens=reply.usage.cached_input_tokens,
+                output_tokens=reply.usage.output_tokens,
+            )
+        )
+        return reply
 
 
 def run_steps(
@@ -100,12 +206,17 @@ def run_steps(
             from_store = True
         else:
             ran_again = True
+            ai = (
+                _StepAiCaller(review_id=review_id, step=spec.name, deps=deps, cancel=cancel)
+                if spec.prompt_hash is not None
+                else None
+            )
             value = spec.run(
                 StepCall(
                     review_id=review_id,
                     raw=raw,
                     outputs=dict(outputs),
-                    ai=None,
+                    ai=ai,
                     cancel=cancel,
                 )
             )

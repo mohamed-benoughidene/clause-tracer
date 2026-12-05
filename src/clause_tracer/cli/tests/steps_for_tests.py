@@ -1,17 +1,25 @@
 """Test-only steps and deps for the runner tests (S6-M4-T11 to T13)."""
 
+import hashlib
+from collections.abc import Callable
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from clause_tracer.cli.events import Event, EventSink
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.settings_file import fixed_settings
-from clause_tracer.cli.steps import StepCall, StepSpec
+from clause_tracer.cli.steps import CallSettings, StepCall, StepSpec
 from clause_tracer.core import (
     AiClient,
+    AiReply,
+    AiRequest,
+    ClauseId,
     Clock,
     FixedClock,
+    ModelServiceError,
     PlaybookId,
     PrivacyMode,
+    PromptMessage,
     RawKind,
     RecordId,
     ReviewId,
@@ -19,12 +27,15 @@ from clause_tracer.core import (
     ReviewStatus,
     ReviewStore,
     Settings,
+    Usage,
     Wording,
     WrittenBy,
 )
+from clause_tracer.core.tests.shapes_for_tests import EchoInputs
 
 NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
 TEXT = b"Payment is due in 30 days."
+ECHO_PROMPT_HASH = hashlib.sha256(b"echo prompt v1").hexdigest()
 
 
 def make_row(
@@ -134,6 +145,76 @@ def upper_step(*, runs: list[str] | None = None) -> StepSpec:
         step_inputs=("count",),
         run=run,
     )
+
+
+def echo_step(*, parts: int = 3, version: int = 1) -> StepSpec:
+    """A stand-in AI step: one call per part, and the reply's text is the wording."""
+
+    def run(call: StepCall) -> tuple[Wording, ...]:
+        ai = call.ai
+        if ai is None:
+            raise TypeError("the echo step needs an AI caller")
+        replies: list[Wording] = []
+        for part in range(1, parts + 1):
+
+            def build(settings: CallSettings, number: int = part) -> AiRequest:
+                return AiRequest(
+                    step="echo",
+                    prompt_id="echo",
+                    prompt_version=1,
+                    inputs=EchoInputs(clause_id=ClauseId(str(number)), text=f"Part {number}."),
+                    messages=(PromptMessage(role="user", text=f"Echo part {number}."),),
+                    schema_id="echo-reply",
+                    json_schema={"type": "object"},
+                    model=settings.model,
+                    privacy_mode=settings.privacy_mode,
+                    max_tokens=64,
+                )
+
+            reply = ai.call(build, attempt=1)
+            replies.append(Wording(text=reply.text, written_by=WrittenBy.AI))
+        return tuple(replies)
+
+    return StepSpec(
+        name="echo",
+        version=version,
+        output_shape=Wording,
+        output_many=True,
+        prompt_hash=ECHO_PROMPT_HASH,
+        raw_inputs=(RawKind.PASTED_TEXT,),
+        step_inputs=(),
+        run=run,
+    )
+
+
+class CountingClient:
+    """An AiClient fake that counts calls and can fail a chosen one."""
+
+    def __init__(self) -> None:
+        self.requests: list[AiRequest] = []
+        self.fail_at: dict[int, ModelServiceError] = {}
+        self.on_call: Callable[[int], None] | None = None
+
+    def complete(self, request: AiRequest) -> AiReply:
+        self.requests.append(request)
+        number = len(self.requests)
+        if self.on_call is not None:
+            self.on_call(number)
+        if number in self.fail_at:
+            raise self.fail_at[number]
+        return AiReply(
+            raw_body=b"{}",
+            text=request.messages[-1].text,
+            model_used=request.model,
+            provider_used="test",
+            usage=Usage(
+                input_tokens=10,
+                cached_input_tokens=0,
+                output_tokens=5,
+                cost_usd=Decimal("0.0010"),
+            ),
+            generation_id=f"gen-{number}",
+        )
 
 
 def never_cancelled() -> bool:
