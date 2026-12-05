@@ -233,10 +233,10 @@ One line for each point that is not settled, not proven or knowingly not handled
 | How the command-line tool does the privacy check (settle before stage 9 sends anything) | [system design 15.6](../system-design.md#156-stage-6-the-encrypted-store-secrets-the-runner-and-the-first-commands) |
 | Where the helper that chains the privacy calls lives | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | How the tool marks places where a finder could not be sure (`Doubt`) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| Words for a Word file refused for imported content, `word_alt_chunk` (stage 6 or 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Words for the warning `word_symbol_unread` (stage 6 or 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
-| One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
+| Words for a Word file refused for imported content, `word_alt_chunk` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| Words for the warning `word_symbol_unread` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| No words found for the warnings `word_numbering_unknown`, `word_notes`, `contrast_not_checked` and `layers_not_checked` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
+| One message or several for the reasons a file is refused, such as `too_slow` and `child_crashed` (stage 6 or 12) Closed by S6-M4-T7, ux-copy 4.19. | [stage 5, section 6.1](stage-05-ingest-word-pdf.md#6-open-questions) |
 
 ### Decide before stage 7 or 8
 

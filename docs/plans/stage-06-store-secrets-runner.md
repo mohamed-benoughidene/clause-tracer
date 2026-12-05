@@ -1482,7 +1482,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I12, T11, T13; [system design 6.2](../system-design.md#62-the-command-line); N22; open question 1.
   - **Depends on:** S6-M4-T1, S6-M4-T3.
 
-- [ ] **S6-M4-T7: The words of the command line (Q-C0 to Q-C6, open question 7)**
+- [x] **S6-M4-T7: The words of the command line (Q-C0 to Q-C6, open question 7)**
   - **Build:**
     - In `docs/ux-copy.md`, before "## 5. Localisation notes", add the section "### 4.19 Command line (`clause-tracer`, build stage 6)" exactly as written in the box at the end of this task.
     - In `scripts/copy_lint_allow.txt`, at the end, add the two lines `# ---- Command line (ux-copy 4.19)` and `banned-word | docs/ux-copy.md | re:password store | "Unlock" is the literal act of opening the system password store, not a marketing verb (owner, 3 Dec 2026, Q-C6).`. Checked 3 Dec 2026 on a copy of the repo: with the section and this line, `copy_lint.py` gives 0 FAIL and the same 76 WARN as before.
