@@ -2183,6 +2183,187 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** S3; [WRITING_DOCS.md](../../WRITING_DOCS.md) section 9; O-35 to O-40, O-72, O-74, O-77, O-78.
   - **Depends on:** S6-M5-T1 to S6-M5-T13, and S6-M5-T15.
 
+**Fixes from the milestone 5 code review (5 Dec 2026).** Build S6-M5-T16 to T23 in order, before milestone 6. Each task is one commit with its `Task:` footer, and ticks its own box. Each is written against the code as the task before it leaves it. "Quick checks" means ruff, the format check, mypy, the import rules, the copy lint and the touched tests; the full check runs on GitHub. Do not change an existing test or its expected values; if one fails, stop and report. Do not edit an owner table.
+
+- [ ] **S6-M5-T16: The playbook line comes before the contract is read (open question 11)**
+  - **Build:** In `review` in `src/clause_tracer/cli/commands.py`, move the whole playbook block to the top of the function: the line `imported: Playbook | None = None` and the `if playbook_path is not None:` block with everything inside it. After the move the order is: playbook block, then the `try` that reads `input_path`, then `name = ...`, then `document = env.reader(data, name=name)`, then `with open_engine(env) ...`. No other line changes. This replaces the order in step 1 of S6-M5-T8.
+  - **Files:** `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_review.py`.
+  - **Tests first:**
+    - `test_playbook_line_comes_before_the_contract_is_read`: a list `seen`; a reader that appends `_stdout(env)` to `seen` and returns `read_file(data, name=name)`; `env = make_env(tmp_path, reader=reader)`; `review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)`; assert `"Playbook “Sample”" in seen[0]`.
+    - `test_bad_playbook_stops_before_the_contract_is_read`: the bad file of `test_bad_playbook_stops_before_the_store`; a reader that appends `name` to a list and returns `read_file(data, name=name)`; `review` raises `PlaybookFormatError`; the list is empty.
+  - **Done when:** the new tests fail before the change and pass after it; quick checks pass.
+  - **Rules:** open question 11 (owner, 4 Dec 2026).
+  - **Depends on:** S6-M5-T14.
+
+- [ ] **S6-M5-T17: Read a file only up to its limit**
+  - **Build:** In `commands.py`:
+    - Import `from clause_tracer.ingest.limits import MAX_FILE_BYTES`; add `MAX_PLAYBOOK_BYTES` to the import from `clause_tracer.cli.playbook_file`; add `InputTooLargeError` to the import from `clause_tracer.core`.
+    - Replace `playbook_data = playbook_path.read_bytes()` with these two lines inside the same `try`:
+      ```python
+      with playbook_path.open("rb") as handle:
+          playbook_data = handle.read(MAX_PLAYBOOK_BYTES + 1)
+      ```
+      `read_playbook_file` already refuses the longer data with `too_large`.
+    - Replace `data = input_path.read_bytes()` with these two lines inside the same `try`:
+      ```python
+      with input_path.open("rb") as handle:
+          data = handle.read(MAX_FILE_BYTES + 1)
+      ```
+    - Directly after that `try` block, before `name = ...`, add:
+      ```python
+      if len(data) > MAX_FILE_BYTES:
+          raise InputTooLargeError({"size_bytes": len(data), "limit_bytes": MAX_FILE_BYTES})
+      ```
+  - **Files:** `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_review.py`.
+  - **Tests first:**
+    - `test_large_contract_is_read_only_to_the_limit`: `big = tmp_path / "big.txt"`; `with big.open("wb") as handle: handle.truncate(MAX_FILE_BYTES + 10)`; a reader that appends `name` to a list and returns `read_file(data, name=name)`; `review` raises `InputTooLargeError`; `context["size_bytes"] == MAX_FILE_BYTES + 1`; the list is empty; `tmp_path / "data"` does not exist.
+    - `test_large_playbook_is_read_only_to_the_limit`: a file of `MAX_PLAYBOOK_BYTES + 10` bytes made the same way; `monkeypatch.setattr("clause_tracer.cli.commands.read_playbook_file", recording)`, where `recording(data: bytes, *, playbook_id: PlaybookId) -> Playbook` appends `len(data)` to a list and returns `read_playbook_file(data, playbook_id=playbook_id)` (the real function, imported in the test from `clause_tracer.cli.playbook_file`); `review` raises `PlaybookFormatError` with `context["reason"] == "too_large"`; the list is `[MAX_PLAYBOOK_BYTES + 1]`.
+  - **Done when:** the new tests fail before the change and pass after it; quick checks pass.
+  - **Rules:** I11, T2; [AGENTS.md](../../AGENTS.md) "Treat contracts as untrusted".
+  - **Depends on:** S6-M5-T16.
+
+- [ ] **S6-M5-T18: A stopped start leaves no Draft, and Ctrl+C is not logged as a fault**
+  - **Build:** In `commands.py`:
+    - Add `import contextlib`.
+    - In `review`, put the two calls `engine.store.create_review(...)` and `engine.store.save_raw(...)`, with their arguments unchanged, inside one `try`, and add after it:
+      ```python
+      except BaseException:
+          with contextlib.suppress(Exception):
+              engine.store.delete_review(review_id)
+          raise
+      ```
+      `delete_review` does nothing for a review that was never made. A failed delete never hides the first error.
+    - In `_LogFaults.__exit__`, replace the condition `error is not None and not isinstance(error, CommandRefused)` with `isinstance(error, Exception) and not isinstance(error, CommandRefused)`.
+  - **Files:** `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_review.py`.
+  - **Tests first:** import `SqlCipherReviewStore` from `clause_tracer.adapters.storage` and `main` from `clause_tracer.cli.__main__`.
+    - `test_ctrl_c_while_saving_leaves_nothing`: `monkeypatch.setattr(SqlCipherReviewStore, "save_raw", stop)`, where `stop(self: object, record: object) -> None` raises `KeyboardInterrupt`; `main(["review", "--input", str(SAMPLE_CONTRACT)], env=env) == 6`; then `monkeypatch.undo()`; inside `open_engine(env)`, `not engine.store.list_reviews()`; no file in `tmp_path / "data" / "logs"` holds `error code=`.
+    - `test_failed_save_leaves_nothing`: the same patch with a function that raises `OSError`; `review(...)` raises `OSError`; after `monkeypatch.undo()`, no review is stored.
+  - **Done when:** the new tests fail before the change and pass after it; quick checks pass.
+  - **Rules:** I8, T2; S6-M5-T12 (the log holds faults only).
+  - **Depends on:** S6-M5-T17.
+
+- [ ] **S6-M5-T19: An empty privacy list still shows the caution and the next step**
+  - **Build:** In `privacy` in `commands.py`, move these two lines out of the `else:` block, to run after the whole `if not items:` / `else:` for both cases, at the same indent as `if not items:`:
+    ```python
+    _line(env.stdout, plain_words("privacy_caution", None, {}))
+    _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+    ```
+    The hidden note stays in the `else:` block. This replaces the sentence of S6-M5-T9 that starts "No items".
+  - **Files:** `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_privacy.py`.
+  - **Tests first:** `test_empty_list_shows_the_caution_and_the_next_step`: write `Payment is due in 30 days.` and a new line to `tmp_path / "plain.txt"`; `review` it; take the review id from the store; `privacy(env, review_id=review_id, confirm=False)`; stdout holds `Items: 0`, `No personal details were found`, `The check can miss things.` and `--confirm.`, and does not hold `Real names are shown only on the screen`. Run it with `stdout_is_terminal=False`.
+  - **Done when:** the new test fails before the change and passes after it; quick checks pass.
+  - **Rules:** [Spec 4.2](../spec.md#42-privacy-check); I7.
+  - **Depends on:** S6-M5-T18.
+
+- [ ] **S6-M5-T20: A slow page in a sent run names the page**
+  - **Build:** In `_run_sent` in `commands.py`, in the `else:` block, directly before `code = report_error(`, add:
+    ```python
+    index = result.index or 0
+    context = error.context if isinstance(error, ClauseTracerError) else {}
+    ```
+    and change the `values` argument to `values={"id": row.review_id, "n": context.get("page", index)},`. Add `ClauseTracerError` to the import from `clause_tracer.core`.
+  - **Files:** `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_send.py`.
+  - **Tests first:** `test_slow_page_in_a_sent_run_names_the_page`: a helper `_slow_page_step()` with the same `StepSpec` fields as `_failing_once`, name `slow`, whose `run` raises `UnreadableFileError({"reason": "page_too_slow", "page": 5})`; `_prepared(tmp_path, extra_steps=(_slow_page_step(),))`; `send` returns `ExitCode.INPUT_FILE`; stderr holds `Reading page 5`; the status is `FAILED`.
+  - **Done when:** the new test fails before the change and passes after it; quick checks pass.
+  - **Rules:** I12.
+  - **Depends on:** S6-M5-T19.
+
+- [ ] **S6-M5-T21: A closed output stops the command quietly with exit 5 (open question 17)**
+  - **Build:**
+    - In `src/clause_tracer/cli/logs.py`, add `import errno` and `import sys`, and:
+      ```python
+      def is_closed_output(error: BaseException) -> bool:
+          """True when a write failed because the reader of the output has gone."""
+
+          if isinstance(error, BrokenPipeError):
+              return True
+          is_windows = sys.platform == "win32"
+          return is_windows and isinstance(error, OSError) and error.errno == errno.EINVAL
+      ```
+    - In `commands.py`, import `is_closed_output` with the other names from `cli.logs`, and make the body of `_LogFaults.__exit__`:
+      ```python
+      if not isinstance(error, Exception) or isinstance(error, CommandRefused):
+          return
+      if is_closed_output(error):
+          return
+      log_error(...)
+      ```
+      with the arguments of `log_error` unchanged.
+    - In `src/clause_tracer/cli/__main__.py`, add `import contextlib`, `import os`, `from typing import TextIO`, and `is_closed_output` to the import from `cli.logs`. As the first lines inside `except Exception as error:`, add:
+      ```python
+      if is_closed_output(error):
+          _silence(chosen.stdout)
+          _silence(chosen.stderr)
+          return int(ExitCode.LOCAL)
+      ```
+      and add, after `_line`:
+      ```python
+      def _silence(stream: TextIO) -> None:
+          """Send what is left for a closed output to nowhere, so the exit stays quiet."""
+
+          with contextlib.suppress(OSError, ValueError):
+              number = stream.fileno()
+              devnull = os.open(os.devnull, os.O_WRONLY)
+              os.dup2(devnull, number)
+      ```
+      This follows the Python documentation, "Note on SIGPIPE" in the `signal` module. A local run on Linux (5 Dec 2026): with this pattern and exit 5, a closed pipe leaves stderr empty; without it, Python prints "Exception ignored" and exits 120.
+  - **Files:** `src/clause_tracer/cli/logs.py`, `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/__main__.py`, `src/clause_tracer/cli/tests/test_main.py`, `src/clause_tracer/cli/tests/test_logs.py`.
+  - **Tests first:**
+    - In `test_logs.py`, `test_is_closed_output`: `is_closed_output(BrokenPipeError())` is true; `is_closed_output(OSError(errno.EINVAL, "x")) is (sys.platform == "win32")`; `OSError(errno.ENOSPC, "x")` and `RuntimeError()` give false.
+    - In `test_main.py`, `test_closed_output_is_quiet`: a class `_ClosedOutput(io.StringIO)` whose `write(self, text: str) -> int` raises `BrokenPipeError`; `env = dataclasses.replace(make_env(tmp_path), stdout=_ClosedOutput())`; `main(["list"], env=env) == 5`; `_stderr(env) == ""`; no file in `tmp_path / "data" / "logs"` holds `error code=`.
+    - In `test_main.py`, `test_closed_pipe_is_quiet_for_real`, with this module constant:
+      ```python
+      _CLOSED_PIPE_SCRIPT = """
+      import dataclasses, sys
+      from pathlib import Path
+
+      from clause_tracer.cli.__main__ import main
+      from clause_tracer.cli.tests.env_for_tests import make_env
+
+      sys.stdin.readline()
+      env = make_env(Path(sys.argv[1]))
+      env = dataclasses.replace(env, stdout=sys.stdout, stderr=sys.stderr)
+      raise SystemExit(main(["list"], env=env))
+      """
+      ```
+      Start `[sys.executable, "-c", _CLOSED_PIPE_SCRIPT, str(tmp_path)]` with `subprocess.Popen` and `PIPE` for stdin, stdout and stderr; close `process.stdout`; write `b"go\n"` to stdin and close it; read stderr to its end; `process.wait(timeout=60) == 5`; the stderr bytes are `b""`.
+  - **Done when:** the tests pass on Linux, and quick checks pass. Windows is checked by CI only: if the real-pipe test fails there, stop and report the output. Do not change its expected values.
+  - **Rules:** I12; open question 17 (owner, 5 Dec 2026).
+  - **Depends on:** S6-M5-T20.
+
+- [ ] **S6-M5-T22: A playbook file with a blank text is refused (open question 16)**
+  - **Build:** In `src/clause_tracer/cli/playbook_file.py`:
+    - Replace `_has_hidden_characters` with two functions. `_texts(file: _PlaybookFile) -> list[str]` holds the lines of `_has_hidden_characters` that build the list `texts`, unchanged, and returns `texts`. `_has_hidden_characters(file)` returns `any(_holds_hidden_character(text) for text in _texts(file))`.
+    - Add:
+      ```python
+      def _has_blank_text(file: _PlaybookFile) -> bool:
+          return any(text.strip() == "" for text in _texts(file))
+      ```
+    - In `read_playbook_file`, directly after the two lines that raise `hidden_characters`, add:
+      ```python
+      if _has_blank_text(file):
+          raise _refusal("bad_content")
+      ```
+  - **Files:** `src/clause_tracer/cli/playbook_file.py`, `src/clause_tracer/cli/tests/test_playbook_file.py`.
+  - **Tests first:** `test_blank_text_is_refused`, parametrized; each case raises `PlaybookFormatError` with `context["reason"] == "bad_content"`, read with `allow_why_notes=True`:
+    - `_file(name="   ")`; `_file(side=" ")`; `_position(topic=" ")`; `_position(why_note=" ")`;
+    - `_file(positions=[p])` where `p` is `{"type": "yes_no", "id": "1", "topic": "Late fee", "question": " ", "yes_level": "preferred", "no_level": "acceptable", "missing_level": "unsure"}`;
+    - `_file(positions=[p])` where `p` is `{"type": "words", "id": "1", "topic": "Cap", "preferred": "a", "acceptable": "b", "walk_away": "c", "missing_level": "unsure"}` with, in turn, `preferred`, `acceptable` and `walk_away` set to `" "`.
+  - **Done when:** the new cases fail before the change and pass after it; quick checks pass.
+  - **Rules:** open question 16 (owner, 5 Dec 2026); I9.
+  - **Depends on:** S6-M5-T21.
+
+- [ ] **S6-M5-T23: The `cli` README and the docs after the fixes**
+  - **Build:** Docs only.
+    - `src/clause_tracer/cli/README.md`:
+      - "Commands": after the sentence "Ctrl+C outside a run gives exit 6 with `stopped_by_user`.", add: "A closed output, such as a pipe whose reader has gone, stops the command with exit 5 and no words (`is_closed_output`). `review` reads at most one byte over each size limit, prints the playbook line before it reads the contract, and deletes the new review if its source file is not saved. An empty privacy list still shows the caution and the confirm command. The words of a refusal and its exit code are in `REFUSAL_EXIT`; `error_values` fills the words of a fault; `plain_words` gives a row with no code; `privacy_items` builds one `PrivacyItem` per placeholder; `ctrl_c_cancels` turns Ctrl+C into a cancel during a run."
+      - "The playbook file": after the sentence that ends "`why_notes` or `playbook_problem`.", add: "A text that holds only spaces gives `bad_content`."
+    - `docs/system-design.md`, section 6.2: after the sentence that ends "and Ctrl+C outside a run 6 (owner, 4 Dec 2026, open question 10).", add: "A closed output gives 5 with no words (owner, 5 Dec 2026)."
+  - **Files:** `src/clause_tracer/cli/README.md`, `docs/system-design.md`.
+  - **Done when:** `scripts/copy_lint.py` shows 0 FAIL; quick checks pass.
+  - **Rules:** S3.
+  - **Depends on:** S6-M5-T22.
+
 ### M6: Close the stage
 
 When this milestone is done, the coverage floors and the architecture tests are on, the docs match the code, and the notes for the next stage are written.
@@ -2500,6 +2681,8 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 13 | The new command-line words: the playbook-file reasons, `cannot_open`, the refusals, Ctrl+C outside a run, the output lines of the five commands, the status words, the placeholder labels, the passphrase prompts, and one more sentence for a stopped draft ("Run `clause-tracer privacy --review [id]` to carry on."). The drafts are in the box of S6-M5-T4. Output lines and prompts carry no code. | Milestone 5, S6-M5-T4 | Accept the drafts as written. They pass the copy lint (0 FAIL, no new WARN, 3 Dec 2026). Four old warnings go quiet because the placeholder labels ("Address [number]" and others) match the prototype's privacy rows as wildcards; a label cannot hold more fixed words, so this is accepted knowingly. The two list rows are written as sentences ("Review [id]: [name], [status], last changed [date]"), because a row made only of slots matched any prototype text and hid 45 real lint warnings. |  Accepted, 4 Dec 2026: the drafts in the box of S6-M5-T4, and the four quieted lint warnings. |
 | 14 | The static host test. Testing strategy 8 allows "only two host strings in the package: OpenRouter and the GitHub release page". The Word reader holds four XML namespace names that start `http://schemas.openxmlformats.org/`. They are names in the Word file format; the app never opens them. The test also needs a scope: which files and which text it reads. | Milestone 6, S6-M6-T2 | (a) Allow the four namespace names by their exact text, so a fifth one, or any other address on that host, fails the test. (b) Read only the strings of the package's `.py` files outside `tests/` folders. Comments and data files (the starter playbook, the samples) are not read; a scan of `samples/` would fail on the email address in the sample contract. (c) Write the known limit in testing strategy 8: a host written without `https://` is caught only in lower case and with a common ending (so that `check.sh` and `logger.info` are not taken for hosts); the network check at release covers the rest. The other choice, no exception, makes the test fail on the Word reader as it is today. The tasks are written this way. | Accepted, 4 Dec 2026: the four Word namespace names allowed by their exact text; only the strings of the package's `.py` files outside `tests/`; the known limit written in testing strategy 8. |
 | 15 | The auto-delete setting is lowered a second time while the computer clock is behind. S6-M1-T8 step 4 writes `lowered_at=now`, so `lowered_at` moves back, and the 3-day wait that already runs can end early when the clock is right again. The `clock_behind` row of the owner table covers only an unchanged setting. Found by the M1 code review (4 Dec 2026). | S6-M1-T19 and T20 | While the clock is behind the last lowering, do not apply a lower value. A later start with a right clock applies it, and the 3 days count from then | Accepted, 4 Dec 2026: as recommended. Recorded in [Spec 9](../spec.md#9-running-the-app) |
+| 16 | A playbook file whose name, side or another text is only spaces is accepted (milestone 5 code review). What must the reader do? | Milestone 5, S6-M5-T22 | Refuse every blank text with the `bad_content` words. | Accepted, 5 Dec 2026: refuse every blank text. |
+| 17 | A command whose output is closed early, such as `list` piped into `head`, reports a fault in the app. It will stop with no words; with which exit code? | Milestone 5, S6-M5-T21 | 5: a problem on this computer. | Accepted, 5 Dec 2026: 5. |
 
 ## 7. Done when
 
@@ -2534,6 +2717,7 @@ The five "Not yet decided" points of system design 15.6 were asked and answered 
 | 5 Dec 2026 | S6-M4-T19 to T25 | Ran only the quick checks locally (ruff, format, mypy, import rules, copy lint and the touched tests, plus the cli, core and leak tests once at the end). The full check runs on GitHub | Owner: this computer is weak (owner, 5 Dec 2026) | No |
 | 5 Dec 2026 | Milestone 5 changed before it is built, after a check against the merged milestone 4 code: S6-M5-T4, T5, T7 to T12 and T14. The owner approved the one-saved-key rule and the three messages. The planner rules are marked in the tasks. The section 4 engine-lock box is ticked. Run in scratch: the new words passed the copy lint; the type guard of T10 and the `reconfigure` call of T12 passed `mypy --strict`; the two `screen_text` cases of T8 and its file-name line gave the stated values on Linux. The new tasks and tests are not built or run | As written, a second data folder would write over the saved key, an error in a command with no `--review` would print a traceback, and control characters from a contract would reach the terminal |
 | 5 Dec 2026 | Added task S6-M5-T15, built before T8, after the check of T1 to T7: an `OSError` from the engine lock or the log gives the `data_dir` settings error. The owner approved. The quoted code and the test were run in a copy of `src` on Linux: both cases failed before and passed after, `test_engine.py` passed, ruff, format and `mypy --strict` of `engine.py` passed. Not run on Windows | A data folder the app cannot use still gave the general fault words |
+| 5 Dec 2026 | Added tasks S6-M5-T16 to T23 after a high-effort review of M5, and open questions 16 and 17 with the owner's answers. T16 replaces the order of step 1 of S6-M5-T8 (open question 11 was right); T19 replaces the "No items" sentence of S6-M5-T9. The quoted code was not built in a scratch copy; the closed-pipe pattern of T21 was run alone on Linux | The review found eight faults; the owner asked for fix tasks for all of them |
 
 ## 9. Notes for the next stage
 
@@ -2549,6 +2733,9 @@ Filled in when the stage is done.
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time. The words for `engine_busy` already say to wait and run the command again.
 - A store that already exists in a read-only folder shows the damaged-store words (`part` `database`, with no `reason`, so no advice to delete): `_connect` in `adapters/storage/database.py` treats any database error of its first read as damage. Stage 12 should tell the two apart.
 - A `logs` folder that exists but is read-only does not stop a command: the log opens late, so Python prints "--- Logging error ---" and a traceback at the first log line (a local run, 5 Dec 2026). S6-M5-T15 does not cover it. Stage 12 should give it words.
+- A review whose process is killed, or whose delete also fails, between the two saves of `review` still leaves a Draft with no source file; `privacy` then shows the fault words until auto-delete removes it. One store call that saves both would close this.
+- `send` or `resume` whose standard error is closed during a run cannot write its progress events, so the run ends as Failed; `resume` retries it.
+- On Windows, an `OSError` with `EINVAL` that reaches `main` is treated as a closed output (S6-M5-T21), so a stray one would end with exit 5 and no words or log line.
 
 ## 10. Deviations from the plan
 
