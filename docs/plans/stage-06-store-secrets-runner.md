@@ -2018,7 +2018,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I5, I13, T2, T13; [Spec 8.3](../spec.md#83-stored-data); [system design 5.2](../system-design.md#52-where-it-is-stored); ADR 0006; Q-A4, N12, N13 a, C7-06; open question 3.
   - **Depends on:** milestones 2 and 3; S6-M5-T4.
 
-- [ ] **S6-M5-T6: The steps of a review (O-46, O-87, O-88, O-90, Q-B8)**
+- [x] **S6-M5-T6: The steps of a review (O-46, O-87, O-88, O-90, Q-B8)**
   - **Build:** Create `src/clause_tracer/cli/pipeline.py`.
     - `Reader = Callable[..., Document]`, called as `reader(data, name=name)`; the real one is `read_file_in_child`.
     - `class NoDetector` (satisfies `PiiDetector`): `find(text)` returns `()`. Stage 7 replaces it.
