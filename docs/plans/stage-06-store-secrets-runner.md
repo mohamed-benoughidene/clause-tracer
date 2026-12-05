@@ -1429,7 +1429,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** I5, I6, S3; Q-A1.
   - **Depends on:** milestone 2 (the count of 25).
 
-- [ ] **S6-M4-T2: Empty owner table for the exit codes**
+- [x] **S6-M4-T2: Empty owner table for the exit codes**
   - **Build:** Create `src/clause_tracer/cli/tests/tables/exit_codes.toml` holding exactly two lines: the `HEADER` line of `clause_tracer/core/tests/owner_tables.py` (`# Expected answers. Only the owner edits this file. Constitution T11.`), then `# Format: docs/plans/stage-06-store-secrets-runner.md, task S6-M4-T3.` This commit holds the file and the plan tick, and no code, so the owner-table guard passes.
   - **Files:** `src/clause_tracer/cli/tests/tables/exit_codes.toml`.
   - **Tests first:** None. The file has no rows yet.
