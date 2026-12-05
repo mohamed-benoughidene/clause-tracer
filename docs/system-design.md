@@ -439,7 +439,7 @@ clause-tracer serve --stdio
 python -m clause_tracer.<module> --input samples/…        # any module alone (S1)
 ```
 
-Exit codes are fixed in one place in `cli`: 0 success, 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable (I12). Results go to standard output and errors to standard error. `ReviewNotFoundError` gives 2, `StarterPlaybookError` and `DuplicateRecordError` give 1, `WrongPassphraseError` and `EngineBusyError` give 5 (owner, 3 Dec 2026). `review` stops at the privacy check with exit 0 (owner, 3 Dec 2026, N9). The refusals "not a draft", "not confirmed", "pick a playbook" and "not interrupted" give 2, the passphrase refusals 5, and Ctrl+C outside a run 6 (owner, 4 Dec 2026, open question 10). `--output` comes with the report in stage 11 (Q-D1).
+Exit codes are fixed in one place in `cli`: 0 success, 1 internal bug, 2 usage, 3 input file, 4 model service, 5 local storage or secrets, 6 interrupted and resumable (I12). Results go to standard output and errors to standard error. `ReviewNotFoundError` gives 2, `StarterPlaybookError` and `DuplicateRecordError` give 1, `WrongPassphraseError` and `EngineBusyError` give 5 (owner, 3 Dec 2026). `review` stops at the privacy check with exit 0 (owner, 3 Dec 2026, N9). The refusals "not a draft", "not confirmed", "pick a playbook" and "not interrupted" give 2, the passphrase refusals 5, and Ctrl+C outside a run 6 (owner, 4 Dec 2026, open question 10). A closed output gives 5 with no words (owner, 5 Dec 2026). `--output` comes with the report in stage 11 (Q-D1).
 
 ### 6.3 The AI request
 

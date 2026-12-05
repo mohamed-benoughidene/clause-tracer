@@ -2353,7 +2353,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** open question 16 (owner, 5 Dec 2026); I9.
   - **Depends on:** S6-M5-T21.
 
-- [ ] **S6-M5-T23: The `cli` README and the docs after the fixes**
+- [x] **S6-M5-T23: The `cli` README and the docs after the fixes**
   - **Build:** Docs only.
     - `src/clause_tracer/cli/README.md`:
       - "Commands": after the sentence "Ctrl+C outside a run gives exit 6 with `stopped_by_user`.", add: "A closed output, such as a pipe whose reader has gone, stops the command with exit 5 and no words (`is_closed_output`). `review` reads at most one byte over each size limit, prints the playbook line before it reads the contract, and deletes the new review if its source file is not saved. An empty privacy list still shows the caution and the confirm command. The words of a refusal and its exit code are in `REFUSAL_EXIT`; `error_values` fills the words of a fault; `plain_words` gives a row with no code; `privacy_items` builds one `PrivacyItem` per placeholder; `ctrl_c_cancels` turns Ctrl+C into a cancel during a run."
