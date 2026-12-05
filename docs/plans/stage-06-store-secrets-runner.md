@@ -1579,7 +1579,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** T1, S3; [system design 6.1](../system-design.md#61-the-engine-protocol); N16, Q-B6.
   - **Depends on:** None.
 
-- [ ] **S6-M4-T10: `StepSpec` and the cache key (Q-F1, open question 6)**
+- [x] **S6-M4-T10: `StepSpec` and the cache key (Q-F1, open question 6)**
   - **Build:** Create `src/clause_tracer/cli/steps.py`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class CallSettings` with `model: str` and `privacy_mode: PrivacyMode`.
     - `class AiCaller(Protocol)` with `def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply`.
