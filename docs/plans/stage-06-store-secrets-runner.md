@@ -1846,7 +1846,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
 
 **Shared names used by the tasks below.** `NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)`. `SAMPLE_KEY = bytes(range(32))` and `SAMPLE_PASSPHRASE = "sample passphrase"` (invented, as in milestone 2). `SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"`. The test helper `make_env` of S6-M5-T12 lives in `src/clause_tracer/cli/tests/env_for_tests.py`, so the end-to-end test in `tests/` can import it.
 
-- [ ] **S6-M5-T1: The `.ctplaybook` reader (Q-A2, N14)**
+- [x] **S6-M5-T1: The `.ctplaybook` reader (Q-A2, N14)**
   - **Build:** Create `src/clause_tracer/cli/playbook_file.py`.
     - Constants: `FORMAT_NAME = "clause-tracer-playbook"`, `FORMAT_VERSION = 1`, `MAX_PLAYBOOK_BYTES = 262_144` (256 KiB), `MAX_POSITIONS = 200`, `MAX_NAME_CHARS = 200` (name and side), `MAX_TOPIC_CHARS = 300` (topic and yes/no question), `MAX_LEVEL_CHARS = 1000` (each words-rule sentence and a "why" note), `LIMIT_PATTERN = r"^(0|[1-9][0-9]{0,5})(\.[0-9]{1,2})?$"` (up to 6 digits and 2 decimal places; no sign, exponent, space, underscore, NaN or Infinity), `POSITION_ID_PATTERN = r"^[A-Za-z0-9_-]{1,40}$"`.
     - File-only Pydantic models, each `BaseModel` with `model_config = ConfigDict(extra="forbid", strict=True, frozen=True)` (Pydantic lives in `cli`, never in `core`; local check 3 Dec 2026, Pydantic 2.14.4: strict `model_validate_json` reads the `core` enums `Unit`, `Direction` and `Level` by value and refuses `"DAYS"` and `1`; it refuses `"1e2"`, `" 30 "` and `"30_0"` for the limit pattern, a JSON number for a text field, and an extra key):
