@@ -1,0 +1,112 @@
+"""The settings file (S6-M4-T5, open question 8).
+
+The file is read once at start-up and the copy is passed in (I13, Q-D3).
+A broken file gives ConfigError with the setting or the reason, and never
+holds a value from the file (I9).
+"""
+
+import os
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+from clause_tracer.cli.strict_json import StrictJsonError, load_strict_json
+from clause_tracer.core import ConfigError, Settings
+
+SETTINGS_FILE_NAME = "settings.json"
+MAX_SETTINGS_BYTES = 1_048_576
+
+SettingsGetter = Callable[[], Settings]
+
+
+def _absolute_env(name: str) -> Path | None:
+    value = os.environ.get(name)
+    if value is None:
+        return None
+    path = Path(value)
+    if not path.is_absolute():
+        return None
+    return path
+
+
+def config_dir() -> Path:
+    """The folder that holds the settings file."""
+
+    if sys.platform == "win32":
+        base = _absolute_env("APPDATA") or Path.home() / "AppData" / "Roaming"
+        return base / "Clause Tracer"
+    base = _absolute_env("XDG_CONFIG_HOME") or Path.home() / ".config"
+    return base / "clause-tracer"
+
+
+def default_data_dir() -> Path:
+    """The data folder when the settings file does not name one."""
+
+    if sys.platform == "win32":
+        base = _absolute_env("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        return base / "Clause Tracer"
+    base = _absolute_env("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return base / "clause-tracer"
+
+
+def settings_path() -> Path:
+    """The full path of the settings file."""
+
+    return config_dir() / SETTINGS_FILE_NAME
+
+
+class _SettingsFile(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    default_model: str = ""
+    step_models: dict[str, str] = {}
+    private_mode_default: bool = True
+    send_why_notes: bool = False
+    auto_delete_days: Literal[7, 30, 90] = 30
+    data_dir: str | None = None
+    log_level: Literal["error", "warning", "info", "debug"] = "info"
+
+
+def load_settings(path: Path) -> Settings:
+    """Read the settings file, or the Spec 14.3 defaults when it is missing."""
+
+    file = _read_file(path) if path.exists() else _SettingsFile()
+    if file.data_dir is not None and not Path(file.data_dir).is_absolute():
+        raise ConfigError({"setting": "data_dir"})
+    return Settings(
+        default_model=file.default_model,
+        step_models=tuple(sorted(file.step_models.items())),
+        private_mode_default=file.private_mode_default,
+        send_why_notes=file.send_why_notes,
+        auto_delete_days=file.auto_delete_days,
+        data_dir=file.data_dir or str(default_data_dir()),
+        log_level=file.log_level,
+    )
+
+
+def _read_file(path: Path) -> _SettingsFile:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        raise ConfigError({"reason": "unreadable"}) from None
+    if len(data) > MAX_SETTINGS_BYTES:
+        raise ConfigError({"reason": "unreadable"})
+    try:
+        plain = load_strict_json(data)
+    except StrictJsonError:
+        raise ConfigError({"reason": "unreadable"}) from None
+    if not isinstance(plain, dict):
+        raise ConfigError({"reason": "unreadable"})
+    try:
+        return _SettingsFile.model_validate(plain)
+    except ValidationError as error:
+        raise ConfigError({"setting": str(error.errors()[0]["loc"][0])}) from None
+
+
+def fixed_settings(settings: Settings) -> SettingsGetter:
+    """A getter that returns the copy read at start-up (ADR 0005)."""
+
+    return lambda: settings

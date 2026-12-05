@@ -1,0 +1,153 @@
+"""The settings file (S6-M4-T5, open question 8)."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from clause_tracer.cli.settings_file import (
+    SETTINGS_FILE_NAME,
+    config_dir,
+    default_data_dir,
+    fixed_settings,
+    load_settings,
+    settings_path,
+)
+from clause_tracer.core import ConfigError, Settings
+
+
+@pytest.fixture
+def folders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    return tmp_path
+
+
+def _write(path: Path, value: object) -> None:
+    path.write_text(json.dumps(value), encoding="utf-8")
+
+
+def _missing() -> Path:
+    return Path("missing") / SETTINGS_FILE_NAME
+
+
+def _defaults() -> Settings:
+    return Settings(
+        default_model="",
+        step_models=(),
+        private_mode_default=True,
+        send_why_notes=False,
+        auto_delete_days=30,
+        data_dir=str(default_data_dir()),
+        log_level="info",
+    )
+
+
+def test_missing_file_gives_the_defaults(folders: Path) -> None:
+    assert load_settings(folders / _missing()) == _defaults()
+
+
+def test_values_are_read(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(
+        path,
+        {
+            "default_model": "m1",
+            "step_models": {"match": "m2", "extract": "m1"},
+            "private_mode_default": False,
+            "send_why_notes": True,
+            "auto_delete_days": 90,
+            "data_dir": str(folders / "store"),
+            "log_level": "debug",
+        },
+    )
+    assert load_settings(path) == Settings(
+        default_model="m1",
+        step_models=(("extract", "m1"), ("match", "m2")),
+        private_mode_default=False,
+        send_why_notes=True,
+        auto_delete_days=90,
+        data_dir=str(folders / "store"),
+        log_level="debug",
+    )
+
+
+def test_unknown_setting_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"colour": "red"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "colour"}
+
+
+def test_wrong_type_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"auto_delete_days": "30"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "auto_delete_days"}
+
+
+def test_value_not_offered_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"auto_delete_days": 14})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "auto_delete_days"}
+
+
+def test_relative_data_dir_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"data_dir": "store"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "data_dir"}
+
+
+def test_broken_file_is_unreadable(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    for data in (b"{", b'{"a":1,"a":2}', b'{"auto_delete_days": NaN}', b"[]"):
+        path.write_bytes(data)
+        with pytest.raises(ConfigError) as raised:
+            load_settings(path)
+        assert raised.value.context == {"reason": "unreadable"}
+
+
+def test_error_holds_no_value_from_the_file(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"auto_delete_days": "Kestrel7Canary"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "auto_delete_days"}
+    assert "Kestrel7Canary" not in str(raised.value)
+
+
+def test_folders_follow_the_system(folders: Path) -> None:
+    if sys.platform == "win32":
+        assert config_dir() == folders / "roaming" / "Clause Tracer"
+        assert default_data_dir() == folders / "local" / "Clause Tracer"
+    else:
+        assert config_dir() == folders / "config" / "clause-tracer"
+        assert default_data_dir() == folders / "data" / "clause-tracer"
+    assert settings_path() == config_dir() / SETTINGS_FILE_NAME
+
+
+def test_relative_folder_variable_is_ignored(
+    folders: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if sys.platform == "win32":
+        monkeypatch.setenv("APPDATA", "relative")
+        assert config_dir() == Path.home() / "AppData" / "Roaming" / "Clause Tracer"
+    else:
+        monkeypatch.setenv("XDG_CONFIG_HOME", "relative")
+        assert config_dir() == Path.home() / ".config" / "clause-tracer"
+
+
+def test_getter_returns_the_same_copy(folders: Path) -> None:
+    settings = _defaults()
+    getter = fixed_settings(settings)
+    assert getter() is settings
+    assert getter() is getter()

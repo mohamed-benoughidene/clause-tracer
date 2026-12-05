@@ -1456,7 +1456,7 @@ When this milestone is done, the runner, with fakes and a test-only stand-in AI 
   - **Rules:** D4, I9, T1; [Spec 8.4](../spec.md#84-security); Q-A2; report finding 8.
   - **Depends on:** None.
 
-- [ ] **S6-M4-T5: The settings file (open question 8)**
+- [x] **S6-M4-T5: The settings file (open question 8)**
   - **Build:** Create `src/clause_tracer/cli/settings_file.py`.
     - `SETTINGS_FILE_NAME = "settings.json"`. `MAX_SETTINGS_BYTES = 1_048_576`.
     - `def config_dir() -> Path`. On Windows (`sys.platform == "win32"`): `Path(os.environ["APPDATA"]) / "Clause Tracer"` when `APPDATA` is set and absolute, else `Path.home() / "AppData" / "Roaming" / "Clause Tracer"`. Elsewhere: `Path(os.environ["XDG_CONFIG_HOME"]) / "clause-tracer"` when it is set and absolute, else `Path.home() / ".config" / "clause-tracer"`.
