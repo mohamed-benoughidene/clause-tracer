@@ -2096,7 +2096,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** I12, T13; extends the `data_dir` rule of S6-M5-T7 (planner, 5 Dec 2026); the owner approved this task (5 Dec 2026).
   - **Depends on:** S6-M5-T7.
 
-- [ ] **S6-M5-T8: The `review` command**
+- [x] **S6-M5-T8: The `review` command**
   - **Build:** Create `src/clause_tracer/cli/commands.py` with `def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> ExitCode`:
     1. Before the engine opens (open question 12): `data = input_path.read_bytes()` (an `OSError` raises `UnreadableFileError({"reason": "cannot_open"}) from None`); `name = input_path.name.encode("utf-8", "replace").decode("utf-8")`, so a file name that is not valid text can still be saved (planner, 5 Dec 2026); `name` is used below for the reader, the row and the steps; `document = env.reader(data, name=name)`. When `playbook_path` is given: its bytes (an `OSError` raises `PlaybookFormatError({"reason": "unreadable"}) from None`), then `imported = read_playbook_file(..., playbook_id=PlaybookId(uuid.uuid4().hex))`, then print `plain_words("playbook_imported", None, {"name": screen_text(imported.name), "side": screen_text(imported.side), "positions": len(imported.positions)})` to `env.stdout`.
     - Also in `commands.py`: `def screen_text(text: str) -> str` returns `text` with every character whose `unicodedata.category` is `Cc`, `Cf`, `Zl`, `Zp` or `Cs` replaced by one space (planner, 5 Dec 2026). It changes only what is printed, never what is stored.
