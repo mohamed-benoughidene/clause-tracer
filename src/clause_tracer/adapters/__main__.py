@@ -2,7 +2,10 @@
 
 
 def main() -> int:
-    print("clause_tracer.adapters: not built yet (see README.md)")
+    print(
+        "clause_tracer.adapters: run each adapter alone, "
+        "for example python -m clause_tracer.adapters.storage"
+    )
     return 0
 
 
