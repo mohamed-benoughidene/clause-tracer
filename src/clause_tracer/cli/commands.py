@@ -23,7 +23,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
 from clause_tracer.cli.logs import log_error, report_error
 from clause_tracer.cli.pipeline import draft_steps, sent_steps
-from clause_tracer.cli.playbook_file import read_playbook_file
+from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.runner import run_sent_review, run_steps
 from clause_tracer.cli.starter import STARTER_ID
@@ -31,6 +31,7 @@ from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
     Document,
     Doubt,
+    InputTooLargeError,
     PlaceholderEntity,
     Playbook,
     PlaybookFormatError,
@@ -46,6 +47,7 @@ from clause_tracer.core import (
     StorageCorruptError,
     UnreadableFileError,
 )
+from clause_tracer.ingest.limits import MAX_FILE_BYTES
 
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
 
@@ -91,7 +93,8 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
     imported: Playbook | None = None
     if playbook_path is not None:
         try:
-            playbook_data = playbook_path.read_bytes()
+            with playbook_path.open("rb") as handle:
+                playbook_data = handle.read(MAX_PLAYBOOK_BYTES + 1)
         except OSError:
             raise PlaybookFormatError({"reason": "unreadable"}) from None
         imported = read_playbook_file(playbook_data, playbook_id=PlaybookId(uuid.uuid4().hex))
@@ -109,9 +112,12 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
         )
 
     try:
-        data = input_path.read_bytes()
+        with input_path.open("rb") as handle:
+            data = handle.read(MAX_FILE_BYTES + 1)
     except OSError:
         raise UnreadableFileError({"reason": "cannot_open"}) from None
+    if len(data) > MAX_FILE_BYTES:
+        raise InputTooLargeError({"size_bytes": len(data), "limit_bytes": MAX_FILE_BYTES})
     name = input_path.name.encode("utf-8", "replace").decode("utf-8")
     document = env.reader(data, name=name)
 

@@ -2195,7 +2195,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   - **Rules:** open question 11 (owner, 4 Dec 2026).
   - **Depends on:** S6-M5-T14.
 
-- [ ] **S6-M5-T17: Read a file only up to its limit**
+- [x] **S6-M5-T17: Read a file only up to its limit**
   - **Build:** In `commands.py`:
     - Import `from clause_tracer.ingest.limits import MAX_FILE_BYTES`; add `MAX_PLAYBOOK_BYTES` to the import from `clause_tracer.cli.playbook_file`; add `InputTooLargeError` to the import from `clause_tracer.core`.
     - Replace `playbook_data = playbook_path.read_bytes()` with these two lines inside the same `try`:

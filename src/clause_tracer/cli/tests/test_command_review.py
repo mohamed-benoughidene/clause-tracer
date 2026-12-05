@@ -16,12 +16,16 @@ from clause_tracer.cli.commands import review, screen_text
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
 from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.core import (
     Document,
+    InputTooLargeError,
     InputWarning,
+    Playbook,
     PlaybookFormatError,
+    PlaybookId,
     PrivacyMode,
     RawKind,
     ReviewCancelled,
@@ -30,6 +34,7 @@ from clause_tracer.core import (
     UnreadableFileError,
 )
 from clause_tracer.ingest import read_file
+from clause_tracer.ingest.limits import MAX_FILE_BYTES
 
 SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
 SAMPLE_PLAYBOOK = Path(__file__).parents[1] / "samples" / "one-position.ctplaybook"
@@ -145,6 +150,44 @@ def test_bad_playbook_stops_before_the_contract_is_read(tmp_path: Path) -> None:
     with pytest.raises(PlaybookFormatError):
         review(env, input_path=SAMPLE_CONTRACT, playbook_path=bad)
     assert names == []
+
+
+def test_large_contract_is_read_only_to_the_limit(tmp_path: Path) -> None:
+    big = tmp_path / "big.txt"
+    with big.open("wb") as handle:
+        handle.truncate(MAX_FILE_BYTES + 10)
+    names: list[str] = []
+
+    def reader(data: bytes, *, name: str) -> Document:
+        names.append(name)
+        return read_file(data, name=name)
+
+    env = make_env(tmp_path, reader=reader)
+    with pytest.raises(InputTooLargeError) as raised:
+        review(env, input_path=big, playbook_path=None)
+    assert raised.value.context["size_bytes"] == MAX_FILE_BYTES + 1
+    assert names == []
+    assert not (tmp_path / "data").exists()
+
+
+def test_large_playbook_is_read_only_to_the_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    big = tmp_path / "big.ctplaybook"
+    with big.open("wb") as handle:
+        handle.truncate(MAX_PLAYBOOK_BYTES + 10)
+    sizes: list[int] = []
+
+    def recording(data: bytes, *, playbook_id: PlaybookId) -> Playbook:
+        sizes.append(len(data))
+        return read_playbook_file(data, playbook_id=playbook_id)
+
+    monkeypatch.setattr("clause_tracer.cli.commands.read_playbook_file", recording)
+    env = make_env(tmp_path)
+    with pytest.raises(PlaybookFormatError) as raised:
+        review(env, input_path=SAMPLE_CONTRACT, playbook_path=big)
+    assert raised.value.context["reason"] == "too_large"
+    assert sizes == [MAX_PLAYBOOK_BYTES + 1]
 
 
 def test_private_mode_follows_the_setting(tmp_path: Path) -> None:
