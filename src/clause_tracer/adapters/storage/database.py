@@ -156,7 +156,9 @@ def open_database(
     database = _connect(database_path, master_key)
     try:
         if _is_unmigrated(database):
-            raise StorageCorruptError({"part": "database"})
+            raise StorageCorruptError(
+                {"part": "database", "reason": "unfinished", "folder": str(folder)}
+            )
         _migrate(database, migrations)
     except BaseException:
         database._abandon()

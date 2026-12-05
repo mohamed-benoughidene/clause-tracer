@@ -1970,7 +1970,7 @@ When this milestone is done, on the Spec 14.5 sample `clause-tracer review` save
   | `passphrase_ask` | Prompt, no code; a space follows | Passphrase for your reviews: |
   ````
 
-- [ ] **S6-M5-T5: Keys, the passphrase and opening the store (Q-A4, N13 a, open question 3)**
+- [x] **S6-M5-T5: Keys, the passphrase and opening the store (Q-A4, N13 a, open question 3)**
   - **Build:** Create `src/clause_tracer/cli/keys.py`.
     - `PassphraseSource = Callable[[str], str]`: takes the prompt text and returns what was typed.
     - `def terminal_passphrase(prompt: str) -> str`: an `EOFError` from `getpass.getpass` (Ctrl+D) raises `CommandRefused("passphrase_empty", {})` from `None` (planner, 5 Dec 2026). When `sys.stdin.isatty()` is false, raise `CommandRefused("no_terminal", {})`. Otherwise, inside `warnings.catch_warnings()` with `warnings.simplefilter("error", getpass.GetPassWarning)`, return `getpass.getpass(prompt)`; a `getpass.GetPassWarning` raises `CommandRefused("no_terminal", {})` from `None`. `getpass` falls back to echoed input with only that warning when it cannot turn echo off (C7-06), so the warning must stop it.
