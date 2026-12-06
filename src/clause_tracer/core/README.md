@@ -85,6 +85,7 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `ReviewNotFoundError` | Local | `review_not_found` |
 | `StarterPlaybookError` | Local | `starter_playbook` |
 | `WrongPassphraseError` | Local | `wrong_passphrase` |
+| `DetectorError` | Local | `detector_failed` |
 
 `RateLimitedError` is the one leaf with an extra keyword argument,
 `retry_after_seconds: int | None = None`: the wait the AI service asked for. It is kept as
@@ -118,6 +119,7 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `LinkMap` | `references: tuple[CrossReference, ...], terms: tuple[DefinedTerm, ...], overrides: tuple[Override, ...], outside_documents: tuple[OutsideDocument, ...], undefined_terms: tuple[Span, ...]` | What `links` returns; `cli` passes `terms` into `privacy` |
 | `Party` | `name: str, address: str \| None, yours: bool` | Typed party details: raw data, and the first privacy finder |
 | `PiiSuggestion` | `span: Span, kind: PlaceholderKind, source: PiiSource` | What the `PiiDetector` port and the code finders return (ADR 0008) |
+| `DetectorFindings` | `schema_version: int, text_sha256: str, detector_name: str, suggestions: tuple[PiiSuggestion, ...]` | The raw record of what the detector found in one text (`RawKind.DETECTOR_FINDINGS`) |
 | `Doubt` | `span: Span, code: DoubtCode` | A place where a finder could not be sure. It never changes what is replaced |
 | `PlaceholderEntity` | `id: str, kind: PlaceholderKind, number: int, spans: tuple[Span, ...]` | One placeholder, such as Person 1, for every variant of one name |
 | `Segment` | `kind: SegmentKind, sent: Span, original: Span, entity_id: str \| None` | Tiles both texts, so a quote maps back exactly |

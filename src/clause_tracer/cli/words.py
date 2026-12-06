@@ -44,6 +44,24 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "The review store on this computer can’t be read. Report the code below on GitHub. "
         "Code: {code}"
     ),
+    ("detector_failed", None): (
+        "The personal-data check couldn’t finish on this computer, so nothing was sent "
+        "anywhere. Report the code below on GitHub. Code: {code}"
+    ),
+    ("detector_failed", "model_missing"): (
+        "The language model that finds names and addresses isn’t installed with this copy of "
+        "Clause Tracer, so the personal-data check can’t run. Nothing was sent anywhere. "
+        "Install Clause Tracer again, then run the command again."
+    ),
+    ("detector_failed", "model_wrong"): (
+        "The language model that finds names and addresses isn’t the version this copy of "
+        "Clause Tracer needs. Nothing was sent anywhere. Install Clause Tracer again, then run "
+        "the command again."
+    ),
+    ("detector_failed", "engine_failed"): (
+        "The personal-data check stopped with a fault. Nothing was sent anywhere. Run the "
+        "command again. If it stops again, report the code below on GitHub. Code: {code}"
+    ),
     ("schema_too_new", None): (
         "These reviews were saved by a newer version of Clause Tracer. Install that version "
         "to open them. Nothing was changed."

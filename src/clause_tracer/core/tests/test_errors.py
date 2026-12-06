@@ -4,6 +4,7 @@ import re
 
 from clause_tracer.core import (
     ConfigError,
+    DetectorError,
     DuplicateRecordError,
     EmptyInputError,
     EncryptedPdfError,
@@ -61,6 +62,7 @@ LEAVES: tuple[type[Exception], ...] = (
     ReviewNotFoundError,
     StarterPlaybookError,
     WrongPassphraseError,
+    DetectorError,
 )
 
 GROUPS: tuple[type[Exception], ...] = (
@@ -97,6 +99,7 @@ EXPECTED_CODES: dict[type[Exception], str] = {
     ReviewNotFoundError: "review_not_found",
     StarterPlaybookError: "starter_playbook",
     WrongPassphraseError: "wrong_passphrase",
+    DetectorError: "detector_failed",
 }
 
 
@@ -111,7 +114,7 @@ def test_codes_are_unique_lower_snake_case() -> None:
     codes = [leaf.code for leaf in LEAVES]  # type: ignore[attr-defined]
     for code in codes:
         assert pattern.match(code), f"{code} is not lower snake case"
-    assert len(set(codes)) == 26
+    assert len(set(codes)) == 27
 
 
 def test_codes_match_system_design() -> None:
@@ -175,3 +178,18 @@ def test_rate_limited_negative_wait_raises() -> None:
         assert str(raised) == "retry_after_seconds must be 0 or more"
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_detector_error_context_is_read_only() -> None:
+    error = DetectorError({"reason": "model_missing"})
+    assert error.context["reason"] == "model_missing"
+    try:
+        error.context["x"] = "y"  # type: ignore[index]
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("expected TypeError")
+
+
+def test_detector_error_text_is_the_code() -> None:
+    assert str(DetectorError({"reason": "engine_failed"})) == "detector_failed"

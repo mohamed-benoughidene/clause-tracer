@@ -4,10 +4,13 @@ PlaceholderText is the only contract text that leaves the computer.
 Segments tile both texts, so a quote maps back exactly (section 4.2).
 """
 
+import re
 from dataclasses import dataclass
 
 from clause_tracer.core.enums import DoubtCode, PiiSource, PlaceholderKind, SegmentKind
 from clause_tracer.core.wording import Span
+
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -26,6 +29,26 @@ class PiiSuggestion:
     span: Span
     kind: PlaceholderKind
     source: PiiSource
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DetectorFindings:
+    """The raw record of what the detector found in one text (RawKind.DETECTOR_FINDINGS)."""
+
+    schema_version: int
+    text_sha256: str
+    detector_name: str
+    suggestions: tuple[PiiSuggestion, ...]
+
+    def __post_init__(self) -> None:
+        # type() check, not isinstance(): bool is a subclass of int, so True must fail.
+        is_real_int = type(self.schema_version) is int
+        if not is_real_int or self.schema_version != 1:
+            raise ValueError("a findings record has schema version 1")
+        if _SHA256_HEX.fullmatch(self.text_sha256) is None:
+            raise ValueError("text_sha256 is 64 lower-case hex digits")
+        if not self.detector_name:
+            raise ValueError("detector_name is not empty")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

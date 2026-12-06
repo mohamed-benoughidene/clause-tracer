@@ -161,6 +161,12 @@ class _StubClock:
         raise NotImplementedError
 
 
+def test_pii_detector_docstring_names_the_error() -> None:
+    docstring = PiiDetector.find.__doc__ or ""
+    assert "DetectorError" in docstring
+    assert "Raises: None" not in docstring
+
+
 def test_stubs_satisfy_the_ports() -> None:
     # mypy strict checks these assignments against the port types.
     client: AiClient = _StubAiClient()
