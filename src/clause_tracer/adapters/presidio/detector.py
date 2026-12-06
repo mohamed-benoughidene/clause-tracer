@@ -38,19 +38,20 @@ class PresidioDetector:
 
         The engine loads on the first call that has text, never for an empty
         text. A window is checked to lie inside the text before it is used, and
-        a gap between windows is `not_covered`. An engine fault is `engine_failed`
-        and holds only its class name, never contract text.
+        a gap between windows is `not_covered`. An engine fault, including a fault
+        while the engine loads, is `engine_failed` and holds only its class name,
+        never contract text.
         """
 
         if text == "":
             return ()
-        if self._analyze is None:
-            self._analyze = load_engine()
-        analyze = self._analyze
         windows = plan_windows(text)
         _check_coverage(windows, len(text))
         found: list[tuple[Window, Sequence[Hit]]] = []
         try:
+            if self._analyze is None:
+                self._analyze = load_engine()
+            analyze = self._analyze
             for window in windows:
                 found.append((window, analyze(text[window.start : window.end])))
         except DetectorError:

@@ -22,6 +22,10 @@ def _print_identity() -> None:
     print(f"identity: {IDENTITY}")
 
 
+def _print_detector_failed(error: DetectorError) -> None:
+    print(f"detector_failed: {error.context.get('reason')}")
+
+
 def _print_sample_suggestions() -> None:
     text = SAMPLE_PATH.read_text(encoding="utf-8")
     suggestions = PresidioDetector().find(text)
@@ -40,11 +44,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         check_model()
     except DetectorError as error:
-        print(f"detector_failed: {error.context.get('reason')}")
+        _print_detector_failed(error)
         return 1
     _print_identity()
     if arguments == ("--sample",):
-        _print_sample_suggestions()
+        try:
+            _print_sample_suggestions()
+        except DetectorError as error:
+            _print_detector_failed(error)
+            return 1
     return 0
 
 

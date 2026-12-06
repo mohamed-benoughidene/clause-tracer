@@ -114,6 +114,35 @@ def test_a_detector_error_from_the_engine_passes_through() -> None:
     assert raised.value.context == {"reason": "model_missing"}
 
 
+def test_engine_load_fault_becomes_engine_failed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def load() -> WindowAnalyzer:
+        raise OSError("Karim Benali is secret")
+
+    monkeypatch.setattr(detector_module, "load_engine", load)
+    with pytest.raises(DetectorError) as raised:
+        PresidioDetector().find("Karim Benali signs.")
+
+    error = raised.value
+    assert error.context == {"reason": "engine_failed", "error": "OSError"}
+    assert "Karim" not in repr(error.context)
+    assert error.__cause__ is None
+    assert error.__suppress_context__ is True
+
+
+def test_a_detector_error_from_the_load_passes_through(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def load() -> WindowAnalyzer:
+        raise DetectorError({"reason": "model_missing"})
+
+    monkeypatch.setattr(detector_module, "load_engine", load)
+    with pytest.raises(DetectorError) as raised:
+        PresidioDetector().find("Karim Benali signs.")
+    assert raised.value.context == {"reason": "model_missing"}
+
+
 def test_a_hit_outside_its_window_is_bad_result() -> None:
     def analyze(window_text: str) -> tuple[Hit, ...]:
         return (Hit(start=0, end=999, entity="PERSON"),)

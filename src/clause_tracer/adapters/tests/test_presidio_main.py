@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import clause_tracer.adapters.presidio
-from clause_tracer.adapters.presidio import IDENTITY
+from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
 from clause_tracer.adapters.presidio import __main__ as presidio_main
 from clause_tracer.core import DetectorError
 
@@ -34,6 +34,20 @@ def test_main_reports_a_missing_model(
     monkeypatch.setattr(presidio_main, "check_model", fail)
     assert presidio_main.main() == 1
     assert capsys.readouterr().out.strip() == "detector_failed: model_missing"
+
+
+def test_sample_detector_error_prints_detector_failed_and_returns_one(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail(self: PresidioDetector, text: str) -> None:
+        raise DetectorError({"reason": "engine_failed"})
+
+    monkeypatch.setattr(presidio_main, "check_model", lambda: None)
+    monkeypatch.setattr(PresidioDetector, "find", fail)
+    assert presidio_main.main(["--sample"]) == 1
+    output = capsys.readouterr().out
+    assert output.splitlines()[-1] == "detector_failed: engine_failed"
+    assert "Traceback" not in output
 
 
 def test_main_refuses_an_unknown_argument(capsys: pytest.CaptureFixture[str]) -> None:
