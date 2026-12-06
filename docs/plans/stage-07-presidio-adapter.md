@@ -276,7 +276,7 @@ def merge_hits(found: Sequence[tuple[Window, Sequence[Hit]]]) -> tuple[Hit, ...]
   - **Rules:** ADR 0008; stage 4 plan questions 7 and 8 (windows overlap and break at white space, duplicates removed, nothing truncated); question 5 (the break order, change C); Constitution T1.
   - **Depends on:** None
 
-- [ ] **S7-M2-T5: Turn hits into suggestions**
+- [x] **S7-M2-T5: Turn hits into suggestions**
   - **Build:** Create `src/clause_tracer/adapters/presidio/suggestions.py` and add `def to_suggestions(hits: Sequence[Hit]) -> tuple[PiiSuggestion, ...]`. For each hit it returns `PiiSuggestion(span=Span(start=hit.start, end=hit.end), kind=ENTITY_KINDS[hit.entity], source=PiiSource.NER)`, in the order given. A hit whose `entity` is not a key of `ENTITY_KINDS` raises `DetectorError({"reason": "bad_result"})`. Imports: `Hit` from `.windows`, `ENTITY_KINDS` from `.config`, the rest from `clause_tracer.core`.
   - **Files:** `adapters/presidio/suggestions.py`, `adapters/tests/test_presidio_suggestions.py`.
   - **Tests first:** `test_person_hit_becomes_a_person_suggestion` (`Hit(start=0, end=12, entity="PERSON")` gives `PiiSuggestion(span=Span(start=0, end=12), kind=PlaceholderKind.PERSON, source=PiiSource.NER)`); `test_organization_becomes_company`; `test_unknown_entity_raises_bad_result` (`entity="LOCATION"`: `DetectorError`, `context["reason"] == "bad_result"`); `test_no_hits_give_an_empty_tuple`.
