@@ -441,7 +441,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** Constitution T13; system design 15.4 ("every Spec 14.5 name and address is replaced by code alone"); ADR 0008 action item 2 (score "any token survives" per type).
   - **Depends on:** S7-M5-T3
 
-- [ ] **S7-M5-T5: Check Presidio plus the code finders on the planted set**
+- [x] **S7-M5-T5: Check Presidio plus the code finders on the planted set**
   - **Build:** In `tests/test_planted_entities.py`, every test is marked `real_model`. A module-scoped fixture gives `PresidioDetector()`.
   - **Files:** `tests/test_planted_entities.py`.
   - **Tests first:** `test_every_cued_case_is_hidden_with_presidio` (**promise test**, Spec 11 and system design 15.7 "Done when", on both sets: for every case with `cued` true, `survivors(case, detector) == ()`; the failing ids printed; the seed 7 result is a regression check and the seed 11 result carries the promise); `test_control_words_with_presidio` (prints, for each control case, whether the watch words are still readable with `PresidioDetector()`, and the share hidden by mistake; no pass mark; this is the measured cost of mapping `ORG`, question 3); `test_report_of_uncued_cases_with_presidio` (for each set, kind and template that holds uncued cases, prints one line `kind template survivors/total`, then one line `kind uncued share`; asserts only that the numbers are consistent: survivors do not exceed totals); `test_presidio_adds_to_the_code_finders` (the number of uncued cases with survivors under `PresidioDetector()` is less than or equal to the number under `NoDetector()` for each kind; a larger number is a fault, because the detector only adds spans).
