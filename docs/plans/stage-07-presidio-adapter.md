@@ -97,7 +97,7 @@ You can see: `DetectorError` in the error tree with its words, a `PiiDetector` d
   - **Rules:** Constitution S3, D1 (raw data kept as it came), I8, T11 (the allow-list is the owner's: question 14); system design 5.1.
   - **Depends on:** None
 
-- [ ] **S7-M1-T4: Add the `PiiDetector` contract suite**
+- [x] **S7-M1-T4: Add the `PiiDetector` contract suite**
   - **Build:** Create `tests/contracts/detector_contract.py` with `def check_detector_contract(detector: PiiDetector, text: str) -> None`, which asserts, for any `text`: the result is a `tuple` of `PiiSuggestion`; each `span.start < span.end` and `0 <= span.start` and `span.end <= len(text)`; each `source is PiiSource.NER`; the result is sorted by `(span.start, span.end)`; calling twice gives equal results; `detector.find("")` returns `()`. Create `tests/contracts/test_pii_detector_contract.py` with `test_fake_detector_meets_the_contract`: `text = "Karim Benali signs."`, `FakePiiDetector({text: (PiiSuggestion(span=Span(start=0, end=12), kind=PlaceholderKind.PERSON, source=PiiSource.NER),)})`. Add `test_contract_catches_a_span_past_the_end` (a fake planting `Span(start=0, end=99)` for the text: `check_detector_contract` raises `AssertionError`) and `test_contract_catches_an_unsorted_result` (two suggestions in the wrong order raise `AssertionError`).
   - **Files:** `tests/contracts/detector_contract.py`, `tests/contracts/test_pii_detector_contract.py`.
   - **Tests first:** the three tests above; see the last two fail before `check_detector_contract` exists.
