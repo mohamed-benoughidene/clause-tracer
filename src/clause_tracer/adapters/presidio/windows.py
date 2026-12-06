@@ -115,7 +115,8 @@ def merge_hits(found: Sequence[tuple[Window, Sequence[Hit]]]) -> tuple[Hit, ...]
     joined: list[Hit] = []
     for hit in shifted:
         last = joined[-1] if joined else None
-        if last is not None and last.entity == hit.entity and hit.start < last.end:
+        shares_a_character = last is not None and last.entity == hit.entity and hit.start < last.end
+        if last is not None and shares_a_character:
             joined[-1] = Hit(start=last.start, end=max(last.end, hit.end), entity=hit.entity)
         else:
             joined.append(hit)

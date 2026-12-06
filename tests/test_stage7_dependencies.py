@@ -35,6 +35,9 @@ def test_real_model_marker_is_left_out_by_default() -> None:
 
 
 def test_uv_lock_names_the_model() -> None:
-    text = LOCK.read_text(encoding="utf-8")
-    assert 'name = "en-core-web-md"' in text
-    assert 'version = "3.8.0"' in text
+    with LOCK.open("rb") as handle:
+        packages = tomllib.load(handle)["package"]
+    models = [package for package in packages if package["name"] == "en-core-web-md"]
+    assert len(models) == 1
+    assert models[0]["version"] == "3.8.0"
+    assert "en_core_web_md-3.8.0" in models[0]["source"]["url"]

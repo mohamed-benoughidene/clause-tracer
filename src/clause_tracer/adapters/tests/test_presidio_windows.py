@@ -37,6 +37,7 @@ def test_breaks_at_white_space() -> None:
 def test_prefers_a_blank_line() -> None:
     text = "aaaaaa\n\nbb. ccc ddddddddddddddd"
     windows = plan_windows(text, size=14, overlap=7)
+    assert windows[0] == Window(start=0, end=8)
     assert text[: windows[0].end].endswith("\n\n")
 
 
@@ -49,12 +50,14 @@ def test_prefers_a_line_break_to_a_sentence_end() -> None:
 def test_prefers_a_sentence_end_to_a_space() -> None:
     text = "aaaa bbb. cc dd eeeeeeeeeeeeeee"
     windows = plan_windows(text, size=14, overlap=7)
+    assert windows[0] == Window(start=0, end=10)
     assert text[: windows[0].end].endswith(". ")
 
 
 def test_blank_line_with_carriage_returns() -> None:
     text = "aaaaaa\r\n\r\nbb ccc ddddddddddddddd"
     windows = plan_windows(text, size=14, overlap=7)
+    assert windows[0] == Window(start=0, end=10)
     assert text[: windows[0].end].endswith("\r\n\r\n")
 
 
