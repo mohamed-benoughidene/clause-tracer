@@ -314,7 +314,7 @@ You can see: `python -m clause_tracer.adapters.presidio` prints the pinned ident
   - **Rules:** stage 4 plan questions 7 and 8 and system design 15.7 (the adapter contract); ADR 0008; I5, I7; Constitution T1 (a fake analyzer is passed in).
   - **Depends on:** S7-M1-T1, S7-M2-T5, S7-M3-T1
 
-- [ ] **S7-M3-T3: Test the real model**
+- [x] **S7-M3-T3: Test the real model**
   - **Build:** Create `src/clause_tracer/adapters/presidio/samples/sample.txt`: these six lines, with a final newline, invented (names from Spec 14.5): `Development Services Agreement`, `This Agreement is dated 5 November 2026.`, `Brightline Studio Ltd, a company registered in England and Wales, whose registered office is at 14 Harbour Street, Leeds LS1 4AB, engages Karim Benali of 27 Rue Didouche Mourad, Algiers 16000, Algeria.`, `Karim Benali will report to Sarah Jones at Brightline Studio Ltd.`, `Payment is due 30 days after the invoice date.`, `Either party may end this Agreement on 30 days notice.`
     Then create `src/clause_tracer/adapters/tests/test_presidio_real.py`. Every test has `@pytest.mark.real_model`. A module-scoped fixture `analyzer` returns `build_analyzer()`, and a module-scoped fixture `detector` returns `PresidioDetector()`. `SAMPLE_TEXT` is defined once, in `src/clause_tracer/adapters/tests/test_presidio_real.py`, as `Path(clause_tracer.adapters.presidio.__file__).parent.joinpath("samples", "sample.txt").read_text(encoding="utf-8")`, and `tests/contracts/test_pii_detector_contract.py` reads the same file with the same expression. Nothing under `src/clause_tracer/adapters/presidio/` defines it.
   - **Files:** `adapters/presidio/samples/sample.txt`, `adapters/tests/test_presidio_real.py`, `tests/contracts/test_pii_detector_contract.py` (one test added).

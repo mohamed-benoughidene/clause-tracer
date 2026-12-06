@@ -1,7 +1,11 @@
-"""The PiiDetector contract on the fake (S7-M1-T4)."""
+"""The PiiDetector contract on the fake (S7-M1-T4) and the real detector (S7-M3-T3)."""
+
+from pathlib import Path
 
 import pytest
 
+import clause_tracer.adapters.presidio
+from clause_tracer.adapters.presidio import PresidioDetector
 from clause_tracer.core import (
     FakePiiDetector,
     PiiSource,
@@ -12,6 +16,12 @@ from clause_tracer.core import (
 from tests.contracts.detector_contract import check_detector_contract
 
 TEXT = "Karim Benali signs."
+
+SAMPLE_TEXT = (
+    Path(clause_tracer.adapters.presidio.__file__)
+    .parent.joinpath("samples", "sample.txt")
+    .read_text(encoding="utf-8")
+)
 
 
 def test_fake_detector_meets_the_contract() -> None:
@@ -56,3 +66,8 @@ def test_contract_catches_an_unsorted_result() -> None:
     )
     with pytest.raises(AssertionError):
         check_detector_contract(FakePiiDetector({TEXT: (later, earlier)}), TEXT)
+
+
+@pytest.mark.real_model
+def test_the_contract_suite_passes_on_the_real_detector() -> None:
+    check_detector_contract(PresidioDetector(), SAMPLE_TEXT)
