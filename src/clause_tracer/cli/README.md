@@ -42,6 +42,8 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `open_engine(env)` opens the settings, the data folder, the engine lock, the log, the store and the starter, sweeps a Running review to Interrupted, then applies auto-delete. `Engine` holds the settings, the data folder, the logger, the `OpenedStore` and the runner's `RunDeps`. A data folder the app cannot use gives the `data_dir` settings error (`ConfigError`), and a failed start releases the lock.
 
+`build_cli_env` in `_wiring.py` passes `PresidioDetector()` and its pinned `IDENTITY` to the environment. The Presidio package is imported inside that function only, so a command that never finds personal data loads no model (S7-M4-T5).
+
 ## Auto-delete
 
 `run_auto_delete` applies the setting at every start and after each sent run, and returns the ids it deleted. `delete_all_reviews` deletes every review and the log files, and keeps the playbooks, the policy, the key, `settings.json` and `engine.lock`. The date rules are `apply_auto_delete_setting` and `days_in_force` in `core`.

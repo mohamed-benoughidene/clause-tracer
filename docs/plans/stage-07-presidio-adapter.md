@@ -381,7 +381,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** testing strategy section 8; Constitution T13 (a promise gets its test); I7.
   - **Depends on:** S7-M4-T2, S7-M1-T1
 
-- [ ] **S7-M4-T5: Wire the real detector without loading it at start-up**
+- [x] **S7-M4-T5: Wire the real detector without loading it at start-up**
   - **Build:** In `src/clause_tracer/cli/_wiring.py`, inside `build_cli_env` only (never at the top of the module), add `from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector`. Pass `detector=PresidioDetector()` and `detector_name=IDENTITY` to `CliEnv` in place of `NoDetector()`. `NoDetector` stays in `pipeline.py` for the tests.
   - **Files:** `cli/_wiring.py`, `tests/test_architecture.py`, `cli/README.md`.
   - **Tests first:** in `tests/test_architecture.py`: `test_build_cli_env_loads_no_presidio_or_spacy` (a child process runs `from clause_tracer.cli._wiring import build_cli_env; build_cli_env(); import sys; print(sorted(n for n in sys.modules if n.split('.')[0] in ('spacy', 'presidio_analyzer')))` and prints `[]`); the existing `test_importing_cli_loads_no_presidio_or_spacy` stays green. In `cli/tests/test_wiring.py`: `test_build_cli_env_holds_the_presidio_detector` (`type(env.detector).__name__ == "PresidioDetector"` and `env.detector_name == IDENTITY`).
