@@ -112,6 +112,11 @@ error = "WrongPassphraseError"
 exit = 5
 
 [[case]]
+id = "detector_failed"
+error = "DetectorError"
+exit = 5
+
+[[case]]
 id = "review_not_found"
 error = "ReviewNotFoundError"
 exit = 2
