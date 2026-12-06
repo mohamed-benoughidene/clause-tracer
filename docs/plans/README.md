@@ -28,6 +28,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-04-privacy.md](stage-04-privacy.md) | The plan for build stage 4, `privacy` |
 | [stage-05-ingest-word-pdf.md](stage-05-ingest-word-pdf.md) | The plan for build stage 5, `ingest` for Word and PDF |
 | [stage-06-store-secrets-runner.md](stage-06-store-secrets-runner.md) | The plan for build stage 6: the encrypted store, secrets, the runner and the first commands. Milestone 1 changes `core` (see the stage 1 row) |
+| [stage-07-presidio-adapter.md](stage-07-presidio-adapter.md) | The plan for build stage 7: the Presidio adapter, the stored detector findings and the planted-entity set. Milestone 1 changes `core` (the detector error, the port docstring, the `DetectorFindings` shape) and also `cli/words.py` (the words of the error); milestone 4 changes `cli` |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -233,7 +234,7 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 | Point | Full text |
 | --- | --- |
 | **Table rows, page numbers and signature lines give wrong clauses** (question 26, before stage 8) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
-| The detector port says it raises nothing, but the real detector must fail with an error (stage 7) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
+| The detector port says it raises nothing, but the real detector must fail with an error (stage 7: planned in S7-M1-T1 and T2, [question 1](stage-07-presidio-adapter.md#6-open-questions)) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Speed of Presidio on a 60,000-character contract, and its download size (stage 7) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The set of planted personal data is not built (stage 7) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 | The pinned Presidio settings and their test, and a look at the Text Anonymization Benchmark (stage 7) | [ADR 0008 action items 3 and 7](../adr/0008-personal-data-detection-bundle.md#action-items) |
@@ -280,6 +281,7 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 | What the first stage of the running screen shows, and the uninstall flow | [system design 13](../system-design.md#13-decisions) |
 | Review screen layout, and one outside tester | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The third-party licences page, and a compact navigation for text at 150% and 200% | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| The licences page lists the MIT notice and the WordNet 3.0 notice of `en_core_web_md`, and all four of its training sources (OntoNotes 5, the ClearNLP conversion, WordNet 3.0, the Explosion vectors); the legal view stays the owner's (owner, 6 Dec 2026) | [stage 7, question 13](stage-07-presidio-adapter.md#6-open-questions) |
 | The release page address, the oldest supported Windows, and a real Ubuntu or Mint desktop session | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Check the installer size with Lingua inside | [ADR 0017](../adr/0017-language-detection-with-lingua.md) |
 | A network check that the packaged app sends no telemetry | [system design 9.3](../system-design.md#93-promises-the-app-can-prove-and-ones-it-cannot) |

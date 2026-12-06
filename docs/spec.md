@@ -100,7 +100,7 @@ The review is saved at every step, so the user can stop and come back.
 - Required before anything is sent to the AI. After "Send for review," the contract check, privacy check and party details are read-only. "Start over with this contract" makes a new review.
 - **Replaced:** names of people and companies, addresses, emails, phone numbers, ID numbers, bank numbers.
 - **Kept:** amounts, dates, durations, roles the contract defines (such as "the Contractor"), and the place named in the governing-law clause. That place is kept only when it is a country, a nation of the United Kingdom ("England and Wales" counts as one), a US state, a Canadian province or an Australian state (decided 21 Nov 2026). Any other place in that clause, such as a city, is not kept: if a finder marks it, it is replaced. If a kept place touches a person's or company's name that a finder marks, the whole name is replaced, and the place words that touch it go with it (decided 21 Nov 2026).
-- Every copy of a party's typed name and address is replaced. The same goes for every confirmed item of this review: known names are also replaced in position text and in rewrite instructions before anything is sent (decided 13 Nov 2026, ADR 0008). Presidio (a local tool that finds personal data) catches the rest, set up to detect company names and full addresses.
+- Every copy of a party's typed name and address is replaced. The same goes for every confirmed item of this review: known names are also replaced in position text and in rewrite instructions before anything is sent (decided 13 Nov 2026, ADR 0008). Presidio (a local tool that finds personal data) catches the rest. It is set up to find names of people and companies. Addresses come from the code finders (street patterns and postcode chains), because its language model has no address label, and a model label for places would hide every country and city in the contract (decided 6 Dec 2026, [stage 7 plan](plans/stage-07-presidio-adapter.md) question 3).
 - Placeholder types: Person N, Company N, Address N, Email N, Phone N, ID N, Bank N. They use a marker format ordinary contract text can't contain. Contract text that already looks like a placeholder is escaped first.
 - Name variants ("Sarah Jones," "Ms. Jones," "Sarah") share one placeholder. The user can split or merge them.
 - The user can select any text to replace it, or untick a false alarm.
@@ -390,7 +390,7 @@ Version 1 is done when all of these pass.
 - [ ] No made-up quote ever reaches the screen.
 - [ ] No clause that exists is reported missing where the missing level is better than the right label, on any built test case.
 - [ ] Three rules hold in every one of three runs of each case: every planted walk-away gets the tool label walk-away, no made-up quote reaches the screen, and no clause that exists is reported missing where the missing level is better than the right label. Rates are reported with their margin of error, counted per case (ADR 0013).
-- [ ] Presidio plus typed details catch every planted name, company and address in the test set.
+- [ ] Presidio plus typed details leave no token of a planted name, company or address with a cue readable, on the planted promise set (invented data, 200 cued cases). When none is missed, the miss rate has a one-sided 95 percent upper bound of 1.5 percent. Cases with no cue are measured and reported, with no pass mark. This does not show that real contracts are protected (decided 6 Dec 2026, [stage 7 plan](plans/stage-07-presidio-adapter.md) question 12).
 
 **Privacy**
 
@@ -436,7 +436,7 @@ Each item has a decision record (ADR). Ticked items were decided on 12 Nov 2026.
 - [ ] A real Ubuntu or Mint desktop session. The trial app has run only in containers, in CI and under a headless Wayland compositor ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)).
 - [ ] The oldest supported Windows version.
 - [ ] The reply from the EU's AI Act Service Desk, to the provider question sent on 13 Nov 2026. The working position of [ADR 0016](adr/0016-legal-positions-without-a-lawyer.md) stands until it arrives (section 10).
-- [ ] Presidio's speed on a real 60,000-character contract on an ordinary laptop.
+- [ ] Presidio's speed on a 60,000-character text, measured on a Linux CI runner with the sample text repeated, and labelled so (decided 6 Dec 2026, [stage 7 plan](plans/stage-07-presidio-adapter.md) question 11). A real contract on a laptop can replace it later.
 - [x] The words the user sees when a Word file is refused because it holds imported content (`w:altChunk`, reason `word_alt_chunk`; owner, 26 Nov 2026). Chosen before the screen that shows it is built (build stage 6 for the command line, stage 12 for the app). Decided 3 Dec 2026: ux-copy 4.19.
 - [x] The words the user sees when a Word file holds a symbol the app may have missed or read wrongly (warning `word_symbol_unread`; owner, 26 Nov 2026). Choose them before the screen is built (stage 6 or 12). Decided 3 Dec 2026: ux-copy 4.19.
 - [x] The playbook file format. Decided 3 Dec 2026: strict JSON, `.ctplaybook` ([`system-design.md`](system-design.md) section 15.6).
