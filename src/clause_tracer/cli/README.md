@@ -32,6 +32,10 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only and version 1, and the read step uses the child process in real use.
 
+## The recorded detector
+
+`RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1).
+
 ## Start-up
 
 `open_engine(env)` opens the settings, the data folder, the engine lock, the log, the store and the starter, sweeps a Running review to Interrupted, then applies auto-delete. `Engine` holds the settings, the data folder, the logger, the `OpenedStore` and the runner's `RunDeps`. A data folder the app cannot use gives the `data_dir` settings error (`ConfigError`), and a failed start releases the lock.

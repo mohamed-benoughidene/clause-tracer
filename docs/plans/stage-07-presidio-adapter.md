@@ -344,7 +344,7 @@ You can see: `python -m clause_tracer.adapters.presidio` prints the pinned ident
 
 You can see: a review that stores what the detector found once, and never asks again; a detector error that ends a command with exit 5 (its words come from milestone 1); the real detector built in `build_cli_env` with no import of Presidio at start-up. Branch `feat/cli-m4-detector-record`.
 
-- [ ] **S7-M4-T1: Build `RecordedDetector`**
+- [x] **S7-M4-T1: Build `RecordedDetector`**
   - **Build:** Create `src/clause_tracer/cli/recorded_detector.py` with `class RecordedDetector`. `def __init__(self, *, inner: PiiDetector, name: str, store: ReviewStore, review_id: ReviewId, clock: Clock, new_record_id: Callable[[], RecordId]) -> None`. `def find(self, text: str) -> tuple[PiiSuggestion, ...]`:
     1. `digest = hashlib.sha256(text.encode("utf-8")).hexdigest()`.
     2. For each raw record of `reversed(store.load_raw(review_id, RawKind.DETECTOR_FINDINGS))` (`load_raw` returns the records in the order saved, oldest first, so `reversed` gives newest first): `found = decode(record.payload, DetectorFindings, part="detector_findings")`; when `found.text_sha256 == digest`, return `found.suggestions` and call nothing else.
