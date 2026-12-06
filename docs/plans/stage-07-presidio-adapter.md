@@ -125,7 +125,7 @@ You can see: the three new packages in `uv.lock` with the licence check passing,
   - **Rules:** ADR 0008 (pinned stack), ADR 0013, testing strategy section 8 ("Dependencies": the lockfile is installed locked).
   - **Depends on:** S7-M2-T1
 
-- [ ] **S7-M2-T3: Write the pinned configuration constants**
+- [x] **S7-M2-T3: Write the pinned configuration constants**
   - **Build:** Create `src/clause_tracer/adapters/presidio/config.py`, with `from typing import Final` and these names, exactly (types as shown, mappings as `Mapping`, wrapped in `MappingProxyType` so they are read-only):
     - `ENGINE_NAME: Final[str] = "spacy"`, `LANGUAGE: Final[str] = "en"`, `MODEL_NAME: Final[str] = "en_core_web_md"`, `MODEL_VERSION: Final[str] = "3.8.0"`, `PRESIDIO_VERSION: Final[str] = "2.2.366"`, `SPACY_VERSION: Final[str] = "3.8.18"`, `CONFIG_VERSION: Final[int] = 1`.
     - `MODEL_TO_PRESIDIO: Mapping[str, str]` = `{"PERSON": "PERSON", "ORG": "ORGANIZATION"}` (question 3).
