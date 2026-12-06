@@ -141,7 +141,7 @@ You can see: the three new packages in `uv.lock` with the licence check passing,
   - **Rules:** ADR 0008 ("the adapter's own pinned config, never the packaged default"); Constitution T1; S2.
   - **Depends on:** S7-M2-T2
 
-- [ ] **S7-M2-T4: Write the window planner and the merge**
+- [x] **S7-M2-T4: Write the window planner and the merge**
   - **Build:** Create `src/clause_tracer/adapters/presidio/windows.py` with exactly this code (the break rule of 6 Dec 2026, question 5, was checked with `ruff`, `ruff format`, `mypy --strict` and the window tests below in a scratch file):
 
 ```python
