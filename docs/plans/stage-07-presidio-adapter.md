@@ -409,7 +409,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** ADR 0008 action item 7; AGENTS.md "Keep the repo free of real data"; the rule "Keep test data locally".
   - **Depends on:** None
 
-- [ ] **S7-M5-T2: Add Faker as a test-only tool** (waits on question 7)
+- [x] **S7-M5-T2: Add Faker as a test-only tool** (waits on question 7)
   - **Build:** Run `.venv/bin/uv add --group dev faker==40.69.0` (the exact patch version: Faker's own docs say a seed gives the same data only with the same version). In `src/clause_tracer/ingest/tests/test_architecture.py`, change `DEV_TOOLS = ("reportlab", "PIL", "pdfplumber")` to `DEV_TOOLS = ("reportlab", "PIL", "pdfplumber", "faker")`. In `docs/testing-strategy.md` section 8, "Test-only tools" row, add: "`faker` builds the planted names, companies and addresses (added in stage 7)". Faker is MIT; the licence check reads the runtime group only.
   - **Files:** `pyproject.toml`, `uv.lock`, `ingest/tests/test_architecture.py`, `ingest/tests/test_dev_tools.py`, `docs/testing-strategy.md`.
   - **Tests first:** in `src/clause_tracer/ingest/tests/test_dev_tools.py`: `test_dev_tools_names_faker` (`DEV_TOOLS == ("reportlab", "PIL", "pdfplumber", "faker")`, imported from `test_architecture`). The existing tests of both files must pass with the longer tuple.
