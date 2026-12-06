@@ -547,6 +547,21 @@ def test_detector_findings_refuses_version_2() -> None:
         _findings(schema_version=2)
 
 
+def test_detector_findings_refuses_a_bool_version() -> None:
+    with pytest.raises(ValueError, match="a findings record has schema version 1"):
+        _findings(schema_version=True)
+
+
+def test_detector_findings_refuses_an_empty_name() -> None:
+    with pytest.raises(ValueError, match="detector_name is not empty"):
+        DetectorFindings(
+            schema_version=1,
+            text_sha256="a" * 64,
+            detector_name="",
+            suggestions=(),
+        )
+
+
 def test_detector_findings_refuses_a_short_hash() -> None:
     with pytest.raises(ValueError, match="text_sha256 is 64 lower-case hex digits"):
         _findings(text_sha256="abc")

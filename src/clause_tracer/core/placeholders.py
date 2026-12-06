@@ -41,10 +41,14 @@ class DetectorFindings:
     suggestions: tuple[PiiSuggestion, ...]
 
     def __post_init__(self) -> None:
-        if self.schema_version != 1:
+        # type() check, not isinstance(): bool is a subclass of int, so True must fail.
+        is_real_int = type(self.schema_version) is int
+        if not is_real_int or self.schema_version != 1:
             raise ValueError("a findings record has schema version 1")
         if _SHA256_HEX.fullmatch(self.text_sha256) is None:
             raise ValueError("text_sha256 is 64 lower-case hex digits")
+        if not self.detector_name:
+            raise ValueError("detector_name is not empty")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

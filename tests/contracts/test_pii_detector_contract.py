@@ -33,6 +33,16 @@ def test_contract_catches_a_span_past_the_end() -> None:
         check_detector_contract(FakePiiDetector({TEXT: (past_the_end,)}), TEXT)
 
 
+def test_contract_catches_a_wrong_kind() -> None:
+    wrong_kind = PiiSuggestion(
+        span=Span(start=0, end=12),
+        kind=PlaceholderKind.EMAIL,
+        source=PiiSource.NER,
+    )
+    with pytest.raises(AssertionError, match="suggestion 0"):
+        check_detector_contract(FakePiiDetector({TEXT: (wrong_kind,)}), TEXT)
+
+
 def test_contract_catches_an_unsorted_result() -> None:
     later = PiiSuggestion(
         span=Span(start=10, end=16),
