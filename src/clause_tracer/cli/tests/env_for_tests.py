@@ -15,7 +15,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.pipeline import NoDetector, Reader
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.tests.steps_for_tests import NOW
-from clause_tracer.core import AiClient, FixedClock
+from clause_tracer.core import AiClient, FixedClock, PiiDetector
 from clause_tracer.core.tests.shapes_for_tests import EchoInputs
 from clause_tracer.ingest import read_file
 
@@ -31,6 +31,8 @@ def make_env(
     cancel_flag: CancelFlag | None = None,
     clock: FixedClock | None = None,
     backend: PasswordBackend | None = None,
+    detector: PiiDetector | None = None,
+    detector_name: str | None = None,
 ) -> CliEnv:
     """One command-line environment with a settings file under `tmp_path`."""
 
@@ -58,7 +60,8 @@ def make_env(
         stderr=io.StringIO(),
         stdout_is_terminal=stdout_is_terminal,
         reader=reader or read_file,
-        detector=NoDetector(),
+        detector=detector or NoDetector(),
+        detector_name=detector_name or "none",
         extra_steps=extra_steps,
         ai_client=ai_client,
         input_classes={"echo": EchoInputs},

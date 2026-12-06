@@ -42,3 +42,4 @@ class CliEnv:
     input_classes: Mapping[str, type[StepInputs]]
     new_cancel_flag: Callable[[], CancelSwitch]
     catch_ctrl_c: bool
+    detector_name: str = "none"

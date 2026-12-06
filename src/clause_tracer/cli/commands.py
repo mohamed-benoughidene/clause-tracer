@@ -23,8 +23,9 @@ from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_au
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
 from clause_tracer.cli.logs import is_closed_output, log_error, report_error
-from clause_tracer.cli.pipeline import draft_steps, sent_steps
+from clause_tracer.cli.pipeline import NoDetector, draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
+from clause_tracer.cli.recorded_detector import RecordedDetector
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.runner import run_sent_review, run_steps
 from clause_tracer.cli.starter import STARTER_ID
@@ -34,6 +35,7 @@ from clause_tracer.core import (
     Document,
     Doubt,
     InputTooLargeError,
+    PiiDetector,
     PlaceholderEntity,
     Playbook,
     PlaybookFormatError,
@@ -89,6 +91,21 @@ def screen_text(text: str) -> str:
     return "".join(
         " " if unicodedata.category(character) in HIDDEN_CATEGORIES else character
         for character in text
+    )
+
+
+def _detector_for(env: CliEnv, engine: Engine, review_id: ReviewId) -> PiiDetector:
+    """The detector for one review: a store of the findings, unless it finds nothing."""
+
+    if isinstance(env.detector, NoDetector):
+        return env.detector
+    return RecordedDetector(
+        inner=env.detector,
+        name=env.detector_name,
+        store=engine.store,
+        review_id=review_id,
+        clock=env.clock,
+        new_record_id=engine.deps.new_record_id,
     )
 
 
@@ -180,7 +197,7 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
                 draft_steps(
                     source_name=name,
                     reader=env.reader,
-                    detector=env.detector,
+                    detector=_detector_for(env, engine, review_id),
                     already_read=document,
                 ),
                 engine.deps,
@@ -271,7 +288,7 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
                 draft_steps(
                     source_name=row.name,
                     reader=env.reader,
-                    detector=env.detector,
+                    detector=_detector_for(env, engine, review_id),
                 ),
                 engine.deps,
                 flag,
@@ -411,7 +428,7 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
             sent_steps(
                 source_name=row.name,
                 reader=env.reader,
-                detector=env.detector,
+                detector=_detector_for(env, engine, row.review_id),
                 extra=env.extra_steps,
             ),
             engine.deps,
