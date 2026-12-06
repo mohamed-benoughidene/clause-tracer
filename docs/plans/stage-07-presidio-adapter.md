@@ -81,7 +81,7 @@ You can see: `DetectorError` in the error tree with its words, a `PiiDetector` d
   - **Rules:** I5, I6, I7 (errors carry codes and ids, no contract text), S3; [ux-copy 1.1](../ux-copy.md#11-signs-of-machine-made-text); AGENTS.md ("app speaks in the third person"); questions 1 and 10.
   - **Depends on:** None
 
-- [ ] **S7-M1-T2: Correct the `PiiDetector` docstring** (waits on question 1)
+- [x] **S7-M1-T2: Correct the `PiiDetector` docstring** (waits on question 1)
   - **Build:** In `src/clause_tracer/core/ports.py`, change the `find` docstring of `PiiDetector`. `Raises:` becomes "DetectorError when the detector cannot cover the whole text. It returns nothing then, and the caller does not catch it." Add to `Output:` "Offsets are code points of exactly this text. Spans only, never copied text." Keep the other lines. In `docs/system-design.md` section 3.4, in the `PiiDetector` row of the ports table (line "Behind the code finders (ADR 0008)"), append " It raises `DetectorError` when it cannot cover the text." In section 15.7, replace the sentence "The docstring of `PiiDetector` in `core/ports.py` says \"Raises: None\", which conflicts with failing closed. Stage 7 changes it in a `core` task." with "The docstring of `PiiDetector` names `DetectorError` (stage 7, S7-M1-T2, owner answer to question 1)."
   - **Files:** `core/ports.py`, `docs/system-design.md`, `core/tests/test_ports.py`.
   - **Tests first:** `test_pii_detector_docstring_names_the_error` in `test_ports.py`: `"DetectorError" in PiiDetector.find.__doc__` and `"Raises: None" not in PiiDetector.find.__doc__`. The port's method set stays `{"find"}` (the existing test).

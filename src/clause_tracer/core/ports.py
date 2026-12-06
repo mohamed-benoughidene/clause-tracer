@@ -47,8 +47,10 @@ class PiiDetector(Protocol):
         """Find personal data in one text.
 
         Input: the text to scan.
-        Output: every suggestion found, as a tuple of PiiSuggestion.
-        Raises: None.
+        Output: every suggestion found, as a tuple of PiiSuggestion. Offsets are
+            code points of exactly this text. Spans only, never copied text.
+        Raises: DetectorError when the detector cannot cover the whole text. It returns
+            nothing then, and the caller does not catch it.
         Side effects: None. Sits behind the code finders (ADR 0008).
         """
         ...
