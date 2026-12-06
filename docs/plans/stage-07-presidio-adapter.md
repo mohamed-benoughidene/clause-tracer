@@ -401,7 +401,7 @@ You can see: a review that stores what the detector found once, and never asks a
 
 You can see: two planted sets of 300 cases each with computed offsets (a regression set on seed 7 and a promise set made after the finders are frozen), a control set of contract wording that must stay readable; a test that Presidio plus the code finders leave no token of any cued planted name, company or address readable (200 cued cases in each set, a stated bound on the miss rate), and a report of the uncued cases; the speed of the detector on 60,000 characters; the status lines updated. Branch `feat/repo-m5-planted-set-and-close`.
 
-- [ ] **S7-M5-T1: Look at the Text Anonymization Benchmark** (ADR 0008 action item 7)
+- [x] **S7-M5-T1: Look at the Text Anonymization Benchmark** (ADR 0008 action item 7)
   - **Build:** Read the benchmark's paper ([Pilán et al., Computational Linguistics, 2022](https://aclanthology.org/2022.cl-4.19/)) and its repository page. Write in `research_notes/Stage 7 planning/tab-look.md` (git-ignored) the answers to these six questions, each with its source and the date: (1) the licence of the data; (2) the number of documents and what they are (the search of 6 Dec 2026 gave 1,268 English court cases); (3) the entity types it labels; (4) whether it labels company names and addresses; (5) whether the text holds real people; (6) whether it may be used to test this app. Copy a summary of five lines into section 9 of this plan, under "The Text Anonymization Benchmark". Download nothing into the repo. A download, if the owner wants one, goes into `research_notes/datasets/`, which is git-ignored.
   - **Files:** `research_notes/Stage 7 planning/tab-look.md` (not committed), `docs/plans/stage-07-presidio-adapter.md` (section 9 only).
   - **Tests first:** None. A research task has no code.
@@ -534,7 +534,12 @@ Each question holds a recommendation, and the tasks are written with it. The own
 
 Filled in when the stage is done.
 
-**The Text Anonymization Benchmark.** Filled in by S7-M5-T1.
+**The Text Anonymization Benchmark.** Read 6 Dec 2026 ([paper](https://aclanthology.org/2022.cl-4.19/), [repository](https://github.com/NorskRegnesentral/text-anonymization-benchmark)); the full answers are in `research_notes/Stage 7 planning/tab-look.md`.
+1. Licence: MIT (Norsk Regnesentral, 2021-2026); the paper is CC BY 4.0.
+2. Size: 1,268 English ECHR judgments, the Introduction and Statement of Facts, with one person to protect in each; splits 1,014 / 127 / 127.
+3. Labels: PERSON, CODE, LOC, ORG, DEM, DATETIME, QUANTITY and MISC, plus a masking decision (DIRECT, QUASI, NO_MASK) and a confidential status.
+4. Companies and addresses: yes; companies are ORG, addresses are LOC.
+5. Real people: yes, so the corpus stays out of the repo; the MIT licence allows a local test, but this stage does not use it and a later external check may.
 
 **The promise run.** Filled in by S7-M5-T4: the commit hash of the finders and the SHA-256 of `tests/fixtures/planted_cases.json`, before the first run of the promise set.
 
