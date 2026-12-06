@@ -20,6 +20,7 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked --group dev
       - run: scripts/check.sh
+      - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
       - run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
       - run: dbus-run-session -- sh -c 'eval "$(printf "ci-test-only" | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL; uv run pytest -m real_keyring --allow-unix-socket -p no:cacheprovider'
         env:
@@ -43,6 +44,8 @@ jobs:
         shell: bash
         env:
           CLAUSE_TRACER_SKIP_PICTURES: "1"
+      - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
+        shell: bash
       - run: uv run pytest -m real_keyring -p no:cacheprovider
         shell: bash
         env:

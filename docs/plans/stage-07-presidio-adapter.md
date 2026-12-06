@@ -332,7 +332,7 @@ You can see: `python -m clause_tracer.adapters.presidio` prints the pinned ident
   - **Rules:** Constitution S1 (runs alone against a sample), S3 (README), I7; AGENTS.md "Keep the repo free of real data".
   - **Depends on:** S7-M3-T3
 
-- [ ] **S7-M3-T5: Run the real-model tests on CI**
+- [x] **S7-M3-T5: Run the real-model tests on CI**
   - **Build:** In `.github/workflows/check.yml`, in the `check` job after the `scripts/check.sh` step, add `- run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider`. (The `-m` on the command line replaces the `-m` of `addopts`, so a bare `-m real_model` would also select the speed test of S7-M5-T7, which carries both markers.) In the `windows` job after its `scripts/check.sh` step, add the same step with `shell: bash`. Add no new action and change no pin.
   - **Files:** `.github/workflows/check.yml`, `tests/test_stage7_dependencies.py` (one test added: `test_ci_runs_the_real_model_tests`).
   - **Tests first:** `test_ci_runs_the_real_model_tests` (the text of `check.yml` holds `uv run pytest -m "real_model and not timing" -rP`: exactly twice).

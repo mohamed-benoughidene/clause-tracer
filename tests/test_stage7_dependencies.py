@@ -7,6 +7,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 PYPROJECT = ROOT / "pyproject.toml"
 LOCK = ROOT / "uv.lock"
+CHECK_WORKFLOW = ROOT / ".github" / "workflows" / "check.yml"
 
 
 def _pyproject() -> dict[str, Any]:
@@ -41,3 +42,8 @@ def test_uv_lock_names_the_model() -> None:
     assert len(models) == 1
     assert models[0]["version"] == "3.8.0"
     assert "en_core_web_md-3.8.0" in models[0]["source"]["url"]
+
+
+def test_ci_runs_the_real_model_tests() -> None:
+    text = CHECK_WORKFLOW.read_text(encoding="utf-8")
+    assert text.count('uv run pytest -m "real_model and not timing" -rP') == 2
