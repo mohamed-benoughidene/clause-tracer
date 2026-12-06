@@ -158,3 +158,11 @@ class StarterPlaybookError(LocalError):
 
 class WrongPassphraseError(LocalError):
     code: ClassVar[str] = "wrong_passphrase"
+
+
+class DetectorError(LocalError):
+    """The personal-data detector could not cover the text. The context holds `reason`
+    and counts only, never contract text. The reasons are `model_missing`,
+    `model_wrong`, `engine_failed`, `not_covered` and `bad_result`."""
+
+    code: ClassVar[str] = "detector_failed"

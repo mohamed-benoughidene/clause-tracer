@@ -79,6 +79,7 @@ from clause_tracer.core.enums import (
 from clause_tracer.core.errors import (
     ClauseTracerError,
     ConfigError,
+    DetectorError,
     DuplicateRecordError,
     EmptyInputError,
     EncryptedPdfError,
@@ -268,6 +269,7 @@ __all__: list[str] = [
     "CustomerId",
     "DefinedTerm",
     "DerivedRecord",
+    "DetectorError",
     "Direction",
     "Document",
     "Doubt",

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 7, `adapters/presidio` (with small changes in `core` and `cli`) |
-| Status | Accepted |
+| Status | In progress |
 | Branch | One branch for each milestone: `feat/core-m1-detector-error`, `feat/adapters-m2-presidio-parts`, `feat/adapters-m3-presidio-engine`, `feat/cli-m4-detector-record`, `feat/repo-m5-planted-set-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 6 Dec 2026 |
 | Stage outline | [System design section 15.7](../system-design.md#157-stage-7-the-presidio-adapter) |
@@ -67,7 +67,7 @@ Every task is one commit. The footer of the commit is `Task: S7-M1-T1` with the 
 
 You can see: `DetectorError` in the error tree with its words, a `PiiDetector` docstring that says it raises, and one contract suite that the fake passes. Branch `feat/core-m1-detector-error`.
 
-- [ ] **S7-M1-T1: Add `DetectorError` and its words** (question 1 answered; question 10 answered)
+- [x] **S7-M1-T1: Add `DetectorError` and its words** (question 1 answered; question 10 answered)
   - **Build:** In `src/clause_tracer/core/errors.py`, after `WrongPassphraseError`, add `class DetectorError(LocalError)` with `code: ClassVar[str] = "detector_failed"` and this docstring: "The personal-data detector could not cover the text. The context holds `reason` and counts only, never contract text. The reasons are `model_missing`, `model_wrong`, `engine_failed`, `not_covered` and `bad_result`." Import and list it in `src/clause_tracer/core/__init__.py` (`__all__`, after `WrongPassphraseError`). Add the row `| \`DetectorError\` | Local | \`detector_failed\` |` to the error table of `src/clause_tracer/core/README.md`.
     **The words go in the same commit,** because `test_every_stage_6_code_has_words` in `cli/tests/test_words.py` walks every `LocalError` leaf and fails without a row (checked 6 Dec 2026), and `test_words_match_ux_copy` compares `docs/ux-copy.md` with `WORDS`. Do this: In `docs/ux-copy.md` section 4.19, add four rows after `storage_corrupt` and before `schema_too_new`, and the same four texts in `src/clause_tracer/cli/words.py` `_WORDS`, with the same keys:
     - `detector_failed` (Exit 5): "The personal-data check couldn’t finish on this computer, so nothing was sent anywhere. Report the code below on GitHub. Code: [code]"
@@ -542,4 +542,4 @@ Filled in when the stage is done.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | None | None | None | None |
+| 6 Dec 2026 | S7-M1-T1 | `DetectorError` is imported and listed in alphabetical order in `core/__init__.py`, not after `WrongPassphraseError`. The `detector_failed` row of the owner table `cli/tests/tables/exit_codes.toml` is typed in a commit of its own. | Ruff's import sort needs the alphabetical place, and Constitution T11 keeps code and an owner table apart. The owner approved the row and exit 5. | No |

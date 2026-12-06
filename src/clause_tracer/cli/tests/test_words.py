@@ -17,6 +17,7 @@ from clause_tracer.cli.words import (
 from clause_tracer.core import (
     ClauseTracerError,
     ConfigError,
+    DetectorError,
     InputError,
     InputTooLargeError,
     LocalError,
@@ -233,3 +234,31 @@ def test_line_adds_the_code() -> None:
     assert shown_code("config", "unreadable") == "config:unreadable"
     assert shown_code("config", None) == "config"
     assert isinstance(ConfigError(), LocalError)
+
+
+def test_detector_failed_has_words_for_every_reason() -> None:
+    for reason in (
+        None,
+        "model_missing",
+        "model_wrong",
+        "engine_failed",
+        "not_covered",
+        "bad_result",
+    ):
+        context = {"reason": reason} if reason else {}
+        text = words_for(*words_key(DetectorError(context)), {"code": "detector_failed"})
+        assert text
+        assert "Karim" not in text
+
+
+def test_not_covered_uses_the_general_row() -> None:
+    assert words_for("detector_failed", "not_covered", {"code": "x"}) == words_for(
+        "detector_failed", None, {"code": "x"}
+    )
+
+
+def test_detector_error_words_key_names_the_reason() -> None:
+    assert words_key(DetectorError({"reason": "model_missing"})) == (
+        "detector_failed",
+        "model_missing",
+    )

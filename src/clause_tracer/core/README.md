@@ -85,6 +85,7 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `ReviewNotFoundError` | Local | `review_not_found` |
 | `StarterPlaybookError` | Local | `starter_playbook` |
 | `WrongPassphraseError` | Local | `wrong_passphrase` |
+| `DetectorError` | Local | `detector_failed` |
 
 `RateLimitedError` is the one leaf with an extra keyword argument,
 `retry_after_seconds: int | None = None`: the wait the AI service asked for. It is kept as

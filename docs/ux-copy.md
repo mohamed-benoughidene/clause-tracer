@@ -581,6 +581,10 @@ The command line prints one line per error or warning: these words, then the cod
 | `secret_store_unavailable` `locked` | Exit 5 | The password store is locked or not set up yet, so the key for your reviews can’t be used. Unlock it or set it up, then run the command again. |
 | `wrong_passphrase` | Exit 5 | That passphrase doesn’t open your reviews. Run the command again and type the passphrase you chose when your reviews were first saved. |
 | `storage_corrupt` | Exit 5 | The review store on this computer can’t be read. Report the code below on GitHub. Code: [code] |
+| `detector_failed` | Exit 5 | The personal-data check couldn’t finish on this computer, so nothing was sent anywhere. Report the code below on GitHub. Code: [code] |
+| `detector_failed` `model_missing` | Exit 5 | The language model that finds names and addresses isn’t installed with this copy of Clause Tracer, so the personal-data check can’t run. Nothing was sent anywhere. Install Clause Tracer again, then run the command again. |
+| `detector_failed` `model_wrong` | Exit 5 | The language model that finds names and addresses isn’t the version this copy of Clause Tracer needs. Nothing was sent anywhere. Install Clause Tracer again, then run the command again. |
+| `detector_failed` `engine_failed` | Exit 5 | The personal-data check stopped with a fault. Nothing was sent anywhere. Run the command again. If it stops again, report the code below on GitHub. Code: [code] |
 | `schema_too_new` | Exit 5 | These reviews were saved by a newer version of Clause Tracer. Install that version to open them. Nothing was changed. |
 | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
 | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
