@@ -389,7 +389,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** Constitution A-rules on import walls (adapters are passed in; only `cli` wires); stage 6 plan section 9 (Stage 7); system design 15.7 ("loaded only in the step that needs it").
   - **Depends on:** S7-M3-T2, S7-M4-T2
 
-- [ ] **S7-M4-T6: Prove the confirmed list never drifts**
+- [x] **S7-M4-T6: Prove the confirmed list never drifts**
   - **Build:** Add the end-to-end promise test. No new code unless a test fails for a real reason; then stop and report.
   - **Files:** `tests/test_stage7_end_to_end.py`.
   - **Tests first:** `test_swapped_detector_changes_nothing_after_confirm` (**promise test**, system design 15.7 and testing strategy section 1, "No confirmed item … in any AI request"): with `make_env(..., detector=CountingDetector(plants Karim Benali), detector_name="a")` run `review`, `privacy --confirm`; then build a second env on the same folder with `detector=FailingDetector()` and `detector_name="b"`; run `send` with the echo step and the stand-in client. Assert: the run reaches Ready to check (exit 0); the `FailingDetector` was never called (it would have raised); the stored `anonymise` output holds `Person 1` and not `Karim Benali`; and the first detector's call count is 1. **Positive control:** the confirmed raw record holds an entity whose first span covers `Karim Benali` in the source text. `test_resume_asks_no_detector` (the same, but `resume` after an interrupted send: zero detector calls).
