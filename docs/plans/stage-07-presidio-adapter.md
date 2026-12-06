@@ -344,7 +344,7 @@ You can see: `python -m clause_tracer.adapters.presidio` prints the pinned ident
 
 You can see: a review that stores what the detector found once, and never asks again; a detector error that ends a command with exit 5 (its words come from milestone 1); the real detector built in `build_cli_env` with no import of Presidio at start-up. Branch `feat/cli-m4-detector-record`.
 
-- [ ] **S7-M4-T1: Build `RecordedDetector`**
+- [x] **S7-M4-T1: Build `RecordedDetector`**
   - **Build:** Create `src/clause_tracer/cli/recorded_detector.py` with `class RecordedDetector`. `def __init__(self, *, inner: PiiDetector, name: str, store: ReviewStore, review_id: ReviewId, clock: Clock, new_record_id: Callable[[], RecordId]) -> None`. `def find(self, text: str) -> tuple[PiiSuggestion, ...]`:
     1. `digest = hashlib.sha256(text.encode("utf-8")).hexdigest()`.
     2. For each raw record of `reversed(store.load_raw(review_id, RawKind.DETECTOR_FINDINGS))` (`load_raw` returns the records in the order saved, oldest first, so `reversed` gives newest first): `found = decode(record.payload, DetectorFindings, part="detector_findings")`; when `found.text_sha256 == digest`, return `found.suggestions` and call nothing else.
@@ -357,7 +357,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** Constitution D1, I8, S3; system design 15.7 and 5.1; stage 6 plan section 9 (Stage 7); question 9.
   - **Depends on:** S7-M1-T3
 
-- [ ] **S7-M4-T2: Wire the wrapper into the three commands**
+- [x] **S7-M4-T2: Wire the wrapper into the three commands**
   - **Build:** In `src/clause_tracer/cli/env.py`, add the last field `detector_name: str = "none"` to `CliEnv`. In `src/clause_tracer/cli/commands.py`, add `def _detector_for(env: CliEnv, engine: Engine, review_id: ReviewId) -> PiiDetector`. When `isinstance(env.detector, NoDetector)` it returns `env.detector`. Otherwise it returns `RecordedDetector(inner=env.detector, name=env.detector_name, store=engine.store, review_id=review_id, clock=env.clock, new_record_id=engine.deps.new_record_id)`. Replace `detector=env.detector` with `detector=_detector_for(env, engine, review_id)` at the three places that build steps: in `review` (the call of `draft_steps`), in `privacy`, and in `_run_sent` (use `row.review_id`). In `cli/tests/env_for_tests.py`, `make_env` gains `detector: PiiDetector | None = None` and `detector_name: str | None = None`, passed as `detector or NoDetector()` and `detector_name or "none"`. Update the `cli` README (the pipeline and commands parts).
   - **Files:** `cli/env.py`, `cli/commands.py`, `cli/tests/env_for_tests.py`, `cli/tests/test_detector_wiring.py`, `cli/README.md`.
   - **Tests first:** `test_no_detector_saves_no_findings_record` (default env: after `review`, `load_raw(DETECTOR_FINDINGS)` is `()`; this keeps every stage 6 test as it was); `test_review_saves_the_findings_once` (a `CountingDetector` that plants one person span at `Span(start=0, end=5)` for any text; sample contract; after `review`, one `DETECTOR_FINDINGS` record and one call); `test_privacy_and_send_add_no_call` (after `review`, `privacy --confirm` and `send` with the echo step and the stand-in client of stage 6: still one call and one record); `test_privacy_finishes_a_draft_whose_detector_failed` (a `FailingDetector` env: `review` returns 5; the review is a Draft; then a working `CountingDetector` env on the same folder: `privacy --review ID` returns 0 and one call is made).
@@ -365,7 +365,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** Constitution D5 (a field with a default, no break), T3; stage 6 plan S6-M5-T6, T7; O-94.
   - **Depends on:** S7-M4-T1
 
-- [ ] **S7-M4-T3: Raise `find` to version 2**
+- [x] **S7-M4-T3: Raise `find` to version 2**
   - **Build:** In `src/clause_tracer/cli/pipeline.py`, set `version=2` in `find_step`. Change the module docstring line "Every step is code-only and version 1." to "Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found). The other steps are version 1." Update the step table in the `cli` README, and add to its "Known limits" the line: "A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8)."
   - **Files:** `cli/pipeline.py`, `cli/README.md`, `cli/tests/test_pipeline.py`.
   - **Tests first:** `test_find_step_is_version_2`; `test_other_steps_stay_version_1` (read, split, links, group, anonymise).
@@ -373,7 +373,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** stage 6 plan section 9 (Stage 7); Constitution T11 (no owner table changes).
   - **Depends on:** S7-M4-T2
 
-- [ ] **S7-M4-T4: Check the exit code and the leaks**
+- [x] **S7-M4-T4: Check the exit code and the leaks**
   - **Build:** Add tests only. No new code unless a test fails for a real reason; then stop and report.
   - **Files:** `cli/tests/test_exit_codes.py`, `tests/test_leaks.py`.
   - **Tests first:** in `test_exit_codes.py`: `test_detector_error_exits_5` (`exit_code_for(DetectorError({"reason": "engine_failed"})) is ExitCode.LOCAL`). In `tests/test_leaks.py` (**promise test**, testing strategy section 8, "Leaks in requests and logs"): `test_detector_failure_leaks_no_contract_text` (a `FailingDetector` whose error context is only the reason and a class name; a contract text with `CONTRACT_CANARY`; run `review` with a log folder; join stdout, stderr and every log file; after `casefold()` and again with white space removed, the canary is absent; **positive control:** the saved `SOURCE_FILE` record holds the canary, and the joined text holds `detector_failed`).
@@ -381,7 +381,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** testing strategy section 8; Constitution T13 (a promise gets its test); I7.
   - **Depends on:** S7-M4-T2, S7-M1-T1
 
-- [ ] **S7-M4-T5: Wire the real detector without loading it at start-up**
+- [x] **S7-M4-T5: Wire the real detector without loading it at start-up**
   - **Build:** In `src/clause_tracer/cli/_wiring.py`, inside `build_cli_env` only (never at the top of the module), add `from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector`. Pass `detector=PresidioDetector()` and `detector_name=IDENTITY` to `CliEnv` in place of `NoDetector()`. `NoDetector` stays in `pipeline.py` for the tests.
   - **Files:** `cli/_wiring.py`, `tests/test_architecture.py`, `cli/README.md`.
   - **Tests first:** in `tests/test_architecture.py`: `test_build_cli_env_loads_no_presidio_or_spacy` (a child process runs `from clause_tracer.cli._wiring import build_cli_env; build_cli_env(); import sys; print(sorted(n for n in sys.modules if n.split('.')[0] in ('spacy', 'presidio_analyzer')))` and prints `[]`); the existing `test_importing_cli_loads_no_presidio_or_spacy` stays green. In `cli/tests/test_wiring.py`: `test_build_cli_env_holds_the_presidio_detector` (`type(env.detector).__name__ == "PresidioDetector"` and `env.detector_name == IDENTITY`).
@@ -389,7 +389,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** Constitution A-rules on import walls (adapters are passed in; only `cli` wires); stage 6 plan section 9 (Stage 7); system design 15.7 ("loaded only in the step that needs it").
   - **Depends on:** S7-M3-T2, S7-M4-T2
 
-- [ ] **S7-M4-T6: Prove the confirmed list never drifts**
+- [x] **S7-M4-T6: Prove the confirmed list never drifts**
   - **Build:** Add the end-to-end promise test. No new code unless a test fails for a real reason; then stop and report.
   - **Files:** `tests/test_stage7_end_to_end.py`.
   - **Tests first:** `test_swapped_detector_changes_nothing_after_confirm` (**promise test**, system design 15.7 and testing strategy section 1, "No confirmed item … in any AI request"): with `make_env(..., detector=CountingDetector(plants Karim Benali), detector_name="a")` run `review`, `privacy --confirm`; then build a second env on the same folder with `detector=FailingDetector()` and `detector_name="b"`; run `send` with the echo step and the stand-in client. Assert: the run reaches Ready to check (exit 0); the `FailingDetector` was never called (it would have raised); the stored `anonymise` output holds `Person 1` and not `Karim Benali`; and the first detector's call count is 1. **Positive control:** the confirmed raw record holds an entity whose first span covers `Karim Benali` in the source text. `test_resume_asks_no_detector` (the same, but `resume` after an interrupted send: zero detector calls).

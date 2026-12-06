@@ -6,6 +6,7 @@ from datetime import timedelta
 from clause_tracer.cli._wiring import (
     CancelFlag,
     SystemClock,
+    build_cli_env,
     build_run_deps,
     new_record_id,
 )
@@ -85,3 +86,12 @@ def test_built_deps_run_the_stand_in_step() -> None:
     )
     result = run_sent_review(REVIEW, [count_step(), echo_step()], deps, never_cancelled)
     assert result.status is ReviewStatus.READY_TO_CHECK
+
+
+def test_build_cli_env_holds_the_presidio_detector() -> None:
+    from clause_tracer.adapters.presidio import IDENTITY
+
+    env = build_cli_env()
+
+    assert type(env.detector).__name__ == "PresidioDetector"
+    assert env.detector_name == IDENTITY

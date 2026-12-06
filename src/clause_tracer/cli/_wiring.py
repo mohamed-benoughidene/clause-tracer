@@ -15,7 +15,6 @@ from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.events import EventSink
 from clause_tracer.cli.keys import terminal_passphrase
-from clause_tracer.cli.pipeline import NoDetector
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.settings_file import fixed_settings, settings_path
 from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
@@ -74,7 +73,13 @@ def build_run_deps(
 
 
 def build_cli_env() -> CliEnv:
-    """Build the command-line environment from the real system."""
+    """Build the command-line environment from the real system.
+
+    The Presidio package is imported here, never at the top of the module, so
+    start-up loads no model. The detector loads the model at its first use.
+    """
+
+    from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
 
     _reconfigure(sys.stdout)
     _reconfigure(sys.stderr)
@@ -87,7 +92,8 @@ def build_cli_env() -> CliEnv:
         stderr=sys.stderr,
         stdout_is_terminal=sys.stdout.isatty(),
         reader=read_file_in_child,
-        detector=NoDetector(),
+        detector=PresidioDetector(),
+        detector_name=IDENTITY,
         extra_steps=(),
         ai_client=None,
         input_classes={},

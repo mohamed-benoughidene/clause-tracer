@@ -16,6 +16,8 @@ Wires the modules together and is the only place that reads files, prints and st
 
 The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `pick_playbook` and `not_interrupted`. The passphrase refusals `passphrase_mismatch`, `passphrase_empty`, `passphrase_unreadable` and `no_terminal` give exit 5. Ctrl+C outside a run gives exit 6 with `stopped_by_user`. A closed output, such as a pipe whose reader has gone, stops the command with exit 5 and no words (`is_closed_output`). `review` reads at most one byte over each size limit, prints the playbook line before it reads the contract, and deletes the new review if its source file is not saved. An empty privacy list still shows the caution and the confirm command. The words of a refusal and its exit code are in `REFUSAL_EXIT`; `error_values` fills the words of a fault; `plain_words` gives a row with no code; `privacy_items` builds one `PrivacyItem` per placeholder; `ctrl_c_cancels` turns Ctrl+C into a cancel during a run.
 
+`review`, `privacy` and `send` or `resume` run the `find` step with `_detector_for`: the environment's detector wrapped in `RecordedDetector` for that review, so every text is asked once and a later run reads the saved findings. A `NoDetector` is passed through unchanged.
+
 ## The playbook file
 
 A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `version` 1, a name, a side and 1 to `MAX_POSITIONS` (200) positions. `read_playbook_file(data, *, playbook_id, starter=False, allow_why_notes=False)` returns a `Playbook` or raises `PlaybookFormatError` with one reason: `too_large` over `MAX_PLAYBOOK_BYTES` (262,144 bytes), `not_json`, `duplicate_key`, `wrong_format`, `bad_content`, `newer_version`, `hidden_characters`, `why_notes` or `playbook_problem`. A text that holds only spaces gives `bad_content`. The command adds `unreadable` when it cannot read the file at all. A limit follows `LIMIT_PATTERN`. `playbook_file_bytes(playbook)` writes a playbook back; it leaves out the customer link and the "why this matters" notes.
@@ -30,11 +32,17 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 ## The steps
 
-`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only and version 1, and the read step uses the child process in real use.
+`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found); the other steps are version 1. The read step uses the child process in real use.
+
+## The recorded detector
+
+`RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1). `_detector_for` in `commands.py` builds it for `review`, `privacy` and `_run_sent`, and `CliEnv.detector_name` gives the name in the record.
 
 ## Start-up
 
 `open_engine(env)` opens the settings, the data folder, the engine lock, the log, the store and the starter, sweeps a Running review to Interrupted, then applies auto-delete. `Engine` holds the settings, the data folder, the logger, the `OpenedStore` and the runner's `RunDeps`. A data folder the app cannot use gives the `data_dir` settings error (`ConfigError`), and a failed start releases the lock.
+
+`build_cli_env` in `_wiring.py` passes `PresidioDetector()` and its pinned `IDENTITY` to the environment. The Presidio package is imported inside that function only, so a command that never finds personal data loads no model (S7-M4-T5).
 
 ## Auto-delete
 
@@ -188,3 +196,4 @@ A log line and a details text hold codes, class names, ids, counts and costs. Th
 - A `logs` folder that exists but is read-only does not stop a command. Python prints "--- Logging error ---" and a traceback.
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
 - The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).
+- A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8).

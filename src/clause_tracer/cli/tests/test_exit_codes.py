@@ -4,7 +4,7 @@ from pathlib import Path
 
 import clause_tracer.core
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
-from clause_tracer.core import ClauseTracerError
+from clause_tracer.core import ClauseTracerError, DetectorError
 from clause_tracer.core.tests.owner_tables import as_int, as_str, load_table
 
 TABLE = Path(__file__).parent / "tables" / "exit_codes.toml"
@@ -60,3 +60,7 @@ def test_values_are_fixed() -> None:
         ("LOCAL", 5),
         ("INTERRUPTED", 6),
     ]
+
+
+def test_detector_error_exits_5() -> None:
+    assert exit_code_for(DetectorError({"reason": "engine_failed"})) is ExitCode.LOCAL

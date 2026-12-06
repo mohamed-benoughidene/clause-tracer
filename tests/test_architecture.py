@@ -73,6 +73,24 @@ def test_importing_cli_loads_no_presidio_or_spacy() -> None:
     assert forbidden_loaded(loaded) == []
 
 
+def test_build_cli_env_loads_no_presidio_or_spacy() -> None:
+    code = (
+        "import sys\n"
+        "from clause_tracer.cli._wiring import build_cli_env\n"
+        "build_cli_env()\n"
+        "print(sorted(\n"
+        "    name\n"
+        "    for name in sys.modules\n"
+        "    if name.split('.')[0] in ('spacy', 'presidio_analyzer')\n"
+        "))\n"
+    )
+    result = subprocess.run(
+        (sys.executable, "-c", code), check=True, capture_output=True, text=True
+    )
+
+    assert result.stdout.strip() == "[]"
+
+
 def test_a_loaded_spacy_is_found(tmp_path: Path) -> None:
     (tmp_path / "spacy").mkdir()
     (tmp_path / "spacy" / "__init__.py").write_text("", encoding="utf-8")
