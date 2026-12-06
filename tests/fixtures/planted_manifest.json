@@ -1,0 +1,18 @@
+{
+  "regression_seed": 7,
+  "promise_seed": 11,
+  "faker_version": "40.69.0",
+  "regression_templates": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "promise_templates": [
+    "T5",
+    "T6",
+    "T7",
+    "T8"
+  ],
+  "cases_sha256": "a7ecc500746a6c90a8f62bc6ff1945b27c43c267a4ff3f69d1686d5a73180344"
+}
