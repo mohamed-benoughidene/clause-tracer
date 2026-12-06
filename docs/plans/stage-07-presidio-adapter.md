@@ -373,7 +373,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** stage 6 plan section 9 (Stage 7); Constitution T11 (no owner table changes).
   - **Depends on:** S7-M4-T2
 
-- [ ] **S7-M4-T4: Check the exit code and the leaks**
+- [x] **S7-M4-T4: Check the exit code and the leaks**
   - **Build:** Add tests only. No new code unless a test fails for a real reason; then stop and report.
   - **Files:** `cli/tests/test_exit_codes.py`, `tests/test_leaks.py`.
   - **Tests first:** in `test_exit_codes.py`: `test_detector_error_exits_5` (`exit_code_for(DetectorError({"reason": "engine_failed"})) is ExitCode.LOCAL`). In `tests/test_leaks.py` (**promise test**, testing strategy section 8, "Leaks in requests and logs"): `test_detector_failure_leaks_no_contract_text` (a `FailingDetector` whose error context is only the reason and a class name; a contract text with `CONTRACT_CANARY`; run `review` with a log folder; join stdout, stderr and every log file; after `casefold()` and again with white space removed, the canary is absent; **positive control:** the saved `SOURCE_FILE` record holds the canary, and the joined text holds `detector_failed`).

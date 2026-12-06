@@ -14,6 +14,7 @@ from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.logs import close_log, log_event, open_log, report_error
 from clause_tracer.cli.runner import run_sent_review
 from clause_tracer.cli.steps import StepCall, StepSpec
+from clause_tracer.cli.tests.detectors_for_tests import FailingDetector
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
@@ -222,3 +223,26 @@ def test_no_playbook_text_reaches_the_logs(tmp_path: Path) -> None:
     for canary in PLAYBOOK_CANARIES:
         assert canary.casefold() not in joined.casefold()
         assert canary.casefold() not in _squeezed(joined).casefold()
+
+
+def test_detector_failure_leaks_no_contract_text(tmp_path: Path) -> None:
+    contract = tmp_path / "contract.txt"
+    contract.write_text(f"Karim Benali signs this Agreement. {CONTRACT_CANARY}\n", encoding="utf-8")
+    env = make_env(tmp_path, detector=FailingDetector(), detector_name="failing")
+
+    assert main(["review", "--input", str(contract)], env=env) == ExitCode.LOCAL
+
+    errors = cast(io.StringIO, env.stderr).getvalue()
+    output = cast(io.StringIO, env.stdout).getvalue()
+    log_text = "\n".join(
+        path.read_text(encoding="utf-8") for path in sorted((tmp_path / "data" / "logs").iterdir())
+    )
+    joined = log_text + output + errors
+    assert CONTRACT_CANARY.casefold() not in joined.casefold()
+    assert CONTRACT_CANARY.casefold() not in _squeezed(joined).casefold()
+    assert "detector_failed" in joined
+
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[0]
+        raw = engine.store.load_raw(review_id, RawKind.SOURCE_FILE)
+    assert CONTRACT_CANARY.encode() in raw[0].payload
