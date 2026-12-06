@@ -792,7 +792,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Governed by.** ADR 0008.
 - **The adapter contract** (decided 21 Nov 2026, [stage 4 plan](plans/stage-04-privacy.md) questions 7 and 8). `PiiDetector.find` gets the whole text in one call, and its offsets are code points of exactly that text. The adapter does any chunking and offset mapping itself: windows overlap and break at white space, duplicates are removed, and nothing is silently truncated. If the adapter cannot cover the text, it raises and returns nothing. It returns spans only, never copied text. A detector error stops the run, and `privacy` does not catch it. The docstring of `PiiDetector` in `core/ports.py` says "Raises: None", which conflicts with failing closed. Stage 7 changes it in a `core` task.
 - **Changed from the report.** The bundle is decided: no recall race between bundling options. The medium model is measured on the planted-entity set, and a larger model or GLiNER comes in only under ADR 0008's switch rule.
-- **Done when** Presidio plus the code finders catch every planted name, company and address, and its speed on a 60,000-character contract is measured (section 13).
+- **Done when** Presidio plus the code finders leave no token of any cued planted name, company or address readable (stated with its bound, [stage 7 plan](plans/stage-07-presidio-adapter.md) question 12: cases with no cue are measured, not passed), and its speed on a 60,000-character contract is measured (section 13).
 - **Tests, in the testing strategy.** Section 1 (planted entities), section 4 (the `adapters` row).
 
 ### 15.8 Stage 8: `checking` and the message templates

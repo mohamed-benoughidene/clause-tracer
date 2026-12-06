@@ -112,3 +112,15 @@ The project owner decided on 21 and 22 Nov 2026, in answer to the open questions
 - **Doubts come later.** The shape exists in `core` (task S1-M6-T8 of the stage 1 plan). The code that fills it is built where the user first sees suggestions.
 
 None of this changes the bundle chosen above. It narrows what the deterministic layer keeps and widens what it finds.
+
+## Amendment (2026-12-06): what the stage 7 plan settled
+
+The project owner decided on 6 Dec 2026 ([stage 7 plan](../plans/stage-07-presidio-adapter.md), section 6):
+
+- **Labels (question 3).** `PERSON` becomes a person and `ORG` becomes a company. Every other label of `en_core_web_md` is ignored by name. The code finders own addresses, because the model has no address label.
+- **Planted set (question 7).** Action item 2 reads "Faker with its own lists": no real dictionary and no real person's name. Seed 7 is a regression set. A promise set with seed 11 and new templates is run once after the finders are frozen.
+- **Speed (question 11).** Action item 1 is met by a measurement on a Linux CI runner, on the sample text repeated to 60,000 characters, labelled as such. A real contract on a laptop can replace it later.
+- **The claim (question 12).** The planted-set result is stated as "no miss seen in the cued cases, with a bound", not as "every". Cases with no cue are measured, with no pass mark.
+- **Model notices (question 13).** `en_core_web_md` stays. The licences page lists the MIT notice, the WordNet notice and all four training sources.
+
+None of this changes the bundle chosen above.
