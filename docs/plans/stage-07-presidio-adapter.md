@@ -299,7 +299,7 @@ You can see: `python -m clause_tracer.adapters.presidio` prints the pinned ident
   - **Rules:** ADR 0008 (pinned config, never the packaged default; no download); Spec 8.1; question 4.
   - **Depends on:** S7-M2-T3, S7-M2-T4
 
-- [ ] **S7-M3-T2: Build `PresidioDetector`**
+- [x] **S7-M3-T2: Build `PresidioDetector`**
   - **Build:** Create `src/clause_tracer/adapters/presidio/detector.py` with `class PresidioDetector`. Attribute `identity: str = IDENTITY` (a class attribute). `def __init__(self, *, analyze: WindowAnalyzer | None = None) -> None` stores `analyze` (`None` means "load on first use"). `def find(self, text: str) -> tuple[PiiSuggestion, ...]`, in this order:
     1. If `text == ""`, return `()` with no load.
     2. If the stored analyzer is `None`, set it to `load_engine()` (called at most once for the object).

@@ -3,4 +3,7 @@
 Implements a port defined in core (Spec section 8).
 """
 
-__all__: list[str] = []
+from clause_tracer.adapters.presidio.config import IDENTITY
+from clause_tracer.adapters.presidio.detector import PresidioDetector
+
+__all__ = ["IDENTITY", "PresidioDetector"]
