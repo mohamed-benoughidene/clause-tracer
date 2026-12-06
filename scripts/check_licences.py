@@ -26,8 +26,16 @@ ALLOWED: Final[frozenset[str]] = frozenset(
         "BSD-2-Clause",
         "BSD-3-Clause",
         "BSD License",
+        "BSD",
         "Apache-2.0",
         "Apache Software License",
+        "Apache 2.0",
+        "ISC",
+        "ISC License",
+        "0BSD",
+        "Zlib",
+        "CC0-1.0",
+        "CNRI-Python",
     }
 )
 
@@ -37,6 +45,8 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
     "typing-extensions": "PSF-2.0",
     "pypdfium2": "BSD-3-Clause, Apache-2.0, dependency licenses",
     "sqlcipher3": "Zlib",
+    "certifi": "MPL-2.0",
+    "tqdm": "MPL-2.0 AND MIT",
 }
 
 # SHA-256 of the package's LICENSE file, line endings normalised to LF (the

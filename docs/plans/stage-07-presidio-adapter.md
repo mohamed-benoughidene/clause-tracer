@@ -109,7 +109,7 @@ You can see: `DetectorError` in the error tree with its words, a `PiiDetector` d
 
 You can see: the three new packages in `uv.lock` with the licence check passing, the pinned configuration constants, and the window planner and merge with their property tests. Branch `feat/adapters-m2-presidio-parts`.
 
-- [ ] **S7-M2-T1: Extend the licence check** (waits on question 2)
+- [x] **S7-M2-T1: Extend the licence check** (question 2 answered)
   - **Build:** In `scripts/check_licences.py`, add to `ALLOWED`: `"BSD"`, `"Apache 2.0"`, `"ISC"`, `"ISC License"`, `"0BSD"`, `"Zlib"`, `"CC0-1.0"`, `"CNRI-Python"`. Add to `NAMED_EXCEPTIONS`: `"certifi": "MPL-2.0"` and `"tqdm": "MPL-2.0 AND MIT"`. Update `docs/testing-strategy.md` section 8 ("Dependencies" row): after the list of named exceptions add `certifi` and `tqdm` (MPL-2.0, allowed by name) and name the added allowed texts.
   - **Files:** `scripts/check_licences.py`, `tests/test_check_licences.py`, `docs/testing-strategy.md`.
   - **Tests first:** in `test_check_licences.py`: `test_new_permissive_texts_are_allowed` (parametrised: `is_allowed("x", text)` is true for each of the eight new `ALLOWED` texts, and for `"BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"` and `"Apache-2.0 AND CNRI-Python"`); `test_certifi_and_tqdm_are_allowed_by_name` (`is_allowed("certifi", "MPL-2.0")` and `is_allowed("tqdm", "MPL-2.0 AND MIT")` are true; `is_allowed("certifi", "MIT")` is false, because a named package must match its stated text; `is_allowed("somepackage", "MPL-2.0")` is false).

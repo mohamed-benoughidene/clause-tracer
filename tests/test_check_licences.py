@@ -49,6 +49,32 @@ def test_is_allowed(name: str, text: str, expected: bool) -> None:
     assert licences.is_allowed(name, text) is expected
 
 
+_NEW_PERMISSIVE_TEXTS = (
+    "BSD",
+    "Apache 2.0",
+    "ISC",
+    "ISC License",
+    "0BSD",
+    "Zlib",
+    "CC0-1.0",
+    "CNRI-Python",
+    "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+    "Apache-2.0 AND CNRI-Python",
+)
+
+
+@pytest.mark.parametrize("text", _NEW_PERMISSIVE_TEXTS)
+def test_new_permissive_texts_are_allowed(text: str) -> None:
+    assert licences.is_allowed("x", text) is True
+
+
+def test_certifi_and_tqdm_are_allowed_by_name() -> None:
+    assert licences.is_allowed("certifi", "MPL-2.0") is True
+    assert licences.is_allowed("tqdm", "MPL-2.0 AND MIT") is True
+    assert licences.is_allowed("certifi", "MIT") is False
+    assert licences.is_allowed("somepackage", "MPL-2.0") is False
+
+
 def test_licence_text_reads_a_classifier(monkeypatch: pytest.MonkeyPatch) -> None:
     metadata = Message()
     metadata["Classifier"] = "License :: OSI Approved :: MIT License"
