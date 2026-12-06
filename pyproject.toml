@@ -11,13 +11,16 @@ requires-python = ">=3.12"
 license = {file = "LICENSE"}
 dependencies = [
     "cryptography==50.0.2",
+    "en-core-web-md==3.8.0",
     "keyring==25.7.0",
     "lingua-language-detector==2.2.0",
     "lxml==6.2.1",
     "nupunkt==0.8.0",
     "pikepdf==10.18.3",
+    "presidio-analyzer==2.2.366",
     "pydantic>=2.14.3",
     "pypdfium2==5.15.2",
+    "spacy==3.8.18",
     "sqlcipher3==0.6.5",
 ]
 
@@ -44,6 +47,9 @@ dev = [
 cache-dir = ".cache/uv"
 python-preference = "only-system"
 python-downloads = "never"
+
+[tool.uv.sources]
+en-core-web-md = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/clause_tracer"]
@@ -76,6 +82,10 @@ module = ["lxml", "lxml.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+module = ["presidio_analyzer", "presidio_analyzer.*", "spacy", "spacy.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["sqlcipher3", "sqlcipher3.*"]
 ignore_missing_imports = true
 
@@ -89,10 +99,16 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["src", "tests"]
-addopts = ["--import-mode=importlib", "-m", "not timing and not real_keyring", "--disable-socket"]
+addopts = [
+    "--import-mode=importlib",
+    "-m",
+    "not timing and not real_keyring and not real_model",
+    "--disable-socket",
+]
 markers = [
     "timing: a measurement, not a check; run with -m timing (S5-M4-T3)",
     "real_keyring: uses this computer's real password store; run only with -m real_keyring and CLAUSE_TRACER_REAL_KEYRING=1 (S6-M2-T5)",
+    "real_model: loads the spaCy model and runs Presidio; run only with -m real_model (S7-M2-T2)",
 ]
 
 [tool.importlinter]
