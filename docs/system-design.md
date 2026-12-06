@@ -198,6 +198,7 @@ The values column gives the exact member names.
 | `LinkMap` | `references: tuple[CrossReference, ...], terms: tuple[DefinedTerm, ...], overrides: tuple[Override, ...], outside_documents: tuple[OutsideDocument, ...], undefined_terms: tuple[Span, ...]` | What `links` returns. `cli` passes `terms` into `privacy` |
 | `Party` | `name: str, address: str \| None, yours: bool` | Typed party details: raw data, and the first privacy finder |
 | `PiiSuggestion` | `span: Span, kind: PlaceholderKind, source: PiiSource` | What the `PiiDetector` port and the code finders return |
+| `DetectorFindings` | `schema_version: int, text_sha256: str, detector_name: str, suggestions: tuple[PiiSuggestion, ...]` | The raw record of what the detector found in one text (`RawKind.DETECTOR_FINDINGS`) |
 | `Doubt` | `span: Span, code: DoubtCode` | A place where a finder could not be sure. It never changes what is replaced |
 | `PlaceholderEntity` | `id: str, kind: PlaceholderKind, number: int, spans: tuple[Span, ...]` | One placeholder, such as Person 1, for every variant of one name |
 | `Segment` | `kind: SegmentKind, sent: Span, original: Span, entity_id: str \| None` | Tiles both texts, so a quote maps back exactly |

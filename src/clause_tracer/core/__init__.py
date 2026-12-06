@@ -160,6 +160,7 @@ from clause_tracer.core.link_map import (
 )
 from clause_tracer.core.match_fold import fold_for_matching
 from clause_tracer.core.placeholders import (
+    DetectorFindings,
     Doubt,
     Party,
     PiiSuggestion,
@@ -270,6 +271,7 @@ __all__: list[str] = [
     "DefinedTerm",
     "DerivedRecord",
     "DetectorError",
+    "DetectorFindings",
     "Direction",
     "Document",
     "Doubt",

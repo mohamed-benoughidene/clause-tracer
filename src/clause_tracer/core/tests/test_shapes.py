@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import get_type_hints
 
 import pytest
+from pydantic import TypeAdapter
 
 from clause_tracer.core import (
     AiRecord,
@@ -23,6 +24,7 @@ from clause_tracer.core import (
     CrossReference,
     DefinedTerm,
     DerivedRecord,
+    DetectorFindings,
     Document,
     Doubt,
     DoubtCode,
@@ -50,8 +52,10 @@ from clause_tracer.core import (
     PageBox,
     Party,
     PassphraseWrap,
+    PiiSource,
     PiiSuggestion,
     PlaceholderEntity,
+    PlaceholderKind,
     PlaceholderText,
     Playbook,
     PlaybookProblem,
@@ -83,6 +87,7 @@ from clause_tracer.core import (
     WordsRule,
     WrittenBy,
     YesNoRule,
+    to_plain,
 )
 from clause_tracer.core.tests.shapes_for_tests import make_request
 
@@ -235,6 +240,7 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
     ),
     Party: ("name", "address", "yours"),
     PiiSuggestion: ("span", "kind", "source"),
+    DetectorFindings: ("schema_version", "text_sha256", "detector_name", "suggestions"),
     Doubt: ("span", "code"),
     PlaceholderEntity: ("id", "kind", "number", "spans"),
     Segment: ("kind", "sent", "original", "entity_id"),
@@ -514,3 +520,38 @@ def test_unchecked_position_keeps_a_note() -> None:
     note = Wording(text="Ask about it.", written_by=WrittenBy.USER)
     check = _position_check(None, None, note)
     assert check.note == note
+
+
+def _findings(schema_version: int = 1, text_sha256: str = "a" * 64) -> DetectorFindings:
+    return DetectorFindings(
+        schema_version=schema_version,
+        text_sha256=text_sha256,
+        detector_name="presidio-test",
+        suggestions=(
+            PiiSuggestion(
+                span=Span(start=0, end=12),
+                kind=PlaceholderKind.PERSON,
+                source=PiiSource.NER,
+            ),
+        ),
+    )
+
+
+def test_detector_findings_round_trips() -> None:
+    findings = _findings()
+    assert TypeAdapter(DetectorFindings).validate_python(to_plain(findings)) == findings
+
+
+def test_detector_findings_refuses_version_2() -> None:
+    with pytest.raises(ValueError, match="a findings record has schema version 1"):
+        _findings(schema_version=2)
+
+
+def test_detector_findings_refuses_a_short_hash() -> None:
+    with pytest.raises(ValueError, match="text_sha256 is 64 lower-case hex digits"):
+        _findings(text_sha256="abc")
+
+
+def test_detector_findings_refuses_upper_case_hex() -> None:
+    with pytest.raises(ValueError, match="text_sha256 is 64 lower-case hex digits"):
+        _findings(text_sha256="A" * 64)

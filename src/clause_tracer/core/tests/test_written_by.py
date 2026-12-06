@@ -30,6 +30,8 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "SourceFile.sha256",
         "DerivedRecord.step",
         "DerivedRecord.cache_key",
+        "DetectorFindings.text_sha256",
+        "DetectorFindings.detector_name",
         "NotCoveredClause.clause_type",
         "Clause.numbering_source",
         "SideText.ref",
