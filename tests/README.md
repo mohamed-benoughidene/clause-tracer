@@ -27,4 +27,5 @@ Unit tests live beside each module, in `src/clause_tracer/<module>/tests/`.
 | `test_stage6_end_to_end.py` | The stage 6 commands on the sample, from Draft to Ready to check, and auto-delete on schedule |
 | `test_real_keyring.py` | This computer's real password store; marked `real_keyring` and run in its own CI step |
 | `test_socket_block.py` | The default suite blocks every socket, Unix sockets too |
+| `planted.py` | Builds the planted personal-data cases and the control set. `uv run python tests/planted.py --write` saves `fixtures/planted_cases.json` and `fixtures/planted_manifest.json` |
 | `fixtures/` | Sample contracts and saved AI replies for the tests above. Empty so far; see its README |
