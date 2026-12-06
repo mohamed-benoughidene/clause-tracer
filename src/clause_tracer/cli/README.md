@@ -32,7 +32,7 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 ## The steps
 
-`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only and version 1, and the read step uses the child process in real use.
+`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found); the other steps are version 1. The read step uses the child process in real use.
 
 ## The recorded detector
 
@@ -194,3 +194,4 @@ A log line and a details text hold codes, class names, ids, counts and costs. Th
 - A `logs` folder that exists but is read-only does not stop a command. Python prints "--- Logging error ---" and a traceback.
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
 - The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).
+- A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8).

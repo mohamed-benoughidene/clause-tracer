@@ -1,8 +1,9 @@
 """The steps of a review (S6-M5-T6; O-46, O-87, O-88, O-90, Q-B8).
 
-Every step is code-only and version 1. A Draft runs read, split, links,
-find and group; a sent review adds anonymise, which reads the confirmed
-privacy list.
+Every step is code-only. The `find` step is version 2 (stage 7: its input now
+includes what the detector found). The other steps are version 1. A Draft runs
+read, split, links, find and group; a sent review adds anonymise, which reads
+the confirmed privacy list.
 """
 
 from collections.abc import Callable, Sequence
@@ -128,7 +129,7 @@ def find_step(*, detector: PiiDetector) -> StepSpec:
 
     return StepSpec(
         name="find",
-        version=1,
+        version=2,
         output_shape=PiiSuggestion,
         output_many=True,
         prompt_hash=None,

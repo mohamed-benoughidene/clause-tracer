@@ -365,7 +365,7 @@ You can see: a review that stores what the detector found once, and never asks a
   - **Rules:** Constitution D5 (a field with a default, no break), T3; stage 6 plan S6-M5-T6, T7; O-94.
   - **Depends on:** S7-M4-T1
 
-- [ ] **S7-M4-T3: Raise `find` to version 2**
+- [x] **S7-M4-T3: Raise `find` to version 2**
   - **Build:** In `src/clause_tracer/cli/pipeline.py`, set `version=2` in `find_step`. Change the module docstring line "Every step is code-only and version 1." to "Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found). The other steps are version 1." Update the step table in the `cli` README, and add to its "Known limits" the line: "A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8)."
   - **Files:** `cli/pipeline.py`, `cli/README.md`, `cli/tests/test_pipeline.py`.
   - **Tests first:** `test_find_step_is_version_2`; `test_other_steps_stay_version_1` (read, split, links, group, anonymise).
