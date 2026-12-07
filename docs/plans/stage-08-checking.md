@@ -761,7 +761,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution T11; ADR 0011; Spec 6.2 (style scans); ux-copy 1.1.
   - **Depends on:** None
 
-- [ ] **S8-M2-T2: The strict reply parser**
+- [x] **S8-M2-T2: The strict reply parser**
   - **Build:** Create `src/clause_tracer/checking/reply_parser.py`.
     - `class ReplyProblem(StrEnum)`: `NOT_JSON`, `DUPLICATE_KEY`, `NOT_A_NUMBER`, `WRONG_SHAPE`, `EMPTY`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class ReplyParsed[M: BaseModel]`: `value: M`.
