@@ -17,6 +17,11 @@ from clause_tracer.checking.quote_check import (
     QuoteRefused,
     check_quote,
 )
+from clause_tracer.checking.start_points import (
+    StartPoint,
+    classify_start_point,
+    start_point_reasons,
+)
 
 __all__ = [
     "NumberToken",
@@ -24,9 +29,12 @@ __all__ = [
     "QuoteFailure",
     "QuoteFound",
     "QuoteRefused",
+    "StartPoint",
     "check_quote",
+    "classify_start_point",
     "find_numbers",
     "number_is_in_quote",
     "parse_amount_text",
     "parse_value_text",
+    "start_point_reasons",
 ]
