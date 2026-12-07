@@ -3,4 +3,16 @@
 Implements Spec section 6.1 steps 6a-11; 6.2; 5.
 """
 
-__all__: list[str] = []
+from clause_tracer.checking.quote_check import (
+    QuoteFailure,
+    QuoteFound,
+    QuoteRefused,
+    check_quote,
+)
+
+__all__ = [
+    "QuoteFailure",
+    "QuoteFound",
+    "QuoteRefused",
+    "check_quote",
+]
