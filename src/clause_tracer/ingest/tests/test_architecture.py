@@ -17,7 +17,7 @@ RUNTIME_LIBRARY_FILES = {
     "pikepdf": "ingest/_layers.py",
     "lxml": "ingest/_xml.py",
 }
-DEV_TOOLS = ("reportlab", "PIL", "pdfplumber")
+DEV_TOOLS = ("reportlab", "PIL", "pdfplumber", "faker")
 
 
 def _imported_names(path: Path) -> set[str]:

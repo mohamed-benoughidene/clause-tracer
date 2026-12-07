@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 7, `adapters/presidio` (with small changes in `core` and `cli`) |
-| Status | In progress |
+| Status | Done |
 | Branch | One branch for each milestone: `feat/core-m1-detector-error`, `feat/adapters-m2-presidio-parts`, `feat/adapters-m3-presidio-engine`, `feat/cli-m4-detector-record`, `feat/repo-m5-planted-set-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 6 Dec 2026 |
 | Stage outline | [System design section 15.7](../system-design.md#157-stage-7-the-presidio-adapter) |
@@ -401,7 +401,7 @@ You can see: a review that stores what the detector found once, and never asks a
 
 You can see: two planted sets of 300 cases each with computed offsets (a regression set on seed 7 and a promise set made after the finders are frozen), a control set of contract wording that must stay readable; a test that Presidio plus the code finders leave no token of any cued planted name, company or address readable (200 cued cases in each set, a stated bound on the miss rate), and a report of the uncued cases; the speed of the detector on 60,000 characters; the status lines updated. Branch `feat/repo-m5-planted-set-and-close`.
 
-- [ ] **S7-M5-T1: Look at the Text Anonymization Benchmark** (ADR 0008 action item 7)
+- [x] **S7-M5-T1: Look at the Text Anonymization Benchmark** (ADR 0008 action item 7)
   - **Build:** Read the benchmark's paper ([Pilán et al., Computational Linguistics, 2022](https://aclanthology.org/2022.cl-4.19/)) and its repository page. Write in `research_notes/Stage 7 planning/tab-look.md` (git-ignored) the answers to these six questions, each with its source and the date: (1) the licence of the data; (2) the number of documents and what they are (the search of 6 Dec 2026 gave 1,268 English court cases); (3) the entity types it labels; (4) whether it labels company names and addresses; (5) whether the text holds real people; (6) whether it may be used to test this app. Copy a summary of five lines into section 9 of this plan, under "The Text Anonymization Benchmark". Download nothing into the repo. A download, if the owner wants one, goes into `research_notes/datasets/`, which is git-ignored.
   - **Files:** `research_notes/Stage 7 planning/tab-look.md` (not committed), `docs/plans/stage-07-presidio-adapter.md` (section 9 only).
   - **Tests first:** None. A research task has no code.
@@ -409,7 +409,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** ADR 0008 action item 7; AGENTS.md "Keep the repo free of real data"; the rule "Keep test data locally".
   - **Depends on:** None
 
-- [ ] **S7-M5-T2: Add Faker as a test-only tool** (waits on question 7)
+- [x] **S7-M5-T2: Add Faker as a test-only tool** (waits on question 7)
   - **Build:** Run `.venv/bin/uv add --group dev faker==40.69.0` (the exact patch version: Faker's own docs say a seed gives the same data only with the same version). In `src/clause_tracer/ingest/tests/test_architecture.py`, change `DEV_TOOLS = ("reportlab", "PIL", "pdfplumber")` to `DEV_TOOLS = ("reportlab", "PIL", "pdfplumber", "faker")`. In `docs/testing-strategy.md` section 8, "Test-only tools" row, add: "`faker` builds the planted names, companies and addresses (added in stage 7)". Faker is MIT; the licence check reads the runtime group only.
   - **Files:** `pyproject.toml`, `uv.lock`, `ingest/tests/test_architecture.py`, `ingest/tests/test_dev_tools.py`, `docs/testing-strategy.md`.
   - **Tests first:** in `src/clause_tracer/ingest/tests/test_dev_tools.py`: `test_dev_tools_names_faker` (`DEV_TOOLS == ("reportlab", "PIL", "pdfplumber", "faker")`, imported from `test_architecture`). The existing tests of both files must pass with the longer tuple.
@@ -417,7 +417,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** testing strategy section 8 ("Test-only tools"); question 7.
   - **Depends on:** None
 
-- [ ] **S7-M5-T3: Build the planted-case generator** (waits on question 7)
+- [x] **S7-M5-T3: Build the planted-case generator** (waits on question 7)
   - **Build:** Create `tests/planted.py` (pure; imports `faker`, never Presidio). It defines `@dataclass(frozen=True, slots=True, kw_only=True) class PlantedCase` with `case_id: str` (`f"{kind.value}-{template}-{index:02d}"`), `text: str`, `kind: PlaceholderKind`, `entity: str` (the planted words), `start: int`, `end: int` (`text[start:end] == entity`), `template: str` (`"T1"` to `"T8"`), `typed: bool` (the entity is passed as a typed party) and `cued: bool` (a code finder is expected to catch it without Presidio; see the table below). It defines `REGRESSION_SEED: Final[int] = 7`, `PROMISE_SEED: Final[int] = 11`, `REGRESSION_TEMPLATES: Final = ("T1", "T2", "T3", "T4")`, `PROMISE_TEMPLATES: Final = ("T5", "T6", "T7", "T8")`, `def build_planted_cases(seed: int, templates: tuple[str, ...]) -> tuple[PlantedCase, ...]`, and the two wrappers `build_regression_set()` and `build_promise_set()`. **Seed 7 is development data** (question 7, change D): the finders were already run against it on 6 Dec 2026, so a green result on the regression set is a regression check and not the promise. The promise set uses new seed 11 and new templates T5 to T8, written below before any run, and its first run is the promise run: do not run any finder or detector on it before S7-M5-T4 and do not change a template after that run. The build:
     - `fake = Faker("en_GB")` and `fake.seed_instance(seed)`.
     - For each kind in the order `PERSON`, `COMPANY`, `ADDRESS`, for each template in `templates`, for `index` 0 to 24 (so 300 cases for four templates): make the entity, then the text.
@@ -433,7 +433,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** testing strategy sections 1 and 7.1 (planted personal data: generated, offsets computed by code, never typed); AGENTS.md "Keep the repo free of real data"; question 7.
   - **Depends on:** S7-M5-T2, S7-M5-T1
 
-- [ ] **S7-M5-T4: Check the code finders alone against the cued cases**
+- [x] **S7-M5-T4: Check the code finders alone against the cued cases**
   - **Build:** Create `tests/planted_check.py` with `def survivors(case: PlantedCase, detector: PiiDetector) -> tuple[str, ...]`. It builds `document = read_pasted_text(case.text)`, `clauses = split_clauses(document)` and `links = map_links(document, clauses)` (all three from `clause_tracer.ingest` and `clause_tracer.links`, as the `read`, `split` and `links` steps of `cli/pipeline.py` do), then `PrivacyInput(document=..., clauses=..., parties=parties, terms=links.terms)`, where `parties` is `(Party(name=case.entity, address=None, yours=False),)` for a typed `PERSON` or `COMPANY` case, `(Party(name="Karim Benali", address=case.entity, yours=False),)` for a typed `ADDRESS` case, and `()` otherwise. It runs `find_personal_data`, `group_entities` and `anonymise`, and returns the tuple of tokens of the entity that remain readable in the sent text outside placeholders. A token is a run of `\w` characters of 3 or more characters, and the words `Ltd`, `Limited`, `Inc`, `LLC` and `LLP` do not count. The readable text is `"\n".join(planted_text.text[segment.sent.start:segment.sent.end] for segment in planted_text.segments if segment.entity_id is None)`, where `planted_text` is the `PlaceholderText` that `anonymise` returns. The tokens are `re.findall(r"\w+", case.entity)`, kept when `len(token) >= 3` and the token is not exactly (case-sensitive) one of `Ltd`, `Limited`, `Inc`, `LLC`, `LLP`. A token remains when `re.search(rf"\b{re.escape(token)}\b", readable)` finds it (case-sensitive, whole word). The function returns the remaining tokens in the order of the entity. This is the check run in a scratch file on 6 Dec 2026, which searched the whole placeholder text; it is made exact here by reading only the segments with no entity. **Before the first run of the promise test,** write the commit hash of `main` and the SHA-256 of `tests/fixtures/planted_cases.json` into section 9 under "The promise run" in the same commit as `tests/planted_check.py`.
   - **Files:** `tests/planted_check.py`, `tests/test_planted_code_finders.py`.
   - **Tests first:** `test_survivors_finds_a_name_that_is_not_hidden` (a case with `NoDetector` and no typed party for `PERSON` `T3`: `survivors` is not empty; this proves the check can fail); `test_regression_cued_cases_are_hidden_by_code_alone` (regression check on the seed 7 set: for every case with `cued` true, `survivors(case, NoDetector()) == ()`, the failing case ids printed); `test_promise_cued_cases_are_hidden_by_code_alone` (**promise test**, Spec 11 and ADR 0008, on the promise set of seed 11 and templates T5 to T8: the same rule; the first run of this test is the promise run, so no finder may change between the freeze and this run, and the commit hash of the finders and the SHA-256 of the cases file are written into section 9 before it runs); `test_control_words_stay_readable_by_code_alone` (prints the share of control watch words that code alone hides; asserts only that it is a number from 0 to 1); `test_report_of_uncued_cases_by_code_alone` (prints the share of uncued cases with survivors for each kind, asserts nothing but that the share is a number from 0 to 1).
@@ -441,7 +441,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** Constitution T13; system design 15.4 ("every Spec 14.5 name and address is replaced by code alone"); ADR 0008 action item 2 (score "any token survives" per type).
   - **Depends on:** S7-M5-T3
 
-- [ ] **S7-M5-T5: Check Presidio plus the code finders on the planted set**
+- [x] **S7-M5-T5: Check Presidio plus the code finders on the planted set**
   - **Build:** In `tests/test_planted_entities.py`, every test is marked `real_model`. A module-scoped fixture gives `PresidioDetector()`.
   - **Files:** `tests/test_planted_entities.py`.
   - **Tests first:** `test_every_cued_case_is_hidden_with_presidio` (**promise test**, Spec 11 and system design 15.7 "Done when", on both sets: for every case with `cued` true, `survivors(case, detector) == ()`; the failing ids printed; the seed 7 result is a regression check and the seed 11 result carries the promise); `test_control_words_with_presidio` (prints, for each control case, whether the watch words are still readable with `PresidioDetector()`, and the share hidden by mistake; no pass mark; this is the measured cost of mapping `ORG`, question 3); `test_report_of_uncued_cases_with_presidio` (for each set, kind and template that holds uncued cases, prints one line `kind template survivors/total`, then one line `kind uncued share`; asserts only that the numbers are consistent: survivors do not exceed totals); `test_presidio_adds_to_the_code_finders` (the number of uncued cases with survivors under `PresidioDetector()` is less than or equal to the number under `NoDetector()` for each kind; a larger number is a fault, because the detector only adds spans).
@@ -449,7 +449,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** Constitution T13, T11; ADR 0008 (switch rule, planted-entity set); testing strategy section 1.
   - **Depends on:** S7-M5-T4, S7-M3-T5
 
-- [ ] **S7-M5-T6: Read the planted report and say whether the done-when holds (Owner)**
+- [x] **S7-M5-T6: Read the planted report and say whether the done-when holds (Owner)**
   - **Build:** Owner only. The owner reads the report of S7-M5-T5 (the uncued shares for each kind and the control set) and says whether the claim holds, under question 12. The claim is stated with its bound, not as "every": "On the planted promise set (invented data, 200 cued cases), Presidio plus the code finders left no token of any cued entity readable: 0 misses in 200, with a one-sided 95 percent upper bound on the miss rate of 1.5 percent. Uncued cases are measured, not passed. This does not show that real contracts are protected." If a cued case missed, the numbers replace "0" and the stage stops for the owner. The agent ticks it after the owner says so, and writes the owner's words into section 9.
   - **Files:** `docs/plans/stage-07-presidio-adapter.md` (section 9).
   - **Tests first:** None. The owner's reading is the check.
@@ -457,7 +457,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** Constitution T11; question 12.
   - **Depends on:** S7-M5-T5
 
-- [ ] **S7-M5-T7: Measure the speed on 60,000 characters**
+- [x] **S7-M5-T7: Measure the speed on 60,000 characters**
   - **Build:** In `src/clause_tracer/adapters/tests/test_presidio_speed.py`, add `test_speed_on_60000_characters`, marked `timing` and `real_model`. It builds the text with a helper `def speed_text() -> str` in the same file: it repeats the text of `adapters/presidio/samples/sample.txt` until it has at least 60,000 characters and cuts it to exactly 60,000. The test times `PresidioDetector().find` in two parts with `time.perf_counter()`: the first call (which loads the model), then a second call on the same text. It prints one line `load_and_first_find_seconds=<float> second_find_seconds=<float> characters=60000 windows=<int>` and asserts only that both calls return a tuple. In `.github/workflows/nightly.yml`, add a step to the `ubuntu-latest` job: `- run: uv run pytest -m "timing and real_model" -rP -p no:cacheprovider`. Do not add a Windows job.
   - **Files:** `adapters/tests/test_presidio_speed.py`, `.github/workflows/nightly.yml`.
   - **Tests first:** `test_speed_text_is_exactly_60000_characters` (an ordinary test, no marker: `speed_text()` returns exactly 60,000 characters and starts with the first line of the sample; `test_speed_test_carries_both_markers` (read `test_presidio_speed.py` with `ast`: `test_speed_on_60000_characters` is decorated with `pytest.mark.timing` and `pytest.mark.real_model`, so the pull request step of S7-M3-T5 leaves it out)).
@@ -465,7 +465,7 @@ You can see: two planted sets of 300 cases each with computed offsets (a regress
   - **Rules:** ADR 0008 action item 1; Spec 13; the owner's rule that heavy runs go to CI; stage 5 (the `timing` marker is a measurement, not a check).
   - **Depends on:** S7-M3-T5
 
-- [ ] **S7-M5-T8: Close the stage**
+- [x] **S7-M5-T8: Close the stage**
   - **Build:** Update these lines in one commit, in British English, short sentences ([WRITING_DOCS.md](../../WRITING_DOCS.md) section 9 is the checklist):
     - `AGENTS.md`, "Where the project stands": add "Build stage 7 is done: `adapters/presidio` holds the pinned Presidio detector (windows, no download, `DetectorError`), and `cli` stores the detector's findings as a raw record. Stage 8, `checking`, is next." and change the sentence that says the `presidio` adapter is not built.
     - `README.md`: the status line.
@@ -504,17 +504,17 @@ Each question holds a recommendation, and the tasks are written with it. The own
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3): `core`, `adapters/presidio`, `adapters`, `cli`.
-- [ ] Every promise the stage touches has its test (Constitution T13): no confirmed list drift (S7-M4-T6), no contract text in a detector error (S7-M4-T4), no network use (S7-M3-T3), the cued planted cases (S7-M5-T4 and T5).
-- [ ] The lines that state the project's status are updated (S7-M5-T8).
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] Presidio plus the code finders catch every cued planted name, company and address, and the owner has read the report of the rest (S7-M5-T5, S7-M5-T6).
-- [ ] The speed on a 60,000-character text is measured and written down (S7-M5-T7).
-- [ ] The loaded engine, model and recogniser list are asserted by a test (S7-M3-T3).
-- [ ] The `real_model` tests run green on Linux and Windows CI (S7-M3-T5).
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes with no errors.
+- [x] Each touched module's README records its shapes (Constitution S3): `core`, `adapters/presidio`, `adapters`, `cli`.
+- [x] Every promise the stage touches has its test (Constitution T13): no confirmed list drift (S7-M4-T6), no contract text in a detector error (S7-M4-T4), no network use (S7-M3-T3), the cued planted cases (S7-M5-T4 and T5).
+- [x] The lines that state the project's status are updated (S7-M5-T8).
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] Presidio plus the code finders catch every cued planted name, company and address, and the owner has read the report of the rest (S7-M5-T5, S7-M5-T6).
+- [x] The speed on a 60,000-character text is measured and written down (S7-M5-T7).
+- [x] The loaded engine, model and recogniser list are asserted by a test (S7-M3-T3).
+- [x] The `real_model` tests run green on Linux and Windows CI (S7-M3-T5).
 
 ## 8. Change log
 
@@ -532,11 +532,22 @@ Each question holds a recommendation, and the tasks are written with it. The own
 
 ## 9. Notes for the next stage
 
-Filled in when the stage is done.
+Filled in by stage 7 on 7 Dec 2026.
 
-**The Text Anonymization Benchmark.** Filled in by S7-M5-T1.
+**The Text Anonymization Benchmark.** Read 6 Dec 2026 ([paper](https://aclanthology.org/2022.cl-4.19/), [repository](https://github.com/NorskRegnesentral/text-anonymization-benchmark)); the full answers are in `research_notes/Stage 7 planning/tab-look.md`.
+1. Licence: MIT (Norsk Regnesentral, 2021-2026); the paper is CC BY 4.0.
+2. Size: 1,268 English ECHR judgments, the Introduction and Statement of Facts, with one person to protect in each; splits 1,014 / 127 / 127.
+3. Labels: PERSON, CODE, LOC, ORG, DEM, DATETIME, QUANTITY and MISC, plus a masking decision (DIRECT, QUASI, NO_MASK) and a confidential status.
+4. Companies and addresses: yes; companies are ORG, addresses are LOC.
+5. Real people: yes, so the corpus stays out of the repo; the MIT licence allows a local test, but this stage does not use it and a later external check may.
 
-**The promise run.** Filled in by S7-M5-T4: the commit hash of the finders and the SHA-256 of `tests/fixtures/planted_cases.json`, before the first run of the promise set.
+**The promise run.** The finders are the code at `main` commit `3ebca47decaf307c691d9955bf437ed4ed60e42f`; no finder changed in M5. `tests/fixtures/planted_cases.json` is SHA-256 `a7ecc500746a6c90a8f62bc6ff1945b27c43c267a4ff3f69d1686d5a73180344`. Written 6 Dec 2026, before the first run of the seed 11 promise set.
+
+**The planted claim.** On the planted promise set (invented data, 200 cued cases), Presidio plus the code finders left no token of any cued entity readable: 0 misses in 200, with a one-sided 95 percent upper bound on the miss rate of 1.5 percent. The regression set (seed 7) also had 0 misses in 200. Uncued cases are measured, not passed. This does not show that real contracts are protected. Owner answer, 7 Dec 2026: "Yes, it holds." The CI report (Linux, `real_model` step of pull request 276) gave these numbers:
+- Uncued cases with a readable token, both sets together, code alone then Presidio plus code: person 100 of 100 then 2 of 100; company 50 of 50 then 1 of 50; address 48 of 50 then 26 of 50. By set, the address share with Presidio is 0.560 (regression) and 0.480 (promise).
+- Control set: Presidio hid 3 of 8 watch phrases by mistake (`Data Protection Act 2018`, `High Court of Justice`, `Company`), a share of 0.375. This is the measured cost of mapping `ORG` to company (question 3).
+
+**The speed.** 7 Dec 2026, nightly workflow started with `workflow_dispatch` on the M5 branch, `ubuntu-latest`: `load_and_first_find_seconds=5.643 second_find_seconds=1.811 characters=60000 windows=4`. Measured on a CI runner, not on a laptop, on the sample text repeated to 60,000 characters, not on a real contract. Windows is not measured (question 11).
 
 **Known limits of this stage (planned).** The model wheel `en-core-web-md` comes from a web address that only `uv` reads (`[tool.uv.sources]`), so `pip install` of the built package cannot find it on PyPI. Stage 12 decides how the installer carries the model. The window rule keeps a name whole only when it is shorter than the overlap of 1,000 characters. A Draft made before stage 7 does not show Presidio's findings (question 8). Presidio's model reads English only; Lingua already warns when a contract does not look English. The speed is measured on a CI runner (question 11). Mapping `ORG` to company can hide statute titles, courts and undefined role words; the control set measures how many (question 3). The claim on the planted set is a bound, not a proof for real contracts (question 12). No source measured `en_core_web_md` on contract text at scale; the CUAD look of 6 Dec 2026 is the only larger check: on 510 real contracts, ORG hits were 173,209, of which 11.7 percent were bare role words and 2.1 percent law-like names; the model overlapped 86.3 percent of company-ending party names and 57.8 percent of other party names; the full pipeline ran at about 32,000 characters a second on a CI runner; and the NER-only load gave different spans in 239 of 510 contracts (12 spans of 192,402 lost). See the answers report. Change B was declined for this reason.
 
@@ -547,3 +558,4 @@ Filled in when the stage is done.
 | 6 Dec 2026 | S7-M1-T1 | `DetectorError` is imported and listed in alphabetical order in `core/__init__.py`, not after `WrongPassphraseError`. The `detector_failed` row of the owner table `cli/tests/tables/exit_codes.toml` is typed in a commit of its own. | Ruff's import sort needs the alphabetical place, and Constitution T11 keeps code and an owner table apart. The owner approved the row and exit 5. | No |
 | 6 Dec 2026 | S7-M1-T3 | `DetectorFindings` is also added to `EXPECTED_FIELDS` in `core/tests/test_shapes.py`. | The parametrised field-order test then covers the new shape too. | No |
 | 6 Dec 2026 | S7-M3 review | Owner review follow-up, two error gaps the plan did not cover: (1) a fault while loading the engine now becomes `engine_failed`, as a fault in a window does (S7-M3-T2); (2) `--sample` prints `detector_failed: <reason>` and returns 1 on a `DetectorError` (S7-M3-T4). | The owner asked for both. A raw traceback on load or sample failure broke the error contract. | Yes |
+| 7 Dec 2026 | Stage 7 closed | Owner confirmed stage 7 is done; status set to Done and the Done-when list ticked. The owner dropped the lawyer check of question 13 (no lawyer is available); the legal position stays the owner's (ADR 0016). | The owner's answer in chat |
