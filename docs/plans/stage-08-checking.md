@@ -808,7 +808,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution T2 (adapters are fakes in tests); testing strategy 6.1.
   - **Depends on:** None
 
-- [ ] **S8-M2-T6: The request builder**
+- [x] **S8-M2-T6: The request builder**
   - **Build:** Create `src/clause_tracer/checking/requests.py`. `def build_request(*, prompt: Prompt, slots: Mapping[str, str], inputs: StepInputs, model: type[BaseModel], settings: CallSettings, max_tokens: int, retry_note: str | None = None) -> AiRequest`. `CallSettings` is a `checking` dataclass of the same two fields as `cli.CallSettings` (`model: str`, `privacy_mode: PrivacyMode`), because `checking` cannot import `cli`; `cli` converts. The function adds the slot `retry_note` (empty text when `None`) to `slots`, calls `render_messages`, and returns an `AiRequest` with `messages=render_messages(prompt, slots)` (the slots including `retry_note`), `inputs=inputs`, `max_tokens=max_tokens`, `step=prompt.step`, `prompt_id=f"{prompt.step}_v{prompt.version}"`, `prompt_version=prompt.version`, `schema_id=schema_id(model)`, `json_schema=build_schema(model)`, `model=settings.model`, `privacy_mode=settings.privacy_mode`. Every prompt template holds `{retry_note}` on its own last line.
   - **Files:** `src/clause_tracer/checking/requests.py`, `src/clause_tracer/checking/tests/test_requests.py`.
   - **Tests first:** `test_same_inputs_give_the_same_request_hash` (`core.request_sha256`); `test_a_retry_note_changes_the_hash` (the point of the slot); `test_the_schema_is_in_the_request`; `test_the_step_and_prompt_id_are_set`; `test_a_privacy_mode_change_changes_the_hash`.
