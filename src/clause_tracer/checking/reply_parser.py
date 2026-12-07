@@ -54,7 +54,7 @@ def _no_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def _refuse_constant(name: str) -> object:
+def _refuse_constant(_name: str) -> object:
     raise _NotANumber
 
 
