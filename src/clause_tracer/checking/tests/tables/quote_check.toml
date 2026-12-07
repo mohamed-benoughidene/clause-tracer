@@ -1,0 +1,196 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Rows drafted by an AI agent (7 Dec 2026), read by a second model. Owner approval date: 7 Dec 2026.
+
+[[case]]
+id = "exact-quote"
+text = "Pay in 30 days. Late fees apply."
+quote = "Late fees apply"
+expected = "found"
+found_text = "Late fees apply"
+
+[[case]]
+id = "exact-quote-whole-text"
+text = "Pay in 30 days."
+quote = "Pay in 30 days."
+expected = "found"
+found_text = "Pay in 30 days."
+
+[[case]]
+id = "curly-double-in-text"
+text = "Late \u201Cfees\u201D apply."
+quote = "Late \"fees\" apply"
+expected = "found"
+found_text = "Late \u201Cfees\u201D apply"
+
+[[case]]
+id = "curly-double-in-quote"
+text = "Late \"fees\" apply."
+quote = "Late \u201Cfees\u201D apply"
+expected = "found"
+found_text = "Late \"fees\" apply"
+
+[[case]]
+id = "curly-single-in-text"
+text = "The client\u2019s duty is clear."
+quote = "The client's duty"
+expected = "found"
+found_text = "The client\u2019s duty"
+
+[[case]]
+id = "curly-single-in-quote"
+text = "The client's duty is clear."
+quote = "The client\u2019s duty"
+expected = "found"
+found_text = "The client's duty"
+
+[[case]]
+id = "double-space-in-text"
+text = "Late \u201Cfees\u201D  apply. Pay in 30 days."
+quote = "Late \"fees\" apply"
+expected = "found"
+found_text = "Late \u201Cfees\u201D  apply"
+
+[[case]]
+id = "run-of-spaces"
+text = "Pay    within    30 days."
+quote = "Pay within 30 days"
+expected = "found"
+found_text = "Pay    within    30 days"
+
+[[case]]
+id = "no-break-space-in-text"
+text = "Pay within\u00A030\u00A0days."
+quote = "Pay within 30 days"
+expected = "found"
+found_text = "Pay within\u00A030\u00A0days"
+
+[[case]]
+id = "narrow-no-break-space-in-text"
+text = "Pay within 30\u202Fdays."
+quote = "within 30 days"
+expected = "found"
+found_text = "within 30\u202Fdays"
+
+[[case]]
+id = "line-break-in-text"
+text = "Pay within\n30 days."
+quote = "Pay within 30 days"
+expected = "found"
+found_text = "Pay within\n30 days"
+
+[[case]]
+id = "line-break-in-quote"
+text = "Pay within 30 days."
+quote = "Pay within\n30 days"
+expected = "found"
+found_text = "Pay within 30 days"
+
+[[case]]
+id = "quote-with-outer-spaces"
+text = "Pay within 30 days."
+quote = "  within 30 days  "
+expected = "found"
+found_text = "within 30 days"
+
+[[case]]
+id = "quote-stands-once"
+text = "The fee is 5% and the cap is 10%."
+quote = "the cap is 10%"
+expected = "found"
+found_text = "the cap is 10%"
+
+[[case]]
+id = "two-copies-differing-in-spacing"
+text = "Pay  on time. Pay on time."
+quote = "Pay on time"
+expected = "not_unique"
+
+[[case]]
+id = "two-copies-differing-in-curly-quotes"
+text = "Say \u201Cyes\u201D now. Say \"yes\" now."
+quote = "Say \"yes\" now"
+expected = "not_unique"
+
+[[case]]
+id = "double-space-in-quote"
+text = "Pay within 30 days."
+quote = "Pay  within  30 days"
+expected = "found"
+found_text = "Pay within 30 days"
+
+[[case]]
+id = "empty-quote"
+text = "Pay within 30 days."
+quote = ""
+expected = "empty_quote"
+
+[[case]]
+id = "spaces-only-quote"
+text = "Pay within 30 days."
+quote = "   "
+expected = "empty_quote"
+
+[[case]]
+id = "quote-stands-twice"
+text = "Pay on time. Pay on time."
+quote = "Pay on time"
+expected = "not_unique"
+
+[[case]]
+id = "quote-stands-twice-overlapping"
+text = "aaaa"
+quote = "aaa"
+expected = "not_unique"
+
+[[case]]
+id = "changed-letter"
+text = "Pay within 30 days."
+quote = "Pay within 30 dais"
+expected = "not_found"
+
+[[case]]
+id = "different-case"
+text = "Pay within 30 days."
+quote = "pay within 30 days"
+expected = "not_found"
+
+[[case]]
+id = "quote-not-in-text"
+text = "Pay within 30 days."
+quote = "Interest accrues daily"
+expected = "not_found"
+
+# known limit, system design 15.8
+[[case]]
+id = "limit-soft-hyphen"
+text = "Pay with\u00ADin 30 days."
+quote = "Pay within 30 days"
+expected = "not_found"
+
+# known limit, system design 15.8
+[[case]]
+id = "limit-ligature"
+text = "The \uFB01nal invoice is due."
+quote = "The final invoice"
+expected = "not_found"
+
+# known limit, system design 15.8
+[[case]]
+id = "limit-zero-width-space"
+text = "Pay with\u200Bin 30 days."
+quote = "Pay within 30 days"
+expected = "not_found"
+
+# known limit, system design 15.8
+[[case]]
+id = "limit-en-dash"
+text = "A rate of 5\u201310% applies."
+quote = "A rate of 5-10%"
+expected = "not_found"
+
+# known limit, system design 15.8
+[[case]]
+id = "limit-bidi-mark"
+text = "Pay within\u200E 30 days."
+quote = "Pay within 30 days"
+expected = "not_found"

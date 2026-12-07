@@ -1,0 +1,17 @@
+# Search words for the starter playbook. Only the owner edits this file.
+# Whole words or phrases, matched on the wide fold. Keys are position ids.
+[words]
+"1" = ["payment terms", "invoice", "invoices", "invoiced", "payable", "due date", "net 30", "net 45", "net 60", "net thirty", "payment period"]
+"2" = ["deposit", "upfront", "advance payment", "on signing", "initial payment", "down payment", "retainer", "milestone payment"]
+"3" = ["late payment", "late fee", "interest on overdue", "overdue", "default interest", "late charge"]
+"4" = ["cancel", "cancels", "cancelled", "canceled", "cancelling", "cancellation", "kill fee", "work done", "work in progress", "work performed", "termination fee", "termination for convenience", "for any or no reason", "fees accrued before termination", "final invoice"]
+"5" = ["revision", "revisions", "revised", "rounds of revisions", "round of revisions", "rounds of changes", "round of changes", "rework", "iterations"]
+"6" = ["additional work", "extra work", "out of scope", "change request", "change order", "outside the scope"]
+"7a" = ["intellectual property", "ownership", "work made for hire", "works for hire", "work for hire", "copyright", "copyrights", "moral rights"]
+"7b" = ["unpaid", "non-payment", "reuse", "resell", "until paid", "withhold delivery", "withhold the work"]
+"8" = ["portfolio", "showcase", "publicity rights", "case study"]
+"9" = ["compete", "competing", "non-compete", "noncompete", "restrictive covenant", "solicit", "solicitation", "non-solicitation", "exclusivity", "restraint of trade"]
+"10" = ["liability", "liable", "capped", "limitation of liability", "aggregate liability", "cap on liability", "total cumulative liability"]
+
+[weak_words]
+"7a" = ["full payment"]

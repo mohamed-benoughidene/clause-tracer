@@ -95,7 +95,7 @@ You can see: three pure checks (the quote check, the number reader and the start
 
 **Order.** The owner tables come first, each in a commit of its own that holds no code. The code tasks then read them. The planner drafts the rows and has run the quoted code on the cases named below, so the planner has seen the code's results. That is not the owner's decision: the owner decides every expected value, and the code's result is never the reason for a value. A second, stronger model reads each table before the owner sees it, and the owner decides every expected value. The owner approves each table in plain words and the agent records the approval line (open question 1).
 
-- [ ] **S8-M1-T1: The search words of the starter positions (Owner)**
+- [x] **S8-M1-T1: The search words of the starter positions (Owner)**
   - **Who writes it.** The planner and the advisor drafted this list on 7 Dec 2026 and tested it on the sample contract of Spec 14.5: positions 3, 7b and 8 get no hit there, so they stay Missing. The owner approves it in words. The commit holds no code and carries the line `Owner-Approved-Tables: yes`.
   - **Build:** Create `src/clause_tracer/cli/starters/starter_keywords.toml` with this content. Whole words and phrases are matched on the wide fold (`core.fold_for_matching`) in milestone 4. The keys are the `id` values of `cli/starters/freelancer-v1.ctplaybook`. `[weak_words]` lists words that count only together with another word of the same position in the same clause (milestone 4 builds the rule).
     ```toml
@@ -123,7 +123,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T11 (the owner approves expected content), D1 (the starter playbook is data kept apart from code), ADR 0012 (a word hit starts the pair check, so the lists are narrow).
   - **Depends on:** None
 
-- [ ] **S8-M1-T2: The quote cases (Owner)**
+- [x] **S8-M1-T2: The quote cases (Owner)**
   - **Who writes it.** As in S8-M1-T1: the planner drafts, a second model reads, the owner approves. A comment goes on line 2 or later (line 1 must stay the header, or `load_table` refuses the file) and says that an AI agent drafted the rows and gives the date of approval (for T2: 7 Dec 2026; the approved draft has 29 rows, kept at `research_notes/Stage 8 planning/quote_check.draft.toml`). The commit holds no code. Carries the line `Owner-Approved-Tables: yes`.
   - **Build:** Create `src/clause_tracer/checking/tests/tables/quote_check.toml`. Its first line is the owner-table header of `core/tests/owner_tables.py` (`HEADER`). Each row has these keys (all required except `found_text`):
     ```toml
@@ -141,7 +141,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T11, testing strategy 10, D10 of the reports (known limits are written down with tests).
   - **Depends on:** None
 
-- [ ] **S8-M1-T3: The number-reading cases (Owner)**
+- [x] **S8-M1-T3: The number-reading cases (Owner)**
   - **Who writes it.** As in S8-M1-T2. Carries the line `Owner-Approved-Tables: yes`.
   - **Build:** Create `src/clause_tracer/checking/tests/tables/numbers.toml`. Each row:
     ```toml
@@ -161,7 +161,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T11; Spec 5 rules 1, 5 and 6; D11 of the reports.
   - **Depends on:** None
 
-- [ ] **S8-M1-T4: The in-quote and amount cases (Owner)**
+- [x] **S8-M1-T4: The in-quote and amount cases (Owner)**
   - **Who writes it.** As in S8-M1-T2. Carries the line `Owner-Approved-Tables: yes`.
   - **Build:** Create two tables in one commit.
     - `src/clause_tracer/checking/tests/tables/in_quote.toml`, rows `id`, `number` (decimal string), `quote`, `expected` (boolean). At least 16 rows: the number written as a figure, as a word, as `thirty (30)`, with a thousands comma, as `30.0`, as a fraction sign; a number that is a part of a larger figure (30 in `130 days`, `expected = false`); an ambiguous figure that holds the number in one of its two readings (`1.5` and `1500` in `1.500 days`, both true); a range (both ends true, a middle number false); `0` and the text `none`; `0` and the text `No late fees` (false); a figure with a look-alike letter (`3O`, false); `1` in `within one hundred days` (false) and `1` in `£1 million` (false).
@@ -172,7 +172,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T11; Spec 6.1 step 7 (the number must be in its quote); the pleybook and tabula-razer lessons in the real-project report (exact equality, no fuzzy step, no timer).
   - **Depends on:** None
 
-- [ ] **S8-M1-T5: The start-point cases (Owner)**
+- [x] **S8-M1-T5: The start-point cases (Owner)**
   - **Who writes it.** As in S8-M1-T2. Carries the line `Owner-Approved-Tables: yes`.
   - **Build:** Create `src/clause_tracer/checking/tests/tables/start_points.toml`, rows `id`, `text` (leave out for no text), `expected` (one of `not_given`, `invoice_date`, `receipt_of_invoice`, `other`). At least 20 rows: no text; an empty text; `invoice date`; `the date of the invoice`; `Invoice Date.` (case and full stop); `date on the invoice`; `from the invoice date`; `receipt of the invoice`; `date of receipt of a valid invoice`; `when the invoice is received`; `acceptance of the work`; `the invoice date and acceptance` (other); `end of the month`; `delivery`; `completion of the services`; `signature of this agreement`; `the statement date`; `the date of the invoice, or receipt if later` (the owner decides this row; the planner's draft says `receipt_of_invoice`, because the text names receipt as a possible start point); a text that the lists do not know (`the first Monday of the month`: other).
   - **Files:** `src/clause_tracer/checking/tests/tables/start_points.toml`.
@@ -181,7 +181,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T11; Spec 5 rule 5; D13 and D14 of the reports.
   - **Depends on:** None
 
-- [ ] **S8-M1-T6: The quote check**
+- [x] **S8-M1-T6: The quote check**
   - **Build:** Create `src/clause_tracer/checking/quote_check.py` with exactly this content (checked with `ruff`, `ruff format` and `mypy --strict` on 7 Dec 2026):
     ```python
     """The quote check (Spec 6.1 step 7, system design 15.8).
@@ -320,7 +320,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T1 (pure, no side effects), D4 (bad input is rejected at the door), T11 (the agent does not edit the tables); Spec 6.1 step 7; Spec 6.2 rule 3; system design 4.2 (the two checks share only the fold); question 2 below.
   - **Depends on:** S8-M1-T2
 
-- [ ] **S8-M1-T7: The number reader**
+- [x] **S8-M1-T7: The number reader**
   - **Build:** Create `src/clause_tracer/checking/number_text.py` with exactly this content (checked with `ruff`, `ruff format` and `mypy --strict` on 7 Dec 2026):
     ```python
     """Read the number of a reply and find every number in a quote.
@@ -400,7 +400,7 @@ You can see: three pure checks (the quote check, the number reader and the start
     )
     _LARGE_WORD = re.compile(r"\b(?:hundred|thousand|million|billion)\b", re.IGNORECASE)
     _LARGE_AFTER = re.compile(r"[ -](?:hundred|thousand|million|billion)\b", re.IGNORECASE)
-    _FOOTNOTE_END = re.compile(r"(?:\s*(?:[*†‡]+|[¹²³⁰-⁹]+|\[[0-9]+\]))+$")
+    _FOOTNOTE_END = re.compile(r"(?:[\s*†‡¹²³⁰-⁹]|\[[0-9]+\])+$")
     _DIGIT_WITH_LOOK_ALIKE = re.compile(r"\b(?=\w*[0-9])\w*[OolI]\w*\b")
     _NEGATIVE = re.compile(rf"(?:^[{DASHES}]\s?[0-9]|[\s(][{DASHES}][0-9])")
     _RANGE_JOIN = re.compile(rf"^\s*(?:to|[{DASHES}])\s*$", re.IGNORECASE)
@@ -631,7 +631,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T1, D4, T11; Spec 5 rules 1, 5 and 6; Spec 6.2 rule 3 (the number must be in its quote); D11 of the reports.
   - **Depends on:** S8-M1-T3, S8-M1-T4
 
-- [ ] **S8-M1-T8: The start-point list**
+- [x] **S8-M1-T8: The start-point list**
   - **Build:** Create `src/clause_tracer/checking/start_points.py` with exactly this content (checked with `ruff`, `ruff format` and `mypy --strict` on 7 Dec 2026):
     ```python
     """The start point of a payment term (Spec 5, rule 5; system design 15.8).
@@ -724,7 +724,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T1, T11; Spec 5 rule 5; system design 15.8 ("How a start point is compared"); question 4 below.
   - **Depends on:** S8-M1-T5
 
-- [ ] **S8-M1-T9: A test of the shape of the search words**
+- [x] **S8-M1-T9: A test of the shape of the search words**
   - **Build:** Create `src/clause_tracer/cli/tests/test_starter_keywords.py`. It reads `cli/starters/starter_keywords.toml` with `tomllib` and `cli/starters/freelancer-v1.ctplaybook` with `json`. It adds no code to the app.
   - **Files:** `src/clause_tracer/cli/tests/test_starter_keywords.py`.
   - **Tests first:** `test_words_cover_every_starter_position` (the keys of `[words]` equal the set of `id` values in the playbook's `positions`); `test_weak_words_name_starter_positions` (every key of `[weak_words]` is a starter position id); `test_words_are_trimmed_lower_case_and_unique` (inside one position: each word equals `word.strip().lower()`, is not empty, and appears once; a weak word is not also a word of the same position); `test_no_word_is_a_dropped_common_word` (no list contains an element equal to any of `pay`, `paid`, `title`, `cap`, `credit`, `publish`, `promote`, `assign`, `assignment`, `damages`, `consequential`, `terminate`, `termination`, `within days`, `licence`, `license`, `revert`, `exclusive`, `other clients`, `variation`, `indemnify`, `indemnity`, `publicity`, `withhold`, `rounds`, `hourly rate`; the test compares whole elements, so `payable` and `capped` stay allowed); `test_words_hold_no_placeholder_marks` (no word holds `⟦` or `⟧`).
@@ -732,7 +732,7 @@ You can see: three pure checks (the quote check, the number reader and the start
   - **Rules:** Constitution T11 (the test reads the file; it holds no expected words of its own), S3.
   - **Depends on:** S8-M1-T1
 
-- [ ] **S8-M1-T10: Docs for milestone 1**
+- [x] **S8-M1-T10: Docs for milestone 1**
   - **Build:** (a) In `src/clause_tracer/checking/README.md`, replace the planned shapes with the real ones: for `quote_check`, `number_text` and `start_points`, the input, the output, the failures and the known limits (soft hyphen, ligature, zero-width character, bidi mark, en dash and minus sign are not folded; a figure with a look-alike letter has no number; a number before `hundred`, `thousand`, `million` or `billion` is not read; a date such as `30 June` holds the number 30, so it passes the number-in-quote check (known limit); an ambiguous notation is unsure; the reader runs no timer), and say that the search words live in `cli/starters/starter_keywords.toml`. (b) In `docs/ux-copy.md` section 4.7, in the "Searched, nothing found" row, change `exclusive` to `exclusivity` in the words looked for, and make the same change on `prototype/review.html` (the line "Words looked for: compete, competing, restrictive covenant, solicit, exclusive."). (c) In `docs/system-design.md` section 15.8, move the two bullets "How a start point is compared" and "Whether the quote check reuses `core`'s quote-check fold" from "Not yet decided" to a new bullet "Decided 7 Dec 2026" that states: the quote check shares only `fold_for_quote_check`, a cross-check test covers it, a start point is an invoice date only when the whole text, after a few leading words such as "from" and "the", is a listed wording, and receipt of the invoice is unsure. (d) In `docs/plans/README.md`, remove the two matching lines from "Decide before stage 7 or 8". (e) Run `.venv/bin/uv run python scripts/copy_lint.py`.
   - **Files:** `src/clause_tracer/checking/README.md`, `docs/ux-copy.md`, `prototype/review.html`, `docs/system-design.md`, `docs/plans/README.md`.
   - **Tests first:** The existing copy lint and the prototype's own rules in `prototype/README.md` are the check.
@@ -1360,6 +1360,7 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 | 7 Dec 2026 | The sentence added to Spec 6.3 (a note is kept on a position whose levels changed) is a loose change in the working tree; it lands in the S8-M7-T4 commit, not alone | Owner answered question 8 |
 | 7 Dec 2026 | Drafted every remaining owner table in one pass (sample lines, cost, join, word hits, clause types, panel, message, message cases, evidence, look-alike) and applied the plan edits they exposed: `order` parameter for the join, start point read from the quote, generic panel lead keys, message layout and markers, three law forms, whole-word limit, `core/README.md` in M8-T1 | The owner asked for everything in one pass; the drafting found these gaps |
 | 7 Dec 2026 | Review fixes by the advisor: recorder moved to `scripts/`; `core` reads no file (unit list generated); licence script left unchanged; warning is one per document and the `read` step version rises to 2; owner tables split from code tasks (M4-T5a, M6-T3a, M7-T2a); new evidence table `tests/tables/stage8_evidence.toml`; loader tasks removed; Unicode paths resolved; section 6 answers made honest | Only the owner may write expected values (T11); no design choice is left to the implementer |
+| 7 Dec 2026 | CodeQL on the S8-M1 pull request found exponential backtracking in `_FOOTNOTE_END` of `number_text.py` (S8-M1-T7). The regex is rewritten in an equivalent, non-nested form, with a regression test. The owner approved the fix on 7 Dec 2026 | A crafted reply text could stall the reader; a reply is untrusted (Spec 8.4) |
 
 ## 9. Notes for the next stage
 

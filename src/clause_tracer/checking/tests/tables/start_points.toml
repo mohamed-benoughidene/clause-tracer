@@ -1,0 +1,166 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Rows drafted by an AI agent (7 Dec 2026), read by a second model. Owner approval date: 7 Dec 2026. Rows named judgment-* or known-limit wait for the owner's decision.
+
+[[case]]
+id = "no-text"
+expected = "not_given"
+
+[[case]]
+id = "empty-text"
+text = ""
+expected = "not_given"
+
+[[case]]
+id = "spaces-only"
+text = "   "
+expected = "not_given"
+
+[[case]]
+id = "invoice-date"
+text = "invoice date"
+expected = "invoice_date"
+
+[[case]]
+id = "date-of-the-invoice"
+text = "the date of the invoice"
+expected = "invoice_date"
+
+[[case]]
+id = "capital-and-full-stop"
+text = "Invoice Date."
+expected = "invoice_date"
+
+[[case]]
+id = "date-on-the-invoice"
+text = "date on the invoice"
+expected = "invoice_date"
+
+[[case]]
+id = "from-the-invoice-date"
+text = "from the invoice date"
+expected = "invoice_date"
+
+[[case]]
+id = "invoice-issue-date"
+text = "invoice issue date"
+expected = "invoice_date"
+
+[[case]]
+id = "date-the-invoice-is-issued"
+text = "the date the invoice is issued"
+expected = "invoice_date"
+
+[[case]]
+id = "line-break-between-words"
+text = "invoice\ndate"
+expected = "invoice_date"
+
+[[case]]
+id = "receipt-of-the-invoice"
+text = "receipt of the invoice"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "date-of-receipt"
+text = "date of receipt of a valid invoice"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "when-received"
+text = "when the invoice is received"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "acceptance-of-the-work"
+text = "acceptance of the work"
+expected = "other"
+
+[[case]]
+id = "invoice-date-and-acceptance"
+text = "the invoice date and acceptance"
+expected = "other"
+
+[[case]]
+id = "approval-of-the-invoice"
+text = "approval of the invoice"
+expected = "other"
+
+[[case]]
+id = "end-of-the-month"
+text = "end of the month"
+expected = "other"
+
+[[case]]
+id = "delivery"
+text = "delivery"
+expected = "other"
+
+[[case]]
+id = "completion-of-the-services"
+text = "completion of the services"
+expected = "other"
+
+[[case]]
+id = "signature-of-the-agreement"
+text = "signature of this agreement"
+expected = "other"
+
+[[case]]
+id = "the-statement-date"
+text = "the statement date"
+expected = "other"
+
+[[case]]
+id = "unknown-wording"
+text = "the first Monday of the month"
+expected = "other"
+
+[[case]]
+id = "invoice-date-or-later-event"
+text = "the later of the invoice date and go-live"
+expected = "other"
+
+[[case]]
+id = "invoice-date-or-launch"
+text = "the invoice date or launch, whichever is later"
+expected = "other"
+
+[[case]]
+id = "any-date-other-than-invoice-date"
+text = "any date other than the invoice date"
+expected = "other"
+
+[[case]]
+id = "days-before-invoice-date"
+text = "30 days before the invoice date"
+expected = "other"
+
+[[case]]
+id = "after-the-invoice-date"
+text = "after the invoice date"
+expected = "invoice_date"
+
+[[case]]
+id = "following-the-invoice-date"
+text = "following the invoice date"
+expected = "invoice_date"
+
+[[case]]
+id = "upon-invoice"
+text = "upon invoice"
+expected = "other"
+
+[[case]]
+id = "judgment-invoice-date-or-receipt-if-later"
+text = "the date of the invoice, or receipt if later"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "hyphenated-invoice-date"
+text = "invoice-date"
+expected = "other"
+
+[[case]]
+id = "whole-payment-term-is-not-a-start-point"
+text = "within 30 days of the invoice date"
+expected = "other"

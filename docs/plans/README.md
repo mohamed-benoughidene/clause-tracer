@@ -238,9 +238,7 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 | Look-alike letters; the Unicode data needs a licence decision (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Do hidden text and furniture go into the text sent to the AI (stage 8)? | [stage 5, section 2](stage-05-ingest-word-pdf.md#2-scope) |
 | Stage 8 must never send hidden-layer text that has no span; is a link on hidden text covered by Rule 9? (question 3) | [system design 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
-| How a start point is compared for Rule 5 (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Which module builds the evidence trail of a label (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
-| Whether the quote check reuses the fold of `core` (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Which rule on capital letters wins when known names are replaced in typed text (stage 8) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Stages 8 and 11 need to find the clause of a span; `links` has no public call for it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage) |
 | How the list of terms used but never defined is used (stage 8) | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage) |

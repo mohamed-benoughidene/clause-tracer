@@ -1,0 +1,583 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Rows drafted by an AI agent (7 Dec 2026), read by a second model. Owner approval date: 7 Dec 2026 (93 rows), and 7 Dec 2026 for the 3 foreign-digit rows added after the advisor's expert pass. Rows named judgment-* record what the code does and wait for the owner's decision.
+
+[[case]]
+id = "none-lower"
+raw = "none"
+number = "0"
+reasons = []
+
+[[case]]
+id = "none-capital"
+raw = "None"
+number = "0"
+reasons = []
+
+[[case]]
+id = "nil"
+raw = "nil"
+number = "0"
+reasons = []
+
+[[case]]
+id = "zero-word"
+raw = "zero"
+number = "0"
+reasons = []
+
+[[case]]
+id = "zero-figure"
+raw = "0"
+number = "0"
+reasons = []
+
+[[case]]
+id = "zero-days"
+raw = "0 days"
+number = "0"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "unlimited"
+raw = "unlimited"
+unlimited = true
+reasons = []
+
+[[case]]
+id = "unlimited-revisions"
+raw = "Unlimited revisions"
+unit = "revisions"
+unlimited = true
+reasons = []
+
+[[case]]
+id = "no-limit"
+raw = "no limit"
+unlimited = true
+reasons = []
+
+[[case]]
+id = "no-limits"
+raw = "no limits"
+unlimited = true
+reasons = []
+
+[[case]]
+id = "without-limit"
+raw = "without limit"
+unlimited = true
+reasons = []
+
+[[case]]
+id = "plain-with-unit"
+raw = "30 days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "net-30"
+raw = "net 30"
+number = "30"
+reasons = []
+
+[[case]]
+id = "no-space-before-unit"
+raw = "30days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "figure-only"
+raw = "30"
+number = "30"
+reasons = []
+
+[[case]]
+id = "full-stop-after-unit"
+raw = "30 days."
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "figure-in-brackets-first"
+raw = "(30) days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "within-30-days"
+raw = "within 30 days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "business-days"
+raw = "2 business days"
+number = "2"
+unit = "business days"
+reasons = []
+
+[[case]]
+id = "percent-sign"
+raw = "50%"
+number = "50"
+unit = "%"
+reasons = []
+
+[[case]]
+id = "per-cent-words"
+raw = "50 per cent"
+number = "50"
+unit = "per cent"
+reasons = []
+
+[[case]]
+id = "decimal-percent"
+raw = "2.5%"
+number = "2.5"
+unit = "%"
+reasons = []
+
+[[case]]
+id = "word-one"
+raw = "one"
+number = "1"
+reasons = []
+
+[[case]]
+id = "word-seven-days"
+raw = "seven days"
+number = "7"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-eleven"
+raw = "eleven"
+number = "11"
+reasons = []
+
+[[case]]
+id = "word-nineteen-days"
+raw = "nineteen days"
+number = "19"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-twenty"
+raw = "twenty"
+number = "20"
+reasons = []
+
+[[case]]
+id = "word-thirty-days"
+raw = "thirty days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-forty-five-hyphen"
+raw = "forty-five days"
+number = "45"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-twenty-one-space"
+raw = "twenty one days"
+number = "21"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-ninety-nine"
+raw = "ninety-nine days"
+number = "99"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-capital"
+raw = "Thirty days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-hundred-is-not-read"
+raw = "one hundred days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "word-thousand-is-not-read"
+raw = "two thousand pounds"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "word-and-figure-agree"
+raw = "thirty (30) days"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "word-and-figure-differ"
+raw = "thirty (45) days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "figure-then-word-is-two-numbers"
+raw = "90 days (ninety)"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "word-and-figure-no-unit"
+raw = "thirty (30)"
+number = "30"
+reasons = []
+
+[[case]]
+id = "thousands-comma"
+raw = "1,500"
+number = "1500"
+reasons = []
+
+[[case]]
+id = "thousands-comma-unit"
+raw = "1,500 words"
+number = "1500"
+unit = "words"
+reasons = []
+
+[[case]]
+id = "thousands-and-decimal"
+raw = "12,111.123"
+number = "12111.123"
+reasons = []
+
+[[case]]
+id = "million-with-commas"
+raw = "1,000,000"
+number = "1000000"
+reasons = []
+
+[[case]]
+id = "decimal-one-point-five"
+raw = "1.5"
+number = "1.5"
+reasons = []
+
+[[case]]
+id = "decimal-half"
+raw = "0.5"
+number = "0.5"
+reasons = []
+
+[[case]]
+id = "decimal-with-unit"
+raw = "2.5 days"
+number = "2.5"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "ambiguous-dot-three-digits"
+raw = "1.500"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "ambiguous-comma-one-digit"
+raw = "1,5"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "ambiguous-comma-two-digits"
+raw = "1,50"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "fraction-half-sign"
+raw = "\u00BD"
+number = "0.5"
+reasons = []
+
+[[case]]
+id = "fraction-quarter-sign"
+raw = "\u00BC"
+number = "0.25"
+reasons = []
+
+[[case]]
+id = "fraction-three-quarters-sign"
+raw = "\u00BE"
+number = "0.75"
+reasons = []
+
+[[case]]
+id = "fraction-slash-half"
+raw = "1/2"
+number = "0.5"
+reasons = []
+
+[[case]]
+id = "fraction-one-half-hyphen"
+raw = "one-half"
+number = "0.5"
+reasons = []
+
+[[case]]
+id = "fraction-one-half-space"
+raw = "one half"
+number = "0.5"
+reasons = []
+
+[[case]]
+id = "fraction-half-word"
+raw = "half"
+number = "0.5"
+reasons = []
+
+[[case]]
+id = "fraction-half-a-day"
+raw = "half a day"
+number = "0.5"
+unit = "a day"
+reasons = []
+
+[[case]]
+id = "mixed-number-is-not-read"
+raw = "1\u00BD"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "slash-between-two-numbers"
+raw = "10/20"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "range-to"
+raw = "15 to 30 days"
+number = "15"
+range_high = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "range-hyphen"
+raw = "15-30 days"
+number = "15"
+range_high = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "range-en-dash"
+raw = "15\u201330 days"
+number = "15"
+range_high = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "range-em-dash-with-spaces"
+raw = "15 \u2014 30 days"
+number = "15"
+range_high = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "range-words-and-figures"
+raw = "fifteen (15) to thirty (30) days"
+number = "15"
+range_high = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "range-backwards"
+raw = "30 to 15 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "two-numbers-and"
+raw = "30 and 60 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "three-numbers-commas"
+raw = "30, 60, 90 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "bound-not-less-than"
+raw = "not less than 30 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "bound-no-more-than"
+raw = "no more than 30 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "bound-at-least"
+raw = "at least 30 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "bound-up-to"
+raw = "up to 30 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "bound-or-less"
+raw = "30 days or less"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "bound-approximately"
+raw = "approximately 30 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "negative-hyphen"
+raw = "-5 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "negative-minus-sign"
+raw = "\u22125 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "negative-after-net"
+raw = "net -30"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "look-alike-capital-o"
+raw = "3O days"
+reasons = ["no_value"]
+
+[[case]]
+id = "look-alike-lower-l"
+raw = "l5 days"
+reasons = ["no_value"]
+
+[[case]]
+id = "look-alike-o-in-hundred"
+raw = "1O0"
+reasons = ["no_value"]
+
+[[case]]
+id = "footnote-star"
+raw = "30 days*"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "footnote-superscript"
+raw = "30 days\u00B9"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "footnote-bracket"
+raw = "30 days [1]"
+number = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "empty-text"
+raw = ""
+reasons = ["no_value"]
+
+[[case]]
+id = "spaces-only"
+raw = "   "
+reasons = ["no_value"]
+
+[[case]]
+id = "no-number-reasonable-time"
+raw = "reasonable time"
+reasons = ["no_value"]
+
+[[case]]
+id = "unit-only"
+raw = "days"
+reasons = ["no_value"]
+
+[[case]]
+id = "judgment-glued-unit-hyphen"
+raw = "30-day period"
+number = "30"
+unit = "-day period"
+reasons = []
+
+[[case]]
+id = "judgment-trailing-words-in-unit"
+raw = "30 days from the invoice date"
+number = "30"
+unit = "days from the invoice date"
+reasons = []
+
+[[case]]
+id = "judgment-percent-of-total"
+raw = "50% of the total"
+number = "50"
+unit = "% of the total"
+reasons = []
+
+[[case]]
+id = "judgment-glued-unit-months"
+raw = "12months"
+reasons = ["no_value"]
+
+[[case]]
+id = "judgment-glued-unit-hours"
+raw = "24hours"
+reasons = ["no_value"]
+
+[[case]]
+id = "between-and-is-vague"
+raw = "between 15 and 30 days"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "space-as-thousands-separator"
+raw = "1 500 words"
+reasons = ["vague_wording"]
+
+[[case]]
+id = "judgment-equal-range-ends"
+raw = "30 to 30 days"
+number = "30"
+range_high = "30"
+unit = "days"
+reasons = []
+
+[[case]]
+id = "look-alike-arabic-indic-digits"
+raw = "\u0663\u0660 days"
+reasons = ["no_value"]
+
+[[case]]
+id = "look-alike-full-width-digits"
+raw = "\uFF13\uFF10 days"
+reasons = ["no_value"]
+
+[[case]]
+id = "look-alike-foreign-digit-after-figure"
+raw = "3\u0660 days"
+reasons = ["no_value"]
