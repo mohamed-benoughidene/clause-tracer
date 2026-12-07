@@ -400,7 +400,7 @@ You can see: three pure checks (the quote check, the number reader and the start
     )
     _LARGE_WORD = re.compile(r"\b(?:hundred|thousand|million|billion)\b", re.IGNORECASE)
     _LARGE_AFTER = re.compile(r"[ -](?:hundred|thousand|million|billion)\b", re.IGNORECASE)
-    _FOOTNOTE_END = re.compile(r"(?:\s*(?:[*†‡]+|[¹²³⁰-⁹]+|\[[0-9]+\]))+$")
+    _FOOTNOTE_END = re.compile(r"(?:[\s*†‡¹²³⁰-⁹]|\[[0-9]+\])+$")
     _DIGIT_WITH_LOOK_ALIKE = re.compile(r"\b(?=\w*[0-9])\w*[OolI]\w*\b")
     _NEGATIVE = re.compile(rf"(?:^[{DASHES}]\s?[0-9]|[\s(][{DASHES}][0-9])")
     _RANGE_JOIN = re.compile(rf"^\s*(?:to|[{DASHES}])\s*$", re.IGNORECASE)
@@ -1360,6 +1360,7 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 | 7 Dec 2026 | The sentence added to Spec 6.3 (a note is kept on a position whose levels changed) is a loose change in the working tree; it lands in the S8-M7-T4 commit, not alone | Owner answered question 8 |
 | 7 Dec 2026 | Drafted every remaining owner table in one pass (sample lines, cost, join, word hits, clause types, panel, message, message cases, evidence, look-alike) and applied the plan edits they exposed: `order` parameter for the join, start point read from the quote, generic panel lead keys, message layout and markers, three law forms, whole-word limit, `core/README.md` in M8-T1 | The owner asked for everything in one pass; the drafting found these gaps |
 | 7 Dec 2026 | Review fixes by the advisor: recorder moved to `scripts/`; `core` reads no file (unit list generated); licence script left unchanged; warning is one per document and the `read` step version rises to 2; owner tables split from code tasks (M4-T5a, M6-T3a, M7-T2a); new evidence table `tests/tables/stage8_evidence.toml`; loader tasks removed; Unicode paths resolved; section 6 answers made honest | Only the owner may write expected values (T11); no design choice is left to the implementer |
+| 7 Dec 2026 | CodeQL on the S8-M1 pull request found exponential backtracking in `_FOOTNOTE_END` of `number_text.py` (S8-M1-T7). The regex is rewritten in an equivalent, non-nested form, with a regression test. The owner approved the fix on 7 Dec 2026 | A crafted reply text could stall the reader; a reply is untrusted (Spec 8.4) |
 
 ## 9. Notes for the next stage
 

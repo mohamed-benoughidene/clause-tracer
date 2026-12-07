@@ -70,6 +70,13 @@ def test_find_numbers_gives_both_readings_of_an_ambiguous_figure() -> None:
     assert find_numbers("1.500")[0].readings == (Decimal("1.500"), Decimal("1500"))
 
 
+def test_a_long_run_of_footnote_marks_does_not_stall() -> None:
+    # CodeQL found nested quantifiers in the footnote strip (S8-M1-T7).
+    # A run of marks that is not at the end of the text must fail fast.
+    marks = "*" * 100 + "²" * 100
+    assert parse_value_text(f"30 days {marks} later").number == Decimal(30)
+
+
 def test_the_reader_has_no_clock() -> None:
     source = Path(number_text.__file__).read_text(encoding="utf-8")
     imported: set[str] = set()

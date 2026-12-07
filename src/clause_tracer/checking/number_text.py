@@ -75,7 +75,7 @@ _BOUND_WORDS = re.compile(
 )
 _LARGE_WORD = re.compile(r"\b(?:hundred|thousand|million|billion)\b", re.IGNORECASE)
 _LARGE_AFTER = re.compile(r"[ -](?:hundred|thousand|million|billion)\b", re.IGNORECASE)
-_FOOTNOTE_END = re.compile(r"(?:\s*(?:[*†‡]+|[¹²³⁰-⁹]+|\[[0-9]+\]))+$")
+_FOOTNOTE_END = re.compile(r"(?:[\s*†‡¹²³⁰-⁹]|\[[0-9]+\])+$")
 _DIGIT_WITH_LOOK_ALIKE = re.compile(r"\b(?=\w*[0-9])\w*[OolI]\w*\b")
 _NEGATIVE = re.compile(rf"(?:^[{DASHES}]\s?[0-9]|[\s(][{DASHES}][0-9])")
 _RANGE_JOIN = re.compile(rf"^\s*(?:to|[{DASHES}])\s*$", re.IGNORECASE)
