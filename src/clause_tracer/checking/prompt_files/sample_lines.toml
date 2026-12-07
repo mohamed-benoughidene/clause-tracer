@@ -1,0 +1,19 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Lines taken word for word from ux-copy 4.7 (the "Reason, words position", "Readings" and "Question" rows), read by a second model. Owner approval date: 7 Dec 2026.
+# The slot is the kind of AI text the line stands for (core TextSlot). The fixed words "Reading 1:" and "Question to ask:" are written by code, so they are not in the text.
+
+[reason]
+text = "The cap is the fees paid. But “except as set out in the Master Agreement” can change it, and that document isn't loaded."
+slot = "reason"
+
+[reading_1]
+text = "A small number of rounds, decided together."
+slot = "reading"
+
+[reading_2]
+text = "As many rounds as the Agency asks for."
+slot = "reading"
+
+[question]
+text = "Can we agree that 2 rounds of revisions are included, and extra rounds are paid at the hourly rate?"
+slot = "question"

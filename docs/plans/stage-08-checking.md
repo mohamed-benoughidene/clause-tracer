@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking` and the message templates (with changes in `core`, `privacy`, `links`, `cli`, `outputs`, the docs and the starter files) |
-| Status | Accepted. Milestones 1 to 8 are written; the owner accepted the plan on 7 Dec 2026 |
+| Status | In progress. Milestones 1 and 2 are built; the owner accepted the plan on 7 Dec 2026 |
 | Branch | One branch for each milestone: `feat/checking-m1-pure-checks`, `feat/checking-m2-ai-plumbing`, `feat/checking-m3-text-sent`, `feat/checking-m4-matching`, `feat/checking-m5-extraction-trail`, `feat/checking-m6-words-judging`, `feat/checking-m7-message-rerun`, `feat/checking-m8-look-alikes`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 7 Dec 2026 |
 | Stage outline | [System design section 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
@@ -752,7 +752,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
 - A prompt is one text file, `checking/prompt_files/<step>_v<n>.txt`. A released prompt is never edited. A change is a new file with a new version. A manifest of SHA-256 hashes locks the released files.
 - The cache key already holds the whole request. An identical retry hits the saved record, so every retry in this stage changes the request on purpose (`retry_note` slot).
 
-- [ ] **S8-M2-T1: The four sample lines (Owner)**
+- [x] **S8-M2-T1: The four sample lines (Owner)**
   - **Who writes it.** The planner drafts four good sample lines of AI text from [ux-copy 4.7](../ux-copy.md#47-review-reviewhtml) (a reason, a reading, a second reading and a question). A second, stronger model reads them against the six signs of [ux-copy 1.1](../ux-copy.md#11-signs-of-machine-made-text). The owner approves the four lines in plain words. The commit holds no code.
   - **Build:** Create `src/clause_tracer/checking/prompt_files/sample_lines.toml` with four tables `[reason]`, `[reading_1]`, `[reading_2]`, `[question]`, each with a `text` key and a `slot` key. The lines come from the "Reason, words position", "Readings" and "Question" rows of ux-copy 4.7.
   - **Files:** `src/clause_tracer/checking/prompt_files/sample_lines.toml`.
