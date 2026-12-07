@@ -301,7 +301,7 @@ The values column gives the exact member names.
 - **`AiRecord` carries its own `schema_version`.** `AiRequest.inputs` is typed as the empty base class `StepInputs`.
 - **`ReviewStore`** has five methods in stage 1 (see "Ports").
 - **"Unlimited"** is the `CheckedValue.unlimited` field. "None" arrives as the number 0. Unlimited is walk-away when lower is better and unsure with `UNLIMITED_UNCLEAR` when higher is better (decided 14 Nov 2026, Spec 5 Rule 1).
-- **"Other start point" (Rule 5).** In stage 1 the rule makes a value unsure when it already carries `OTHER_START_POINT`. How a start point is compared is not yet decided (section 15.8).
+- **"Other start point" (Rule 5).** In stage 1 the rule makes a value unsure when it already carries `OTHER_START_POINT`. How a start point is compared is decided in section 15.8 (7 Dec 2026).
 - **A fourth match result**, `MatchUnconfirmed`, holds the position and the clauses to read.
 - **Rule 10.** In stage 1 the rule takes the documents not loaded that the label's evidence reaches (`LabelInput.outside_documents`). Which module builds the evidence trail is not yet decided (section 15.8).
 - **The extra shapes** of stage 1 are the table "Shapes for the stage 1 functions" and the enums `TextSlot`, `ScanFinding`, `DrawFailure`, `PlaybookProblemCode`, with the reason codes above.
@@ -811,9 +811,8 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Done when** the end-to-end replay test on the sample gives the Spec 14.5 labels.
 - **Tests, in the testing strategy.** Section 4 (the `checking` and `outputs` rows), sections 6.2 and 6.3, section 3 (end-to-end replay).
 - **Not yet decided** (from the stage 1 answers, 14 Nov 2026):
-  - **How a start point is compared** for Rule 5 ("30 days after acceptance" against "from invoice date"). Stage 1 only acts on an `OTHER_START_POINT` reason already on the value.
   - **Which module builds a label's evidence trail** (cross-references, defined terms, overrides), and so fills `LabelInput.outside_documents` for Rule 10.
-  - **Whether the quote check reuses `core`'s quote-check fold.** Section 4.2 asks the last check before drawing to be a different code path; sharing the fold would share one part of it.
+- **Decided 7 Dec 2026** (the stage 8 plan): the quote check shares only `fold_for_quote_check` with the last check before drawing, which keeps its own search, and a cross-check test covers the shared fold; a start point counts as the invoice date only when the whole text, after a few leading words such as "from" and "the", is a listed wording, and receipt of the invoice is unsure.
 - **Decided 20 Nov 2026** (question 8 of [the stage 3 plan](plans/stage-03-links.md)): an override that names a label's subject ("the payment terms prevail", Spec 4.5) is matched to labels here, in stage 8, which knows each position's topic. `links` reads only clause references, "this Agreement" and "this Clause".
 
 ### 15.9 Stage 9: the OpenRouter adapter and the first real run
