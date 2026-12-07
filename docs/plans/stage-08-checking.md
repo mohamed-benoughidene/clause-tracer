@@ -773,7 +773,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4; Spec 6.2 "Retries"; the BAML lesson of the real-project report (read the raw reply, never a coerced one).
   - **Depends on:** None
 
-- [ ] **S8-M2-T3: The provider-neutral schema builder**
+- [x] **S8-M2-T3: The provider-neutral schema builder**
   - **Build:** Create `src/clause_tracer/checking/schema.py`, and create `src/clause_tracer/checking/replies.py` holding only `REPLY_MODELS: tuple[type[BaseModel], ...] = ()` (M4 to M6 fill it).
     - `ALLOWED_KEYWORDS: frozenset[str]` is exactly `type, properties, required, additionalProperties, items, enum, anyOf, description, minItems, maxItems`.
     - `class SchemaKeywordError(ValueError)` with fields `path: str` and `keyword: str`.
