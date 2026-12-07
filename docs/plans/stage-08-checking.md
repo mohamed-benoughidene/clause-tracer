@@ -800,7 +800,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4, T1, T11; system design 15.8 (prompt rules, placeholder rule); testing strategy 6.3; the DSPy and replay lessons of the real-project report (the prompt text is part of the key).
   - **Depends on:** S8-M2-T1
 
-- [ ] **S8-M2-T5: The scripted AI fake**
+- [x] **S8-M2-T5: The scripted AI fake**
   - **Build:** Create `src/clause_tracer/checking/tests/scripted_ai.py` (a test helper, never imported by the app). `class ScriptedAi`: built with `ScriptedAi(replies: Mapping[str, Sequence[str | type[ModelServiceError]]])`; `complete(self, request: AiRequest) -> AiReply` pops the next item for `request.step`; a string becomes an `AiReply` with `raw_body=text.encode()`, `text=text`, `model_used="scripted"`, `provider_used="scripted"`, a zero `Usage` and `generation_id="scripted"`; an error class is raised with `{"step": request.step}`; an empty queue raises `AssertionError("no scripted reply for step ...")`. It keeps `requests: list[AiRequest]` of every request it saw, and `unused() -> dict[str, int]` of the replies never popped. It satisfies the `AiClient` protocol.
   - **Files:** `src/clause_tracer/checking/tests/scripted_ai.py`, `src/clause_tracer/checking/tests/test_scripted_ai.py`.
   - **Tests first:** `test_replies_come_in_order_per_step`; `test_error_class_is_raised_once`; `test_empty_queue_fails_loudly`; `test_unused_counts_what_was_never_asked`; `test_it_records_every_request`; `test_it_fits_the_ai_client_protocol` (a function typed `AiClient` accepts it; mypy checks this).
