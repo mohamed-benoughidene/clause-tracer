@@ -81,7 +81,8 @@ Matched clauses, checked quotes and values, labels, levels, explanations and not
 - A number before `hundred`, `thousand`, `million` or `billion` is not read.
 - A date such as `30 June` holds the number 30, so it passes the number-in-quote
   check.
-- An ambiguous notation (`1.500`, `up to 30`) is unsure, never read.
+- An ambiguous notation (`1.500`) or a bound word (`up to 30`) is unsure, never
+  read.
 
 ## Depends on
 core only. The AI client is passed in by cli.
