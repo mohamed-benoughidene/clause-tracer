@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 7, `adapters/presidio` (with small changes in `core` and `cli`) |
-| Status | In progress |
+| Status | Done |
 | Branch | One branch for each milestone: `feat/core-m1-detector-error`, `feat/adapters-m2-presidio-parts`, `feat/adapters-m3-presidio-engine`, `feat/cli-m4-detector-record`, `feat/repo-m5-planted-set-and-close`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 6 Dec 2026 |
 | Stage outline | [System design section 15.7](../system-design.md#157-stage-7-the-presidio-adapter) |
@@ -504,17 +504,17 @@ Each question holds a recommendation, and the tasks are written with it. The own
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3): `core`, `adapters/presidio`, `adapters`, `cli`.
-- [ ] Every promise the stage touches has its test (Constitution T13): no confirmed list drift (S7-M4-T6), no contract text in a detector error (S7-M4-T4), no network use (S7-M3-T3), the cued planted cases (S7-M5-T4 and T5).
-- [ ] The lines that state the project's status are updated (S7-M5-T8).
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] Presidio plus the code finders catch every cued planted name, company and address, and the owner has read the report of the rest (S7-M5-T5, S7-M5-T6).
-- [ ] The speed on a 60,000-character text is measured and written down (S7-M5-T7).
-- [ ] The loaded engine, model and recogniser list are asserted by a test (S7-M3-T3).
-- [ ] The `real_model` tests run green on Linux and Windows CI (S7-M3-T5).
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes with no errors.
+- [x] Each touched module's README records its shapes (Constitution S3): `core`, `adapters/presidio`, `adapters`, `cli`.
+- [x] Every promise the stage touches has its test (Constitution T13): no confirmed list drift (S7-M4-T6), no contract text in a detector error (S7-M4-T4), no network use (S7-M3-T3), the cued planted cases (S7-M5-T4 and T5).
+- [x] The lines that state the project's status are updated (S7-M5-T8).
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] Presidio plus the code finders catch every cued planted name, company and address, and the owner has read the report of the rest (S7-M5-T5, S7-M5-T6).
+- [x] The speed on a 60,000-character text is measured and written down (S7-M5-T7).
+- [x] The loaded engine, model and recogniser list are asserted by a test (S7-M3-T3).
+- [x] The `real_model` tests run green on Linux and Windows CI (S7-M3-T5).
 
 ## 8. Change log
 
@@ -558,3 +558,4 @@ Filled in by stage 7 on 7 Dec 2026.
 | 6 Dec 2026 | S7-M1-T1 | `DetectorError` is imported and listed in alphabetical order in `core/__init__.py`, not after `WrongPassphraseError`. The `detector_failed` row of the owner table `cli/tests/tables/exit_codes.toml` is typed in a commit of its own. | Ruff's import sort needs the alphabetical place, and Constitution T11 keeps code and an owner table apart. The owner approved the row and exit 5. | No |
 | 6 Dec 2026 | S7-M1-T3 | `DetectorFindings` is also added to `EXPECTED_FIELDS` in `core/tests/test_shapes.py`. | The parametrised field-order test then covers the new shape too. | No |
 | 6 Dec 2026 | S7-M3 review | Owner review follow-up, two error gaps the plan did not cover: (1) a fault while loading the engine now becomes `engine_failed`, as a fault in a window does (S7-M3-T2); (2) `--sample` prints `detector_failed: <reason>` and returns 1 on a `DetectorError` (S7-M3-T4). | The owner asked for both. A raw traceback on load or sample failure broke the error contract. | Yes |
+| 7 Dec 2026 | Stage 7 closed | Owner confirmed stage 7 is done; status set to Done and the Done-when list ticked. The owner dropped the lawyer check of question 13 (no lawyer is available); the legal position stays the owner's (ADR 0016). | The owner's answer in chat |
