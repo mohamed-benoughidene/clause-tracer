@@ -65,6 +65,71 @@ listed wordings; any other event word wins first. `start_point_reasons(text)
 -> tuple[ReasonCode, ...]` gives `OTHER_START_POINT` for `OTHER` and
 `RECEIPT_OF_INVOICE`, and nothing for the invoice date or no start point.
 
+### `parse_reply`
+
+`parse_reply[M: BaseModel](model: type[M], text: str) -> ReplyParsed[M] | ReplyRefused`
+
+Input: a reply model and the exact reply text. Output: `ReplyParsed(value=...)`,
+the model's own value, or `ReplyRefused(problem=...)` with `ReplyProblem`
+`EMPTY`, `NOT_JSON`, `DUPLICATE_KEY`, `NOT_A_NUMBER` or `WRONG_SHAPE`. Empty or
+blank text is `EMPTY`; a repeated JSON key, `NaN` or `Infinity`, and a value the
+model refuses under strict validation each get their own reason. It never raises
+for a bad reply. No side effects.
+
+### `build_schema`, `check_schema_keywords`, `schema_id`
+
+`build_schema(model: type[BaseModel]) -> dict[str, object]` turns a reply
+model's JSON schema into the provider-neutral form: every `$ref` is inlined,
+`title` and `default` are dropped, every property is required, every object is
+closed (`additionalProperties` false) and `oneOf` becomes `anyOf`. It then
+checks the keywords and returns the schema.
+
+`check_schema_keywords(schema: Mapping[str, object]) -> None` raises
+`SchemaKeywordError(path=..., keyword=...)` for the first keyword outside
+`ALLOWED_KEYWORDS`. A key named `properties` holds field names, so only the
+values below it are checked.
+
+`schema_id(model: type[BaseModel]) -> str` is the model's class name in snake
+case, then `_v` and its `SCHEMA_VERSION`, such as `extract_reply_v1`.
+
+### `load_prompt`, `render_messages`
+
+`load_prompt(step: str, version: int, *, folder: Path | None = None) -> Prompt`
+reads `<step>_v<version>.txt` from `folder` (or `prompt_files/`). The file holds
+the system text, a line that is exactly `=== user ===`, then the user template.
+`Prompt` holds `step`, `version`, `system`, `user_template` and `sha256` (the
+hash of the file's bytes). A missing file or a missing separator line raises
+`ValueError`.
+
+`render_messages(prompt: Prompt, slots: Mapping[str, str]) -> tuple[PromptMessage, ...]`
+fills the `{name}` slots of the user template and returns one `system` and one
+`user` message. A missing slot raises `KeyError`; a slot the template does not
+use raises `ValueError`.
+
+`prompt_rules.py` holds the fixed rules: `PLACEHOLDER_RULE` (the exact sentence
+about placeholders) and `SIX_SIGNS_RULES` (six lines, one per sign of ux-copy
+1.1). `prompt_files/manifest.toml` locks every released prompt file by SHA-256.
+
+### `build_request`
+
+`build_request(*, prompt, slots, inputs, model, settings, max_tokens, retry_note=None) -> AiRequest`
+
+Joins the rendered prompt, the step's own `StepInputs`, the reply schema and the
+model settings into one `AiRequest`. `CallSettings` holds `model` and
+`privacy_mode`; `cli` converts its own shape to it. The slot `retry_note` is
+always filled (empty text when `None`), so a retry changes the request hash on
+purpose and does not hit the saved record of the first ask.
+
+## Test helpers
+
+- `tests/scripted_ai.py`: `ScriptedAi(replies)`, an `AiClient` fake. It returns
+  the scripted reply of each step in order, raises a scripted
+  `ModelServiceError` class once, records every request and counts the replies
+  that were never asked for. The app never imports it.
+- `tests/prompts_for_test/demo_v1.txt`: a small prompt file for the loader tests.
+- `prompt_files/sample_lines.toml`: the owner's four approved sample lines, each
+  with its text and the `TextSlot` it stands for.
+
 ## Input shape
 Placeholder text, positions and a playbook snapshot. The search words of the
 starter positions live in `cli/starters/starter_keywords.toml`, which `cli`

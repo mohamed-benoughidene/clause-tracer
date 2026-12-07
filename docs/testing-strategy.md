@@ -105,6 +105,8 @@ Everything around the model: parsing, validation, the one retry, the fallbacks a
 
 A fast test renders every prompt version with sample inputs and asserts the Spec 6.2 rules: no playbook names, no To or From names, no notes, and no acceptable limits in steps 10 and 13. A released prompt file is never edited; a change adds a new version. A second test checks that each reply schema uses only keywords that both the provider's strict mode and Pydantic enforce.
 
+The keyword test and the 400-clause-id size test run free in stage 8 (`checking/tests/test_schema.py`). The per-endpoint schema test is a gated paid task (stage 8 plan, section 5, M8, "Gated tasks").
+
 ### 6.4 The real adapter, without a key
 
 The OpenRouter adapter is tested against saved response bodies through `httpx2.MockTransport`, which is built into the HTTP client. A small handler refuses any request with no saved body and reports saved bodies nothing used. The same contract suite runs live inside the paid run.

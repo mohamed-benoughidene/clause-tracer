@@ -816,7 +816,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4, T1; ADR 0005 and its amendment of 3 Dec 2026 (the cache key); question 6 below.
   - **Depends on:** S8-M2-T3, S8-M2-T4
 
-- [ ] **S8-M2-T7: Docs for milestone 2**
+- [x] **S8-M2-T7: Docs for milestone 2**
   - **Build:** In `src/clause_tracer/checking/README.md`, add the shapes of `reply_parser`, `schema`, `prompts`, `requests` and the test helpers. In `docs/testing-strategy.md` section 6.3, note that the keyword test and the 400-id size test run free in stage 8, and that the per-endpoint test is a gated paid task (section 5, M8, "Gated tasks").
   - **Files:** `src/clause_tracer/checking/README.md`, `docs/testing-strategy.md`.
   - **Tests first:** The copy lint is the check.
