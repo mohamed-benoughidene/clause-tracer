@@ -786,7 +786,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4, T1; testing strategy 6.3 (schema keyword test); the Context7 facts of section 4; ADR 0015.
   - **Depends on:** None
 
-- [ ] **S8-M2-T4: Prompt files, the loader and the hash manifest**
+- [x] **S8-M2-T4: Prompt files, the loader and the hash manifest**
   - **Build:** Create `src/clause_tracer/checking/prompts.py`, `src/clause_tracer/checking/prompt_files/manifest.toml` and `src/clause_tracer/checking/prompt_rules.py`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class Prompt`: `step: str`, `version: int`, `system: str`, `user_template: str`, `sha256: str`.
     - `def load_prompt(step: str, version: int, *, folder: Path | None = None) -> Prompt`: reads `<step>_v<version>.txt` from `folder`, or from `prompt_files/` when `folder` is `None` (the tests pass `tests/prompts_for_test/`); the file holds the system text, a line that is exactly `=== user ===`, then the user template. A missing file or a file without the separator line raises `ValueError`. `sha256` is the hash of the file's bytes.

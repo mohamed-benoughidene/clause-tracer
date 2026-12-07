@@ -1,0 +1,4 @@
+# The released prompt files, locked by SHA-256. A line is added when a prompt
+# is released (M4 to M6), as "<step>_v<n>" = "<sha256>".
+
+[released]
