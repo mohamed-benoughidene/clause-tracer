@@ -83,10 +83,11 @@ def test_additional_properties_false_on_every_object() -> None:
 
     class Outer(BaseModel):
         inner: Inner
+        data: dict[str, str]
 
     schema = build_schema(Outer)
     for node in _objects(schema):
-        if "properties" in node:
+        if node.get("type") == "object":
             assert node["additionalProperties"] is False
 
 

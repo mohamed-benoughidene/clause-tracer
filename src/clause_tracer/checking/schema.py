@@ -90,9 +90,10 @@ def _clean(node: object) -> object:
         new_key = "anyOf" if key == "oneOf" else key
         result[new_key] = _clean(value)
     properties = result.get("properties")
-    if isinstance(properties, dict):
-        result["required"] = list(properties)
+    if result.get("type") == "object":
         result["additionalProperties"] = False
+        if isinstance(properties, dict):
+            result["required"] = list(properties)
     return result
 
 
