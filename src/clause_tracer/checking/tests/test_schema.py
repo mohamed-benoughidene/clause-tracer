@@ -64,7 +64,7 @@ def test_nested_model_is_inlined() -> None:
         x: str
 
     class Outer(BaseModel):
-        inner: Inner
+        inner: Inner = Field(description="the inner part")
 
     schema = build_schema(Outer)
     assert "$defs" not in schema
@@ -74,6 +74,7 @@ def test_nested_model_is_inlined() -> None:
     inner = cast(dict[str, object], properties["inner"])
     inner_properties = cast(dict[str, object], inner["properties"])
     assert inner_properties["x"] == {"type": "string"}
+    assert inner["description"] == "the inner part"
 
 
 def test_additional_properties_false_on_every_object() -> None:

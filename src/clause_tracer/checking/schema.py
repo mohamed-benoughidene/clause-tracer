@@ -70,7 +70,8 @@ def _inline_references(node: object, defs: Mapping[str, object]) -> object:
             target = defs[name]
             if not isinstance(target, dict):
                 raise TypeError(f"definition {name} is not an object")
-            return _inline_references(target, defs)
+            siblings = {key: value for key, value in node.items() if key != "$ref"}
+            return _inline_references({**target, **siblings}, defs)
         return {key: _inline_references(value, defs) for key, value in node.items()}
     if isinstance(node, list):
         return [_inline_references(item, defs) for item in node]
