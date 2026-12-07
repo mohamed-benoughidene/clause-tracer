@@ -223,7 +223,7 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 5 Dec 2026, when stage 6 closed. A point worded in another way can still be missing.
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 7 Dec 2026, when stage 7 closed. A point worded in another way can still be missing.
 
 ### Decide before stage 6
 
@@ -234,10 +234,6 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 | Point | Full text |
 | --- | --- |
 | **Table rows, page numbers and signature lines give wrong clauses** (question 26, before stage 8) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
-| The detector port says it raises nothing, but the real detector must fail with an error (stage 7: planned in S7-M1-T1 and T2, [question 1](stage-07-presidio-adapter.md#6-open-questions)) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| Speed of Presidio on a 60,000-character contract, and its download size (stage 7) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| The set of planted personal data is not built (stage 7) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
-| The pinned Presidio settings and their test, and a look at the Text Anonymization Benchmark (stage 7) | [ADR 0008 action items 3 and 7](../adr/0008-personal-data-detection-bundle.md#action-items) |
 | The closed list of clause types is still a draft (stage 8) | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
 | Look-alike letters; the Unicode data needs a licence decision (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | Do hidden text and furniture go into the text sent to the AI (stage 8)? | [stage 5, section 2](stage-05-ingest-word-pdf.md#2-scope) |
@@ -274,6 +270,7 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 | Point | Full text |
 | --- | --- |
 | The built app must answer `--read-child` | [`cli` README](../../src/clause_tracer/cli/README.md#the-frozen-build) |
+| Download size of the installer with the model (stage 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Show Word list levels as indents, and Word tables as tables | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Words for: a paste over the limits, form fields, comments and additions, a PDF over 400,000 characters, over 50,000 hidden items | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Which reviews count as affected when auto-delete is lowered | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -308,7 +305,6 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 | The "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Auto-delete on a timer while the engine runs (a command runs it at its start and after each sent run) | Stage 12, with `serve` | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Typed party details on the command line | Stage 9, first milestone | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), owner, 4 Dec 2026, open question 9 |
-| The detector's findings as a raw record | Stage 7 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | The screens for playbook export and "Delete all reviews" (the functions exist; no command calls them) | Stage 12 | [stage 6, section 9](stage-06-store-secrets-runner.md#9-notes-for-the-next-stage) |
 
 ### No stage set
@@ -419,6 +415,16 @@ Accepted or recorded behaviour. A line here is a short name only.
 - The passphrase path is used only where Linux has no password store.
 - A stop between delete and set in `put_secret` loses that secret.
 - Without a password store window, making a store may stop with `locked` every time (not tested).
+
+**`adapters/presidio`** ([full list](../../src/clause_tracer/adapters/presidio/README.md#known-limits), [stage 7, section 9](stage-07-presidio-adapter.md#9-notes-for-the-next-stage))
+
+- The model wheel is not on PyPI, so `pip install` of the built package cannot find it (stage 12 decides).
+- The window rule keeps a name whole only when it is shorter than the overlap of 1,000 characters.
+- A Draft made before stage 7 does not show Presidio's findings (question 8).
+- The model reads English only.
+- Mapping `ORG` to company can hide statute titles, courts and role words: the control set hid 3 of 8 phrases.
+- The speed is measured on a CI runner only, on the sample text repeated to 60,000 characters.
+- The claim on the planted set is a bound, not a proof for real contracts. Uncued addresses stayed readable in 26 of 50 cases with Presidio.
 
 **`cli`** ([full list](../../src/clause_tracer/cli/README.md#known-limits))
 

@@ -79,13 +79,13 @@ The recall figures are a vendor's, with code "available on request". No public b
 - Revisit when the planted-entity set shows a gain for `lg` or GLiNER whose confidence interval excludes zero, or when Presidio v3 changes the defaults.
 
 ## Action Items
-1. [ ] Measure Presidio latency on a real 60,000-character contract on the developer's machine.
-2. [ ] Build the planted-entity generator with Faker and real dictionaries, and score "any token survives in the placeholder text" per type.
-3. [ ] Write the pinned config and the test that asserts engine, model and recogniser list.
+1. [x] Measure Presidio latency on a real 60,000-character contract on the developer's machine. (Done 7 Dec 2026 in stage 7, with the scope the owner chose: a CI runner and the sample text repeated to 60,000 characters, not a real contract on a laptop; see the stage 7 plan, question 11.)
+2. [x] Build the planted-entity generator with Faker and real dictionaries, and score "any token survives in the placeholder text" per type. (Done 7 Dec 2026 in stage 7: Faker only, no separate dictionaries; see the stage 7 plan, section 9.)
+3. [x] Write the pinned config and the test that asserts engine, model and recogniser list. (Done in stage 7, milestones 2 and 3.)
 4. [ ] Check spaCy model loading under PyInstaller one-dir ([ADR 0009](0009-desktop-shell-protocol-and-packaging.md)).
 5. [x] Tick the Presidio bundling item in Spec 13 (done 12 Nov 2026).
 6. [ ] State the download size in Spec 9, once measured.
-7. [ ] Check the Text Anonymization Benchmark, which the research did not look at, before building the planted-entity set.
+7. [x] Check the Text Anonymization Benchmark, which the research did not look at, before building the planted-entity set. (Done 6 Dec 2026 in stage 7; the summary is in the stage 7 plan, section 9.)
 
 ## Amendment (13 Nov 2026): known names are replaced in position text and rewrite instructions too
 

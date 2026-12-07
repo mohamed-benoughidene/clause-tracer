@@ -314,7 +314,7 @@ From build stage 6, a marked step runs the real-password-store tests: on Linux u
 | No native-code fuzzing: Atheris installs on Linux x86_64 only and does not guide native code (PDFium, qpdf, libxml2), and the nightly run does not cover Windows | 5: kept as a known gap, recorded 1 Dec 2026 |
 | No samples or golden files in any module | 2 to 5, with each module: `ingest` closed 20 Nov 2026, `links` closed 21 Nov 2026, `privacy` closed 22 Nov 2026 |
 | No hostile-file fixtures or test PDFs | 5 (`ingest`): closed 28 Nov 2026 |
-| No planted-entity set | 7 (Presidio adapter) |
+| No planted-entity set | 7 (Presidio adapter): closed 7 Dec 2026 |
 | No saved AI replies | 8 and 9 |
 | No test set or answer keys | 10. Start writing the ten contracts during stage 1, because they take the longest |
 | No interface, protocol or installer tests | 12 |

@@ -27,6 +27,8 @@ With `--sample` it does the same, runs the detector on `samples/sample.txt`, and
 ## Measured
 The model wheel `en_core_web_md` 3.8.0 is 33,480,380 bytes (31.9 MB).
 
+Speed, 7 Dec 2026: `load_and_first_find_seconds=5.643 second_find_seconds=1.811 characters=60000 windows=4`. The first call loads the model; the second call does not. Measured on a CI runner (`ubuntu-latest`), not on a laptop, on the sample text repeated to 60,000 characters, not on a real contract. Windows is not measured. A first number from a user's laptop can replace it later.
+
 ## Known limits
 - The engine loads on the first call that has text, in the main process. An empty text returns nothing and loads nothing.
 - The model must be installed and must be version 3.8.0. A missing or other version stops the detector with `DetectorError`. The adapter never lets Presidio download a model.
