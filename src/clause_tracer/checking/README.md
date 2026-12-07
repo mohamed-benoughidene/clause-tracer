@@ -109,6 +109,8 @@ use raises `ValueError`.
 `prompt_rules.py` holds the fixed rules: `PLACEHOLDER_RULE` (the exact sentence
 about placeholders) and `SIX_SIGNS_RULES` (six lines, one per sign of ux-copy
 1.1). `prompt_files/manifest.toml` locks every released prompt file by SHA-256.
+`prompt_files/sample_lines.toml` holds the owner's four approved sample lines,
+each with its text and the `TextSlot` it stands for.
 
 ### `build_request`
 
@@ -127,13 +129,12 @@ purpose and does not hit the saved record of the first ask.
   `ModelServiceError` class once, records every request and counts the replies
   that were never asked for. The app never imports it.
 - `tests/prompts_for_test/demo_v1.txt`: a small prompt file for the loader tests.
-- `prompt_files/sample_lines.toml`: the owner's four approved sample lines, each
-  with its text and the `TextSlot` it stands for.
 
 ## Input shape
 Placeholder text, positions and a playbook snapshot. The search words of the
 starter positions live in `cli/starters/starter_keywords.toml`, which `cli`
-loads and passes in; `checking` reads no file.
+loads and passes in. `checking` reads only its own prompt files, in
+`checking/prompt_files/`, through `load_prompt`.
 
 ## Output shape
 Matched clauses, checked quotes and values, labels, levels, explanations and not-covered summaries.
