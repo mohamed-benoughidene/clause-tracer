@@ -1,0 +1,100 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Rows drafted by an AI agent (7 Dec 2026), read by a second model. Owner approval date: 7 Dec 2026. Rows named judgment-* wait for the owner's decision.
+
+[[case]]
+id = "pound-sign-thousands"
+raw = "\u00A31,500"
+expected = "1500"
+
+[[case]]
+id = "dollar-sign"
+raw = "$500"
+expected = "500"
+
+[[case]]
+id = "euro-sign"
+raw = "\u20AC500"
+expected = "500"
+
+[[case]]
+id = "code-after"
+raw = "500 GBP"
+expected = "500"
+
+[[case]]
+id = "code-before"
+raw = "GBP 500"
+expected = "500"
+
+[[case]]
+id = "code-lower-case"
+raw = "usd 500"
+expected = "500"
+
+[[case]]
+id = "thousands-and-pence"
+raw = "1,500.50"
+expected = "1500.50"
+
+[[case]]
+id = "plain-figure"
+raw = "500"
+expected = "500"
+
+[[case]]
+id = "trailing-zeros"
+raw = "500.00"
+expected = "500.00"
+
+[[case]]
+id = "space-after-sign"
+raw = "\u00A3 500"
+expected = "500"
+
+[[case]]
+id = "ambiguous-dot-thousands"
+raw = "\u00A31.500"
+
+[[case]]
+id = "comma-decimal"
+raw = "\u00A31,50"
+
+[[case]]
+id = "amount-in-words"
+raw = "five hundred"
+
+[[case]]
+id = "amount-with-word-currency"
+raw = "500 pounds"
+
+[[case]]
+id = "amount-with-period"
+raw = "\u00A3500 per month"
+
+[[case]]
+id = "negative-amount"
+raw = "\u00A3-500"
+
+[[case]]
+id = "empty-text"
+raw = ""
+
+[[case]]
+id = "amount-with-million"
+raw = "\u00A31 million"
+
+[[case]]
+id = "amount-with-k"
+raw = "\u00A35k"
+
+[[case]]
+id = "amount-range"
+raw = "\u00A3500 to \u00A31,000"
+
+[[case]]
+id = "amount-plus-vat"
+raw = "\u00A3500 plus VAT"
+
+[[case]]
+id = "amount-in-foreign-digits"
+raw = "\u00A3\u0663\u0660"

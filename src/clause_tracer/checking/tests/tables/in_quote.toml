@@ -1,0 +1,266 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Rows drafted by an AI agent (7 Dec 2026), read by a second model. Owner approval date: 7 Dec 2026. Rows named judgment-* or known-limit wait for the owner's decision.
+
+[[case]]
+id = "figure-in-text"
+number = "30"
+quote = "within 30 days of the invoice date"
+expected = true
+
+[[case]]
+id = "number-as-word"
+number = "30"
+quote = "within thirty days"
+expected = true
+
+[[case]]
+id = "word-and-figure"
+number = "30"
+quote = "thirty (30) days"
+expected = true
+
+[[case]]
+id = "compound-word"
+number = "45"
+quote = "forty-five days"
+expected = true
+
+[[case]]
+id = "spaced-compound-word"
+number = "21"
+quote = "twenty one days"
+expected = true
+
+[[case]]
+id = "thousands-comma"
+number = "1500"
+quote = "a fee of 1,500 words"
+expected = true
+
+[[case]]
+id = "thousands-and-decimal"
+number = "12111.123"
+quote = "12,111.123"
+expected = true
+
+[[case]]
+id = "trailing-zero-decimal"
+number = "30"
+quote = "30.0 days"
+expected = true
+
+[[case]]
+id = "fraction-sign"
+number = "0.5"
+quote = "\u00BD of the fee"
+expected = true
+
+[[case]]
+id = "fraction-words"
+number = "0.5"
+quote = "one half of the fee"
+expected = true
+
+[[case]]
+id = "net-term"
+number = "30"
+quote = "net 30"
+expected = true
+
+[[case]]
+id = "percent-sign"
+number = "50"
+quote = "50% of the total"
+expected = true
+
+[[case]]
+id = "glued-hyphen-unit"
+number = "30"
+quote = "a 30-day period"
+expected = true
+
+[[case]]
+id = "business-days"
+number = "2"
+quote = "2 business days"
+expected = true
+
+[[case]]
+id = "part-of-larger-figure"
+number = "30"
+quote = "within 130 days"
+expected = false
+
+[[case]]
+id = "part-of-percent"
+number = "5"
+quote = "50% of the total"
+expected = false
+
+[[case]]
+id = "ambiguous-first-reading"
+number = "1.5"
+quote = "1.500 days"
+expected = true
+
+[[case]]
+id = "ambiguous-second-reading"
+number = "1500"
+quote = "1.500 days"
+expected = true
+
+[[case]]
+id = "ambiguous-other-number"
+number = "15"
+quote = "1.500 days"
+expected = false
+
+[[case]]
+id = "range-low-end"
+number = "15"
+quote = "15 to 30 days"
+expected = true
+
+[[case]]
+id = "range-high-end"
+number = "30"
+quote = "15 to 30 days"
+expected = true
+
+[[case]]
+id = "range-middle-number"
+number = "20"
+quote = "15 to 30 days"
+expected = false
+
+[[case]]
+id = "two-numbers-both-present"
+number = "60"
+quote = "30 and 60 days"
+expected = true
+
+[[case]]
+id = "date-in-the-quote-known-limit"
+number = "30"
+quote = "payment by 30 June 2026"
+expected = true
+
+[[case]]
+id = "thousands-protect-the-number"
+number = "30"
+quote = "\u00A330,000"
+expected = false
+
+[[case]]
+id = "zero-and-none"
+number = "0"
+quote = "none"
+expected = true
+
+[[case]]
+id = "zero-and-no-late-fees"
+number = "0"
+quote = "No late fees"
+expected = false
+
+[[case]]
+id = "look-alike-letter-in-figure"
+number = "30"
+quote = "3O days"
+expected = false
+
+[[case]]
+id = "number-before-hundred-is-not-read"
+number = "1"
+quote = "within one hundred days"
+expected = false
+
+[[case]]
+id = "number-before-million-is-not-read"
+number = "1"
+quote = "\u00A31 million"
+expected = false
+
+[[case]]
+id = "judgment-large-word-value"
+number = "100"
+quote = "one hundred days"
+expected = false
+
+[[case]]
+id = "fourteen-is-not-four"
+number = "4"
+quote = "fourteen days"
+expected = false
+
+[[case]]
+id = "sixty-is-not-six"
+number = "6"
+quote = "sixty days"
+expected = false
+
+[[case]]
+id = "seventeen-is-not-seven"
+number = "7"
+quote = "seventeen days"
+expected = false
+
+[[case]]
+id = "eighteen-is-not-eight"
+number = "8"
+quote = "eighteen days"
+expected = false
+
+[[case]]
+id = "ninety-is-not-nine"
+number = "9"
+quote = "ninety days"
+expected = false
+
+[[case]]
+id = "thirty-five-is-not-thirty"
+number = "30"
+quote = "thirty-five days"
+expected = false
+
+[[case]]
+id = "twenty-one-is-not-twenty"
+number = "20"
+quote = "twenty one days"
+expected = false
+
+[[case]]
+id = "twenty-one-is-not-one"
+number = "1"
+quote = "twenty one days"
+expected = false
+
+[[case]]
+id = "forty-five-is-not-five"
+number = "5"
+quote = "forty-five days"
+expected = false
+
+[[case]]
+id = "decimal-is-not-its-whole-part"
+number = "30"
+quote = "30.5 days"
+expected = false
+
+[[case]]
+id = "decimal-is-not-its-first-digit"
+number = "1"
+quote = "1.5 days"
+expected = false
+
+[[case]]
+id = "arabic-indic-zero-after-figure"
+number = "30"
+quote = "3\u0660 days"
+expected = false
+
+[[case]]
+id = "full-width-digits"
+number = "30"
+quote = "\uFF13\uFF10 days"
+expected = false
