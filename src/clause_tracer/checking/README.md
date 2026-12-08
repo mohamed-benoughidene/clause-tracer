@@ -72,9 +72,10 @@ listed wordings; any other event word wins first. `start_point_reasons(text)
 Input: a reply model and the exact reply text. Output: `ReplyParsed(value=...)`,
 the model's own value, or `ReplyRefused(problem=...)` with `ReplyProblem`
 `EMPTY`, `NOT_JSON`, `DUPLICATE_KEY`, `NOT_A_NUMBER` or `WRONG_SHAPE`. Empty or
-blank text is `EMPTY`; a repeated JSON key, `NaN` or `Infinity`, and a value the
-model refuses under strict validation each get their own reason. It never raises
-for a bad reply. No side effects.
+blank text is `EMPTY`; a repeated JSON key and a value the model refuses under
+strict validation each get their own reason. `NaN`, `Infinity`, a huge integer
+(more than 100 digits), an infinity written as `1e999` and a lone surrogate each
+give `NOT_A_NUMBER`, like `NaN`. It never raises for a bad reply. No side effects.
 
 ### `build_schema`, `check_schema_keywords`, `schema_id`
 
