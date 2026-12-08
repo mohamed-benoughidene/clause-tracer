@@ -1,30 +1,43 @@
 """The steps of a review (S6-M5-T6; O-46, O-87, O-88, O-90, Q-B8).
 
-Every step is code-only. The `find` step is version 2 (stage 7: its input now
-includes what the detector found). The other steps are version 1. A Draft runs
-read, split, links, find and group; a sent review adds anonymise, which reads
-the confirmed privacy list, and sent_text, which builds the text that leaves
-the computer.
+The `find` step is version 2 (stage 7: its input now includes what the
+detector found) and `sent_text` is version 2 (stage 8: it keeps both maps of
+the sent text). The other steps are version 1. A Draft runs read, split,
+links, find and group; a sent review adds anonymise, which reads the
+confirmed privacy list, sent_text, which builds the text that leaves the
+computer, and match, the AI step that matches the positions against it.
 """
 
+import tomllib
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 
 from clause_tracer.adapters.storage.codec import decode
-from clause_tracer.checking.sent_text import build_sent_text
+from clause_tracer.checking.matching import MATCH_PROMPT_HASH, ClauseText, match_positions
+from clause_tracer.checking.requests import CallSettings as CheckingCallSettings
+from clause_tracer.checking.sent_text import SentText, build_sent_text, sent_span_of
+from clause_tracer.checking.word_search import WordList
+from clause_tracer.cli.ai_adapter import CallerAiClient
+from clause_tracer.cli.names import hide_names
+from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.core import (
     Clause,
     Document,
     LinkMap,
+    MatchOutcome,
     PiiDetector,
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderText,
+    Playbook,
+    PositionId,
     RawKind,
     ReviewCancelled,
     SentTextRecord,
     UnreadableFileError,
+    original_to_sent_span,
 )
 from clause_tracer.ingest import split_clauses
 from clause_tracer.links import map_links
@@ -193,17 +206,123 @@ def sent_text_step() -> StepSpec:
         document = _document(call.outputs["read"])
         placeholder = _placeholder(call.outputs["anonymise"])
         sent = build_sent_text(placeholder, document.hidden, document.furniture)
-        return SentTextRecord(text=sent.text, to_placeholder=sent.to_placeholder)
+        return SentTextRecord(
+            text=sent.text,
+            to_placeholder=sent.to_placeholder,
+            to_placeholder_end=sent.to_placeholder_end,
+        )
 
     return StepSpec(
         name="sent_text",
-        version=1,
+        version=2,
         output_shape=SentTextRecord,
         output_many=False,
         prompt_hash=None,
         raw_inputs=(),
         step_inputs=("read", "anonymise"),
         run=run,
+    )
+
+
+STARTER_KEYWORDS = Path(__file__).parent / "starters" / "starter_keywords.toml"
+
+
+def _starter_word_lists(playbook: Playbook) -> dict[PositionId, WordList]:
+    """The word list of each position that is unchanged from the starter.
+
+    A position keeps its list only when both its id and its topic equal those
+    of the starter position. The whole-playbook flag is not used, so one
+    edited position loses its list and the others keep theirs (S8-M4-T4).
+    """
+
+    data = tomllib.loads(STARTER_KEYWORDS.read_text(encoding="utf-8"))
+    words: dict[str, list[str]] = data["words"]
+    weak: dict[str, list[str]] = data.get("weak_words", {})
+    starter_topics = {position.id: position.topic for position in load_starter().positions}
+    lists: dict[PositionId, WordList] = {}
+    for position in playbook.positions:
+        if starter_topics.get(position.id) != position.topic:
+            continue
+        if position.id not in words:
+            continue
+        lists[position.id] = WordList(
+            words=tuple(words[position.id]),
+            weak_words=tuple(weak.get(position.id, ())),
+        )
+    return lists
+
+
+def _sent_text(value: object) -> SentText:
+    if not isinstance(value, SentTextRecord):
+        raise TypeError("the sent_text step did not return its record")
+    return SentText(
+        text=value.text,
+        to_placeholder=value.to_placeholder,
+        to_placeholder_end=value.to_placeholder_end,
+    )
+
+
+def _clause_texts(call: StepCall) -> tuple[ClauseText, ...]:
+    """Each clause's slice of the sent text, in document order."""
+
+    clauses = _clauses(call.outputs["split"])
+    placeholder = _placeholder(call.outputs["anonymise"])
+    sent = _sent_text(call.outputs["sent_text"])
+    texts: list[ClauseText] = []
+    for clause in clauses:
+        placeholder_span = original_to_sent_span(placeholder.segments, clause.span)
+        text = ""
+        if placeholder_span is not None:
+            sent_span = sent_span_of(sent, placeholder_span)
+            if sent_span is not None:
+                text = sent.text[sent_span.start : sent_span.end]
+        texts.append(
+            ClauseText(
+                clause_id=clause.id,
+                number=clause.number or "",
+                heading=clause.heading or "",
+                text=text,
+            )
+        )
+    return tuple(texts)
+
+
+def match_step() -> StepSpec:
+    """Match the playbook positions against the sent clauses."""
+
+    def run(call: StepCall) -> MatchOutcome:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        payloads = call.raw[RawKind.PLAYBOOK_SNAPSHOT]
+        if not payloads:
+            raise ValueError("the match step needs the playbook snapshot")
+        playbook = decode(payloads[-1], Playbook, part="playbook_snapshot")
+        return match_positions(
+            positions=playbook.positions,
+            clauses=_clause_texts(call),
+            word_lists=_starter_word_lists(playbook),
+            hide_names=hide_names(call.outputs),
+            ai=CallerAiClient(call.ai),
+            settings=CheckingCallSettings(
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+            ),
+            cancel=call.cancel,
+        )
+
+    return StepSpec(
+        name="match",
+        version=1,
+        output_shape=MatchOutcome,
+        output_many=False,
+        prompt_hash=MATCH_PROMPT_HASH,
+        raw_inputs=(RawKind.PLAYBOOK_SNAPSHOT,),
+        step_inputs=("read", "split", "links", "anonymise", "sent_text"),
+        run=run,
+        prompt_steps=("match_position", "match_clause", "match_pair"),
     )
 
 
@@ -235,7 +354,7 @@ def sent_steps(
     """The steps of a sent review, and any stand-in step a test adds."""
 
     draft = draft_steps(source_name=source_name, reader=reader, detector=detector)
-    return (*draft, anonymise_step(), sent_text_step(), *extra)
+    return (*draft, anonymise_step(), sent_text_step(), *extra, match_step())
 
 
 def _document(value: object) -> Document:

@@ -227,6 +227,31 @@ def judge_step() -> StepSpec:
     )
 
 
+class RoutingAiClient:
+    """An AiClient that sends the match prompts to one client and the rest to another."""
+
+    def __init__(self, *, match: AiClient, other: AiClient) -> None:
+        self._match = match
+        self._other = other
+
+    def complete(self, request: AiRequest) -> AiReply:
+        if request.step.startswith("match_"):
+            return self._match.complete(request)
+        return self._other.complete(request)
+
+
+def match_replies(
+    *, positions: int = 20, batches: int = 20, pairs: int = 200
+) -> dict[str, list[str]]:
+    """Replies for a match step that a test does not check, with every pair confirmed."""
+
+    return {
+        "match_position": ['{"clause_ids": []}'] * positions,
+        "match_clause": ['{"clauses": []}'] * batches,
+        "match_pair": ['{"answer": true}'] * pairs,
+    }
+
+
 class CountingClient:
     """An AiClient fake that counts calls and can fail a chosen one."""
 

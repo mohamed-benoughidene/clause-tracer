@@ -200,7 +200,7 @@ def test_no_playbook_text_reaches_the_logs(tmp_path: Path) -> None:
     refused.write_text(
         json.dumps(_canary_playbook(why_note=PLAYBOOK_CANARIES[-1])), encoding="utf-8"
     )
-    env = make_env(tmp_path)
+    env = make_env(tmp_path, ai_client=CountingClient())
 
     review_args = ["review", "--input", str(SAMPLE_CONTRACT), "--playbook"]
     assert main([*review_args, str(refused)], env=env) == ExitCode.INPUT_FILE

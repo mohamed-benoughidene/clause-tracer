@@ -172,9 +172,13 @@ class ValueVerdict:
 class SentTextRecord:
     """The text sent to the AI, with the map back to the placeholder text.
 
-    to_placeholder holds one entry for each code point of text: the index
-    of the placeholder text that it stands for (S8-M3-T1).
+    to_placeholder and to_placeholder_end hold one entry for each code
+    point of text: the first index, and the index after the last
+    character, of the placeholder text that it stands for (S8-M3-T1,
+    S8-M4-T6). Both maps are kept, so a caller can rebuild the SentText
+    and cut a clause's slice of the sent text.
     """
 
     text: str
     to_placeholder: tuple[int, ...]
+    to_placeholder_end: tuple[int, ...]

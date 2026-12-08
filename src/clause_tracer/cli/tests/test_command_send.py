@@ -10,6 +10,7 @@ import pytest
 import clause_tracer.ingest
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend
 from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.checking.tests.scripted_ai import ScriptedAi
 from clause_tracer.cli._wiring import CancelFlag
 from clause_tracer.cli.commands import privacy, resume, review, send
 from clause_tracer.cli.engine import open_engine
@@ -19,7 +20,13 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.cli.tests.env_for_tests import make_env
-from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient, echo_step
+from clause_tracer.cli.tests.steps_for_tests import (
+    NOW,
+    CountingClient,
+    RoutingAiClient,
+    echo_step,
+    match_replies,
+)
 from clause_tracer.core import (
     AiClient,
     Document,
@@ -90,7 +97,7 @@ def _prepared(
 
 
 def test_send_runs_to_ready_to_check(tmp_path: Path) -> None:
-    env, review_id = _prepared(tmp_path)
+    env, review_id = _prepared(tmp_path, ai_client=CountingClient())
     assert send(env, review_id=review_id) is ExitCode.OK
     with open_engine(env) as engine:
         row = engine.store.load_review(review_id)
@@ -128,7 +135,7 @@ def test_send_with_a_deleted_playbook_is_refused(tmp_path: Path) -> None:
 
 
 def test_send_twice_is_refused(tmp_path: Path) -> None:
-    env, review_id = _prepared(tmp_path)
+    env, review_id = _prepared(tmp_path, ai_client=CountingClient())
     assert send(env, review_id=review_id) is ExitCode.OK
     with pytest.raises(CommandRefused) as raised:
         send(env, review_id=review_id)
@@ -176,7 +183,7 @@ def test_resume_finishes_without_repeating(tmp_path: Path) -> None:
         backend=backend,
         reader=reader,
         extra_steps=(echo_step(),),
-        ai_client=later_client,
+        ai_client=RoutingAiClient(match=ScriptedAi(match_replies()), other=later_client),
     )
     assert resume(later, review_id=review_id) is ExitCode.OK
     assert len(later_client.requests) == 2
@@ -212,14 +219,24 @@ def _failing_once() -> StepSpec:
 def test_retry_a_failed_review(tmp_path: Path) -> None:
     backend = InMemoryPasswordBackend()
     flaky = _failing_once()
-    env, review_id = _prepared(tmp_path, backend=backend, extra_steps=(flaky,))
+    env, review_id = _prepared(
+        tmp_path,
+        backend=backend,
+        extra_steps=(flaky,),
+        ai_client=CountingClient(),
+    )
     assert send(env, review_id=review_id) is ExitCode.INPUT_FILE
     with open_engine(env) as engine:
         row = engine.store.load_review(review_id)
         assert row is not None
         assert row.status is ReviewStatus.FAILED
 
-    later = make_env(tmp_path, backend=backend, extra_steps=(flaky,))
+    later = make_env(
+        tmp_path,
+        backend=backend,
+        extra_steps=(flaky,),
+        ai_client=CountingClient(),
+    )
     assert resume(later, review_id=review_id) is ExitCode.OK
     with open_engine(later) as engine:
         row = engine.store.load_review(review_id)
@@ -244,7 +261,11 @@ def _slow_page_step() -> StepSpec:
 
 
 def test_slow_page_in_a_sent_run_names_the_page(tmp_path: Path) -> None:
-    env, review_id = _prepared(tmp_path, extra_steps=(_slow_page_step(),))
+    env, review_id = _prepared(
+        tmp_path,
+        extra_steps=(_slow_page_step(),),
+        ai_client=CountingClient(),
+    )
     assert send(env, review_id=review_id) is ExitCode.INPUT_FILE
     assert "Reading page 5" in _stderr(env)
     with open_engine(env) as engine:
@@ -265,11 +286,12 @@ def test_resume_a_draft_is_refused(tmp_path: Path) -> None:
 
 def test_send_restarts_the_clock(tmp_path: Path) -> None:
     backend = InMemoryPasswordBackend()
-    env, review_id = _prepared(tmp_path, backend=backend)
+    env, review_id = _prepared(tmp_path, backend=backend, ai_client=CountingClient())
     later = make_env(
         tmp_path,
         backend=backend,
         clock=FixedClock(NOW + timedelta(days=10)),
+        ai_client=CountingClient(),
     )
     assert send(later, review_id=review_id) is ExitCode.OK
     with open_engine(later) as engine:
@@ -281,7 +303,7 @@ def test_send_restarts_the_clock(tmp_path: Path) -> None:
 def test_auto_delete_fault_does_not_hide_the_result(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    env, review_id = _prepared(tmp_path)
+    env, review_id = _prepared(tmp_path, ai_client=CountingClient())
 
     def failing(*args: object, **kwargs: object) -> object:
         raise StorageCorruptError({"part": "database"})

@@ -61,7 +61,7 @@ def _call(outputs: dict[str, object]) -> StepCall:
 
 
 def test_step_output_survives_the_store_round_trip() -> None:
-    record = SentTextRecord(text="ab", to_placeholder=(0, 1))
+    record = SentTextRecord(text="ab", to_placeholder=(0, 1), to_placeholder_end=(1, 2))
     store = InMemoryReviewStore()
     store.create_review(make_row(str(REVIEW)))
     store.save_derived(
@@ -70,7 +70,7 @@ def test_step_output_survives_the_store_round_trip() -> None:
             schema_version=1,
             review_id=REVIEW,
             step="sent_text",
-            step_version=1,
+            step_version=2,
             cache_key="sent-text-key",
             output=encode(record),
             finished_at=NOW,
