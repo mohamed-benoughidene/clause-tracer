@@ -183,6 +183,63 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
 Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
 calls through `ai`.
 
+### `check_value`
+
+`check_value(*, position_id, item, clause, sent, sentence_spans, map_to_original, document) -> tuple[CheckedValue, bool]`
+
+Input: the position id; one `ExtractedValue` of an extraction reply; its
+`Clause`; the sent text; the span of every sentence in the sent text's
+coordinates; the callable that maps a placeholder span to the original file
+(`None` when it has no place); the original `Document`. Output: the
+`CheckedValue`, and `True` when the quote check failed, so the caller may ask
+once more. The quote must stand once inside the cited sentences; its span is
+mapped to the original and `core.check_before_drawing` runs there. A refusal of
+the text half drops the evidence; a refusal of the page-box half keeps it with
+`placed=False`. Number, unit, range, amount, total and start point are read by
+code. An `answer` text that is not an `Answer` member reads as no answer. An
+unknown or empty sentence list counts as a failed quote check.
+
+### `extract_values`
+
+`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, ai, settings, cancel) -> ExtractionOutcome`
+
+Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
+the sent text; the clause records; the sent text; the sentence spans; the span
+map to the original; the original document; the place finder; the known-name
+callable; the AI client; the call settings; the cancel check.
+
+Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)`.
+
+- One extraction call runs for each `MatchFound` number or yes/no position,
+  over its matched clauses, each clause shown with its sentences as
+  `c3.s2: text`. A words position is not extracted.
+- A broken reply or a failed quote check is asked once more with a
+  `retry_note`; the retry replaces only the failed values. A call that fails
+  twice puts its position in `failed_positions`, never an empty value list that
+  reads as missing (ADR 0012).
+- Unknown clause or sentence ids are dropped from the reply and counted in
+  `dropped_ids`.
+- The governing-law call runs for the first clause of `matches.governing_law`.
+  The law line `GoverningLaw(clause_id, place, evidence)` is kept only when
+  the place stands in the confirmed quote and is the text of one span that
+  `find_places` returns for it.
+
+Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
+calls through `ai`.
+
+### `build_trail`
+
+`build_trail(*, evidence, link_map, clauses, subject_of, position_id) -> EvidenceTrail`
+
+Input: the confirmed evidence; the document's `LinkMap`; its clauses; the
+positions of each clause that a match named; the position id. Output:
+`EvidenceTrail(clause_ids, definitions, overrides, outside_documents)`. It
+holds the quoted clause and every clause its cross-references reach to depth
+3, the definitions of the terms used inside the quoted clause, every override
+whose target is in the trail or has no target and that overrides its target or
+is subject to this position, and every outside document whose evidence lies in
+a trail clause. An unknown clause or target is dropped.
+
 ## Test helpers
 
 - `tests/scripted_ai.py`: `ScriptedAi(replies)`, an `AiClient` fake. It returns
@@ -198,7 +255,7 @@ loads and passes in. `checking` reads only its own prompt files, in
 `checking/prompt_files/`, through `load_prompt`.
 
 ## Output shape
-Matched clauses, checked quotes and values, labels, levels, explanations and not-covered summaries.
+Matched clauses, checked quotes and values, evidence trails, labels, levels, explanations and not-covered summaries.
 
 ## Known limits
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
@@ -210,6 +267,11 @@ Matched clauses, checked quotes and values, labels, levels, explanations and not
   check.
 - An ambiguous notation (`1.500`) or a bound word (`up to 30`) is unsure, never
   read.
+- A zero-width or bidi character inside a quoted word of the original is
+  removed from the sent text. The quote can be confirmed there, but
+  `check_before_drawing` searches the original, which still holds the
+  character, and does not find the quote. The value is then unsure with
+  `quote_not_confirmed`, never a wrong quote.
 
 ## Depends on
 core only. The AI client is passed in by cli.

@@ -303,7 +303,7 @@ The values column gives the exact member names.
 - **"Unlimited"** is the `CheckedValue.unlimited` field. "None" arrives as the number 0. Unlimited is walk-away when lower is better and unsure with `UNLIMITED_UNCLEAR` when higher is better (decided 14 Nov 2026, Spec 5 Rule 1).
 - **"Other start point" (Rule 5).** In stage 1 the rule makes a value unsure when it already carries `OTHER_START_POINT`. How a start point is compared is decided in section 15.8 (7 Dec 2026).
 - **A fourth match result**, `MatchUnconfirmed`, holds the position and the clauses to read.
-- **Rule 10.** In stage 1 the rule takes the documents not loaded that the label's evidence reaches (`LabelInput.outside_documents`). Which module builds the evidence trail is not yet decided (section 15.8).
+- **Rule 10.** In stage 1 the rule takes the documents not loaded that the label's evidence reaches (`LabelInput.outside_documents`). `checking` builds the evidence trail; `cli` passes the link map and the subject map in (section 15.8).
 - **The extra shapes** of stage 1 are the table "Shapes for the stage 1 functions" and the enums `TextSlot`, `ScanFinding`, `DrawFailure`, `PlaybookProblemCode`, with the reason codes above.
 - **The last check before drawing.** The text half always runs, with the Spec 2 quote-check fold written in `core` (`QuoteFold`). The page-box half runs only when the document has glyphs.
 - **The output scans** have one length cap per `TextSlot` (Spec 6.2). The word lists and caps are owned by the project owner: their values come from the owner's scan table, and a test checks that the code holds the same values.
@@ -812,9 +812,8 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Changed from the report.** Not-covered clauses get a clause type, not an AI summary (ADR 0011).
 - **Done when** the end-to-end replay test on the sample gives the Spec 14.5 labels.
 - **Tests, in the testing strategy.** Section 4 (the `checking` and `outputs` rows), sections 6.2 and 6.3, section 3 (end-to-end replay).
-- **Not yet decided** (from the stage 1 answers, 14 Nov 2026):
-  - **Which module builds a label's evidence trail** (cross-references, defined terms, overrides), and so fills `LabelInput.outside_documents` for Rule 10.
 - **Decided 7 Dec 2026** (the stage 8 plan): the quote check shares only `fold_for_quote_check` with the last check before drawing, which keeps its own search, and a cross-check test covers the shared fold; a start point counts as the invoice date only when the whole text, after a few leading words such as "from" and "the", is a listed wording, and receipt of the invoice is unsure.
+- **Decided 7 Dec 2026** (the evidence trail): `checking` builds a label's evidence trail; `cli` passes in the link map and the subject map.
 - **Decided 20 Nov 2026** (question 8 of [the stage 3 plan](plans/stage-03-links.md)): an override that names a label's subject ("the payment terms prevail", Spec 4.5) is matched to labels here, in stage 8, which knows each position's topic. `links` reads only clause references, "this Agreement" and "this Clause".
 
 ### 15.9 Stage 9: the OpenRouter adapter and the first real run
