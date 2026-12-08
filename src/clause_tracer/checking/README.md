@@ -145,7 +145,7 @@ Matched clauses, checked quotes and values, labels, levels, explanations and not
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of
   them can be refused. The caller asks again once.
-- A figure with a look-alike letter (`3O`, `l5`) gives no number.
+- A figure with a look-alike letter (`3O`, `l5`) gives no number, and the number-in-quote check does not count it.
 - A number before `hundred`, `thousand`, `million` or `billion` is not read.
 - A date such as `30 June` holds the number 30, so it passes the number-in-quote
   check.
