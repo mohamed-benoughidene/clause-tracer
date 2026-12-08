@@ -199,6 +199,24 @@ the text half drops the evidence; a refusal of the page-box half keeps it with
 code. An `answer` text that is not an `Answer` member reads as no answer. An
 unknown or empty sentence list counts as a failed quote check.
 
+### `place_evidence`, `PAGE_BOX_FAILURES`
+
+`place_evidence(*, document: Document, clause: Clause, candidate: Evidence, quote_text: str) -> Evidence | None`
+
+Input: the original document; its clause; the candidate evidence, whose quote is
+a span of the original file; the quote as the AI wrote it (the sent text).
+Output: the candidate when `core.check_before_drawing` allows it; an unplaced
+copy (`placed=False`) when the refusal is in `PAGE_BOX_FAILURES`; `None` for any
+other refusal. When the first check refuses a quote that holds
+`PLACEHOLDER_OPEN` or `PLACEHOLDER_CLOSE`, the check runs once more with the
+original wording of the candidate span, and that result counts. A quote with no
+marker is checked once only. Both `check_value` and the governing-law step use
+it. Effects: none.
+
+`PAGE_BOX_FAILURES` is the public set of the five refusals of the page-box half
+(`CHAR_MAP_LENGTH`, `GLYPH_MISSING`, `PAGE_MISMATCH`, `PAGE_UNKNOWN`,
+`BOX_OUTSIDE_PAGE`).
+
 ### `extract_values`
 
 `extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, ai, settings, cancel) -> ExtractionOutcome`
@@ -217,6 +235,10 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)
   `retry_note`; the retry replaces only the failed values. A call that fails
   twice puts its position in `failed_positions`, never an empty value list that
   reads as missing (ADR 0012).
+- When the retry is itself broken or a model error, the first reply's values
+  are kept: values whose quote still fails keep `evidence=None`, and the
+  position is not in `failed_positions`. Only a first call that fails twice
+  fails the position.
 - Unknown clause or sentence ids are dropped from the reply and counted in
   `dropped_ids`.
 - The governing-law call runs for the first clause of `matches.governing_law`.
@@ -272,6 +294,13 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, exp
   `check_before_drawing` searches the original, which still holds the
   character, and does not find the quote. The value is then unsure with
   `quote_not_confirmed`, never a wrong quote.
+- A quote that holds a placeholder marker is checked a second time against the
+  original wording. For such a quote the last check before drawing is weaker
+  than for a quote without a marker: it confirms the original words of the
+  span, not the words the AI wrote.
+- A zero-width or bidi character removed from a quote that holds no marker
+  still gives an unsure label (`quote_not_confirmed`), because that quote is
+  checked once, against the original, and the check refuses it.
 
 ## Depends on
 core only. The AI client is passed in by cli.

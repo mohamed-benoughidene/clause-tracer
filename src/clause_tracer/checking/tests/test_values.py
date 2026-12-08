@@ -1,6 +1,6 @@
 """Turning one extraction reply value into a CheckedValue (S8-M5-T2)."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal
 
@@ -390,3 +390,141 @@ def test_dash_difference_is_the_known_limit() -> None:
     )
     assert retry is True
     assert value.evidence is None
+
+
+def _entity_map(segments: Sequence[Segment]) -> Callable[[Span], Span | None]:
+    """A map from a placeholder span to the original file, through the segments."""
+
+    def segment_at(index: int) -> Segment | None:
+        for segment in segments:
+            if segment.sent.start <= index < segment.sent.end:
+                return segment
+        return None
+
+    def to_original(span: Span) -> Span | None:
+        first = segment_at(span.start)
+        last = segment_at(span.end - 1)
+        if first is None or last is None:
+            return None
+        start = first.original.start
+        if first.kind is SegmentKind.COPY:
+            start += span.start - first.sent.start
+        end = last.original.end
+        if last.kind is SegmentKind.COPY:
+            end = last.original.start + (span.end - last.sent.start)
+        return Span(start=start, end=end)
+
+    return to_original
+
+
+def test_a_quote_that_holds_a_placeholder_keeps_its_evidence() -> None:
+    entity_text = "⟦Company 1⟧"
+    rest = " shall pay within 30 days."
+    original = "Acme Ltd" + rest
+    placeholder = entity_text + rest
+    segments = (
+        Segment(
+            kind=SegmentKind.ENTITY,
+            sent=Span(start=0, end=len(entity_text)),
+            original=Span(start=0, end=len("Acme Ltd")),
+            entity_id="e1",
+        ),
+        Segment(
+            kind=SegmentKind.COPY,
+            sent=Span(start=len(entity_text), end=len(placeholder)),
+            original=Span(start=len("Acme Ltd"), end=len(original)),
+            entity_id=None,
+        ),
+    )
+    document, clause = one_clause_document(original)
+    sent = build_sent_text(
+        PlaceholderText(text=placeholder, entities=(), segments=segments), (), ()
+    )
+    value, retry = _check(
+        _item(quote=f"{entity_text} shall pay within 30 days"),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans={clause.sentences[0].id: Span(start=0, end=len(sent.text))},
+        map_to_original=_entity_map(segments),
+    )
+    assert retry is False
+    assert value.evidence is not None
+    assert value.evidence.placed is True
+    quote = value.evidence.quote
+    assert original[quote.start : quote.end] == "Acme Ltd shall pay within 30 days"
+
+
+def test_a_quote_over_a_name_variant_keeps_its_evidence() -> None:
+    entity_text = "⟦Company 1⟧"
+    first_name = "Acme Ltd"
+    variant = "Acme Limited"
+    middle = " shall pay within 30 days, and "
+    last = " must confirm."
+    placeholder = entity_text + middle + entity_text + last
+    original = first_name + middle + variant + last
+    second_start = len(entity_text) + len(middle)
+    segments = (
+        Segment(
+            kind=SegmentKind.ENTITY,
+            sent=Span(start=0, end=len(entity_text)),
+            original=Span(start=0, end=len(first_name)),
+            entity_id="e1",
+        ),
+        Segment(
+            kind=SegmentKind.COPY,
+            sent=Span(start=len(entity_text), end=second_start),
+            original=Span(start=len(first_name), end=len(first_name) + len(middle)),
+            entity_id=None,
+        ),
+        Segment(
+            kind=SegmentKind.ENTITY,
+            sent=Span(start=second_start, end=second_start + len(entity_text)),
+            original=Span(
+                start=len(first_name) + len(middle),
+                end=len(first_name) + len(middle) + len(variant),
+            ),
+            entity_id="e1",
+        ),
+        Segment(
+            kind=SegmentKind.COPY,
+            sent=Span(start=second_start + len(entity_text), end=len(placeholder)),
+            original=Span(
+                start=len(first_name) + len(middle) + len(variant),
+                end=len(original),
+            ),
+            entity_id=None,
+        ),
+    )
+    document, clause = one_clause_document(original)
+    sent = build_sent_text(
+        PlaceholderText(text=placeholder, entities=(), segments=segments), (), ()
+    )
+    value, retry = _check(
+        _item(quote=f"{entity_text}{last[:-1]}"),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans={clause.sentences[0].id: Span(start=0, end=len(sent.text))},
+        map_to_original=_entity_map(segments),
+    )
+    assert retry is False
+    assert value.evidence is not None
+    assert value.evidence.placed is True
+    quote = value.evidence.quote
+    assert original[quote.start : quote.end] == "Acme Limited must confirm"
+
+
+def test_a_quote_without_a_marker_keeps_the_strict_check() -> None:
+    text = "Payment is due within 30 days."
+    document, clause, sent, spans = _setup(text)
+    value, retry = _check(
+        _item(quote="within 30 days", raw_value="30 days"),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+        map_to_original=lambda span: Span(start=0, end=14),
+    )
+    assert value.evidence is None
+    assert retry is False

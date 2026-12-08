@@ -27,7 +27,7 @@ from clause_tracer.checking.replies import (
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.sent_text import SentText, map_sent_span
-from clause_tracer.checking.values import check_value
+from clause_tracer.checking.values import check_value, place_evidence
 from clause_tracer.core import (
     AiClient,
     AiRequest,
@@ -36,8 +36,6 @@ from clause_tracer.core import (
     Clause,
     ClauseId,
     Document,
-    DrawFailure,
-    DrawRefused,
     Evidence,
     ExtractionOutcome,
     GoverningLaw,
@@ -51,7 +49,6 @@ from clause_tracer.core import (
     SentenceId,
     Span,
     StepInputs,
-    check_before_drawing,
 )
 
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: a structured reply is short
@@ -63,16 +60,6 @@ EXTRACT_PROMPTS: Final[tuple[Prompt, ...]] = (
 EXTRACT_PROMPT_HASH: Final[str] = hashlib.sha256(
     "".join(prompt.sha256 for prompt in EXTRACT_PROMPTS).encode("ascii")
 ).hexdigest()
-
-_PAGE_BOX_FAILURES: Final[frozenset[DrawFailure]] = frozenset(
-    {
-        DrawFailure.CHAR_MAP_LENGTH,
-        DrawFailure.GLYPH_MISSING,
-        DrawFailure.PAGE_MISMATCH,
-        DrawFailure.PAGE_UNKNOWN,
-        DrawFailure.BOX_OUTSIDE_PAGE,
-    }
-)
 
 
 def _clause_lines(
@@ -252,7 +239,7 @@ def _one_position(
         attempts=1,
     )
     if second is None:
-        return (), failed_twice, dropped
+        return tuple(values.values()), False, dropped
     replacement, _, more_dropped = read(second, frozenset(retry))
     values.update(replacement)
     return tuple(values.values()), False, dropped + more_dropped
@@ -314,22 +301,20 @@ def _governing_law(
     original = map_to_original(map_sent_span(sent, found.span))
     if original is None:
         return None
-    evidence = Evidence(
+    candidate = Evidence(
         clause_id=clause_id,
         sentence_ids=tuple(sentence.id for sentence in clause.sentences),
         quote=original,
         placed=True,
     )
-    decision = check_before_drawing(document, clause, evidence, reply.quote)
-    if isinstance(decision, DrawRefused):
-        if decision.failure not in _PAGE_BOX_FAILURES:
-            return None
-        evidence = Evidence(
-            clause_id=evidence.clause_id,
-            sentence_ids=evidence.sentence_ids,
-            quote=evidence.quote,
-            placed=False,
-        )
+    evidence = place_evidence(
+        document=document,
+        clause=clause,
+        candidate=candidate,
+        quote_text=reply.quote,
+    )
+    if evidence is None:
+        return None
     place_spans = find_places(reply.quote)
     place_is_listed = any(reply.quote[span.start : span.end] == reply.place for span in place_spans)
     if reply.place not in reply.quote or not place_is_listed:

@@ -12,6 +12,7 @@ from clause_tracer.checking.tests.scripted_ai import ScriptedAi, ScriptedReply
 from clause_tracer.checking.tests.support import one_clause_document
 from clause_tracer.core import (
     CancelCheck,
+    Clause,
     ClauseId,
     Direction,
     ExtractionOutcome,
@@ -33,6 +34,8 @@ from clause_tracer.core import (
     ReasonCode,
     Segment,
     SegmentKind,
+    Sentence,
+    SentenceId,
     Span,
     Unit,
     UnreadableSpans,
@@ -389,3 +392,92 @@ def test_quote_over_a_removed_zero_width_character_is_unsure_not_drawn() -> None
     )
     assert label.level is Level.UNSURE
     assert ReasonCode.QUOTE_NOT_CONFIRMED in label.reasons
+
+
+def _value_json(clause_id: str, sentence_id: str, quote: str, raw_value: str) -> dict[str, object]:
+    return {
+        "clause_id": clause_id,
+        "sentence_ids": [sentence_id],
+        "quote": quote,
+        "raw_value": raw_value,
+        "unit_as_written": None,
+        "start_point_as_written": None,
+        "answer": None,
+        "condition_quote": None,
+        "vague": False,
+        "amount_text": None,
+        "total_text": None,
+    }
+
+
+def _run_two_clauses(replies: Sequence[ScriptedReply]) -> tuple[ExtractionOutcome, ScriptedAi]:
+    text = "Payment is due within 30 days. Late fees apply after 10 days."
+    first_text = "Payment is due within 30 days."
+    second_text = "Late fees apply after 10 days."
+    first_span = Span(start=0, end=len(first_text))
+    second_span = Span(start=len(first_text) + 1, end=len(text))
+    document, _ = one_clause_document(text)
+    first = Clause(
+        id=ClauseId("c1"),
+        number="1",
+        heading=None,
+        level=1,
+        parent_id=None,
+        span=first_span,
+        numbering_source="test",
+        sentences=(Sentence(id=SentenceId("c1.s1"), span=first_span),),
+    )
+    second = Clause(
+        id=ClauseId("c2"),
+        number="2",
+        heading=None,
+        level=1,
+        parent_id=None,
+        span=second_span,
+        numbering_source="test",
+        sentences=(Sentence(id=SentenceId("c2.s1"), span=second_span),),
+    )
+    reply = json.dumps(
+        {
+            "values": [
+                _value_json("c1", "c1.s1", "within 30 days", "30 days"),
+                _value_json("c2", "c2.s1", "after 99 days", "99 days"),
+            ]
+        }
+    )
+    client = ScriptedAi({"extract": [reply, *replies]})
+    outcome = extract_values(
+        positions=(_number_position(),),
+        matches=_matches(clause_ids=("c1", "c2")),
+        clause_texts=(
+            ClauseText(clause_id=first.id, number="1", heading="", text=first_text),
+            ClauseText(clause_id=second.id, number="2", heading="", text=second_text),
+        ),
+        clause_records=(first, second),
+        sent=_identity_sent(text),
+        sentence_spans={
+            SentenceId("c1.s1"): first_span,
+            SentenceId("c2.s1"): second_span,
+        },
+        map_to_original=lambda span: span,
+        document=document,
+        find_places=lambda _text: (),
+        hide_names=lambda value: value,
+        ai=client,
+        settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
+        cancel=NO_CANCEL,
+    )
+    return outcome, client
+
+
+def test_a_broken_retry_keeps_the_good_first_values() -> None:
+    broken_replies: tuple[ScriptedReply, ...] = ("", ModelTimeoutError)
+    for broken in broken_replies:
+        outcome, client = _run_two_clauses([broken])
+        assert outcome.failed_positions == ()
+        values = {str(value.clause_id): value for value in outcome.values}
+        assert set(values) == {"c1", "c2"}
+        assert values["c1"].evidence is not None
+        assert values["c1"].number == Decimal(30)
+        assert values["c2"].evidence is None
+        assert len(client.requests) == 2
