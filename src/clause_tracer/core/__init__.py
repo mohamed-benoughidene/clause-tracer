@@ -159,6 +159,7 @@ from clause_tracer.core.link_map import (
     Override,
 )
 from clause_tracer.core.match_fold import fold_for_matching
+from clause_tracer.core.offsets import original_to_sent_span
 from clause_tracer.core.placeholders import (
     DetectorFindings,
     Doubt,
@@ -203,6 +204,7 @@ from clause_tracer.core.results import (
     MatchUnconfirmed,
     NotCoveredClause,
     NothingFound,
+    SentTextRecord,
     ToolLabel,
     UnreadableSpans,
     ValueVerdict,
@@ -381,6 +383,7 @@ __all__: list[str] = [
     "SegmentKind",
     "Sentence",
     "SentenceId",
+    "SentTextRecord",
     "Settings",
     "SideText",
     "SideTextKind",
@@ -429,6 +432,7 @@ __all__: list[str] = [
     "level_rank",
     "mask_abbreviations",
     "number_verdicts",
+    "original_to_sent_span",
     "protected_until_after_lowering",
     "canonical_json_bytes",
     "request_json_bytes",

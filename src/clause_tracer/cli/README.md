@@ -32,7 +32,7 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 ## The steps
 
-`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, and any `extra` step a test passes. Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found); the other steps are version 1. The read step uses the child process in real use.
+`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, sent_text, which builds the text that leaves the computer with its map back, and any `extra` step a test passes. Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found); the other steps are version 1. The read step uses the child process in real use. `names.py` holds `hide_names`, which turns the read and anonymise outputs into the known-name callable that `checking` receives.
 
 ## The recorded detector
 

@@ -147,3 +147,15 @@ class ValueVerdict:
     reasons: tuple[ReasonCode, ...]
     evidence: Evidence | None
     readable_value: str | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SentTextRecord:
+    """The text sent to the AI, with the map back to the placeholder text.
+
+    to_placeholder holds one entry for each code point of text: the index
+    of the placeholder text that it stands for (S8-M3-T1).
+    """
+
+    text: str
+    to_placeholder: tuple[int, ...]

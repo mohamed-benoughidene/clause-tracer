@@ -34,6 +34,11 @@ holds `kind`, `sent`, `original` and `entity_id`. Its three kinds are:
 
 The segments tile both texts, so a quote maps back exactly.
 
+`NamesReplaced` holds `text`, the typed text after the replacement, and
+`replacements`, a tuple of `NameReplacement`. Each `NameReplacement` holds
+`span` (in the new text), `name` (the name as the user wrote it in that
+text) and `placeholder` (such as `⟦Person 1⟧`).
+
 ## Public calls
 Each call is pure (T1): it reads no file, clock or network, and it prints
 nothing.
@@ -70,6 +75,10 @@ nothing.
 - `render_privacy_report(case, entities, placeholder)`: Input: the privacy
   input, its entities and its placeholder text. Output: the report text (see
   below). Raises: none. Effects: none.
+- `replace_known_names(text, entities, original_text)`: Input: the typed text,
+  the confirmed entities and the contract text. Output: the `NamesReplaced`,
+  with every known name replaced by its placeholder. Raises: nothing. Effects:
+  none.
 - `restore_reply(placeholder, document, reply)`: Input: the placeholder text,
   the document and an AI reply. Output: the reply with each token replaced by
   the entity's first place. Raises: `ValueError` with `privacy: entity has no
@@ -137,6 +146,15 @@ entity's first place, which is the place with the smallest start.
 
 **Mapping an edge.** `map_to_original` snaps an edge that falls inside a
 placeholder out to the whole name.
+
+**Known names in typed text.** The names are the contract text at each
+entity span, so every variant counts, and each is grouped under its
+entity's placeholder. Matching is on whole words with the wide fold; a
+one-word name matches without regard to case (D19). A longer name wins over
+a shorter name that it contains. A well-formed placeholder in the text is
+left whole: no name is read inside it and it is not escaped, so running the
+function on its own output changes nothing. Marker characters outside a
+placeholder are escaped as `anonymise` escapes them.
 
 **Real names.** The entities and the segment map hold real names from the
 contract. They must stay out of logs and error messages.

@@ -147,7 +147,7 @@ def test_cancel_interrupts(tmp_path: Path) -> None:
         cancel_flag=flag,
     )
     assert send(env, review_id=review_id) is ExitCode.INTERRUPTED
-    assert "stopped at step 7" in _stderr(env)
+    assert "stopped at step 8" in _stderr(env)
     with open_engine(env) as engine:
         row = engine.store.load_review(review_id)
         assert row is not None

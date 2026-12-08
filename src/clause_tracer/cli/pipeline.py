@@ -3,13 +3,15 @@
 Every step is code-only. The `find` step is version 2 (stage 7: its input now
 includes what the detector found). The other steps are version 1. A Draft runs
 read, split, links, find and group; a sent review adds anonymise, which reads
-the confirmed privacy list.
+the confirmed privacy list, and sent_text, which builds the text that leaves
+the computer.
 """
 
 from collections.abc import Callable, Sequence
 from typing import Any
 
 from clause_tracer.adapters.storage.codec import decode
+from clause_tracer.checking.sent_text import build_sent_text
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.core import (
     Clause,
@@ -21,6 +23,7 @@ from clause_tracer.core import (
     PlaceholderText,
     RawKind,
     ReviewCancelled,
+    SentTextRecord,
     UnreadableFileError,
 )
 from clause_tracer.ingest import split_clauses
@@ -183,6 +186,27 @@ def anonymise_step() -> StepSpec:
     )
 
 
+def sent_text_step() -> StepSpec:
+    """Build the text sent to the AI, with its map to the placeholder text."""
+
+    def run(call: StepCall) -> SentTextRecord:
+        document = _document(call.outputs["read"])
+        placeholder = _placeholder(call.outputs["anonymise"])
+        sent = build_sent_text(placeholder, document.hidden, document.furniture)
+        return SentTextRecord(text=sent.text, to_placeholder=sent.to_placeholder)
+
+    return StepSpec(
+        name="sent_text",
+        version=1,
+        output_shape=SentTextRecord,
+        output_many=False,
+        prompt_hash=None,
+        raw_inputs=(),
+        step_inputs=("read", "anonymise"),
+        run=run,
+    )
+
+
 def draft_steps(
     *,
     source_name: str,
@@ -211,7 +235,7 @@ def sent_steps(
     """The steps of a sent review, and any stand-in step a test adds."""
 
     draft = draft_steps(source_name=source_name, reader=reader, detector=detector)
-    return (*draft, anonymise_step(), *extra)
+    return (*draft, anonymise_step(), sent_text_step(), *extra)
 
 
 def _document(value: object) -> Document:
@@ -229,6 +253,12 @@ def _clauses(value: object) -> tuple[Clause, ...]:
 def _links(value: object) -> LinkMap:
     if not isinstance(value, LinkMap):
         raise TypeError("the links step did not return a link map")
+    return value
+
+
+def _placeholder(value: object) -> PlaceholderText:
+    if not isinstance(value, PlaceholderText):
+        raise TypeError("the anonymise step did not return placeholder text")
     return value
 
 

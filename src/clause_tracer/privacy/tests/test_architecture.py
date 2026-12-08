@@ -9,6 +9,8 @@ MODULE = Path(__file__).parent.parent
 
 def test_public_names() -> None:
     assert set(clause_tracer.privacy.__all__) == {
+        "NameReplacement",
+        "NamesReplaced",
         "PrivacyInput",
         "anonymise",
         "dump_privacy_fixture",
@@ -17,6 +19,7 @@ def test_public_names() -> None:
         "load_privacy_fixture",
         "map_to_original",
         "render_privacy_report",
+        "replace_known_names",
         "restore_reply",
         "restore_text",
     }
