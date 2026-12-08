@@ -1,0 +1,164 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# The test fixes order as c1 to c9. A clause in `answers` is a disputed clause; its list holds the first answer and, only when that is no, the second.
+
+[[case]]
+id = "all_three_agree"
+position_pass = ["c2"]
+clause_pass = ["c2"]
+word_hits = ["c2"]
+answers = {}
+expected = "found"
+clauses = ["c2"]
+
+[[case]]
+id = "both_ai_agree_no_word_hit"
+position_pass = ["c3"]
+clause_pass = ["c3"]
+word_hits = []
+answers = {}
+expected = "found"
+clauses = ["c3"]
+
+[[case]]
+id = "two_agreed_clauses_keep_document_order"
+position_pass = ["c5", "c2"]
+clause_pass = ["c2", "c5"]
+word_hits = []
+answers = {}
+expected = "found"
+clauses = ["c2", "c5"]
+
+[[case]]
+id = "only_position_pass_yes_at_once"
+position_pass = ["c4"]
+clause_pass = []
+word_hits = []
+answers = { c4 = [true] }
+expected = "found"
+clauses = ["c4"]
+
+[[case]]
+id = "only_position_pass_no_then_yes"
+position_pass = ["c4"]
+clause_pass = []
+word_hits = []
+answers = { c4 = [false, true] }
+expected = "found"
+clauses = ["c4"]
+
+[[case]]
+id = "only_position_pass_no_then_no"
+position_pass = ["c4"]
+clause_pass = []
+word_hits = []
+answers = { c4 = [false, false] }
+expected = "unconfirmed"
+clauses = ["c4"]
+
+[[case]]
+id = "only_clause_pass_yes"
+position_pass = []
+clause_pass = ["c6"]
+word_hits = []
+answers = { c6 = [true] }
+expected = "found"
+clauses = ["c6"]
+
+[[case]]
+id = "only_clause_pass_no_then_no"
+position_pass = []
+clause_pass = ["c6"]
+word_hits = []
+answers = { c6 = [false, false] }
+expected = "unconfirmed"
+clauses = ["c6"]
+
+[[case]]
+id = "only_word_hit_no_then_no"
+position_pass = []
+clause_pass = []
+word_hits = ["c7"]
+answers = { c7 = [false, false] }
+expected = "unconfirmed"
+clauses = ["c7"]
+
+[[case]]
+id = "only_word_hit_yes_at_once"
+position_pass = []
+clause_pass = []
+word_hits = ["c7"]
+answers = { c7 = [true] }
+expected = "found"
+clauses = ["c7"]
+
+[[case]]
+id = "two_disputed_one_confirmed"
+position_pass = ["c1", "c8"]
+clause_pass = []
+word_hits = []
+answers = { c1 = [false, false], c8 = [false, true] }
+expected = "found"
+clauses = ["c8"]
+
+[[case]]
+id = "two_disputed_none_confirmed"
+position_pass = ["c8", "c1"]
+clause_pass = []
+word_hits = []
+answers = { c1 = [false, false], c8 = [false, false] }
+expected = "unconfirmed"
+clauses = ["c1", "c8"]
+
+[[case]]
+id = "nothing_from_any_search"
+position_pass = []
+clause_pass = []
+word_hits = []
+answers = {}
+expected = "nothing"
+clauses = []
+
+[[case]]
+id = "agreed_clause_and_an_unconfirmed_one"
+position_pass = ["c2", "c3"]
+clause_pass = ["c2"]
+word_hits = []
+answers = { c3 = [false, false] }
+expected = "found"
+clauses = ["c2"]
+
+[[case]]
+id = "agreed_clause_and_a_confirmed_one_in_order"
+position_pass = ["c2", "c1"]
+clause_pass = ["c2"]
+word_hits = []
+answers = { c1 = [true] }
+expected = "found"
+clauses = ["c1", "c2"]
+
+[[case]]
+id = "the_passes_name_different_clauses"
+position_pass = ["c2"]
+clause_pass = ["c3"]
+word_hits = []
+answers = { c2 = [true], c3 = [false, false] }
+expected = "found"
+clauses = ["c2"]
+
+[[case]]
+id = "position_pass_and_word_hit_are_not_two_ai_passes"
+position_pass = ["c5"]
+clause_pass = []
+word_hits = ["c5"]
+answers = { c5 = [true] }
+expected = "found"
+clauses = ["c5"]
+
+[[case]]
+id = "unconfirmed_clauses_come_in_document_order"
+position_pass = ["c9", "c3"]
+clause_pass = []
+word_hits = ["c3"]
+answers = { c3 = [false, false], c9 = [false, false] }
+expected = "unconfirmed"
+clauses = ["c3", "c9"]
