@@ -262,6 +262,24 @@ whose target is in the trail or has no target and that overrides its target or
 is subject to this position, and every outside document whose evidence lies in
 a trail clause. An unknown clause or target is dropped.
 
+### `panel`
+
+`load_templates(path: Path) -> Templates` reads `templates/panel.toml` into a
+frozen mapping from key to text. A key is
+`<part>.<level or reason>.<position type or any>`. It raises `ValueError` for a
+key outside that grammar, a slot outside the closed list, or the slot
+`heading`, which has no source in stage 8.
+
+`build_panel(*, position, label, values, match, templates, snapshot_is_starter,
+clause_numbers, ai_parts=None) -> PositionPanel` picks the code-written
+sentences of one position's panel and fills their slots from checked values
+only: the number and unit as written, the limit of the snapshot's rule, the
+clause numbers, and the playbook name. AI text never goes into a template
+slot. The template also writes the reason and question of a words label that
+the AI did not write, and the question of a vague value or a conditional yes.
+A missing template key raises `KeyError`; a clause with no printed number
+raises `ValueError` when an entry uses it.
+
 ## Test helpers
 
 - `tests/scripted_ai.py`: `ScriptedAi(replies)`, an `AiClient` fake. It returns

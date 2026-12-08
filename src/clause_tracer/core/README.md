@@ -146,6 +146,9 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `ToolLabel` | `position_id: PositionId, level: Level, reasons: tuple[ReasonCode, ...], evidence: tuple[Evidence, ...], written_by: WrittenBy` | The label code picked; `written_by` is AI only for words positions, which are drawn in pencil (ADR 0002) |
 | `NotCoveredClause` | `clause_id: ClauseId, clause_type: str` | A type from the closed list, plus the clause's own first line (ADR 0011) |
 | `SentTextRecord` | `text: str, to_placeholder: tuple[int, ...], to_placeholder_end: tuple[int, ...]` | The stored output of the `sent_text` step: the text sent to the AI, and the first index and the end of the placeholder text that each code point stands for (S8-M3-T3, S8-M4-T6) |
+| `PanelPart` | a `StrEnum`: `LEAD`, `SOURCE_LINE`, `OTHER_LEVEL`, `NOTE`, `REASON`, `READING_1`, `READING_2`, `QUESTION`, `WHAT_TO_CHECK`, `MISSING_TEXT`, `PENCILLED_LINE`, `LAW` | One sentence of a position's panel (S8-M6-T3) |
+| `PanelText` | `part: PanelPart, text: str, written_by: WrittenBy` | One panel sentence, with its author (ADR 0016) |
+| `PositionPanel` | `position_id: PositionId, parts: tuple[PanelText, ...]` | Every sentence of one position's panel, in reading order |
 | `StepInputs` | no fields | The base class of every step's own input shape; each step defines a frozen, slotted, keyword-only subclass (decided 14 Nov 2026) |
 | `PromptMessage` | `role: str, text: str` | One rendered prompt part |
 | `AiRequest` | `step: str, prompt_id: str, prompt_version: int, inputs: StepInputs, messages: tuple[PromptMessage, ...], schema_id: str, json_schema: Mapping[str, object], model: str, privacy_mode: PrivacyMode, max_tokens: int` | The accepted form of one AI call (section 6.3, ADR 0015). `__post_init__` replaces `json_schema` with a `MappingProxyType` copy, so the top level cannot be changed |

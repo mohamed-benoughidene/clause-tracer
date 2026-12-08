@@ -1,0 +1,375 @@
+"""The code-written sentences of a position's panel (S8-M6-T3).
+
+Templates are data: `checking/templates/panel.toml` holds one entry for each
+sentence, keyed by part, level or reason, and position type. The builder
+picks the entries and fills the slots only from checked values. A slot never
+holds text from the AI (Spec 6.1 step 10, ADR 0011).
+"""
+
+import string
+import tomllib
+from collections.abc import Mapping, Sequence
+from decimal import Decimal
+from pathlib import Path
+from types import MappingProxyType
+
+from clause_tracer.core import (
+    CheckedValue,
+    ClauseId,
+    Level,
+    MatchFound,
+    MatchResult,
+    MatchUnconfirmed,
+    NothingFound,
+    NumberRule,
+    PanelPart,
+    PanelText,
+    Position,
+    PositionPanel,
+    PositionType,
+    ReasonCode,
+    ToolLabel,
+    WrittenBy,
+)
+
+type Templates = Mapping[str, str]
+
+# The closed slot list of panel.toml's first comment.
+SLOT_NAMES: frozenset[str] = frozenset(
+    {
+        "value",
+        "unit",
+        "limit",
+        "clause",
+        "heading",
+        "topic",
+        "place",
+        "count",
+        "other_clause",
+        "quote_word",
+        "subject",
+        "playbook",
+        "limit_name",
+    }
+)
+
+# A slot with no source in stage 8: no entry may use it.
+_NO_SOURCE_SLOTS: frozenset[str] = frozenset({"heading"})
+
+_PARTS: frozenset[str] = frozenset(
+    {
+        "lead",
+        "source_line",
+        "other_level",
+        "what_to_check",
+        "missing_text",
+        "pencilled_line",
+        "note",
+        "reason",
+        "question",
+    }
+)
+
+_NAMES: frozenset[str] = frozenset(
+    {
+        *(level.value for level in Level),
+        *(f"missing_{level.value}" for level in Level),
+        "missing_unloaded",
+        *(code.value for code in ReasonCode),
+        # The names panel.toml uses that are not a level or a reason.
+        "any",
+        "judged",
+        "range_unsure",
+        "missing",
+        "searched",
+        "no_word_list",
+    }
+)
+
+_KINDS: frozenset[str] = frozenset({*(kind.value for kind in PositionType), "any"})
+
+_AI_PARTS: tuple[PanelPart, ...] = (
+    PanelPart.REASON,
+    PanelPart.READING_1,
+    PanelPart.READING_2,
+    PanelPart.QUESTION,
+)
+
+
+class _Slots(dict[str, str]):
+    """The slot values; a missing name raises KeyError."""
+
+    def __missing__(self, key: str) -> str:
+        raise KeyError(key)
+
+
+def _slot_names(template: str) -> tuple[str, ...]:
+    """The slot names of one template text, in order."""
+
+    return tuple(
+        field.split(".")[0].split("[")[0]
+        for _, field, _, _ in string.Formatter().parse(template)
+        if field is not None
+    )
+
+
+def _check_key(key: str) -> None:
+    pieces = key.split(".")
+    follows_grammar = (
+        len(pieces) == 3 and pieces[0] in _PARTS and pieces[1] in _NAMES and pieces[2] in _KINDS
+    )
+    if not follows_grammar:
+        raise ValueError(f"panel key does not follow the grammar: {key}")
+
+
+def load_templates(path: Path) -> Templates:
+    """Read the panel templates, or raise ValueError for a broken entry.
+
+    Input:   the path of a TOML file with one [entry."<key>"] table for each
+             sentence; a key is `<part>.<level or reason>.<position type or any>`.
+    Output:  a frozen mapping from key to the entry's text.
+    Raises:  ValueError for a key that does not follow the grammar, a slot name
+             outside the closed list, or the slot `heading`, which has no source
+             in stage 8.
+    Effects: reads the file (T2).
+    """
+
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    entries = data.get("entry")
+    if not isinstance(entries, dict):
+        raise ValueError(f"no entry table in {path.name}")
+    loaded: dict[str, str] = {}
+    for key, entry in entries.items():
+        _check_key(key)
+        if not isinstance(entry, dict) or not isinstance(entry.get("text"), str):
+            raise ValueError(f"entry {key} has no text")
+        text = entry["text"]
+        slots = set(_slot_names(text))
+        unknown = slots - SLOT_NAMES
+        if unknown:
+            raise ValueError(f"entry {key} uses an unknown slot: {min(unknown)}")
+        no_source = slots & _NO_SOURCE_SLOTS
+        if no_source:
+            raise ValueError(f"entry {key} uses a slot with no source: {min(no_source)}")
+        loaded[key] = text
+    return MappingProxyType(loaded)
+
+
+def _plain(number: Decimal) -> str:
+    """A number without trailing zeros, for the words of a panel."""
+
+    text = format(number, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text
+
+
+def _first_reason(label: ToolLabel) -> ReasonCode | None:
+    return label.reasons[0] if label.reasons else None
+
+
+def _clause_ids(match: MatchResult) -> tuple[ClauseId, ...]:
+    if isinstance(match, MatchFound):
+        return match.clause_ids
+    if isinstance(match, MatchUnconfirmed):
+        return match.clauses_to_read
+    return ()
+
+
+def _fill(
+    template: str,
+    slots: Mapping[str, str],
+    clause_ids: tuple[ClauseId, ...],
+    clause_numbers: Mapping[ClauseId, str | None],
+) -> str:
+    """Fill one template; an empty unit drops the space after it."""
+
+    filled = dict(slots)
+    for name in _slot_names(template):
+        if name not in ("clause", "other_clause"):
+            continue
+        index = 0 if name == "clause" else 1
+        if index >= len(clause_ids):
+            raise KeyError(name)
+        clause_id = clause_ids[index]
+        number = clause_numbers.get(clause_id)
+        if number is None:
+            raise ValueError(f"clause {clause_id} has no number")
+        filled[name] = number
+    if filled.get("unit") == "":
+        template = template.replace("{value} {unit}", "{value}")
+    return template.format_map(_Slots(filled))
+
+
+def _lead_key(
+    part: PanelPart,
+    label: ToolLabel,
+    position: Position,
+    match: MatchResult,
+    templates: Templates,
+) -> str | None:
+    first = _first_reason(label)
+    if isinstance(match, NothingFound):
+        if first is ReasonCode.UNLOADED_DOCUMENT:
+            return f"{part.value}.missing_unloaded.any"
+        if part is PanelPart.LEAD:
+            return f"lead.missing_{label.level.value}.any"
+        if label.level is not Level.UNSURE:
+            return f"source_line.{label.level.value}.any"
+        if first is not None:
+            return f"source_line.{first.value}.any"
+        return None
+    if label.level is Level.UNSURE:
+        if first is None:
+            raise KeyError(f"{part.value}.<reason>.any")
+        return f"{part.value}.{first.value}.any"
+    for key in (
+        f"{part.value}.{label.level.value}.{position.type.value}",
+        f"{part.value}.{label.level.value}.any",
+    ):
+        if key in templates:
+            return key
+    raise KeyError(f"{part.value}.{label.level.value}.{position.type.value}")
+
+
+def _other_level_key(label: ToolLabel, position: Position, templates: Templates) -> str | None:
+    if position.type is not PositionType.NUMBER or label.level is not Level.UNSURE:
+        return None
+    first = _first_reason(label)
+    if first is None:
+        return None
+    key = f"other_level.{first.value}.number"
+    return key if key in templates else None
+
+
+def _what_to_check_key(
+    label: ToolLabel, position: Position, match: MatchResult, templates: Templates
+) -> str:
+    first = _first_reason(label)
+    if isinstance(match, NothingFound):
+        if first is ReasonCode.UNLOADED_DOCUMENT:
+            return "what_to_check.unloaded_document.any"
+        return "what_to_check.missing.any"
+    if label.level is Level.UNSURE:
+        if first is not None and f"what_to_check.{first.value}.any" in templates:
+            return f"what_to_check.{first.value}.any"
+        return "what_to_check.unsure.any"
+    return f"what_to_check.any.{position.type.value}"
+
+
+def _missing_text_key(match: MatchResult) -> str | None:
+    if not isinstance(match, NothingFound):
+        return None
+    if "word_list" in match.searches:
+        return "missing_text.searched.any"
+    return "missing_text.no_word_list.any"
+
+
+def _note_keys(label: ToolLabel) -> tuple[str, ...]:
+    keys: list[str] = []
+    seen: set[ReasonCode] = set()
+    for index, reason in enumerate(label.reasons):
+        if reason in seen:
+            continue
+        seen.add(reason)
+        if index == 0 and label.level is Level.UNSURE:
+            continue
+        if reason is ReasonCode.RANGE and label.level is Level.UNSURE:
+            keys.append("note.range_unsure.any")
+        else:
+            keys.append(f"note.{reason.value}.any")
+    return tuple(keys)
+
+
+def build_panel(
+    *,
+    position: Position,
+    label: ToolLabel,
+    values: Sequence[CheckedValue],
+    match: MatchResult,
+    templates: Templates,
+    snapshot_is_starter: bool,
+    clause_numbers: Mapping[ClauseId, str | None],
+    ai_parts: Mapping[PanelPart, str] | None = None,
+) -> PositionPanel:
+    """Every sentence of one position's panel, with its author.
+
+    Input:   the position; its label; its checked values; its match result; the
+             panel templates; whether the playbook is the starter; the printed
+             number of each clause, or None; and the parts the AI wrote.
+    Output:  PositionPanel: the code-written parts, in reading order, and the
+             AI-written parts when there are any.
+    Raises:  KeyError for a template key or a slot with no value; ValueError for
+             a clause with no number, when an entry uses it.
+    Effects: none (T1).
+    """
+
+    clause_ids = _clause_ids(match)
+    slots: dict[str, str] = {
+        "topic": position.topic,
+        "playbook": "the example playbook" if snapshot_is_starter else "your playbook",
+        "limit_name": "the example limit" if snapshot_is_starter else "your limit",
+        "count": str(len(clause_ids)),
+    }
+    if position.type is PositionType.NUMBER and isinstance(position.rule, NumberRule):
+        slots["limit"] = f"{_plain(position.rule.acceptable_limit)} {position.rule.unit.value}"
+    if values:
+        value = values[0]
+        if value.unlimited and value.number is None:
+            slots["value"] = "unlimited"
+        elif value.number is not None:
+            slots["value"] = _plain(value.number)
+        slots["unit"] = value.unit_as_written or ""
+        if value.raw_value is not None:
+            slots["quote_word"] = value.raw_value
+
+    parts: list[PanelText] = []
+
+    def add(part: PanelPart, key: str | None) -> None:
+        if key is None:
+            return
+        if key not in templates:
+            raise KeyError(key)
+        parts.append(
+            PanelText(
+                part=part,
+                text=_fill(templates[key], slots, clause_ids, clause_numbers),
+                written_by=WrittenBy.CODE,
+            )
+        )
+
+    add(PanelPart.LEAD, _lead_key(PanelPart.LEAD, label, position, match, templates))
+    add(PanelPart.SOURCE_LINE, _lead_key(PanelPart.SOURCE_LINE, label, position, match, templates))
+    add(PanelPart.OTHER_LEVEL, _other_level_key(label, position, templates))
+    add(PanelPart.WHAT_TO_CHECK, _what_to_check_key(label, position, match, templates))
+    add(PanelPart.MISSING_TEXT, _missing_text_key(match))
+    if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
+        add(PanelPart.PENCILLED_LINE, "pencilled_line.judged.words")
+    for key in _note_keys(label):
+        add(PanelPart.NOTE, key)
+
+    has_ai_parts = bool(ai_parts)
+    if position.type is PositionType.WORDS and not has_ai_parts:
+        for key in (
+            f"reason.{label.level.value}.words",
+            f"question.{label.level.value}.words",
+        ):
+            if key in templates:
+                add(PanelPart.REASON if key.startswith("reason.") else PanelPart.QUESTION, key)
+    vague_needs_question = (
+        ReasonCode.VAGUE_WORDING in label.reasons
+        and (not ai_parts or PanelPart.QUESTION not in ai_parts)
+        and "question.vague_wording.any" in templates
+    )
+    if vague_needs_question:
+        add(PanelPart.QUESTION, "question.vague_wording.any")
+    if ReasonCode.CONDITIONAL_YES in label.reasons:
+        add(PanelPart.QUESTION, "question.conditional_yes.any")
+
+    if ai_parts:
+        for part in _AI_PARTS:
+            text = ai_parts.get(part)
+            if text is not None:
+                parts.append(PanelText(part=part, text=text, written_by=WrittenBy.AI))
+
+    return PositionPanel(position_id=position.id, parts=tuple(parts))
