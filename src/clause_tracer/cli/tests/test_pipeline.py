@@ -243,4 +243,5 @@ def test_other_steps_stay_version_1() -> None:
         "find": 2,
         "group": 1,
         "anonymise": 1,
+        "sent_text": 1,
     }

@@ -51,6 +51,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         # Contract text, or text read from the contract file.
         "Document.text",
         "PlaceholderText.text",
+        "SentTextRecord.text",
         "QuoteFold.text",
         "MatchKey.text",
         "Clause.number",
