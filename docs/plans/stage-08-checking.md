@@ -1067,7 +1067,7 @@ You can see: for every label the app has all the words of its panel, with the ri
 - **Judging (step 9)** asks one call for each words position with its matched clauses, the three level sentences (through `hide_names`) and gets for each clause `{clause_id, sentence_ids, quote, level}` with `level` one of `preferred`, `acceptable`, `walk_away`, `unsure`. The quote is checked like any quote (M5). A failed check twice gives `evidence=None` and the level is kept as `UNSURE` by the label rules (`QUOTE_NOT_CONFIRMED`).
 - **Clause types (step 11)** go in batches of 25 clauses. The candidates are the clauses no position matched (confirmed or unconfirmed), minus the governing-law clause, minus clauses with no text. The reply names, for each clause, one type from the closed list or `Something else`. A type outside the list, or a clause id outside the batch, is dropped; a failed batch twice gives `Something else` for each clause of that batch. Code shows the type and the clause's first line.
 
-- [ ] **S8-M6-T1: The clause-type list (Owner)**
+- [x] **S8-M6-T1: The clause-type list (Owner)**
   - **Who writes it.** The planner and a second model drafted the list on 7 Dec 2026 from the research (24 types and "Something else"); the owner accepted the list and its names in principle on 7 Dec 2026. The owner now approves the file itself, name by name. The commit holds no code.
   - **Build:** Create `src/clause_tracer/cli/starters/clause_types.toml` with a `[[type]]` table for each of the 25 entries, in the order of the research table (`research_notes/Stage 8 checking design choices/clause_type_list.md`, "Proposed final list"), each with `name` (the exact names of that table, "Something else" last) and `hint` (one plain line that tells the AI what the type holds, drafted by the planner). A top comment says the file is the closed list of ADR 0011 and that only the owner edits it.
   - **Files:** `src/clause_tracer/cli/starters/clause_types.toml`.
@@ -1076,7 +1076,7 @@ You can see: for every label the app has all the words of its panel, with the ri
   - **Rules:** Constitution T11; ADR 0011 action item 1; Spec 6.1 step 11.
   - **Depends on:** None
 
-- [ ] **S8-M6-T2: The panel templates (Owner)**
+- [x] **S8-M6-T2: The panel templates (Owner)**
   - **Who writes it.** The planner drafts `panel.toml` from the sample sentences of the ux-copy 4.7 Detail table, one entry for each combination that the table shows and one for each reason code of `core` that can reach the panel. A second model reads it against ux-copy 1.1. The owner approves the words in plain words. The commit holds no code.
   - **Build:** Create `src/clause_tracer/checking/templates/panel.toml`. Each entry: `[entry."lead.walk_away.number"]` with `text = "This one is a walk-away. You'd wait {value} {unit} to be paid; your limit is {limit}."` and `source = "ux-copy 4.7, Lead, walk-away"`. The key grammar is `<part>.<level or reason>.<position type or any>`. The slot names are a closed list, written in the file's first comment: `value`, `unit`, `limit`, `clause`, `heading`, `topic`, `place`, `count`, `other_clause`, `quote_word`, `subject`, `playbook`, `limit_name`. The planner drafted the file on 9 Dec 2026 from the research (`reports/Contract panel draft examples.md`): 91 entries; the parts are `lead`, `source_line`, `other_level`, `what_to_check`, `missing_text`, `pencilled_line`, `note`, `reason` and `question` (none for a reading); the names are a level, a level with `missing_` (`missing_preferred`, `missing_acceptable`, `missing_walk_away`, `missing_unsure`, `missing_unloaded`) or a reason code; the owner approved the file in plain words on 9 Dec 2026.
   - **Files:** `src/clause_tracer/checking/templates/panel.toml`.
@@ -1085,7 +1085,7 @@ You can see: for every label the app has all the words of its panel, with the ri
   - **Rules:** Constitution T11; ADR 0011; AGENTS.md ("Code writes the app's words", "The app speaks in the third person"); ux-copy 1.1.
   - **Depends on:** None
 
-- [ ] **S8-M6-T3a: The panel sentence cases (Owner)**
+- [x] **S8-M6-T3a: The panel sentence cases (Owner)**
   - **Who writes it.** The planner drafts the rows described in "Tests first" of S8-M6-T3. A second model reads them. The owner approves them in plain words. The commit holds the table only, no code. Carries the line `Owner-Approved-Tables: yes`.
   - **Build:** Create `src/clause_tracer/checking/tests/tables/panel_sentences.toml` with the rows described in "Tests first" of S8-M6-T3. Its first line says that only the owner edits it (Constitution T11).
   - **Files:** `src/clause_tracer/checking/tests/tables/panel_sentences.toml`.
