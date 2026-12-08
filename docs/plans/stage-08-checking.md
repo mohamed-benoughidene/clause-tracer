@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking` and the message templates (with changes in `core`, `privacy`, `links`, `cli`, `outputs`, the docs and the starter files) |
-| Status | In progress. Milestones 1 to 3 are built and milestone 4 is built, not yet reviewed; the owner accepted the plan on 7 Dec 2026 |
+| Status | In progress. Milestones 1 to 4 are built; milestone 5 is built and under review; the owner accepted the plan on 7 Dec 2026 |
 | Branch | One branch for each milestone: `feat/checking-m1-pure-checks`, `feat/checking-m2-ai-plumbing`, `feat/checking-m3-text-sent`, `feat/checking-m4-matching`, `feat/checking-m5-extraction-trail`, `feat/checking-m6-words-judging`, `feat/checking-m7-message-rerun`, `feat/checking-m8-look-alikes`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 7 Dec 2026 |
 | Stage outline | [System design section 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
@@ -1383,6 +1383,9 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 | 8 Dec 2026 | S8-M5-T3 | Plan fix, owner approved in plain words: `extract_values` gains `find_places: Callable[[str], Sequence[Span]]`; `cli` passes `privacy.governing_law_places`, exported from `privacy/__init__.py` | `checking` cannot import `privacy`, and the plan said to stop when the list had no public name | Signature of `extract_values` |
 | 8 Dec 2026 | S8-M5-T4 | Plan fix, owner approved in plain words: `subject_of` is `Mapping[ClauseId, frozenset[PositionId]]` | One clause can match two positions; a single id would lose an override | Type of `subject_of` |
 | 8 Dec 2026 | S8-M5-T3, T4 | Plan fix, owner approved: T3 names the `extract_step` wiring (snapshot raw input, `prompt_hash`, `prompt_steps`, place after `match`, the `map_to_original` closure, `sentence_spans` as in `_clause_texts`, existing `send` tests get scripted replies); T4 names the files of two tests | Gaps found in a read before the overnight run | None |
+| 8 Dec 2026 | S8-M5-T2 review | Owner approved in plain words: the last check before drawing runs with the quote as the AI wrote it; only when it refuses and the quote holds a placeholder marker (`PLACEHOLDER_OPEN` or `PLACEHOLDER_CLOSE`) does it run a second time with the original wording. One helper, `place_evidence`, does this for values and for the law line | A quote with a party name was refused, because the check searches the original text | Quotes with a marker get a weaker last check (README known limit) |
+| 8 Dec 2026 | S8-M5-T3 review | A retry call that fails keeps the good values of the first reply; the position is not failed (the plan says the retry replaces only the failed values) | Code did not follow the plan | None beyond the plan |
+| 8 Dec 2026 | S8-M5-T2, T3 review | The page-box failure set and the evidence-placing logic live once, in `checking/values.py` (`PAGE_BOX_FAILURES`, `place_evidence`) | Duplicate code | None |
 
 ## 9. Notes for the next stage
 
