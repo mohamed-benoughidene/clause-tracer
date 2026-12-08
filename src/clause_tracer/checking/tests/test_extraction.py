@@ -7,7 +7,7 @@ from decimal import Decimal
 from clause_tracer.checking.extraction import extract_values
 from clause_tracer.checking.matching import ClauseText
 from clause_tracer.checking.requests import CallSettings
-from clause_tracer.checking.sent_text import SentText
+from clause_tracer.checking.sent_text import SentText, build_sent_text
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi, ScriptedReply
 from clause_tracer.checking.tests.support import one_clause_document
 from clause_tracer.core import (
@@ -15,6 +15,8 @@ from clause_tracer.core import (
     ClauseId,
     Direction,
     ExtractionOutcome,
+    HiddenReason,
+    HiddenText,
     LabelInput,
     Level,
     MatchFound,
@@ -22,12 +24,15 @@ from clause_tracer.core import (
     ModelTimeoutError,
     NothingFound,
     NumberRule,
+    PlaceholderText,
     Position,
     PositionId,
     PositionMatch,
     PositionType,
     PrivacyMode,
     ReasonCode,
+    Segment,
+    SegmentKind,
     Span,
     Unit,
     UnreadableSpans,
@@ -321,3 +326,66 @@ def test_unmatched_positions_make_no_call() -> None:
     outcome, client = _run({}, matches=matches)
     assert outcome.failed_positions == ()
     assert client.requests == []
+
+
+def test_quote_over_a_removed_zero_width_character_is_unsure_not_drawn() -> None:
+    zero_width = "\u200b"
+    text = f"Payment is due within 30{zero_width} days."
+    index = text.index(zero_width)
+    document, clause = one_clause_document(text)
+    placeholder = PlaceholderText(
+        text=text,
+        entities=(),
+        segments=(
+            Segment(
+                kind=SegmentKind.COPY,
+                sent=Span(start=0, end=len(text)),
+                original=Span(start=0, end=len(text)),
+                entity_id=None,
+            ),
+        ),
+    )
+    sent = build_sent_text(
+        placeholder,
+        (
+            HiddenText(
+                span=Span(start=index, end=index + 1),
+                reason=HiddenReason.ZERO_WIDTH,
+                boxes=(),
+            ),
+        ),
+        (),
+    )
+    assert zero_width not in sent.text
+    position = _number_position()
+    client = ScriptedAi({"extract": [_reply(quote="within 30 days")]})
+    outcome = extract_values(
+        positions=(position,),
+        matches=_matches(),
+        clause_texts=(ClauseText(clause_id=clause.id, number="1", heading="", text=sent.text),),
+        clause_records=(clause,),
+        sent=sent,
+        sentence_spans={clause.sentences[0].id: Span(start=0, end=len(sent.text))},
+        map_to_original=lambda span: span,
+        document=document,
+        find_places=lambda _text: (),
+        hide_names=lambda value: value,
+        ai=client,
+        settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
+        cancel=NO_CANCEL,
+    )
+    assert len(outcome.values) == 1
+    value = outcome.values[0]
+    assert value.evidence is None
+    label = label_position(
+        LabelInput(
+            position=position,
+            match=MatchFound(position_id=position.id, clause_ids=(clause.id,)),
+            values=(value,),
+            judged=(),
+            outside_documents=(),
+        ),
+        UnreadableSpans(hidden=(), undecodable=()),
+    )
+    assert label.level is Level.UNSURE
+    assert ReasonCode.QUOTE_NOT_CONFIRMED in label.reasons
