@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking` and the message templates (with changes in `core`, `privacy`, `links`, `cli`, `outputs`, the docs and the starter files) |
-| Status | In progress. Milestones 1 and 2 are built; the owner accepted the plan on 7 Dec 2026 |
+| Status | In progress. Milestones 1 to 3 are built; the owner accepted the plan on 7 Dec 2026 |
 | Branch | One branch for each milestone: `feat/checking-m1-pure-checks`, `feat/checking-m2-ai-plumbing`, `feat/checking-m3-text-sent`, `feat/checking-m4-matching`, `feat/checking-m5-extraction-trail`, `feat/checking-m6-words-judging`, `feat/checking-m7-message-rerun`, `feat/checking-m8-look-alikes`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 7 Dec 2026 |
 | Stage outline | [System design section 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
@@ -835,7 +835,7 @@ You can see: one function that turns the contract into the exact text that leave
 - **Furniture** (page headers and footers) is left out of the sent text only where `Document.furniture` marks it. A sentence that a page break splits gets no marker in this stage (D17: the marker only where a break splits a sentence, built when a paid run shows the need).
 - **Known names.** One function in `privacy`, passed to the steps by `cli` as a plain callable. One-word names match without regard to case. Text that comes back from the AI is restored by code, and restored text is never sent again without a new pass.
 
-- [ ] **S8-M3-T1: The offset map and the sent text**
+- [x] **S8-M3-T1: The offset map and the sent text**
   - **Build:** Create `src/clause_tracer/checking/sent_text.py`.
     - `HIDDEN_MARKER = "[hidden text removed]"`.
     - `MARKER_REASONS: frozenset[HiddenReason]` is `TINY_FONT, OFF_PAGE, WORD_HIDDEN_RUN, COMMENT`. `DELETE_REASONS` is `ZERO_WIDTH, BIDI_CONTROL, TAG_CHARACTER`.
@@ -850,7 +850,7 @@ You can see: one function that turns the contract into the exact text that leave
   - **Rules:** Constitution T1, D4; system design 4.2 (the offset chain); Spec 6.2 (placeholders back by code only); the hidden-text decisions of 7 Dec 2026 (section 3 of this plan).
   - **Depends on:** None
 
-- [ ] **S8-M3-T2: Known names in typed text**
+- [x] **S8-M3-T2: Known names in typed text**
   - **Build:** Create `src/clause_tracer/privacy/known_names.py`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class NameReplacement`: `span: Span` (in the new text), `name: str` (the name as the user wrote it in this text), `placeholder: str`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class NamesReplaced`: `text: str`, `replacements: tuple[NameReplacement, ...]`.
@@ -863,7 +863,7 @@ You can see: one function that turns the contract into the exact text that leave
   - **Rules:** Constitution T1, D4, S3; ADR 0008; Spec 6.2 ("Known names replaced"); system design 15.8 ("Known names in free text").
   - **Depends on:** None
 
-- [ ] **S8-M3-T3: The sent-text step in `cli`**
+- [x] **S8-M3-T3: The sent-text step in `cli`**
   - **Build:** In `src/clause_tracer/cli/pipeline.py` add `sent_text_step() -> StepSpec`. Name `sent_text`, version 1, output shape `SentTextRecord` (a new `core` dataclass in `core/results.py`, exported: `text: str`, `to_placeholder: tuple[int, ...]`), `output_many=False`, `prompt_hash=None`, `raw_inputs=()`, `step_inputs=("read", "anonymise")`. Its `run` reads the `Document` and the `PlaceholderText` from `call.outputs` and returns `SentTextRecord` from `build_sent_text(placeholder, document.hidden, document.furniture)`. Add the step to `sent_steps` after `anonymise`. No existing step changes its output here, so no step version is raised (checked 7 Dec 2026). Add `cli/names.py` with `def hide_names(call_outputs: Mapping[str, object]) -> Callable[[str], str]`: a function that applies `replace_known_names` with the review's entities and returns the new text only; the `replacements` list is kept for the command output. Update `cli/README.md`.
   - **Files:** `src/clause_tracer/core/results.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/cli/pipeline.py`, `src/clause_tracer/cli/names.py`, `src/clause_tracer/cli/README.md`, `src/clause_tracer/cli/tests/test_sent_text_step.py`.
   - **Tests first:** `test_step_output_survives_the_store_round_trip` (encode, store, load, decode with `adapters/storage/codec` gives an equal `SentTextRecord`); `test_sample_contract_sent_text_has_no_hidden_marker` (the Spec 14.5 sample has no hidden text, so `text == placeholder.text`); `test_hidden_text_in_a_fixture_becomes_the_marker` (a `Document` built by hand with one TINY_FONT span); `test_the_step_is_in_the_sent_steps_after_anonymise`; `test_hide_names_changes_typed_text_only`.
@@ -871,7 +871,7 @@ You can see: one function that turns the contract into the exact text that leave
   - **Rules:** Constitution S3, B3 (only `cli` wires modules); ADR 0004; ADR 0005 (a step's output is a `core` shape).
   - **Depends on:** S8-M3-T1, S8-M3-T2
 
-- [ ] **S8-M3-T4: The scan layer and look-alike files (tests)**
+- [x] **S8-M3-T4: The scan layer and look-alike files (tests)**
   - **Build:** Add tests only. They use files that already exist in `tests/` or small files that the test builds. The three cases are the leftovers the owner asked for on 7 Dec 2026.
   - **Files:** `tests/test_sent_text_files.py`.
   - **Tests first:** `test_scanned_pdf_text_layer_is_sent_as_is` (a PDF built in the test with a text layer in render mode 3 over an image: the reader's `INVISIBLE_TEXT` finding exists, `build_sent_text` keeps the text, and a quote from it passes `check_quote`); `test_render_mode_7_text_is_sent_as_is` (the same with render mode 7); `test_glyphless_font_text_is_sent_as_is`. If the test cannot build such a PDF with the libraries that the repo already uses, stop and tell the owner; do not add a library.
@@ -879,7 +879,7 @@ You can see: one function that turns the contract into the exact text that leave
   - **Rules:** Constitution D4; the decision of 7 Dec 2026 to send the scan layer as it is; Spec 5 Rule 9.
   - **Depends on:** S8-M3-T1
 
-- [ ] **S8-M3-T5: Docs for milestone 3**
+- [x] **S8-M3-T5: Docs for milestone 3**
   - **Build:** In `src/clause_tracer/checking/README.md` add `sent_text`. In `docs/system-design.md` section 4.2, add one paragraph that states the two-stage map and the marker set. In `docs/spec.md` section 6.1 step 6a, add one sentence: "Text the file hides with a tiny font, off the page, in a hidden Word run or in a comment is replaced by a fixed marker before anything is sent." The doc change follows [WRITING_DOCS.md](../../WRITING_DOCS.md) section 2.
   - **Files:** `src/clause_tracer/checking/README.md`, `docs/system-design.md`, `docs/spec.md`.
   - **Tests first:** The copy lint and `scripts/check.sh` are the check.
