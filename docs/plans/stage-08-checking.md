@@ -1377,6 +1377,9 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 | 8 Dec 2026 | Plan fix | M4 T6 (and M5, M6): `StepSpec` gains `prompt_steps`; the runner accepts a request whose `step` is in `prompt_steps or (name,)` | The build agent stopped: the runner refused every match call because `request.step` is the prompt name (`match_position`) and the step is `match`. The owner chose a named list over dropping the stage 6 check (8 Dec 2026) |
 | 8 Dec 2026 | S8-M4-T7 | Owner approved the two new lines and the "five words stay" decision in plain words. The agent named the rows "Unsure, both answers no" and "Searched, nothing found, no word list" and the states `pair-check-no` and `nothing-found-no-words`. | Plan fixed the sentences, not the names | None |
 | 8 Dec 2026 | Plan fix | M4 T6: the cancel error is `ReviewCancelled`, the name in `core/errors.py` (the plan said `Cancelled`) | Path-only fix after the review | None |
+| 8 Dec 2026 | S8-M4-T6 review | Owner kept the agent's rule: a reply whose clause ids are all unknown is a broken reply, asked once more, then `CallFailed` (never "nothing found") | Spec 5 never guess; ADR 0012 | None |
+| 8 Dec 2026 | S8-M4-T6 review | Open for stage 9: a clause with no visible text in the sent text is sent as an empty line. Owner left it until real contracts show if it happens | Rare, harmless for now | None |
+| 8 Dec 2026 | S8-M4-T6 review | Open before the first paid run: the owner approves the pair retry note wording, the level sentence format and `MAX_TOKENS` = 2000 (all `[Assumption]` in `matching.py`) | Agent's own values; the plan fixes none | None |
 
 ## 9. Notes for the next stage
 
