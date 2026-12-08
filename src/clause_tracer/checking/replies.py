@@ -51,4 +51,55 @@ class PairReply(BaseModel):
     answer: bool
 
 
-REPLY_MODELS: tuple[type[BaseModel], ...] = (PositionPassReply, ClausePassReply, PairReply)
+class ExtractedValue(BaseModel):
+    """One value the AI read from one clause (Spec 6.1 step 6b).
+
+    Every field is present in the reply; a field the AI does not use is
+    null or an empty list. `answer` is a plain text, parsed to `Answer`
+    by code, so a text that is not a member reads as no answer.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clause_id: str
+    sentence_ids: list[str]
+    quote: str
+    raw_value: str | None
+    unit_as_written: str | None
+    start_point_as_written: str | None
+    answer: str | None
+    condition_quote: str | None
+    vague: bool
+    amount_text: str | None
+    total_text: str | None
+
+
+class ExtractReply(BaseModel):
+    """The values of one extraction call, one item for each clause that gives one."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    values: list[ExtractedValue]
+
+
+class GoverningLawReply(BaseModel):
+    """The place named by the governing-law clause, with its quote."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    place: str | None
+    quote: str | None
+    clause_id: str | None
+
+
+REPLY_MODELS: tuple[type[BaseModel], ...] = (
+    PositionPassReply,
+    ClausePassReply,
+    PairReply,
+    ExtractReply,
+    GoverningLawReply,
+)
