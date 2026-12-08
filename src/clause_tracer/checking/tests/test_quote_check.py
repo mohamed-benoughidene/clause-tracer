@@ -39,6 +39,16 @@ def test_region_past_the_end_raises() -> None:
         check_quote("abc", Span(start=0, end=4), "a")
 
 
+def test_region_with_a_negative_start_raises() -> None:
+    with pytest.raises(ValueError, match="region outside text"):
+        check_quote("hello world", Span(start=-3, end=5), "hello")
+
+
+def test_region_that_starts_after_it_ends_raises() -> None:
+    with pytest.raises(ValueError, match="region outside text"):
+        check_quote("hello world", Span(start=6, end=2), "hello")
+
+
 def test_found_span_counts_code_points() -> None:
     result = check_quote("💼 pay 30 days", Span(start=0, end=13), "30 days")
     assert isinstance(result, QuoteFound)

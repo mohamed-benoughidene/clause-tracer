@@ -44,7 +44,8 @@ def check_quote(text: str, region: Span, quote: str) -> QuoteFound | QuoteRefuse
     than once (counting overlaps) as NOT_UNIQUE.
     """
 
-    if region.end > len(text):
+    region_is_outside_text = region.start < 0 or region.start > region.end or region.end > len(text)
+    if region_is_outside_text:
         raise ValueError("region outside text")
     folded_quote = fold_for_quote_check(quote).text.strip(" ")
     if folded_quote == "":

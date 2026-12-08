@@ -85,6 +85,9 @@ def _clean(node: object) -> object:
         return node
     result: dict[str, object] = {}
     for key, value in node.items():
+        if key == "properties" and isinstance(value, dict):
+            result["properties"] = {name: _clean(sub) for name, sub in value.items()}
+            continue
         if key in ("title", "default"):
             continue
         new_key = "anyOf" if key == "oneOf" else key

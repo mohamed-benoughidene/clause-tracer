@@ -177,11 +177,17 @@ def find_numbers(text: str) -> tuple[NumberToken, ...]:
 def number_is_in_quote(number: Decimal, quote: str) -> bool:
     """True when the quote holds this number exactly (Spec 6.1 step 7).
     A decimal and the same value with more zeros are equal; nothing else is.
-    A quote with a digit that is not 0 to 9 (Arabic-Indic, full-width) holds no number."""
+    A quote with a digit that is not 0 to 9 (Arabic-Indic, full-width) holds no number.
+    A figure inside a word that also holds a look-alike letter (`3O`, `l5`) is not a number."""
 
     if _NON_ASCII_DIGIT.search(quote) is not None:
         return False
-    return any(number in token.readings for token in find_numbers(quote))
+    look_alike_words = [m.span() for m in _DIGIT_WITH_LOOK_ALIKE.finditer(quote)]
+    return any(
+        number in token.readings
+        and not any(start < token.end and token.start < end for start, end in look_alike_words)
+        for token in find_numbers(quote)
+    )
 
 
 def _unreadable(*reasons: ReasonCode) -> ParsedValue:

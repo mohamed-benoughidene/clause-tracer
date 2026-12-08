@@ -16,9 +16,9 @@ Input: the text that was sent, the region of the cited sentences, and the quote
 the AI returned. Output: `QuoteFound(span=...)`, the span of the one place of
 `quote` inside the region, or `QuoteRefused(failure=...)` with `QuoteFailure`
 `EMPTY_QUOTE`, `NOT_FOUND` or `NOT_UNIQUE` (it counts overlapping places).
-Raises `ValueError("region outside text")` when the region does not lie inside
-the text. The fold is `core.fold_for_quote_check`, shared with the last check
-before drawing, which keeps its own search. The caller retries a refused quote
+Raises `ValueError("region outside text")` when the region starts below 0, starts
+after it ends, or ends past the text. The fold is `core.fold_for_quote_check`,
+shared with the last check before drawing, which keeps its own search. The caller retries a refused quote
 once (Spec 6.2, rule 3). No side effects.
 
 ### `find_numbers`
@@ -72,17 +72,19 @@ listed wordings; any other event word wins first. `start_point_reasons(text)
 Input: a reply model and the exact reply text. Output: `ReplyParsed(value=...)`,
 the model's own value, or `ReplyRefused(problem=...)` with `ReplyProblem`
 `EMPTY`, `NOT_JSON`, `DUPLICATE_KEY`, `NOT_A_NUMBER` or `WRONG_SHAPE`. Empty or
-blank text is `EMPTY`; a repeated JSON key, `NaN` or `Infinity`, and a value the
-model refuses under strict validation each get their own reason. It never raises
-for a bad reply. No side effects.
+blank text is `EMPTY`; a repeated JSON key and a value the model refuses under
+strict validation each get their own reason. `NaN`, `Infinity`, a huge integer
+(more than 100 digits), an infinity written as `1e999` and a lone surrogate each
+give `NOT_A_NUMBER`, like `NaN`. It never raises for a bad reply. No side effects.
 
 ### `build_schema`, `check_schema_keywords`, `schema_id`
 
 `build_schema(model: type[BaseModel]) -> dict[str, object]` turns a reply
 model's JSON schema into the provider-neutral form: every `$ref` is inlined,
-`title` and `default` are dropped, every property is required, every object is
-closed (`additionalProperties` false) and `oneOf` becomes `anyOf`. It then
-checks the keywords and returns the schema.
+`title` and `default` are dropped from schema nodes, not from field names, so a
+field named `title` or `default` is kept; every property is required, every
+object is closed (`additionalProperties` false) and `oneOf` becomes `anyOf`. It
+then checks the keywords and returns the schema.
 
 `check_schema_keywords(schema: Mapping[str, object]) -> None` raises
 `SchemaKeywordError(path=..., keyword=...)` for the first keyword outside
@@ -143,7 +145,7 @@ Matched clauses, checked quotes and values, labels, levels, explanations and not
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of
   them can be refused. The caller asks again once.
-- A figure with a look-alike letter (`3O`, `l5`) gives no number.
+- A figure with a look-alike letter (`3O`, `l5`) gives no number, and the number-in-quote check does not count it.
 - A number before `hundred`, `thousand`, `million` or `billion` is not read.
 - A date such as `30 June` holds the number 30, so it passes the number-in-quote
   check.

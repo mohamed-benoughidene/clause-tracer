@@ -264,3 +264,9 @@ id = "full-width-digits"
 number = "30"
 quote = "\uFF13\uFF10 days"
 expected = false
+
+[[case]]
+id = "figure-touching-a-look-alike-letter"
+number = "3"
+quote = "3O days"
+expected = false

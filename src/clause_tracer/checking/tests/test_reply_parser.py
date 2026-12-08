@@ -44,6 +44,42 @@ def test_nan_is_refused() -> None:
     assert result == ReplyRefused(problem=ReplyProblem.NOT_A_NUMBER)
 
 
+class WithInt(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    count: str
+    n: int
+
+
+class WithFloat(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    count: str
+    n: float
+
+
+def test_huge_integer_is_refused() -> None:
+    result = parse_reply(WithInt, '{"name":"a","count":"1","n":' + "9" * 5000 + "}")
+    assert result == ReplyRefused(problem=ReplyProblem.NOT_A_NUMBER)
+
+
+def test_a_number_of_100_digits_is_still_read() -> None:
+    result = parse_reply(WithInt, '{"name":"a","count":"1","n":' + "9" * 100 + "}")
+    assert result == ReplyParsed(value=WithInt(name="a", count="1", n=int("9" * 100)))
+
+
+def test_infinity_written_as_an_exponent_is_refused() -> None:
+    result = parse_reply(WithFloat, '{"name":"a","count":"1","n":1e999}')
+    assert result == ReplyRefused(problem=ReplyProblem.NOT_A_NUMBER)
+
+
+def test_lone_surrogate_is_refused() -> None:
+    result = parse_reply(Sample, '{"name":"\\ud800","count":"1"}')
+    assert result == ReplyRefused(problem=ReplyProblem.NOT_A_NUMBER)
+
+
 def test_extra_key_is_wrong_shape() -> None:
     result = parse_reply(Sample, '{"name":"a","count":"1","extra":"x"}')
     assert result == ReplyRefused(problem=ReplyProblem.WRONG_SHAPE)
