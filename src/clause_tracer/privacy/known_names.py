@@ -130,7 +130,8 @@ def _find_matches(
             starts_a_word = index == 0 or not key.text[index - 1].isalnum()
             ends_a_word = end == len(key.text) or not key.text[end].isalnum()
             span = Span(start=key.to_canonical[index], end=key.to_canonical[end])
-            if starts_a_word and ends_a_word and not _touches(tokens, span):
+            is_a_whole_word = starts_a_word and ends_a_word
+            if is_a_whole_word and not _touches(tokens, span):
                 found.append(_Match(span=span, name=name, placeholder=placeholder))
             position = index + 1
     return tuple(found)

@@ -75,6 +75,16 @@ def _merge(spans: Sequence[Span]) -> tuple[Span, ...]:
     return tuple(merged)
 
 
+def _continues_marker(
+    action: Sequence[int], marker_at: Sequence[Span | None], index: int, owner: Span
+) -> bool:
+    """True when the character at index is a marker character of the same owner span."""
+
+    is_marker = action[index] == _MARKER
+    has_same_owner = marker_at[index] == owner
+    return is_marker and has_same_owner
+
+
 def _mapped(placeholder: PlaceholderText, span: Span) -> Span | None:
     """The span in the placeholder text, or None when it has no counterpart."""
 
@@ -153,7 +163,7 @@ def build_sent_text(
             if owner is None:
                 raise ValueError("a marker character has no span")
             run_end = index
-            while run_end < length and action[run_end] == _MARKER and marker_at[run_end] == owner:
+            while run_end < length and _continues_marker(action, marker_at, run_end, owner):
                 run_end += 1
             pieces.append(HIDDEN_MARKER)
             for _ in HIDDEN_MARKER:
@@ -178,7 +188,10 @@ def map_sent_span(sent: SentText, span: Span) -> Span:
     Effects: none (T1).
     """
 
-    if span.start < 0 or span.end > len(sent.text) or span.start >= span.end:
+    span_is_empty_or_outside_text = (
+        span.start < 0 or span.end > len(sent.text) or span.start >= span.end
+    )
+    if span_is_empty_or_outside_text:
         raise ValueError("sent text: span is outside the text")
     return Span(
         start=sent.to_placeholder[span.start],

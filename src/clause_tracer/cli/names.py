@@ -16,7 +16,8 @@ def hide_names(call_outputs: Mapping[str, object]) -> Callable[[str], str]:
     Input:   the outputs of one review's steps, holding `read` and `anonymise`.
     Output:  a function that takes typed text and returns it with every known
              name replaced by its placeholder.
-    Raises:  TypeError when the read or anonymise output has the wrong shape.
+    Raises:  TypeError when the read or anonymise output has the wrong shape,
+             KeyError when either key is missing.
     Effects: none (T1).
     """
 
