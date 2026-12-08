@@ -25,6 +25,7 @@ from clause_tracer.cli.tests.steps_for_tests import (
     CountingClient,
     RoutingAiClient,
     echo_step,
+    extract_replies,
     match_replies,
 )
 from clause_tracer.core import (
@@ -183,7 +184,11 @@ def test_resume_finishes_without_repeating(tmp_path: Path) -> None:
         backend=backend,
         reader=reader,
         extra_steps=(echo_step(),),
-        ai_client=RoutingAiClient(match=ScriptedAi(match_replies()), other=later_client),
+        ai_client=RoutingAiClient(
+            match=ScriptedAi(match_replies()),
+            other=later_client,
+            extract=ScriptedAi(extract_replies()),
+        ),
     )
     assert resume(later, review_id=review_id) is ExitCode.OK
     assert len(later_client.requests) == 2

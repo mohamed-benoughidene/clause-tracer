@@ -69,6 +69,8 @@ def make_env(
             "match_position": StepInputs,
             "match_clause": StepInputs,
             "match_pair": StepInputs,
+            "extract": StepInputs,
+            "governing_law": StepInputs,
         },
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,

@@ -66,6 +66,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "CheckedValue.raw_value",
         "CheckedValue.unit_as_written",
         "CheckedValue.start_point_as_written",
+        "GoverningLaw.place",
         "ValueVerdict.readable_value",
         "NothingFound.searches",
         "SourceFile.name",

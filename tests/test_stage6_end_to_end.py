@@ -18,6 +18,7 @@ from clause_tracer.cli.tests.steps_for_tests import (
     CountingClient,
     RoutingAiClient,
     echo_step,
+    extract_replies,
     match_replies,
 )
 from clause_tracer.core import FixedClock
@@ -78,7 +79,11 @@ def test_sample_review_from_draft_to_ready_to_check(tmp_path: Path) -> None:
         backend=backend,
         reader=read_file_in_child,
         extra_steps=(echo_step(),),
-        ai_client=RoutingAiClient(match=ScriptedAi(match_replies()), other=later_client),
+        ai_client=RoutingAiClient(
+            match=ScriptedAi(match_replies()),
+            other=later_client,
+            extract=ScriptedAi(extract_replies()),
+        ),
     )
     assert main(["resume", "--review", review_id], env=later) == 0
     assert len(later_client.requests) == 2
