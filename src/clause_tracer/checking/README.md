@@ -148,6 +148,41 @@ model settings into one `AiRequest`. `CallSettings` holds `model` and
 always filled (empty text when `None`), so a retry changes the request hash on
 purpose and does not hit the saved record of the first ask.
 
+### `match_positions`
+
+`match_positions(*, positions: Sequence[Position], clauses: Sequence[ClauseText], word_lists: Mapping[PositionId, WordList], hide_names: Callable[[str], str], ai: AiClient, settings: CallSettings, cancel: CancelCheck) -> MatchOutcome`
+
+Input: the playbook positions; the clauses of the sent text as
+`ClauseText(clause_id, number, heading, text)`, where `text` is the clause's
+slice of the sent text; the `WordList(words, weak_words)` of each position that
+has one; the callable that replaces known names; the AI client; the call
+settings; and the cancel check.
+
+Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
+
+- `matches`: one `PositionMatch(position_id, result)` for each position, in
+  playbook order.
+- `governing_law`: the clause ids that name the governing law, in document
+  order.
+- `dropped_ids`: the count of unknown ids dropped from the replies.
+
+`result` is one of these cases:
+
+- `MatchFound(position_id, clause_ids)`: the clauses that concern the position,
+  in document order.
+- `NothingFound(position_id, searches)`: no search named a clause. `searches`
+  holds `position_pass` and `clause_pass`, and `word_list` only when the
+  position has a word list.
+- `MatchUnconfirmed(position_id, clauses_to_read)`: no clause was confirmed,
+  but at least one disputed clause was named, and its pair check answered no
+  twice.
+- `CallFailed(code)`: a call failed twice, with a broken reply or a model
+  error. It holds no position id; the `PositionMatch` around it says which
+  position it belongs to.
+
+Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
+calls through `ai`.
+
 ## Test helpers
 
 - `tests/scripted_ai.py`: `ScriptedAi(replies)`, an `AiClient` fake. It returns
