@@ -364,6 +364,8 @@ Markdown symbols before a number are looked past and kept in the text. A line th
 
 The AI answers with pointers: clause and sentence ids from a closed list, then a short quote. Code confirms the quote appears exactly once inside the cited sentences, maps it back through the segments to the real text, and from there to page boxes. The same rule runs again, by a different code path, right before a highlight is drawn. If that last check fails, nothing is drawn and the app says "Check [clause] yourself." The full reasoning is in [the seams report](../reports/Clause%20Tracer%20pipeline%20seams.md).
 
+**The text sent is mapped in two stages** (S8-M3). The contract text becomes the placeholder text through the segments of `privacy` (copy, entity, escape). The placeholder text becomes the sent text through `checking`: hidden text that can carry an instruction is replaced by the one fixed marker `[hidden text removed]` (a tiny font, off the page, a hidden Word run, a comment), invisible characters are deleted (zero width, bidi controls, tag characters), and page furniture is left out. Low-contrast text and render-mode-3 text are sent as they are. Every character of the sent text keeps the span of the placeholder text that it stands for, so a quote maps back stage by stage.
+
 ## 5. Data model and storage
 
 ### 5.1 Three kinds of data

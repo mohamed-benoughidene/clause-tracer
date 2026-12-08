@@ -230,7 +230,7 @@ A fixed sequence run by the app's code. The AI never decides what runs next and 
 | 3 | Find personal data | Clauses, typed party details | Suggested placeholders | Code plus Presidio, on the user's computer |
 | 4 | Privacy check | Suggestions | Confirmed placeholder text | User |
 | 5 | Map links | Clauses | Cross-references, defined terms, override clauses, references to other documents | Code |
-| 6a | Match | Placeholder text, positions | Which clauses each position concerns, and the governing-law clause | AI or Jev |
+| 6a | Match | Placeholder text, positions. Text the file hides with a tiny font, off the page, in a hidden Word run or in a comment is replaced by a fixed marker before anything is sent. | Which clauses each position concerns, and the governing-law clause | AI or Jev |
 | 6b | Extract | Matched clauses | Per clause: clause number, quote, raw value, number value, unit as written, yes/conditional yes/no/unclear/missing with any condition quoted, vague flag, amount and total. For the governing-law clause, the place named, with its quote | AI |
 | 7 | Quote check | Quotes, numbers, sent text | Pass or fail, retry once on fail | Code |
 | 8 | Pick labels | Values, playbook snapshot | Labels for number and yes/no positions, by section 5 | Code |

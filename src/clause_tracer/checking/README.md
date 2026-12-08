@@ -21,6 +21,28 @@ after it ends, or ends past the text. The fold is `core.fold_for_quote_check`,
 shared with the last check before drawing, which keeps its own search. The caller retries a refused quote
 once (Spec 6.2, rule 3). No side effects.
 
+### `sent_text`
+
+`build_sent_text(placeholder: PlaceholderText, hidden: Sequence[HiddenText], furniture: Sequence[Span]) -> SentText`
+
+Input: the placeholder text, the document's hidden findings and the page
+furniture spans. Output: `SentText(text, to_placeholder, to_placeholder_end)`.
+`text` is what leaves the computer. `MARKER_REASONS` (`TINY_FONT`,
+`OFF_PAGE`, `WORD_HIDDEN_RUN`, `COMMENT`) become the one marker
+`HIDDEN_MARKER = "[hidden text removed]"`; `DELETE_REASONS` (`ZERO_WIDTH`,
+`BIDI_CONTROL`, `TAG_CHARACTER`) are deleted; furniture is left out; every
+other reason is sent as it is. Overlapping spans merge. Each entry of
+`to_placeholder` and `to_placeholder_end` gives the first index and the end
+of the placeholder span that one code point of `text` stands for.
+
+`map_sent_span(sent, span) -> Span` maps a non-empty span of the sent text
+back to the placeholder text; a span inside a marker maps to the whole
+replaced span, and an empty or out-of-range span raises `ValueError`.
+`sent_span_of(sent, span) -> Span | None` is the inverse: the smallest sent
+span whose characters all map into `span`, or `None` when the whole span was
+removed. The forward map, from the contract text to the placeholder text,
+is `core.original_to_sent_span`.
+
 ### `find_numbers`
 
 `find_numbers(text: str) -> tuple[NumberToken, ...]`
