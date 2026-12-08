@@ -1,0 +1,14 @@
+You answer one question about one clause of a contract.
+
+Reply with JSON: an object with "answer", true or false.
+
+=== user ===
+{placeholder_rule}
+
+Position: {topic}
+
+Clause: {clause}
+
+Does this clause concern the position? Answer true or false.
+
+Retry note: {retry_note}

@@ -139,6 +139,8 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `MatchUnconfirmed` | `position_id: PositionId, clauses_to_read: tuple[ClauseId, ...]` | The searches disagree: unsure with `MATCH_UNCONFIRMED` (ADR 0012) |
 | `CallFailed` | `code: str` | The call failed; a separate type, so it can never pass as "nothing found" (I4) |
 | `MatchResult` | a type alias: the union of the four match types | The `match` field of `LabelInput` |
+| `PositionMatch` | `position_id: PositionId, result: MatchResult` | One position's match result, in the match step's output (S8-M4-T3) |
+| `MatchOutcome` | `matches: tuple[PositionMatch, ...], governing_law: tuple[ClauseId, ...], dropped_ids: int` | The stored output of the `match` step: one result for each position, the clauses that name the governing law, and the count of unknown ids dropped from the replies (S8-M4-T3) |
 | `ToolLabel` | `position_id: PositionId, level: Level, reasons: tuple[ReasonCode, ...], evidence: tuple[Evidence, ...], written_by: WrittenBy` | The label code picked; `written_by` is AI only for words positions, which are drawn in pencil (ADR 0002) |
 | `NotCoveredClause` | `clause_id: ClauseId, clause_type: str` | A type from the closed list, plus the clause's own first line (ADR 0011) |
 | `SentTextRecord` | `text: str, to_placeholder: tuple[int, ...]` | The stored output of the `sent_text` step: the text sent to the AI, and the index of the placeholder text that each code point stands for (S8-M3-T3) |

@@ -96,6 +96,25 @@ MatchResult = MatchFound | NothingFound | MatchUnconfirmed | CallFailed
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PositionMatch:
+    """One position's match result, in the match step's output."""
+
+    position_id: PositionId
+    result: MatchResult
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MatchOutcome:
+    """The match step's output: one result for each position, the clauses
+    that name the governing law, and the count of unknown ids dropped from
+    the replies."""
+
+    matches: tuple[PositionMatch, ...]
+    governing_law: tuple[ClauseId, ...]
+    dropped_ids: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ToolLabel:
     """The label code picked for one position; written_by is AI only for words
     positions, which are drawn in pencil (ADR 0002)."""
