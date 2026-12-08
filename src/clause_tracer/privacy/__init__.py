@@ -5,6 +5,11 @@ Implements Spec section 6.1 steps 3-4; 8.
 
 from clause_tracer.privacy.entities import group_entities
 from clause_tracer.privacy.finding import find_personal_data
+from clause_tracer.privacy.known_names import (
+    NameReplacement,
+    NamesReplaced,
+    replace_known_names,
+)
 from clause_tracer.privacy.placeholder import (
     anonymise,
     map_to_original,
@@ -19,6 +24,8 @@ from clause_tracer.privacy.sample_input import (
 )
 
 __all__: list[str] = [
+    "NameReplacement",
+    "NamesReplaced",
     "PrivacyInput",
     "anonymise",
     "dump_privacy_fixture",
@@ -27,6 +34,7 @@ __all__: list[str] = [
     "load_privacy_fixture",
     "map_to_original",
     "render_privacy_report",
+    "replace_known_names",
     "restore_reply",
     "restore_text",
 ]
