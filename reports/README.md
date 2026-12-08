@@ -14,6 +14,7 @@ This folder holds research reports that inform design and build decisions. Each 
 | [Stage 5 reader design choices.md](Stage%205%20reader%20design%20choices.md) | 23 Nov 2026. A verdict, the evidence and the plan changes for questions 1 to 5 of the stage 5 plan: the child process, page rendering, hidden text in later modules, Word list numbers, and Word comments, notes and headers. |
 | [Stage 5 reader checks and limits.md](Stage%205%20reader%20checks%20and%20limits.md) | 26 Nov 2026. A verdict, the evidence and the plan changes for questions 6 to 21 of the stage 5 plan: Unicode checks, CI and tools, hidden-text thresholds, hostile-file limits, PDF text layout, PDFium facts, and the Word reader. Builds on the report on questions 1 to 5. |
 | [Stage 6 owner question answers.md](Stage%206%20owner%20question%20answers.md) | 3 Dec 2026. A recommendation, the evidence and the main alternative for each of the 28 owner questions of the stage 6 plan, with nine new findings, 22 new questions, the doc disagreements and the checks before starting. Recommendations only. |
+| [LLM step client wiring.md](LLM%20step%20client%20wiring.md) | 8 Dec 2026. How DSPy, LangChain, Haystack and others pass the AI client to a step and what they do with no client. Behind the stage 8 wiring rule for AI steps. |
 | [Edits to source documents 2026-11-11.md](Edits%20to%20source%20documents%202026-11-11.md) | The record of every change made to the Constitution, the spec, the earlier reports and the doc guides on 11 Nov 2026, with the reason for each. |
 
 ## Rules
