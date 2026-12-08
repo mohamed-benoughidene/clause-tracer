@@ -1,0 +1,103 @@
+# The closed list of clause types (ADR 0011). Only the owner edits this file.
+# The AI picks one name for each clause that no position covers. "hint" tells the AI what the type holds.
+# "Something else" is last and stays last.
+
+[[type]]
+name = "Parties"
+hint = "Who the contract is between: names, roles and addresses of the sides."
+
+[[type]]
+name = "Start, length and renewal"
+hint = "When the contract starts, how long it lasts, and whether it renews or runs out."
+
+[[type]]
+name = "Scope of work"
+hint = "What work or services the contract covers, and what is delivered."
+
+[[type]]
+name = "Deadlines and delays"
+hint = "Dates the work is due, what happens when something is late, and events outside anyone's control that excuse a delay."
+
+[[type]]
+name = "Approval of work"
+hint = "How delivered work is checked, accepted or rejected, including any time limit after which it counts as accepted. Not payment."
+
+[[type]]
+name = "How the work is done"
+hint = "Who does the work and how: staff, subcontractors, methods, place, reports."
+
+[[type]]
+name = "Changes to the deal"
+hint = "How either side asks for, agrees and prices a change to the work or to the contract."
+
+[[type]]
+name = "Fees and price terms"
+hint = "What is paid, when and how: fees, rates, invoices, payment dates, deposits and charges for paying late. Not who pays for travel or materials."
+
+[[type]]
+name = "Expenses and tax"
+hint = "Who pays the costs of doing the work, and who is responsible for taxes such as VAT."
+
+[[type]]
+name = "What the other side provides"
+hint = "What the client must supply or do so the work can happen: information, access, approvals, tools."
+
+[[type]]
+name = "Ownership, credit and publicity"
+hint = "Who owns the finished work and its rights, whether the author is credited, and whether a name or the work may be shown in public."
+
+[[type]]
+name = "Existing tools and materials"
+hint = "Material that was made before this contract or comes from a third party, and who may use it."
+
+[[type]]
+name = "Confidentiality"
+hint = "Information that each side must keep secret, and for how long."
+
+[[type]]
+name = "Hiring staff and working for others"
+hint = "Limits on hiring each other's people, on working for competitors or other clients, and exclusivity."
+
+[[type]]
+name = "Quality and promises"
+hint = "The standard the work must meet, and the promises or guarantees (warranties) that either side gives."
+
+[[type]]
+name = "Liability and indemnity"
+hint = "Who pays when something goes wrong: limits on losses, exclusions, and promises to cover the other side's costs (indemnity)."
+
+[[type]]
+name = "Insurance"
+hint = "Insurance cover that either side must hold. Not the limits on liability."
+
+[[type]]
+name = "Ending and handing things back"
+hint = "How and when the contract can end, the notice needed, what is owed on ending, and what must be returned or handed over."
+
+[[type]]
+name = "Data protection"
+hint = "How personal data is handled, security duties and data protection law."
+
+[[type]]
+name = "Transferring the contract"
+hint = "Whether either side may pass the contract or its rights to someone else, including when a business is sold."
+
+[[type]]
+name = "Notices"
+hint = "How formal messages must be sent and to where: addresses, email, and when a notice counts as received."
+
+[[type]]
+name = "Disputes and governing law"
+hint = "How disagreements are settled (talks, mediation, arbitration or courts), which courts, and which place's law applies."
+
+[[type]]
+name = "Which document wins if they clash"
+hint = "Which document or part takes priority when the contract, its schedules or other documents disagree."
+
+[[type]]
+name = "Other standard terms"
+hint = "Standard closing terms: whole agreement, waiver, severability, counterparts, rights of outsiders, changes in writing."
+
+[[type]]
+name = "Something else"
+hint = "Use only when no other type fits. Do not use it for a clause that fits a type even loosely."
