@@ -35,6 +35,7 @@ from clause_tracer.core import (
     ReviewId,
     Settings,
     Wording,
+    WrittenBy,
 )
 from clause_tracer.core.tests.shapes_for_tests import EchoInputs
 
@@ -366,3 +367,78 @@ def test_records_name_model_privacy_and_provider() -> None:
         assert record.request.privacy_mode is PrivacyMode.OFF
         assert record.reply is not None
         assert record.reply.provider_used == "test"
+
+
+def _prompt_step(
+    *,
+    prompt_steps: tuple[str, ...] = (),
+    request_step: str = "probe",
+) -> StepSpec:
+    """An AI step whose request names `request_step`."""
+
+    def run(call: StepCall) -> Wording:
+        ai = call.ai
+        if ai is None:
+            raise TypeError("the probe step needs an AI caller")
+
+        def build(settings: CallSettings) -> AiRequest:
+            return AiRequest(
+                step=request_step,
+                prompt_id=request_step,
+                prompt_version=1,
+                inputs=EchoInputs(clause_id=ClauseId("1"), text="x"),
+                messages=(PromptMessage(role="user", text="Probe."),),
+                schema_id="probe-reply",
+                json_schema={"type": "object"},
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+                max_tokens=64,
+            )
+
+        reply = ai.call(build, attempt=1)
+        return Wording(text=reply.text, written_by=WrittenBy.AI)
+
+    return StepSpec(
+        name="probe",
+        version=1,
+        output_shape=Wording,
+        output_many=False,
+        prompt_hash=ECHO_PROMPT_HASH,
+        raw_inputs=(RawKind.PASTED_TEXT,),
+        step_inputs=(),
+        run=run,
+        prompt_steps=prompt_steps,
+    )
+
+
+def test_a_listed_prompt_step_is_accepted() -> None:
+    store = _store()
+    outputs = run_steps(
+        REVIEW,
+        [_prompt_step(prompt_steps=("other",), request_step="other")],
+        make_deps(store, ai_client=CountingClient()),
+        never_cancelled,
+    )
+    assert isinstance(outputs["probe"], Wording)
+
+
+def test_an_unlisted_prompt_step_is_refused() -> None:
+    store = _store()
+    with pytest.raises(ValueError, match="the request does not match its step and settings"):
+        run_steps(
+            REVIEW,
+            [_prompt_step(prompt_steps=("other",), request_step="third")],
+            make_deps(store, ai_client=CountingClient()),
+            never_cancelled,
+        )
+
+
+def test_empty_prompt_steps_means_the_step_name() -> None:
+    store = _store()
+    outputs = run_steps(
+        REVIEW,
+        [_prompt_step(request_step="probe")],
+        make_deps(store, ai_client=CountingClient()),
+        never_cancelled,
+    )
+    assert isinstance(outputs["probe"], Wording)

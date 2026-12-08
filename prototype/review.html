@@ -276,7 +276,7 @@
               <li data-pid="8"><a href="#detail-8" data-detail="detail-8"><span class="what"><span class="visually-hidden">Position 8 · </span>I can show the work in my portfolio</span></a><span class="tick"></span></li>
             </ul>
           </section>
-          <details class="more" data-state="nothing-found"><summary>Searched, nothing found · 1</summary>
+          <details class="more" data-state="nothing-found nothing-found-no-words"><summary>Searched, nothing found · 1</summary>
             <p class="small muted">Your playbook is happy when these aren't in the contract, so they need no action. Open one to check the search.</p>
             <ul class="label-list"><li><a href="#detail-nf" data-detail="detail-nf"><span class="stamp preferred"><span class="mark"><svg><use href="#i-check"/></svg></span><span class="word">Preferred</span></span><span class="what"><span class="visually-hidden">Position 9 · </span>Non-compete length</span></a></li></ul>
           </details>
@@ -568,7 +568,7 @@
           <p class="note">The contract doesn&#x27;t mention this, and your playbook prefers it that way. No wording about it was found.</p>
           </div>
           <p class="small faint">Searched · the whole contract</p>
-          <div class="card stack" style="padding:12px 14px;gap:4px"><p class="h3">Where it was searched</p><p class="small">Every clause was read for this position, twice: once position by position, and once clause by clause.</p><p class="small">Words looked for: compete, competing, restrictive covenant, solicit, exclusivity.</p></div>
+          <div class="card stack" style="padding:12px 14px;gap:4px"><p class="h3">Where it was searched</p><p class="small" data-state-hide="nothing-found-no-words">Every clause was read for this position, twice: once position by position, and once clause by clause.</p><p class="small" data-state-hide="nothing-found-no-words">Words looked for: compete, competing, restrictive covenant, solicit, exclusivity.</p><p class="small" data-state="nothing-found-no-words">No word list was used for this position. Every clause was read for it, twice: once position by position, and once clause by clause.</p></div>
           <p class="notice"><svg class="icon"><use href="#i-warn"/></svg>A search can miss a clause. This doesn&#x27;t prove the contract has no non-compete.</p>
           <div class="notice"><svg class="icon"><use href="#i-search"/></svg><span>What to check: Does any clause limit who you can work for after this job?</span></div>
           <h3 class="h3">Nothing found. Is it really not there?</h3>
@@ -603,7 +603,8 @@
           </div>
           <button class="link note-link" type="button" data-note="note-detail-unconfirmed">Add a note</button><div class="field" hidden><label for="note-detail-unconfirmed">Note</label><input class="input" id="note-detail-unconfirmed" placeholder="Add a note (optional)"></div>
           <details class="more"><summary>More</summary>
-            <p class="small">Unsure: a clause may cover this position, but it couldn&#x27;t be confirmed.</p>
+            <p class="small" data-state-hide="pair-check-no">Unsure: a clause may cover this position, but it couldn&#x27;t be confirmed.</p>
+            <p class="small" data-state="pair-check-no">Unsure: asked twice, with different wording, and both times the answer was no.</p>
             <p>The word “hire” matched this position&#x27;s search words. Asked directly, the AI said twice that 9.2 doesn&#x27;t set a non-compete. When the checks disagree, the label is unsure, never Missing.</p>
             <h3 class="h3">Evidence trail</h3>
             <ol class="trail">

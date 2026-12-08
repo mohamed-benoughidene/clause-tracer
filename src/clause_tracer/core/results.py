@@ -96,6 +96,25 @@ MatchResult = MatchFound | NothingFound | MatchUnconfirmed | CallFailed
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PositionMatch:
+    """One position's match result, in the match step's output."""
+
+    position_id: PositionId
+    result: MatchResult
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MatchOutcome:
+    """The match step's output: one result for each position, the clauses
+    that name the governing law, and the count of unknown ids dropped from
+    the replies."""
+
+    matches: tuple[PositionMatch, ...]
+    governing_law: tuple[ClauseId, ...]
+    dropped_ids: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ToolLabel:
     """The label code picked for one position; written_by is AI only for words
     positions, which are drawn in pencil (ADR 0002)."""
@@ -153,9 +172,13 @@ class ValueVerdict:
 class SentTextRecord:
     """The text sent to the AI, with the map back to the placeholder text.
 
-    to_placeholder holds one entry for each code point of text: the index
-    of the placeholder text that it stands for (S8-M3-T1).
+    to_placeholder and to_placeholder_end hold one entry for each code
+    point of text: the first index, and the index after the last
+    character, of the placeholder text that it stands for (S8-M3-T1,
+    S8-M4-T6). Both maps are kept, so a caller can rebuild the SentText
+    and cut a clause's slice of the sent text.
     """
 
     text: str
     to_placeholder: tuple[int, ...]
+    to_placeholder_end: tuple[int, ...]

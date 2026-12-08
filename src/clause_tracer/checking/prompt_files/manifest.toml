@@ -2,3 +2,7 @@
 # is released (M4 to M6), as "<step>_v<n>" = "<sha256>".
 
 [released]
+match_position_v1 = "aa8ecbe0a50e1fe98456fdc23626bf55e45127276db0b86d4cc816b6d334d1a8"
+match_clause_v1 = "9b7a52388203fdbce30573553d89748297a7f7d3802253f4f1aac038739bf5f7"
+match_pair_v1 = "be888bacb46c861e95fd683a541747f872bfd5561f3e480a30dc3692d080f3a9"
+match_pair_v2 = "77191de36b6e0e0fd87023e90190d2b62ef85d8760ef144ecd8a5af49a8873c2"

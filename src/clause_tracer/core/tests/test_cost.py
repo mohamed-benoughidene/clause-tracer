@@ -89,8 +89,19 @@ def test_cost_table_has_rows() -> None:
     assert len(_ROWS) > 0
 
 
-def test_starter_makes_30_calls() -> None:
-    assert estimate_calls(11, 1, 50) == 30
+def test_starter_makes_51_calls() -> None:
+    assert estimate_calls(11, 1, 50) == 51
+
+
+def test_the_pair_check_is_counted_twice_per_position() -> None:
+    positions = 3
+    words_positions = 0
+    clauses = 0
+    extractions = positions - words_positions
+    judges = words_positions
+    explains = words_positions
+    expected = positions + 0 + 2 * positions + extractions + judges + explains + 0
+    assert estimate_calls(positions, words_positions, clauses) == expected
 
 
 @given(

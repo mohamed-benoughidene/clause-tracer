@@ -1,11 +1,13 @@
 """The steps of a review (S6-M5-T6)."""
 
+import hashlib
 from pathlib import Path
 
 import pytest
 
 import clause_tracer.ingest
 from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.checking.prompts import load_prompt
 from clause_tracer.cli.events import StepFinished
 from clause_tracer.cli.pipeline import (
     NoDetector,
@@ -13,8 +15,10 @@ from clause_tracer.cli.pipeline import (
     sent_steps,
 )
 from clause_tracer.cli.runner import RunDeps, run_steps
+from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
+    CountingClient,
     RecordingSink,
     make_deps,
     make_row,
@@ -145,7 +149,7 @@ def test_terms_reach_privacy(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_anonymise_reads_the_confirmed_list() -> None:
     store, _ = _make_review()
     reader = CountingReader()
-    deps = make_deps(store)
+    deps = make_deps(store, ai_client=CountingClient())
     outputs = _run_draft(store, reader, deps=deps)
     entities = outputs["group"]
     assert isinstance(entities, tuple)
@@ -156,6 +160,16 @@ def test_anonymise_reads_the_confirmed_list() -> None:
             review_id=REVIEW,
             kind=RawKind.CONFIRMED_PLACEHOLDERS,
             payload=encode(entities),
+            saved_at=NOW,
+        )
+    )
+    store.save_raw(
+        RawRecord(
+            record_id=RecordId("raw-snapshot"),
+            schema_version=1,
+            review_id=REVIEW,
+            kind=RawKind.PLAYBOOK_SNAPSHOT,
+            payload=encode(load_starter()),
             saved_at=NOW,
         )
     )
@@ -243,5 +257,31 @@ def test_other_steps_stay_version_1() -> None:
         "find": 2,
         "group": 1,
         "anonymise": 1,
-        "sent_text": 1,
+        "sent_text": 2,
+        "match": 1,
     }
+
+
+def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
+    prompts = {
+        "match": (
+            load_prompt("match_position", 1),
+            load_prompt("match_clause", 1),
+            load_prompt("match_pair", 1),
+            load_prompt("match_pair", 2),
+        )
+    }
+    steps = sent_steps(
+        source_name="developer-agreement.txt",
+        reader=read_file,
+        detector=NoDetector(),
+    )
+    for spec in steps:
+        if spec.prompt_hash is None:
+            continue
+        used = prompts[spec.name]
+        joined = hashlib.sha256(
+            "".join(prompt.sha256 for prompt in used).encode("ascii")
+        ).hexdigest()
+        assert spec.prompt_hash == joined
+        assert spec.prompt_steps == tuple(dict.fromkeys(prompt.step for prompt in used))

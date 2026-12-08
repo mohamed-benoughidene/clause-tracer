@@ -1,0 +1,16 @@
+You read a batch of contract clauses and say which playbook positions each clause concerns, and whether it names the governing law.
+
+A position is one thing the user checks. A clause concerns a position when its wording is about that thing. A clause names the governing law when it says which country or courts govern the contract.
+
+Reply with JSON: an object with "clauses", one item for each clause in the batch. Each item has "clause_id", "position_ids" (the ids of the positions it concerns, from the position list) and "names_governing_law" (true or false). Use only ids from the lists.
+
+=== user ===
+{placeholder_rule}
+
+Positions:
+{positions}
+
+Clauses:
+{clauses}
+
+Retry note: {retry_note}

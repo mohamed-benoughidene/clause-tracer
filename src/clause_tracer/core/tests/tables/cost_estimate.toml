@@ -11,9 +11,9 @@ contract_tokens = 19000
 input_per_million = "0.10"
 cached_input_per_million = "0.01"
 output_per_million = "0.50"
-calls = 30
-low_usd = "0.0147"
-high_usd = "0.0660"
+calls = 51
+low_usd = "0.0250"
+high_usd = "0.1122"
 
 # The same review at a Sonnet-class price.
 [[case]]
@@ -25,9 +25,9 @@ contract_tokens = 19000
 input_per_million = "2.00"
 cached_input_per_million = "0.20"
 output_per_million = "10.00"
-calls = 30
-low_usd = "0.2940"
-high_usd = "1.3200"
+calls = 51
+low_usd = "0.4998"
+high_usd = "2.2440"
 
 # A 50,000-word contract.
 [[case]]
@@ -39,9 +39,9 @@ contract_tokens = 95000
 input_per_million = "2.00"
 cached_input_per_million = "0.20"
 output_per_million = "10.00"
-calls = 30
-low_usd = "0.7500"
-high_usd = "5.8800"
+calls = 51
+low_usd = "1.2750"
+high_usd = "9.9960"
 
 # One number position over one clause.
 [[case]]
@@ -53,9 +53,9 @@ contract_tokens = 500
 input_per_million = "2.00"
 cached_input_per_million = "0.20"
 output_per_million = "10.00"
-calls = 5
-low_usd = "0.0305"
-high_usd = "0.0350"
+calls = 6
+low_usd = "0.0366"
+high_usd = "0.0420"
 
 # One words position: a judge and an explain call, no extraction.
 [[case]]
@@ -67,9 +67,9 @@ contract_tokens = 500
 input_per_million = "2.00"
 cached_input_per_million = "0.20"
 output_per_million = "10.00"
-calls = 6
-low_usd = "0.0366"
-high_usd = "0.0420"
+calls = 7
+low_usd = "0.0427"
+high_usd = "0.0490"
 
 # Every position is a words position.
 [[case]]
@@ -81,11 +81,11 @@ contract_tokens = 2000
 input_per_million = "0.10"
 cached_input_per_million = "0.01"
 output_per_million = "0.50"
-calls = 12
-low_usd = "0.0038"
-high_usd = "0.0060"
+calls = 17
+low_usd = "0.0054"
+high_usd = "0.0085"
 
-# No clauses and no contract tokens: no clause batches; the other 26 calls pay only task and output tokens.
+# No clauses and no contract tokens: no clause batches; the other 45 calls pay only task and output tokens.
 [[case]]
 id = "zero_clauses"
 positions = 11
@@ -95,13 +95,13 @@ contract_tokens = 0
 input_per_million = "2.00"
 cached_input_per_million = "0.20"
 output_per_million = "10.00"
-calls = 26
-low_usd = "0.1560"
-high_usd = "0.1560"
+calls = 45
+low_usd = "0.2700"
+high_usd = "0.2700"
 
-# 25 clauses fill exactly one batch.
+# 25 clauses fill exactly one sort batch (25) and make two reverse-match batches (15).
 [[case]]
-id = "clauses_fill_one_batch"
+id = "clauses_fill_one_sort_batch"
 positions = 11
 words_positions = 1
 clauses = 25
@@ -109,13 +109,13 @@ contract_tokens = 9500
 input_per_million = "0.10"
 cached_input_per_million = "0.01"
 output_per_million = "0.50"
-calls = 28
-low_usd = "0.0111"
-high_usd = "0.0350"
+calls = 48
+low_usd = "0.0190"
+high_usd = "0.0600"
 
-# 26 clauses start a second batch.
+# 26 clauses start a second sort batch and still make two reverse-match batches.
 [[case]]
-id = "clauses_start_a_second_batch"
+id = "clauses_start_a_second_sort_batch"
 positions = 11
 words_positions = 1
 clauses = 26
@@ -123,13 +123,41 @@ contract_tokens = 9500
 input_per_million = "0.10"
 cached_input_per_million = "0.01"
 output_per_million = "0.50"
-calls = 30
-low_usd = "0.0119"
-high_usd = "0.0375"
+calls = 49
+low_usd = "0.0194"
+high_usd = "0.0613"
 
-# 4 positions make one pair check.
+# 15 clauses fill exactly one reverse-match batch.
 [[case]]
-id = "four_positions_one_pair_check"
+id = "fifteen_clauses_fill_one_match_batch"
+positions = 11
+words_positions = 1
+clauses = 15
+contract_tokens = 9500
+input_per_million = "0.10"
+cached_input_per_million = "0.01"
+output_per_million = "0.50"
+calls = 47
+low_usd = "0.0186"
+high_usd = "0.0588"
+
+# 16 clauses start a second reverse-match batch.
+[[case]]
+id = "sixteen_clauses_start_a_second_match_batch"
+positions = 11
+words_positions = 1
+clauses = 16
+contract_tokens = 9500
+input_per_million = "0.10"
+cached_input_per_million = "0.01"
+output_per_million = "0.50"
+calls = 48
+low_usd = "0.0190"
+high_usd = "0.0600"
+
+# 4 positions make up to 8 pair checks: two for each position.
+[[case]]
+id = "four_positions_eight_pair_checks"
 positions = 4
 words_positions = 0
 clauses = 10
@@ -137,13 +165,13 @@ contract_tokens = 2000
 input_per_million = "0.10"
 cached_input_per_million = "0.01"
 output_per_million = "0.50"
-calls = 11
-low_usd = "0.0035"
-high_usd = "0.0055"
+calls = 18
+low_usd = "0.0058"
+high_usd = "0.0090"
 
-# 5 positions make two pair checks.
+# 5 positions make up to 10 pair checks: two for each position.
 [[case]]
-id = "five_positions_two_pair_checks"
+id = "five_positions_ten_pair_checks"
 positions = 5
 words_positions = 0
 clauses = 10
@@ -151,9 +179,9 @@ contract_tokens = 2000
 input_per_million = "0.10"
 cached_input_per_million = "0.01"
 output_per_million = "0.50"
-calls = 14
-low_usd = "0.0045"
-high_usd = "0.0070"
+calls = 22
+low_usd = "0.0070"
+high_usd = "0.0110"
 
 # The low end ends in exactly 5 at the fifth decimal place, so half up and half even differ.
 [[case]]
@@ -161,10 +189,10 @@ id = "rounds_half_up_at_the_fourth_place"
 positions = 1
 words_positions = 0
 clauses = 1
-contract_tokens = 600
+contract_tokens = 3100
 input_per_million = "0.04"
 cached_input_per_million = "0.01"
 output_per_million = "0.01"
-calls = 5
-low_usd = "0.0003"
-high_usd = "0.0003"
+calls = 6
+low_usd = "0.0005"
+high_usd = "0.0010"

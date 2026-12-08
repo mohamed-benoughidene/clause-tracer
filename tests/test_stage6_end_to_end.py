@@ -7,12 +7,19 @@ from typing import cast
 
 import clause_tracer.ingest
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend
+from clause_tracer.checking.tests.scripted_ai import ScriptedAi
 from clause_tracer.cli.__main__ import main
 from clause_tracer.cli._wiring import CancelFlag
 from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.tests.env_for_tests import make_env
-from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient, echo_step
+from clause_tracer.cli.tests.steps_for_tests import (
+    NOW,
+    CountingClient,
+    RoutingAiClient,
+    echo_step,
+    match_replies,
+)
 from clause_tracer.core import FixedClock
 
 SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
@@ -71,7 +78,7 @@ def test_sample_review_from_draft_to_ready_to_check(tmp_path: Path) -> None:
         backend=backend,
         reader=read_file_in_child,
         extra_steps=(echo_step(),),
-        ai_client=later_client,
+        ai_client=RoutingAiClient(match=ScriptedAi(match_replies()), other=later_client),
     )
     assert main(["resume", "--review", review_id], env=later) == 0
     assert len(later_client.requests) == 2
@@ -87,7 +94,12 @@ def test_sample_review_from_draft_to_ready_to_check(tmp_path: Path) -> None:
 
 def test_review_is_deleted_on_schedule(tmp_path: Path) -> None:
     backend = InMemoryPasswordBackend()
-    env = make_env(tmp_path, backend=backend, reader=read_file_in_child)
+    env = make_env(
+        tmp_path,
+        backend=backend,
+        reader=read_file_in_child,
+        ai_client=CountingClient(),
+    )
     assert main(["review", "--input", str(SAMPLE_CONTRACT)], env=env) == 0
     review_id = _latest_id(env)
     _clear(env)

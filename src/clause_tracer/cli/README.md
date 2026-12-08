@@ -32,7 +32,9 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 ## The steps
 
-`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, sent_text, which builds the text that leaves the computer with its map back, and any `extra` step a test passes. Every step is code-only. The `find` step is version 2 (stage 7: its input now includes what the detector found); the other steps are version 1. The read step uses the child process in real use. `names.py` holds `hide_names`, which turns the read and anonymise outputs into the known-name callable that `checking` receives.
+`NoDetector` finds nothing until stage 7 adds Presidio. `draft_steps` is read, split, links, find and group. `sent_steps` adds anonymise, which reads the confirmed privacy list, sent_text, which builds the text that leaves the computer with its map back, any `extra` step a test passes, and match, the AI step that matches the positions against the sent clauses. The `find` step is version 2 (stage 7: its input now includes what the detector found) and `sent_text` is version 2 (stage 8: it keeps both maps of the sent text); the other steps are version 1. The read step uses the child process in real use. `names.py` holds `hide_names`, which turns the read and anonymise outputs into the known-name callable that `checking` receives.
+
+`match` reads the playbook snapshot raw record and the outputs of read, split, links, anonymise and sent_text. It cuts each clause's slice of the sent text through the placeholder map, builds the word list of each position that is unchanged from the starter (same id and topic), and calls `checking.match_positions` through `CallerAiClient`. It sends the `match_position`, `match_clause` and `match_pair` prompts, so its `StepSpec.prompt_steps` names them.
 
 ## The recorded detector
 
@@ -132,7 +134,7 @@ The reply is JSON and the codec validates it in strict mode, with no extra key a
 
 ## The runner
 
-`StepSpec` says what one step needs and what it returns: `name`, `version`, `output_shape`, `output_many`, `prompt_hash`, `raw_inputs`, `step_inputs` and `run`. A step's output is a shape exported from `core`, or a tuple of that shape when `output_many` is true. `run_steps` runs the steps in order, saves each output under its cache key and returns the outputs by step name. The runner changes no status while the steps run (N8).
+`StepSpec` says what one step needs and what it returns: `name`, `version`, `output_shape`, `output_many`, `prompt_hash`, `raw_inputs`, `step_inputs`, `run` and `prompt_steps`. `prompt_steps` names the prompt steps that the step sends when they differ from its own name; an empty tuple means the step's name. A step's output is a shape exported from `core`, or a tuple of that shape when `output_many` is true. `StepCall` holds the review id, the raw records, the earlier outputs, the AI caller, the cancel check and the call settings, which the runner fills for a step that has a prompt hash. `run_steps` runs the steps in order, saves each output under its cache key and returns the outputs by step name. The runner changes no status while the steps run (N8).
 
 `run_sent_review` runs a review that is Running, moves it to Ready to check, Interrupted or Failed, sends one `ReviewInterrupted` or `ReviewFailed` event with the cost so far, and returns a `RunResult`. Once the run has started it returns the error in `RunResult.error` and does not raise it, so the command line maps it to its exit code and words. When the status cannot be written, the result's status is Running, which the next start-up sweep moves to Interrupted, and that store error replaces the run's error. When the AI records cannot be read, `cost` and the event's cost fields are null. A last event the sink cannot take is dropped. `RunResult` holds `status`, `error`, `step`, `index` and `cost`.
 
@@ -146,7 +148,9 @@ A finished AI step is kept while its inputs are unchanged, whatever the current 
 
 ## The call and the parse
 
-An AI step sends its calls through `StepCall.ai`. A call is found again by the hash of its exact request: when a stored record holds a reply for that hash, the call is not sent. A failed call is saved with its error code before its error is raised. The step owns its reask. After a model change, an unfinished AI step sends its calls again, because each request carries the model it uses.
+An AI step sends its calls through `StepCall.ai`. A step with a prompt hash builds `CallerAiClient(call.ai)` from `ai_adapter.py`: an `AiClient` that sends each request through that one caller, so every reply is saved under the hash of its request. The caller accepts a request whose `step` is in the step's `prompt_steps`, and it checks the request's model and privacy mode against the call settings. The runner and the caller compute those settings with one shared helper. The attempt of a call is its 1-based count through the adapter; it is only a label on the saved record and on `CallFinished`.
+
+A call is found again by the hash of its exact request: when a stored record holds a reply for that hash, the call is not sent. A failed call is saved with its error code before its error is raised. The step owns its reask. After a model change, an unfinished AI step sends its calls again, because each request carries the model it uses.
 
 ## Events
 

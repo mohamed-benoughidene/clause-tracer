@@ -40,18 +40,27 @@ class AiCaller(Protocol):
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class StepCall:
-    """What one step is given when it runs."""
+    """What one step is given when it runs.
+
+    `settings` is filled for a step that has a prompt hash, with the same
+    model and privacy mode that its AI caller uses (S8-M4-T6).
+    """
 
     review_id: ReviewId
     raw: Mapping[RawKind, tuple[bytes, ...]]
     outputs: Mapping[str, object]
     ai: AiCaller | None
     cancel: CancelCheck
+    settings: CallSettings | None = None
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class StepSpec:
-    """One step of a run: its name, inputs, output and code."""
+    """One step of a run: its name, inputs, output and code.
+
+    `prompt_steps` names the prompt steps that this step sends, when they
+    differ from its own name; an empty tuple means `(name,)` (S8-M4-T6).
+    """
 
     name: str
     version: int
@@ -61,6 +70,7 @@ class StepSpec:
     raw_inputs: tuple[RawKind, ...]
     step_inputs: tuple[str, ...]
     run: Callable[[StepCall], object]
+    prompt_steps: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", self.name):

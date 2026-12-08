@@ -42,7 +42,6 @@ from clause_tracer.core import (
     CostTotal,
     DerivedRecord,
     ModelServiceError,
-    PrivacyMode,
     RawKind,
     RecordId,
     ReviewCancelled,
@@ -67,6 +66,16 @@ class RunDeps:
     new_record_id: Callable[[], RecordId]
 
 
+def _call_settings(deps: RunDeps, review_id: ReviewId, step: str) -> CallSettings:
+    """The model and privacy mode of one AI call; the runner and the step share it."""
+
+    settings = deps.get_settings()
+    row = deps.store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    return CallSettings(model=model_for(settings, step), privacy_mode=row.privacy_mode)
+
+
 class _StepAiCaller:
     """The AI call of one step (S6-M4-T12)."""
 
@@ -75,26 +84,22 @@ class _StepAiCaller:
         *,
         review_id: ReviewId,
         step: str,
+        prompt_steps: tuple[str, ...],
         deps: RunDeps,
         cancel: CancelCheck,
     ) -> None:
         self._review_id = review_id
         self._step = step
+        self._prompt_steps = prompt_steps
         self._deps = deps
         self._cancel = cancel
 
     def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply:
         deps = self._deps
-        settings = deps.get_settings()
-        row = deps.store.load_review(self._review_id)
-        if row is None:
-            raise ReviewNotFoundError({"review_id": self._review_id})
-        call_settings = CallSettings(
-            model=model_for(settings, self._step), privacy_mode=row.privacy_mode
-        )
+        call_settings = _call_settings(deps, self._review_id, self._step)
         request = build(call_settings)
         matches = (
-            request.step == self._step
+            request.step in self._prompt_steps
             and request.model == call_settings.model
             and request.privacy_mode == call_settings.privacy_mode
         )
@@ -203,15 +208,17 @@ def run_steps(
             for kind in spec.raw_inputs
         }
         inputs = input_hashes(spec, raw, output_bytes)
-        model: str | None
-        privacy_mode: PrivacyMode | None
+        call_settings: CallSettings | None
         if spec.prompt_hash is None:
-            model = None
-            privacy_mode = None
+            call_settings = None
         else:
-            model = model_for(deps.get_settings(), spec.name)
-            privacy_mode = row.privacy_mode
-        key = cache_key(spec, model=model, privacy_mode=privacy_mode, inputs=inputs)
+            call_settings = _call_settings(deps, review_id, spec.name)
+        key = cache_key(
+            spec,
+            model=call_settings.model if call_settings is not None else None,
+            privacy_mode=call_settings.privacy_mode if call_settings is not None else None,
+            inputs=inputs,
+        )
 
         found = deps.store.load_derived(review_id, key)
         is_missing_ai_output = found is None and spec.prompt_hash is not None
@@ -232,7 +239,13 @@ def run_steps(
             from_store = True
         else:
             ai = (
-                _StepAiCaller(review_id=review_id, step=spec.name, deps=deps, cancel=cancel)
+                _StepAiCaller(
+                    review_id=review_id,
+                    step=spec.name,
+                    prompt_steps=spec.prompt_steps or (spec.name,),
+                    deps=deps,
+                    cancel=cancel,
+                )
                 if spec.prompt_hash is not None
                 else None
             )
@@ -243,6 +256,7 @@ def run_steps(
                     outputs=dict(outputs),
                     ai=ai,
                     cancel=cancel,
+                    settings=call_settings,
                 )
             )
             _check_shape(spec, value)
