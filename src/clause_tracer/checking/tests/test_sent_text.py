@@ -233,3 +233,74 @@ def test_the_shape_holds_its_fields() -> None:
     sent = build_sent_text(placeholder_of("ab"), (), ())
     assert isinstance(sent, SentText)
     assert sent.text == "ab"
+
+
+OVERLAP_TEXT = "aaaa HIDDEN bbbb"
+HIDDEN_SPAN = Span(start=5, end=11)
+
+
+def test_a_delete_inside_a_marker_is_absorbed() -> None:
+    sent = build_sent_text(
+        placeholder_of(OVERLAP_TEXT),
+        (
+            hidden(HIDDEN_SPAN, HiddenReason.TINY_FONT),
+            hidden(Span(start=6, end=7), HiddenReason.ZERO_WIDTH),
+        ),
+        (),
+    )
+    assert sent.text == f"aaaa {HIDDEN_MARKER} bbbb"
+
+
+def test_a_delete_next_to_a_marker_is_removed() -> None:
+    sent = build_sent_text(
+        placeholder_of(OVERLAP_TEXT),
+        (
+            hidden(HIDDEN_SPAN, HiddenReason.TINY_FONT),
+            hidden(Span(start=4, end=5), HiddenReason.ZERO_WIDTH),
+        ),
+        (),
+    )
+    assert sent.text == f"aaaa{HIDDEN_MARKER} bbbb"
+
+
+def test_furniture_inside_a_marker_splits_it_in_two() -> None:
+    sent = build_sent_text(
+        placeholder_of(OVERLAP_TEXT),
+        (hidden(HIDDEN_SPAN, HiddenReason.TINY_FONT),),
+        (Span(start=7, end=9),),
+    )
+    assert sent.text == f"aaaa {HIDDEN_MARKER}{HIDDEN_MARKER} bbbb"
+    marker_characters = range(5, 5 + 2 * len(HIDDEN_MARKER))
+    for index in marker_characters:
+        assert sent.to_placeholder[index] == 5
+        assert sent.to_placeholder_end[index] == 11
+
+
+def test_touching_marker_spans_stay_two_markers() -> None:
+    sent = build_sent_text(
+        placeholder_of(OVERLAP_TEXT),
+        (
+            hidden(Span(start=5, end=8), HiddenReason.TINY_FONT),
+            hidden(Span(start=8, end=11), HiddenReason.COMMENT),
+        ),
+        (),
+    )
+    assert sent.text == f"aaaa {HIDDEN_MARKER}{HIDDEN_MARKER} bbbb"
+
+
+def test_furniture_over_a_delete_removes_both() -> None:
+    sent = build_sent_text(
+        placeholder_of(OVERLAP_TEXT),
+        (hidden(Span(start=5, end=11), HiddenReason.ZERO_WIDTH),),
+        (Span(start=7, end=9),),
+    )
+    assert sent.text == "aaaa  bbbb"
+
+
+def test_a_marker_over_the_whole_text_is_one_marker() -> None:
+    sent = build_sent_text(
+        placeholder_of(OVERLAP_TEXT),
+        (hidden(Span(start=0, end=16), HiddenReason.OFF_PAGE),),
+        (),
+    )
+    assert sent.text == HIDDEN_MARKER

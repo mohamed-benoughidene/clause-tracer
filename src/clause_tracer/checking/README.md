@@ -43,6 +43,8 @@ span whose characters all map into `span`, or `None` when the whole span was
 removed. The forward map, from the contract text to the placeholder text,
 is `core.original_to_sent_span`.
 
+When spans overlap, furniture wins over a marker and a marker wins over a delete; spans that only touch stay separate, so two touching hidden runs give two markers.
+
 ### `find_numbers`
 
 `find_numbers(text: str) -> tuple[NumberToken, ...]`
