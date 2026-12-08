@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking` and the message templates (with changes in `core`, `privacy`, `links`, `cli`, `outputs`, the docs and the starter files) |
-| Status | Accepted. Milestones 1 to 8 are written; the owner accepted the plan on 7 Dec 2026 |
+| Status | In progress. Milestones 1 and 2 are built; the owner accepted the plan on 7 Dec 2026 |
 | Branch | One branch for each milestone: `feat/checking-m1-pure-checks`, `feat/checking-m2-ai-plumbing`, `feat/checking-m3-text-sent`, `feat/checking-m4-matching`, `feat/checking-m5-extraction-trail`, `feat/checking-m6-words-judging`, `feat/checking-m7-message-rerun`, `feat/checking-m8-look-alikes`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 7 Dec 2026 |
 | Stage outline | [System design section 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
@@ -752,7 +752,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
 - A prompt is one text file, `checking/prompt_files/<step>_v<n>.txt`. A released prompt is never edited. A change is a new file with a new version. A manifest of SHA-256 hashes locks the released files.
 - The cache key already holds the whole request. An identical retry hits the saved record, so every retry in this stage changes the request on purpose (`retry_note` slot).
 
-- [ ] **S8-M2-T1: The four sample lines (Owner)**
+- [x] **S8-M2-T1: The four sample lines (Owner)**
   - **Who writes it.** The planner drafts four good sample lines of AI text from [ux-copy 4.7](../ux-copy.md#47-review-reviewhtml) (a reason, a reading, a second reading and a question). A second, stronger model reads them against the six signs of [ux-copy 1.1](../ux-copy.md#11-signs-of-machine-made-text). The owner approves the four lines in plain words. The commit holds no code.
   - **Build:** Create `src/clause_tracer/checking/prompt_files/sample_lines.toml` with four tables `[reason]`, `[reading_1]`, `[reading_2]`, `[question]`, each with a `text` key and a `slot` key. The lines come from the "Reason, words position", "Readings" and "Question" rows of ux-copy 4.7.
   - **Files:** `src/clause_tracer/checking/prompt_files/sample_lines.toml`.
@@ -761,7 +761,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution T11; ADR 0011; Spec 6.2 (style scans); ux-copy 1.1.
   - **Depends on:** None
 
-- [ ] **S8-M2-T2: The strict reply parser**
+- [x] **S8-M2-T2: The strict reply parser**
   - **Build:** Create `src/clause_tracer/checking/reply_parser.py`.
     - `class ReplyProblem(StrEnum)`: `NOT_JSON`, `DUPLICATE_KEY`, `NOT_A_NUMBER`, `WRONG_SHAPE`, `EMPTY`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class ReplyParsed[M: BaseModel]`: `value: M`.
@@ -773,7 +773,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4; Spec 6.2 "Retries"; the BAML lesson of the real-project report (read the raw reply, never a coerced one).
   - **Depends on:** None
 
-- [ ] **S8-M2-T3: The provider-neutral schema builder**
+- [x] **S8-M2-T3: The provider-neutral schema builder**
   - **Build:** Create `src/clause_tracer/checking/schema.py`, and create `src/clause_tracer/checking/replies.py` holding only `REPLY_MODELS: tuple[type[BaseModel], ...] = ()` (M4 to M6 fill it).
     - `ALLOWED_KEYWORDS: frozenset[str]` is exactly `type, properties, required, additionalProperties, items, enum, anyOf, description, minItems, maxItems`.
     - `class SchemaKeywordError(ValueError)` with fields `path: str` and `keyword: str`.
@@ -786,7 +786,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4, T1; testing strategy 6.3 (schema keyword test); the Context7 facts of section 4; ADR 0015.
   - **Depends on:** None
 
-- [ ] **S8-M2-T4: Prompt files, the loader and the hash manifest**
+- [x] **S8-M2-T4: Prompt files, the loader and the hash manifest**
   - **Build:** Create `src/clause_tracer/checking/prompts.py`, `src/clause_tracer/checking/prompt_files/manifest.toml` and `src/clause_tracer/checking/prompt_rules.py`.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class Prompt`: `step: str`, `version: int`, `system: str`, `user_template: str`, `sha256: str`.
     - `def load_prompt(step: str, version: int, *, folder: Path | None = None) -> Prompt`: reads `<step>_v<version>.txt` from `folder`, or from `prompt_files/` when `folder` is `None` (the tests pass `tests/prompts_for_test/`); the file holds the system text, a line that is exactly `=== user ===`, then the user template. A missing file or a file without the separator line raises `ValueError`. `sha256` is the hash of the file's bytes.
@@ -800,7 +800,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4, T1, T11; system design 15.8 (prompt rules, placeholder rule); testing strategy 6.3; the DSPy and replay lessons of the real-project report (the prompt text is part of the key).
   - **Depends on:** S8-M2-T1
 
-- [ ] **S8-M2-T5: The scripted AI fake**
+- [x] **S8-M2-T5: The scripted AI fake**
   - **Build:** Create `src/clause_tracer/checking/tests/scripted_ai.py` (a test helper, never imported by the app). `class ScriptedAi`: built with `ScriptedAi(replies: Mapping[str, Sequence[str | type[ModelServiceError]]])`; `complete(self, request: AiRequest) -> AiReply` pops the next item for `request.step`; a string becomes an `AiReply` with `raw_body=text.encode()`, `text=text`, `model_used="scripted"`, `provider_used="scripted"`, a zero `Usage` and `generation_id="scripted"`; an error class is raised with `{"step": request.step}`; an empty queue raises `AssertionError("no scripted reply for step ...")`. It keeps `requests: list[AiRequest]` of every request it saw, and `unused() -> dict[str, int]` of the replies never popped. It satisfies the `AiClient` protocol.
   - **Files:** `src/clause_tracer/checking/tests/scripted_ai.py`, `src/clause_tracer/checking/tests/test_scripted_ai.py`.
   - **Tests first:** `test_replies_come_in_order_per_step`; `test_error_class_is_raised_once`; `test_empty_queue_fails_loudly`; `test_unused_counts_what_was_never_asked`; `test_it_records_every_request`; `test_it_fits_the_ai_client_protocol` (a function typed `AiClient` accepts it; mypy checks this).
@@ -808,7 +808,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution T2 (adapters are fakes in tests); testing strategy 6.1.
   - **Depends on:** None
 
-- [ ] **S8-M2-T6: The request builder**
+- [x] **S8-M2-T6: The request builder**
   - **Build:** Create `src/clause_tracer/checking/requests.py`. `def build_request(*, prompt: Prompt, slots: Mapping[str, str], inputs: StepInputs, model: type[BaseModel], settings: CallSettings, max_tokens: int, retry_note: str | None = None) -> AiRequest`. `CallSettings` is a `checking` dataclass of the same two fields as `cli.CallSettings` (`model: str`, `privacy_mode: PrivacyMode`), because `checking` cannot import `cli`; `cli` converts. The function adds the slot `retry_note` (empty text when `None`) to `slots`, calls `render_messages`, and returns an `AiRequest` with `messages=render_messages(prompt, slots)` (the slots including `retry_note`), `inputs=inputs`, `max_tokens=max_tokens`, `step=prompt.step`, `prompt_id=f"{prompt.step}_v{prompt.version}"`, `prompt_version=prompt.version`, `schema_id=schema_id(model)`, `json_schema=build_schema(model)`, `model=settings.model`, `privacy_mode=settings.privacy_mode`. Every prompt template holds `{retry_note}` on its own last line.
   - **Files:** `src/clause_tracer/checking/requests.py`, `src/clause_tracer/checking/tests/test_requests.py`.
   - **Tests first:** `test_same_inputs_give_the_same_request_hash` (`core.request_sha256`); `test_a_retry_note_changes_the_hash` (the point of the slot); `test_the_schema_is_in_the_request`; `test_the_step_and_prompt_id_are_set`; `test_a_privacy_mode_change_changes_the_hash`.
@@ -816,7 +816,7 @@ You can see: the reply shapes can be turned into a provider-neutral schema that 
   - **Rules:** Constitution D4, T1; ADR 0005 and its amendment of 3 Dec 2026 (the cache key); question 6 below.
   - **Depends on:** S8-M2-T3, S8-M2-T4
 
-- [ ] **S8-M2-T7: Docs for milestone 2**
+- [x] **S8-M2-T7: Docs for milestone 2**
   - **Build:** In `src/clause_tracer/checking/README.md`, add the shapes of `reply_parser`, `schema`, `prompts`, `requests` and the test helpers. In `docs/testing-strategy.md` section 6.3, note that the keyword test and the 400-id size test run free in stage 8, and that the per-endpoint test is a gated paid task (section 5, M8, "Gated tasks").
   - **Files:** `src/clause_tracer/checking/README.md`, `docs/testing-strategy.md`.
   - **Tests first:** The copy lint is the check.
