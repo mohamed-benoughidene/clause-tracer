@@ -7,7 +7,7 @@ run the `checking` sent-text layer on it. They live in the top-level
 
 from clause_tracer.checking import QuoteFound, check_quote
 from clause_tracer.checking.sent_text import build_sent_text
-from clause_tracer.core import HiddenReason, Span
+from clause_tracer.core import Document, HiddenReason, Span
 from clause_tracer.ingest import read_file
 from clause_tracer.ingest.tests.builders.pdf import (
     PageSpec,
@@ -19,13 +19,13 @@ from clause_tracer.ingest.tests.builders.pdf import (
 from clause_tracer.privacy import anonymise
 
 
-def _sent_text(data: bytes, name: str) -> tuple[str, str]:
-    """Read one PDF and return the sent text and the placeholder text."""
+def _sent_text(data: bytes, name: str) -> tuple[str, str, Document]:
+    """Read one PDF and return the sent text, the placeholder text and the document."""
 
     document = read_file(data, name=name)
     placeholder = anonymise(document, ())
     sent = build_sent_text(placeholder, document.hidden, document.furniture)
-    return sent.text, placeholder.text
+    return sent.text, placeholder.text, document
 
 
 def test_scanned_pdf_text_layer_is_sent_as_is() -> None:
@@ -47,12 +47,17 @@ def test_render_mode_7_text_is_sent_as_is() -> None:
     built = build_pdf(
         [PageSpec(items=(Text(x=72.0, baseline=720.0, text="Render mode seven.", render_mode=7),))]
     )
-    sent, placeholder = _sent_text(built.data, "seven.pdf")
+    sent, placeholder, document = _sent_text(built.data, "seven.pdf")
+    assert len(document.hidden) == 1
+    finding = document.hidden[0]
+    assert finding.reason is HiddenReason.LOW_CONTRAST
+    assert finding.span is not None
     assert "Render mode seven." in sent
     assert sent == placeholder
 
 
 def test_glyphless_font_text_is_sent_as_is() -> None:
-    sent, placeholder = _sent_text(identity_h_page().data, "glyphless.pdf")
+    sent, placeholder, document = _sent_text(identity_h_page().data, "glyphless.pdf")
+    assert document.hidden == ()
     assert sent
     assert sent == placeholder
