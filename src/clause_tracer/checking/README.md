@@ -16,9 +16,9 @@ Input: the text that was sent, the region of the cited sentences, and the quote
 the AI returned. Output: `QuoteFound(span=...)`, the span of the one place of
 `quote` inside the region, or `QuoteRefused(failure=...)` with `QuoteFailure`
 `EMPTY_QUOTE`, `NOT_FOUND` or `NOT_UNIQUE` (it counts overlapping places).
-Raises `ValueError("region outside text")` when the region does not lie inside
-the text. The fold is `core.fold_for_quote_check`, shared with the last check
-before drawing, which keeps its own search. The caller retries a refused quote
+Raises `ValueError("region outside text")` when the region starts below 0, starts
+after it ends, or ends past the text. The fold is `core.fold_for_quote_check`,
+shared with the last check before drawing, which keeps its own search. The caller retries a refused quote
 once (Spec 6.2, rule 3). No side effects.
 
 ### `find_numbers`
