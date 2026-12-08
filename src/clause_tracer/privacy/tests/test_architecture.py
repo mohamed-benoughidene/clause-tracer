@@ -15,6 +15,7 @@ def test_public_names() -> None:
         "anonymise",
         "dump_privacy_fixture",
         "find_personal_data",
+        "governing_law_places",
         "group_entities",
         "load_privacy_fixture",
         "map_to_original",

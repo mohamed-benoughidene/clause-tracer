@@ -45,6 +45,16 @@ by one space.
 Raises `ValueError` when `build_index` refuses the clauses, with the same two
 messages as `map_links`. No side effects.
 
+### `clause_of_span`
+
+`clause_of_span(clauses: Sequence[Clause], span: Span) -> ClauseId | None`
+
+Input: the clauses of one document and a span of its text. Output: the id of
+the smallest clause that contains the span (the deepest `level`; on a tie the
+narrowest, then the first in the list), or `None` when no clause contains it.
+Raises nothing. No side effects. `checking.trail` holds the same ten-line rule,
+because `checking` may not import `links`; a `cli` test asserts that both agree.
+
 ### `SampleInput`, `dump_clause_fixture`, `load_clause_fixture`
 
 These three write and read the sample clause fixture. [The sample

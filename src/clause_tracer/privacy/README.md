@@ -63,6 +63,10 @@ nothing.
   suggestions. Output: one numbered entity for each name, in first-place order.
   Raises: `ValueError` with `privacy: suggestion span is outside the text` or
   `privacy: suggestions overlap`. Effects: none.
+- `governing_law_places(text)`: Input: one text, usually a governing-law
+  clause. Output: the kept place of every governing-law phrase in it, in order,
+  as spans of `text`. It reads the owner's closed place list and never edits it.
+  Raises: nothing. Effects: none.
 - `load_privacy_fixture(text)`: Input: fixture text written by
   `dump_privacy_fixture`. Output: the `PrivacyInput`. Raises: `ValueError` with
   the prefix `privacy sample: ` when the text is not a well-formed text fixture

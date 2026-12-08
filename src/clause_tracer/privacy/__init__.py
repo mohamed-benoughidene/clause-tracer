@@ -16,6 +16,7 @@ from clause_tracer.privacy.placeholder import (
     restore_reply,
     restore_text,
 )
+from clause_tracer.privacy.places import governing_law_places
 from clause_tracer.privacy.render import render_privacy_report
 from clause_tracer.privacy.sample_input import (
     PrivacyInput,
@@ -30,6 +31,7 @@ __all__: list[str] = [
     "anonymise",
     "dump_privacy_fixture",
     "find_personal_data",
+    "governing_law_places",
     "group_entities",
     "load_privacy_fixture",
     "map_to_original",

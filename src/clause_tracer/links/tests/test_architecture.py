@@ -10,6 +10,7 @@ MODULE = Path(__file__).parent.parent
 def test_public_names() -> None:
     assert set(clause_tracer.links.__all__) == {
         "SampleInput",
+        "clause_of_span",
         "dump_clause_fixture",
         "load_clause_fixture",
         "map_links",

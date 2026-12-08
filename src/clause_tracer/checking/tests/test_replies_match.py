@@ -9,6 +9,8 @@ from clause_tracer.checking.prompts import PROMPT_FILES, load_prompt
 from clause_tracer.checking.replies import (
     REPLY_MODELS,
     ClausePassReply,
+    ExtractReply,
+    GoverningLawReply,
     PairReply,
     PositionPassReply,
 )
@@ -48,7 +50,13 @@ def _pair_request(version: int) -> AiRequest:
 
 
 def test_each_reply_model_builds_a_schema() -> None:
-    assert set(REPLY_MODELS) == {PositionPassReply, ClausePassReply, PairReply}
+    assert set(REPLY_MODELS) == {
+        PositionPassReply,
+        ClausePassReply,
+        PairReply,
+        ExtractReply,
+        GoverningLawReply,
+    }
     for model in REPLY_MODELS:
         schema = build_schema(model)
         assert schema["type"] == "object"

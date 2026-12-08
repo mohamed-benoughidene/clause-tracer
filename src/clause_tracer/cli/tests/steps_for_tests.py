@@ -228,15 +228,25 @@ def judge_step() -> StepSpec:
 
 
 class RoutingAiClient:
-    """An AiClient that sends the match prompts to one client and the rest to another."""
+    """An AiClient that sends each prompt group to its own client.
 
-    def __init__(self, *, match: AiClient, other: AiClient) -> None:
+    The match prompts go to `match`, the extract and governing-law prompts to
+    `extract` (or to `other` when it is not given), and every other prompt to
+    `other`.
+    """
+
+    def __init__(
+        self, *, match: AiClient, other: AiClient, extract: AiClient | None = None
+    ) -> None:
         self._match = match
         self._other = other
+        self._extract = extract if extract is not None else other
 
     def complete(self, request: AiRequest) -> AiReply:
         if request.step.startswith("match_"):
             return self._match.complete(request)
+        if request.step in ("extract", "governing_law"):
+            return self._extract.complete(request)
         return self._other.complete(request)
 
 
@@ -249,6 +259,15 @@ def match_replies(
         "match_position": ['{"clause_ids": []}'] * positions,
         "match_clause": ['{"clauses": []}'] * batches,
         "match_pair": ['{"answer": true}'] * pairs,
+    }
+
+
+def extract_replies(*, calls: int = 50) -> dict[str, list[str]]:
+    """Replies for an extract step that a test does not check: no value, no law."""
+
+    return {
+        "extract": ['{"values": []}'] * calls,
+        "governing_law": ['{"place": null, "quote": null, "clause_id": null}'] * calls,
     }
 
 

@@ -115,6 +115,27 @@ class MatchOutcome:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class GoverningLaw:
+    """The place the governing-law clause names, with its confirmed quote."""
+
+    clause_id: ClauseId
+    place: str
+    evidence: Evidence
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ExtractionOutcome:
+    """The extraction step's output: the checked values, the positions whose
+    call failed twice, the count of unknown ids dropped from the replies, and
+    the law line when one was confirmed."""
+
+    values: tuple[CheckedValue, ...]
+    failed_positions: tuple[PositionId, ...]
+    dropped_ids: int
+    governing_law: GoverningLaw | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ToolLabel:
     """The label code picked for one position; written_by is AI only for words
     positions, which are drawn in pencil (ADR 0002)."""

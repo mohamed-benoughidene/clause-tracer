@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from clause_tracer.adapters.storage.codec import decode
+from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
 from clause_tracer.checking.matching import MATCH_PROMPT_HASH, ClauseText, match_positions
 from clause_tracer.checking.requests import CallSettings as CheckingCallSettings
 from clause_tracer.checking.sent_text import SentText, build_sent_text, sent_span_of
@@ -25,6 +26,7 @@ from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.core import (
     Clause,
     Document,
+    ExtractionOutcome,
     LinkMap,
     MatchOutcome,
     PiiDetector,
@@ -35,7 +37,9 @@ from clause_tracer.core import (
     PositionId,
     RawKind,
     ReviewCancelled,
+    SentenceId,
     SentTextRecord,
+    Span,
     UnreadableFileError,
     original_to_sent_span,
 )
@@ -45,7 +49,9 @@ from clause_tracer.privacy import (
     PrivacyInput,
     anonymise,
     find_personal_data,
+    governing_law_places,
     group_entities,
+    map_to_original,
 )
 
 Reader = Callable[..., Document]
@@ -326,6 +332,83 @@ def match_step() -> StepSpec:
     )
 
 
+def _match_outcome(value: object) -> MatchOutcome:
+    if not isinstance(value, MatchOutcome):
+        raise TypeError("the match step did not return its outcome")
+    return value
+
+
+def _sentence_spans(call: StepCall) -> dict[SentenceId, Span]:
+    """The span of every sentence in the coordinates of the sent text."""
+
+    clauses = _clauses(call.outputs["split"])
+    placeholder = _placeholder(call.outputs["anonymise"])
+    sent = _sent_text(call.outputs["sent_text"])
+    spans: dict[SentenceId, Span] = {}
+    for clause in clauses:
+        for sentence in clause.sentences:
+            placeholder_span = original_to_sent_span(placeholder.segments, sentence.span)
+            if placeholder_span is None:
+                continue
+            sent_span = sent_span_of(sent, placeholder_span)
+            if sent_span is not None:
+                spans[sentence.id] = sent_span
+    return spans
+
+
+def extract_step() -> StepSpec:
+    """Extract the value of each matched position from the sent clauses."""
+
+    def run(call: StepCall) -> ExtractionOutcome:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        payloads = call.raw[RawKind.PLAYBOOK_SNAPSHOT]
+        if not payloads:
+            raise ValueError("the extract step needs the playbook snapshot")
+        playbook = decode(payloads[-1], Playbook, part="playbook_snapshot")
+        placeholder = _placeholder(call.outputs["anonymise"])
+
+        def to_original(span: Span) -> Span | None:
+            try:
+                return map_to_original(placeholder, span)
+            except ValueError:
+                return None
+
+        return extract_values(
+            positions=playbook.positions,
+            matches=_match_outcome(call.outputs["match"]),
+            clause_texts=_clause_texts(call),
+            clause_records=_clauses(call.outputs["split"]),
+            sent=_sent_text(call.outputs["sent_text"]),
+            sentence_spans=_sentence_spans(call),
+            map_to_original=to_original,
+            document=_document(call.outputs["read"]),
+            find_places=governing_law_places,
+            hide_names=hide_names(call.outputs),
+            ai=CallerAiClient(call.ai),
+            settings=CheckingCallSettings(
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+            ),
+            cancel=call.cancel,
+        )
+
+    return StepSpec(
+        name="extract",
+        version=1,
+        output_shape=ExtractionOutcome,
+        output_many=False,
+        prompt_hash=EXTRACT_PROMPT_HASH,
+        raw_inputs=(RawKind.PLAYBOOK_SNAPSHOT,),
+        step_inputs=("match", "sent_text", "split", "read", "anonymise"),
+        run=run,
+        prompt_steps=("extract", "governing_law"),
+    )
+
+
 def draft_steps(
     *,
     source_name: str,
@@ -354,7 +437,14 @@ def sent_steps(
     """The steps of a sent review, and any stand-in step a test adds."""
 
     draft = draft_steps(source_name=source_name, reader=reader, detector=detector)
-    return (*draft, anonymise_step(), sent_text_step(), *extra, match_step())
+    return (
+        *draft,
+        anonymise_step(),
+        sent_text_step(),
+        *extra,
+        match_step(),
+        extract_step(),
+    )
 
 
 def _document(value: object) -> Document:

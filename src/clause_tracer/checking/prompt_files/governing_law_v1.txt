@@ -1,0 +1,13 @@
+You read one clause of a contract that names the governing law.
+
+Reply with JSON: an object with "clause_id" (the id of the clause), "place" (the country, state or province whose law governs, exactly as the clause writes it) and "quote" (the shortest exact wording from the clause that names that place). Use null for a field you cannot fill.
+
+Copy the quote exactly from the clause: the same words and punctuation. Do not name a place that the quote does not hold.
+
+=== user ===
+{placeholder_rule}
+
+Clause:
+{clause}
+
+Retry note: {retry_note}
