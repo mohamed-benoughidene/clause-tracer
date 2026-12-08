@@ -81,9 +81,10 @@ give `NOT_A_NUMBER`, like `NaN`. It never raises for a bad reply. No side effect
 
 `build_schema(model: type[BaseModel]) -> dict[str, object]` turns a reply
 model's JSON schema into the provider-neutral form: every `$ref` is inlined,
-`title` and `default` are dropped, every property is required, every object is
-closed (`additionalProperties` false) and `oneOf` becomes `anyOf`. It then
-checks the keywords and returns the schema.
+`title` and `default` are dropped from schema nodes, not from field names, so a
+field named `title` or `default` is kept; every property is required, every
+object is closed (`additionalProperties` false) and `oneOf` becomes `anyOf`. It
+then checks the keywords and returns the schema.
 
 `check_schema_keywords(schema: Mapping[str, object]) -> None` raises
 `SchemaKeywordError(path=..., keyword=...)` for the first keyword outside

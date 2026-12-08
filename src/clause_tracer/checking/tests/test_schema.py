@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from typing import ClassVar, cast
 
 import pytest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from clause_tracer.checking.replies import REPLY_MODELS
 from clause_tracer.checking.schema import (
@@ -57,6 +57,24 @@ def test_no_title_or_default_survives() -> None:
     for node in _objects(schema):
         assert "title" not in node
         assert "default" not in node
+
+
+def test_a_field_named_title_or_default_is_kept() -> None:
+    class Sample(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        SCHEMA_VERSION: ClassVar[int] = 1
+
+        title: str
+        default: str
+        other: str
+
+    schema = build_schema(Sample)
+    properties = cast(dict[str, object], schema["properties"])
+    assert set(properties) == {"title", "default", "other"}
+    assert schema["required"] == ["title", "default", "other"]
+    for name in ("title", "default", "other"):
+        field = cast(dict[str, object], properties[name])
+        assert "title" not in field
 
 
 def test_nested_model_is_inlined() -> None:
