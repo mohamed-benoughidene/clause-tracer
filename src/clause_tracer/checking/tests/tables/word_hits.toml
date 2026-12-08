@@ -1,0 +1,58 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# One row for each position of the starter playbook: the clause numbers of the Spec 14.5 sample that the word list must hit.
+# Positions 3, 7b and 8 have no hit by design (Spec 14.5).
+
+[[case]]
+id = "position_1"
+position = "1"
+clauses = ["5.3", "5.4"]
+
+[[case]]
+id = "position_2"
+position = "2"
+clauses = ["5.2"]
+
+[[case]]
+id = "position_3"
+position = "3"
+clauses = []
+
+[[case]]
+id = "position_4"
+position = "4"
+clauses = ["12.2"]
+
+[[case]]
+id = "position_5"
+position = "5"
+clauses = ["3.2"]
+
+[[case]]
+id = "position_6"
+position = "6"
+clauses = ["4"]
+
+[[case]]
+id = "position_7a"
+position = "7a"
+clauses = ["7", "7.1", "7.2"]
+
+[[case]]
+id = "position_7b"
+position = "7b"
+clauses = []
+
+[[case]]
+id = "position_8"
+position = "8"
+clauses = []
+
+[[case]]
+id = "position_9"
+position = "9"
+clauses = ["9"]
+
+[[case]]
+id = "position_10"
+position = "10"
+clauses = ["11", "11.1", "11.2"]
