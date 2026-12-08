@@ -17,8 +17,8 @@ OUTPUT_TOKENS_PER_CALL = 400
 
 _TOKENS_PER_MILLION = Decimal(1_000_000)
 _COST_QUANTUM = Decimal("0.0001")
-_REVERSE_MATCH_CLAUSES_PER_BATCH = 25
-_PAIR_CHECK_POSITIONS_PER_CALL = 4
+_REVERSE_MATCH_CLAUSES_PER_BATCH = 15  # [Assumption]
+_SORT_CLAUSES_PER_BATCH = 25
 
 
 def _check_counts(positions: int, words_positions: int, clauses: int) -> None:
@@ -40,18 +40,18 @@ def _check_prices(prices: CallPrices) -> None:
 
 def estimate_calls(positions: int, words_positions: int, clauses: int) -> int:
     """The number of AI calls a review makes, from the table in system
-    design 7: one forward match per position, reverse-match batches and
-    sort-not-covered calls per 25 clauses, a pair check per 4 positions,
-    an extraction per number or yes/no position, and a judge call and an
-    explain call per words position."""
+    design 7: one forward match per position, reverse-match batches of 15
+    clauses, two pair checks per position, sort-not-covered calls per 25
+    clauses, an extraction per number or yes/no position, and a judge call
+    and an explain call per words position."""
 
     _check_counts(positions, words_positions, clauses)
     reverse_match_batches = math.ceil(clauses / _REVERSE_MATCH_CLAUSES_PER_BATCH)
-    pair_checks = math.ceil(positions / _PAIR_CHECK_POSITIONS_PER_CALL)
+    pair_checks = 2 * positions
     extractions = positions - words_positions
     judges = words_positions
     explains = words_positions
-    sorts = reverse_match_batches
+    sorts = math.ceil(clauses / _SORT_CLAUSES_PER_BATCH)
     return positions + reverse_match_batches + pair_checks + extractions + judges + explains + sorts
 
 

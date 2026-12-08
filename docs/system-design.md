@@ -474,21 +474,21 @@ One base `ClauseTracerError(code, context)` in `core`, with a small tree of expe
 
 **Prompt caching.** Prompts put the byte-stable system text first, the contract block next, and the per-position task last, so the provider can reuse the prefix. The app reads the cached-token count on every call and warns when caching misses, because a miss raises the cost of a 50,000-word review from about $0.75 to about $5.88 on the recommended default model, by the formula below `[Assumption]`.
 
-**Estimate.** `[Assumption]` A review of 11 positions over about 50 clauses makes roughly 30 to 35 AI calls: one forward match per position, a few reverse-match batches, a handful of pair checks, one extraction per number or yes/no position, one judge call and one explain call per words position, one more call per value that is unsure because of vague wording (for its readings and question), and the sort-not-covered calls. Code writes every other panel sentence, with no AI call (decided 14 Nov 2026, Spec 6.1 step 10). Before that decision the count was 35 to 40, with an explain call for every second position. The pre-run estimate is shown as a range and is calibrated from the `usage.cost` of real runs.
+**Estimate.** `[Assumption]` A review of 11 positions over about 50 clauses makes roughly 50 to 55 AI calls: one forward match per position, a few reverse-match batches, up to two pair checks per position, one extraction per number or yes/no position, one judge call and one explain call per words position, one more call per value that is unsure because of vague wording (for its readings and question), and the sort-not-covered calls. Code writes every other panel sentence, with no AI call (decided 14 Nov 2026, Spec 6.1 step 10). Before that decision the count was 35 to 40, with an explain call for every second position. The pre-run estimate is shown as a range and is calibrated from the `usage.cost` of real runs.
 
 **How `core` computes the estimate** (decided 14 Nov 2026; every constant is `[Assumption]` until the first paid run). With P positions, W words positions, C clauses and T contract tokens, and `ceil` rounding up:
 
 | Part | Calls |
 | --- | --- |
 | Forward match | P |
-| Reverse-match batches | ceil(C / 25) |
-| Pair checks | ceil(P / 4) |
+| Reverse-match batches | ceil(C / 15) |
+| Pair checks | 2P |
 | Extraction (number and yes/no positions) | P − W |
 | Judge (words positions) | W |
 | Explain (words positions only) | W |
 | Sort not-covered parts | ceil(C / 25) |
 
-This gives 30 calls for the starter playbook (P 11, W 1) over 50 clauses: 11 + 2 + 3 + 10 + 1 + 1 + 2. The explain row counts one call per words position, whether or not its label ends up unsure, so that row errs high. Vague values are not counted, because the pre-run estimate cannot know them: each adds one call (the Spec 14.5 sample has one, position 5, so 31 calls). The two errors partly cancel `[Assumption]`. Every call sends the contract block (T tokens), 1,000 more input tokens for the task, and gets 400 output tokens back. Prices are passed in by the caller, in US dollars per million tokens. The **low** end assumes the cache hits on every call: the contract block is priced at the cached input price. The **high** end assumes the cache never hits: the contract block is priced at the full input price. Task tokens and output tokens are priced the same at both ends. Both amounts are rounded half up to $0.0001.
+This gives 51 calls for the starter playbook (P 11, W 1) over 50 clauses: 11 + 4 + 22 + 10 + 1 + 1 + 2. The explain row counts one call per words position, whether or not its label ends up unsure, so that row errs high. Vague values are not counted, because the pre-run estimate cannot know them: each adds one call (the Spec 14.5 sample has one, position 5, so 52 calls). The two errors partly cancel `[Assumption]`. Every call sends the contract block (T tokens), 1,000 more input tokens for the task, and gets 400 output tokens back. Prices are passed in by the caller, in US dollars per million tokens. The **low** end assumes the cache hits on every call: the contract block is priced at the cached input price. The **high** end assumes the cache never hits: the contract block is priced at the full input price. Task tokens and output tokens are priced the same at both ends. Both amounts are rounded half up to $0.0001.
 
 ## 8. Reliability and failure handling
 
