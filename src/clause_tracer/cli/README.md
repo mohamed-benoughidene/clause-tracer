@@ -4,7 +4,7 @@ Wires the modules together and is the only place that reads files, prints and st
 
 ## Commands
 
-`main` in `__main__.py` parses five subcommands and returns an exit code. `build_cli_env` in `_wiring.py` builds the real `CliEnv`, and a test passes its own `CliEnv` instead.
+`main` in `__main__.py` parses six subcommands and returns an exit code. `build_cli_env` in `_wiring.py` builds the real `CliEnv`, and a test passes its own `CliEnv` instead.
 
 | Command | Flags | What it does |
 | --- | --- | --- |
@@ -12,9 +12,10 @@ Wires the modules together and is the only place that reads files, prints and st
 | `privacy` | `--review <id>`, `--confirm` | Shows the privacy list, or confirms it. Real names appear only when standard output is a terminal; `--confirm` saves the `CONFIRMED_PLACEHOLDERS` record once. |
 | `send` | `--review <id>` | Runs a confirmed Draft whose playbook still exists. It saves the `PLAYBOOK_SNAPSHOT` record once, prints `review_ready` or the error words, then applies auto-delete. |
 | `resume` | `--review <id>` | Carries on an Interrupted review, or retries a Failed one. |
+| `rerun` | `--review <id>` | Runs a Ready to check or Done review again on the playbook as it is now (`rerun.py`). It saves a new `PLAYBOOK_SNAPSHOT` record, keeps the old one, keeps the privacy check, and prints `rerun_calls`, `rerun_party_kept`, one `rerun_reset` line for each changed position and one `rerun_orphan` line for each position that was removed. It keeps each check of a position whose topic, type, rule and missing level are the same, and resets the decision and the label of a changed position but keeps its note. Nothing is deleted. Then it runs the steps as `send` does. |
 | `list` | none | Prints one line per review, sorted by id, and changes nothing. The name appears only on a terminal. |
 
-The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `pick_playbook` and `not_interrupted`. The passphrase refusals `passphrase_mismatch`, `passphrase_empty`, `passphrase_unreadable` and `no_terminal` give exit 5. Ctrl+C outside a run gives exit 6 with `stopped_by_user`. A closed output, such as a pipe whose reader has gone, stops the command with exit 5 and no words (`is_closed_output`). `review` reads at most one byte over each size limit, prints the playbook line before it reads the contract, and deletes the new review if its source file is not saved. An empty privacy list still shows the caution and the confirm command. The words of a refusal and its exit code are in `REFUSAL_EXIT`; `error_values` fills the words of a fault; `plain_words` gives a row with no code; `privacy_items` builds one `PrivacyItem` per placeholder; `ctrl_c_cancels` turns Ctrl+C into a cancel during a run.
+The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `pick_playbook`, `not_interrupted`, `not_ready_to_rerun` and `playbook_deleted`. The passphrase refusals `passphrase_mismatch`, `passphrase_empty`, `passphrase_unreadable` and `no_terminal` give exit 5. Ctrl+C outside a run gives exit 6 with `stopped_by_user`. A closed output, such as a pipe whose reader has gone, stops the command with exit 5 and no words (`is_closed_output`). `review` reads at most one byte over each size limit, prints the playbook line before it reads the contract, and deletes the new review if its source file is not saved. An empty privacy list still shows the caution and the confirm command. The words of a refusal and its exit code are in `REFUSAL_EXIT`; `error_values` fills the words of a fault; `plain_words` gives a row with no code; `privacy_items` builds one `PrivacyItem` per placeholder; `ctrl_c_cancels` turns Ctrl+C into a cancel during a run.
 
 `review`, `privacy` and `send` or `resume` run the `find` step with `_detector_for`: the environment's detector wrapped in `RecordedDetector` for that review, so every text is asked once and a later run reads the saved findings. A `NoDetector` is passed through unchanged.
 

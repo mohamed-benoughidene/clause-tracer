@@ -118,3 +118,18 @@ def check_playbook(playbook: Playbook) -> tuple[PlaybookProblem, ...]:
                 continue
             problems.extend(_words_problems(position, position.rule))
     return tuple(problems)
+
+
+def positions_same_levels(old: Position, new: Position) -> bool:
+    """True when two versions of a position set the same levels (Spec 6.3).
+
+    The topic, the type, the rule and the missing level decide the levels.
+    The note on why the position matters does not.
+    """
+
+    return (
+        old.topic == new.topic
+        and old.type == new.type
+        and old.rule == new.rule
+        and old.missing_level == new.missing_level
+    )

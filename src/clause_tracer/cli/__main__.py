@@ -14,6 +14,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.logs import is_closed_output, report_error
 from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.rerun import rerun
 from clause_tracer.cli.words import message_line
 from clause_tracer.core import ClauseTracerError, ReviewCancelled, ReviewId
 
@@ -35,6 +36,8 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
             code = send(chosen, review_id=review_id)
         elif args.command == "resume":
             code = resume(chosen, review_id=review_id)
+        elif args.command == "rerun":
+            code = rerun(chosen, review_id=review_id)
         else:
             code = list_reviews(chosen)
         return int(code)
@@ -105,6 +108,8 @@ def _parser() -> argparse.ArgumentParser:
     send_command.add_argument("--review", required=True)
     resume_command = commands.add_parser("resume")
     resume_command.add_argument("--review", required=True)
+    rerun_command = commands.add_parser("rerun")
+    rerun_command.add_argument("--review", required=True)
     commands.add_parser("list")
     return parser
 
