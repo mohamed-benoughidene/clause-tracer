@@ -317,7 +317,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Read first: unloaded document | Row: Master Agreement not loaded. A click opens the dialog “Master Agreement” isn't loaded (see Dialogs), and its “Got it” counts as read. |
 | Read first (replaces the chips) | Heading: Read first. One row for each of the three warnings that can change every result: hidden text, an unloaded document, an unedited starter playbook. A row has an icon, the short name, a tick slot and a chevron. After its action (“Show me”, “Got it”) the row turns faint and gets a tick, and it still opens. “Make the limits yours” leaves the screen, so it doesn't count as a read. “Re-run” is not a read action. |
 | Law line, one | This contract follows England and Wales law. If there's a dispute, England and Wales law settles it. (A small faint line at the end of the Labels list.) |
-| Law line, two | This contract names two places' law: England and Wales in 14.6, and Algeria in Schedule 2. Ask which one applies before you sign. |
+| Law line, two | This contract names two places' law: England and Wales in clause 14.6, and Algeria in clause 2.1. Ask which one applies before you sign. |
 | Law line, none | This contract doesn't say which place's law applies. If there's a dispute, the two sides could argue over it. Ask for a governing-law clause. |
 | Private mode | The review has no switch (owner, 15 Nov 2026); the switch is only on the privacy check (see 4.6 for the dialog and toasts). When steps ran with different settings (`?state=mixed`), a banner says: Mixed: steps 1 and 2 ran in private mode, steps 3 and 4 didn't. |
 
