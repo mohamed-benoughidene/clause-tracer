@@ -236,17 +236,25 @@ class RoutingAiClient:
     """
 
     def __init__(
-        self, *, match: AiClient, other: AiClient, extract: AiClient | None = None
+        self,
+        *,
+        match: AiClient,
+        other: AiClient,
+        extract: AiClient | None = None,
+        judge: AiClient | None = None,
     ) -> None:
         self._match = match
         self._other = other
         self._extract = extract if extract is not None else other
+        self._judge = judge if judge is not None else other
 
     def complete(self, request: AiRequest) -> AiReply:
         if request.step.startswith("match_"):
             return self._match.complete(request)
         if request.step in ("extract", "governing_law"):
             return self._extract.complete(request)
+        if request.step == "judge":
+            return self._judge.complete(request)
         return self._other.complete(request)
 
 
@@ -269,6 +277,12 @@ def extract_replies(*, calls: int = 50) -> dict[str, list[str]]:
         "extract": ['{"values": []}'] * calls,
         "governing_law": ['{"place": null, "quote": null, "clause_id": null}'] * calls,
     }
+
+
+def judge_replies(*, calls: int = 50) -> dict[str, list[str]]:
+    """Replies for a judge step that a test does not check: no judgement."""
+
+    return {"judge": ['{"items": []}'] * calls}
 
 
 class CountingClient:

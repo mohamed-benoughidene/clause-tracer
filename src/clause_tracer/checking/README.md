@@ -199,7 +199,15 @@ the text half drops the evidence; a refusal of the page-box half keeps it with
 code. An `answer` text that is not an `Answer` member reads as no answer. An
 unknown or empty sentence list counts as a failed quote check.
 
-### `place_evidence`, `PAGE_BOX_FAILURES`
+### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`
+
+These live in `evidence.py`, shared by extraction and judging (S8-M6-T4).
+
+`build_evidence(*, clause: Clause, sentence_ids, quote: str, sent: SentText, sentence_spans, map_to_original, document: Document) -> tuple[Evidence | None, bool]`
+checks one quoted value: the cited sentences give the region, the quote must
+stand once inside it, its span is mapped to the original file, and
+`place_evidence` runs there. It returns the evidence, and `True` when the
+quote check failed, so the caller may ask once more.
 
 `place_evidence(*, document: Document, clause: Clause, candidate: Evidence, quote_text: str) -> Evidence | None`
 
@@ -245,6 +253,29 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)
   The law line `GoverningLaw(clause_id, place, evidence)` is kept only when
   the place stands in the confirmed quote and is the text of one span that
   `find_places` returns for it.
+
+Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
+calls through `ai`.
+
+### `judge_positions`
+
+`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, ai, settings, cancel) -> JudgeOutcome`
+
+Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
+the sent text; the clause records; the sent text; the sentence spans; the span
+map to the original; the original document; the known-name callable; the AI
+client; the call settings; the cancel check.
+
+Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
+
+- One judge call runs for each `MatchFound` words position, over its matched
+  clauses, with the three level sentences through `hide_names`.
+- Each item gives a clause id, sentence ids, a quote and a level word. The
+  quote goes through `build_evidence`, like an extracted value. A level word
+  that is not one of the four `Level` members is dropped and counted.
+- A broken reply or a failed quote check is asked once more with a
+  `retry_note`; the retry replaces only the failed items. A first call that
+  fails twice puts its position in `failed_positions`.
 
 Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
 calls through `ai`.

@@ -71,6 +71,7 @@ def make_env(
             "match_pair": StepInputs,
             "extract": StepInputs,
             "governing_law": StepInputs,
+            "judge": StepInputs,
         },
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,

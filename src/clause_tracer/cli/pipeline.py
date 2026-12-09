@@ -15,6 +15,7 @@ from typing import Any
 
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
+from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
 from clause_tracer.checking.matching import MATCH_PROMPT_HASH, ClauseText, match_positions
 from clause_tracer.checking.requests import CallSettings as CheckingCallSettings
 from clause_tracer.checking.sent_text import SentText, build_sent_text, sent_span_of
@@ -27,6 +28,7 @@ from clause_tracer.core import (
     Clause,
     Document,
     ExtractionOutcome,
+    JudgeOutcome,
     LinkMap,
     MatchOutcome,
     PiiDetector,
@@ -409,6 +411,58 @@ def extract_step() -> StepSpec:
     )
 
 
+def judge_step() -> StepSpec:
+    """Judge the level of each matched words position."""
+
+    def run(call: StepCall) -> JudgeOutcome:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        payloads = call.raw[RawKind.PLAYBOOK_SNAPSHOT]
+        if not payloads:
+            raise ValueError("the judge step needs the playbook snapshot")
+        playbook = decode(payloads[-1], Playbook, part="playbook_snapshot")
+        placeholder = _placeholder(call.outputs["anonymise"])
+
+        def to_original(span: Span) -> Span | None:
+            try:
+                return map_to_original(placeholder, span)
+            except ValueError:
+                return None
+
+        return judge_positions(
+            positions=playbook.positions,
+            matches=_match_outcome(call.outputs["match"]),
+            clause_texts=_clause_texts(call),
+            clause_records=_clauses(call.outputs["split"]),
+            sent=_sent_text(call.outputs["sent_text"]),
+            sentence_spans=_sentence_spans(call),
+            map_to_original=to_original,
+            document=_document(call.outputs["read"]),
+            hide_names=hide_names(call.outputs),
+            ai=CallerAiClient(call.ai),
+            settings=CheckingCallSettings(
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+            ),
+            cancel=call.cancel,
+        )
+
+    return StepSpec(
+        name="judge",
+        version=1,
+        output_shape=JudgeOutcome,
+        output_many=False,
+        prompt_hash=JUDGE_PROMPT_HASH,
+        raw_inputs=(RawKind.PLAYBOOK_SNAPSHOT,),
+        step_inputs=("match", "sent_text", "split", "read", "anonymise"),
+        run=run,
+        prompt_steps=("judge",),
+    )
+
+
 def draft_steps(
     *,
     source_name: str,
@@ -444,6 +498,7 @@ def sent_steps(
         *extra,
         match_step(),
         extract_step(),
+        judge_step(),
     )
 
 

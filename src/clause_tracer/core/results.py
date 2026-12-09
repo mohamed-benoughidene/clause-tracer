@@ -137,6 +137,16 @@ class ExtractionOutcome:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class JudgeOutcome:
+    """The judge step's output: the levels judged, the positions whose call
+    failed twice, and the count of unknown ids dropped from the replies."""
+
+    judged: tuple[JudgedLevel, ...]
+    failed_positions: tuple[PositionId, ...]
+    dropped_ids: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ToolLabel:
     """The label code picked for one position; written_by is AI only for words
     positions, which are drawn in pencil (ADR 0002)."""
