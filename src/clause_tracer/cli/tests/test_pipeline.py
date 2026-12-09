@@ -8,14 +8,17 @@ import pytest
 import clause_tracer.ingest
 from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.checking.prompts import load_prompt
+from clause_tracer.checking.sent_text import build_sent_text
 from clause_tracer.cli.events import StepFinished
 from clause_tracer.cli.pipeline import (
     NoDetector,
+    _clause_texts,
     draft_steps,
     sent_steps,
 )
 from clause_tracer.cli.runner import RunDeps, run_steps
 from clause_tracer.cli.starter import load_starter
+from clause_tracer.cli.steps import StepCall
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
     CountingClient,
@@ -25,21 +28,28 @@ from clause_tracer.cli.tests.steps_for_tests import (
     never_cancelled,
 )
 from clause_tracer.core import (
+    Clause,
+    ClauseId,
     Document,
+    FileKind,
     InMemoryReviewStore,
     LinkMap,
     PiiSuggestion,
     PlaceholderEntity,
+    PlaceholderKind,
     PlaceholderText,
     RawKind,
     RawRecord,
     RecordId,
     ReviewCancelled,
     ReviewId,
+    SentTextRecord,
+    SourceFile,
+    Span,
     UnreadableFileError,
 )
 from clause_tracer.ingest import read_file
-from clause_tracer.privacy import PrivacyInput
+from clause_tracer.privacy import PrivacyInput, anonymise
 
 SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
 REVIEW = ReviewId("review-1")
@@ -296,3 +306,91 @@ def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
         ).hexdigest()
         assert spec.prompt_hash == joined
         assert spec.prompt_steps == tuple(dict.fromkeys(prompt.step for prompt in used))
+
+
+def _heading_document(text: str) -> Document:
+    """One text document that holds the given heading line."""
+
+    return Document(
+        schema_version=1,
+        source=SourceFile(name="case.txt", kind=FileKind.TEXT, sha256="0" * 64, size=len(text)),
+        text=text,
+        char_map=(),
+        glyphs=(),
+        pages=(),
+        furniture=(),
+        hidden=(),
+        undecodable=(),
+        tracked_changes=(),
+        warnings=(),
+    )
+
+
+def _heading_call(text: str, entities: tuple[PlaceholderEntity, ...]) -> StepCall:
+    """A step call whose one unnumbered clause has `text` as its heading."""
+
+    document = _heading_document(text)
+    placeholder = anonymise(document, entities)
+    sent = build_sent_text(placeholder, document.hidden, document.furniture)
+    clause = Clause(
+        id=ClauseId("c1"),
+        number=None,
+        heading=text,
+        level=1,
+        parent_id=None,
+        span=Span(start=0, end=len(text)),
+        numbering_source="none",
+        sentences=(),
+    )
+    return StepCall(
+        review_id=REVIEW,
+        raw={},
+        outputs={
+            "read": document,
+            "split": (clause,),
+            "anonymise": placeholder,
+            "sent_text": SentTextRecord(
+                text=sent.text,
+                to_placeholder=sent.to_placeholder,
+                to_placeholder_end=sent.to_placeholder_end,
+            ),
+        },
+        ai=None,
+        cancel=never_cancelled,
+    )
+
+
+def _entity(kind: PlaceholderKind, number: int, text: str, name: str) -> PlaceholderEntity:
+    start = text.index(name)
+    return PlaceholderEntity(
+        id=f"{kind.value}-{number}",
+        kind=kind,
+        number=number,
+        spans=(Span(start=start, end=start + len(name)),),
+    )
+
+
+def test_clause_heading_hides_known_names() -> None:
+    text = "Signed for and on behalf of Brightline Studio Ltd by Sarah Jones, Director"
+    entities = (
+        _entity(PlaceholderKind.PERSON, 1, text, "Sarah Jones"),
+        _entity(PlaceholderKind.COMPANY, 1, text, "Brightline Studio Ltd"),
+    )
+    heading = _clause_texts(_heading_call(text, entities))[0].heading
+    assert "⟦Person 1⟧" in heading
+    assert "⟦Company 1⟧" in heading
+    assert "Sarah Jones" not in heading
+    assert "Brightline Studio Ltd" not in heading
+
+
+def test_clause_heading_hides_a_known_address() -> None:
+    text = "Signed at 14 Harbour Street, Bristol"
+    entities = (_entity(PlaceholderKind.ADDRESS, 1, text, "14 Harbour Street"),)
+    heading = _clause_texts(_heading_call(text, entities))[0].heading
+    assert "⟦Address 1⟧" in heading
+    assert "14 Harbour Street" not in heading
+
+
+def test_clause_heading_without_a_name_is_unchanged() -> None:
+    heading = _clause_texts(_heading_call("Payment", ()))[0].heading
+    assert heading == "Payment"

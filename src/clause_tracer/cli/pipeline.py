@@ -299,6 +299,7 @@ def _clause_texts(call: StepCall) -> tuple[ClauseText, ...]:
     clauses = _clauses(call.outputs["split"])
     placeholder = _placeholder(call.outputs["anonymise"])
     sent = _sent_text(call.outputs["sent_text"])
+    hide = hide_names(call.outputs)
     texts: list[ClauseText] = []
     for clause in clauses:
         placeholder_span = original_to_sent_span(placeholder.segments, clause.span)
@@ -311,7 +312,7 @@ def _clause_texts(call: StepCall) -> tuple[ClauseText, ...]:
             ClauseText(
                 clause_id=clause.id,
                 number=clause.number or "",
-                heading=clause.heading or "",
+                heading=hide(clause.heading or ""),
                 text=text,
             )
         )
