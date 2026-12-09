@@ -104,15 +104,29 @@ def ask_items(
             raise ValueError(f"no label for position {position.id}")
         clause_number = _clause_number(label, clause_by_id)
         kind = AskKind.MISSING if isinstance(label_input.match, NothingFound) else AskKind.LABEL
-        shared = {
-            "position_id": position.id,
-            "topic": position.topic,
-            "clause_number": clause_number,
-            "level": label.level,
-            "position_type": position.type,
-            "preferred_text": preferred_text(position),
-        }
-        items.append(AskItem(kind=kind, **shared))
+        preferred = preferred_text(position)
+        items.append(
+            AskItem(
+                position_id=position.id,
+                topic=position.topic,
+                clause_number=clause_number,
+                level=label.level,
+                position_type=position.type,
+                preferred_text=preferred,
+                kind=kind,
+            )
+        )
         for outside in label_input.outside_documents:
-            items.append(AskItem(kind=AskKind.UNLOADED_DOCUMENT, document=outside.name, **shared))
+            items.append(
+                AskItem(
+                    position_id=position.id,
+                    topic=position.topic,
+                    clause_number=clause_number,
+                    level=label.level,
+                    position_type=position.type,
+                    preferred_text=preferred,
+                    document=outside.name,
+                    kind=AskKind.UNLOADED_DOCUMENT,
+                )
+            )
     return tuple(items)

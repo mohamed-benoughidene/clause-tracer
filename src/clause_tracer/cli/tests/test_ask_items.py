@@ -130,7 +130,9 @@ def _label(position: Position, level: Level, *clauses: Clause) -> ToolLabel:
     )
 
 
-def _found(position: Position, *clauses: Clause, outside: tuple[OutsideDocument, ...] = ()):
+def _found(
+    position: Position, *clauses: Clause, outside: tuple[OutsideDocument, ...] = ()
+) -> LabelInput:
     return LabelInput(
         position=position,
         match=MatchFound(position_id=position.id, clause_ids=tuple(c.id for c in clauses)),
