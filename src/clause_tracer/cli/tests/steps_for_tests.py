@@ -243,12 +243,14 @@ class RoutingAiClient:
         extract: AiClient | None = None,
         judge: AiClient | None = None,
         text: AiClient | None = None,
+        types: AiClient | None = None,
     ) -> None:
         self._match = match
         self._other = other
         self._extract = extract if extract is not None else other
         self._judge = judge if judge is not None else other
         self._text = text if text is not None else other
+        self._types = types if types is not None else other
 
     def complete(self, request: AiRequest) -> AiReply:
         if request.step.startswith("match_"):
@@ -259,6 +261,8 @@ class RoutingAiClient:
             return self._judge.complete(request)
         if request.step in ("words_text", "vague_text"):
             return self._text.complete(request)
+        if request.step == "clause_type":
+            return self._types.complete(request)
         return self._other.complete(request)
 
 
@@ -305,6 +309,12 @@ def text_replies(*, calls: int = 200) -> dict[str, list[str]]:
         ' "question": "Can you confirm?"}'
     )
     return {"words_text": [words] * calls, "vague_text": [vague] * calls}
+
+
+def types_replies(*, calls: int = 50) -> dict[str, list[str]]:
+    """Replies for a types step that a test does not check: no type."""
+
+    return {"clause_type": ['{"items": []}'] * calls}
 
 
 class CountingClient:

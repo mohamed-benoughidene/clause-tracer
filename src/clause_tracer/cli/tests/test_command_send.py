@@ -29,6 +29,7 @@ from clause_tracer.cli.tests.steps_for_tests import (
     judge_replies,
     match_replies,
     text_replies,
+    types_replies,
 )
 from clause_tracer.core import (
     AiClient,
@@ -192,6 +193,7 @@ def test_resume_finishes_without_repeating(tmp_path: Path) -> None:
             extract=ScriptedAi(extract_replies()),
             judge=ScriptedAi(judge_replies()),
             text=ScriptedAi(text_replies()),
+            types=ScriptedAi(types_replies()),
         ),
     )
     assert resume(later, review_id=review_id) is ExitCode.OK

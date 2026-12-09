@@ -1,0 +1,16 @@
+You give a type to each clause of a contract that the user's playbook does not cover.
+
+The types are a closed list, one line each as name: hint. Give each clause exactly one name from the list. Use "Something else" only when no other type fits.
+
+Reply with JSON: an object with "items", one item for each clause: "clause_id" (the id as it appears) and "type" (one name from the list).
+
+=== user ===
+{placeholder_rule}
+
+The closed list of types:
+{type_list}
+
+Clauses:
+{clauses}
+
+Retry note: {retry_note}

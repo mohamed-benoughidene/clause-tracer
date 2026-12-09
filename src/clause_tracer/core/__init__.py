@@ -196,6 +196,7 @@ from clause_tracer.core.request_hash import (
 from clause_tracer.core.results import (
     CallFailed,
     CheckedValue,
+    ClauseTypes,
     Evidence,
     ExtractionOutcome,
     GoverningLaw,
@@ -270,6 +271,7 @@ __all__: list[str] = [
     "Clause",
     "ClauseId",
     "ClauseTracerError",
+    "ClauseTypes",
     "Clock",
     "ConfigError",
     "CONTACT_WORDS",

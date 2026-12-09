@@ -9,6 +9,7 @@ from clause_tracer.checking.prompts import PROMPT_FILES, load_prompt
 from clause_tracer.checking.replies import (
     REPLY_MODELS,
     ClausePassReply,
+    ClauseTypeReply,
     ExtractReply,
     GoverningLawReply,
     JudgeReply,
@@ -62,6 +63,7 @@ def test_each_reply_model_builds_a_schema() -> None:
         JudgeReply,
         VagueTextReply,
         WordsTextReply,
+        ClauseTypeReply,
     }
     for model in REPLY_MODELS:
         schema = build_schema(model)

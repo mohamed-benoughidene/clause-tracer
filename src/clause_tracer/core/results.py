@@ -167,6 +167,15 @@ class NotCoveredClause:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class ClauseTypes:
+    """The types step's output: one type for each clause the playbook does not
+    cover, and the count of names dropped from the replies."""
+
+    items: tuple[NotCoveredClause, ...]
+    dropped_ids: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class UnreadableSpans:
     """The Rule 9 input: hidden and undecodable spans of one document."""
 

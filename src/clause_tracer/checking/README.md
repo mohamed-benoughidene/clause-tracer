@@ -298,6 +298,25 @@ once more with a note that names the finding codes only. The result is
 `None` when the second reply fails a scan or the call fails twice; the
 caller then uses the code template.
 
+### `sort_not_covered`
+
+`sort_not_covered(*, clauses, matched, governing_law, types, ai, settings, hide_names, cancel) -> ClauseTypes`
+
+Input: the clauses of the sent text; the clause ids a position matched
+(confirmed or to read); the governing-law clause ids; the closed list as
+`(name, hint)`; the AI client; the call settings; the known-name callable;
+the cancel check.
+
+Output: `ClauseTypes(items, dropped_ids)`. The candidates are the clauses that
+no position matched, that are not the governing-law clause and that hold text.
+They are sent in batches of 25, one call for each batch with the closed list.
+A clause id outside the batch, or a type outside the list, is dropped and
+counted. A batch that fails twice gives `"Something else"` for each of its
+clauses.
+
+Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
+calls through `ai`.
+
 ### `build_trail`
 
 `build_trail(*, evidence, link_map, clauses, subject_of, position_id) -> EvidenceTrail`

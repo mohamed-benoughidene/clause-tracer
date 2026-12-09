@@ -130,6 +130,25 @@ class VagueTextReply(BaseModel):
     question: str
 
 
+class ClauseTypeItem(BaseModel):
+    """One clause's type from the closed list (Spec 6.1 step 11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clause_id: str
+    type: str
+
+
+class ClauseTypeReply(BaseModel):
+    """The types of one batch of clauses."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    items: list[ClauseTypeItem]
+
+
 class GoverningLawReply(BaseModel):
     """The place named by the governing-law clause, with its quote."""
 
@@ -151,4 +170,5 @@ REPLY_MODELS: tuple[type[BaseModel], ...] = (
     GoverningLawReply,
     WordsTextReply,
     VagueTextReply,
+    ClauseTypeReply,
 )

@@ -16,6 +16,7 @@ from typing import Any, Literal
 
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.checking.ai_text import TEXT_PROMPT_HASH, write_ai_text
+from clause_tracer.checking.clause_types import CLAUSE_TYPE_PROMPT_HASH, sort_not_covered
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
 from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
 from clause_tracer.checking.matching import MATCH_PROMPT_HASH, ClauseText, match_positions
@@ -32,6 +33,7 @@ from clause_tracer.core import (
     CheckedValue,
     Clause,
     ClauseId,
+    ClauseTypes,
     Document,
     ExtractionOutcome,
     JudgeOutcome,
@@ -671,6 +673,56 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
     )
 
 
+CLAUSE_TYPES = Path(__file__).parent / "starters" / "clause_types.toml"
+
+
+def _clause_type_entries() -> tuple[tuple[str, str], ...]:
+    """The owner's closed list as (name, hint), in file order."""
+
+    data = tomllib.loads(CLAUSE_TYPES.read_text(encoding="utf-8"))
+    return tuple((entry["name"], entry["hint"]) for entry in data["type"])
+
+
+def types_step() -> StepSpec:
+    """Give a type to each clause the playbook does not cover."""
+
+    def run(call: StepCall) -> ClauseTypes:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        matches = _match_outcome(call.outputs["match"])
+        matched: set[ClauseId] = set()
+        for item in matches.matches:
+            matched.update(_match_clause_ids(item.result))
+        return sort_not_covered(
+            clauses=_clause_texts(call),
+            matched=matched,
+            governing_law=matches.governing_law,
+            types=_clause_type_entries(),
+            ai=CallerAiClient(call.ai),
+            settings=CheckingCallSettings(
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+            ),
+            hide_names=hide_names(call.outputs),
+            cancel=call.cancel,
+        )
+
+    return StepSpec(
+        name="types",
+        version=1,
+        output_shape=ClauseTypes,
+        output_many=False,
+        prompt_hash=CLAUSE_TYPE_PROMPT_HASH,
+        raw_inputs=(),
+        step_inputs=("match", "extract", "sent_text", "split", "read", "anonymise"),
+        run=run,
+        prompt_steps=("clause_type",),
+    )
+
+
 def draft_steps(
     *,
     source_name: str,
@@ -708,6 +760,7 @@ def sent_steps(
         extract_step(),
         judge_step(),
         text_step(detector=detector),
+        types_step(),
     )
 
 

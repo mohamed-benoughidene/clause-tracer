@@ -74,6 +74,7 @@ def make_env(
             "judge": StepInputs,
             "words_text": StepInputs,
             "vague_text": StepInputs,
+            "clause_type": StepInputs,
         },
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,
