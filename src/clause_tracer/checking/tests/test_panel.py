@@ -149,7 +149,7 @@ def _build(
         match=_match(row, position),
         templates=templates,
         snapshot_is_starter=bool(row["starter"]),
-        clause_numbers={ClauseId("c1"): str(row["clause"])},
+        clause_numbers={ClauseId("c1"): str(row["clause"]).removeprefix("clause ")},
         ai_parts=ai_parts,
     )
     return panel, position
@@ -237,3 +237,11 @@ def test_code_parts_are_written_by_code_and_ai_parts_by_ai() -> None:
 def test_every_entry_has_a_row() -> None:
     entries = {str(row["entry"]) for row in _rows()}
     assert set(_templates()) == entries
+
+
+def test_the_clause_slot_writes_the_word_clause() -> None:
+    row = next(row for row in _rows() if row["entry"] == "what_to_check.any.number")
+    panel, _ = _build(row, _templates())
+    texts = [item.text for item in panel.parts if item.part is PanelPart.WHAT_TO_CHECK]
+    assert any("in clause 5.4" in text for text in texts)
+    assert all("clause clause" not in text for text in texts)

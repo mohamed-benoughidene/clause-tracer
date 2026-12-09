@@ -333,7 +333,7 @@ def test_template_fallback_for_a_vague_value_has_no_readings() -> None:
         match=MatchFound(position_id=position.id, clause_ids=(ClauseId("c1"),)),
         templates=load_templates(PANEL_TOML),
         snapshot_is_starter=False,
-        clause_numbers={ClauseId("c1"): "clause 5.4"},
+        clause_numbers={ClauseId("c1"): "5.4"},
     )
     parts = {item.part for item in panel.parts}
     assert PanelPart.READING_1 not in parts
@@ -359,7 +359,7 @@ def test_ai_parts_carry_the_ai_author_and_template_parts_the_code_author() -> No
         match=MatchFound(position_id=position.id, clause_ids=(ClauseId("c1"),)),
         templates=load_templates(PANEL_TOML),
         snapshot_is_starter=False,
-        clause_numbers={ClauseId("c1"): "clause 5.4"},
+        clause_numbers={ClauseId("c1"): "5.4"},
         ai_parts=ai_parts,
     )
     written = {item.part: item.written_by for item in panel.parts}

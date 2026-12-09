@@ -198,7 +198,7 @@ def _fill(
         number = clause_numbers.get(clause_id)
         if number is None:
             raise ValueError(f"clause {clause_id} has no number")
-        filled[name] = number
+        filled[name] = f"clause {number}"
     if filled.get("unit") == "":
         template = template.replace("{value} {unit}", "{value}")
     return template.format_map(_Slots(filled))

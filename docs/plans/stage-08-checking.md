@@ -1142,7 +1142,7 @@ You can see: for every label the app has all the words of its panel, with the ri
   - **Rules:** Constitution B3; Spec 8; ADR 0008.
   - **Depends on:** S8-M6-T5
 
-- [ ] **S8-M6-T9: Review fix, the clause slot says "clause"**
+- [x] **S8-M6-T9: Review fix, the clause slot says "clause"**
   - **Build:** In `checking/panel.py`, `_fill`: the text written for `{clause}` and `{other_clause}` is `"clause " + number` (the printed number is bare, for example `5.4` or `(1)`; the approved sentences read "in clause 5.4"). `clause_numbers` and the scan context keep the bare number. In `checking/tests/test_panel.py` the helper that builds `clause_numbers` from a row of `panel_sentences.toml` uses `row.clause.removeprefix("clause ")` as the entry (the rows keep "clause 5.4"; do not change the table). Update the `checking/README.md` line about slots. Every other test that expects a clause number inside a panel sentence gets the word "clause" before it; report each such test in `done.md`.
   - **Files:** `checking/panel.py`, `checking/tests/test_panel.py`, `cli/tests/test_text_step.py`, `checking/README.md`.
   - **Tests first:** `test_the_clause_slot_writes_the_word_clause` (clause number `5.4`, entry `what_to_check.any.number`: the text holds `in clause 5.4`, and no row of the owner table changed); the existing `test_panel_table` still passes.

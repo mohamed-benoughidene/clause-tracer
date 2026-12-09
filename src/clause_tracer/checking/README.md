@@ -342,8 +342,9 @@ key outside that grammar, a slot outside the closed list, or the slot
 clause_numbers, ai_parts=None) -> PositionPanel` picks the code-written
 sentences of one position's panel and fills their slots from checked values
 only: the number and unit as written, the limit of the snapshot's rule, the
-clause numbers, and the playbook name. AI text never goes into a template
-slot. The template also writes the reason and question of a words label that
+clause numbers, and the playbook name. A clause slot writes the word `clause`
+before the printed number, so the sentence reads `clause 5.4`; `clause_numbers`
+holds the bare number. AI text never goes into a template slot. The template also writes the reason and question of a words label that
 the AI did not write, and the question of a vague value or a conditional yes.
 A missing template key raises `KeyError`; a clause with no printed number
 raises `ValueError` when an entry uses it.
