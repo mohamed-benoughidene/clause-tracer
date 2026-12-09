@@ -1207,9 +1207,9 @@ You can see: the message to the other side is built by code in `outputs`; `rerun
   - **Depends on:** S8-M7-T1, S8-M7-T2
 
 - [ ] **S8-M7-T3p: Accept the law part**
-  - **Build:** In `src/clause_tracer/checking/panel.py` add `"law"` to `_PARTS`, and add `place`, `clause`, `subject` and `other_clause` to nothing (they are already in `SLOT_NAMES`; check this and stop if one is missing). In `src/clause_tracer/checking/tests/test_panel.py` change `test_every_entry_has_a_row` so that entries whose key starts with `law.` are left out of the comparison with the rows of `panel_sentences.toml` (the law line has its own tests in S8-M7-T3; do not edit the owner table).
+  - **Build:** In `src/clause_tracer/checking/panel.py` add `"law"` to `_PARTS`. The slots `place`, `clause`, `subject` and `other_clause` are already in `SLOT_NAMES`; if one is missing, stop and tell the owner. In `src/clause_tracer/checking/tests/test_panel.py` change `test_every_entry_has_a_row` so that entries whose key starts with `law.` are left out of the comparison with the rows of `panel_sentences.toml` (the law line has its own tests in S8-M7-T3; do not edit the owner table).
   - **Files:** `src/clause_tracer/checking/panel.py`, `src/clause_tracer/checking/tests/test_panel.py`.
-  - **Tests first:** `test_load_templates_accepts_the_law_part` (a temporary template file with the key `law.found.any` and the slot `place` loads; a key `law.found.number` with a bad part name such as `laws.found.any` is refused); `test_every_entry_has_a_row` as changed above.
+  - **Tests first:** `test_load_templates_accepts_the_law_part` (a temporary template file with the key `law.found.any` and the slot `place` loads; a key with a wrong part name, such as `laws.found.any`, is refused); `test_every_entry_has_a_row` as changed above.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/checking/tests/test_panel.py` passes and `scripts/check.sh` exits 0.
   - **Rules:** Constitution T1, T11 (no owner table is edited).
   - **Depends on:** S8-M6-T3
