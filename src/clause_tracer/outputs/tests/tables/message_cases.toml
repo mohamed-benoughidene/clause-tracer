@@ -1,0 +1,385 @@
+# The message cases (S8-M7-T2a). Only the owner edits this file (Constitution T11).
+# Each row: the tone, the items (the fields of AskItem), the ticked ids, an optional contract_name and the exact text of the message.
+# A missing clause_number, preferred_text or document key means None. kind is label, missing or unloaded_document; level is preferred, acceptable, unsure or walk_away.
+# The markers [TO] and [FROM] stay in the text, because code fills them afterwards (fill_names). A missing contract_name means None.
+# Layout: greeting, a blank line, the thanks (with the "Before I sign" sentence when a line is ticked), a blank line, the ticked lines one under another in the order of the items, a blank line, the sign-off.
+# Every one of the 26 entries of outputs/templates/message.toml is used by at least one row.
+
+# friendly; walk-away number, yes/no and words, each with a clause number; one unloaded document
+[[case]]
+id = "friendly-walk-away-with-clause"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["1", "10", "4"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Days until I'm paid, from invoice date (clause 5.4): could this be 15 days or less?
+Paid for work done if the other side cancels (clause 12.2): could the answer be yes?
+My liability is capped (clause 11.1): could this be changed to ‘At most the fees paid’?
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+clause_number = "5.4"
+level = "walk_away"
+position_type = "number"
+preferred_text = "15 days or less"
+kind = "label"
+[[case.items]]
+position_id = "4"
+topic = "Paid for work done if the other side cancels"
+clause_number = "12.2"
+level = "walk_away"
+position_type = "yes_no"
+preferred_text = "yes"
+kind = "label"
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+clause_number = "11.1"
+level = "walk_away"
+position_type = "words"
+preferred_text = "At most the fees paid"
+kind = "label"
+
+# formal; acceptable number (a limit of 0 has no 'or less'), yes/no where no is the better answer, and words
+[[case]]
+id = "formal-acceptable-with-clause"
+tone = "formal"
+contract_name = "development agreement"
+ticked = ["10", "11", "9"]
+expected = '''Dear [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Non-compete length (clause 9.1): could this be 0 months?
+Non-compete clause exists (clause 9.2): could the answer be no?
+My liability is capped (clause 11.1): could this be changed to ‘At most the fees paid’?
+
+Kind regards,
+[FROM]'''
+[[case.items]]
+position_id = "9"
+topic = "Non-compete length"
+clause_number = "9.1"
+level = "acceptable"
+position_type = "number"
+preferred_text = "0 months"
+kind = "label"
+[[case.items]]
+position_id = "11"
+topic = "Non-compete clause exists"
+clause_number = "9.2"
+level = "acceptable"
+position_type = "yes_no"
+preferred_text = "no"
+kind = "label"
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+clause_number = "11.1"
+level = "acceptable"
+position_type = "words"
+preferred_text = "At most the fees paid"
+kind = "label"
+
+# friendly; the same three kinds on clauses with no printed number
+[[case]]
+id = "friendly-walk-away-no-clause"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["10", "2", "4"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Upfront deposit: could this be 50 percent or more?
+Paid for work done if the other side cancels: could the answer be yes?
+My liability is capped: could this be changed to ‘At most the fees paid’?
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "2"
+topic = "Upfront deposit"
+level = "walk_away"
+position_type = "number"
+preferred_text = "50 percent or more"
+kind = "label"
+[[case.items]]
+position_id = "4"
+topic = "Paid for work done if the other side cancels"
+level = "walk_away"
+position_type = "yes_no"
+preferred_text = "yes"
+kind = "label"
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+level = "walk_away"
+position_type = "words"
+preferred_text = "At most the fees paid"
+kind = "label"
+
+# formal; acceptable lines on clauses with no number; no contract name
+[[case]]
+id = "formal-acceptable-no-clause-no-name"
+tone = "formal"
+ticked = ["1", "10", "11"]
+expected = '''Dear [TO],
+
+Thanks for sending the contract. Before I sign, could we look at a few points?
+
+Days until I'm paid, from invoice date: could this be 15 days or less?
+Non-compete clause exists: could the answer be no?
+My liability is capped: could this be changed to ‘At most the fees paid’?
+
+Kind regards,
+[FROM]'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+level = "acceptable"
+position_type = "number"
+preferred_text = "15 days or less"
+kind = "label"
+[[case.items]]
+position_id = "11"
+topic = "Non-compete clause exists"
+level = "acceptable"
+position_type = "yes_no"
+preferred_text = "no"
+kind = "label"
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+level = "acceptable"
+position_type = "words"
+preferred_text = "At most the fees paid"
+kind = "label"
+
+# friendly; unsure with a clause number, unsure with none, and a yes/no whose two answers have the same level
+[[case]]
+id = "friendly-unsure"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["3", "5", "9"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Revision rounds included (clause 3.2): could you confirm how this applies?
+Non-compete length: could you confirm how this applies?
+Late payment fee exists (clause 5.6): could you confirm how this applies?
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "5"
+topic = "Revision rounds included"
+clause_number = "3.2"
+level = "unsure"
+position_type = "number"
+preferred_text = "2 rounds or less"
+kind = "label"
+[[case.items]]
+position_id = "9"
+topic = "Non-compete length"
+level = "unsure"
+position_type = "number"
+preferred_text = "0 months"
+kind = "label"
+[[case.items]]
+position_id = "3"
+topic = "Late payment fee exists"
+clause_number = "5.6"
+level = "walk_away"
+position_type = "yes_no"
+kind = "label"
+
+# formal; the contract says nothing: number, yes/no and words
+[[case]]
+id = "formal-missing"
+tone = "formal"
+contract_name = "development agreement"
+ticked = ["10", "5", "8"]
+expected = '''Dear [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Revision rounds included: the contract doesn't say. Could this be 2 rounds or less?
+I can show the work in my portfolio: the contract doesn't say. Could the answer be yes?
+My liability is capped: the contract doesn't say. Could this be ‘At most the fees paid’?
+
+Kind regards,
+[FROM]'''
+[[case.items]]
+position_id = "5"
+topic = "Revision rounds included"
+level = "walk_away"
+position_type = "number"
+preferred_text = "2 rounds or less"
+kind = "missing"
+[[case.items]]
+position_id = "8"
+topic = "I can show the work in my portfolio"
+level = "acceptable"
+position_type = "yes_no"
+preferred_text = "yes"
+kind = "missing"
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+level = "walk_away"
+position_type = "words"
+preferred_text = "At most the fees paid"
+kind = "missing"
+
+# friendly; a document that is not loaded, with and without a clause number
+[[case]]
+id = "friendly-unloaded-document"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["10"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+My liability is capped (clause 11.1): could you send the Master Agreement, which this refers to?
+My liability is capped: could you send the Statement of Work, which this refers to?
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+clause_number = "11.1"
+level = "walk_away"
+position_type = "words"
+document = "Master Agreement"
+kind = "unloaded_document"
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+level = "walk_away"
+position_type = "words"
+document = "Statement of Work"
+kind = "unloaded_document"
+
+# friendly; a ticked walk-away, an unticked acceptable and a preferred item that is never listed
+[[case]]
+id = "friendly-unticked-lines-are-left-out"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["1"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Days until I'm paid, from invoice date (clause 5.4): could this be 15 days or less?
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+clause_number = "5.4"
+level = "walk_away"
+position_type = "number"
+preferred_text = "15 days or less"
+kind = "label"
+[[case.items]]
+position_id = "2"
+topic = "Upfront deposit"
+clause_number = "5.2"
+level = "acceptable"
+position_type = "number"
+preferred_text = "50 percent or more"
+kind = "label"
+[[case.items]]
+position_id = "5"
+topic = "Revision rounds included"
+clause_number = "3.2"
+level = "preferred"
+position_type = "number"
+preferred_text = "2 rounds or less"
+kind = "label"
+
+# friendly; nothing ticked, so only the greeting, the thanks and the sign-off
+[[case]]
+id = "friendly-no-ticked-item"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = []
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement.
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "2"
+topic = "Upfront deposit"
+clause_number = "5.2"
+level = "acceptable"
+position_type = "number"
+preferred_text = "50 percent or more"
+kind = "label"
+
+# formal; nothing ticked and no contract name
+[[case]]
+id = "formal-no-ticked-item-no-name"
+tone = "formal"
+ticked = []
+expected = '''Dear [TO],
+
+Thanks for sending the contract.
+
+Kind regards,
+[FROM]'''
+
+# friendly; the lines follow the order of the items, not the order of the ticks
+[[case]]
+id = "friendly-order-follows-the-items"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["1", "10", "4"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+My liability is capped (clause 11.1): could you send the Master Agreement, which this refers to?
+Days until I'm paid, from invoice date (clause 5.4): could this be 15 days or less?
+Paid for work done if the other side cancels (clause 12.2): could you confirm how this applies?
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "10"
+topic = "My liability is capped"
+clause_number = "11.1"
+level = "walk_away"
+position_type = "words"
+document = "Master Agreement"
+kind = "unloaded_document"
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+clause_number = "5.4"
+level = "walk_away"
+position_type = "number"
+preferred_text = "15 days or less"
+kind = "label"
+[[case.items]]
+position_id = "4"
+topic = "Paid for work done if the other side cancels"
+clause_number = "12.2"
+level = "unsure"
+position_type = "yes_no"
+preferred_text = "yes"
+kind = "label"
+
