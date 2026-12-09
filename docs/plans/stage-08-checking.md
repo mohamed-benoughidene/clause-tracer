@@ -1206,6 +1206,14 @@ You can see: the message to the other side is built by code in `outputs`; `rerun
   - **Rules:** Constitution T1, S3; Spec 4.7.
   - **Depends on:** S8-M7-T1, S8-M7-T2
 
+- [ ] **S8-M7-T3p: Accept the law part**
+  - **Build:** In `src/clause_tracer/checking/panel.py` add `"law"` to `_PARTS`, and add `place`, `clause`, `subject` and `other_clause` to nothing (they are already in `SLOT_NAMES`; check this and stop if one is missing). In `src/clause_tracer/checking/tests/test_panel.py` change `test_every_entry_has_a_row` so that entries whose key starts with `law.` are left out of the comparison with the rows of `panel_sentences.toml` (the law line has its own tests in S8-M7-T3; do not edit the owner table).
+  - **Files:** `src/clause_tracer/checking/panel.py`, `src/clause_tracer/checking/tests/test_panel.py`.
+  - **Tests first:** `test_load_templates_accepts_the_law_part` (a temporary template file with the key `law.found.any` and the slot `place` loads; a key `law.found.number` with a bad part name such as `laws.found.any` is refused); `test_every_entry_has_a_row` as changed above.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/checking/tests/test_panel.py` passes and `scripts/check.sh` exits 0.
+  - **Rules:** Constitution T1, T11 (no owner table is edited).
+  - **Depends on:** S8-M6-T3
+
 - [ ] **S8-M7-T3a: The law line words (Owner)**
   - **Who writes it.** The planner drafts three entries in `checking/templates/panel.toml`, from Spec 4.3 and ux-copy 4.7 (Law line: one, two, none): `[entry."law.found.any"]` (slots `place` and `clause`), `[entry."law.two.any"]` (slots `place`, `clause`, `subject` for the second place and `other_clause`) and `[entry."law.none.any"]`. The `law.two.any` entry is loaded and checked, but stage 8 builds no code that picks it, because `GoverningLaw` holds one place; the owner decides whether a later stage builds the two-places case. A second model reads them. The owner approves the words in plain words. The commit holds no code. The file is not under `tests/tables/`, so the guard does not watch it, but the commit is kept apart anyway.
   - **Build:** Add the three entries to `src/clause_tracer/checking/templates/panel.toml`, each with `text` and `source`.
@@ -1213,12 +1221,13 @@ You can see: the message to the other side is built by code in `outputs`; `rerun
   - **Tests first:** None. S8-M7-T3 reads the entries.
   - **Done when:** The owner has approved the words and said so, and `scripts/copy_lint.py` exits 0.
   - **Rules:** Constitution T11; Spec 4.3.
-  - **Depends on:** S8-M6-T2
+  - **Depends on:** S8-M7-T3p
+  - **Words approved:** 9 Dec 2026, saved as a patch; the owner approved keeping the one-place line without a clause, and the two-places line now reads "in clause 14.6, and Algeria in clause 2.1" (ux-copy 4.7 and `prototype/review.html` change in the same commit as the entries).
 
 - [ ] **S8-M7-T3: The law line**
-  - **Build:** In `checking/panel.py` add `law` to the parts that `load_templates` accepts (the key grammar of S8-M6-T2 is `<part>.<level or reason>.<position type or any>`), and add `def law_line(law: GoverningLaw | None, templates: Templates) -> PanelText`: no law gives the entry `law.none.any`; a law fills `place` and `clause` of `law.found.any`; the result has `part=PanelPart.LAW` and `written_by=WrittenBy.CODE`. It never changes a label.
+  - **Build:** In `checking/panel.py` add `law` to the parts that `load_templates` accepts (the key grammar of S8-M6-T2 is `<part>.<level or reason>.<position type or any>`), and add `def law_line(law: GoverningLaw | None, templates: Templates) -> PanelText`: no law gives the entry `law.none.any`; a law fills `place` of `law.found.any` (the approved line names no clause); the result has `part=PanelPart.LAW` and `written_by=WrittenBy.CODE`. It never changes a label.
   - **Files:** `src/clause_tracer/checking/panel.py`, `src/clause_tracer/checking/tests/test_panel.py`. `PanelPart.LAW` already exists in `core/results.py`; do not add it again, and do not edit that file.
-  - **Tests first:** `test_law_line_names_the_place_and_clause`; `test_no_law_gives_the_none_line`; `test_law_line_is_written_by_code`; `test_load_templates_accepts_the_law_part`.
+  - **Tests first:** `test_law_line_names_the_place`; `test_no_law_gives_the_none_line`; `test_law_line_is_written_by_code`; `test_the_law_part_is_loaded_from_the_real_file`.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/checking/tests/test_panel.py` passes and `scripts/check.sh` exits 0.
   - **Rules:** Constitution T1, T11; Spec 4.3, 6.1 steps 6a and 6b.
   - **Depends on:** S8-M6-T3, S8-M7-T3a
@@ -1440,5 +1449,6 @@ Filled in when the stage is done. Known already:
 | 9 Dec 2026 | S8-M7-T2b, T3, T6, T7 | Plan check of milestone 7, owner approved the fixes: (1) `call_key` did not exist, so T6 adds `CallInputs` in `core` and uses it at the 8 call sites; (2) nothing called `law_line`, so T7 calls it on the stored governing law and T3 no longer lists `core/results.py`; (3) nothing turned labels into message items, so new task T2b adds `cli/ask_items.py`; `AskItem` also gains `document`, because the unloaded-document line needs the name | The plan named fields and functions the code does not have | None |
 | 9 Dec 2026 | S8-M7-T2, T2a, T2b | S8-M7-T1 approved by the owner: the yes/no line asks for the better answer ("yes" or "no"), so `preferred_text` of a yes/no position changes; number text carries "or less" or "or more"; the builder gains the type-then-`any` lookup, the `.no_clause` twin and the `clause 5.4` fill; T2a rows must cover every one of the 26 entries | The first rule would have asked for a clause the user refuses | None |
 | 9 Dec 2026 | S8-M7-T2 | Owner approved `message_cases.toml` (11 cases): the ticked lines sit one under another in one block, as in the approved prototype, not one paragraph for each line | The plan and the prototype disagreed | None |
+| 9 Dec 2026 | S8-M7-T3p (new), T3a, T3 | Plan check of the law line words: the loader refuses the `law` part and a coverage test wants a table row for every entry, so a new task T3p comes first; T3a depends on it; the one-place line has no clause, so the T3 test is renamed `test_law_line_names_the_place` | Adding the words first turned all 143 panel tests red | None |
 | 9 Dec 2026 | S8-M6-T5 | `text_step` is declared `output_many=True` with `output_shape=PositionPanel`, where the task says `output_many=False` and "a tuple of `PositionPanel`". | The runner's shape check cannot take a tuple as one output shape. With many, it stores and decodes exactly the tuple of panels, so the saved bytes are the same. | No |
 | 9 Dec 2026 | S8-M6-T5 | In `build_panel`, a part whose template uses a slot with no source is left out, and a note is used only when its entry exists. | A failed match has no clause, so `what_to_check.unsure.any` cannot fill `{clause}`; the plan says a slot with no source is refused and the test says "filled or the entry is refused". | No |
