@@ -93,7 +93,7 @@ quote = "The Developer's total liability is capped at the fees paid under this A
 id = "type-length-and-renewal"
 kind = "type"
 clause = "2.2"
-type = "Length and renewal"
+type = "Start, length and renewal"
 
 [[case]]
 id = "law-england-and-wales"
