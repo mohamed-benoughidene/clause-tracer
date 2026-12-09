@@ -1,0 +1,110 @@
+# The message to the other side, written by code (ADR 0011). Only the owner edits this file.
+# Every entry is [entry."<key>"] with a text and a source. The slots are a closed list: topic, clause, preferred, document, contract.
+# The markers [TO] and [FROM] are not slots: code fills them (a friendly message gets the first word of each name, a formal one the full name).
+# A line is `line.<kind>.<level>.<type>` or `line.<kind>.<type>`; the builder looks for the position type, then for "any".
+# A line has a twin with `.no_clause` at the end, used when the clause has no printed number.
+# The message holds the user's own playbook words and never a quote of the contract or a placeholder.
+
+[entry."greeting.friendly"]
+text = "Hi [TO],"
+source = "ux-copy 4.8, Greeting and sign-off (friendly)"
+
+[entry."greeting.formal"]
+text = "Dear [TO],"
+source = "ux-copy 4.8, Greeting and sign-off (formal)"
+
+[entry."intro"]
+text = "Thanks for sending the {contract}."
+source = "ux-copy 4.8, Greeting and sign-off"
+
+[entry."intro.points"]
+text = "Before I sign, could we look at a few points?"
+source = "ux-copy 4.8, Greeting and sign-off"
+
+[entry."intro.no_name"]
+text = "Thanks for sending the contract."
+source = "ux-copy 4.8, Greeting and sign-off"
+
+[entry."signoff.friendly"]
+text = "Thanks,\n[FROM]"
+source = "ux-copy 4.8, Greeting and sign-off (friendly)"
+
+[entry."signoff.formal"]
+text = "Kind regards,\n[FROM]"
+source = "ux-copy 4.8, Greeting and sign-off (formal)"
+
+[entry."line.label.walk_away.number"]
+text = "{topic} ({clause}): could this be {preferred}?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.walk_away.number.no_clause"]
+text = "{topic}: could this be {preferred}?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.label.walk_away.yes_no"]
+text = "{topic} ({clause}): could the answer be {preferred}?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.walk_away.yes_no.no_clause"]
+text = "{topic}: could the answer be {preferred}?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.label.walk_away.words"]
+text = "{topic} ({clause}): could this be changed to ‘{preferred}’?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.walk_away.words.no_clause"]
+text = "{topic}: could this be changed to ‘{preferred}’?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.label.acceptable.number"]
+text = "{topic} ({clause}): could this be {preferred}?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.acceptable.number.no_clause"]
+text = "{topic}: could this be {preferred}?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.label.acceptable.yes_no"]
+text = "{topic} ({clause}): could the answer be {preferred}?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.acceptable.yes_no.no_clause"]
+text = "{topic}: could the answer be {preferred}?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.label.acceptable.words"]
+text = "{topic} ({clause}): could this be changed to ‘{preferred}’?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.acceptable.words.no_clause"]
+text = "{topic}: could this be changed to ‘{preferred}’?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.label.unsure.any"]
+text = "{topic} ({clause}): could you confirm how this applies?"
+source = "Spec 4.7, ask-for line"
+
+[entry."line.label.unsure.any.no_clause"]
+text = "{topic}: could you confirm how this applies?"
+source = "Spec 4.7, ask-for line, clause with no number"
+
+[entry."line.missing.number"]
+text = "{topic}: the contract doesn't say. Could this be {preferred}?"
+source = "Spec 4.7, ask-for line, missing"
+
+[entry."line.missing.yes_no"]
+text = "{topic}: the contract doesn't say. Could the answer be {preferred}?"
+source = "Spec 4.7, ask-for line, missing"
+
+[entry."line.missing.words"]
+text = "{topic}: the contract doesn't say. Could this be ‘{preferred}’?"
+source = "Spec 4.7, ask-for line, missing"
+
+[entry."line.unloaded_document"]
+text = "{topic} ({clause}): could you send the {document}, which this refers to?"
+source = "Spec 4.7, ask-for line, unloaded document"
+
+[entry."line.unloaded_document.no_clause"]
+text = "{topic}: could you send the {document}, which this refers to?"
+source = "Spec 4.7, ask-for line, unloaded document, clause with no number"
