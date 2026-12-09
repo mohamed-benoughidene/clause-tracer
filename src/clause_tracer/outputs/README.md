@@ -26,6 +26,10 @@ Write the message to the other side and build the PDF report. The message
   one under another, then the sign-off. Blank lines separate the blocks.
 - The PDF report is not built yet.
 
+`AskItem` is built by `cli.ask_items` from the labels of a review.
+`tests/tables/message_cases.toml` is the owner's table of expected messages.
+Stage 8 builds the message; no screen shows it yet.
+
 ## Depends on
 core only.
 
