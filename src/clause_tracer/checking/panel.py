@@ -70,6 +70,7 @@ _PARTS: frozenset[str] = frozenset(
         "note",
         "reason",
         "question",
+        "law",
     }
 )
 
@@ -86,6 +87,10 @@ _NAMES: frozenset[str] = frozenset(
         "missing",
         "searched",
         "no_word_list",
+        # The law line's keys: one place, two places, no law.
+        "found",
+        "two",
+        "none",
     }
 )
 

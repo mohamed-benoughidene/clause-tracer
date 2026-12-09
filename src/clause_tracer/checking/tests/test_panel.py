@@ -238,8 +238,29 @@ def test_code_parts_are_written_by_code_and_ai_parts_by_ai() -> None:
 
 
 def test_every_entry_has_a_row() -> None:
+    # The law line has its own tests (S8-M7-T3), so its entries have no table row.
     entries = {str(row["entry"]) for row in _rows()}
-    assert set(_templates()) == entries
+    templates = {key for key in _templates() if not key.startswith("law.")}
+    assert templates == entries
+
+
+def test_load_templates_accepts_the_law_part(tmp_path: Path) -> None:
+    accepted = tmp_path / "panel.toml"
+    accepted.write_text(
+        '[entry."law.found.any"]\ntext = "The law is in {place}."\nsource = "test"\n'
+        '[entry."law.two.any"]\ntext = "Two laws."\nsource = "test"\n'
+        '[entry."law.none.any"]\ntext = "No law."\nsource = "test"\n',
+        encoding="utf-8",
+    )
+    loaded = load_templates(accepted)
+    assert {"law.found.any", "law.two.any", "law.none.any"} <= set(loaded)
+    refused = tmp_path / "refused.toml"
+    refused.write_text(
+        '[entry."laws.found.any"]\ntext = "The law is in {place}."\nsource = "test"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError):
+        load_templates(refused)
 
 
 def test_the_clause_slot_writes_the_word_clause() -> None:
