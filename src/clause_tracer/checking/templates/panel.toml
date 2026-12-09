@@ -1,0 +1,370 @@
+# Panel sentences written by code (ADR 0011). Only the owner edits this file.
+# Every entry is [entry."<part>.<name>.<position type or any>"] with a text and a source.
+# The slots are a closed list: value, unit, limit, clause, heading, topic, place, count, other_clause,
+# quote_word, subject, playbook, limit_name. A slot never holds text from the AI.
+# The builder looks for the key with the position type (number, yes_no, words), then with "any".
+# "playbook" is "your playbook" or "the example playbook"; "limit_name" is "your limit" or "the example limit".
+
+[entry."lead.preferred.number"]
+text = "This one meets your preferred level. The contract says {value} {unit}."
+source = "ux-copy 4.7, Lead, preferred (generic)"
+
+[entry."lead.preferred.yes_no"]
+text = "This one meets your preferred level. The contract's answer on this is the one {playbook} prefers."
+source = "ux-copy 4.7, Lead, preferred (generic)"
+
+[entry."lead.preferred.words"]
+text = "This one meets your preferred level, judged from the wording in {clause}."
+source = "ux-copy 4.7, Lead, preferred (generic)"
+
+[entry."lead.acceptable.number"]
+text = "This one is acceptable by {playbook}. The contract says {value} {unit}. It isn't what you'd prefer, but it's inside {limit_name} of {limit}."
+source = "ux-copy 4.7, Lead, acceptable (generic)"
+
+[entry."lead.acceptable.yes_no"]
+text = "This one is acceptable by {playbook}. The contract's answer on this isn't what you'd prefer, but it's allowed."
+source = "ux-copy 4.7, Lead, acceptable (generic)"
+
+[entry."lead.acceptable.words"]
+text = "This one is acceptable by {playbook}, judged from the wording in {clause}. It isn't what you'd prefer, but it's allowed."
+source = "ux-copy 4.7, Lead, acceptable (generic)"
+
+[entry."lead.walk_away.number"]
+text = "This one is a walk-away. The contract says {value} {unit}; {limit_name} is {limit}."
+source = "ux-copy 4.7, Lead, walk-away (generic)"
+
+[entry."lead.walk_away.yes_no"]
+text = "This one is a walk-away. The contract's answer on this is one {playbook} won't accept."
+source = "ux-copy 4.7, Lead, walk-away (generic)"
+
+[entry."lead.walk_away.words"]
+text = "This one is a walk-away, judged from the wording in {clause}, which {playbook} won't accept."
+source = "ux-copy 4.7, Lead, walk-away (generic)"
+
+[entry."lead.missing_preferred.any"]
+text = "The contract doesn't mention this, and {playbook} prefers it that way."
+source = "ux-copy 4.7, Lead, missing and Searched, nothing found"
+
+[entry."lead.missing_acceptable.any"]
+text = "The contract doesn't mention this, and {playbook} says that's acceptable."
+source = "ux-copy 4.7, Lead, missing"
+
+[entry."lead.missing_walk_away.any"]
+text = "The contract doesn't mention this, and {playbook} treats that as a walk-away."
+source = "ux-copy 4.7, Lead, missing (generic)"
+
+[entry."lead.missing_unsure.any"]
+text = "The contract doesn't mention this, and {playbook} marks a missing one as unsure."
+source = "ux-copy 4.7, Lead, missing (generic)"
+
+[entry."lead.missing_unloaded.any"]
+text = "The contract doesn't mention this, but it refers to a document that isn't loaded, and that document could cover it."
+source = "Spec 5 Rule 10"
+
+[entry."lead.quote_not_confirmed.any"]
+text = "This one is unsure. The quote found doesn't match the contract word for word, so it isn't used."
+source = "ux-copy 4.7, Quote failed"
+
+[entry."lead.number_not_in_quote.any"]
+text = "This one is unsure. The number given isn't in the quoted words, so it isn't used."
+source = "Spec 5 Rule 3"
+
+[entry."lead.vague_wording.any"]
+text = "This one is unsure. The wording “{quote_word}” has no number, so it can't be checked against {limit_name}."
+source = "ux-copy 4.7, Lead, unsure"
+
+[entry."lead.other_start_point.any"]
+text = "This one is unsure. The time is counted from a different starting point than {playbook} uses, so it can't be compared."
+source = "Spec 5 Rule 5"
+
+[entry."lead.unknown_figures.any"]
+text = "This one is unsure. The clause depends on figures that aren't in the contract, so it can't be checked against {limit_name}."
+source = "Spec 5 Rule 5"
+
+[entry."lead.business_days.any"]
+text = "This one is unsure. The contract says {value} {unit}, and that doesn't convert to the calendar days of {limit_name}."
+source = "Spec 5 Rules 5 and 6"
+
+[entry."lead.unit_unknown.any"]
+text = "This one is unsure. “{unit}” isn't a unit the app can convert, so it can't be checked against {limit_name}."
+source = "Spec 5 Rule 6"
+
+[entry."lead.amount_without_total.any"]
+text = "This one is unsure. The clause gives an amount but no total, so the percentage can't be worked out."
+source = "Spec 5 Rule 6"
+
+[entry."lead.amount_percent_disagree.any"]
+text = "This one is unsure. The clause gives an amount and a percentage that don't match."
+source = "Spec 5 Rule 6"
+
+[entry."lead.conditional_yes.any"]
+text = "Yes, but only with a condition. The contract allows it only if the condition is met."
+source = "ux-copy 4.7, Lead, conditional yes (generic)"
+
+[entry."lead.range.any"]
+text = "This one is unsure. {clause} gives a range, and no end of it could be used."
+source = "Spec 5 Rule 6"
+
+[entry."lead.clauses_disagree.any"]
+text = "This one is unsure. These clauses disagree."
+source = "ux-copy 4.7, Conflict"
+
+[entry."lead.hidden_text.any"]
+text = "This one is unsure. The quote includes hidden text, which may be trying to fool this review."
+source = "ux-copy 4.7, Read first: hidden text; Spec 5 Rule 9"
+
+[entry."lead.undecodable_text.any"]
+text = "This one is unsure. The quote includes text the app couldn't read."
+source = "ux-copy 4.7, Unreadable text"
+
+[entry."lead.unloaded_document.any"]
+text = "This one is unsure. The evidence refers to a document that isn't loaded, and that document could change the result."
+source = "ux-copy 4.7, Unloaded doc; Spec 5 Rule 10"
+
+[entry."lead.reply_broken_twice.any"]
+text = "This one is unsure. The AI's answer couldn't be read, twice, so nothing was decided."
+source = "Spec 5 Rule 3; ADR 0012"
+
+[entry."lead.match_unconfirmed.any"]
+text = "This one is unsure. One search found wording about this in {clause}, and a second check didn't agree."
+source = "ux-copy 4.7, Searches disagreed"
+
+[entry."lead.no_value.any"]
+text = "This one is unsure. No value or answer could be read from {clause}, although it was matched to this position."
+source = "Spec 5 Rule 3"
+
+[entry."lead.judged_unsure.any"]
+text = "This one is unsure. The wording in {clause} couldn't be placed against the levels in {playbook}."
+source = "Spec 5, words positions"
+
+[entry."lead.unlimited_unclear.any"]
+text = "This one is unsure. The contract says unlimited, and it is unclear whether that helps you."
+source = "Spec 5 Rule 1"
+
+[entry."source_line.preferred.number"]
+text = "Preferred by {playbook}: the contract says {value} {unit}."
+source = "ux-copy 4.7, Source line"
+
+[entry."source_line.acceptable.number"]
+text = "Acceptable by {playbook}: the contract says {value} {unit}, the limit is {limit}."
+source = "ux-copy 4.7, Source line"
+
+[entry."source_line.walk_away.number"]
+text = "Walk-away by {playbook}: the contract says {value} {unit}, the limit is {limit}."
+source = "ux-copy 4.7, Source line and Starter source line"
+
+[entry."source_line.preferred.any"]
+text = "Preferred by {playbook}."
+source = "ux-copy 4.7, Source line (generic)"
+
+[entry."source_line.acceptable.any"]
+text = "Acceptable by {playbook}."
+source = "ux-copy 4.7, Source line (generic)"
+
+[entry."source_line.walk_away.any"]
+text = "Walk-away by {playbook}."
+source = "ux-copy 4.7, Source line (generic)"
+
+[entry."source_line.missing_unloaded.any"]
+text = "Unsure: a document that isn't loaded could cover this."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.quote_not_confirmed.any"]
+text = "Unsure: asked twice, and both times the AI's quote wasn't in the contract."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.number_not_in_quote.any"]
+text = "Unsure: the number given wasn't in the quoted words."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.vague_wording.any"]
+text = "Unsure: the wording “{quote_word}” has no number to check."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.other_start_point.any"]
+text = "Unsure: the time is counted from a different starting point."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.unknown_figures.any"]
+text = "Unsure: the clause depends on figures that aren't in the contract."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.business_days.any"]
+text = "Unsure: {unit} don't convert to calendar days."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.unit_unknown.any"]
+text = "Unsure: “{unit}” isn't a unit the app can convert."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.amount_without_total.any"]
+text = "Unsure: an amount with no total."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.amount_percent_disagree.any"]
+text = "Unsure: the amount and the percentage don't match."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.conditional_yes.any"]
+text = "Unsure: the answer is yes, but only with a condition."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.range.any"]
+text = "Unsure: the clause gives a range that can't be checked."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.clauses_disagree.any"]
+text = "Unsure: the clauses disagree."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.hidden_text.any"]
+text = "Unsure: this wording sits in hidden text."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.undecodable_text.any"]
+text = "Unsure: this wording sits in text the app couldn't read."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.unloaded_document.any"]
+text = "Unsure: the evidence depends on a document that isn't loaded."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.reply_broken_twice.any"]
+text = "Unsure: the AI's answer couldn't be read, twice."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.match_unconfirmed.any"]
+text = "Unsure: a clause may cover this position, but it couldn't be confirmed."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.no_value.any"]
+text = "Unsure: no value or answer was found in the clause."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.judged_unsure.any"]
+text = "Unsure: the AI could not judge the wording."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.unlimited_unclear.any"]
+text = "Unsure: unlimited, and it is unclear whether that helps."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."other_level.vague_wording.number"]
+text = "The wording “{quote_word}” could mean a number past {limit_name} of {limit}, and the clause doesn't say."
+source = "ux-copy 4.7, Other level (number)"
+
+[entry."other_level.unlimited_unclear.number"]
+text = "Unlimited could be good or bad for you here, and the clause doesn't say which."
+source = "ux-copy 4.7, Other level (number)"
+
+[entry."other_level.other_start_point.number"]
+text = "Counted from another date, the same number could fall on either side of {limit_name} of {limit}."
+source = "ux-copy 4.7, Other level (number)"
+
+[entry."other_level.unknown_figures.number"]
+text = "With the missing figures filled in, the result could fall on either side of {limit_name} of {limit}."
+source = "ux-copy 4.7, Other level (number)"
+
+[entry."other_level.amount_without_total.number"]
+text = "With the total filled in, the percentage could fall on either side of {limit_name} of {limit}."
+source = "ux-copy 4.7, Other level (number)"
+
+[entry."what_to_check.any.number"]
+text = "What to check: Does the quote in {clause} say {value} {unit}?"
+source = "ux-copy 4.7, What to check (generic)"
+
+[entry."what_to_check.any.yes_no"]
+text = "What to check: Does {clause} answer this position the way the label says?"
+source = "ux-copy 4.7, What to check (generic)"
+
+[entry."what_to_check.any.words"]
+text = "What to check: Does the quote in {clause} match the wording in {playbook} for this position?\nIf you're not sure, choose Change it, then Unsure."
+source = "ux-copy 4.7, What to check, pencilled; Spec 4.4"
+
+[entry."what_to_check.unsure.any"]
+text = "What to check: Read {clause} yourself and decide what it means for this position."
+source = "ux-copy 4.7, Quote failed (generic)"
+
+[entry."what_to_check.quote_not_confirmed.any"]
+text = "What to check: Couldn't confirm the wording. Check {clause} yourself."
+source = "ux-copy 4.7, Quote failed; Spec 5 Rule 3"
+
+[entry."what_to_check.number_not_in_quote.any"]
+text = "What to check: Couldn't confirm the wording. Check {clause} yourself."
+source = "ux-copy 4.7, Quote failed; Spec 5 Rule 3"
+
+[entry."what_to_check.match_unconfirmed.any"]
+text = "What to check: Read {clause}. Does it cover this position?"
+source = "ux-copy 4.7, Searches disagreed (generic)"
+
+[entry."what_to_check.unloaded_document.any"]
+text = "What to check: Ask the other side for the document, and read it before you sign."
+source = "ux-copy 4.7, Unloaded document"
+
+[entry."what_to_check.clauses_disagree.any"]
+text = "What to check: Read the clauses and ask which one applies."
+source = "ux-copy 4.7, Conflict"
+
+[entry."what_to_check.missing.any"]
+text = "What to check: Is this really not in the contract?"
+source = "ux-copy 4.7, Searched, nothing found"
+
+[entry."missing_text.searched.any"]
+text = "Every clause was read for this position, twice: once position by position, and once clause by clause. A search can miss a clause, so this doesn't prove the contract has nothing about it."
+source = "ux-copy 4.7, Searched, nothing found"
+
+[entry."missing_text.no_word_list.any"]
+text = "No word list was used for this position. Every clause was read for it, twice: once position by position, and once clause by clause."
+source = "ux-copy 4.7, Searched, nothing found, no word list"
+
+[entry."pencilled_line.judged.words"]
+text = "Pencilled in: judged from the wording, not a number."
+source = "ux-copy 4.7, Pencilled in"
+
+[entry."note.range.any"]
+text = "{clause} gives a range. The worse end was used."
+source = "ux-copy 4.7, Range; Spec 5 Rule 6"
+
+[entry."note.range_unsure.any"]
+text = "{clause} gives a range."
+source = "ux-copy 4.7, Range, unsure value"
+
+[entry."note.clauses_disagree.any"]
+text = "These clauses disagree. Ask which applies."
+source = "ux-copy 4.7, Conflict; Spec 5 Rule 4"
+
+[entry."note.amount_percent_disagree.any"]
+text = "The clause gives an amount and a percentage that don't match. Both were used."
+source = "Spec 5 Rule 6"
+
+[entry."reason.preferred.words"]
+text = "The wording in {clause} gives you what {playbook} prefers."
+source = "Template fallback for the AI reason (Spec 6.2)"
+
+[entry."reason.acceptable.words"]
+text = "The wording in {clause} gives you less than you'd prefer, but {playbook} allows it."
+source = "Template fallback for the AI reason (Spec 6.2)"
+
+[entry."reason.walk_away.words"]
+text = "The wording in {clause} is wording that {playbook} won't accept."
+source = "Template fallback for the AI reason (Spec 6.2)"
+
+[entry."question.preferred.words"]
+text = "Question to ask: “Can you confirm in writing how {clause} applies?”"
+source = "Template fallback for the AI question (Spec 6.2)"
+
+[entry."question.acceptable.words"]
+text = "Question to ask: “Can you confirm in writing how {clause} applies?”"
+source = "Template fallback for the AI question (Spec 6.2)"
+
+[entry."question.walk_away.words"]
+text = "Question to ask: “Can you confirm in writing how {clause} applies?”"
+source = "Template fallback for the AI question (Spec 6.2)"
+
+[entry."question.vague_wording.any"]
+text = "Question to ask: “Can you give a number in place of ‘{quote_word}’?”"
+source = "Template fallback for the AI question (Spec 6.2)"
+
+[entry."question.conditional_yes.any"]
+text = "Question to ask: “Can we agree the other side won't refuse without a good reason?”"
+source = "ux-copy 4.7, Question, conditional yes (generic)"

@@ -8,6 +8,7 @@ are separate types, so a failed call can never pass as "nothing found"
 
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 
 from clause_tracer.core.enums import Answer, Level, ReasonCode, WrittenBy
 from clause_tracer.core.ids import ClauseId, PositionId, SentenceId
@@ -136,6 +137,16 @@ class ExtractionOutcome:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class JudgeOutcome:
+    """The judge step's output: the levels judged, the positions whose call
+    failed twice, and the count of unknown ids dropped from the replies."""
+
+    judged: tuple[JudgedLevel, ...]
+    failed_positions: tuple[PositionId, ...]
+    dropped_ids: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ToolLabel:
     """The label code picked for one position; written_by is AI only for words
     positions, which are drawn in pencil (ADR 0002)."""
@@ -153,6 +164,15 @@ class NotCoveredClause:
 
     clause_id: ClauseId
     clause_type: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ClauseTypes:
+    """The types step's output: one type for each clause the playbook does not
+    cover, and the count of names dropped from the replies."""
+
+    items: tuple[NotCoveredClause, ...]
+    dropped_ids: int
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -203,3 +223,37 @@ class SentTextRecord:
     text: str
     to_placeholder: tuple[int, ...]
     to_placeholder_end: tuple[int, ...]
+
+
+class PanelPart(StrEnum):
+    """One sentence of a position's panel, and who wrote it (Spec 6.1 step 10)."""
+
+    LEAD = "lead"
+    SOURCE_LINE = "source_line"
+    OTHER_LEVEL = "other_level"
+    NOTE = "note"
+    REASON = "reason"
+    READING_1 = "reading_1"
+    READING_2 = "reading_2"
+    QUESTION = "question"
+    WHAT_TO_CHECK = "what_to_check"
+    MISSING_TEXT = "missing_text"
+    PENCILLED_LINE = "pencilled_line"
+    LAW = "law"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PanelText:
+    """One sentence of the panel, with its author (ADR 0016)."""
+
+    part: PanelPart
+    text: str
+    written_by: WrittenBy
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PositionPanel:
+    """Every sentence of one position's panel, in reading order."""
+
+    position_id: PositionId
+    parts: tuple[PanelText, ...]

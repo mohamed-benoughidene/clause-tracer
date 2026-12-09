@@ -260,6 +260,9 @@ def test_other_steps_stay_version_1() -> None:
         "sent_text": 2,
         "match": 1,
         "extract": 1,
+        "judge": 1,
+        "text": 1,
+        "types": 1,
     }
 
 
@@ -275,6 +278,9 @@ def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
             load_prompt("extract", 1),
             load_prompt("governing_law", 1),
         ),
+        "judge": (load_prompt("judge", 1),),
+        "text": (load_prompt("words_text", 1), load_prompt("vague_text", 1)),
+        "types": (load_prompt("clause_type", 1),),
     }
     steps = sent_steps(
         source_name="developer-agreement.txt",

@@ -343,7 +343,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 
 **Detail** (one per position, shown in the right column in place of the list; the sample's wording shown)
 
-*Who writes the words.* For number and yes/no labels, code builds every sentence from templates and checked numbers. For words labels, which the AI judged and which are pencilled, the AI writes the reason, the two readings and the question to ask. That text passes the scans and carries the AI wording line. An AI sentence may not name a label other than the one code names in its heading, and may not state an acceptable limit. “Written by” is one of code, AI or user (ADR 0011, ADR 0016).
+*Who writes the words.* For number and yes/no labels, code builds every sentence from templates and checked numbers. For words labels, which the AI judged and which are pencilled, the AI writes the reason, the two readings and the question to ask. That text passes the scans and carries the AI wording line. An AI sentence may not name a label other than the one code names in its heading, and may not state an acceptable limit. “Written by” is one of code, AI or user (ADR 0011, ADR 0016). The code sentences live in `checking/templates/panel.toml`, and they equal the sentences of the Detail table below.
 
 *Order.* The head comes first: “All labels”, “Next unchecked” with J, and the title. Then the quote, the stamp and the lead sentence, which sit together in one card. After the card come the other-level and question blocks, “What to check”, and the decision. The source line, the level matched and the evidence trail sit inside “More”.
 

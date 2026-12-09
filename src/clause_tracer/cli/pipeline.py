@@ -9,40 +9,65 @@ computer, and match, the AI step that matches the positions against it.
 """
 
 import tomllib
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from clause_tracer.adapters.storage.codec import decode
+from clause_tracer.checking.ai_text import TEXT_PROMPT_HASH, write_ai_text
+from clause_tracer.checking.clause_types import CLAUSE_TYPE_PROMPT_HASH, sort_not_covered
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
+from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
 from clause_tracer.checking.matching import MATCH_PROMPT_HASH, ClauseText, match_positions
+from clause_tracer.checking.panel import TEMPLATES_PATH, build_panel, load_templates
 from clause_tracer.checking.requests import CallSettings as CheckingCallSettings
 from clause_tracer.checking.sent_text import SentText, build_sent_text, sent_span_of
 from clause_tracer.checking.word_search import WordList
 from clause_tracer.cli.ai_adapter import CallerAiClient
+from clause_tracer.cli.labelling import label_inputs
 from clause_tracer.cli.names import hide_names
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.core import (
+    CheckedValue,
     Clause,
+    ClauseId,
+    ClauseTypes,
     Document,
     ExtractionOutcome,
+    JudgeOutcome,
+    Level,
     LinkMap,
+    MatchFound,
     MatchOutcome,
+    MatchResult,
+    MatchUnconfirmed,
+    NumberRule,
     PiiDetector,
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderText,
     Playbook,
+    Position,
     PositionId,
+    PositionPanel,
+    PositionType,
     RawKind,
+    ReasonCode,
     ReviewCancelled,
+    ScanContext,
     SentenceId,
     SentTextRecord,
     Span,
+    ToolLabel,
     UnreadableFileError,
+    WrittenBy,
+    label_all,
     original_to_sent_span,
+    unreadable_spans,
 )
+from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
 from clause_tracer.ingest import split_clauses
 from clause_tracer.links import map_links
 from clause_tracer.privacy import (
@@ -338,6 +363,18 @@ def _match_outcome(value: object) -> MatchOutcome:
     return value
 
 
+def _extraction_outcome(value: object) -> ExtractionOutcome:
+    if not isinstance(value, ExtractionOutcome):
+        raise TypeError("the extract step did not return its outcome")
+    return value
+
+
+def _judge_outcome(value: object) -> JudgeOutcome:
+    if not isinstance(value, JudgeOutcome):
+        raise TypeError("the judge step did not return its outcome")
+    return value
+
+
 def _sentence_spans(call: StepCall) -> dict[SentenceId, Span]:
     """The span of every sentence in the coordinates of the sent text."""
 
@@ -409,6 +446,287 @@ def extract_step() -> StepSpec:
     )
 
 
+def judge_step() -> StepSpec:
+    """Judge the level of each matched words position."""
+
+    def run(call: StepCall) -> JudgeOutcome:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        payloads = call.raw[RawKind.PLAYBOOK_SNAPSHOT]
+        if not payloads:
+            raise ValueError("the judge step needs the playbook snapshot")
+        playbook = decode(payloads[-1], Playbook, part="playbook_snapshot")
+        placeholder = _placeholder(call.outputs["anonymise"])
+
+        def to_original(span: Span) -> Span | None:
+            try:
+                return map_to_original(placeholder, span)
+            except ValueError:
+                return None
+
+        return judge_positions(
+            positions=playbook.positions,
+            matches=_match_outcome(call.outputs["match"]),
+            clause_texts=_clause_texts(call),
+            clause_records=_clauses(call.outputs["split"]),
+            sent=_sent_text(call.outputs["sent_text"]),
+            sentence_spans=_sentence_spans(call),
+            map_to_original=to_original,
+            document=_document(call.outputs["read"]),
+            hide_names=hide_names(call.outputs),
+            ai=CallerAiClient(call.ai),
+            settings=CheckingCallSettings(
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+            ),
+            cancel=call.cancel,
+        )
+
+    return StepSpec(
+        name="judge",
+        version=1,
+        output_shape=JudgeOutcome,
+        output_many=False,
+        prompt_hash=JUDGE_PROMPT_HASH,
+        raw_inputs=(RawKind.PLAYBOOK_SNAPSHOT,),
+        step_inputs=("match", "sent_text", "split", "read", "anonymise"),
+        run=run,
+        prompt_steps=("judge",),
+    )
+
+
+def _match_clause_ids(result: MatchResult) -> tuple[ClauseId, ...]:
+    """The clauses a match names, confirmed or to read."""
+
+    if isinstance(result, MatchFound):
+        return result.clause_ids
+    if isinstance(result, MatchUnconfirmed):
+        return result.clauses_to_read
+    return ()
+
+
+def _needs_ai_text(position: Position, label: ToolLabel, values: Sequence[CheckedValue]) -> bool:
+    """True for a judged words label, or an unsure label with a vague value."""
+
+    judged_words = (
+        position.type is PositionType.WORDS
+        and label.written_by is WrittenBy.AI
+        and label.level is not Level.UNSURE
+    )
+    vague_value = label.level is Level.UNSURE and any(
+        value.vague or ReasonCode.VAGUE_WORDING in value.reasons for value in values
+    )
+    return judged_words or vague_value
+
+
+def _evidence_quote(document: Document, label: ToolLabel, values: Sequence[CheckedValue]) -> str:
+    """The first confirmed quote of the label, or of its values, as text."""
+
+    spans = [evidence.quote for evidence in label.evidence]
+    if not spans:
+        spans = [value.evidence.quote for value in values if value.evidence is not None]
+    if not spans:
+        return ""
+    span = spans[0]
+    return document.text[span.start : span.end]
+
+
+def _text_scan_context(
+    *,
+    kind: str,
+    position: Position,
+    label: ToolLabel,
+    quote: str,
+    placeholder: PlaceholderText,
+    link_map: LinkMap,
+    clause_numbers: Mapping[ClauseId, str | None],
+    clause_ids: tuple[ClauseId, ...],
+) -> ScanContext:
+    """What the AI text of one panel is scanned against (S8-M6-T5)."""
+
+    number_rule = position.rule if isinstance(position.rule, NumberRule) else None
+    return ScanContext(
+        label=label.level if kind == "words" else None,
+        allowed_numbers=tuple(
+            Decimal(match.group(0).replace(",", "")) for match in NUMBER_PATTERN.finditer(quote)
+        ),
+        acceptable_limits=(number_rule.acceptable_limit,) if number_rule is not None else (),
+        known_placeholders=tuple(
+            match.group(0) for match in PLACEHOLDER_PATTERN.finditer(placeholder.text)
+        ),
+        defined_roles=tuple(term.term for term in link_map.terms),
+        clause_numbers=tuple(
+            number
+            for clause_id in clause_ids
+            if (number := clause_numbers.get(clause_id)) is not None
+        ),
+        quote=quote,
+        source_text=None,
+        instruction_given=False,
+    )
+
+
+def text_step(*, detector: PiiDetector) -> StepSpec:
+    """Write every panel of the review: code words, and the AI text it needs."""
+
+    def run(call: StepCall) -> tuple[PositionPanel, ...]:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        payloads = call.raw[RawKind.PLAYBOOK_SNAPSHOT]
+        if not payloads:
+            raise ValueError("the text step needs the playbook snapshot")
+        playbook = decode(payloads[-1], Playbook, part="playbook_snapshot")
+        document = _document(call.outputs["read"])
+        clauses = _clauses(call.outputs["split"])
+        matches = _match_outcome(call.outputs["match"])
+        extraction = _extraction_outcome(call.outputs["extract"])
+        judged = _judge_outcome(call.outputs["judge"])
+        link_map = _links(call.outputs["links"])
+        placeholder = _placeholder(call.outputs["anonymise"])
+        templates = load_templates(TEMPLATES_PATH)
+        hide = hide_names(call.outputs)
+        inputs = label_inputs(
+            playbook=playbook,
+            matches=matches,
+            extraction=extraction,
+            judged=judged,
+            link_map=link_map,
+            clauses=clauses,
+        )
+        labels = label_all(playbook, inputs, unreadable_spans(document))
+        clause_numbers = {clause.id: clause.number for clause in clauses}
+        clause_headings = {clause.id: clause.heading for clause in clauses}
+        ai = CallerAiClient(call.ai)
+        checking_settings = CheckingCallSettings(
+            model=settings.model,
+            privacy_mode=settings.privacy_mode,
+        )
+        panels: list[PositionPanel] = []
+        for position, item, label in zip(playbook.positions, inputs, labels, strict=True):
+            ai_parts = None
+            if _needs_ai_text(position, label, item.values):
+                kind: Literal["words", "vague"] = (
+                    "words" if position.type is PositionType.WORDS else "vague"
+                )
+                raw_quote = _evidence_quote(document, label, item.values)
+                if raw_quote:
+                    quote = hide(raw_quote)
+                    clause_ids = _match_clause_ids(item.match)
+                    clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
+                    ai_parts = write_ai_text(
+                        kind=kind,
+                        position=position,
+                        label_level=label.level if kind == "words" else None,
+                        evidence_quote=quote,
+                        clause_number=clause_number,
+                        context=_text_scan_context(
+                            kind=kind,
+                            position=position,
+                            label=label,
+                            quote=quote,
+                            placeholder=placeholder,
+                            link_map=link_map,
+                            clause_numbers=clause_numbers,
+                            clause_ids=clause_ids,
+                        ),
+                        detector=detector,
+                        ai=ai,
+                        settings=checking_settings,
+                        hide_names=hide,
+                    )
+            panels.append(
+                build_panel(
+                    position=position,
+                    label=label,
+                    values=item.values,
+                    match=item.match,
+                    templates=templates,
+                    snapshot_is_starter=playbook.starter,
+                    clause_numbers=clause_numbers,
+                    clause_headings=clause_headings,
+                    ai_parts=ai_parts,
+                )
+            )
+        return tuple(panels)
+
+    return StepSpec(
+        name="text",
+        version=1,
+        output_shape=PositionPanel,
+        output_many=True,
+        prompt_hash=TEXT_PROMPT_HASH,
+        raw_inputs=(RawKind.PLAYBOOK_SNAPSHOT,),
+        step_inputs=(
+            "judge",
+            "extract",
+            "match",
+            "sent_text",
+            "split",
+            "read",
+            "anonymise",
+            "links",
+        ),
+        run=run,
+        prompt_steps=("words_text", "vague_text"),
+    )
+
+
+CLAUSE_TYPES = Path(__file__).parent / "starters" / "clause_types.toml"
+
+
+def _clause_type_entries() -> tuple[tuple[str, str], ...]:
+    """The owner's closed list as (name, hint), in file order."""
+
+    data = tomllib.loads(CLAUSE_TYPES.read_text(encoding="utf-8"))
+    return tuple((entry["name"], entry["hint"]) for entry in data["type"])
+
+
+def types_step() -> StepSpec:
+    """Give a type to each clause the playbook does not cover."""
+
+    def run(call: StepCall) -> ClauseTypes:
+        if call.ai is None:
+            raise ValueError("an AI step needs an AI caller")
+        settings = call.settings
+        if settings is None:
+            raise ValueError("an AI step needs its settings")
+        matches = _match_outcome(call.outputs["match"])
+        matched: set[ClauseId] = set()
+        for item in matches.matches:
+            matched.update(_match_clause_ids(item.result))
+        return sort_not_covered(
+            clauses=_clause_texts(call),
+            matched=matched,
+            governing_law=matches.governing_law,
+            types=_clause_type_entries(),
+            ai=CallerAiClient(call.ai),
+            settings=CheckingCallSettings(
+                model=settings.model,
+                privacy_mode=settings.privacy_mode,
+            ),
+            hide_names=hide_names(call.outputs),
+            cancel=call.cancel,
+        )
+
+    return StepSpec(
+        name="types",
+        version=1,
+        output_shape=ClauseTypes,
+        output_many=False,
+        prompt_hash=CLAUSE_TYPE_PROMPT_HASH,
+        raw_inputs=(),
+        step_inputs=("match", "extract", "sent_text", "split", "read", "anonymise"),
+        run=run,
+        prompt_steps=("clause_type",),
+    )
+
+
 def draft_steps(
     *,
     source_name: str,
@@ -444,6 +762,9 @@ def sent_steps(
         *extra,
         match_step(),
         extract_step(),
+        judge_step(),
+        text_step(detector=detector),
+        types_step(),
     )
 
 

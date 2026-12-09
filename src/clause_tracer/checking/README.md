@@ -199,7 +199,15 @@ the text half drops the evidence; a refusal of the page-box half keeps it with
 code. An `answer` text that is not an `Answer` member reads as no answer. An
 unknown or empty sentence list counts as a failed quote check.
 
-### `place_evidence`, `PAGE_BOX_FAILURES`
+### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`
+
+These live in `evidence.py`, shared by extraction and judging (S8-M6-T4).
+
+`build_evidence(*, clause: Clause, sentence_ids, quote: str, sent: SentText, sentence_spans, map_to_original, document: Document) -> tuple[Evidence | None, bool]`
+checks one quoted value: the cited sentences give the region, the quote must
+stand once inside it, its span is mapped to the original file, and
+`place_evidence` runs there. It returns the evidence, and `True` when the
+quote check failed, so the caller may ask once more.
 
 `place_evidence(*, document: Document, clause: Clause, candidate: Evidence, quote_text: str) -> Evidence | None`
 
@@ -249,6 +257,66 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)
 Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
 calls through `ai`.
 
+### `judge_positions`
+
+`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, ai, settings, cancel) -> JudgeOutcome`
+
+Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
+the sent text; the clause records; the sent text; the sentence spans; the span
+map to the original; the original document; the known-name callable; the AI
+client; the call settings; the cancel check.
+
+Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
+
+- One judge call runs for each `MatchFound` words position, over its matched
+  clauses, with the three level sentences through `hide_names`.
+- Each item gives a clause id, sentence ids, a quote and a level word. The
+  quote goes through `build_evidence`, like an extracted value. A level word
+  that is not one of the four `Level` members is dropped and counted.
+- A broken reply or a failed quote check is asked once more with a
+  `retry_note`; the retry replaces only the failed items. A first call that
+  fails twice puts its position in `failed_positions`.
+
+Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
+calls through `ai`.
+
+### `write_ai_text`
+
+`write_ai_text(*, kind: Literal["words", "vague"], position, label_level,
+evidence_quote, clause_number, context: ScanContext, detector, ai, settings,
+hide_names) -> Mapping[PanelPart, str] | None`
+
+Writes the AI parts of one panel: the reason, the two readings and the
+question of a judged words label (`kind="words"`), or the readings and
+question of a vague value (`kind="vague"`). The prompt holds the position
+topic through `hide_names`, the clause number, the quote between
+`<<<QUOTE` and `QUOTE>>>`, and, for a words label, the code's level. It
+holds no acceptable limit and no level sentence of the playbook.
+Each piece goes through `core.scan_ai_text` with its `TextSlot`
+(`REASON`, `READING`, `READING` and `QUESTION`). A failing reply is asked
+once more with a note that names the finding codes only. The result is
+`None` when the second reply fails a scan or the call fails twice; the
+caller then uses the code template.
+
+### `sort_not_covered`
+
+`sort_not_covered(*, clauses, matched, governing_law, types, ai, settings, hide_names, cancel) -> ClauseTypes`
+
+Input: the clauses of the sent text; the clause ids a position matched
+(confirmed or to read); the governing-law clause ids; the closed list as
+`(name, hint)`; the AI client; the call settings; the known-name callable;
+the cancel check.
+
+Output: `ClauseTypes(items, dropped_ids)`. The candidates are the clauses that
+no position matched, that are not the governing-law clause and that hold text.
+They are sent in batches of 25, one call for each batch with the closed list.
+A clause id outside the batch, or a type outside the list, is dropped and
+counted. A batch that fails twice gives `"Something else"` for each of its
+clauses.
+
+Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
+calls through `ai`.
+
 ### `build_trail`
 
 `build_trail(*, evidence, link_map, clauses, subject_of, position_id) -> EvidenceTrail`
@@ -261,6 +329,29 @@ holds the quoted clause and every clause its cross-references reach to depth
 whose target is in the trail or has no target and that overrides its target or
 is subject to this position, and every outside document whose evidence lies in
 a trail clause. An unknown clause or target is dropped.
+
+### `panel`
+
+`load_templates(path: Path) -> Templates` reads `templates/panel.toml` into a
+frozen mapping from key to text. A key is
+`<part>.<level or reason>.<position type or any>`. It raises `ValueError` for a
+key outside that grammar, a slot outside the closed list, or the slot
+`heading`, which has no source in stage 8.
+
+`build_panel(*, position, label, values, match, templates, snapshot_is_starter,
+clause_numbers, clause_headings, ai_parts=None) -> PositionPanel` picks the
+code-written sentences of one position's panel and fills their slots from
+checked values only: the number and unit as written, the limit of the
+snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
+holds the bare printed number, or None; `clause_headings` holds the heading, or
+None. A clause slot writes the phrase of the first of these that applies: `clause 5.4`
+when the clause has a number; else `the clause headed ‘Payment’` when the
+heading has 1 to 60 characters after trimming; else `this clause`. The phrase
+starts with a capital when it begins a sentence: at the start of the text, or
+directly after ". ". Only its first letter changes. AI text never goes into a
+template slot. The template also writes the reason and question of a words label that
+the AI did not write, and the question of a vague value or a conditional yes.
+A missing template key raises `KeyError`.
 
 ## Test helpers
 
@@ -277,7 +368,7 @@ loads and passes in. `checking` reads only its own prompt files, in
 `checking/prompt_files/`, through `load_prompt`.
 
 ## Output shape
-Matched clauses, checked quotes and values, evidence trails, labels, levels, explanations and not-covered summaries.
+Matched clauses, checked quotes and values, evidence trails, labels, levels, panels of code and AI words, and not-covered clauses with their types.
 
 ## Known limits
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,

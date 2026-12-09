@@ -84,6 +84,71 @@ class ExtractReply(BaseModel):
     values: list[ExtractedValue]
 
 
+class JudgeItem(BaseModel):
+    """One clause's judgement for a words position (Spec 6.1 step 9)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clause_id: str
+    sentence_ids: list[str]
+    quote: str
+    level: str
+
+
+class JudgeReply(BaseModel):
+    """The judgements of one judge call, one item for each clause that gives one."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    items: list[JudgeItem]
+
+
+class WordsTextReply(BaseModel):
+    """The AI text beside a words label (Spec 6.1 step 10)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    reason: str
+    reading_1: str
+    reading_2: str
+    question: str
+
+
+class VagueTextReply(BaseModel):
+    """The AI text beside a vague value: readings and a question, no reason."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    reading_1: str
+    reading_2: str
+    question: str
+
+
+class ClauseTypeItem(BaseModel):
+    """One clause's type from the closed list (Spec 6.1 step 11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    clause_id: str
+    type: str
+
+
+class ClauseTypeReply(BaseModel):
+    """The types of one batch of clauses."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    items: list[ClauseTypeItem]
+
+
 class GoverningLawReply(BaseModel):
     """The place named by the governing-law clause, with its quote."""
 
@@ -101,5 +166,9 @@ REPLY_MODELS: tuple[type[BaseModel], ...] = (
     ClausePassReply,
     PairReply,
     ExtractReply,
+    JudgeReply,
     GoverningLawReply,
+    WordsTextReply,
+    VagueTextReply,
+    ClauseTypeReply,
 )

@@ -15,6 +15,7 @@ from typing import Final
 
 from pydantic import BaseModel
 
+from clause_tracer.checking.evidence import place_evidence
 from clause_tracer.checking.matching import ClauseText
 from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
 from clause_tracer.checking.prompts import Prompt, load_prompt
@@ -27,7 +28,7 @@ from clause_tracer.checking.replies import (
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.sent_text import SentText, map_sent_span
-from clause_tracer.checking.values import check_value, place_evidence
+from clause_tracer.checking.values import check_value
 from clause_tracer.core import (
     AiClient,
     AiRequest,

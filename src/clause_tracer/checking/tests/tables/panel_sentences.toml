@@ -1,0 +1,2545 @@
+# The panel sentence cases (S8-M6-T3a). Only the owner edits this file (Constitution T11).
+# Each row: the inputs of the builder, the part it writes, and the exact sentence it must write.
+# "entry" names the key in checking/templates/panel.toml that the row covers. Every entry has a row.
+# "limit" carries its unit, for example "30 days". "value" and "unit" are as written in the contract.
+# When "unit" is empty, "{value} {unit}" is written as "{value}" with no trailing space.
+# "clause" is empty when the clause has no printed number; then "heading" holds its heading, or is empty.
+# The phrase for a clause is "clause <number>"; with no number, "the clause headed ‘<heading>’" when the heading has 1 to 60 characters after trimming; else "this clause".
+# The phrase starts with a capital when it begins a sentence: at the start of the text, or directly after ". ".
+# A row with starter = true uses "the example playbook" and "the example limit" in place of "your playbook" and "your limit".
+
+[[case]]
+id = "lead-preferred-number"
+entry = "lead.preferred.number"
+part = "LEAD"
+level = "preferred"
+position_type = "number"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one meets your preferred level. The contract says 10 days."
+
+[[case]]
+id = "lead-preferred-yes-no"
+entry = "lead.preferred.yes_no"
+part = "LEAD"
+level = "preferred"
+position_type = "yes_no"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one meets your preferred level. The contract's answer on this is the one your playbook prefers."
+
+[[case]]
+id = "lead-preferred-yes-no-example-playbook"
+entry = "lead.preferred.yes_no"
+part = "LEAD"
+level = "preferred"
+position_type = "yes_no"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one meets your preferred level. The contract's answer on this is the one the example playbook prefers."
+
+[[case]]
+id = "lead-preferred-words"
+entry = "lead.preferred.words"
+part = "LEAD"
+level = "preferred"
+position_type = "words"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one meets your preferred level, judged from the wording in clause 5.4."
+
+[[case]]
+id = "lead-acceptable-number"
+entry = "lead.acceptable.number"
+part = "LEAD"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is acceptable by your playbook. The contract says 25 days. It isn't what you'd prefer, but it's inside your limit of 30 days."
+
+[[case]]
+id = "lead-acceptable-number-example-playbook"
+entry = "lead.acceptable.number"
+part = "LEAD"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is acceptable by the example playbook. The contract says 25 days. It isn't what you'd prefer, but it's inside the example limit of 30 days."
+
+[[case]]
+id = "lead-acceptable-yes-no"
+entry = "lead.acceptable.yes_no"
+part = "LEAD"
+level = "acceptable"
+position_type = "yes_no"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is acceptable by your playbook. The contract's answer on this isn't what you'd prefer, but it's allowed."
+
+[[case]]
+id = "lead-acceptable-yes-no-example-playbook"
+entry = "lead.acceptable.yes_no"
+part = "LEAD"
+level = "acceptable"
+position_type = "yes_no"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is acceptable by the example playbook. The contract's answer on this isn't what you'd prefer, but it's allowed."
+
+[[case]]
+id = "lead-acceptable-words"
+entry = "lead.acceptable.words"
+part = "LEAD"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is acceptable by your playbook, judged from the wording in clause 5.4. It isn't what you'd prefer, but it's allowed."
+
+[[case]]
+id = "lead-acceptable-words-example-playbook"
+entry = "lead.acceptable.words"
+part = "LEAD"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is acceptable by the example playbook, judged from the wording in clause 5.4. It isn't what you'd prefer, but it's allowed."
+
+[[case]]
+id = "lead-walk-away-number"
+entry = "lead.walk_away.number"
+part = "LEAD"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is a walk-away. The contract says 60 days; your limit is 30 days."
+
+[[case]]
+id = "lead-walk-away-number-example-playbook"
+entry = "lead.walk_away.number"
+part = "LEAD"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is a walk-away. The contract says 60 days; the example limit is 30 days."
+
+[[case]]
+id = "lead-walk-away-yes-no"
+entry = "lead.walk_away.yes_no"
+part = "LEAD"
+level = "walk_away"
+position_type = "yes_no"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is a walk-away. The contract's answer on this is one your playbook won't accept."
+
+[[case]]
+id = "lead-walk-away-yes-no-example-playbook"
+entry = "lead.walk_away.yes_no"
+part = "LEAD"
+level = "walk_away"
+position_type = "yes_no"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is a walk-away. The contract's answer on this is one the example playbook won't accept."
+
+[[case]]
+id = "lead-walk-away-words"
+entry = "lead.walk_away.words"
+part = "LEAD"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is a walk-away, judged from the wording in clause 5.4, which your playbook won't accept."
+
+[[case]]
+id = "lead-walk-away-words-example-playbook"
+entry = "lead.walk_away.words"
+part = "LEAD"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is a walk-away, judged from the wording in clause 5.4, which the example playbook won't accept."
+
+[[case]]
+id = "lead-missing-preferred-any"
+entry = "lead.missing_preferred.any"
+part = "LEAD"
+level = "preferred"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and your playbook prefers it that way."
+
+[[case]]
+id = "lead-missing-preferred-any-example-playbook"
+entry = "lead.missing_preferred.any"
+part = "LEAD"
+level = "preferred"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and the example playbook prefers it that way."
+
+[[case]]
+id = "lead-missing-acceptable-any"
+entry = "lead.missing_acceptable.any"
+part = "LEAD"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and your playbook says that's acceptable."
+
+[[case]]
+id = "lead-missing-acceptable-any-example-playbook"
+entry = "lead.missing_acceptable.any"
+part = "LEAD"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and the example playbook says that's acceptable."
+
+[[case]]
+id = "lead-missing-walk-away-any"
+entry = "lead.missing_walk_away.any"
+part = "LEAD"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and your playbook treats that as a walk-away."
+
+[[case]]
+id = "lead-missing-walk-away-any-example-playbook"
+entry = "lead.missing_walk_away.any"
+part = "LEAD"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and the example playbook treats that as a walk-away."
+
+[[case]]
+id = "lead-missing-unsure-any"
+entry = "lead.missing_unsure.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and your playbook marks a missing one as unsure."
+
+[[case]]
+id = "lead-missing-unsure-any-example-playbook"
+entry = "lead.missing_unsure.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, and the example playbook marks a missing one as unsure."
+
+[[case]]
+id = "lead-missing-unloaded-any"
+entry = "lead.missing_unloaded.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unloaded_document"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "The contract doesn't mention this, but it refers to a document that isn't loaded, and that document could cover it."
+
+[[case]]
+id = "lead-quote-not-confirmed-any"
+entry = "lead.quote_not_confirmed.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["quote_not_confirmed"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The quote found doesn't match the contract word for word, so it isn't used."
+
+[[case]]
+id = "lead-number-not-in-quote-any"
+entry = "lead.number_not_in_quote.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["number_not_in_quote"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The number given isn't in the quoted words, so it isn't used."
+
+[[case]]
+id = "lead-vague-wording-any"
+entry = "lead.vague_wording.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The wording “reasonable” has no number, so it can't be checked against your limit."
+
+[[case]]
+id = "lead-vague-wording-any-example-playbook"
+entry = "lead.vague_wording.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is unsure. The wording “reasonable” has no number, so it can't be checked against the example limit."
+
+[[case]]
+id = "lead-other-start-point-any"
+entry = "lead.other_start_point.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["other_start_point"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The time is counted from a different starting point than your playbook uses, so it can't be compared."
+
+[[case]]
+id = "lead-other-start-point-any-example-playbook"
+entry = "lead.other_start_point.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["other_start_point"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is unsure. The time is counted from a different starting point than the example playbook uses, so it can't be compared."
+
+[[case]]
+id = "lead-unknown-figures-any"
+entry = "lead.unknown_figures.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unknown_figures"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The clause depends on figures that aren't in the contract, so it can't be checked against your limit."
+
+[[case]]
+id = "lead-unknown-figures-any-example-playbook"
+entry = "lead.unknown_figures.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unknown_figures"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is unsure. The clause depends on figures that aren't in the contract, so it can't be checked against the example limit."
+
+[[case]]
+id = "lead-business-days-any"
+entry = "lead.business_days.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["business_days"]
+value = "10"
+unit = "business days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The contract says 10 business days, and that doesn't convert to the calendar days of your limit."
+
+[[case]]
+id = "lead-business-days-any-example-playbook"
+entry = "lead.business_days.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["business_days"]
+value = "10"
+unit = "business days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is unsure. The contract says 10 business days, and that doesn't convert to the calendar days of the example limit."
+
+[[case]]
+id = "lead-unit-unknown-any"
+entry = "lead.unit_unknown.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unit_unknown"]
+value = "60"
+unit = "fortnights"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. “fortnights” isn't a unit the app can convert, so it can't be checked against your limit."
+
+[[case]]
+id = "lead-unit-unknown-any-example-playbook"
+entry = "lead.unit_unknown.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unit_unknown"]
+value = "60"
+unit = "fortnights"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is unsure. “fortnights” isn't a unit the app can convert, so it can't be checked against the example limit."
+
+[[case]]
+id = "lead-amount-without-total-any"
+entry = "lead.amount_without_total.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["amount_without_total"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The clause gives an amount but no total, so the percentage can't be worked out."
+
+[[case]]
+id = "lead-amount-percent-disagree-any"
+entry = "lead.amount_percent_disagree.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["amount_percent_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The clause gives an amount and a percentage that don't match."
+
+[[case]]
+id = "lead-conditional-yes-any"
+entry = "lead.conditional_yes.any"
+part = "LEAD"
+level = "unsure"
+position_type = "yes_no"
+reasons = ["conditional_yes"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Yes, but only with a condition. The contract allows it only if the condition is met."
+
+[[case]]
+id = "lead-range-any"
+entry = "lead.range.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 14.3"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. Clause 14.3 gives a range, and no end of it could be used."
+
+[[case]]
+id = "lead-clauses-disagree-any"
+entry = "lead.clauses_disagree.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["clauses_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 14.3"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. These clauses disagree."
+
+[[case]]
+id = "lead-hidden-text-any"
+entry = "lead.hidden_text.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["hidden_text"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The quote includes hidden text, which may be trying to fool this review."
+
+[[case]]
+id = "lead-undecodable-text-any"
+entry = "lead.undecodable_text.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["undecodable_text"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The quote includes text the app couldn't read."
+
+[[case]]
+id = "lead-unloaded-document-any"
+entry = "lead.unloaded_document.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unloaded_document"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The evidence refers to a document that isn't loaded, and that document could change the result."
+
+[[case]]
+id = "lead-reply-broken-twice-any"
+entry = "lead.reply_broken_twice.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["reply_broken_twice"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The AI's answer couldn't be read, twice, so nothing was decided."
+
+[[case]]
+id = "lead-match-unconfirmed-any"
+entry = "lead.match_unconfirmed.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["match_unconfirmed"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. One search found wording about this in clause 5.4, and a second check didn't agree."
+
+[[case]]
+id = "lead-no-value-any"
+entry = "lead.no_value.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["no_value"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. No value or answer could be read from clause 5.4, although it was matched to this position."
+
+[[case]]
+id = "lead-judged-unsure-any"
+entry = "lead.judged_unsure.any"
+part = "LEAD"
+level = "unsure"
+position_type = "words"
+reasons = ["judged_unsure"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The wording in clause 5.4 couldn't be placed against the levels in your playbook."
+
+[[case]]
+id = "lead-judged-unsure-any-example-playbook"
+entry = "lead.judged_unsure.any"
+part = "LEAD"
+level = "unsure"
+position_type = "words"
+reasons = ["judged_unsure"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "This one is unsure. The wording in clause 5.4 couldn't be placed against the levels in the example playbook."
+
+[[case]]
+id = "lead-unlimited-unclear-any"
+entry = "lead.unlimited_unclear.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["unlimited_unclear"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The contract says unlimited, and it is unclear whether that helps you."
+
+[[case]]
+id = "source-line-preferred-number"
+entry = "source_line.preferred.number"
+part = "SOURCE_LINE"
+level = "preferred"
+position_type = "number"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Preferred by your playbook: the contract says 10 days."
+
+[[case]]
+id = "source-line-preferred-number-example-playbook"
+entry = "source_line.preferred.number"
+part = "SOURCE_LINE"
+level = "preferred"
+position_type = "number"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Preferred by the example playbook: the contract says 10 days."
+
+[[case]]
+id = "source-line-acceptable-number"
+entry = "source_line.acceptable.number"
+part = "SOURCE_LINE"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Acceptable by your playbook: the contract says 25 days, the limit is 30 days."
+
+[[case]]
+id = "source-line-acceptable-number-example-playbook"
+entry = "source_line.acceptable.number"
+part = "SOURCE_LINE"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Acceptable by the example playbook: the contract says 25 days, the limit is 30 days."
+
+[[case]]
+id = "source-line-walk-away-number"
+entry = "source_line.walk_away.number"
+part = "SOURCE_LINE"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Walk-away by your playbook: the contract says 60 days, the limit is 30 days."
+
+[[case]]
+id = "source-line-walk-away-number-example-playbook"
+entry = "source_line.walk_away.number"
+part = "SOURCE_LINE"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Walk-away by the example playbook: the contract says 60 days, the limit is 30 days."
+
+[[case]]
+id = "source-line-preferred-any"
+entry = "source_line.preferred.any"
+part = "SOURCE_LINE"
+level = "preferred"
+position_type = "words"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Preferred by your playbook."
+
+[[case]]
+id = "source-line-preferred-any-example-playbook"
+entry = "source_line.preferred.any"
+part = "SOURCE_LINE"
+level = "preferred"
+position_type = "words"
+reasons = []
+value = "10"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Preferred by the example playbook."
+
+[[case]]
+id = "source-line-acceptable-any"
+entry = "source_line.acceptable.any"
+part = "SOURCE_LINE"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Acceptable by your playbook."
+
+[[case]]
+id = "source-line-acceptable-any-example-playbook"
+entry = "source_line.acceptable.any"
+part = "SOURCE_LINE"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "25"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Acceptable by the example playbook."
+
+[[case]]
+id = "source-line-walk-away-any"
+entry = "source_line.walk_away.any"
+part = "SOURCE_LINE"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Walk-away by your playbook."
+
+[[case]]
+id = "source-line-walk-away-any-example-playbook"
+entry = "source_line.walk_away.any"
+part = "SOURCE_LINE"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Walk-away by the example playbook."
+
+[[case]]
+id = "source-line-missing-unloaded-any"
+entry = "source_line.missing_unloaded.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["unloaded_document"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "Unsure: a document that isn't loaded could cover this."
+
+[[case]]
+id = "source-line-quote-not-confirmed-any"
+entry = "source_line.quote_not_confirmed.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["quote_not_confirmed"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: asked twice, and both times the AI's quote wasn't in the contract."
+
+[[case]]
+id = "source-line-number-not-in-quote-any"
+entry = "source_line.number_not_in_quote.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["number_not_in_quote"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the number given wasn't in the quoted words."
+
+[[case]]
+id = "source-line-vague-wording-any"
+entry = "source_line.vague_wording.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the wording “reasonable” has no number to check."
+
+[[case]]
+id = "source-line-other-start-point-any"
+entry = "source_line.other_start_point.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["other_start_point"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the time is counted from a different starting point."
+
+[[case]]
+id = "source-line-unknown-figures-any"
+entry = "source_line.unknown_figures.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["unknown_figures"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the clause depends on figures that aren't in the contract."
+
+[[case]]
+id = "source-line-business-days-any"
+entry = "source_line.business_days.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["business_days"]
+value = "10"
+unit = "business days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: business days don't convert to calendar days."
+
+[[case]]
+id = "source-line-unit-unknown-any"
+entry = "source_line.unit_unknown.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["unit_unknown"]
+value = "60"
+unit = "fortnights"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: “fortnights” isn't a unit the app can convert."
+
+[[case]]
+id = "source-line-amount-without-total-any"
+entry = "source_line.amount_without_total.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["amount_without_total"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: an amount with no total."
+
+[[case]]
+id = "source-line-amount-percent-disagree-any"
+entry = "source_line.amount_percent_disagree.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["amount_percent_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the amount and the percentage don't match."
+
+[[case]]
+id = "source-line-conditional-yes-any"
+entry = "source_line.conditional_yes.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "yes_no"
+reasons = ["conditional_yes"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the answer is yes, but only with a condition."
+
+[[case]]
+id = "source-line-range-any"
+entry = "source_line.range.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 14.3"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the clause gives a range that can't be checked."
+
+[[case]]
+id = "source-line-clauses-disagree-any"
+entry = "source_line.clauses_disagree.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["clauses_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 14.3"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the clauses disagree."
+
+[[case]]
+id = "source-line-hidden-text-any"
+entry = "source_line.hidden_text.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["hidden_text"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: this wording sits in hidden text."
+
+[[case]]
+id = "source-line-undecodable-text-any"
+entry = "source_line.undecodable_text.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["undecodable_text"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: this wording sits in text the app couldn't read."
+
+[[case]]
+id = "source-line-unloaded-document-any"
+entry = "source_line.unloaded_document.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["unloaded_document"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the evidence depends on a document that isn't loaded."
+
+[[case]]
+id = "source-line-reply-broken-twice-any"
+entry = "source_line.reply_broken_twice.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["reply_broken_twice"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the AI's answer couldn't be read, twice."
+
+[[case]]
+id = "source-line-match-unconfirmed-any"
+entry = "source_line.match_unconfirmed.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["match_unconfirmed"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: a clause may cover this position, but it couldn't be confirmed."
+
+[[case]]
+id = "source-line-no-value-any"
+entry = "source_line.no_value.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["no_value"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: no value or answer was found in the clause."
+
+[[case]]
+id = "source-line-judged-unsure-any"
+entry = "source_line.judged_unsure.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "words"
+reasons = ["judged_unsure"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the AI could not judge the wording."
+
+[[case]]
+id = "source-line-unlimited-unclear-any"
+entry = "source_line.unlimited_unclear.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["unlimited_unclear"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: unlimited, and it is unclear whether that helps."
+
+[[case]]
+id = "other-level-vague-wording-number"
+entry = "other_level.vague_wording.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The wording “reasonable” could mean a number past your limit of 30 days, and the clause doesn't say."
+
+[[case]]
+id = "other-level-vague-wording-number-example-playbook"
+entry = "other_level.vague_wording.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "The wording “reasonable” could mean a number past the example limit of 30 days, and the clause doesn't say."
+
+[[case]]
+id = "other-level-unlimited-unclear-number"
+entry = "other_level.unlimited_unclear.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["unlimited_unclear"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unlimited could be good or bad for you here, and the clause doesn't say which."
+
+[[case]]
+id = "other-level-other-start-point-number"
+entry = "other_level.other_start_point.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["other_start_point"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Counted from another date, the same number could fall on either side of your limit of 30 days."
+
+[[case]]
+id = "other-level-other-start-point-number-example-playbook"
+entry = "other_level.other_start_point.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["other_start_point"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "Counted from another date, the same number could fall on either side of the example limit of 30 days."
+
+[[case]]
+id = "other-level-unknown-figures-number"
+entry = "other_level.unknown_figures.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["unknown_figures"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "With the missing figures filled in, the result could fall on either side of your limit of 30 days."
+
+[[case]]
+id = "other-level-unknown-figures-number-example-playbook"
+entry = "other_level.unknown_figures.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["unknown_figures"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "With the missing figures filled in, the result could fall on either side of the example limit of 30 days."
+
+[[case]]
+id = "other-level-amount-without-total-number"
+entry = "other_level.amount_without_total.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["amount_without_total"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "With the total filled in, the percentage could fall on either side of your limit of 30 days."
+
+[[case]]
+id = "other-level-amount-without-total-number-example-playbook"
+entry = "other_level.amount_without_total.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["amount_without_total"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "With the total filled in, the percentage could fall on either side of the example limit of 30 days."
+
+[[case]]
+id = "what-to-check-any-number"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in clause 5.4 say 60 days?"
+
+[[case]]
+id = "what-to-check-any-yes-no"
+entry = "what_to_check.any.yes_no"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "yes_no"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does clause 5.4 answer this position the way the label says?"
+
+[[case]]
+id = "what-to-check-any-words"
+entry = "what_to_check.any.words"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in clause 5.4 match the wording in your playbook for this position?\nIf you're not sure, choose Change it, then Unsure."
+
+[[case]]
+id = "what-to-check-any-words-example-playbook"
+entry = "what_to_check.any.words"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "What to check: Does the quote in clause 5.4 match the wording in the example playbook for this position?\nIf you're not sure, choose Change it, then Unsure."
+
+[[case]]
+id = "what-to-check-unsure-any"
+entry = "what_to_check.unsure.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["no_value"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Read clause 5.4 yourself and decide what it means for this position."
+
+[[case]]
+id = "what-to-check-quote-not-confirmed-any"
+entry = "what_to_check.quote_not_confirmed.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["quote_not_confirmed"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Couldn't confirm the wording. Check clause 5.4 yourself."
+
+[[case]]
+id = "what-to-check-number-not-in-quote-any"
+entry = "what_to_check.number_not_in_quote.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["number_not_in_quote"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Couldn't confirm the wording. Check clause 5.4 yourself."
+
+[[case]]
+id = "what-to-check-match-unconfirmed-any"
+entry = "what_to_check.match_unconfirmed.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["match_unconfirmed"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Read clause 5.4. Does it cover this position?"
+
+[[case]]
+id = "what-to-check-unloaded-document-any"
+entry = "what_to_check.unloaded_document.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["unloaded_document"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Ask the other side for the document, and read it before you sign."
+
+[[case]]
+id = "what-to-check-clauses-disagree-any"
+entry = "what_to_check.clauses_disagree.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["clauses_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Read the clauses and ask which one applies."
+
+[[case]]
+id = "what-to-check-missing-any"
+entry = "what_to_check.missing.any"
+part = "WHAT_TO_CHECK"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "What to check: Is this really not in the contract?"
+
+[[case]]
+id = "missing-text-searched-any"
+entry = "missing_text.searched.any"
+part = "MISSING_TEXT"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = true
+expected = "Every clause was read for this position, twice: once position by position, and once clause by clause. A search can miss a clause, so this doesn't prove the contract has nothing about it."
+
+[[case]]
+id = "missing-text-no-word-list-any"
+entry = "missing_text.no_word_list.any"
+part = "MISSING_TEXT"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = true
+word_list = false
+expected = "No word list was used for this position. Every clause was read for it, twice: once position by position, and once clause by clause."
+
+[[case]]
+id = "pencilled-line-judged-words"
+entry = "pencilled_line.judged.words"
+part = "PENCILLED_LINE"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Pencilled in: judged from the wording, not a number."
+
+[[case]]
+id = "note-range-any"
+entry = "note.range.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 14.3"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Clause 14.3 gives a range. The worse end was used."
+
+[[case]]
+id = "note-range-unsure-any"
+entry = "note.range_unsure.any"
+part = "NOTE"
+level = "unsure"
+position_type = "number"
+reasons = ["unit_unknown", "range"]
+value = "60"
+unit = "fortnights"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 14.3"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Clause 14.3 gives a range."
+
+[[case]]
+id = "note-clauses-disagree-any"
+entry = "note.clauses_disagree.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["clauses_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "These clauses disagree. Ask which applies."
+
+[[case]]
+id = "note-amount-percent-disagree-any"
+entry = "note.amount_percent_disagree.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["amount_percent_disagree"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The clause gives an amount and a percentage that don't match. Both were used."
+
+[[case]]
+id = "reason-preferred-words"
+entry = "reason.preferred.words"
+part = "REASON"
+level = "preferred"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The wording in clause 5.4 gives you what your playbook prefers."
+
+[[case]]
+id = "reason-preferred-words-example-playbook"
+entry = "reason.preferred.words"
+part = "REASON"
+level = "preferred"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "The wording in clause 5.4 gives you what the example playbook prefers."
+
+[[case]]
+id = "reason-acceptable-words"
+entry = "reason.acceptable.words"
+part = "REASON"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The wording in clause 5.4 gives you less than you'd prefer, but your playbook allows it."
+
+[[case]]
+id = "reason-acceptable-words-example-playbook"
+entry = "reason.acceptable.words"
+part = "REASON"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "The wording in clause 5.4 gives you less than you'd prefer, but the example playbook allows it."
+
+[[case]]
+id = "reason-walk-away-words"
+entry = "reason.walk_away.words"
+part = "REASON"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The wording in clause 5.4 is wording that your playbook won't accept."
+
+[[case]]
+id = "reason-walk-away-words-example-playbook"
+entry = "reason.walk_away.words"
+part = "REASON"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = true
+missing = false
+word_list = true
+expected = "The wording in clause 5.4 is wording that the example playbook won't accept."
+
+[[case]]
+id = "question-preferred-words"
+entry = "question.preferred.words"
+part = "QUESTION"
+level = "preferred"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Question to ask: “Can you confirm in writing how clause 5.4 applies?”"
+
+[[case]]
+id = "question-acceptable-words"
+entry = "question.acceptable.words"
+part = "QUESTION"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Question to ask: “Can you confirm in writing how clause 5.4 applies?”"
+
+[[case]]
+id = "question-walk-away-words"
+entry = "question.walk_away.words"
+part = "QUESTION"
+level = "walk_away"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Question to ask: “Can you confirm in writing how clause 5.4 applies?”"
+
+[[case]]
+id = "question-vague-wording-any"
+entry = "question.vague_wording.any"
+part = "QUESTION"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Question to ask: “Can you give a number in place of ‘reasonable’?”"
+
+[[case]]
+id = "question-conditional-yes-any"
+entry = "question.conditional_yes.any"
+part = "QUESTION"
+level = "unsure"
+position_type = "yes_no"
+reasons = ["conditional_yes"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Question to ask: “Can we agree the other side won't refuse without a good reason?”"
+
+[[case]]
+id = "lead-walk-away-number-unlimited"
+entry = "lead.walk_away.number"
+part = "LEAD"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "unlimited"
+unit = ""
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is a walk-away. The contract says unlimited; your limit is 30 days."
+
+[[case]]
+id = "lead-walk-away-number-weeks-against-days"
+entry = "lead.walk_away.number"
+part = "LEAD"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "6"
+unit = "weeks"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is a walk-away. The contract says 6 weeks; your limit is 30 days."
+
+[[case]]
+id = "lead-acceptable-number-weeks-against-days"
+entry = "lead.acceptable.number"
+part = "LEAD"
+level = "acceptable"
+position_type = "number"
+reasons = []
+value = "5"
+unit = "weeks"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is acceptable by your playbook. The contract says 5 weeks. It isn't what you'd prefer, but it's inside your limit of 30 days."
+
+
+[[case]]
+id = "what-to-check-any-number-no-number-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in the clause headed ‘Payment’ say 60 days?"
+
+[[case]]
+id = "lead-range-any-no-number-heading"
+entry = "lead.range.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The clause headed ‘Payment’ gives a range, and no end of it could be used."
+
+[[case]]
+id = "note-range-any-no-number-heading"
+entry = "note.range.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The clause headed ‘Payment’ gives a range. The worse end was used."
+
+[[case]]
+id = "what-to-check-any-number-no-number-no-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = ""
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in this clause say 60 days?"
+
+[[case]]
+id = "lead-range-any-no-number-no-heading"
+entry = "lead.range.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = ""
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. This clause gives a range, and no end of it could be used."
+
+[[case]]
+id = "note-range-any-no-number-no-heading"
+entry = "note.range.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = ""
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This clause gives a range. The worse end was used."
+
+[[case]]
+id = "what-to-check-any-number-no-number-boundary-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment, late fees, interest and the way a dispute is settle"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in the clause headed ‘Payment, late fees, interest and the way a dispute is settle’ say 60 days?"
+
+[[case]]
+id = "what-to-check-any-number-no-number-long-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment, late fees, interest and the way a dispute is settlex"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in this clause say 60 days?"

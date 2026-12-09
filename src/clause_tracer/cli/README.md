@@ -36,6 +36,12 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `match` reads the playbook snapshot raw record and the outputs of read, split, links, anonymise and sent_text. It cuts each clause's slice of the sent text through the placeholder map, builds the word list of each position that is unchanged from the starter (same id and topic), and calls `checking.match_positions` through `CallerAiClient`. It sends the `match_position`, `match_clause` and `match_pair` prompts, so its `StepSpec.prompt_steps` names them.
 
+`judge` reads the snapshot and the outputs of match, sent_text, split, read and anonymise. It calls `checking.judge_positions` for each matched words position, and sends the `judge` prompt.
+
+`text` reads the snapshot and the outputs of judge, extract, match, sent_text, split, read, anonymise and links. `labelling.py` holds `label_inputs`, which joins them into one `LabelInput` for each position: a failed extract or judge call becomes `CallFailed`, and the outside documents come from the evidence trail. The step labels every position with `core.label_all` and builds one panel for each label with `checking.build_panel`, passing the clause numbers and headings of the split clauses. A clause with no number is named by its heading, else `this clause`. A judged words label, or an unsure label with a vague value, also asks `checking.write_ai_text` for the AI parts; the scans decide whether they are used. It sends the `words_text` and `vague_text` prompts.
+
+`types` reads the outputs of match, extract, sent_text, split, read and anonymise. It loads the owner's closed list from `starters/clause_types.toml` and calls `checking.sort_not_covered` for the clauses that no position matched. It sends the `clause_type` prompt.
+
 ## The recorded detector
 
 `RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1). `_detector_for` in `commands.py` builds it for `review`, `privacy` and `_run_sent`, and `CliEnv.detector_name` gives the name in the record.

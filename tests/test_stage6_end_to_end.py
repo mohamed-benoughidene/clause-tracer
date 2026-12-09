@@ -19,7 +19,10 @@ from clause_tracer.cli.tests.steps_for_tests import (
     RoutingAiClient,
     echo_step,
     extract_replies,
+    judge_replies,
     match_replies,
+    text_replies,
+    types_replies,
 )
 from clause_tracer.core import FixedClock
 
@@ -83,6 +86,9 @@ def test_sample_review_from_draft_to_ready_to_check(tmp_path: Path) -> None:
             match=ScriptedAi(match_replies()),
             other=later_client,
             extract=ScriptedAi(extract_replies()),
+            judge=ScriptedAi(judge_replies()),
+            text=ScriptedAi(text_replies()),
+            types=ScriptedAi(types_replies()),
         ),
     )
     assert main(["resume", "--review", review_id], env=later) == 0

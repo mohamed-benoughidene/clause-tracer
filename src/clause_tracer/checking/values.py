@@ -10,6 +10,7 @@ label.
 from collections.abc import Callable, Mapping
 from typing import Final
 
+from clause_tracer.checking.evidence import build_evidence
 from clause_tracer.checking.number_text import (
     find_numbers,
     number_is_in_quote,
@@ -21,41 +22,16 @@ from clause_tracer.checking.replies import ExtractedValue
 from clause_tracer.checking.sent_text import SentText, map_sent_span
 from clause_tracer.checking.start_points import start_point_reasons
 from clause_tracer.core import (
-    PLACEHOLDER_CLOSE,
-    PLACEHOLDER_OPEN,
     Answer,
     CheckedValue,
     Clause,
     Document,
-    DrawFailure,
-    DrawRefused,
-    Evidence,
     PositionId,
     ReasonCode,
     SentenceId,
     Span,
-    check_before_drawing,
     sort_reasons,
 )
-
-# A refusal by the page-box half keeps the evidence, unplaced; a refusal by
-# the text half drops it (ADR 0012, system design 4.2).
-PAGE_BOX_FAILURES: Final[frozenset[DrawFailure]] = frozenset(
-    {
-        DrawFailure.CHAR_MAP_LENGTH,
-        DrawFailure.GLYPH_MISSING,
-        DrawFailure.PAGE_MISMATCH,
-        DrawFailure.PAGE_UNKNOWN,
-        DrawFailure.BOX_OUTSIDE_PAGE,
-    }
-)
-
-
-def _holds_marker(quote_text: str) -> bool:
-    """True when the quote holds a placeholder open or close marker."""
-
-    return PLACEHOLDER_OPEN in quote_text or PLACEHOLDER_CLOSE in quote_text
-
 
 # The label rules add these two from the parsed value; extraction does not.
 _NOT_COPIED: Final[frozenset[ReasonCode]] = frozenset(
@@ -114,44 +90,6 @@ def _region(
     )
 
 
-def place_evidence(
-    *,
-    document: Document,
-    clause: Clause,
-    candidate: Evidence,
-    quote_text: str,
-) -> Evidence | None:
-    """Run the last check before drawing and keep the evidence it allows.
-
-    Input:   the original document; its clause; the candidate evidence, whose
-             quote is a span of the original file; the quote as the AI wrote
-             it (sent text).
-    Output:  the candidate when the check allows it; an unplaced copy when the
-             refusal is a page-box failure (PAGE_BOX_FAILURES); None when the
-             refusal is any other failure. When the first check refuses a
-             quote that holds a placeholder marker, the check runs once more
-             with the original wording of the candidate span, and that result
-             counts. A quote without a marker is checked only once.
-    Raises:  nothing.
-    Effects: none (T1).
-    """
-
-    decision = check_before_drawing(document, clause, candidate, quote_text)
-    if isinstance(decision, DrawRefused) and _holds_marker(quote_text):
-        original_text = document.text[candidate.quote.start : candidate.quote.end]
-        decision = check_before_drawing(document, clause, candidate, original_text)
-    if not isinstance(decision, DrawRefused):
-        return candidate
-    if decision.failure not in PAGE_BOX_FAILURES:
-        return None
-    return Evidence(
-        clause_id=candidate.clause_id,
-        sentence_ids=candidate.sentence_ids,
-        quote=candidate.quote,
-        placed=False,
-    )
-
-
 def check_value(
     *,
     position_id: PositionId,
@@ -185,27 +123,15 @@ def check_value(
         if SentenceId(sentence_id) in known_sentences and SentenceId(sentence_id) in sentence_spans
     )
     region = _region(cited, sentence_spans)
-    evidence: Evidence | None = None
-    retry = region is None
-    if region is not None:
-        found = check_quote(sent.text, region, item.quote)
-        if not isinstance(found, QuoteFound):
-            retry = True
-        else:
-            original = map_to_original(map_sent_span(sent, found.span))
-            if original is not None:
-                candidate = Evidence(
-                    clause_id=clause.id,
-                    sentence_ids=cited,
-                    quote=original,
-                    placed=True,
-                )
-                evidence = place_evidence(
-                    document=document,
-                    clause=clause,
-                    candidate=candidate,
-                    quote_text=item.quote,
-                )
+    evidence, retry = build_evidence(
+        clause=clause,
+        sentence_ids=item.sentence_ids,
+        quote=item.quote,
+        sent=sent,
+        sentence_spans=sentence_spans,
+        map_to_original=map_to_original,
+        document=document,
+    )
 
     parsed = parse_value_text(item.raw_value or "")
     vague = item.vague or ReasonCode.VAGUE_WORDING in parsed.reasons
