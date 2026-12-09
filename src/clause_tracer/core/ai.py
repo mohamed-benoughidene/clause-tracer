@@ -21,6 +21,17 @@ class StepInputs:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class CallInputs(StepInputs):
+    """The inputs of one AI call, with the key that names it in the replay.
+
+    The key is the position id, `batch<n>`, `<position_id>__<clause_id>` or
+    `law`; a retry keeps the same key, because the recorder counts attempts.
+    """
+
+    call_key: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PromptMessage:
     """One rendered prompt part."""
 

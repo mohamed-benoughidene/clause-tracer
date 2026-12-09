@@ -1,0 +1,96 @@
+{
+  "items": [
+    {
+      "clause_id": "8",
+      "type": "Confidentiality"
+    },
+    {
+      "clause_id": "8.1",
+      "type": "Confidentiality"
+    },
+    {
+      "clause_id": "8.2",
+      "type": "Confidentiality"
+    },
+    {
+      "clause_id": "9.2",
+      "type": "Hiring staff and working for others"
+    },
+    {
+      "clause_id": "10",
+      "type": "Quality and promises"
+    },
+    {
+      "clause_id": "10.1",
+      "type": "Quality and promises"
+    },
+    {
+      "clause_id": "10.2",
+      "type": "Quality and promises"
+    },
+    {
+      "clause_id": "12",
+      "type": "Ending and handing things back"
+    },
+    {
+      "clause_id": "12.1",
+      "type": "Ending and handing things back"
+    },
+    {
+      "clause_id": "12.3",
+      "type": "Ending and handing things back"
+    },
+    {
+      "clause_id": "12.4",
+      "type": "Ending and handing things back"
+    },
+    {
+      "clause_id": "13",
+      "type": "Data protection"
+    },
+    {
+      "clause_id": "13.1",
+      "type": "Data protection"
+    },
+    {
+      "clause_id": "14",
+      "type": "Other standard terms"
+    },
+    {
+      "clause_id": "14.1",
+      "type": "Other standard terms"
+    },
+    {
+      "clause_id": "14.2",
+      "type": "Which document wins if they clash"
+    },
+    {
+      "clause_id": "14.4",
+      "type": "Transferring the contract"
+    },
+    {
+      "clause_id": "14.5",
+      "type": "Notices"
+    },
+    {
+      "clause_id": "p4",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "p5",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "S1",
+      "type": "Scope of work"
+    },
+    {
+      "clause_id": "S1.1",
+      "type": "Scope of work"
+    },
+    {
+      "clause_id": "S1.2",
+      "type": "Scope of work"
+    }
+  ]
+}

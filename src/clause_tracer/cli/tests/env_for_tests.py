@@ -15,7 +15,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.pipeline import NoDetector, Reader
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.tests.steps_for_tests import NOW
-from clause_tracer.core import AiClient, FixedClock, PiiDetector, StepInputs
+from clause_tracer.core import AiClient, CallInputs, FixedClock, PiiDetector
 from clause_tracer.core.tests.shapes_for_tests import EchoInputs
 from clause_tracer.ingest import read_file
 
@@ -66,15 +66,15 @@ def make_env(
         ai_client=ai_client,
         input_classes={
             "echo": EchoInputs,
-            "match_position": StepInputs,
-            "match_clause": StepInputs,
-            "match_pair": StepInputs,
-            "extract": StepInputs,
-            "governing_law": StepInputs,
-            "judge": StepInputs,
-            "words_text": StepInputs,
-            "vague_text": StepInputs,
-            "clause_type": StepInputs,
+            "match_position": CallInputs,
+            "match_clause": CallInputs,
+            "match_pair": CallInputs,
+            "extract": CallInputs,
+            "governing_law": CallInputs,
+            "judge": CallInputs,
+            "words_text": CallInputs,
+            "vague_text": CallInputs,
+            "clause_type": CallInputs,
         },
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,

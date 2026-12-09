@@ -1,0 +1,19 @@
+{
+  "values": [
+    {
+      "amount_text": null,
+      "answer": "no",
+      "clause_id": "7.1",
+      "condition_quote": null,
+      "quote": "All work created under this Agreement is a work made for hire and belongs to the Agency from the moment it is created.",
+      "raw_value": "no",
+      "sentence_ids": [
+        "7.1.s1"
+      ],
+      "start_point_as_written": null,
+      "total_text": null,
+      "unit_as_written": null,
+      "vague": false
+    }
+  ]
+}

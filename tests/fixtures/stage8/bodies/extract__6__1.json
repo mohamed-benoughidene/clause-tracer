@@ -1,0 +1,19 @@
+{
+  "values": [
+    {
+      "amount_text": null,
+      "answer": "yes",
+      "clause_id": "4.1",
+      "condition_quote": null,
+      "quote": "Work outside Schedule 1 must be agreed in writing and will be paid at the hourly rate of \u00a345.",
+      "raw_value": "yes",
+      "sentence_ids": [
+        "4.1.s1"
+      ],
+      "start_point_as_written": null,
+      "total_text": null,
+      "unit_as_written": null,
+      "vague": false
+    }
+  ]
+}

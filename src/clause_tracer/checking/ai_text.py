@@ -24,6 +24,7 @@ from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.core import (
     AiClient,
     AiRequest,
+    CallInputs,
     Level,
     ModelServiceError,
     PanelPart,
@@ -31,7 +32,6 @@ from clause_tracer.core import (
     Position,
     ScanContext,
     ScanFinding,
-    StepInputs,
     TextSlot,
     scan_ai_text,
 )
@@ -194,7 +194,7 @@ def write_ai_text(
         return build_request(
             prompt=prompt,
             slots=slots,
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=str(position.id)),
             model=model,
             settings=settings,
             max_tokens=MAX_TOKENS,

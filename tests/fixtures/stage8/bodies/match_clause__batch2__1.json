@@ -1,0 +1,32 @@
+{
+  "clauses": [
+    {
+      "clause_id": "3.2",
+      "names_governing_law": false,
+      "position_ids": [
+        "5"
+      ]
+    },
+    {
+      "clause_id": "4.1",
+      "names_governing_law": false,
+      "position_ids": [
+        "6"
+      ]
+    },
+    {
+      "clause_id": "5.2",
+      "names_governing_law": false,
+      "position_ids": [
+        "2"
+      ]
+    },
+    {
+      "clause_id": "5.4",
+      "names_governing_law": false,
+      "position_ids": [
+        "1"
+      ]
+    }
+  ]
+}

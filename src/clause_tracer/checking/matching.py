@@ -26,6 +26,7 @@ from clause_tracer.core import (
     AiClient,
     AiRequest,
     CallFailed,
+    CallInputs,
     CancelCheck,
     ClauseId,
     Level,
@@ -38,7 +39,6 @@ from clause_tracer.core import (
     PositionId,
     PositionMatch,
     ReviewCancelled,
-    StepInputs,
     WordsRule,
     fold_for_matching,
 )
@@ -181,7 +181,7 @@ def _position_pass(
                 "level_sentences": _level_sentences(position, hide),
                 "clauses": "\n".join(_clause_line(clause) for clause in clauses),
             },
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=str(position.id)),
             model=PositionPassReply,
             settings=settings,
             max_tokens=MAX_TOKENS,
@@ -202,6 +202,7 @@ def _position_pass(
 def _clause_pass(
     batch: Sequence[ClauseText],
     *,
+    batch_number: int,
     positions: Sequence[Position],
     known_clauses: frozenset[str],
     known_positions: frozenset[str],
@@ -228,7 +229,7 @@ def _clause_pass(
                 ),
                 "clauses": "\n".join(_clause_line(clause) for clause in batch),
             },
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=f"batch{batch_number}"),
             model=ClausePassReply,
             settings=settings,
             max_tokens=MAX_TOKENS,
@@ -286,7 +287,7 @@ def _pair_check(
                 "topic": hide(position.topic),
                 "clause": _clause_line(clause),
             },
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=f"{position.id}__{clause.clause_id}"),
             model=PairReply,
             settings=settings,
             max_tokens=MAX_TOKENS,
@@ -356,9 +357,10 @@ def match_positions(
         clauses[start : start + CLAUSE_BATCH_SIZE]
         for start in range(0, len(clauses), CLAUSE_BATCH_SIZE)
     ]
-    for batch in batches:
+    for batch_number, batch in enumerate(batches, start=1):
         items, dropped, failed = _clause_pass(
             batch,
+            batch_number=batch_number,
             positions=positions,
             known_clauses=known_clauses,
             known_positions=known_positions,

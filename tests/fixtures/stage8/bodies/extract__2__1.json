@@ -1,0 +1,19 @@
+{
+  "values": [
+    {
+      "amount_text": null,
+      "answer": null,
+      "clause_id": "5.2",
+      "condition_quote": null,
+      "quote": "The Agency will pay 25% of the total Charges on signing this Agreement.",
+      "raw_value": "25%",
+      "sentence_ids": [
+        "5.2.s1"
+      ],
+      "start_point_as_written": null,
+      "total_text": null,
+      "unit_as_written": "percent",
+      "vague": false
+    }
+  ]
+}

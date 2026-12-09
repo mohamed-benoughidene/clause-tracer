@@ -1,0 +1,19 @@
+{
+  "values": [
+    {
+      "amount_text": null,
+      "answer": "no",
+      "clause_id": "12.2",
+      "condition_quote": null,
+      "quote": "The Agency will pay for work done if it cancels.",
+      "raw_value": "no",
+      "sentence_ids": [
+        "12.2.s1"
+      ],
+      "start_point_as_written": null,
+      "total_text": null,
+      "unit_as_written": null,
+      "vague": false
+    }
+  ]
+}
