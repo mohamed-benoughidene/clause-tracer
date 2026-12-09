@@ -1,5 +1,6 @@
 """The text step: a panel for every label, and the AI text only when needed (S8-M6-T5)."""
 
+import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 
@@ -28,6 +29,9 @@ from clause_tracer.core import (
     MatchOutcome,
     NothingFound,
     NumberRule,
+    PanelPart,
+    PlaceholderEntity,
+    PlaceholderKind,
     PlaceholderText,
     Playbook,
     PlaybookId,
@@ -48,7 +52,9 @@ from clause_tracer.core import (
     Span,
     Unit,
     WordsRule,
+    WrittenBy,
 )
+from clause_tracer.privacy import replace_known_names
 
 REVIEW = ReviewId("review-1")
 TEXT = "The Developer pays within 30 days."
@@ -347,8 +353,138 @@ def test_only_judged_words_labels_and_vague_values_call_the_ai() -> None:
                 "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
             }
         ),
-        _extraction(_vague_value(number)),
+        _extraction(
+            dataclasses.replace(
+                _vague_value(number),
+                evidence=Evidence(
+                    clause_id=ClauseId("c1"),
+                    sentence_ids=(SentenceId("c1.s1"),),
+                    quote=WHOLE,
+                    placed=True,
+                ),
+            )
+        ),
         JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
     )
     _, vague_caller = _run(vague, {"vague_text": [VAGUE_REPLY]}, _playbook(words, number))
     assert [request.step for request in vague_caller.requests] == ["vague_text"]
+
+
+NAME_TEXT = "Jane Smith pays within 30 days."
+NAME_SPAN = Span(start=0, end=len("Jane Smith"))
+
+
+def _name_entity() -> PlaceholderEntity:
+    return PlaceholderEntity(
+        id="e1",
+        kind=PlaceholderKind.PERSON,
+        number=1,
+        spans=(NAME_SPAN,),
+    )
+
+
+def _name_case(words: Position) -> dict[str, object]:
+    """A review whose clause holds one person's name, placed as Person 1."""
+
+    whole = Span(start=0, end=len(NAME_TEXT))
+    token = replace_known_names("Jane Smith", (_name_entity(),), NAME_TEXT).text
+    sent = f"{token} pays within 30 days."
+    placeholder = PlaceholderText(
+        text=sent,
+        entities=(_name_entity(),),
+        segments=(
+            Segment(
+                kind=SegmentKind.ENTITY,
+                sent=Span(start=0, end=len(token)),
+                original=NAME_SPAN,
+                entity_id="e1",
+            ),
+            Segment(
+                kind=SegmentKind.COPY,
+                sent=Span(start=len(token), end=len(sent)),
+                original=Span(start=NAME_SPAN.end, end=len(NAME_TEXT)),
+                entity_id=None,
+            ),
+        ),
+    )
+    clause = Clause(
+        id=ClauseId("c1"),
+        number="1",
+        heading=None,
+        level=1,
+        parent_id=None,
+        span=whole,
+        numbering_source="test",
+        sentences=(Sentence(id=SentenceId("c1.s1"), span=whole),),
+    )
+    sent_record = SentTextRecord(
+        text=sent,
+        to_placeholder=tuple(range(len(sent))),
+        to_placeholder_end=tuple(range(1, len(sent) + 1)),
+    )
+    judged = JudgeOutcome(
+        judged=(
+            JudgedLevel(
+                position_id=words.id,
+                clause_id=ClauseId("c1"),
+                evidence=Evidence(
+                    clause_id=ClauseId("c1"),
+                    sentence_ids=(SentenceId("c1.s1"),),
+                    quote=whole,
+                    placed=True,
+                ),
+                level=Level.ACCEPTABLE,
+            ),
+        ),
+        failed_positions=(),
+        dropped_ids=0,
+    )
+    return {
+        "read": _document(NAME_TEXT),
+        "split": (clause,),
+        "links": _link_map(),
+        "anonymise": placeholder,
+        "sent_text": sent_record,
+        "match": _matches(
+            {
+                "p1": MatchFound(position_id=words.id, clause_ids=(ClauseId("c1"),)),
+                "p2": NothingFound(position_id=PositionId("p2"), searches=("position_pass",)),
+            }
+        ),
+        "extract": _extraction(),
+        "judge": judged,
+    }
+
+
+def test_the_quote_sent_to_the_ai_holds_no_name() -> None:
+    words = _words_position()
+    playbook = _playbook(words, _number_position())
+    _, caller = _run(_name_case(words), {"words_text": [WORDS_REPLY]}, playbook)
+    sent = "\n".join(message.text for request in caller.requests for message in request.messages)
+    token = replace_known_names("Jane Smith", (_name_entity(),), NAME_TEXT).text
+    assert "Jane Smith" not in sent
+    assert token in sent
+
+
+def test_an_empty_quote_makes_no_ai_call() -> None:
+    words = _words_position()
+    number = _number_position()
+    outputs = _common(
+        _document(),
+        _matches(
+            {
+                "p1": NothingFound(position_id=words.id, searches=("position_pass",)),
+                "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
+            }
+        ),
+        _extraction(_vague_value(number)),
+        JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
+    )
+    panels, caller = _run(outputs, {"vague_text": [VAGUE_REPLY]}, _playbook(words, number))
+    assert caller.requests == []
+    panel = next(item for item in panels if item.position_id == number.id)
+    questions = [item for item in panel.parts if item.part is PanelPart.QUESTION]
+    assert [item.text for item in questions] == [
+        "Question to ask: “Can you give a number in place of ‘reasonable’?”"
+    ]
+    assert questions[0].written_by is WrittenBy.CODE

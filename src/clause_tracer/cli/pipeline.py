@@ -613,30 +613,32 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                 kind: Literal["words", "vague"] = (
                     "words" if position.type is PositionType.WORDS else "vague"
                 )
-                quote = _evidence_quote(document, label, item.values)
-                clause_ids = _match_clause_ids(item.match)
-                clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
-                ai_parts = write_ai_text(
-                    kind=kind,
-                    position=position,
-                    label_level=label.level if kind == "words" else None,
-                    evidence_quote=quote,
-                    clause_number=clause_number,
-                    context=_text_scan_context(
+                raw_quote = _evidence_quote(document, label, item.values)
+                if raw_quote:
+                    quote = hide(raw_quote)
+                    clause_ids = _match_clause_ids(item.match)
+                    clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
+                    ai_parts = write_ai_text(
                         kind=kind,
                         position=position,
-                        label=label,
-                        quote=quote,
-                        placeholder=placeholder,
-                        link_map=link_map,
-                        clause_numbers=clause_numbers,
-                        clause_ids=clause_ids,
-                    ),
-                    detector=detector,
-                    ai=ai,
-                    settings=checking_settings,
-                    hide_names=hide,
-                )
+                        label_level=label.level if kind == "words" else None,
+                        evidence_quote=quote,
+                        clause_number=clause_number,
+                        context=_text_scan_context(
+                            kind=kind,
+                            position=position,
+                            label=label,
+                            quote=quote,
+                            placeholder=placeholder,
+                            link_map=link_map,
+                            clause_numbers=clause_numbers,
+                            clause_ids=clause_ids,
+                        ),
+                        detector=detector,
+                        ai=ai,
+                        settings=checking_settings,
+                        hide_names=hide,
+                    )
             panels.append(
                 build_panel(
                     position=position,

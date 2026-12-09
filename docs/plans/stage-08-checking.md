@@ -1134,7 +1134,7 @@ You can see: for every label the app has all the words of its panel, with the ri
   - **Rules:** Constitution S3; AGENTS.md.
   - **Depends on:** S8-M6-T5, S8-M6-T6
 
-- [ ] **S8-M6-T8: Review fix, the quote sent to the AI keeps no names**
+- [x] **S8-M6-T8: Review fix, the quote sent to the AI keeps no names**
   - **Build:** In `cli/pipeline.py`, `text_step.run`: the quote that goes to `write_ai_text` and into its `ScanContext` is `hide(_evidence_quote(document, label, item.values))`, where `hide` is the `hide_names(call.outputs)` callable the step already builds. `_evidence_quote` itself is unchanged (it reads the original file for the evidence span). In the same place, when the quote is empty (a vague value with no confirmed evidence), do not call `write_ai_text`: `ai_parts` stays `None` and the template parts are used.
   - **Files:** `cli/pipeline.py`, `cli/tests/test_text_step.py`.
   - **Tests first:** `test_the_quote_sent_to_the_ai_holds_no_name` (the `anonymise` output holds one person entity, the evidence quote in the original file holds that name, the scripted caller records the request: the name is not in any message of the request and its placeholder is); `test_an_empty_quote_makes_no_ai_call` (a vague value with no evidence: the caller records zero calls and the panel holds the template question `question.vague_wording.any`).
