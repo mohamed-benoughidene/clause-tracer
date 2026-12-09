@@ -105,6 +105,31 @@ class JudgeReply(BaseModel):
     items: list[JudgeItem]
 
 
+class WordsTextReply(BaseModel):
+    """The AI text beside a words label (Spec 6.1 step 10)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    reason: str
+    reading_1: str
+    reading_2: str
+    question: str
+
+
+class VagueTextReply(BaseModel):
+    """The AI text beside a vague value: readings and a question, no reason."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    reading_1: str
+    reading_2: str
+    question: str
+
+
 class GoverningLawReply(BaseModel):
     """The place named by the governing-law clause, with its quote."""
 
@@ -124,4 +149,6 @@ REPLY_MODELS: tuple[type[BaseModel], ...] = (
     ExtractReply,
     JudgeReply,
     GoverningLawReply,
+    WordsTextReply,
+    VagueTextReply,
 )

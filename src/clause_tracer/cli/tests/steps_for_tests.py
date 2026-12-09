@@ -242,11 +242,13 @@ class RoutingAiClient:
         other: AiClient,
         extract: AiClient | None = None,
         judge: AiClient | None = None,
+        text: AiClient | None = None,
     ) -> None:
         self._match = match
         self._other = other
         self._extract = extract if extract is not None else other
         self._judge = judge if judge is not None else other
+        self._text = text if text is not None else other
 
     def complete(self, request: AiRequest) -> AiReply:
         if request.step.startswith("match_"):
@@ -255,6 +257,8 @@ class RoutingAiClient:
             return self._extract.complete(request)
         if request.step == "judge":
             return self._judge.complete(request)
+        if request.step in ("words_text", "vague_text"):
+            return self._text.complete(request)
         return self._other.complete(request)
 
 
@@ -283,6 +287,24 @@ def judge_replies(*, calls: int = 50) -> dict[str, list[str]]:
     """Replies for a judge step that a test does not check: no judgement."""
 
     return {"judge": ['{"items": []}'] * calls}
+
+
+def text_replies(*, calls: int = 200) -> dict[str, list[str]]:
+    """Replies for a text step that a test does not check: the template is used.
+
+    The words reason has no anchor, so the scans refuse it twice and the
+    builder falls back to the template. The vague reply passes.
+    """
+
+    words = (
+        '{"reason": "The wording gives a value.", "reading_1": "One reading.",'
+        ' "reading_2": "Another reading.", "question": "Can you confirm?"}'
+    )
+    vague = (
+        '{"reading_1": "One reading.", "reading_2": "Another reading.",'
+        ' "question": "Can you confirm?"}'
+    )
+    return {"words_text": [words] * calls, "vague_text": [vague] * calls}
 
 
 class CountingClient:

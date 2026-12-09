@@ -1,0 +1,354 @@
+"""The text step: a panel for every label, and the AI text only when needed (S8-M6-T5)."""
+
+from collections.abc import Callable, Mapping, Sequence
+from decimal import Decimal
+
+from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.checking.tests.scripted_ai import ScriptedAi
+from clause_tracer.cli.pipeline import text_step
+from clause_tracer.cli.steps import CallSettings, StepCall
+from clause_tracer.cli.tests.steps_for_tests import never_cancelled
+from clause_tracer.core import (
+    AiReply,
+    AiRequest,
+    CheckedValue,
+    Clause,
+    ClauseId,
+    Direction,
+    Document,
+    Evidence,
+    ExtractionOutcome,
+    FakePiiDetector,
+    FileKind,
+    JudgedLevel,
+    JudgeOutcome,
+    Level,
+    LinkMap,
+    MatchFound,
+    MatchOutcome,
+    NothingFound,
+    NumberRule,
+    PlaceholderText,
+    Playbook,
+    PlaybookId,
+    Position,
+    PositionId,
+    PositionMatch,
+    PositionPanel,
+    PositionType,
+    PrivacyMode,
+    RawKind,
+    ReviewId,
+    Segment,
+    SegmentKind,
+    Sentence,
+    SentenceId,
+    SentTextRecord,
+    SourceFile,
+    Span,
+    Unit,
+    WordsRule,
+)
+
+REVIEW = ReviewId("review-1")
+TEXT = "The Developer pays within 30 days."
+WHOLE = Span(start=0, end=len(TEXT))
+
+
+class RecordingCaller:
+    """An AiCaller that records each request and answers from a script."""
+
+    def __init__(self, replies: Mapping[str, Sequence[str]]) -> None:
+        self._ai = ScriptedAi(replies)
+        self.requests: list[AiRequest] = []
+
+    def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply:
+        request = build(CallSettings(model="m1", privacy_mode=PrivacyMode.ON))
+        self.requests.append(request)
+        return self._ai.complete(request)
+
+
+def _document(text: str = TEXT) -> Document:
+    return Document(
+        schema_version=1,
+        source=SourceFile(name="case.txt", kind=FileKind.TEXT, sha256="0" * 64, size=len(text)),
+        text=text,
+        char_map=(),
+        glyphs=(),
+        pages=(),
+        furniture=(),
+        hidden=(),
+        undecodable=(),
+        tracked_changes=(),
+        warnings=(),
+    )
+
+
+def _clause() -> Clause:
+    return Clause(
+        id=ClauseId("c1"),
+        number="1",
+        heading=None,
+        level=1,
+        parent_id=None,
+        span=WHOLE,
+        numbering_source="test",
+        sentences=(Sentence(id=SentenceId("c1.s1"), span=WHOLE),),
+    )
+
+
+def _placeholder() -> PlaceholderText:
+    return PlaceholderText(
+        text=TEXT,
+        entities=(),
+        segments=(
+            Segment(
+                kind=SegmentKind.COPY,
+                sent=WHOLE,
+                original=WHOLE,
+                entity_id=None,
+            ),
+        ),
+    )
+
+
+def _sent_record() -> SentTextRecord:
+    return SentTextRecord(
+        text=TEXT,
+        to_placeholder=tuple(range(len(TEXT))),
+        to_placeholder_end=tuple(range(1, len(TEXT) + 1)),
+    )
+
+
+def _words_position() -> Position:
+    return Position(
+        id=PositionId("p1"),
+        topic="Payment terms",
+        type=PositionType.WORDS,
+        rule=WordsRule(
+            preferred="pays in 15 days",
+            acceptable="pays in 30 days",
+            walk_away="pays later",
+        ),
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+
+
+def _number_position() -> Position:
+    return Position(
+        id=PositionId("p2"),
+        topic="Days until paid",
+        type=PositionType.NUMBER,
+        rule=NumberRule(
+            unit=Unit.DAYS,
+            direction=Direction.LOWER_IS_BETTER,
+            preferred_limit=Decimal(15),
+            acceptable_limit=Decimal(30),
+        ),
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+
+
+def _playbook(*positions: Position) -> Playbook:
+    return Playbook(
+        id=PlaybookId("playbook-1"),
+        schema_version=1,
+        name="Test",
+        side="service provider",
+        customer_id=None,
+        positions=positions,
+        starter=False,
+    )
+
+
+def _matches(results: Mapping[str, object]) -> MatchOutcome:
+    return MatchOutcome(
+        matches=tuple(
+            PositionMatch(position_id=PositionId(position_id), result=result)  # type: ignore[arg-type]
+            for position_id, result in results.items()
+        ),
+        governing_law=(),
+        dropped_ids=0,
+    )
+
+
+def _link_map() -> LinkMap:
+    return LinkMap(
+        references=(),
+        terms=(),
+        overrides=(),
+        outside_documents=(),
+        undefined_terms=(),
+    )
+
+
+def _judged(position: Position) -> JudgeOutcome:
+    return JudgeOutcome(
+        judged=(
+            JudgedLevel(
+                position_id=position.id,
+                clause_id=ClauseId("c1"),
+                evidence=Evidence(
+                    clause_id=ClauseId("c1"),
+                    sentence_ids=(SentenceId("c1.s1"),),
+                    quote=WHOLE,
+                    placed=True,
+                ),
+                level=Level.ACCEPTABLE,
+            ),
+        ),
+        failed_positions=(),
+        dropped_ids=0,
+    )
+
+
+def _vague_value(position: Position) -> CheckedValue:
+    return CheckedValue(
+        position_id=position.id,
+        clause_id=ClauseId("c1"),
+        evidence=None,
+        raw_value="reasonable",
+        number=None,
+        range_high=None,
+        unit_as_written=None,
+        start_point_as_written=None,
+        answer=None,
+        condition=None,
+        vague=True,
+        amount=None,
+        total=None,
+        reasons=(),
+    )
+
+
+def _extraction(*values: CheckedValue) -> ExtractionOutcome:
+    return ExtractionOutcome(
+        values=values,
+        failed_positions=(),
+        dropped_ids=0,
+        governing_law=None,
+    )
+
+
+WORDS_REPLY = (
+    '{"reason": "The words \\"within\\" give the period.", "reading_1": "One reading.",'
+    ' "reading_2": "Another reading.", "question": "Can you confirm?"}'
+)
+VAGUE_REPLY = (
+    '{"reading_1": "One reading.", "reading_2": "Another reading.", "question": "Can you confirm?"}'
+)
+
+
+def _run(
+    outputs: Mapping[str, object],
+    replies: Mapping[str, Sequence[str]],
+    playbook: Playbook,
+) -> tuple[tuple[PositionPanel, ...], RecordingCaller]:
+    caller = RecordingCaller(replies)
+    result = text_step(detector=FakePiiDetector({})).run(
+        StepCall(
+            review_id=REVIEW,
+            raw={RawKind.PLAYBOOK_SNAPSHOT: (encode(playbook),)},
+            outputs=outputs,
+            ai=caller,
+            cancel=never_cancelled,
+            settings=CallSettings(model="m1", privacy_mode=PrivacyMode.ON),
+        )
+    )
+    assert isinstance(result, tuple)
+    assert all(isinstance(item, PositionPanel) for item in result)
+    return result, caller
+
+
+def _common(
+    document: Document,
+    match: MatchOutcome,
+    extraction: ExtractionOutcome,
+    judged: JudgeOutcome,
+) -> dict[str, object]:
+    return {
+        "read": document,
+        "split": (_clause(),),
+        "links": _link_map(),
+        "anonymise": _placeholder(),
+        "sent_text": _sent_record(),
+        "match": match,
+        "extract": extraction,
+        "judge": judged,
+    }
+
+
+def test_every_label_has_a_panel() -> None:
+    words = _words_position()
+    number = _number_position()
+    playbook = _playbook(words, number)
+    document = _document()
+    outputs = _common(
+        document,
+        _matches(
+            {
+                "p1": MatchFound(position_id=words.id, clause_ids=(ClauseId("c1"),)),
+                "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
+            }
+        ),
+        _extraction(_vague_value(number)),
+        _judged(words),
+    )
+    panels, _ = _run(
+        outputs,
+        {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]},
+        playbook,
+    )
+    assert len(panels) == 2
+    for panel in panels:
+        assert panel.parts
+
+
+def test_only_judged_words_labels_and_vague_values_call_the_ai() -> None:
+    words = _words_position()
+    number = _number_position()
+    document = _document()
+
+    missing = _common(
+        document,
+        _matches(
+            {
+                "p1": NothingFound(position_id=words.id, searches=("position_pass",)),
+                "p2": NothingFound(position_id=number.id, searches=("position_pass",)),
+            }
+        ),
+        _extraction(),
+        JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
+    )
+    _, no_caller = _run(missing, {}, _playbook(words, number))
+    assert no_caller.requests == []
+
+    judged = _common(
+        document,
+        _matches(
+            {
+                "p1": MatchFound(position_id=words.id, clause_ids=(ClauseId("c1"),)),
+                "p2": NothingFound(position_id=number.id, searches=("position_pass",)),
+            }
+        ),
+        _extraction(),
+        _judged(words),
+    )
+    _, words_caller = _run(judged, {"words_text": [WORDS_REPLY]}, _playbook(words, number))
+    assert [request.step for request in words_caller.requests] == ["words_text"]
+
+    vague = _common(
+        document,
+        _matches(
+            {
+                "p1": NothingFound(position_id=words.id, searches=("position_pass",)),
+                "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
+            }
+        ),
+        _extraction(_vague_value(number)),
+        JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
+    )
+    _, vague_caller = _run(vague, {"vague_text": [VAGUE_REPLY]}, _playbook(words, number))
+    assert [request.step for request in vague_caller.requests] == ["vague_text"]

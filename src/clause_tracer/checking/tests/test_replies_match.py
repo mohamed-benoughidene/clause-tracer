@@ -14,6 +14,8 @@ from clause_tracer.checking.replies import (
     JudgeReply,
     PairReply,
     PositionPassReply,
+    VagueTextReply,
+    WordsTextReply,
 )
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.schema import build_schema
@@ -58,6 +60,8 @@ def test_each_reply_model_builds_a_schema() -> None:
         ExtractReply,
         GoverningLawReply,
         JudgeReply,
+        VagueTextReply,
+        WordsTextReply,
     }
     for model in REPLY_MODELS:
         schema = build_schema(model)

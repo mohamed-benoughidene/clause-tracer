@@ -280,6 +280,24 @@ Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
 Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
 calls through `ai`.
 
+### `write_ai_text`
+
+`write_ai_text(*, kind: Literal["words", "vague"], position, label_level,
+evidence_quote, clause_number, context: ScanContext, detector, ai, settings,
+hide_names) -> Mapping[PanelPart, str] | None`
+
+Writes the AI parts of one panel: the reason, the two readings and the
+question of a judged words label (`kind="words"`), or the readings and
+question of a vague value (`kind="vague"`). The prompt holds the position
+topic through `hide_names`, the clause number, the quote between
+`<<<QUOTE` and `QUOTE>>>`, and, for a words label, the code's level. It
+holds no acceptable limit and no level sentence of the playbook.
+Each piece goes through `core.scan_ai_text` with its `TextSlot`
+(`REASON`, `READING`, `READING` and `QUESTION`). A failing reply is asked
+once more with a note that names the finding codes only. The result is
+`None` when the second reply fails a scan or the call fails twice; the
+caller then uses the code template.
+
 ### `build_trail`
 
 `build_trail(*, evidence, link_map, clauses, subject_of, position_id) -> EvidenceTrail`

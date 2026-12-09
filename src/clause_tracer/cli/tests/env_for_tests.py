@@ -72,6 +72,8 @@ def make_env(
             "extract": StepInputs,
             "governing_law": StepInputs,
             "judge": StepInputs,
+            "words_text": StepInputs,
+            "vague_text": StepInputs,
         },
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,

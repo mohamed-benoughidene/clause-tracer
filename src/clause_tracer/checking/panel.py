@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
 from types import MappingProxyType
+from typing import Final
 
 from clause_tracer.core import (
     CheckedValue,
@@ -33,6 +34,8 @@ from clause_tracer.core import (
 )
 
 type Templates = Mapping[str, str]
+
+TEMPLATES_PATH: Final[Path] = Path(__file__).parent / "templates" / "panel.toml"
 
 # The closed slot list of panel.toml's first comment.
 SLOT_NAMES: frozenset[str] = frozenset(
@@ -265,7 +268,7 @@ def _missing_text_key(match: MatchResult) -> str | None:
     return "missing_text.no_word_list.any"
 
 
-def _note_keys(label: ToolLabel) -> tuple[str, ...]:
+def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
     keys: list[str] = []
     seen: set[ReasonCode] = set()
     for index, reason in enumerate(label.reasons):
@@ -274,10 +277,13 @@ def _note_keys(label: ToolLabel) -> tuple[str, ...]:
         seen.add(reason)
         if index == 0 and label.level is Level.UNSURE:
             continue
-        if reason is ReasonCode.RANGE and label.level is Level.UNSURE:
-            keys.append("note.range_unsure.any")
-        else:
-            keys.append(f"note.{reason.value}.any")
+        key = (
+            "note.range_unsure.any"
+            if reason is ReasonCode.RANGE and label.level is Level.UNSURE
+            else f"note.{reason.value}.any"
+        )
+        if key in templates:
+            keys.append(key)
     return tuple(keys)
 
 
@@ -330,13 +336,12 @@ def build_panel(
             return
         if key not in templates:
             raise KeyError(key)
-        parts.append(
-            PanelText(
-                part=part,
-                text=_fill(templates[key], slots, clause_ids, clause_numbers),
-                written_by=WrittenBy.CODE,
-            )
-        )
+        try:
+            text = _fill(templates[key], slots, clause_ids, clause_numbers)
+        except KeyError:
+            # The entry is refused: one of its slots has no source here.
+            return
+        parts.append(PanelText(part=part, text=text, written_by=WrittenBy.CODE))
 
     add(PanelPart.LEAD, _lead_key(PanelPart.LEAD, label, position, match, templates))
     add(PanelPart.SOURCE_LINE, _lead_key(PanelPart.SOURCE_LINE, label, position, match, templates))
@@ -345,7 +350,7 @@ def build_panel(
     add(PanelPart.MISSING_TEXT, _missing_text_key(match))
     if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
         add(PanelPart.PENCILLED_LINE, "pencilled_line.judged.words")
-    for key in _note_keys(label):
+    for key in _note_keys(label, templates):
         add(PanelPart.NOTE, key)
 
     has_ai_parts = bool(ai_parts)
