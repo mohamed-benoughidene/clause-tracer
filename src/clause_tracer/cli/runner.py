@@ -193,7 +193,7 @@ def run_steps(
     row = deps.store.load_review(review_id)
     if row is None:
         raise ReviewNotFoundError({"review_id": review_id})
-    _check_steps(steps, deps)
+    check_steps(steps, deps)
 
     outputs: dict[str, object] = {}
     output_bytes: dict[str, bytes] = {}
@@ -291,7 +291,7 @@ def run_steps(
     return MappingProxyType(outputs)
 
 
-def _check_steps(steps: Sequence[StepSpec], deps: RunDeps) -> None:
+def check_steps(steps: Sequence[StepSpec], deps: RunDeps) -> None:
     names = [spec.name for spec in steps]
     if len(set(names)) != len(names):
         raise ValueError("two steps have the same name")

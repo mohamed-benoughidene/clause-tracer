@@ -138,6 +138,16 @@ def test_send_with_a_deleted_playbook_is_refused(tmp_path: Path) -> None:
     assert raised.value.key == "pick_playbook"
 
 
+def test_send_without_an_ai_client_keeps_the_status(tmp_path: Path) -> None:
+    env, review_id = _prepared(tmp_path, ai_client=None)
+    with pytest.raises(ValueError):
+        send(env, review_id=review_id)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is not ReviewStatus.RUNNING
+
+
 def test_send_twice_is_refused(tmp_path: Path) -> None:
     env, review_id = _prepared(tmp_path, ai_client=CountingClient())
     assert send(env, review_id=review_id) is ExitCode.OK

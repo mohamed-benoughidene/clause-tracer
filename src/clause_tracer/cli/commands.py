@@ -27,8 +27,9 @@ from clause_tracer.cli.pipeline import NoDetector, draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
 from clause_tracer.cli.recorded_detector import RecordedDetector
 from clause_tracer.cli.refusals import CommandRefused
-from clause_tracer.cli.runner import run_sent_review, run_steps
+from clause_tracer.cli.runner import check_steps, run_sent_review, run_steps
 from clause_tracer.cli.starter import STARTER_ID
+from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
     ClauseTracerError,
@@ -419,18 +420,25 @@ def resume(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
         return _run_sent(env, engine, row)
 
 
+def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[StepSpec]:
+    """The steps of one sent review."""
+    return sent_steps(
+        source_name=row.name,
+        reader=env.reader,
+        detector=_detector_for(env, engine, row.review_id),
+        extra=env.extra_steps,
+    )
+
+
 def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
+    steps = sent_steps_for(env, engine, row)
+    check_steps(steps, engine.deps)
     engine.store.set_status(row.review_id, ReviewStatus.RUNNING, env.clock.now())
     flag = env.new_cancel_flag()
     with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
         result = run_sent_review(
             row.review_id,
-            sent_steps(
-                source_name=row.name,
-                reader=env.reader,
-                detector=_detector_for(env, engine, row.review_id),
-                extra=env.extra_steps,
-            ),
+            steps,
             engine.deps,
             flag,
         )

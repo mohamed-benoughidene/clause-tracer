@@ -7,6 +7,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
+
 import clause_tracer.ingest
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend
 from clause_tracer.adapters.storage.codec import decode, encode
@@ -258,6 +260,28 @@ def test_steps_before_the_snapshot_hit_the_cache(tmp_path: Path) -> None:
     assert match_after is not None
     assert split_after.cache_key == split_before.cache_key
     assert match_after.cache_key != match_before.cache_key
+
+
+def test_rerun_without_an_ai_client_changes_nothing(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        engine.store.save_position_check(dataclasses.replace(_check(), review_id=review_id))
+        engine.store.set_status(review_id, ReviewStatus.DONE, NOW)
+    no_client = dataclasses.replace(env, ai_client=None)
+    with open_engine(no_client) as engine:
+        snapshots = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+        checks = engine.store.load_position_checks(review_id)
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        status = row.status
+    with pytest.raises(ValueError):
+        rerun(no_client, review_id=review_id)
+    with open_engine(no_client) as engine:
+        assert engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT) == snapshots
+        assert engine.store.load_position_checks(review_id) == checks
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is status
 
 
 def test_done_moves_to_running_and_ends_ready_to_check(tmp_path: Path) -> None:

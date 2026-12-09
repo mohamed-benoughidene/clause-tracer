@@ -13,11 +13,12 @@ from typing import Any, TextIO
 
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
-from clause_tracer.cli.commands import _LogFaults, _run_sent, screen_text
+from clause_tracer.cli.commands import _LogFaults, _run_sent, screen_text, sent_steps_for
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.runner import check_steps
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
     Clause,
@@ -101,6 +102,7 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
         current = engine.store.load_playbook(row.playbook_id)
         if current is None:
             raise CommandRefused("playbook_deleted", {"id": review_id})
+        check_steps(sent_steps_for(env, engine, row), engine.deps)
         previous = _latest_snapshot(engine.store, review_id)
         now = env.clock.now()
         _save_snapshot(engine.store, review_id, current, now)
