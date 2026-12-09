@@ -1126,7 +1126,7 @@ You can see: for every label the app has all the words of its panel, with the ri
   - **Rules:** Constitution T1, T2, B3, D4; ADR 0011; Spec 4.3, 6.1 step 11.
   - **Depends on:** S8-M6-T1, S8-M5-T3
 
-- [ ] **S8-M6-T7: Docs for milestone 6**
+- [x] **S8-M6-T7: Docs for milestone 6**
   - **Build:** Update `checking/README.md` (panel, judging, ai_text, clause_types). In `docs/system-design.md` section 15.8, add one bullet that says the clause list and the panel templates are data files that only the owner edits. In `docs/ux-copy.md` section 4.7, state in the "Who writes the words" note where the templates live (`checking/templates/panel.toml`) and that its sentences equal this table.
   - **Files:** `checking/README.md`, `docs/system-design.md`, `docs/ux-copy.md`.
   - **Tests first:** The copy lint is the check.

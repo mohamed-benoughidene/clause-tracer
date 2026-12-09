@@ -363,7 +363,7 @@ loads and passes in. `checking` reads only its own prompt files, in
 `checking/prompt_files/`, through `load_prompt`.
 
 ## Output shape
-Matched clauses, checked quotes and values, evidence trails, labels, levels, explanations and not-covered summaries.
+Matched clauses, checked quotes and values, evidence trails, labels, levels, panels of code and AI words, and not-covered clauses with their types.
 
 ## Known limits
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
