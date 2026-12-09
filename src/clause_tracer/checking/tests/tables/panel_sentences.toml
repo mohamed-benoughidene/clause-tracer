@@ -3,6 +3,9 @@
 # "entry" names the key in checking/templates/panel.toml that the row covers. Every entry has a row.
 # "limit" carries its unit, for example "30 days". "value" and "unit" are as written in the contract.
 # When "unit" is empty, "{value} {unit}" is written as "{value}" with no trailing space.
+# "clause" is empty when the clause has no printed number; then "heading" holds its heading, or is empty.
+# The phrase for a clause is "clause <number>"; with no number, "the clause headed ‘<heading>’" when the heading has 1 to 60 characters after trimming; else "this clause".
+# The phrase starts with a capital when it begins a sentence: at the start of the text, or directly after ". ".
 # A row with starter = true uses "the example playbook" and "the example limit" in place of "your playbook" and "your limit".
 
 [[case]]
@@ -782,7 +785,7 @@ quote_word = "reasonable"
 starter = false
 missing = false
 word_list = true
-expected = "This one is unsure. clause 14.3 gives a range, and no end of it could be used."
+expected = "This one is unsure. Clause 14.3 gives a range, and no end of it could be used."
 
 [[case]]
 id = "lead-clauses-disagree-any"
@@ -915,7 +918,7 @@ quote_word = "reasonable"
 starter = false
 missing = false
 word_list = true
-expected = "This one is unsure. clause 5.4 was matched to this, but no value or answer could be read from it."
+expected = "This one is unsure. No value or answer could be read from clause 5.4, although it was matched to this position."
 
 [[case]]
 id = "lead-judged-unsure-any"
@@ -1808,7 +1811,7 @@ quote_word = "reasonable"
 starter = false
 missing = false
 word_list = true
-expected = "What to check: Does clause 5.4 answer this the way the label says?"
+expected = "What to check: Does clause 5.4 answer this position the way the label says?"
 
 [[case]]
 id = "what-to-check-any-words"
@@ -2055,7 +2058,7 @@ quote_word = "reasonable"
 starter = false
 missing = false
 word_list = true
-expected = "clause 14.3 gives a range. The worse end was used."
+expected = "Clause 14.3 gives a range. The worse end was used."
 
 [[case]]
 id = "note-range-unsure-any"
@@ -2074,7 +2077,7 @@ quote_word = "reasonable"
 starter = false
 missing = false
 word_list = true
-expected = "clause 14.3 gives a range."
+expected = "Clause 14.3 gives a range."
 
 [[case]]
 id = "note-clauses-disagree-any"
@@ -2379,3 +2382,164 @@ starter = false
 missing = false
 word_list = true
 expected = "This one is acceptable by your playbook. The contract says 5 weeks. It isn't what you'd prefer, but it's inside your limit of 30 days."
+
+
+[[case]]
+id = "what-to-check-any-number-no-number-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in the clause headed ‘Payment’ say 60 days?"
+
+[[case]]
+id = "lead-range-any-no-number-heading"
+entry = "lead.range.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The clause headed ‘Payment’ gives a range, and no end of it could be used."
+
+[[case]]
+id = "note-range-any-no-number-heading"
+entry = "note.range.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The clause headed ‘Payment’ gives a range. The worse end was used."
+
+[[case]]
+id = "what-to-check-any-number-no-number-no-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = ""
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in this clause say 60 days?"
+
+[[case]]
+id = "lead-range-any-no-number-no-heading"
+entry = "lead.range.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = ""
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. This clause gives a range, and no end of it could be used."
+
+[[case]]
+id = "note-range-any-no-number-no-heading"
+entry = "note.range.any"
+part = "NOTE"
+level = "walk_away"
+position_type = "number"
+reasons = ["range"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = ""
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This clause gives a range. The worse end was used."
+
+[[case]]
+id = "what-to-check-any-number-no-number-boundary-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment, late fees, interest and the way a dispute is settle"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in the clause headed ‘Payment, late fees, interest and the way a dispute is settle’ say 60 days?"
+
+[[case]]
+id = "what-to-check-any-number-no-number-long-heading"
+entry = "what_to_check.any.number"
+part = "WHAT_TO_CHECK"
+level = "walk_away"
+position_type = "number"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = ""
+heading = "Payment, late fees, interest and the way a dispute is settlex"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Does the quote in this clause say 60 days?"
