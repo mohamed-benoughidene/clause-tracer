@@ -66,6 +66,7 @@ from clause_tracer.outputs.message import (
     Tone,
     build_message,
     default_ticked,
+    item_key,
     load_message_templates,
 )
 from clause_tracer.privacy import anonymise
@@ -506,7 +507,7 @@ def test_message_for_the_sample_lists_the_walk_aways_and_unsures(sample_run: Sam
     wanted = [
         item
         for item in items
-        if item.position_id in ticked and item.level in (Level.WALK_AWAY, Level.UNSURE)
+        if item_key(item) in ticked and item.level in (Level.WALK_AWAY, Level.UNSURE)
     ]
     assert wanted
     for item in wanted:

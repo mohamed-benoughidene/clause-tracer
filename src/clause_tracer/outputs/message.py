@@ -1,6 +1,6 @@
 """The message to the other side, built by code (ADR 0011, Spec 4.7).
 
-Input:   the ask items of a review, the ticked position ids, the tone and the
+Input:   the ask items of a review, the ticked item keys, the tone and the
          contract name; the names come later, in fill_names.
 Output:  a Message with the [TO] and [FROM] markers. Code writes every word.
 Effects: load_message_templates reads one file (Constitution T2); the rest is pure.
@@ -77,7 +77,7 @@ class MessageInput:
     """Everything the message needs. The names are not used here (see fill_names)."""
 
     items: tuple[AskItem, ...]
-    ticked: frozenset[PositionId]
+    ticked: frozenset[str]
     tone: Tone
     to_name: str | None = None
     from_name: str | None = None
@@ -107,10 +107,23 @@ def _is_ticked_by_default(item: AskItem) -> bool:
     return item.level in (Level.WALK_AWAY, Level.UNSURE)
 
 
-def default_ticked(items: Sequence[AskItem]) -> frozenset[PositionId]:
-    """Return the ids that the checklist ticks by default."""
+def item_key(item: AskItem) -> str:
+    """Return the key of an item in the ticked set.
 
-    return frozenset(item.position_id for item in items if _is_ticked_by_default(item))
+    A label or a missing position is keyed by its position id. A document
+    is keyed by its position id and its name, because one position can have
+    a label item and several document items.
+    """
+
+    if item.kind is AskKind.UNLOADED_DOCUMENT:
+        return f"{item.position_id}::{item.document}"
+    return str(item.position_id)
+
+
+def default_ticked(items: Sequence[AskItem]) -> frozenset[str]:
+    """Return the item keys that the checklist ticks by default."""
+
+    return frozenset(item_key(item) for item in items if _is_ticked_by_default(item))
 
 
 def _slot_names(text: str) -> set[str]:
@@ -214,15 +227,15 @@ def _intro(contract_name: str | None, templates: MessageTemplates) -> str:
 def build_message(data: MessageInput, templates: MessageTemplates) -> Message:
     """Build the message: greeting, intro, the ticked lines, sign-off.
 
-    Raises: ValueError when a ticked id is not an item, or a line has no entry.
+    Raises: ValueError when a ticked key is not an item, or a line has no entry.
     """
 
-    item_ids = {item.position_id for item in data.items}
-    unknown_ticks = data.ticked - item_ids
+    item_keys = {item_key(item) for item in data.items}
+    unknown_ticks = data.ticked - item_keys
     if unknown_ticks:
         raise ValueError(f"ticked id is not an item: {min(unknown_ticks)}")
     listed = tuple(
-        item for item in data.items if item.position_id in data.ticked and _is_listed(item)
+        item for item in data.items if item_key(item) in data.ticked and _is_listed(item)
     )
     tone = data.tone.value
     greeting = templates[f"greeting.{tone}"]

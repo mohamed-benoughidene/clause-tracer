@@ -13,6 +13,7 @@ from clause_tracer.outputs.message import (
     build_message,
     default_ticked,
     fill_names,
+    item_key,
     line_entry_key,
     load_message_templates,
 )
@@ -27,6 +28,7 @@ __all__: list[str] = [
     "build_message",
     "default_ticked",
     "fill_names",
+    "item_key",
     "line_entry_key",
     "load_message_templates",
 ]

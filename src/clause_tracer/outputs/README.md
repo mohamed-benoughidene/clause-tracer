@@ -13,7 +13,8 @@ Write the message to the other side and build the PDF report. The message
   no printed number), `level`, `position_type`, `preferred_text` (None when there
   is no preferred answer), `document` (set only for an unloaded document), `kind`
   (`label`, `missing` or `unloaded_document`).
-- `MessageInput`: `items`, `ticked` (position ids), `tone` (`friendly` or
+- `MessageInput`: `items`, `ticked` (item keys: a position id, or
+  `<position id>::<document>` for an unloaded document), `tone` (`friendly` or
   `formal`), and optional `to_name`, `from_name` and `contract_name`.
 - Templates: `templates/message.toml`, read by `load_message_templates`.
 

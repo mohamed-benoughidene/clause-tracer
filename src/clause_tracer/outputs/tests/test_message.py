@@ -21,6 +21,7 @@ from clause_tracer.outputs.message import (
     build_message,
     default_ticked,
     fill_names,
+    item_key,
     line_entry_key,
     load_message_templates,
 )
@@ -52,7 +53,7 @@ def _item(row: Mapping[str, Any]) -> AskItem:
 def _input(row: Mapping[str, Any]) -> MessageInput:
     return MessageInput(
         items=tuple(_item(item) for item in row.get("items", [])),
-        ticked=frozenset(PositionId(value) for value in row["ticked"]),
+        ticked=frozenset(row["ticked"]),
         tone=Tone(row["tone"]),
         to_name=None,
         from_name=None,
@@ -116,7 +117,116 @@ def test_default_ticked_follows_spec_4_7() -> None:
         kind=AskKind.UNLOADED_DOCUMENT,
     )
     ticked = default_ticked([walk_away, unsure, acceptable, preferred, unloaded])
-    assert ticked == frozenset({PositionId("1"), PositionId("2"), PositionId("5")})
+    assert ticked == frozenset({"1", "2", "5::Master Agreement"})
+
+
+def _ask_item(
+    *,
+    position_id: str,
+    level: Level,
+    kind: AskKind,
+    document: str | None = None,
+    preferred_text: str | None = None,
+) -> AskItem:
+    return AskItem(
+        position_id=PositionId(position_id),
+        topic="Some topic",
+        clause_number="1.1",
+        level=level,
+        position_type=PositionType.NUMBER,
+        preferred_text=preferred_text,
+        document=document,
+        kind=kind,
+    )
+
+
+def test_item_key_for_each_kind() -> None:
+    label = _ask_item(position_id="7", level=Level.WALK_AWAY, kind=AskKind.LABEL)
+    missing = _ask_item(position_id="7", level=Level.ACCEPTABLE, kind=AskKind.MISSING)
+    document = _ask_item(
+        position_id="7",
+        level=Level.ACCEPTABLE,
+        kind=AskKind.UNLOADED_DOCUMENT,
+        document="Master Agreement",
+    )
+    assert item_key(label) == "7"
+    assert item_key(missing) == "7"
+    assert item_key(document) == "7::Master Agreement"
+
+
+def test_acceptable_label_with_a_document_lists_only_the_document_line() -> None:
+    label = _ask_item(
+        position_id="10",
+        level=Level.ACCEPTABLE,
+        kind=AskKind.LABEL,
+        preferred_text="15 days or less",
+    )
+    document = _ask_item(
+        position_id="10",
+        level=Level.ACCEPTABLE,
+        kind=AskKind.UNLOADED_DOCUMENT,
+        document="Master Agreement",
+    )
+    items = (label, document)
+    ticked = default_ticked(items)
+    assert ticked == frozenset({"10::Master Agreement"})
+    message = build_message(
+        MessageInput(items=items, ticked=ticked, tone=Tone.FRIENDLY), _templates()
+    )
+    assert len(message.lines) == 1
+    assert "Master Agreement" in message.lines[0]
+    assert all("15 days or less" not in line for line in message.lines)
+
+
+def test_unticking_the_label_keeps_the_document_line() -> None:
+    label = _ask_item(
+        position_id="10",
+        level=Level.WALK_AWAY,
+        kind=AskKind.LABEL,
+        preferred_text="At most the fees paid",
+    )
+    document = _ask_item(
+        position_id="10",
+        level=Level.ACCEPTABLE,
+        kind=AskKind.UNLOADED_DOCUMENT,
+        document="Master Agreement",
+    )
+    message = build_message(
+        MessageInput(
+            items=(label, document),
+            ticked=frozenset({"10::Master Agreement"}),
+            tone=Tone.FRIENDLY,
+        ),
+        _templates(),
+    )
+    assert len(message.lines) == 1
+    assert "Master Agreement" in message.lines[0]
+
+
+def test_two_documents_of_one_position_tick_on_their_own() -> None:
+    first = _ask_item(
+        position_id="10",
+        level=Level.ACCEPTABLE,
+        kind=AskKind.UNLOADED_DOCUMENT,
+        document="Master Agreement",
+    )
+    second = _ask_item(
+        position_id="10",
+        level=Level.ACCEPTABLE,
+        kind=AskKind.UNLOADED_DOCUMENT,
+        document="Statement of Work",
+    )
+    message = build_message(
+        MessageInput(
+            items=(first, second),
+            ticked=frozenset({"10::Master Agreement"}),
+            tone=Tone.FRIENDLY,
+        ),
+        _templates(),
+    )
+    assert len(message.lines) == 1
+    assert "Master Agreement" in message.lines[0]
+    assert "Statement of Work" not in message.lines[0]
 
 
 def test_markers_are_filled_by_code_only() -> None:
@@ -160,7 +270,7 @@ def test_unchecked_positions_are_never_marked_in_the_message() -> None:
         listed = [
             item
             for item in message_input.items
-            if item.position_id in message_input.ticked and item.level is not Level.PREFERRED
+            if item_key(item) in message_input.ticked and item.level is not Level.PREFERRED
         ]
         message = build_message(message_input, _templates())
         assert len(message.lines) == len(listed)
@@ -177,7 +287,7 @@ def test_every_template_entry_is_used_by_some_case() -> None:
         listed = [
             item
             for item in message_input.items
-            if item.position_id in message_input.ticked and item.level is not Level.PREFERRED
+            if item_key(item) in message_input.ticked and item.level is not Level.PREFERRED
         ]
         if listed:
             used.add("intro.points")
@@ -191,7 +301,7 @@ def test_build_rejects_a_ticked_id_that_is_not_an_item() -> None:
     message_input = _input(row)
     broken = MessageInput(
         items=message_input.items,
-        ticked=frozenset({PositionId("99")}),
+        ticked=frozenset({"99"}),
         tone=message_input.tone,
         to_name=None,
         from_name=None,
