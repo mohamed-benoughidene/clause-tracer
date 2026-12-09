@@ -130,7 +130,7 @@ text = "This one is unsure. One search found wording about this in {clause}, and
 source = "ux-copy 4.7, Searches disagreed"
 
 [entry."lead.no_value.any"]
-text = "This one is unsure. {clause} was matched to this, but no value or answer could be read from it."
+text = "This one is unsure. No value or answer could be read from {clause}, although it was matched to this position."
 source = "Spec 5 Rule 3"
 
 [entry."lead.judged_unsure.any"]
@@ -274,7 +274,7 @@ text = "What to check: Does the quote in {clause} say {value} {unit}?"
 source = "ux-copy 4.7, What to check (generic)"
 
 [entry."what_to_check.any.yes_no"]
-text = "What to check: Does {clause} answer this the way the label says?"
+text = "What to check: Does {clause} answer this position the way the label says?"
 source = "ux-copy 4.7, What to check (generic)"
 
 [entry."what_to_check.any.words"]
