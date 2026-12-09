@@ -60,6 +60,10 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `screen_text` replaces a control or format character with one space before it is printed, and never changes what is stored. A review's real name appears in `list` only when standard output is a terminal (N11).
 
+## Checklist items
+
+`ask_items(*, inputs, labels, clauses)` in `ask_items.py` builds the checklist of a review. Input: the `LabelInput` of each position, the `ToolLabel` of each position and the split clauses. Output: a tuple of `AskItem` (from `outputs.message`), in playbook order. Each position gives one item of kind `label`, or `missing` when nothing was found, and each outside document of that position gives one more item of kind `unloaded_document` with its name in `document`. `clause_number` is the number of the first evidence's clause, or None. `preferred_text` is built from the position's rule: a number gives the limit, its unit and "or less" or "or more" (no direction when the limit is 0); a yes/no gives "yes", "no" or None; a words position gives its preferred sentence. The function never reads contract text, and it raises ValueError when a position has no label or evidence names a clause that is not in the split.
+
 ## Public calls
 
 `child_runner.read_file_in_child(data: bytes, *, name: str, limits: ChildLimits | None = None) -> Document`
