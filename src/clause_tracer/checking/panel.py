@@ -17,6 +17,7 @@ from typing import Final
 from clause_tracer.core import (
     CheckedValue,
     ClauseId,
+    GoverningLaw,
     Level,
     MatchFound,
     MatchResult,
@@ -321,6 +322,29 @@ def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
         if key in templates:
             keys.append(key)
     return tuple(keys)
+
+
+def law_line(law: GoverningLaw | None, templates: Templates) -> PanelText:
+    """The law line of the panel, written by code.
+
+    Input:   the confirmed governing law, or None; the panel templates.
+    Output:  PanelText with part LAW and written_by CODE: the entry
+             `law.none.any` when there is no law, else `law.found.any` with
+             the place filled. It never changes a label.
+    Raises:  KeyError for a missing template key.
+    Effects: none (T1).
+    """
+
+    if law is None:
+        key = "law.none.any"
+        slots: Mapping[str, str] = {}
+    else:
+        key = "law.found.any"
+        slots = {"place": law.place}
+    if key not in templates:
+        raise KeyError(key)
+    text = _fill(templates[key], slots, (), {}, {})
+    return PanelText(part=PanelPart.LAW, text=text, written_by=WrittenBy.CODE)
 
 
 def build_panel(

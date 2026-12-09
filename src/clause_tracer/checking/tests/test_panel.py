@@ -9,22 +9,27 @@ from typing import Any
 
 import pytest
 
-from clause_tracer.checking.panel import build_panel, load_templates
+from clause_tracer.checking.panel import build_panel, law_line, load_templates
 from clause_tracer.core import (
     CheckedValue,
     ClauseId,
     Direction,
+    Evidence,
+    GoverningLaw,
     Level,
     MatchFound,
     MatchResult,
     NothingFound,
     NumberRule,
     PanelPart,
+    PanelText,
     Position,
     PositionId,
     PositionPanel,
     PositionType,
     ReasonCode,
+    SentenceId,
+    Span,
     ToolLabel,
     Unit,
     WordsRule,
@@ -261,6 +266,49 @@ def test_load_templates_accepts_the_law_part(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError):
         load_templates(refused)
+
+
+def _law(place: str = "England and Wales") -> GoverningLaw:
+    return GoverningLaw(
+        clause_id=ClauseId("c1"),
+        place=place,
+        evidence=Evidence(
+            clause_id=ClauseId("c1"),
+            sentence_ids=(SentenceId("c1.s1"),),
+            quote=Span(start=0, end=5),
+            placed=True,
+        ),
+    )
+
+
+def test_law_line_names_the_place() -> None:
+    line = law_line(_law(), _templates())
+    assert line == PanelText(
+        part=PanelPart.LAW,
+        text=(
+            "This contract follows England and Wales law. "
+            "If there's a dispute, England and Wales law settles it."
+        ),
+        written_by=WrittenBy.CODE,
+    )
+
+
+def test_no_law_gives_the_none_line() -> None:
+    line = law_line(None, _templates())
+    assert line.text == (
+        "This contract doesn't say which place's law applies. "
+        "If there's a dispute, the two sides could argue over it. "
+        "Ask for a governing-law clause."
+    )
+
+
+def test_law_line_is_written_by_code() -> None:
+    assert law_line(_law(), _templates()).written_by is WrittenBy.CODE
+    assert law_line(None, _templates()).written_by is WrittenBy.CODE
+
+
+def test_the_law_part_is_loaded_from_the_real_file() -> None:
+    assert {"law.found.any", "law.two.any", "law.none.any"} <= set(_templates())
 
 
 def test_the_clause_slot_writes_the_word_clause() -> None:
