@@ -334,6 +334,7 @@ def test_template_fallback_for_a_vague_value_has_no_readings() -> None:
         templates=load_templates(PANEL_TOML),
         snapshot_is_starter=False,
         clause_numbers={ClauseId("c1"): "5.4"},
+        clause_headings={ClauseId("c1"): None},
     )
     parts = {item.part for item in panel.parts}
     assert PanelPart.READING_1 not in parts
@@ -360,6 +361,7 @@ def test_ai_parts_carry_the_ai_author_and_template_parts_the_code_author() -> No
         templates=load_templates(PANEL_TOML),
         snapshot_is_starter=False,
         clause_numbers={ClauseId("c1"): "5.4"},
+        clause_headings={ClauseId("c1"): None},
         ai_parts=ai_parts,
     )
     written = {item.part: item.written_by for item in panel.parts}

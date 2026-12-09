@@ -142,6 +142,8 @@ def _build(
     ai_parts: Mapping[PanelPart, str] | None = None,
 ) -> tuple[PositionPanel, Position]:
     position = _position(row)
+    clause = str(row["clause"])
+    heading = str(row["heading"]) if row.get("heading") else None
     panel = build_panel(
         position=position,
         label=_label(row, position),
@@ -149,7 +151,8 @@ def _build(
         match=_match(row, position),
         templates=templates,
         snapshot_is_starter=bool(row["starter"]),
-        clause_numbers={ClauseId("c1"): str(row["clause"]).removeprefix("clause ")},
+        clause_numbers={ClauseId("c1"): clause.removeprefix("clause ") if clause else None},
+        clause_headings={ClauseId("c1"): heading},
         ai_parts=ai_parts,
     )
     return panel, position
@@ -245,3 +248,80 @@ def test_the_clause_slot_writes_the_word_clause() -> None:
     texts = [item.text for item in panel.parts if item.part is PanelPart.WHAT_TO_CHECK]
     assert any("in clause 5.4" in text for text in texts)
     assert all("clause clause" not in text for text in texts)
+
+
+def _build_clause(
+    row_id: str,
+    *,
+    clause_number: str | None,
+    heading: str | None,
+    templates: Mapping[str, str] | None = None,
+) -> PositionPanel:
+    row = next(row for row in _rows() if row["id"] == row_id)
+    position = _position(row)
+    return build_panel(
+        position=position,
+        label=_label(row, position),
+        values=(_value(row, position),),
+        match=_match(row, position),
+        templates=templates if templates is not None else _templates(),
+        snapshot_is_starter=bool(row["starter"]),
+        clause_numbers={ClauseId("c1"): clause_number},
+        clause_headings={ClauseId("c1"): heading},
+    )
+
+
+def _what_to_check(panel: PositionPanel) -> list[str]:
+    return [item.text for item in panel.parts if item.part is PanelPart.WHAT_TO_CHECK]
+
+
+def test_a_heading_of_more_than_60_characters_is_not_used() -> None:
+    panel = _build_clause(
+        "what-to-check-any-number-no-number-heading", clause_number=None, heading="H" * 61
+    )
+    texts = _what_to_check(panel)
+    assert any("in this clause" in text for text in texts)
+    assert all("headed" not in text for text in texts)
+
+
+def test_a_heading_of_60_characters_is_used() -> None:
+    panel = _build_clause(
+        "what-to-check-any-number-no-number-heading", clause_number=None, heading="H" * 60
+    )
+    assert any(f"in the clause headed ‘{'H' * 60}’" in text for text in _what_to_check(panel))
+
+
+def test_a_blank_heading_is_not_used() -> None:
+    panel = _build_clause(
+        "what-to-check-any-number-no-number-heading", clause_number=None, heading="   "
+    )
+    texts = _what_to_check(panel)
+    assert any("in this clause" in text for text in texts)
+    assert all("headed" not in text for text in texts)
+
+
+def test_the_capital_rule() -> None:
+    templates = dict(_templates())
+    templates["lead.preferred.number"] = (
+        "{clause} needs a look. Read {clause}. Then {clause} again. {clause} is done."
+    )
+
+    def lead(clause_number: str | None, heading: str | None) -> str:
+        panel = _build_clause(
+            "lead-preferred-number",
+            clause_number=clause_number,
+            heading=heading,
+            templates=templates,
+        )
+        return next(item.text for item in panel.parts if item.part is PanelPart.LEAD)
+
+    assert lead("5.4", None) == (
+        "Clause 5.4 needs a look. Read clause 5.4. Then clause 5.4 again. Clause 5.4 is done."
+    )
+    assert lead(None, "Payment") == (
+        "The clause headed ‘Payment’ needs a look. Read the clause headed ‘Payment’. "
+        "Then the clause headed ‘Payment’ again. The clause headed ‘Payment’ is done."
+    )
+    assert lead(None, None) == (
+        "This clause needs a look. Read this clause. Then this clause again. This clause is done."
+    )

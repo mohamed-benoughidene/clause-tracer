@@ -339,15 +339,19 @@ key outside that grammar, a slot outside the closed list, or the slot
 `heading`, which has no source in stage 8.
 
 `build_panel(*, position, label, values, match, templates, snapshot_is_starter,
-clause_numbers, ai_parts=None) -> PositionPanel` picks the code-written
-sentences of one position's panel and fills their slots from checked values
-only: the number and unit as written, the limit of the snapshot's rule, the
-clause numbers, and the playbook name. A clause slot writes the word `clause`
-before the printed number, so the sentence reads `clause 5.4`; `clause_numbers`
-holds the bare number. AI text never goes into a template slot. The template also writes the reason and question of a words label that
+clause_numbers, clause_headings, ai_parts=None) -> PositionPanel` picks the
+code-written sentences of one position's panel and fills their slots from
+checked values only: the number and unit as written, the limit of the
+snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
+holds the bare printed number, or None; `clause_headings` holds the heading, or
+None. A clause slot writes the phrase of the first of these that applies: `clause 5.4`
+when the clause has a number; else `the clause headed ‘Payment’` when the
+heading has 1 to 60 characters after trimming; else `this clause`. The phrase
+starts with a capital when it begins a sentence: at the start of the text, or
+directly after ". ". Only its first letter changes. AI text never goes into a
+template slot. The template also writes the reason and question of a words label that
 the AI did not write, and the question of a vague value or a conditional yes.
-A missing template key raises `KeyError`; a clause with no printed number
-raises `ValueError` when an entry uses it.
+A missing template key raises `KeyError`.
 
 ## Test helpers
 

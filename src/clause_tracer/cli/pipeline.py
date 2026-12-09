@@ -601,6 +601,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         )
         labels = label_all(playbook, inputs, unreadable_spans(document))
         clause_numbers = {clause.id: clause.number for clause in clauses}
+        clause_headings = {clause.id: clause.heading for clause in clauses}
         ai = CallerAiClient(call.ai)
         checking_settings = CheckingCallSettings(
             model=settings.model,
@@ -648,6 +649,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                     templates=templates,
                     snapshot_is_starter=playbook.starter,
                     clause_numbers=clause_numbers,
+                    clause_headings=clause_headings,
                     ai_parts=ai_parts,
                 )
             )

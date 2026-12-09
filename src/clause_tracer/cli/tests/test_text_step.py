@@ -488,3 +488,52 @@ def test_an_empty_quote_makes_no_ai_call() -> None:
         "Question to ask: “Can you give a number in place of ‘reasonable’?”"
     ]
     assert questions[0].written_by is WrittenBy.CODE
+
+
+def _unnumbered_outputs(heading: str | None) -> dict[str, object]:
+    words = _words_position()
+    number = _number_position()
+    outputs = _common(
+        _document(),
+        _matches(
+            {
+                "p1": MatchFound(position_id=words.id, clause_ids=(ClauseId("c1"),)),
+                "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
+            }
+        ),
+        _extraction(_vague_value(number)),
+        _judged(words),
+    )
+    outputs["split"] = (dataclasses.replace(_clause(), number=None, heading=heading),)
+    return outputs
+
+
+def test_text_step_builds_a_panel_for_an_unnumbered_clause() -> None:
+    words = _words_position()
+    number = _number_position()
+    replies = {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]}
+    panels, _ = _run(_unnumbered_outputs("Payment"), replies, _playbook(words, number))
+    assert {panel.position_id for panel in panels} == {words.id, number.id}
+    texts = [
+        item.text
+        for panel in panels
+        for item in panel.parts
+        if item.part is PanelPart.WHAT_TO_CHECK
+    ]
+    assert any("the clause headed ‘Payment’" in text for text in texts)
+
+
+def test_text_step_writes_this_clause_for_an_unnumbered_clause_without_heading() -> None:
+    words = _words_position()
+    number = _number_position()
+    replies = {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]}
+    panels, _ = _run(_unnumbered_outputs(None), replies, _playbook(words, number))
+    assert {panel.position_id for panel in panels} == {words.id, number.id}
+    texts = [
+        item.text
+        for panel in panels
+        for item in panel.parts
+        if item.part is PanelPart.WHAT_TO_CHECK
+    ]
+    assert any("this clause" in text for text in texts)
+    assert all("headed" not in text for text in texts)

@@ -179,29 +179,60 @@ def _clause_ids(match: MatchResult) -> tuple[ClauseId, ...]:
     return ()
 
 
+_CLAUSE_SLOT_INDEX: Final[Mapping[str, int]] = MappingProxyType({"clause": 0, "other_clause": 1})
+_HEADING_MAX_LENGTH: Final = 60
+
+
+def _clause_phrase(
+    clause_id: ClauseId,
+    clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
+) -> str:
+    """The words for one clause: its number, else its heading, else 'this clause'."""
+
+    number = clause_numbers.get(clause_id)
+    if number:
+        return f"clause {number}"
+    heading = clause_headings.get(clause_id)
+    stripped = heading.strip() if heading is not None else ""
+    if 1 <= len(stripped) <= _HEADING_MAX_LENGTH:
+        return f"the clause headed ‘{stripped}’"
+    return "this clause"
+
+
 def _fill(
     template: str,
     slots: Mapping[str, str],
     clause_ids: tuple[ClauseId, ...],
     clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
 ) -> str:
-    """Fill one template; an empty unit drops the space after it."""
+    """Fill one template; an empty unit drops the space after it.
 
-    filled = dict(slots)
-    for name in _slot_names(template):
-        if name not in ("clause", "other_clause"):
-            continue
-        index = 0 if name == "clause" else 1
-        if index >= len(clause_ids):
-            raise KeyError(name)
-        clause_id = clause_ids[index]
-        number = clause_numbers.get(clause_id)
-        if number is None:
-            raise ValueError(f"clause {clause_id} has no number")
-        filled[name] = f"clause {number}"
-    if filled.get("unit") == "":
+    The phrase starts with a capital when it begins a sentence: at the start of
+    the text, or directly after ". ". Only its first letter changes.
+    """
+
+    if slots.get("unit") == "":
         template = template.replace("{value} {unit}", "{value}")
-    return template.format_map(_Slots(filled))
+    filled = _Slots(slots)
+    pieces: list[str] = []
+    for literal, field, _, _ in string.Formatter().parse(template):
+        pieces.append(literal)
+        if field is None:
+            continue
+        index = _CLAUSE_SLOT_INDEX.get(field)
+        if index is None:
+            pieces.append(filled[field])
+            continue
+        if index >= len(clause_ids):
+            raise KeyError(field)
+        phrase = _clause_phrase(clause_ids[index], clause_numbers, clause_headings)
+        text_so_far = "".join(pieces)
+        if text_so_far == "" or text_so_far.endswith(". "):
+            phrase = phrase[0].upper() + phrase[1:]
+        pieces.append(phrase)
+    return "".join(pieces)
 
 
 def _lead_key(
@@ -296,17 +327,21 @@ def build_panel(
     templates: Templates,
     snapshot_is_starter: bool,
     clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
     ai_parts: Mapping[PanelPart, str] | None = None,
 ) -> PositionPanel:
     """Every sentence of one position's panel, with its author.
 
     Input:   the position; its label; its checked values; its match result; the
              panel templates; whether the playbook is the starter; the printed
-             number of each clause, or None; and the parts the AI wrote.
+             number of each clause, or None; the heading of each clause, or None;
+             and the parts the AI wrote.
     Output:  PositionPanel: the code-written parts, in reading order, and the
-             AI-written parts when there are any.
-    Raises:  KeyError for a template key or a slot with no value; ValueError for
-             a clause with no number, when an entry uses it.
+             AI-written parts when there are any. A clause with no number is
+             named by its heading, else "this clause"; a phrase starts with a
+             capital when it begins a sentence: at the start of the text, or
+             directly after ". ".
+    Raises:  KeyError for a template key or a slot with no value.
     Effects: none (T1).
     """
 
@@ -337,7 +372,7 @@ def build_panel(
         if key not in templates:
             raise KeyError(key)
         try:
-            text = _fill(templates[key], slots, clause_ids, clause_numbers)
+            text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
         except KeyError:
             # The entry is refused: one of its slots has no source here.
             return
