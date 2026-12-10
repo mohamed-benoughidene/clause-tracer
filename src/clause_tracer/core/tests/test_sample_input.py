@@ -334,6 +334,22 @@ def test_hidden_and_undecodable_spans_collected() -> None:
     assert first.placed is True
 
 
+def test_a_quote_marked_lookalike_fills_the_lookalike_spans() -> None:
+    inputs, unreadable = parse_label_inputs(
+        [
+            _entry(
+                position="1",
+                values=[{"clause": "c1", "number": "60", "on": "lookalike"}],
+            )
+        ],
+        _playbook(_number_position("1")),
+    )
+    assert unreadable.lookalike == (Span(start=0, end=10),)
+    first = inputs[0].values[0].evidence
+    assert isinstance(first, Evidence)
+    assert first.placed is True
+
+
 def test_match_kinds() -> None:
     inputs, _ = parse_label_inputs(
         [

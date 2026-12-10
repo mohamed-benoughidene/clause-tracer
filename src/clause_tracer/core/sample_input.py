@@ -42,7 +42,7 @@ from clause_tracer.core.wording import Span
 
 _MATCH_KINDS = ("found", "nothing", "unconfirmed", "failed")
 _QUOTE_CHOICES = ("confirmed", "unplaced", "none")
-_ON_CHOICES = ("visible", "hidden", "undecodable")
+_ON_CHOICES = ("visible", "hidden", "undecodable", "lookalike")
 
 
 def _get(data: Mapping[str, object], key: str, where: str) -> object:
@@ -271,6 +271,7 @@ def _evidence_for(
     number: int,
     hidden: list[Span],
     undecodable: list[Span],
+    lookalike: list[Span],
 ) -> Evidence | None:
     """Build the evidence of one value or judged table, and file its span."""
 
@@ -279,6 +280,8 @@ def _evidence_for(
         hidden.append(span)
     elif on == "undecodable":
         undecodable.append(span)
+    elif on == "lookalike":
+        lookalike.append(span)
     if quote == "none":
         return None
     return Evidence(
@@ -296,6 +299,7 @@ def _parse_value(
     quote_number: int,
     hidden: list[Span],
     undecodable: list[Span],
+    lookalike: list[Span],
 ) -> CheckedValue:
     allowed = {
         "clause",
@@ -322,7 +326,7 @@ def _parse_value(
     return CheckedValue(
         position_id=position_id,
         clause_id=ClauseId(clause),
-        evidence=_evidence_for(clause, quote, on, quote_number, hidden, undecodable),
+        evidence=_evidence_for(clause, quote, on, quote_number, hidden, undecodable, lookalike),
         raw_value=_optional_str_field(data, "raw", where),
         number=_optional_decimal_field(data, "number", where),
         range_high=_optional_decimal_field(data, "range_high", where),
@@ -345,6 +349,7 @@ def _parse_judged(
     quote_number: int,
     hidden: list[Span],
     undecodable: list[Span],
+    lookalike: list[Span],
 ) -> JudgedLevel:
     allowed = {"clause", "level", "quote", "on"}
     for key in data:
@@ -356,7 +361,7 @@ def _parse_judged(
     return JudgedLevel(
         position_id=position_id,
         clause_id=ClauseId(clause),
-        evidence=_evidence_for(clause, quote, on, quote_number, hidden, undecodable),
+        evidence=_evidence_for(clause, quote, on, quote_number, hidden, undecodable, lookalike),
         level=_enum_field(Level, data, "level", where),
     )
 
@@ -369,6 +374,7 @@ def parse_label_inputs(
     positions = {position.id: position for position in playbook.positions}
     hidden: list[Span] = []
     undecodable: list[Span] = []
+    lookalike: list[Span] = []
     inputs: list[LabelInput] = []
     quote_number = 0
     allowed = {"position", "match", "values", "judged", "clauses_to_read", "outside_documents"}
@@ -391,6 +397,7 @@ def parse_label_inputs(
                 quote_number + value_index,
                 hidden,
                 undecodable,
+                lookalike,
             )
             for value_index, value_data in enumerate(_optional_table_list(entry, "values", where))
         ]
@@ -403,6 +410,7 @@ def parse_label_inputs(
                 quote_number + judged_index,
                 hidden,
                 undecodable,
+                lookalike,
             )
             for judged_index, judged_data in enumerate(_optional_table_list(entry, "judged", where))
         ]
@@ -440,7 +448,11 @@ def parse_label_inputs(
                 outside_documents=outside_documents,
             )
         )
-    return tuple(inputs), UnreadableSpans(hidden=tuple(hidden), undecodable=tuple(undecodable))
+    return tuple(inputs), UnreadableSpans(
+        hidden=tuple(hidden),
+        undecodable=tuple(undecodable),
+        lookalike=tuple(lookalike),
+    )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

@@ -155,7 +155,7 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
         "started_at",
         "finished_at",
     ),
-    UnreadableSpans: ("hidden", "undecodable"),
+    UnreadableSpans: ("hidden", "undecodable", "lookalike"),
     LabelInput: (
         "position",
         "match",

@@ -177,10 +177,11 @@ class ClauseTypes:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UnreadableSpans:
-    """The Rule 9 input: hidden and undecodable spans of one document."""
+    """The Rule 9 input: hidden, undecodable and look-alike spans of one document."""
 
     hidden: tuple[Span, ...]
     undecodable: tuple[Span, ...]
+    lookalike: tuple[Span, ...] = ()
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
