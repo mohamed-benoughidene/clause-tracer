@@ -77,7 +77,7 @@ def render_module(
     lines.append(")\n\n")
     lines.append("CONFUSABLES: Final[Mapping[str, str]] = {\n")
     for character in sorted(confusables):
-        lines.append(f"    {character!r}: {confusables[character]!r},\n")
+        lines.append(f"    {ascii(character)}: {ascii(confusables[character])},\n")
     lines.append("}\n")
     return "".join(lines)
 
