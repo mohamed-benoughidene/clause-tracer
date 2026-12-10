@@ -88,7 +88,6 @@ _NAMES: frozenset[str] = frozenset(
         "missing",
         "searched",
         "no_word_list",
-        "lookalike_text",
         # The law line's keys: one place, two places, no law.
         "found",
         "two",

@@ -58,6 +58,7 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
         "NO_VALUE",
         "JUDGED_UNSURE",
         "UNLIMITED_UNCLEAR",
+        "LOOKALIKE_TEXT",
     ),
     WrittenBy: ("CODE", "AI", "USER"),
     ReviewStatus: ("DRAFT", "RUNNING", "INTERRUPTED", "FAILED", "READY_TO_CHECK", "DONE"),
@@ -150,13 +151,17 @@ def test_enum_members_match_system_design() -> None:
 
 
 def test_unsure_reasons() -> None:
-    assert len(ReasonCode) == 20
-    assert len(core.UNSURE_REASONS) == 17
-    assert list(ReasonCode)[-1] is ReasonCode.UNLIMITED_UNCLEAR
+    assert len(ReasonCode) == 21
+    assert len(core.UNSURE_REASONS) == 18
+    assert list(ReasonCode)[-1] is ReasonCode.LOOKALIKE_TEXT
     assert ReasonCode.UNLIMITED_UNCLEAR in core.UNSURE_REASONS
     assert ReasonCode.RANGE not in core.UNSURE_REASONS
     assert ReasonCode.CLAUSES_DISAGREE not in core.UNSURE_REASONS
     assert ReasonCode.AMOUNT_PERCENT_DISAGREE not in core.UNSURE_REASONS
+
+
+def test_the_reason_is_in_the_unsure_reasons() -> None:
+    assert ReasonCode.LOOKALIKE_TEXT in core.UNSURE_REASONS
 
 
 def test_ids_are_plain_str_at_run_time() -> None:

@@ -52,6 +52,8 @@ def evidence_reasons(
         reasons.append(ReasonCode.HIDDEN_TEXT)
     if any(spans_overlap(evidence.quote, span) for span in unreadable.undecodable):
         reasons.append(ReasonCode.UNDECODABLE_TEXT)
+    if any(spans_overlap(evidence.quote, span) for span in unreadable.lookalike):
+        reasons.append(ReasonCode.LOOKALIKE_TEXT)
     return sort_reasons(reasons)
 
 

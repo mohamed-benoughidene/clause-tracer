@@ -90,6 +90,13 @@ def test_sort_reasons() -> None:
     assert sort_reasons([]) == ()
 
 
+def test_reason_order_puts_the_new_reason_last() -> None:
+    assert sort_reasons([ReasonCode.LOOKALIKE_TEXT, ReasonCode.HIDDEN_TEXT]) == (
+        ReasonCode.HIDDEN_TEXT,
+        ReasonCode.LOOKALIKE_TEXT,
+    )
+
+
 @given(a=spans(), b=spans())
 def test_spans_overlap_is_symmetric(a: Span, b: Span) -> None:
     assert spans_overlap(a, b) == spans_overlap(b, a)

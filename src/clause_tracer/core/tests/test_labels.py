@@ -115,6 +115,24 @@ def test_undecodable_quote_makes_value_unsure() -> None:
     assert verdicts[0].reasons == (ReasonCode.UNDECODABLE_TEXT,)
 
 
+def test_a_quote_over_a_lookalike_word_is_unsure_with_the_reason() -> None:
+    unreadable = UnreadableSpans(hidden=(), undecodable=(), lookalike=(Span(start=5, end=8),))
+    verdicts = number_verdicts(PAYMENT_DAYS, value(), unreadable)
+    assert len(verdicts) == 1
+    assert verdicts[0].level is Level.UNSURE
+    assert verdicts[0].reasons == (ReasonCode.LOOKALIKE_TEXT,)
+    assert verdicts[0].readable_value is None
+
+
+def test_a_lookalike_elsewhere_changes_no_label() -> None:
+    unreadable = UnreadableSpans(hidden=(), undecodable=(), lookalike=(Span(start=50, end=60),))
+    verdicts = number_verdicts(PAYMENT_DAYS, value(), unreadable)
+    clean = number_verdicts(PAYMENT_DAYS, value(), NO_HIDDEN)
+    assert verdicts[0].level is clean[0].level
+    assert verdicts[0].reasons == clean[0].reasons
+    assert ReasonCode.LOOKALIKE_TEXT not in verdicts[0].reasons
+
+
 def test_quote_touching_hidden_at_its_end_is_readable() -> None:
     # Half-open spans: 0..10 and 10..12 share no code point.
     unreadable = UnreadableSpans(hidden=(Span(start=10, end=12),), undecodable=())

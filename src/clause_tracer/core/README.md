@@ -22,7 +22,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `Direction` | `LOWER_IS_BETTER`, `HIGHER_IS_BETTER` |
 | `Unit` | `DAYS`, `PERCENT`, `MONTHS`, `ROUNDS` |
 | `Answer` | `YES`, `CONDITIONAL_YES`, `NO`, `UNCLEAR`, `MISSING` |
-| `ReasonCode` | `QUOTE_NOT_CONFIRMED`, `NUMBER_NOT_IN_QUOTE`, `VAGUE_WORDING`, `OTHER_START_POINT`, `UNKNOWN_FIGURES`, `BUSINESS_DAYS`, `UNIT_UNKNOWN`, `AMOUNT_WITHOUT_TOTAL`, `AMOUNT_PERCENT_DISAGREE`, `CONDITIONAL_YES`, `RANGE`, `CLAUSES_DISAGREE`, `HIDDEN_TEXT`, `UNDECODABLE_TEXT`, `UNLOADED_DOCUMENT`, `REPLY_BROKEN_TWICE`, `MATCH_UNCONFIRMED`, `NO_VALUE`, `JUDGED_UNSURE`, `UNLIMITED_UNCLEAR` |
+| `ReasonCode` | `QUOTE_NOT_CONFIRMED`, `NUMBER_NOT_IN_QUOTE`, `VAGUE_WORDING`, `OTHER_START_POINT`, `UNKNOWN_FIGURES`, `BUSINESS_DAYS`, `UNIT_UNKNOWN`, `AMOUNT_WITHOUT_TOTAL`, `AMOUNT_PERCENT_DISAGREE`, `CONDITIONAL_YES`, `RANGE`, `CLAUSES_DISAGREE`, `HIDDEN_TEXT`, `UNDECODABLE_TEXT`, `UNLOADED_DOCUMENT`, `REPLY_BROKEN_TWICE`, `MATCH_UNCONFIRMED`, `NO_VALUE`, `JUDGED_UNSURE`, `UNLIMITED_UNCLEAR`, `LOOKALIKE_TEXT` |
 | `WrittenBy` | `CODE`, `AI`, `USER` |
 | `ReviewStatus` | `DRAFT`, `RUNNING`, `INTERRUPTED`, `FAILED`, `READY_TO_CHECK`, `DONE` |
 | `PrivacyMode` | `ON`, `OFF` |
@@ -45,7 +45,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 
 **Constants.**
 
-- `UNSURE_REASONS`: a `frozenset[ReasonCode]`, every code except `RANGE`, `CLAUSES_DISAGREE` and `AMOUNT_PERCENT_DISAGREE` (17 codes). A value that carries one of these is unsure; the three left out are notes shown beside a label.
+- `UNSURE_REASONS`: a `frozenset[ReasonCode]`, every code except `RANGE`, `CLAUSES_DISAGREE` and `AMOUNT_PERCENT_DISAGREE` (18 codes). A value that carries one of these is unsure; the three left out are notes shown beside a label.
 - `PLACEHOLDER_OPEN` = `"⟦"`, `PLACEHOLDER_CLOSE` = `"⟧"`: the placeholder marker of Spec 4.2.
 
 ## Errors
@@ -228,14 +228,14 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are 
 | `is_better(a: Level, b: Level) -> bool` | `level_rank(a) < level_rank(b)` | Strictly better; unsure has no rank |
 | `worst_level(levels: Iterable[Level]) -> Level` | the level with the highest rank | An empty input raises `ValueError` |
 | `spans_overlap(a: Span, b: Span) -> bool` | `a.start < b.end and b.start < a.end` | Half-open spans (section 4.2) |
-| `unreadable_spans(document: Document) -> UnreadableSpans` | every `HiddenText.span` that is not `None`, in order, as `hidden`; `document.undecodable` as `undecodable` | The Rule 9 input |
+| `unreadable_spans(document: Document) -> UnreadableSpans` | every `HiddenText.span` that is not `None`, in order, as `hidden`; `document.undecodable` as `undecodable`; the span of every `find_lookalikes` result as `lookalike` | The Rule 9 input |
 | `find_lookalikes(text: str) -> tuple[LookAlike, ...]` | one entry for each word that mixes Latin letters or digits with Cyrillic or Greek look-alikes, in text order | A word is a run of letters, marks, format characters, decimal digits and the straight apostrophe. A prototype counts when every character is a Latin letter, an ASCII digit or a mark, and one is a letter or digit. Reads the generated tables of `_lookalike_data.py`, no file (T1) |
 | `original_to_sent_span(segments: Sequence[Segment], span: Span) -> Span \| None` | the matching span of the sent text, or `None` when no segment covers the span | An `ENTITY` or `ESCAPE` segment that the span touches widens it to the whole segment; a `COPY` segment maps linearly. The forward half of the offset map that `checking` builds on the segment map of `privacy` (system design 4.2) |
 | `sort_reasons(reasons: Iterable[ReasonCode]) -> tuple[ReasonCode, ...]` | the reasons without repeats, in `ReasonCode` member order | Rules return codes in a fixed order (I7) |
 | `check_playbook(playbook: Playbook) -> tuple[PlaybookProblem, ...]` | the playbook's problems, empty when it passes (Spec 4.1) | In playbook order; within one position, in `PlaybookProblemCode` member order. A `RULE_TYPE_MISMATCH` skips the position's other checks, and a NaN or infinite limit gives only `LIMIT_NOT_FINITE` for that position. Stages 6 and 12 share it (ADR 0005, 14 Nov 2026) |
 | `positions_same_levels(old: Position, new: Position) -> bool` | true when two versions of a position set the same levels | Compares `topic`, `type`, `rule` and `missing_level`; `why_note` is ignored. Re-run keeps a check only when this is true (Spec 6.3) |
 | `convert_to_unit(number: Decimal, unit_as_written: str \| None, target: Unit) -> Fraction \| ReasonCode` | the number in the target unit, or `BUSINESS_DAYS` / `UNIT_UNKNOWN` (Rule 6) | `None` means already in the target unit (16a). Spelling normalised: lower case, stripped, space runs collapsed, one trailing `.` dropped. Week 7 days, month 30, year 365 or 12 months |
-| `evidence_reasons(evidence: Evidence \| None, unreadable: UnreadableSpans) -> tuple[ReasonCode, ...]` | `QUOTE_NOT_CONFIRMED` when evidence is `None`; else `HIDDEN_TEXT` / `UNDECODABLE_TEXT` when the quote overlaps such a span | An unplaced quote keeps its label (Rule 3, ADR 0012) |
+| `evidence_reasons(evidence: Evidence \| None, unreadable: UnreadableSpans) -> tuple[ReasonCode, ...]` | `QUOTE_NOT_CONFIRMED` when evidence is `None`; else `HIDDEN_TEXT` / `UNDECODABLE_TEXT` / `LOOKALIKE_TEXT` when the quote overlaps such a span | An unplaced quote keeps its label (Rule 3, ADR 0012) |
 | `fold_for_quote_check(text: str) -> QuoteFold` | the folded text and its index map (Spec 2 quote check) | Curly quotes (‘ ’ ‚ ‛ and “ ” „ ‟) become straight; a run of whitespace becomes one `" "`, mapped to the run's first character; every other character is kept. `to_original` has one entry per folded character, plus a last entry equal to `len(text)`; folding never changes a character the fold does not name, so offsets count code points |
 | `fold_for_matching(text: str) -> MatchKey` | the wide folded text and its index map, for finding names, terms and keywords (system design 4.2) | NFKC and case-folding for each character together with the combining marks after it, so `ß` becomes `ss`, `ﬁ` becomes `fi` and `e` with a combining accent becomes `é`, mapped to the index of the `e`; the whole Default_Ignorable set dropped (soft hyphens, zero-width and bidi characters, and since stage 5 the tag characters, variation selectors, left-to-right and right-to-left marks and the like); curly quotes straight; U+2010 to U+2015 and U+2212 one hyphen; a run of whitespace becomes one `" "`, mapped to the run's first character. `to_canonical` has one entry per folded character, plus a last entry equal to `len(text)`. Folding can change the length, so a folded span is found through the map |
 | `level_for_limits(rule: NumberRule, number: Fraction) -> Level` | preferred, acceptable or walk-away by the rule's limits (Rule 1) | Lower-is-better uses `<=`; higher-is-better `>=` |

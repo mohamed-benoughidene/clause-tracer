@@ -1,8 +1,9 @@
 """The steps of a review (S6-M5-T6; O-46, O-87, O-88, O-90, Q-B8).
 
 The `find` step is version 2 (stage 7: its input now includes what the
-detector found) and `sent_text` is version 2 (stage 8: it keeps both maps of
-the sent text). The other steps are version 1. A Draft runs read, split,
+detector found), `sent_text` is version 2 (stage 8: it keeps both maps of
+the sent text), and `read` is version 2 (stage 8: its output can hold the
+look-alike warning). The other steps are version 1. A Draft runs read, split,
 links, find and group; a sent review adds anonymise, which reads the
 confirmed privacy list, sent_text, which builds the text that leaves the
 computer, and match, the AI step that matches the positions against it.
@@ -114,7 +115,7 @@ def read_step(
 
     return StepSpec(
         name="read",
-        version=1,
+        version=2,
         output_shape=Document,
         output_many=False,
         prompt_hash=None,

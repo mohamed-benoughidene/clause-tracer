@@ -209,3 +209,15 @@ def test_english_text_has_no_warning() -> None:
     document = read_pasted_text("Invoices will be paid within 60 days of the invoice date.")
 
     assert document.warnings == ()
+
+
+def test_a_document_with_a_flagged_word_has_one_warning_and_a_clean_one_has_none() -> None:
+    flagged = read_pasted_text(
+        "The invoice is paid within 60 d\u0430ys of the invoice date and the P\u0430yment is due."
+    )
+    clean = read_pasted_text(
+        "The invoice is paid within 60 days of the invoice date and the Payment is due."
+    )
+
+    assert flagged.warnings == (InputWarning(code="lookalike_letters", page=None),)
+    assert clean.warnings == ()
