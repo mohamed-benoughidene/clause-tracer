@@ -1368,7 +1368,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** Constitution T1, T11.
   - **Depends on:** None
 
-- [ ] **S8-M8-T4a: The look-alike words and label rows (Owner)**
+- [x] **S8-M8-T4a: The look-alike words and label rows (Owner)**
   - **Who writes it.** The planner drafts, a second model reads, and the owner approves in plain words. The commit holds no code and carries `Owner-Approved-Tables: yes`.
   - **Build:** (a) In `checking/templates/panel.toml` add `lead.lookalike_text.any` and `source_line.lookalike_text.any`, in the form of the `hidden_text` entries (the lead starts "This one is unsure.", the source line starts "Unsure: this wording"). Neither uses the slot `{clause}`, because a clause with no number makes that slot fail; the lead of the design above therefore ends "Check it yourself". (b) In `checking/tests/tables/panel_sentences.toml` add one row for each of the two entries. (c) In `docs/ux-copy.md` add the row `lookalike_letters` to the warnings table of section 4.19, beside `scanned_page`, in the form of the other warnings: third person, ending with one thing to check. The words do not use "hidden" (it means hidden text only). (d) In `core/tests/tables/label_rules.toml` add two rows (a quote that overlaps a flagged span gives `unsure` with `lookalike_text`; a quote that does not overlap keeps its label). They mark the quote with `on = "lookalike"`, in the row format of `r9-hidden-under-walk-away`.
   - **Files:** `src/clause_tracer/checking/templates/panel.toml`, `src/clause_tracer/checking/tests/tables/panel_sentences.toml`, `docs/ux-copy.md`, `src/clause_tracer/core/tests/tables/label_rules.toml`.
@@ -1508,3 +1508,5 @@ Filled in when the stage is done. Known already:
 | 10 Dec 2026 | S8-M8-T2 | The Unicode License v3 body in `THIRD_PARTY_NOTICES.md` is from `https://www.unicode.org/license.txt`; the files' own headers hold only the copyright line and a terms link, which are quoted too | The plan expected the licence text in the headers | No |
 | 10 Dec 2026 | S8-M8-T3 | `LookAlike.characters` is added to the plain-text list in `core/tests/test_written_by.py` (the owner approved this one entry) | A new text field must be listed | No |
 | 10 Dec 2026 | S8-M8-T4b | `core/tests/test_shapes.py` and the `UnreadableSpans` row of `docs/system-design.md` 3.4 change too | The shape test compares the two | No |
+| 10 Dec 2026 | S8-M8-T4a | The panel lead and source line are also in `docs/ux-copy.md` 4.7, and Rule 9 of `docs/spec.md` gains one sentence on look-alike words (the owner approved both) | Words on screen come from the copy deck, and the spec says what the app does | No |
+| 10 Dec 2026 | S8-M8-T4a | The second label row is a clean walk-away quote beside a flagged one: the label stays walk-away and carries `lookalike_text` | It follows Rule 9 as the code already applies it to hidden text | No |

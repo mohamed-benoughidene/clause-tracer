@@ -213,7 +213,7 @@ Whenever matching clauses give different values, every one appears in the eviden
 
 **Rule 8: Not covered.** Parts no position covers get no label and no mark on the page, only a clause type and their first line in the Not covered tab.
 
-**Rule 9: Hidden text.** A value whose quote includes hidden text becomes unsure, and doesn't count as readable for Rule 4 step 1. Text the app can't decode is treated the same way: a value whose quote includes it becomes unsure.
+**Rule 9: Hidden text.** A value whose quote includes hidden text becomes unsure, and doesn't count as readable for Rule 4 step 1. Text the app can't decode is treated the same way: a value whose quote includes it becomes unsure. So is a value whose quote includes a word that mixes Latin letters or digits with a Cyrillic or Greek letter that looks like a Latin one.
 
 **Rule 10: Unloaded documents.** A label whose evidence trail includes a reference to a document that isn't loaded becomes unsure, unless Rule 4 step 1 already made it walk-away. A walk-away the app found in a clause stays walk-away and gets no extra reason. A Missing label whose missing level is walk-away becomes unsure (decided 14 Nov 2026).
 
