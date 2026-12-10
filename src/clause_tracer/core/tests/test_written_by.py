@@ -17,6 +17,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
     {
         # Ids, codes, hashes and names of steps, prompts and schemas.
         "AiRecord.step",
+        "CallInputs.call_key",
         "AiRecord.request_sha256",
         "AiRecord.error_code",
         "AiRequest.step",

@@ -368,3 +368,15 @@ source = "Template fallback for the AI question (Spec 6.2)"
 [entry."question.conditional_yes.any"]
 text = "Question to ask: “Can we agree the other side won't refuse without a good reason?”"
 source = "ux-copy 4.7, Question, conditional yes (generic)"
+
+[entry."law.found.any"]
+text = "This contract follows {place} law. If there's a dispute, {place} law settles it."
+source = "Spec 4.3, ux-copy 4.7, Law line, one"
+
+[entry."law.two.any"]
+text = "This contract names two places' law: {place} in {clause}, and {subject} in {other_clause}. Ask which one applies before you sign."
+source = "Spec 4.3, ux-copy 4.7, Law line, two"
+
+[entry."law.none.any"]
+text = "This contract doesn't say which place's law applies. If there's a dispute, the two sides could argue over it. Ask for a governing-law clause."
+source = "Spec 4.3, ux-copy 4.7, Law line, none"

@@ -21,6 +21,7 @@ from clause_tracer.core import (
     Unit,
     WordsRule,
     check_playbook,
+    positions_same_levels,
 )
 from clause_tracer.core.sample_input import parse_position, parse_sample
 from clause_tracer.core.tests.owner_tables import TABLES_DIR, load_table
@@ -159,4 +160,45 @@ def test_rule_type_mismatch() -> None:
             position_id=PositionId("1"),
             code=PlaybookProblemCode.RULE_TYPE_MISMATCH,
         ),
+    )
+
+
+def _same_levels_position(
+    *,
+    topic: str = "Days until I'm paid",
+    limit: Decimal = Decimal(15),
+    why_note: str | None = None,
+) -> Position:
+    return Position(
+        id=PositionId("p1"),
+        topic=topic,
+        type=PositionType.NUMBER,
+        rule=NumberRule(
+            unit=Unit.DAYS,
+            direction=Direction.LOWER_IS_BETTER,
+            preferred_limit=limit,
+            acceptable_limit=Decimal(30),
+        ),
+        missing_level=Level.UNSURE,
+        why_note=why_note,
+    )
+
+
+def test_same_levels_ignores_the_why_note() -> None:
+    old = _same_levels_position(why_note="Late payment hurts cash flow.")
+    new = _same_levels_position(why_note="A new explanation.")
+    assert positions_same_levels(old, new)
+
+
+def test_a_changed_limit_is_not_the_same_levels() -> None:
+    assert not positions_same_levels(
+        _same_levels_position(limit=Decimal(15)),
+        _same_levels_position(limit=Decimal(10)),
+    )
+
+
+def test_a_changed_topic_is_not_the_same_levels() -> None:
+    assert not positions_same_levels(
+        _same_levels_position(topic="Days until I'm paid"),
+        _same_levels_position(topic="Days to pay a supplier"),
     )

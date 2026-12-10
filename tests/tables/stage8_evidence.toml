@@ -1,0 +1,102 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Expected evidence of the Spec 14.5 sample (S8-M7-T5), for src/clause_tracer/ingest/samples/developer-agreement.txt.
+# kind = position: the clause that holds the evidence of the label and the exact contract words (the whole sentence, without its number).
+# An empty clause and quote mean the label has no evidence (nothing found). Position 4 keeps the clause the AI cited and an empty quote: its quote was not confirmed, so its label has no evidence.
+# kind = type: the clause type of the not-covered clause. kind = law: the clause and the place of the governing-law line.
+# The label levels and reasons are in core/tests/tables/spec_14_5.toml.
+
+[[case]]
+id = "1-days-until-paid"
+kind = "position"
+position = "1"
+clause = "5.4"
+quote = "Invoices will be paid within 60 days of the invoice date."
+
+[[case]]
+id = "2-upfront-deposit"
+kind = "position"
+position = "2"
+clause = "5.2"
+quote = "The Agency will pay 25% of the total Charges on signing this Agreement."
+
+[[case]]
+id = "3-late-fee"
+kind = "position"
+position = "3"
+clause = ""
+quote = ""
+
+[[case]]
+id = "4-paid-if-cancelled"
+kind = "position"
+position = "4"
+clause = "12.2"
+quote = ""
+
+[[case]]
+id = "5-revision-rounds"
+kind = "position"
+position = "5"
+clause = "3.2"
+quote = "The Developer will make reasonable revisions to the Deliverables at the Agency's request."
+
+[[case]]
+id = "6-extra-work-paid"
+kind = "position"
+position = "6"
+clause = "4.1"
+quote = "Work outside Schedule 1 must be agreed in writing and will be paid at the hourly rate of £45."
+
+[[case]]
+id = "7a-ownership-after-payment"
+kind = "position"
+position = "7a"
+clause = "7.1"
+quote = "All work created under this Agreement is a work made for hire and belongs to the Agency from the moment it is created."
+
+[[case]]
+id = "7b-reuse-if-unpaid"
+kind = "position"
+position = "7b"
+clause = ""
+quote = ""
+
+[[case]]
+id = "8-portfolio"
+kind = "position"
+position = "8"
+clause = ""
+quote = ""
+
+[[case]]
+id = "9-non-compete-12-months"
+kind = "position"
+position = "9"
+clause = "9.1"
+quote = "For 12 months after this Agreement ends, the Developer will not provide similar services to any customer of the Agency."
+
+[[case]]
+id = "9-non-compete-6-to-9-months"
+kind = "position"
+position = "9"
+clause = "14.3"
+quote = "The Developer will not work for a direct competitor of the Agency for 6 to 9 months after this Agreement ends."
+
+[[case]]
+id = "10-liability-cap"
+kind = "position"
+position = "10"
+clause = "11.1"
+quote = "The Developer's total liability is capped at the fees paid under this Agreement, except as set out in the Master Agreement."
+
+[[case]]
+id = "type-length-and-renewal"
+kind = "type"
+clause = "2.2"
+type = "Start, length and renewal"
+
+[[case]]
+id = "law-england-and-wales"
+kind = "law"
+clause = "14.6"
+place = "England and Wales"

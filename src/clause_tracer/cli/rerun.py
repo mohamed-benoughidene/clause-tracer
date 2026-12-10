@@ -1,0 +1,176 @@
+"""The `rerun` command and the carry rules of Spec 6.3 (S8-M7-T4).
+
+Re-run takes a new snapshot of the playbook as it is now, keeps each
+check whose position still sets the same levels, resets the decision and
+the label of a changed position (its note stays), and keeps an orphaned
+check as it is. Nothing is deleted.
+"""
+
+import dataclasses
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Any, TextIO
+
+from clause_tracer.adapters.storage.codec import decode, encode
+from clause_tracer.cli._wiring import new_record_id
+from clause_tracer.cli.commands import _LogFaults, _run_sent, screen_text, sent_steps_for
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.runner import check_steps
+from clause_tracer.cli.words import plain_words
+from clause_tracer.core import (
+    Clause,
+    Playbook,
+    PositionCheck,
+    PositionId,
+    RawKind,
+    RawRecord,
+    ReviewId,
+    ReviewNotFoundError,
+    ReviewStatus,
+    ReviewStore,
+    WordsRule,
+    estimate_calls,
+    positions_same_levels,
+)
+
+RERUN_STATUSES: frozenset[ReviewStatus] = frozenset(
+    {ReviewStatus.READY_TO_CHECK, ReviewStatus.DONE}
+)
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class CarryResult:
+    """What Re-run does with each check of a review."""
+
+    kept: tuple[PositionCheck, ...]
+    reset: tuple[PositionCheck, ...]
+    orphaned: tuple[PositionCheck, ...]
+
+
+def carry_checks(
+    old: Playbook,
+    new: Playbook,
+    checks: Sequence[PositionCheck],
+    now: datetime,
+) -> CarryResult:
+    """Sort each check into kept, reset or orphaned (Spec 6.3).
+
+    A check is kept when its position sets the same levels in both
+    versions. A check of a changed position is reset: its decision and
+    its label go, and its note stays. A check whose position is no longer
+    in the new playbook is orphaned and returned unchanged. A check that
+    the old playbook cannot confirm is reset, never kept.
+    """
+
+    old_positions = {position.id: position for position in old.positions}
+    new_positions = {position.id: position for position in new.positions}
+    kept: list[PositionCheck] = []
+    reset: list[PositionCheck] = []
+    orphaned: list[PositionCheck] = []
+    for check in checks:
+        new_position = new_positions.get(check.position_id)
+        if new_position is None:
+            orphaned.append(check)
+            continue
+        old_position = old_positions.get(check.position_id)
+        if old_position is not None and positions_same_levels(old_position, new_position):
+            kept.append(check)
+        else:
+            reset.append(dataclasses.replace(check, decision=None, your_label=None, changed_at=now))
+    return CarryResult(kept=tuple(kept), reset=tuple(reset), orphaned=tuple(orphaned))
+
+
+def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
+    """Run a sent review again on the playbook as it is now."""
+
+    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+        faults.review_id = review_id
+        row = engine.store.load_review(review_id)
+        if row is None:
+            raise ReviewNotFoundError({"review_id": review_id})
+        if row.status not in RERUN_STATUSES:
+            raise CommandRefused(
+                "not_ready_to_rerun",
+                {
+                    "id": review_id,
+                    "status": plain_words("status", row.status.value, {}),
+                },
+            )
+        current = engine.store.load_playbook(row.playbook_id)
+        if current is None:
+            raise CommandRefused("playbook_deleted", {"id": review_id})
+        check_steps(sent_steps_for(env, engine, row), engine.deps)
+        previous = _latest_snapshot(engine.store, review_id)
+        now = env.clock.now()
+        _save_snapshot(engine.store, review_id, current, now)
+        carried = carry_checks(previous, current, engine.store.load_position_checks(review_id), now)
+        for check in carried.reset:
+            engine.store.save_position_check(check)
+        _print_plan(env.stdout, engine.store, review_id, current, previous, carried)
+        return _run_sent(env, engine, row)
+
+
+def _latest_snapshot(store: ReviewStore, review_id: ReviewId) -> Playbook:
+    snapshots = store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+    if not snapshots:
+        raise ValueError("a sent review has a playbook snapshot")
+    return decode(snapshots[-1].payload, Playbook, part="playbook_snapshot")
+
+
+def _save_snapshot(
+    store: ReviewStore, review_id: ReviewId, playbook: Playbook, now: datetime
+) -> None:
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.PLAYBOOK_SNAPSHOT,
+            payload=encode(playbook),
+            saved_at=now,
+        )
+    )
+
+
+def _print_plan(
+    stream: TextIO,
+    store: ReviewStore,
+    review_id: ReviewId,
+    current: Playbook,
+    previous: Playbook,
+    carried: CarryResult,
+) -> None:
+    calls = _call_estimate(store, review_id, current)
+    _line(stream, plain_words("rerun_calls", None, {"n": calls}))
+    _line(stream, plain_words("rerun_party_kept", None, {}))
+    for check in carried.reset:
+        topic = _topic(current, check.position_id)
+        _line(stream, plain_words("rerun_reset", None, {"position": screen_text(topic)}))
+    for check in carried.orphaned:
+        topic = _topic(previous, check.position_id)
+        _line(stream, plain_words("rerun_orphan", None, {"position": screen_text(topic)}))
+
+
+def _call_estimate(store: ReviewStore, review_id: ReviewId, playbook: Playbook) -> int:
+    record = store.load_latest_derived(review_id, "split")
+    clauses = 0
+    if record is not None:
+        shape: Any = tuple[Clause, ...]
+        clauses = len(decode(record.output, shape, part="derived"))
+    words = sum(isinstance(position.rule, WordsRule) for position in playbook.positions)
+    return estimate_calls(len(playbook.positions), words, clauses)
+
+
+def _topic(playbook: Playbook, position_id: PositionId) -> str:
+    for position in playbook.positions:
+        if position.id == position_id:
+            return position.topic
+    return str(position_id)
+
+
+def _line(stream: TextIO, text: str) -> None:
+    stream.write(text + "\n")
+    stream.flush()

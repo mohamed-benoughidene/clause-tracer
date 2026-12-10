@@ -26,6 +26,7 @@ from clause_tracer.checking.sent_text import SentText
 from clause_tracer.core import (
     AiClient,
     AiRequest,
+    CallInputs,
     CancelCheck,
     Clause,
     ClauseId,
@@ -42,7 +43,6 @@ from clause_tracer.core import (
     ReviewCancelled,
     SentenceId,
     Span,
-    StepInputs,
     WordsRule,
 )
 
@@ -169,7 +169,7 @@ def _one_position(
         return build_request(
             prompt=prompt,
             slots=slots,
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=str(position.id)),
             model=JudgeReply,
             settings=settings,
             max_tokens=MAX_TOKENS,

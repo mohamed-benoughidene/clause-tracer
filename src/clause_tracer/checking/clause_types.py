@@ -22,13 +22,13 @@ from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.core import (
     AiClient,
     AiRequest,
+    CallInputs,
     CancelCheck,
     ClauseId,
     ClauseTypes,
     ModelServiceError,
     NotCoveredClause,
     ReviewCancelled,
-    StepInputs,
 )
 
 BATCH_SIZE: Final[int] = 25
@@ -90,6 +90,7 @@ def _ask[M: BaseModel](
 def _one_batch(
     batch: Sequence[ClauseText],
     *,
+    batch_number: int,
     type_list: str,
     hide: Callable[[str], str],
     ai: AiClient,
@@ -108,7 +109,7 @@ def _one_batch(
                 "type_list": type_list,
                 "clauses": "\n".join(_clause_line(clause, hide) for clause in batch),
             },
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=f"batch{batch_number}"),
             model=ClauseTypeReply,
             settings=settings,
             max_tokens=MAX_TOKENS,
@@ -177,10 +178,11 @@ def sort_not_covered(
     type_list = _type_list(types)
     items: list[NotCoveredClause] = []
     dropped_total = 0
-    for start in range(0, len(candidates), BATCH_SIZE):
+    for batch_number, start in enumerate(range(0, len(candidates), BATCH_SIZE), start=1):
         batch = candidates[start : start + BATCH_SIZE]
         reply = _one_batch(
             batch,
+            batch_number=batch_number,
             type_list=type_list,
             hide=hide_names,
             ai=ai,

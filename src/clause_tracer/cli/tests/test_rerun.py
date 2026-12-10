@@ -1,0 +1,321 @@
+"""The `rerun` command and the carry rules of Spec 6.3 (S8-M7-T4)."""
+
+import dataclasses
+import io
+from datetime import datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+
+import clause_tracer.ingest
+from clause_tracer.adapters.keyring import InMemoryPasswordBackend
+from clause_tracer.adapters.storage.codec import decode, encode
+from clause_tracer.cli._wiring import CancelFlag
+from clause_tracer.cli.commands import privacy, resume, review, send
+from clause_tracer.cli.engine import Engine, open_engine
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.rerun import CarryResult, carry_checks, rerun
+from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient
+from clause_tracer.cli.words import plain_words
+from clause_tracer.core import (
+    CheckDecision,
+    Clause,
+    Direction,
+    Level,
+    NumberRule,
+    Playbook,
+    PlaybookId,
+    Position,
+    PositionCheck,
+    PositionId,
+    PositionType,
+    RawKind,
+    ReviewId,
+    ReviewRow,
+    ReviewStatus,
+    Unit,
+    Wording,
+    WordsRule,
+    WrittenBy,
+    estimate_calls,
+)
+
+SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+SAMPLE_PLAYBOOK = Path(__file__).parents[1] / "samples" / "one-position.ctplaybook"
+_REVIEW = ReviewId("review-1")
+_PLAYBOOK_ID = PlaybookId("pb-rerun")
+_OLD_LIMIT = Decimal(15)
+
+
+def _position(*, topic: str = "Days until I'm paid", limit: Decimal = _OLD_LIMIT) -> Position:
+    return Position(
+        id=PositionId("p1"),
+        topic=topic,
+        type=PositionType.NUMBER,
+        rule=NumberRule(
+            unit=Unit.DAYS,
+            direction=Direction.LOWER_IS_BETTER,
+            preferred_limit=limit,
+            acceptable_limit=Decimal(30),
+        ),
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+
+
+def _playbook(*positions: Position) -> Playbook:
+    return Playbook(
+        id=_PLAYBOOK_ID,
+        schema_version=1,
+        name="Rerun",
+        side="service provider",
+        customer_id=None,
+        positions=positions,
+        starter=False,
+    )
+
+
+def _check(
+    *,
+    decision: CheckDecision | None = CheckDecision.CHANGED,
+    label: Level | None = Level.PREFERRED,
+) -> PositionCheck:
+    return PositionCheck(
+        review_id=_REVIEW,
+        position_id=PositionId("p1"),
+        schema_version=1,
+        decision=decision,
+        your_label=label,
+        note=Wording(text="Kept my note.", written_by=WrittenBy.USER),
+        changed_at=NOW,
+    )
+
+
+def test_unchanged_position_keeps_its_check() -> None:
+    old = _playbook(_position())
+    check = _check()
+    result = carry_checks(old, old, (check,), NOW)
+    assert result == CarryResult(kept=(check,), reset=(), orphaned=())
+
+
+def test_changed_position_keeps_its_note_and_loses_its_decision_and_label() -> None:
+    old = _playbook(_position(limit=_OLD_LIMIT))
+    new = _playbook(_position(limit=Decimal(10)))
+    check = _check()
+    later = datetime(2026, 12, 10, 9, 0, 0)
+    result = carry_checks(old, new, (check,), later)
+    assert result.kept == ()
+    assert result.orphaned == ()
+    assert len(result.reset) == 1
+    reset = result.reset[0]
+    assert reset.decision is None
+    assert reset.your_label is None
+    assert reset.note == check.note
+    assert reset.changed_at == later
+
+
+def test_removed_position_is_orphaned_and_nothing_is_deleted() -> None:
+    old = _playbook(_position())
+    new = _playbook()
+    check = _check()
+    result = carry_checks(old, new, (check,), NOW)
+    assert result == CarryResult(kept=(), reset=(), orphaned=(check,))
+
+
+def _ready_review(tmp_path: Path) -> tuple[CliEnv, ReviewId]:
+    env = make_env(tmp_path, ai_client=CountingClient())
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    privacy(env, review_id=review_id, confirm=True)
+    send(env, review_id=review_id)
+    return env, review_id
+
+
+def _change_limit(env: CliEnv, review_id: ReviewId, *, topic: str | None = None) -> None:
+    """Change the playbook's one position: its limit, or its topic when given."""
+
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        playbook = engine.store.load_playbook(row.playbook_id)
+        assert playbook is not None
+        position = playbook.positions[0]
+        rule = position.rule
+        assert isinstance(rule, NumberRule)
+        if topic is None:
+            changed = dataclasses.replace(
+                position, rule=dataclasses.replace(rule, preferred_limit=rule.preferred_limit + 1)
+            )
+        else:
+            changed = dataclasses.replace(position, topic=topic)
+        engine.store.save_playbook(dataclasses.replace(playbook, positions=(changed,)))
+
+
+def _stdout(env: CliEnv) -> str:
+    return cast(io.StringIO, env.stdout).getvalue()
+
+
+def test_rerun_is_refused_unless_ready_or_done(tmp_path: Path) -> None:
+    env = make_env(tmp_path, ai_client=CountingClient())
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    privacy(env, review_id=review_id, confirm=True)
+    try:
+        rerun(env, review_id=review_id)
+    except CommandRefused as refusal:
+        assert refusal.key == "not_ready_to_rerun"
+    else:
+        raise AssertionError("a draft must be refused")
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is ReviewStatus.DRAFT
+
+
+def test_rerun_is_refused_when_the_playbook_is_deleted(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        engine.store.delete_playbook(row.playbook_id)
+    try:
+        rerun(env, review_id=review_id)
+    except CommandRefused as refusal:
+        assert refusal.key == "playbook_deleted"
+    else:
+        raise AssertionError("a deleted playbook must refuse the re-run")
+
+
+def test_rerun_saves_a_new_snapshot_and_keeps_the_old_one(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        first = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)[0].payload
+    _change_limit(env, review_id)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    with open_engine(env) as engine:
+        snapshots = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+        playbook = engine.store.load_playbook(_row(engine, review_id).playbook_id)
+    assert len(snapshots) == 2
+    assert snapshots[0].payload == first
+    assert playbook is not None
+    assert snapshots[1].payload == encode(playbook)
+
+
+def _row(engine: Engine, review_id: ReviewId) -> ReviewRow:
+    row = engine.store.load_review(review_id)
+    assert row is not None
+    return row
+
+
+def test_rerun_keeps_the_privacy_check(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        before = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
+    _change_limit(env, review_id)
+    rerun(env, review_id=review_id)
+    with open_engine(env) as engine:
+        after = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
+    assert len(before) == 1
+    assert after == before
+
+
+def test_rerun_prints_the_call_estimate_and_the_party_line(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    _change_limit(env, review_id)
+    with open_engine(env) as engine:
+        clause_record = engine.store.load_latest_derived(review_id, "split")
+        assert clause_record is not None
+        shape: Any = tuple[Clause, ...]
+        clauses = len(decode(clause_record.output, shape, part="derived"))
+        playbook = engine.store.load_playbook(_row(engine, review_id).playbook_id)
+    assert playbook is not None
+    words = sum(isinstance(item.rule, WordsRule) for item in playbook.positions)
+    calls = estimate_calls(len(playbook.positions), words, clauses)
+    rerun(env, review_id=review_id)
+    out = _stdout(env)
+    assert plain_words("rerun_calls", None, {"n": calls}) in out
+    assert plain_words("rerun_party_kept", None, {}) in out
+
+
+def test_steps_before_the_snapshot_hit_the_cache(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        split_before = engine.store.load_latest_derived(review_id, "split")
+        match_before = engine.store.load_latest_derived(review_id, "match")
+    assert split_before is not None
+    assert match_before is not None
+    _change_limit(env, review_id)
+    rerun(env, review_id=review_id)
+    with open_engine(env) as engine:
+        split_after = engine.store.load_latest_derived(review_id, "split")
+        match_after = engine.store.load_latest_derived(review_id, "match")
+    assert split_after is not None
+    assert match_after is not None
+    assert split_after.cache_key == split_before.cache_key
+    assert match_after.cache_key != match_before.cache_key
+
+
+def test_rerun_without_an_ai_client_changes_nothing(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        engine.store.save_position_check(dataclasses.replace(_check(), review_id=review_id))
+        engine.store.set_status(review_id, ReviewStatus.DONE, NOW)
+    no_client = dataclasses.replace(env, ai_client=None)
+    with open_engine(no_client) as engine:
+        snapshots = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+        checks = engine.store.load_position_checks(review_id)
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        status = row.status
+    with pytest.raises(ValueError):
+        rerun(no_client, review_id=review_id)
+    with open_engine(no_client) as engine:
+        assert engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT) == snapshots
+        assert engine.store.load_position_checks(review_id) == checks
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is status
+
+
+def test_done_moves_to_running_and_ends_ready_to_check(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        engine.store.set_status(review_id, ReviewStatus.DONE, NOW)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is ReviewStatus.READY_TO_CHECK
+
+
+def test_a_failed_run_ends_interrupted_and_resume_continues(tmp_path: Path) -> None:
+    backend = InMemoryPasswordBackend()
+    flag = CancelFlag()
+    client = CountingClient()
+    env = make_env(tmp_path, ai_client=client, cancel_flag=flag, backend=backend)
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    privacy(env, review_id=review_id, confirm=True)
+    send(env, review_id=review_id)
+    _change_limit(env, review_id, topic="Days until the invoice is paid")
+    sent = len(client.requests)
+    client.on_call = lambda number: flag.set() if number == sent + 2 else None
+    assert rerun(env, review_id=review_id) is not ExitCode.OK
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is ReviewStatus.INTERRUPTED
+    resumed = make_env(tmp_path, ai_client=CountingClient(), backend=backend)
+    assert resume(resumed, review_id=review_id) is ExitCode.OK
+    with open_engine(resumed) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is ReviewStatus.READY_TO_CHECK

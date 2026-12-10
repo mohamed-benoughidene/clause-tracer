@@ -1,0 +1,19 @@
+{
+  "values": [
+    {
+      "amount_text": null,
+      "answer": null,
+      "clause_id": "5.4",
+      "condition_quote": null,
+      "quote": "Invoices will be paid within 60 days of the invoice date.",
+      "raw_value": "60 days",
+      "sentence_ids": [
+        "5.4.s1"
+      ],
+      "start_point_as_written": "the invoice date",
+      "total_text": null,
+      "unit_as_written": "days",
+      "vague": false
+    }
+  ]
+}

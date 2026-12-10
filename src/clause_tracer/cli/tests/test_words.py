@@ -56,6 +56,7 @@ ALLOWED_SLOTS = frozenset(
         "positions",
         "date",
         "folder",
+        "position",
     }
 )
 

@@ -246,6 +246,8 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 
 | Point | Full text |
 | --- | --- |
+| **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows the price in dollars. | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
+| Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9; question 26; and the paid-run tests | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [testing strategy 7.5](../testing-strategy.md#75-budget) |
 | Does the app record the provider of each call and check it against the zero-retention list? (stage 9) | [system design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
 | Final input limits, real cost per review and length caps of AI text (first paid run) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Re-check prices and the zero-retention list, and build the spend cap, before any paid run | [ADR 0010 action item 1](../adr/0010-starting-models.md#action-items), [ADR 0013 action item 4](../adr/0013-test-layers-and-release-gates.md#action-items) |

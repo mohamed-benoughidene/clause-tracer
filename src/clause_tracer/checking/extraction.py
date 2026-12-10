@@ -32,6 +32,7 @@ from clause_tracer.checking.values import check_value
 from clause_tracer.core import (
     AiClient,
     AiRequest,
+    CallInputs,
     CancelCheck,
     CheckedValue,
     Clause,
@@ -49,7 +50,6 @@ from clause_tracer.core import (
     ReviewCancelled,
     SentenceId,
     Span,
-    StepInputs,
 )
 
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: a structured reply is short
@@ -187,7 +187,7 @@ def _one_position(
         return build_request(
             prompt=prompt,
             slots=slots,
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key=str(position.id)),
             model=ExtractReply,
             settings=settings,
             max_tokens=MAX_TOKENS,
@@ -284,7 +284,7 @@ def _governing_law(
         return build_request(
             prompt=prompt,
             slots=slots,
-            inputs=StepInputs(),
+            inputs=CallInputs(call_key="law"),
             model=GoverningLawReply,
             settings=settings,
             max_tokens=MAX_TOKENS,

@@ -1,0 +1,19 @@
+{
+  "values": [
+    {
+      "amount_text": null,
+      "answer": null,
+      "clause_id": "3.2",
+      "condition_quote": null,
+      "quote": "The Developer will make reasonable revisions to the Deliverables at the Agency's request.",
+      "raw_value": null,
+      "sentence_ids": [
+        "3.2.s1"
+      ],
+      "start_point_as_written": null,
+      "total_text": null,
+      "unit_as_written": null,
+      "vague": true
+    }
+  ]
+}

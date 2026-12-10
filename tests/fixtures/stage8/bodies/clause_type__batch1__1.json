@@ -1,0 +1,104 @@
+{
+  "items": [
+    {
+      "clause_id": "p1",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "p2",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "(1)",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "(2)",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "p3",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "(A)",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "(B)",
+      "type": "Parties"
+    },
+    {
+      "clause_id": "1",
+      "type": "Other standard terms"
+    },
+    {
+      "clause_id": "1.1",
+      "type": "Other standard terms"
+    },
+    {
+      "clause_id": "1.2",
+      "type": "Other standard terms"
+    },
+    {
+      "clause_id": "2",
+      "type": "Start, length and renewal"
+    },
+    {
+      "clause_id": "2.1",
+      "type": "Start, length and renewal"
+    },
+    {
+      "clause_id": "2.2",
+      "type": "Start, length and renewal"
+    },
+    {
+      "clause_id": "3",
+      "type": "Scope of work"
+    },
+    {
+      "clause_id": "3.1",
+      "type": "Scope of work"
+    },
+    {
+      "clause_id": "3.3",
+      "type": "Deadlines and delays"
+    },
+    {
+      "clause_id": "3.4",
+      "type": "How the work is done"
+    },
+    {
+      "clause_id": "4.2",
+      "type": "Changes to the deal"
+    },
+    {
+      "clause_id": "5",
+      "type": "Fees and price terms"
+    },
+    {
+      "clause_id": "5.1",
+      "type": "Fees and price terms"
+    },
+    {
+      "clause_id": "5.5",
+      "type": "Expenses and tax"
+    },
+    {
+      "clause_id": "5.6",
+      "type": "Expenses and tax"
+    },
+    {
+      "clause_id": "6",
+      "type": "What the other side provides"
+    },
+    {
+      "clause_id": "6.1",
+      "type": "What the other side provides"
+    },
+    {
+      "clause_id": "7.3",
+      "type": "Existing tools and materials"
+    }
+  ]
+}

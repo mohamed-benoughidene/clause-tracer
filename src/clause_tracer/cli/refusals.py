@@ -11,6 +11,8 @@ REFUSAL_EXIT: Mapping[str, ExitCode] = MappingProxyType(
         "not_confirmed": ExitCode.USAGE,
         "pick_playbook": ExitCode.USAGE,
         "not_interrupted": ExitCode.USAGE,
+        "not_ready_to_rerun": ExitCode.USAGE,
+        "playbook_deleted": ExitCode.USAGE,
         "passphrase_mismatch": ExitCode.LOCAL,
         "passphrase_empty": ExitCode.LOCAL,
         "passphrase_unreadable": ExitCode.LOCAL,

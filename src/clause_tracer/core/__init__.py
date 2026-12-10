@@ -7,6 +7,7 @@ from clause_tracer.core.ai import (
     AiRecord,
     AiReply,
     AiRequest,
+    CallInputs,
     PromptMessage,
     StepInputs,
     Usage,
@@ -177,7 +178,7 @@ from clause_tracer.core.playbook import (
     WordsRule,
     YesNoRule,
 )
-from clause_tracer.core.playbook_checks import check_playbook
+from clause_tracer.core.playbook_checks import check_playbook, positions_same_levels
 from clause_tracer.core.ports import (
     AiClient,
     CancelCheck,
@@ -262,6 +263,7 @@ __all__: list[str] = [
     "Answer",
     "AutoDeletePolicy",
     "CallFailed",
+    "CallInputs",
     "CallPrices",
     "CancelCheck",
     "can_move",
@@ -428,6 +430,7 @@ __all__: list[str] = [
     "apply_auto_delete_setting",
     "assert_all_used",
     "check_playbook",
+    "positions_same_levels",
     "combine_rule_4",
     "contains_phrase",
     "count_sentences",

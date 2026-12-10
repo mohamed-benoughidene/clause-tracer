@@ -84,6 +84,23 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("not_interrupted", None): (
         "Review {id} isn’t interrupted, so there’s nothing to resume. Its status is {status}."
     ),
+    ("not_ready_to_rerun", None): (
+        "Review {id} can't be re-run yet. Its status is {status}. A review can be re-run only "
+        "when it is ready to check or done. Finish or resume it first."
+    ),
+    ("playbook_deleted", None): (
+        "The playbook of review {id} was deleted, so the review can't be re-run. Its results "
+        "are kept. Start a new review with another playbook to check the contract again."
+    ),
+    ("rerun_calls", None): ("This re-run will make about {n} AI calls."),
+    ("rerun_party_kept", None): ("Your party details were kept."),
+    ("rerun_reset", None): (
+        "{position} changed in the playbook, so its decision and your label were cleared. "
+        "Your note was kept."
+    ),
+    ("rerun_orphan", None): (
+        "{position} is no longer in the playbook. Its decision and note are kept."
+    ),
     ("unreadable_file", None): (
         "This file is damaged or isn’t a kind Clause Tracer can read, so it can’t be "
         "checked. Save a fresh copy from the program that made it and load that, or save the "
