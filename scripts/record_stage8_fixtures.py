@@ -130,6 +130,7 @@ def record(bodies_dir: Path = BODIES_DIR, output_path: Path = REPLAY_PATH) -> fr
     output_path.write_text(
         json.dumps(client.replay(), indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return client.used()
 
