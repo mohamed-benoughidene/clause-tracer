@@ -159,6 +159,7 @@ from clause_tracer.core.link_map import (
     OutsideDocument,
     Override,
 )
+from clause_tracer.core.lookalike import LookAlike, find_lookalikes
 from clause_tracer.core.match_fold import fold_for_matching
 from clause_tracer.core.offsets import original_to_sent_span
 from clause_tracer.core.placeholders import (
@@ -330,6 +331,7 @@ __all__: list[str] = [
     "Level",
     "LinkMap",
     "LocalError",
+    "LookAlike",
     "MatchFound",
     "MatchKey",
     "MatchOutcome",
@@ -440,6 +442,7 @@ __all__: list[str] = [
     "estimate_calls",
     "estimate_cost",
     "evidence_reasons",
+    "find_lookalikes",
     "fold_for_matching",
     "fold_for_quote_check",
     "in_warning_window",
