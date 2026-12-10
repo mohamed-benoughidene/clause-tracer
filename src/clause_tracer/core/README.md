@@ -281,6 +281,8 @@ The expected answers of the acceptance tests live in `tests/tables/`. Only the o
 | `scans.toml` | `[lists]` (the eight word lists), `[caps]` (one length cap per `TextSlot`), and `[[case]]` rows: `id`, `text`, `slot`, `label`, `allowed_numbers`, `acceptable_limits`, `known_placeholders`, `defined_roles`, `personal_data`, `clause_numbers`, `quote`, `source_text`, `instruction_given`, then the expected `findings` | S1-M5-T1 |
 | `cost_estimate.toml` | `id`, `positions`, `words_positions`, `clauses`, `contract_tokens`, `input_per_million`, `cached_input_per_million`, `output_per_million`, then the expected `calls`, `low_usd`, `high_usd` | S1-M5-T9 |
 | `match_fold.toml` | `id`, `text`, `expected` (the folded text) | S2-M5-T1 |
+| `auto_delete_policy.toml` | `id`, `setting`, `now`, `later`, `before_days`, `after_days` (and the optional `*_previous_days` and `*_lowered_at` keys), then the expected `in_force` and `in_force_later` | S6-M1-T7 |
+| `lookalike.toml` | `id`, `text`, `flagged` (the flagged words, empty when none) | S8-M8-T1 |
 
 ## Depends on
 Nothing. It imports no other clause_tracer module.

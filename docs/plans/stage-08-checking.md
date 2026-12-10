@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking` and the message templates (with changes in `core`, `privacy`, `links`, `cli`, `outputs`, the docs and the starter files) |
-| Status | In progress. Milestones 1 to 6 are merged and milestone 7 is built (pull request open); the owner accepted the plan on 7 Dec 2026 |
+| Status | Done, set on 10 Dec 2026 in the milestone 8 branch, as stage 7 did in its closing pull request. Milestones 1 to 7 are merged to `main`. CI (Linux and Windows) runs on the milestone 8 pull request, and S8-M8-T6 stays unticked until it passes. The owner accepted the plan on 7 Dec 2026 |
 | Branch | One branch for each milestone: `feat/checking-m1-pure-checks`, `feat/checking-m2-ai-plumbing`, `feat/checking-m3-text-sent`, `feat/checking-m4-matching`, `feat/checking-m5-extraction-trail`, `feat/checking-m6-words-judging`, `feat/checking-m7-message-rerun`, `feat/checking-m8-look-alikes`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 7 Dec 2026 |
 | Stage outline | [System design section 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
@@ -50,7 +50,7 @@ Milestones 2 to 8 build the rest of section 15.8. All are written in section 5:
 - [Spec](../spec.md) sections 2 (the fold), 5 (rules 1 to 10), 6.1 and 6.2 (steps and replies), 6.3 (Re-run) and 13.
 - [System design](../system-design.md) section 15.8 (the stage), 3.4 (the shapes), 4.2 (the offset chain and the last check before drawing).
 - [Testing strategy](../testing-strategy.md) sections 3, 4 (the `checking` row), 6.2, 6.3 and 10.
-- [ADR 0004](../adr/0004-code-layout.md), [ADR 0011](../adr/0011-who-writes-the-words.md), [ADR 0012](../adr/0012-missing-unsure-and-evidence-failures.md), [ADR 0005](../adr/0005-ai-client-and-structured-output.md), [ADR 0013](../adr/0013-test-layers-and-release-gates.md) and [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md), each with its amendments.
+- [ADR 0004](../adr/0004-code-layout.md), [ADR 0011](../adr/0011-who-writes-the-words.md), [ADR 0012](../adr/0012-missing-unsure-and-evidence-failures.md), [ADR 0005](../adr/0005-engine-runner-shapes-and-ports.md), [ADR 0013](../adr/0013-test-layers-and-release-gates.md) and [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md), each with its amendments.
 - [Constitution](../../Constitution.md), [AGENTS.md](../../AGENTS.md), [GIT_CONVENTIONS.md](../../GIT_CONVENTIONS.md).
 - The reports behind the stage: [Stage 8 checking design choices](../../reports/Stage%208%20checking%20design%20choices.md), [Hidden text threat evidence](../../reports/Hidden%20text%20threat%20evidence.md) and [Real project lessons for checking](../../reports/Real%20project%20lessons%20for%20checking.md).
 - The code as it stands: [`checking` README](../../src/clause_tracer/checking/README.md), [`core` README](../../src/clause_tracer/core/README.md), `core/quote_fold.py`, `core/draw_check.py`, `core/units.py`, `core/results.py`.
@@ -1377,7 +1377,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** Constitution T11; Spec 5.
   - **Depends on:** S8-M8-T1, S8-M8-T4b, S8-M8-T4p
 
-- [ ] **S8-M8-T5: Gated tasks (written down, never run in this stage)**
+- [x] **S8-M8-T5: Gated tasks (written down, never run in this stage)**
   - **Build:** Add the file `docs/plans/stage-08-gated-tasks.md`. It lists six paid or later checks, each with its precondition and what it settles. A gated task runs only after the spend ledger of stage 9 exists and the owner says yes in chat for that run (AGENTS.md; testing strategy 7.5).
     1. The 400-clause-id enum on the Anthropic endpoint (does a 400-value enum pass strict mode?).
     2. The per-endpoint schema test for every reply model (OpenAI, Anthropic and the OpenRouter route).
@@ -1428,8 +1428,8 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 - [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
 - [ ] The owner has been told what was built, and what the next stage should know.
 - [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] The end-to-end replay test on the sample contract gives the Spec 14.5 labels (system design 15.8, "Done when").
-- [ ] No paid AI call was made in this stage.
+- [x] The end-to-end replay test on the sample contract gives the Spec 14.5 labels (system design 15.8, "Done when"). `test_sample_labels_equal_the_spec_14_5_table` in `tests/test_stage8_end_to_end.py`, passed on 10 Dec 2026.
+- [x] No paid AI call was made in this stage. Checked on 10 Dec 2026: `cli/_wiring.py` gives the app `ai_client=None`, so `send` refuses before any call, and `adapters/openrouter` is not built.
 
 ## 8. Change log
 
@@ -1475,10 +1475,35 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 | 9 Dec 2026 | Code review of milestone 6 (high effort). Owner chose to fix two points: S8-M6-T8 (the quote sent to the AI goes through `hide_names`; an empty quote makes no AI call) and S8-M6-T9 (the builder writes the word `clause` before a clause number; the test helper strips it). Open, not decided: the form of `{clause}` for an unnumbered clause; the silent drop of a part when a slot has no source; a clause with an invalid type gets no type; owner files are not in the step cache key | The text step leaked original wording to the AI; the real clause number is bare, so sentences lost the word clause | None |
 | 9 Dec 2026 | S8-M6-T1, T2, T3a, T3 | Owner approved the three drafted files in plain words (clause types, 91 panel entries, 125 cases). Plan fixes that follow: `PanelPart` gains `NOTE`; slots `playbook` and `limit_name`; `limit` carries its unit; key rules written out; no template readings; the sample-equality test is replaced by `test_every_entry_has_a_row`. Open for the owner: the form of `{clause}` when a contract has no clause numbers (the builder raises `ValueError` until then) | The drafts differ from the ux-copy 4.7 starter samples, which cannot cover a playbook of the user's own | None |
 | 8 Dec 2026 | S8-M6-T3 to T6, M7-T7 | Plan fix, owner approved: `build_panel` gets `clause_numbers` and the plan names the source of every slot (`heading` has none in stage 8); T4 spells out the `judge_positions` arguments and adds the core shapes to its files; T5 adds `cli/labelling.py` (`label_inputs`), makes `text_step` build the label and a panel for every position, and names the `ScanContext` fields and the part-to-slot map; T4 to T6 name their place in `sent_steps` (judge, text, types after extract), full `step_inputs` and the existing-test clause; M7-T7 uses `label_inputs`; M5 tasks ticked, status line says M1 to M5 built | Gaps found in a read before the owner-file work; a new step would otherwise stop on a missing input or an unscripted existing test | None |
+| 10 Dec 2026 | S8-M8-T5 built: `docs/plans/stage-08-gated-tasks.md` lists the six gated checks, each with a precondition, what it settles, a pass condition and a result line (all "Not run"). The batch check names the match step's batch of 15 (`CLAUSE_BATCH_SIZE`); the clause-type step's batch of 25 is not covered | Task S8-M8-T5 |
+| 10 Dec 2026 | S8-M8-T6 close: status lines of `AGENTS.md`, `README.md`, testing strategy section 13 and the plans README (stage 8 row, gated file row, one list) updated; module READMEs `cli`, `core` and `links` corrected; `checking`, `outputs` and `privacy` READMEs checked, no change needed. Plan status set to Done; T6 stays unticked until CI passes | Task S8-M8-T6 |
+| 10 Dec 2026 | Leftovers from task S8-M8-T6 checked in code: three confirmed and listed in section 9 and the plans README one list. No code changed | Task S8-M8-T6 |
 
 ## 9. Notes for the next stage
 
-Filled in when the stage is done. Known already:
+Filled in on 10 Dec 2026, when the stage closed in the docs. The CI run (Linux and Windows) and the heavy test run have not happened yet; they happen on the milestone 8 pull request.
+
+**What was built.** Milestone 1: the quote check, the number reader, the start-point list and the owner tables. Milestone 2: the reply shapes and parser, the schema builder, the prompt files with their hash manifest, the scripted AI fake and the request builder. Milestone 3: the offset map and the sent text, with known names in typed text. Milestone 4: the word search, joining the searches and the match step. Milestone 5: the extraction step and the evidence trail. Milestone 6: the panel text, the judge step, the AI wording with scans and the clause-type step. Milestone 7: the message (`outputs/message.py`), Re-run and the end-to-end replay of the Spec 14.5 sample. Milestone 8: the look-alike letters (the vendored Unicode 18.0.0 data, the finder in `core`, the warning in `ingest`, the unsure label and the panel sentence), the gated checks file and the close.
+
+**Against the outline (system design 15.8).** The outline lists the look-alike check as a stage 5 leftover that stage 8 must build, so M8 matches it. Re-run is built here, except the party question and the price in dollars, which stage 9 builds. The other outline items were not compared line by line in this close.
+
+**Deviations.** Section 10 has them.
+
+**Open for stage 9.**
+
+- The app wiring has `ai_client=None` and no input classes, so `send` refuses. Stage 9 sets both, as above.
+- Gated checks: the six checks in `docs/plans/stage-08-gated-tasks.md`. None is run.
+- Assumptions that wait for the first paid run: `CLAUSE_BATCH_SIZE` of 15 (`checking/matching.py`), `MAX_TOKENS` of 2000 (`checking/matching.py`), the pair retry wording and the level sentence format. The owner approves the wording and the values. The cost table counts two pair calls for each position; the report counts two for each candidate clause, so the estimate can be low until the first run.
+- A clause with no visible text in the sent text is sent as an empty line (M4 review). The owner left it until real contracts show whether it happens.
+- Leftover 1: a panel part is left out with no record when a template slot has no source (`checking/panel.py`, the `except KeyError` in `add`). No warning is shown.
+- Leftover 2: a clause whose type is outside the closed list gets no type. The count is kept in `ClauseTypes.dropped_ids`, and no code in `cli` or `outputs` reads it.
+- Leftover 3: the owner's data files are not in the step cache key. `cli/steps.py` `cache_key` hashes the step name, version, prompt hash, model, privacy mode and inputs. The prompt hashes cover the prompt `.txt` files only (`checking/prompt_files/manifest.toml` locks those). Outside the key: `checking/templates/panel.toml` (the text step), `cli/starters/starter_keywords.toml` (the match step), `cli/starters/clause_types.toml` (the types step) and `checking/prompt_files/sample_lines.toml` (the text step's prompt). A change to one of them can reuse an old saved result. No decision on a fix is recorded.
+- The undefined-terms list from `links` has no user in stage 8. Its use stays open (one list).
+- The look-alike limit is in `src/clause_tracer/core/README.md`, "Known limits".
+
+**Checks at the close.** `scripts/check.sh` passed on the owner's computer on 10 Dec 2026. CI has not run on milestone 8.
+
+Earlier notes, kept as written:
 
 - Stage 9 asks the party question again in Re-run and shows the price in dollars (owner, 7 Dec 2026).
 - Provider-specific schema changes happen in the stage 9 adapter.
