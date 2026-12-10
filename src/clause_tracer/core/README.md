@@ -262,6 +262,10 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are 
 
 Two folds: `fold_for_quote_check` is the narrow Spec 2 fold that confirms a quote; `fold_for_matching` is the wide fold for finding names, terms and keywords. A quote is never confirmed on the wide fold.
 
+## Known limits
+
+- The look-alike check flags a word only when it holds both alphabets. A word made fully of look-alike letters from one other alphabet (for example a whole word in Cyrillic that reads as Latin) is not flagged.
+
 ## Owner tables
 The expected answers of the acceptance tests live in `tests/tables/`. Only the owner edits them (Constitution T11): no commit may change code and an owner table together, and `scripts/check_owner_tables.py` checks this. Each file starts with the header line, then a `# Format:` line naming its owner task.
 
