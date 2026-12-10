@@ -212,3 +212,4 @@ A log line and a details text hold codes, class names, ids, counts and costs. Th
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
 - The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).
 - A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8).
+- The step cache key does not hold the owner's data files: `checking/templates/panel.toml`, `starters/starter_keywords.toml`, `starters/clause_types.toml` and `checking/prompt_files/sample_lines.toml`. After a change to one of them, a saved result can be used again.

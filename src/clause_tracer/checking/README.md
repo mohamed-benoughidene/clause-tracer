@@ -392,6 +392,8 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 - A zero-width or bidi character removed from a quote that holds no marker
   still gives an unsure label (`quote_not_confirmed`), because that quote is
   checked once, against the original, and the check refuses it.
+- `build_panel` leaves out a panel part when a slot of its template has no source. It records nothing and shows no warning.
+- `sort_not_covered` gives no type to a clause when the reply names a type that is not on the list. The count is kept in `dropped_ids`, and no code in `cli` or `outputs` reads it.
 
 ## Depends on
 core only. The AI client is passed in by cli.
