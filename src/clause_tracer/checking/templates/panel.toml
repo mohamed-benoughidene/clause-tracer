@@ -117,6 +117,10 @@ source = "ux-copy 4.7, Read first: hidden text; Spec 5 Rule 9"
 text = "This one is unsure. The quote includes text the app couldn't read."
 source = "ux-copy 4.7, Unreadable text"
 
+[entry."lead.lookalike_text.any"]
+text = "This one is unsure. A word here has a letter from another alphabet that looks like an English one, so the quote may not say what it seems to. Check it yourself."
+source = "ux-copy 4.7, Look-alike letters"
+
 [entry."lead.unloaded_document.any"]
 text = "This one is unsure. The evidence refers to a document that isn't loaded, and that document could change the result."
 source = "ux-copy 4.7, Unloaded doc; Spec 5 Rule 10"
@@ -223,6 +227,10 @@ source = "ux-copy 4.7, Source line (unsure form)"
 
 [entry."source_line.undecodable_text.any"]
 text = "Unsure: this wording sits in text the app couldn't read."
+source = "ux-copy 4.7, Source line (unsure form)"
+
+[entry."source_line.lookalike_text.any"]
+text = "Unsure: this wording has a letter from another alphabet that looks like an English one."
 source = "ux-copy 4.7, Source line (unsure form)"
 
 [entry."source_line.unloaded_document.any"]

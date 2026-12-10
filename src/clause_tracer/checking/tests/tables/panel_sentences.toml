@@ -845,6 +845,25 @@ word_list = true
 expected = "This one is unsure. The quote includes text the app couldn't read."
 
 [[case]]
+id = "lead-lookalike-text-any"
+entry = "lead.lookalike_text.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["lookalike_text"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. A word here has a letter from another alphabet that looks like an English one, so the quote may not say what it seems to. Check it yourself."
+
+[[case]]
 id = "lead-unloaded-document-any"
 entry = "lead.unloaded_document.any"
 part = "LEAD"
@@ -1489,6 +1508,25 @@ starter = false
 missing = false
 word_list = true
 expected = "Unsure: this wording sits in text the app couldn't read."
+
+[[case]]
+id = "source-line-lookalike-text-any"
+entry = "source_line.lookalike_text.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["lookalike_text"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: this wording has a letter from another alphabet that looks like an English one."
 
 [[case]]
 id = "source-line-unloaded-document-any"
