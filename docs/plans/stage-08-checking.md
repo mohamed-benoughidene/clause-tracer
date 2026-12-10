@@ -1327,7 +1327,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** Constitution T11; D23, D24 of the reports; Spec 5.
   - **Depends on:** None
 
-- [ ] **S8-M8-T2: Vendor the Unicode data (ask first)**
+- [x] **S8-M8-T2: Vendor the Unicode data (ask first)**
   - **Build:** **The download is done (see the note below), so skip the download steps.** The original instruction was to ask the owner before any download: state the two filenames and sources, which the planner checked on 7 Dec 2026: `https://www.unicode.org/Public/18.0.0/ucd/Scripts.txt` (191 KB) and `https://www.unicode.org/Public/security/latest/confusables.txt` (no `security/18.0.0/` folder exists; `latest/` was last changed 2026-09-01, the 18.0.0 release date, so the header line of the downloaded file must say version 18.0.0 or the agent stops and tells the owner). After a yes, download each file into its own new empty folder outside the repo, read each file, check its header version line says 18.0.0, print the SHA-256 of each file and show both to the owner in the pull request (the hash cannot be known before the download, so the owner sees it after), and copy it to `src/clause_tracer/core/data/` with one added first line `# Vendored from <address>, Unicode 18.0.0, SHA-256 <hash of the original bytes>.`. Create `scripts/vendor_unicode.py` (reads the two vendored files, writes `core/_lookalike_data.py`; the command is documented in `scripts/README.md`) and run it. The generator writes typed `Final` tuples and a `Final[Mapping[str, str]]` (mypy strict), and after writing it runs `ruff format` on the file with `subprocess.run([sys.executable, "-m", "ruff", "format", path], check=True)`, so the committed bytes are the formatted bytes. Every file the script writes is written with `newline="\n"`, so Windows writes the same bytes (the M7 recorder fault). `test_generated_data_equals_what_the_script_writes` runs both steps into a temporary file. No exclude is added to `pyproject.toml`. Add to `THIRD_PARTY_NOTICES.md` a section with the text of the Unicode License v3 as it appears in the files' own copyright header, naming the two files. `scripts/check_licences.py` checks the licences of installed packages only, not files, so it is not changed; the file tests below take its place (the owner accepted the Unicode License v3 as a named exception on 7 Dec 2026, ADR 0016).
   - **Download done.** The owner approved it on 10 Dec 2026. Use the two files in `research_notes/datasets/unicode-18/` (git-ignored) and do not download again. `Scripts.txt`: 196089 bytes, header 18.0.0, SHA-256 `0071fd81b6aeae25f6e8bce8efec3066a6476a91b49bdb2f52dc76e817862a6a`. `confusables.txt`: 763128 bytes, header version 18.0.0, SHA-256 `6ed3ee967c9dfdf6677d563c9985182fbc50a2efb7d6059cd57b2e2ce18f5b92`. If a file or a hash differs, stop and tell the owner. The folder is not in git, so the planner sends the two files to the build machine before this task (`instabox exec --stdin`). The version lines are `# Scripts-18.0.0.txt` and `# Version: 18.0.0`. Neither file starts with a byte-order mark, so the added `Vendored from` line goes first and the hash covers the original bytes.
   - **Files:** `src/clause_tracer/core/data/confusables.txt`, `src/clause_tracer/core/data/Scripts.txt`, `scripts/vendor_unicode.py`, `src/clause_tracer/core/_lookalike_data.py`, `THIRD_PARTY_NOTICES.md`, `scripts/README.md`, `tests/test_vendor_unicode.py`.
@@ -1336,7 +1336,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** Constitution T1; ADR 0016 (legal positions stay with the owner); AGENTS.md (never download without a yes; downloaded files are untrusted: read them first); D21, D22 of the reports.
   - **Depends on:** S8-M8-T1
 
-- [ ] **S8-M8-T3: The look-alike finder**
+- [x] **S8-M8-T3: The look-alike finder**
   - **Build:** Create `src/clause_tracer/core/lookalike.py`: `@dataclass(frozen=True, slots=True, kw_only=True) class LookAlike`: `span: Span` (the word), `characters: tuple[str, ...]` (the confusable characters in it). `def find_lookalikes(text: str) -> tuple[LookAlike, ...]` in text order, by the rule of the design above, using the generated tables of `core/_lookalike_data.py` (script ranges and look-alike prototypes, made by S8-M8-T2). `core` reads no file at run time (Constitution T1). Export `LookAlike` and `find_lookalikes` from `core`.
   - **Files:** `src/clause_tracer/core/lookalike.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/tests/test_lookalike.py`, `src/clause_tracer/core/README.md` (the new shapes).
   - **Tests first:** `test_lookalike_table` (reads `tables/lookalike.toml`); `test_match_key_does_not_fold_the_four_pairs` (rows of `match_fold.toml`; this test already exists for the loader; the new rows must pass without a change to `match_fold.py`); `test_every_flagged_word_has_a_latin_letter_and_a_confusable`; `test_text_without_non_ascii_letters_is_never_flagged` (Hypothesis over ASCII text); `test_spans_are_code_points_of_the_text`; `test_a_word_is_a_run_bounded_by_space_or_punctuation`.
@@ -1352,7 +1352,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** Constitution T1, T11, S3; D24; Spec 5 (never guess).
   - **Depends on:** S8-M8-T3, S8-M8-T4a, S8-M8-T4b
 
-- [ ] **S8-M8-T4b: Let the label table name a look-alike quote**
+- [x] **S8-M8-T4b: Let the label table name a look-alike quote**
   - **Build:** First add the field `lookalike: tuple[Span, ...] = ()` to `UnreadableSpans` in `core/results.py`. Then in `core/sample_input.py` add `"lookalike"` to `_ON_CHOICES` and make `_evidence_for` and `parse_label_inputs` collect the spans of quotes with `on = "lookalike"` into `UnreadableSpans.lookalike` the way they do for `hidden` No table change in this commit.
   - **Files:** `src/clause_tracer/core/sample_input.py`, `src/clause_tracer/core/results.py`, `src/clause_tracer/core/tests/test_sample_input.py`, `src/clause_tracer/core/README.md` (the new field).
   - **Tests first:** `test_a_quote_marked_lookalike_fills_the_lookalike_spans`; the existing label table must still pass unchanged.
@@ -1360,7 +1360,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** Constitution T11 (code only; the rows follow in S8-M8-T4a).
   - **Depends on:** None
 
-- [ ] **S8-M8-T4p: Accept the look-alike panel key**
+- [x] **S8-M8-T4p: Accept the look-alike panel key**
   - **Build:** In `src/clause_tracer/checking/panel.py` add the name `"lookalike_text"` to the second block of `_NAMES`, so the loader accepts the keys `lead.lookalike_text.any` and `source_line.lookalike_text.any` before the reason code exists. No owner file changes.
   - **Files:** `src/clause_tracer/checking/panel.py`, `src/clause_tracer/checking/tests/test_panel.py`.
   - **Tests first:** `test_load_templates_accepts_the_lookalike_key` (a temporary template file with both keys loads).
@@ -1505,3 +1505,6 @@ Filled in when the stage is done. Known already:
 | 10 Dec 2026 | S8-M8-T1 to T4b, T4p (new) | Plan check of M8: the panel lines and warning words move from T1 to T4a; T4p lets the loader accept the key first; T4 gets `cli/words.py`, the three new enum counts and the READMEs; T2 writes `\n` endings; T1 gets the table header and rows from research | The loader would refuse the panel key and the warning had no words in the code | Approved 10 Dec 2026 |
 | 10 Dec 2026 | D23 | Wording: where script and category come from, and exactly what ends a word; the prototype reading of question 12 (54 letters and 2 symbols that can never be inside a word) | Two builders could read the old text differently | Approved 10 Dec 2026 (question 12) |
 | 10 Dec 2026 | S8-M8-T1 to T3 | The unit list is removed from D23 and the tasks (question 13) | It changes no result with Unicode 18.0.0 | Approved 10 Dec 2026 |
+| 10 Dec 2026 | S8-M8-T2 | The Unicode License v3 body in `THIRD_PARTY_NOTICES.md` is from `https://www.unicode.org/license.txt`; the files' own headers hold only the copyright line and a terms link, which are quoted too | The plan expected the licence text in the headers | No |
+| 10 Dec 2026 | S8-M8-T3 | `LookAlike.characters` is added to the plain-text list in `core/tests/test_written_by.py` (the owner approved this one entry) | A new text field must be listed | No |
+| 10 Dec 2026 | S8-M8-T4b | `core/tests/test_shapes.py` and the `UnreadableSpans` row of `docs/system-design.md` 3.4 change too | The shape test compares the two | No |
