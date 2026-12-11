@@ -45,7 +45,7 @@ Every plan starts with a header table. It has five rows: Stage, Status, Branch, 
 3. **Read first.** The sections of the spec, the system design, the testing strategy and the decision records that govern this stage. The plan links to them and does not repeat them.
 4. **Checks before starting.** Anything that must be confirmed before the first task, such as an unverified assumption.
 5. **Milestones and tasks.** Two to six milestones. Each milestone is a set of tasks that together give one result you can see or test.
-6. **Open questions.** Points the docs do not settle. Each one goes to the owner before the task that needs it.
+6. **Open questions.** Points the docs do not settle. Each one is answered before the task that needs it, by the owner or by the planner (see [Who answers a question](#who-answers-a-question)).
 7. **Done when.** The checks that close the stage.
 8. **Change log.** Dated notes of every change made to the plan after it was accepted.
 9. **Notes for the next stage.** Filled in when the stage is done: what was built, what differs from the outline, a summary of the deviations, what the next stage should know.
@@ -59,7 +59,15 @@ Plans for stages 1 to 4 were written before part 10 existed and are not changed.
 
 **A task says:** what to build (the exact files, names, fields with their types, and function signatures), which tests are written first (each by name, with its input and expected result), when it is done (a command and its expected outcome), which rules shaped it (Constitution rule ids, decision records), and which tasks it depends on ("Depends on"). The implementer makes no design choice (see "Who writes and who implements").
 
-**Owner tasks.** A task marked "(Owner)" is done by the owner alone. The agent ticks it only after the owner says it is done.
+**Owner tasks.** A task marked "(Owner)" is the owner's own. For some, such as saying "go" before a paid run or reading a golden-file diff, the owner does it alone. When the task produces a table, a list or words that users see, the planner or the lead agent prepares a draft first. The agent that implements the plan never drafts expected values: it stops at the task.
+
+1. Research proven, well-documented examples of the same kind of table or wording.
+2. Write a draft, with a link beside each source.
+3. Have a second, stronger model read the draft.
+4. Show the owner the draft in plain words, with the sources.
+5. When the owner approves it, commit it as an owner commit, with no code, and the footer `Owner-Approved-Tables: yes`.
+
+The agent ticks an owner task only after the owner approves it or says it is done.
 
 **Status.** A plan is in one of four states.
 
@@ -77,7 +85,7 @@ Only the owner accepts a plan. When the owner says so in words, the agent sets t
 The owner decides. The agent plans and builds. In each stage the owner:
 
 - accepts the Draft plan, in words (the agent records it);
-- answers the open questions;
+- answers the open questions that [need the owner](#who-answers-a-question), and reads the brief of the others;
 - does the "(Owner)" tasks, such as the expected-answer tables;
 - says "go" before each paid run;
 - reads golden-file diffs when the agent asks;
@@ -128,7 +136,7 @@ List the ones that govern the stage under "Read first" in the plan, so the perso
 8. **Order by dependency.** Shapes before the code that uses them. Fakes before the code that is tested with them.
 9. **Plan paid runs as owner gates.** Each paid run is a task of its own. It names the step of the spending plan (testing strategy section 7.5) and its planned spend, and depends on the spend-ledger task and on an owner task "Owner says go".
 10. **Link, do not repeat.** A decision is stated once, in its home. The plan points to it.
-11. **List what the docs do not settle** under "Open questions". Copy every "Not yet decided" point from section 15.N and every open item in Spec section 13 that the stage touches. Do not answer them. When the owner answers, record the decision in its home (the spec, the system design or an amendment to a decision record) in the same change, and put a link to it in the "Owner's answer" column.
+11. **List what the docs do not settle** under "Open questions". Copy every "Not yet decided" point from section 15.N and every open item in Spec section 13 that the stage touches. [Who answers a question](#who-answers-a-question) says which ones you answer. When a question is answered, record the decision in its home (the spec, the system design, an amendment to a decision record, or the plan itself) in the same change, and fill in the "Answer" and "Decided by" columns.
 12. **Set the status to Draft** and bring the plan to the owner. Add it to the table in this README.
 
 Write in British English, in short plain sentences, as [WRITING_DOCS.md](../../WRITING_DOCS.md) asks.
@@ -152,22 +160,40 @@ A plan takes several long sessions, and a session can lose detail when its conte
 | 2 | Build the obligation table: every "Builds", "Done when" and "Tests" item of section 15.N | The table that the hand-over check uses later |
 | 3 | List the open questions, with no answers: the "Not yet decided" points, the stage's rows of [the one list](#open-questions-gaps-and-known-limits), the leftovers of earlier stages, and every place where two docs disagree | The open-question list |
 | 4 | Check the code as it stands, and confirm each library fact: in Context7, or by a local run, never from memory. Write the date and the source beside each fact | Facts for part 4, "Checks before starting" |
-| 5 | Bring the open questions to the owner, one at a time, in plain words. A question may first get a research report with a recommended answer; the owner accepts, changes or refuses each one | The answers log. Record each answer in its home doc |
-| 6 | Draft the milestones, ordered by dependency, each with the result it shows. Show them to the owner | The milestone list |
-| 7 | Write the tasks, one milestone at a time (see below) | The plan file, filled milestone by milestone |
-| 8 | Run the hand-over check below, fix what it finds, and bring the plan to the owner | A plan the owner can accept |
+| 5 | Research, in one pass with parallel researchers: (a) real-world examples of what this stage builds, and (b) every open question. Use proven, well-documented projects, products and published guides. Search in general terms only, never with details of this project or its users. For each point, give the best 3 to 5 sources with a link to the exact page or file, the pattern to reuse and the problems seen in real use, and say plainly where no source covers it. For each question, give a recommended answer, the main alternative and the goal it serves (a Spec section, a Constitution rule, a decision record, privacy, or the budget), and mark it "needs the owner" or "answered" ([Who answers a question](#who-answers-a-question)). Research is evidence; the product's goals decide | A report in [`reports/`](../../reports/README.md), with its row in that folder's table, linked under "Read first" in the plan |
+| 6 | Give the owner the brief of the answered questions (one line each: the question, the answer, the goal, the main alternative and a link), and ask whether they accept all or name the ones to change. Then bring the questions that need the owner, one at a time, in plain words, each with its recommendation. Silence is not a yes | The answers log. Record each answer in its home doc |
+| 7 | Draft the milestones, ordered by dependency, each with the result it shows. Show them to the owner | The milestone list |
+| 8 | Write the tasks, one milestone at a time (see below) | The plan file, filled milestone by milestone |
+| 9 | Run the hand-over check below, fix what it finds, and bring the plan to the owner | A plan the owner can accept |
 
-**One milestone at a time.** In checkpoint 7, repeat these steps for each milestone:
+**One milestone at a time.** In checkpoint 8, repeat these steps for each milestone:
 
 1. Ask the owner before you write the milestone.
 2. Draft its shapes, rules and tasks in the notes.
 3. Write any code the plan quotes in scratch files first, and run `ruff`, the formatter and `mypy --strict` on it. The code in the plan must be equal, byte for byte, to the checked scratch file.
 4. Have the draft reviewed by a second, stronger model before you write it into the plan.
-5. Write the milestone into the plan. Put each new question in part 6 with a recommendation, and do not answer it.
-6. Bring the milestone's rules and questions to the owner. Record each answer in part 6, in its home doc, and in a table "Owner decisions used by milestone N" in part 3, which says where each decision is recorded.
+5. Write the milestone into the plan. Give each new question a short research, unless only the owner's taste can settle it. Put it in part 6 with a recommendation, and answer it or keep it for the owner as [Who answers a question](#who-answers-a-question) says.
+6. Bring the milestone's rules, the brief of the new answers and the questions that need the owner. Record each answer in part 6, in its home doc, and in a table "Decisions used by milestone N" in part 3, which says who decided and where each decision is recorded.
 7. Update "Where I stopped". Then go to the next milestone.
 
 Keep a copy of the plan before each large edit, outside the repo, so that a bad edit can be undone.
+
+### Who answers a question
+
+The owner decided on 11 Dec 2026: the owner answers only the questions that really need them. The planner answers the rest from the research and the product's goals, and gives the owner a brief.
+
+A question **needs the owner** when it touches one of these:
+
+- privacy: what the app sends, keeps or shows (Spec 8);
+- money: a paid run, a spend value or the budget;
+- words users see ([UX copy deck](../ux-copy.md)), expected answers or owner tables (Constitution T11);
+- a change to the spec, the system design, the testing strategy or a decision record, or to a plan's Scope or "Done when";
+- a "Not yet decided" point of system design section 15.N, or an open item of Spec section 13;
+- a legal position ([ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md));
+- two docs that disagree;
+- research and goals that point different ways, or no source and only taste can decide.
+
+The planner answers the other questions, such as names, structure, library use, test approach and order. Part 6 records "Decided by: planner", the goal the answer serves and the report. This rule is for the person who **writes** the plan. The person who implements it still asks, and never chooses.
 
 ### Before you hand it over
 
@@ -180,6 +206,8 @@ Check each line. Fix the plan until all are true.
 - [ ] No task asks the implementer to choose a name, a field, a type, a signature or a test case.
 - [ ] Task ids are unique.
 - [ ] Every link resolves.
+- [ ] The research report of checkpoint 5 is linked under "Read first".
+- [ ] The owner has accepted the brief of the answered questions.
 - [ ] Every point of [the one list](#open-questions-gaps-and-known-limits) for this stage is a task, an open question or a stated leftover.
 
 If two docs disagree, do not choose. List it as an open question.
