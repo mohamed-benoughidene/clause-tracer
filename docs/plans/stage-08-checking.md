@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking` and the message templates (with changes in `core`, `privacy`, `links`, `cli`, `outputs`, the docs and the starter files) |
-| Status | Done, set on 10 Dec 2026 in the milestone 8 branch, as stage 7 did in its closing pull request. Milestones 1 to 7 are merged to `main`. CI (Linux and Windows) runs on the milestone 8 pull request, and S8-M8-T6 stays unticked until it passes. The owner accepted the plan on 7 Dec 2026 |
+| Status | Done, set on 10 Dec 2026 in the milestone 8 branch, as stage 7 did in its closing pull request. Milestones 1 to 7 are merged to `main`. CI (Linux and Windows) and the heavy run passed on the milestone 8 pull request on 11 Dec 2026. The owner accepted the plan on 7 Dec 2026 |
 | Branch | One branch for each milestone: `feat/checking-m1-pure-checks`, `feat/checking-m2-ai-plumbing`, `feat/checking-m3-text-sent`, `feat/checking-m4-matching`, `feat/checking-m5-extraction-trail`, `feat/checking-m6-words-judging`, `feat/checking-m7-message-rerun`, `feat/checking-m8-look-alikes`. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 7 Dec 2026 |
 | Stage outline | [System design section 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
@@ -1391,7 +1391,7 @@ You can see: a word that mixes Latin with Cyrillic or Greek look-alikes is flagg
   - **Rules:** AGENTS.md ("Paid AI runs have a hard budget"); testing strategy 7.5.
   - **Depends on:** None
 
-- [ ] **S8-M8-T6: Close the stage**
+- [x] **S8-M8-T6: Close the stage**
   - **Build:** Update the status lines: the paragraph "Where the project stands" of `AGENTS.md` (stage 8 done, what it holds, stage 9 next), `README.md`, `docs/testing-strategy.md` section 13, the table row and the one list of `docs/plans/README.md` (the eight-milestone exception, the leftovers), and every module README that this stage changed (`core`, `cli`, `checking`, `outputs`, `privacy`, `links`). Fill in sections 9 and 10 of this plan. Set this plan's status to Done. Run `.venv/bin/uv run python scripts/copy_lint.py`, `scripts/check.sh`, and the full test run on CI (the heavy run goes to a temporary GitHub job, not the owner's machine).
   - **Files:** `AGENTS.md`, `README.md`, `docs/testing-strategy.md`, `docs/plans/README.md`, `docs/plans/stage-08-checking.md`, the READMEs.
   - **Tests first:** None.
@@ -1421,13 +1421,13 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes with no errors.
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [ ] Every promise the stage touches has its test (Constitution T13). Not ticked on 11 Dec 2026: no promise-by-promise check was made, and the six [gated checks](stage-08-gated-tasks.md) are not run.
+- [x] The lines that state the project's status are updated (see the README, "When the stage is done").
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
 - [x] The end-to-end replay test on the sample contract gives the Spec 14.5 labels (system design 15.8, "Done when"). `test_sample_labels_equal_the_spec_14_5_table` in `tests/test_stage8_end_to_end.py`, passed on 10 Dec 2026.
 - [x] No paid AI call was made in this stage. Checked on 10 Dec 2026: `cli/_wiring.py` gives the app `ai_client=None`, so `send` refuses before any call, and `adapters/openrouter` is not built.
 
@@ -1478,10 +1478,11 @@ Questions 1 to 5 belong to milestone 1. Questions 6 to 11 belong to later milest
 | 10 Dec 2026 | S8-M8-T5 built: `docs/plans/stage-08-gated-tasks.md` lists the six gated checks, each with a precondition, what it settles, a pass condition and a result line (all "Not run"). The batch check names the match step's batch of 15 (`CLAUSE_BATCH_SIZE`); the clause-type step's batch of 25 is not covered | Task S8-M8-T5 |
 | 10 Dec 2026 | S8-M8-T6 close: status lines of `AGENTS.md`, `README.md`, testing strategy section 13 and the plans README (stage 8 row, gated file row, one list) updated; module READMEs `cli`, `core` and `links` corrected; `checking`, `outputs` and `privacy` READMEs checked, no change needed. Plan status set to Done; T6 stays unticked until CI passes | Task S8-M8-T6 |
 | 10 Dec 2026 | Leftovers from task S8-M8-T6 checked in code: three confirmed and listed in section 9 and the plans README one list. No code changed | Task S8-M8-T6 |
+| 11 Dec 2026 | S8-M8-T6 closed: the first CI run of milestone 8 failed on one test; `scripts/vendor_unicode.py` now writes with `ascii()` and `_lookalike_data.py` was regenerated with the named command (same data). CI and the heavy run then passed | The committed file was made with Python 3.13 and CI runs 3.12 |
 
 ## 9. Notes for the next stage
 
-Filled in on 10 Dec 2026, when the stage closed in the docs. The CI run (Linux and Windows) and the heavy test run have not happened yet; they happen on the milestone 8 pull request.
+Filled in on 10 Dec 2026, when the stage closed in the docs. The CI run (Linux and Windows) and the heavy test run passed on the milestone 8 pull request (287) on 11 Dec 2026.
 
 **What was built.** Milestone 1: the quote check, the number reader, the start-point list and the owner tables. Milestone 2: the reply shapes and parser, the schema builder, the prompt files with their hash manifest, the scripted AI fake and the request builder. Milestone 3: the offset map and the sent text, with known names in typed text. Milestone 4: the word search, joining the searches and the match step. Milestone 5: the extraction step and the evidence trail. Milestone 6: the panel text, the judge step, the AI wording with scans and the clause-type step. Milestone 7: the message (`outputs/message.py`), Re-run and the end-to-end replay of the Spec 14.5 sample. Milestone 8: the look-alike letters (the vendored Unicode 18.0.0 data, the finder in `core`, the warning in `ingest`, the unsure label and the panel sentence), the gated checks file and the close.
 
@@ -1500,8 +1501,10 @@ Filled in on 10 Dec 2026, when the stage closed in the docs. The CI run (Linux a
 - Leftover 3: the owner's data files are not in the step cache key. `cli/steps.py` `cache_key` hashes the step name, version, prompt hash, model, privacy mode and inputs. The prompt hashes cover the prompt `.txt` files only (`checking/prompt_files/manifest.toml` locks those). Outside the key: `checking/templates/panel.toml` (the text step), `cli/starters/starter_keywords.toml` (the match step), `cli/starters/clause_types.toml` (the types step) and `checking/prompt_files/sample_lines.toml` (the text step's prompt). A change to one of them can reuse an old saved result. No decision on a fix is recorded.
 - The undefined-terms list from `links` has no user in stage 8. Its use stays open (one list).
 - The look-alike limit is in `src/clause_tracer/core/README.md`, "Known limits".
+- Review gap: the panel has no sentence for `lookalike_text` unless it is the first reason of an unsure label (`checking` README, "Known limits").
+- Review gap (privacy, decide before the first real send): a known name spelled with a look-alike letter is not matched by the name search (`privacy` README, "Known limits"). The real detector was not tried on it.
 
-**Checks at the close.** `scripts/check.sh` passed on the owner's computer on 10 Dec 2026. CI has not run on milestone 8.
+**Checks at the close.** `scripts/check.sh` passed on the owner's computer on 10 Dec 2026. On 11 Dec 2026, CI passed on Linux and Windows and the heavy run passed on pull request 287. The first CI run failed: the data generator used `repr()`, whose output differs between Python 3.12 and 3.13; it now uses `ascii()`, and `_lookalike_data.py` was regenerated with the named command.
 
 Earlier notes, kept as written:
 

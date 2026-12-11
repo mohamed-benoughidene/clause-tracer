@@ -225,7 +225,7 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 10 Dec 2026, when stage 8 was closed in the docs. Its CI run is still to happen on the milestone 8 pull request. A point worded in another way can still be missing.
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 10 Dec 2026, when stage 8 was closed in the docs. Its CI run passed on the milestone 8 pull request on 11 Dec 2026. A point worded in another way can still be missing.
 
 ### Decide before stage 6
 
@@ -244,6 +244,8 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Stage 8, leftover 1: a panel part is left out with no record when a template slot has no source | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
 | Stage 8, leftover 2: a clause whose type is outside the closed list gets no type, and the count of dropped types is not read by any code | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
 | Stage 8, leftover 3: the owner's data files (panel templates, starter word lists, clause types and sample lines) are not in the step cache key | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8: the panel has no sentence for the look-alike reason unless it comes first | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8: a known name spelled with a look-alike letter is not matched, so it can reach the AI; decide before the first real send | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
 | Stage 8 open items from the reviews and the plan: a failed AI call makes its label unsure and does not stop the run; the `[Assumption]` values of matching wait for the owner before the first paid run; the cost estimate may be low; a clause with no visible text is sent as an empty line | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage), [stage 8, section 8](stage-08-checking.md#8-change-log) |
 | The closed list of clause types is drafted and the owner approved it (9 Dec 2026), but it is not yet measured on the golden set | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
 | How the list of terms used but never defined is used. Stage 8 does not use it; `links` only shows it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage), [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
