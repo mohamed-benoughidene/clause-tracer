@@ -164,7 +164,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Empty key | Paste your key first. It starts with sk-or-. |
 | Buttons (Key) | Save key (the primary button of this view) · Skip for now |
 | Checking state (new) | Checking key… |
-| Key works | Key works. Credit left: $3.10. Opening your reviews… |
+| Key works | Key works. Opening your reviews… |
 | Key error | OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-. |
 | Key guide summary | No key yet? Get one in 4 steps |
 | Step 1 | Create an OpenRouter account · openrouter.ai · free to sign up · [Open site (opens in your browser)] |
@@ -275,8 +275,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Private off warning | Private mode is off. The contract goes to AI models that may keep it. Names and addresses are still replaced. Turn it back on unless you're sure. |
 | Summary | 929 words go to OpenRouter, with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
 | Caution | The check can miss things. Look over the marked words. |
-| Cost | About $0.42 and 3 minutes · credit left: $3.10 |
-| Over credit | This review costs about $0.42. You have $0.30 left. If the credit runs out, the review stops. You can resume it once you add credit. · [Add credit (opens in your browser)] [Send anyway] |
+| Cost | About $0.42 and 3 minutes |
 | Offline (new) | Sending for review needs the internet. Your draft is saved. |
 | Footer | [Back to party details] [Send for review] |
 
@@ -285,20 +284,20 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Element | Copy |
 | --- | --- |
 | Stages | 1 Reading the pages · 2 Matching clauses · 3 Judging the labels · 4 Writing the notes. A status pie beside the title fills as the review runs. Under the title, the small step that is running: Reading the pages: Linking references and defined terms · Matching clauses: Matching clauses to positions, Pulling out the quotes and values, Checking each quote against the contract · Judging the labels: Picking labels from the numbers, Judging the wording · Writing the notes: Writing the explanations, Sorting the not-covered parts. (The stepper in the bar shows Contract, Contract check and Privacy check done, and Review current.) |
-| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 of about $0.42 · About 4 min left · footer: Credit left: $3.10 |
+| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 of about $0.42 · About 4 min left |
 | Progress, later steps | Step [n] of 4 · [stage] · Spent so far [amount] of about $0.42 · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
 | Log lines | Read 5 pages. · Found 65 clauses. · Matched all 65 clauses to 11 positions. · Judged the labels for 11 positions. · Wrote the explanations and sorted the not-covered parts. · Finished. |
 | Private mode (footer) | There is no switch on this screen (owner, 15 Nov 2026). Footer, on: Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening. Footer, off: Private mode is off. The contract goes to AI models that may keep it. · [Turn private mode off…] in the No private model state · Change models in Settings |
 | Reading log | Reading log · Hide finished lines · Show finished lines · other stop lines: Matched 12 of 65 clauses to positions. · Judged 6 of 11 positions. · Stopped at step 3. Credit ran out. · Stopped at step 3. No private-mode model was available. |
 | Leave note | You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step. There is no “Run in background” button: Home and the window tabs already leave the screen. |
 | Wrong key | Interrupted at step 2 of 4 · Matching clauses · OpenRouter turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
-| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 of about $0.42 · Paused · footer: Paused · credit left: $3.10 (no credit: Credit left: $0.00 · paused) |
+| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 of about $0.42 · Paused · footer: Paused |
 | No internet | The internet dropped at step 2. Resume picks up from the first unfinished step. · log: Stopped at step 2. The internet dropped. |
 | No credit | Your OpenRouter credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
 | Rate limit, with a wait time | Interrupted at step 2 of 4 · Matching clauses · The AI service is busy, or your key's limit is reached. It asked for a wait of 30 seconds. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service asked for a wait of 30 seconds. |
 | Rate limit, no wait time | The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service is busy. |
 | No private model | No private-mode model is available for step 3 right now. Wait and resume, or turn private mode off for this review. · [Turn private mode off…] |
-| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] · footer: Credit left: $2.71 (the cost is shown once, above) |
+| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] (the cost is shown once, above) |
 | Cancel dialog | Cancel this review? · So far it has cost $0.05 of about $0.42. Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
 | Private off dialog | Turn private mode off for this review? · The contract goes to AI models that may keep it. Names and addresses are still replaced. · Cancel / Turn off. Turning private mode on again is one click and asks nothing. One toast follows the switch: Private mode on · Private mode off. The dialog is on the Privacy check, and on the running screen after “Turn private mode off…”. |
 
@@ -552,7 +551,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Element | Copy |
 | --- | --- |
 | Command palette | Search commands · Ctrl+K |
-| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Credit left: $3.10 · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
+| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
 | Window tabs | Home (icon label) · the review's name on its tab · Close tab, [review name] (icon label) · New review (icon label, the “+”) · the strip is labelled Open reviews |
 | Toasts | Saved · Copied · Private mode on · Private mode off |
 | Close buttons | Close (icon label) |

@@ -822,7 +822,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Builds.**
   - **Requests:** the request builder with a strict `response_format` schema, `require_parameters`, and zero-retention routing in private mode. It never sends `temperature`, and Response Healing stays off.
   - **Calls:** `httpx2` with timeouts and three tries with jitter and `Retry-After`, and no body or header ever logged.
-  - **Other calls:** the cached-token count on every call, with a warning when caching misses; the key check, credit balance and model list (Spec 8.1).
+  - **Other calls:** the cached-token count on every call, with a warning when caching misses; the key check and model list (Spec 8.1).
   - **Spend ledger:** a cap per run and a $10 total, built and tested with the replay client before any key is used.
   - **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line.
 - **Governed by.** ADR 0005 and its amendment, ADR 0010 and its amendments, ADR 0013 and its amendment, ADR 0015.
