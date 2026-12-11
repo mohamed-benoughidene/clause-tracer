@@ -4,7 +4,7 @@
 | --- | --- |
 | **Stage** | 9 |
 | **Status** | Draft |
-| **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list` |
+| **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names` |
 | **Accepted on** | Not yet |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
 
@@ -37,7 +37,7 @@ When the stage is done, the user can correct the name list of a review on the co
 - [Stage 9 adapter design choices](../../reports/Stage%209%20adapter%20design%20choices.md), section 4 for milestone 1.
 - [`privacy` README](../../src/clause_tracer/privacy/README.md) and [`cli` README](../../src/clause_tracer/cli/README.md).
 
-Only milestone 1 is written. The owner is asked before each later milestone is written.
+Milestones 1 and 2 are written. The owner is asked before each later milestone is written.
 
 ### Decisions used by milestone 1
 
@@ -56,10 +56,18 @@ Only milestone 1 is written. The owner is asked before each later milestone is w
 | Added text is matched as whole words, and the app shows the number of places | Planner, from the research | Research report, section 4 |
 | Command names, function names, row numbers | Planner | This plan |
 
+### Decisions used by milestone 2
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| The four company-name gaps are fixed in stage 9 | Owner, 11 Dec 2026 | [The one list](README.md#open-privacy-faults) |
+| Look-alike letters are read in name matching | Owner, 11 Dec 2026 | [Adapter design choices](../../reports/Stage%209%20adapter%20design%20choices.md), question Q3 |
+| `0` and `O`, and `l` and `1`, are not treated as one letter | Spec and design | System design 15.8 |
+
 ## 4. Checks before starting
 
 - `scripts/check.sh` exits 0 on `main`.
-- Questions 1 to 6 in part 6 have an answer.
+- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11.
 
 ## 5. Milestones and tasks
 
@@ -102,9 +110,21 @@ class PrivacyCorrection:
     texts: tuple[str, ...]
 ```
 
-  Export both from `core`. Add the rows to the `core` README and to system design 3.4.
-- Files: `core/enums.py`, `core/placeholders.py`, `core/__init__.py`, `core/README.md`, `core/tests/test_enums.py`, `core/tests/test_shapes.py`, `docs/system-design.md`.
-- Tests first: add `CorrectionAction` and the new `RawKind` member to the table of `test_enum_members_match_system_design`, and `PrivacyCorrection: ("action", "kind", "texts")` to `EXPECTED_FIELDS`.
+  Export both from `core`, then run `.venv/bin/uv run ruff check --fix src/clause_tracer/core/__init__.py`, which sorts the imports. In the `core` README and in system design 3.4, add `PRIVACY_CORRECTION` at the end of the `RawKind` row. In both files, add this row after the `DoubtCode` row:
+
+```markdown
+| `CorrectionAction` | `ADD`, `KEEP`, `RESTORE`, `MERGE`, `SPLIT` | One change the user makes to the privacy list |
+```
+
+  In both files, add this row after the `Doubt` row:
+
+```markdown
+| `PrivacyCorrection` | `action: CorrectionAction, kind: PlaceholderKind, texts: tuple[str, ...]` | One change to the privacy list, saved as a raw record and never edited |
+```
+
+  The `DoubtCode` table of the `core` README has two columns, so leave out the third cell there.
+- Files: `core/enums.py`, `core/placeholders.py`, `core/__init__.py`, `core/README.md`, `core/tests/test_enums.py`, `core/tests/test_shapes.py`, `core/tests/test_written_by.py`, `docs/system-design.md`.
+- Tests first: add `CorrectionAction` and the new `RawKind` member to the table of `test_enum_members_match_system_design`, and `PrivacyCorrection: ("action", "kind", "texts")` to `EXPECTED_FIELDS`. In `test_written_by.py`, add `"PrivacyCorrection.texts",` to `PLAIN_TEXT_FIELDS`, under the comment "Names the user typed, or a file name.".
 - Done when: `scripts/check.sh` exits 0.
 - Rules: D1, I9, S3.
 - Depends on: none (question 4 is answered).
@@ -570,6 +590,1008 @@ def find_doubts(
 - Rules: T11.
 - Depends on: S9-M1-T10, S9-M1-T11, S9-M1-T12, S9-M1-T13.
 
+### Milestone 2: names the app misses
+
+Branch `feat/privacy-m2-missed-names`. Start it from `main` after milestone 1 is merged: tasks S9-M2-T2 to S9-M2-T6 change files that milestone 1 adds. The code is given as changes (diffs) against the files of milestone 1 as this plan writes them. Before milestone 2 is accepted, the planner applies the diffs to the merged milestone 1 again. If a change does not apply, the implementing agent stops and reports it, and does not merge it by hand.
+
+What changes for the user:
+
+- A name written with a look-alike letter from another alphabet is replaced.
+- A typed company with one of the endings of question 7, or with a bracketed word, is replaced without its ending.
+- The company finder reads endings in capital letters, a bracketed word before the ending, `Co Ltd`, and a full-width comma.
+
+No test of milestone 1 uses a look-alike letter, so no expected value of milestone 1 changes. One behaviour changes: two spellings of one name that differ only by a look-alike letter now become one item, so the "spelled almost the same" mark does not appear for them.
+
+#### S9-M2-T1: read look-alike letters (`core`)
+
+- Build: append this function to `core/lookalike.py`. In `core/__init__.py`, change the import line to `from clause_tracer.core.lookalike import LookAlike, find_lookalikes, plain_letters` and add `"plain_letters",` to `__all__` after `"find_lookalikes",`. In the `core` README, under "Functions", add this row after the `find_lookalikes` row. The function reads only the words that `find_lookalikes` flags, so a word written wholly in Cyrillic or Greek does not change.
+
+```markdown
+| `plain_letters(text: str) -> str` | the text with each letter that `find_lookalikes` flags written as the one Latin letter that it looks like, so every offset stays the same | A capital stays a capital, and a letter that looks like a small `l` becomes `I`. A letter with no one-letter Latin prototype stays |
+```
+
+```python
+def plain_letters(text: str) -> str:
+    """Write the look-alike letters of a mixed word as the Latin letters they match.
+
+    Input:   one text.
+    Output:  the text with each flagged letter replaced by one Latin letter, so
+             every offset stays the same. A letter with no one-letter Latin
+             prototype stays.
+    Effects: none.
+    """
+
+    characters = list(text)
+    for found in find_lookalikes(text):
+        for index in range(found.span.start, found.span.end):
+            character = text[index]
+            if character not in found.characters:
+                continue
+            prototype = CONFUSABLES[character]
+            is_one_latin_letter = (
+                len(prototype) == 1 and prototype.isascii() and prototype.isalpha()
+            )
+            if not is_one_latin_letter:
+                continue
+            # The finders read capitals, so a capital stays one; "l" there is "I".
+            if character.isupper():
+                prototype = "I" if prototype == "l" else prototype.upper()
+            characters[index] = prototype
+    return "".join(characters)
+```
+
+- Files: `core/lookalike.py`, `core/__init__.py`, `core/README.md`, `core/tests/test_plain_letters.py`.
+- Tests first: a new file `core/tests/test_plain_letters.py` with exactly this content.
+
+```python
+"""Look-alike letters read as Latin letters (S9-M2-T1)."""
+
+import pytest
+
+from clause_tracer.core import plain_letters
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param("Nоrthwind", "Northwind", id="cyrillic_o"),
+        pytest.param("Ιan", "Ian", id="greek_capital_iota"),
+        pytest.param(
+            "Сергей",
+            "Сергей",
+            id="cyrillic_word_stays",
+        ),
+        pytest.param("10 O’Neil", "10 O’Neil", id="digits_stay"),
+    ],
+)
+def test_plain_letters(text: str, expected: str) -> None:
+    assert plain_letters(text) == expected
+```
+
+- Done when: `scripts/check.sh` exits 0.
+- Rules: D23, S3.
+- Depends on: S9-M1-T14.
+
+#### S9-M2-T2: search for names through the look-alike letters (`privacy`)
+
+- Build: apply this change. `match_key` is the only key that `privacy` searches. The detector still reads the contract as it is. `fold_for_matching` of `core` does not change, so `links` and `checking` work as before.
+
+```diff
+--- a/src/clause_tracer/privacy/_match.py
++++ b/src/clause_tracer/privacy/_match.py
+@@ -2,7 +2,7 @@
+ 
+ from typing import Final
+ 
+-from clause_tracer.core import MatchKey, Span
++from clause_tracer.core import MatchKey, Span, fold_for_matching, plain_letters
+ from clause_tracer.privacy._patterns import (
+     CLAUSE_NUMBER_RE,
+     HEADING_WORD_RE,
+@@ -11,6 +11,12 @@
+ )
+ 
+ _OPENERS: Final[str] = " \t\"“‘'("
++
++
++def match_key(text: str) -> MatchKey:
++    """The key that `privacy` searches: look-alike letters read as Latin letters."""
++
++    return fold_for_matching(plain_letters(text))
+ 
+ 
+ def find_word(key: MatchKey, needle: str) -> tuple[Span, ...]:
+--- a/src/clause_tracer/privacy/names.py
++++ b/src/clause_tracer/privacy/names.py
+@@ -9,7 +9,8 @@
+ from types import MappingProxyType
+ from typing import Final
+ 
+-from clause_tracer.core import PlaceholderKind, fold_for_matching
++from clause_tracer.core import PlaceholderKind
++from clause_tracer.privacy._match import match_key
+ 
+ HONORIFICS: Final[tuple[str, ...]] = ("mr", "mrs", "ms", "miss", "mx", "dr")
+ COMPANY_SUFFIXES: Final[frozenset[str]] = frozenset(
+@@ -127,7 +128,7 @@
+ def fold_text(text: str) -> str:
+     """Fold a text through the wide match fold."""
+ 
+-    return fold_for_matching(text).text
++    return match_key(text).text
+ 
+ 
+ def strip_honorific(tokens: Sequence[str]) -> tuple[str, ...]:
+--- a/src/clause_tracer/privacy/finding.py
++++ b/src/clause_tracer/privacy/finding.py
+@@ -10,8 +10,9 @@
+ from clause_tracer.core import (
+     PiiDetector,
+     PiiSuggestion,
+-    fold_for_matching,
++    plain_letters,
+ )
++from clause_tracer.privacy._match import match_key
+ from clause_tracer.privacy.addresses import find_addresses
+ from clause_tracer.privacy.companies import find_companies
+ from clause_tracer.privacy.party import find_party_details
+@@ -42,15 +43,17 @@
+     """
+ 
+     text = case.document.text
+-    key = fold_for_matching(text)
+-    companies = find_companies(text)
++    key = match_key(text)
++    # Same length as `text`, so every span is a span of `text` too.
++    seen = plain_letters(text)
++    companies = find_companies(seen)
+     raw = (
+-        *find_party_details(text, case.parties, case.terms, key=key),
+-        *find_patterns(text),
++        *find_party_details(seen, case.parties, case.terms, key=key),
++        *find_patterns(seen),
+         *companies,
+-        *find_short_names(text, companies, case.parties, case.terms, key=key),
+-        *find_addresses(text),
+-        *find_people(text, key=key),
++        *find_short_names(seen, companies, case.parties, case.terms, key=key),
++        *find_addresses(seen),
++        *find_people(seen, key=key),
+         *detector.find(text),
+     )
+     checked = trim_suggestions(text, raw)
+--- a/src/clause_tracer/privacy/known_names.py
++++ b/src/clause_tracer/privacy/known_names.py
+@@ -12,7 +12,8 @@
+ from collections.abc import Sequence
+ from dataclasses import dataclass
+ 
+-from clause_tracer.core import MatchKey, PlaceholderEntity, Span, fold_for_matching
++from clause_tracer.core import MatchKey, PlaceholderEntity, Span
++from clause_tracer.privacy._match import match_key
+ from clause_tracer.privacy._tokens import ESCAPES, placeholder_token
+ from clause_tracer.privacy.placeholder import TOKEN_RE
+ 
+@@ -71,7 +72,7 @@
+             if name:
+                 names.setdefault(name, token)
+ 
+-    key = fold_for_matching(text)
++    key = match_key(text)
+     tokens = tuple((match.start(), match.end()) for match in TOKEN_RE.finditer(text))
+     matches = _find_matches(key, names, tokens)
+     chosen = _without_overlaps(matches)
+@@ -118,7 +119,7 @@
+ 
+     found: list[_Match] = []
+     for name, placeholder in names.items():
+-        folded = fold_for_matching(name).text
++        folded = match_key(name).text
+         if not folded:
+             continue
+         position = 0
+--- a/src/clause_tracer/privacy/party.py
++++ b/src/clause_tracer/privacy/party.py
+@@ -15,9 +15,8 @@
+     PiiSource,
+     PiiSuggestion,
+     PlaceholderKind,
+-    fold_for_matching,
+ )
+-from clause_tracer.privacy._match import find_name_form
++from clause_tracer.privacy._match import find_name_form, match_key
+ from clause_tracer.privacy._spans import unique_sorted
+ from clause_tracer.privacy.names import (
+     COMMON_WORD_NAMES,
+@@ -45,7 +44,7 @@
+     Effects: none (T1).
+     """
+ 
+-    key = fold_for_matching(text) if key is None else key
++    key = match_key(text) if key is None else key
+     suggestions: list[PiiSuggestion] = []
+     for party in parties:
+         if not party.name.strip():
+--- a/src/clause_tracer/privacy/people.py
++++ b/src/clause_tracer/privacy/people.py
+@@ -14,9 +14,8 @@
+     PiiSuggestion,
+     PlaceholderKind,
+     Span,
+-    fold_for_matching,
+ )
+-from clause_tracer.privacy._match import find_name_form
++from clause_tracer.privacy._match import find_name_form, match_key
+ from clause_tracer.privacy._patterns import (
+     ENDING_AFTER_RE,
+     HONORIFIC_PERSON_CAPS_RE,
+@@ -139,7 +138,7 @@
+     Effects: none (T1).
+     """
+ 
+-    key = fold_for_matching(text) if key is None else key
++    key = match_key(text) if key is None else key
+     suggestions: list[PiiSuggestion] = []
+     seeds: list[tuple[str, PlaceholderKind]] = []
+     seen: set[tuple[str, PlaceholderKind]] = set()
+--- a/src/clause_tracer/privacy/short_names.py
++++ b/src/clause_tracer/privacy/short_names.py
+@@ -15,10 +15,9 @@
+     PiiSuggestion,
+     PlaceholderKind,
+     Span,
+-    fold_for_matching,
+ )
+ from clause_tracer.privacy import _place_list
+-from clause_tracer.privacy._match import find_name_form, find_word
++from clause_tracer.privacy._match import find_name_form, find_word, match_key
+ from clause_tracer.privacy._patterns import LAST_ENDING_RE
+ from clause_tracer.privacy._spans import unique_sorted
+ from clause_tracer.privacy.names import (
+@@ -63,7 +62,7 @@
+     Effects: none (T1).
+     """
+ 
+-    key = fold_for_matching(text) if key is None else key
++    key = match_key(text) if key is None else key
+     person_words = [
+         _words(fold_text(party.name)) for party in parties if not is_company_name(party.name)
+     ]
+--- a/src/clause_tracer/privacy/corrections.py
++++ b/src/clause_tracer/privacy/corrections.py
+@@ -17,9 +17,8 @@
+     PlaceholderKind,
+     PrivacyCorrection,
+     Span,
+-    fold_for_matching,
+ )
+-from clause_tracer.privacy._match import find_word
++from clause_tracer.privacy._match import find_word, match_key
+ from clause_tracer.privacy.names import fold_text
+ from clause_tracer.privacy.resolve import resolve_overlaps, sentence_starts, split_at_sentences
+ 
+@@ -38,7 +37,7 @@
+     """
+ 
+     words = typed.split()
+-    spans = find_word(fold_for_matching(text), fold_for_matching(" ".join(words)).text)
++    spans = find_word(match_key(text), match_key(" ".join(words)).text)
+     if len(words) == 1 and words[0][0].isupper():
+         return tuple(span for span in spans if text[span.start].isupper())
+     return spans
+--- a/src/clause_tracer/privacy/doubts.py
++++ b/src/clause_tracer/privacy/doubts.py
+@@ -17,9 +17,8 @@
+     PlaceholderEntity,
+     PlaceholderKind,
+     Span,
+-    fold_for_matching,
+ )
+-from clause_tracer.privacy._match import find_word
++from clause_tracer.privacy._match import find_word, match_key
+ from clause_tracer.privacy.names import (
+     COMMON_WORD_NAMES,
+     NAME_STOP_WORDS,
+@@ -90,7 +89,7 @@
+                 mark(span, DoubtCode.TWO_KINDS)
+                 mark(other_span, DoubtCode.TWO_KINDS)
+ 
+-    key = fold_for_matching(text)
++    key = match_key(text)
+     common = NAME_STOP_WORDS | COMMON_WORD_NAMES
+     name_words = {
+         word
+```
+
+- Files: `privacy/_match.py`, `privacy/names.py`, `privacy/finding.py`, `privacy/known_names.py`, `privacy/party.py`, `privacy/people.py`, `privacy/short_names.py`, `privacy/corrections.py`, `privacy/doubts.py`, `privacy/tests/test_name_gaps.py`.
+- Tests first: a new file `privacy/tests/test_name_gaps.py` with exactly this content.
+
+```python
+"""Names that the finders used to miss (S9-M2). All names are invented."""
+
+import pytest
+
+from clause_tracer.core import FakePiiDetector, Party
+from clause_tracer.privacy import anonymise, find_personal_data, group_entities
+from clause_tracer.privacy.tests.case_builder import make_case
+
+
+def sent(text: str, name: str | None = None) -> str:
+    """The text that the AI would get, with no detector."""
+
+    parties = () if name is None else (Party(name=name, address=None, yours=False),)
+    case = make_case([text], parties=parties)
+    found = find_personal_data(case, FakePiiDetector({}))
+    return anonymise(case.document, group_entities(case.document, found)).text
+
+
+# S9-M2-T2: look-alike letters.
+@pytest.mark.parametrize(
+    ("text", "name", "expected"),
+    [
+        pytest.param(
+            "Pay Nоrthwind. Northwind agrees.",
+            "Northwind Ltd",
+            "Pay ⟦Company 1⟧. ⟦Company 1⟧ agrees.",
+            id="in_the_text",
+        ),
+        pytest.param(
+            "Аcme Widgets Ltd signs. Acme Widgets delivers.",
+            None,
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="found_by_the_rule",
+        ),
+        pytest.param(
+            "Ask Sаrah Jones.",
+            "Sarah Jones",
+            "Ask ⟦Person 1⟧.",
+            id="in_a_person_name",
+        ),
+        pytest.param("Ask Ιan Reid.", "Ian Reid", "Ask ⟦Person 1⟧.", id="greek_capital_iota"),
+        pytest.param("Ask Sarah Jones.", "Sаrah Jones", "Ask ⟦Person 1⟧.", id="in_the_typed_name"),
+    ],
+)
+def test_lookalike_letters_are_hidden(text: str, name: str | None, expected: str) -> None:
+    assert sent(text, name) == expected
+```
+
+- Done when: `scripts/check.sh` exits 0.
+- Rules: D23, I9.
+- Depends on: S9-M2-T1.
+
+#### S9-M2-T3: typed company names (`privacy`)
+
+- Build: apply this change. A typed party is a company when its name ends in an ending of question 7. Dots inside an ending are removed first, so `L.L.C.` reads as `llc`.
+
+```diff
+--- a/src/clause_tracer/privacy/names.py
++++ b/src/clause_tracer/privacy/names.py
+@@ -5,6 +5,8 @@
+ plan (question 16, Constitution T11).
+ """
+ 
++import re
++import unicodedata
+ from collections.abc import Mapping, Sequence
+ from types import MappingProxyType
+ from typing import Final
+@@ -33,6 +35,11 @@
+     }
+ )
+ SUFFIX_SWAPS: Final[Mapping[str, str]] = MappingProxyType({"ltd": "limited", "limited": "ltd"})
++DOTTED_ENDINGS: Final[frozenset[str]] = frozenset({"llc", "llp", "plc", "sa", "sarl", "bv", "nv"})
++_JOINERS: Final[frozenset[str]] = frozenset({"and", "&", "AND"})
++_NEVER_A_CORE: Final[frozenset[str]] = frozenset({"", "a", "an", "the"})
++_COMMA_RE: Final[re.Pattern[str]] = re.compile(r"\s*,\s*")
++_BRACKETED_RE: Final[re.Pattern[str]] = re.compile(r"\([^()]*\)")
+ # A one-word form in this set is never searched for (question 17, layer 2).
+ NAME_STOP_WORDS: Final[frozenset[str]] = frozenset(
+     {
+@@ -148,13 +155,43 @@
+     return tokens[-1].rstrip(".,").casefold()
+ 
+ 
++def typed_name(name: str) -> str:
++    """A typed name with plain commas, one space after each, and none at its end."""
++
++    plain = unicodedata.normalize("NFKC", name)
++    return " ".join(_COMMA_RE.sub(", ", plain).split()).rstrip(" ,")
++
++
++def _ending(token: str) -> str | None:
++    """The company ending that a word is, or `None`. `L.L.C.` reads as `llc`."""
++
++    word = token.rstrip(".,").casefold()
++    if "." in word:
++        undotted = word.replace(".", "")
++        return undotted if undotted in DOTTED_ENDINGS else None
++    return word if word in EXTENDED_COMPANY_SUFFIXES else None
++
++
+ def company_suffix(name: str) -> str | None:
+-    """The company suffix that ends `name`, or `None`."""
+-
+-    last = _last_token(name)
+-    if last is not None and last in COMPANY_SUFFIXES:
+-        return last
+-    return None
++    """The company ending that ends `name`, or `None`."""
++
++    tokens = typed_name(name).split()
++    return _ending(tokens[-1]) if tokens else None
++
++
++def company_cores(name: str) -> tuple[str, ...]:
++    """The name without its endings, then also without a bracketed part."""
++
++    cores: list[str] = []
++    for candidate in (name, _BRACKETED_RE.sub(" ", name)):
++        tokens = typed_name(candidate).split()
++        while tokens and (_ending(tokens[-1]) is not None or tokens[-1] in _JOINERS):
++            tokens.pop()
++        core = " ".join(tokens).rstrip(" ,")
++        is_a_name = core.casefold() not in _NEVER_A_CORE
++        if is_a_name and core not in cores:
++            cores.append(core)
++    return tuple(cores)
+ 
+ 
+ def is_company_name(name: str) -> bool:
+@@ -184,7 +221,7 @@
+ 
+     raw: list[str] = []
+     if kind is PlaceholderKind.PERSON:
+-        person_tokens = strip_honorific(name.split())
++        person_tokens = strip_honorific(typed_name(name).split())
+         if person_tokens:
+             last = person_tokens[-1]
+             raw.append(" ".join(person_tokens))
+@@ -198,11 +235,12 @@
+                 raw.append(f"{honorific} {last}")
+                 raw.append(f"{honorific}. {last}")
+     else:
+-        company_tokens = name.split()
++        company_tokens = typed_name(name).split()
+         suffix = company_suffix(name)
+         if company_tokens and suffix is None:
+             raw.append(" ".join(company_tokens))
+         elif company_tokens and suffix is not None:
++            raw.extend(company_cores(name))
+             joined = " ".join(company_tokens[:-1])
+             short_core = joined.rstrip(", ")
+             core_is_left = bool(short_core)
+--- a/src/clause_tracer/privacy/party.py
++++ b/src/clause_tracer/privacy/party.py
+@@ -22,6 +22,7 @@
+     COMMON_WORD_NAMES,
+     NAME_STOP_WORDS,
+     address_forms,
++    company_cores,
+     fold_text,
+     is_company_name,
+     name_forms,
+@@ -83,7 +84,7 @@
+     """The defined terms that are also short names of this party (question 4)."""
+ 
+     tokens = (
+-        party.name.split()[:-1]
++        " ".join(company_cores(party.name)[:1]).split()
+         if kind is PlaceholderKind.COMPANY
+         else list(strip_honorific(party.name.split()))
+     )
+```
+
+- Files: `privacy/names.py`, `privacy/party.py`, `privacy/tests/test_name_gaps.py`, `privacy/tests/test_names.py`, `privacy/tests/test_short_names.py`.
+- Tests first: append this to `privacy/tests/test_name_gaps.py`.
+
+```python
+# S9-M2-T3: typed party names.
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Beta Gadgets Corporation",
+        "Beta Gadgets Incorporated",
+        "Beta Gadgets LP",
+        "Beta Gadgets SRL",
+        "Beta Gadgets L.L.C.",
+        "Beta Gadgets S.A.",
+        "Beta Gadgets GmbH & Co. KG",
+        "Beta Gadgets， Ltd",
+    ],
+)
+def test_a_typed_company_is_hidden_without_its_ending(name: str) -> None:
+    assert sent("Beta Gadgets delivers.", name) == "⟦Company 1⟧ delivers."
+
+
+@pytest.mark.parametrize("name", ["Beta (UK) Ltd", "Beta Co., Ltd."])
+def test_a_typed_company_is_hidden_by_its_bare_name(name: str) -> None:
+    assert sent("Beta delivers.", name) == "⟦Company 1⟧ delivers."
+
+
+@pytest.mark.parametrize("name", ["Sarah Jones,", "Sarah Jones，"])
+def test_a_comma_at_the_end_of_a_typed_name_is_ignored(name: str) -> None:
+    assert sent("Sarah Jones signs.", name) == "⟦Person 1⟧ signs."
+```
+
+Then change these two expected values, which the owner accepted (question 11).
+
+```diff
+--- a/src/clause_tracer/privacy/tests/test_names.py
++++ b/src/clause_tracer/privacy/tests/test_names.py
+@@ -130,4 +130,4 @@
+     assert is_company_seed("Acme Ltd.")
+     assert not is_company_seed("Karim Benali")
+     assert not is_company_seed("")
+-    assert not is_company_name("Acme LP")
++    assert is_company_name("Acme LP")
+--- a/src/clause_tracer/privacy/tests/test_short_names.py
++++ b/src/clause_tracer/privacy/tests/test_short_names.py
+@@ -106,7 +110,11 @@
+ @pytest.mark.parametrize(
+     ("name", "expected"),
+     [
+-        pytest.param("Beta Gadgets Corporation", [], id="read_as_a_person"),
++        pytest.param(
++            "Beta Gadgets Corporation",
++            [("Beta Gadgets", 0, 12), ("Beta Gadgets", 25, 37)],
++            id="extended_ending",
++        ),
+         pytest.param(
+             "Beta Gadgets Inc.",
+             [("Beta Gadgets", 0, 12), ("Beta Gadgets", 25, 37)],
+```
+
+- Done when: `scripts/check.sh` exits 0.
+- Rules: T11.
+- Depends on: S9-M2-T2, questions 7 and 11.
+
+#### S9-M2-T4: the short name of a found company (`privacy`)
+
+- Build: apply this change. The short name now loses every ending, and also a bracketed part.
+
+```diff
+--- a/src/clause_tracer/privacy/short_names.py
++++ b/src/clause_tracer/privacy/short_names.py
+@@ -18,12 +18,12 @@
+ )
+ from clause_tracer.privacy import _place_list
+ from clause_tracer.privacy._match import find_name_form, find_word, match_key
+-from clause_tracer.privacy._patterns import LAST_ENDING_RE
+ from clause_tracer.privacy._spans import unique_sorted
+ from clause_tracer.privacy.names import (
+     COMMON_WORD_NAMES,
+     EXTENDED_COMPANY_SUFFIXES,
+     NAME_STOP_WORDS,
++    company_cores,
+     fold_text,
+     is_company_name,
+ )
+@@ -70,29 +70,30 @@
+     for company in companies:
+         found = text[company.span.start : company.span.end]
+         full = fold_text(found).strip()
+-        short = fold_text(LAST_ENDING_RE.sub("", found).strip(" ,")).strip()
+-        has_no_ending_to_remove = not short or short == full
+-        if (
+-            has_no_ending_to_remove
+-            or _is_never_a_name(short)
+-            or _is_typed_person(short, person_words)
+-        ):
+-            continue
+-        is_one_word = " " not in short
+-        if not (is_one_word and _is_written_in_small_letters(text, key, short)):
+-            suggestions.extend(_copies(text, key, short))
+-        full_forms = [full, short] if " " in short else [full]
+-        for term in terms:
+-            nickname = fold_text(term.term)
+-            words = _words(nickname)
+-            is_made_of_the_name = bool(words) and words <= _words(short)
+-            if not is_made_of_the_name:
++        for core in company_cores(found):
++            short = fold_text(core)
++            has_no_ending_to_remove = short == full
++            if (
++                has_no_ending_to_remove
++                or _is_never_a_name(short)
++                or _is_typed_person(short, person_words)
++            ):
+                 continue
+-            if _is_never_a_name(nickname) or _is_typed_person(nickname, person_words):
+-                continue
+-            definition = fold_text(text[term.definition.start : term.definition.end])
+-            if any(form in definition for form in full_forms):
+-                suggestions.extend(_copies(text, key, nickname))
++            is_one_word = " " not in short
++            if not (is_one_word and _is_written_in_small_letters(text, key, short)):
++                suggestions.extend(_copies(text, key, short))
++            full_forms = [full, short] if " " in short else [full]
++            for term in terms:
++                nickname = fold_text(term.term)
++                words = _words(nickname)
++                is_made_of_the_name = bool(words) and words <= _words(short)
++                if not is_made_of_the_name:
++                    continue
++                if _is_never_a_name(nickname) or _is_typed_person(nickname, person_words):
++                    continue
++                definition = fold_text(text[term.definition.start : term.definition.end])
++                if any(form in definition for form in full_forms):
++                    suggestions.extend(_copies(text, key, nickname))
+     return unique_sorted(suggestions)
+ 
+ 
+```
+
+- Files: `privacy/short_names.py`, `privacy/tests/test_name_gaps.py`.
+- Tests first: append this to `privacy/tests/test_name_gaps.py`.
+
+```python
+# S9-M2-T4: the short name of a found company.
+def test_a_found_company_loses_all_its_endings() -> None:
+    assert "Acme" not in sent("Acme GmbH & Co. KG signs. Acme delivers.")
+```
+
+- Done when: `scripts/check.sh` exits 0.
+- Rules: S3.
+- Depends on: S9-M2-T3.
+
+#### S9-M2-T5: the company finder (`privacy`)
+
+- Build: apply this change. The two word lists in it are the owner's (question 8).
+
+```diff
+--- a/src/clause_tracer/privacy/_patterns.py
++++ b/src/clause_tracer/privacy/_patterns.py
+@@ -60,25 +60,30 @@
+ WORD: Final[str] = rf"[{UPPER}][\w'’&-]*"
+ SUFFIX_WORDS: Final[str] = (
+     r"(?:Ltd|Plc|PLC|LLC|LLP|LP|Inc|Corp|Corporation|Incorporated|GmbH|AG|SARL|SAS|BV|NV"
+-    r"|Pty|SRL|SpA|Oy|KG|UG|Pte|Co)"
++    r"|Pty|SRL|SpA|Oy|KG|UG|Pte|Co"
++    r"|INC|CORP|CORPORATION|INCORPORATED|LTD)"
+ )
+ SUFFIX: Final[str] = (
+     r"(?:S\.A\.R\.L\.|L\.L\.C\.|L\.L\.P\.|P\.L\.C\.|S\.A\.|N\.V\.|B\.V\."
+     rf"|Co\.?{H}+KG(?![-\w])|Pte{H}+Ltd(?![-\w])"
+-    rf"|Limited(?![-\w])(?!{H}+(?:Liability|Warranty|Partnership|Licen[cs]e))"
++    rf"|Co\.?,?{H}+(?:Ltd|LTD|Limited|LIMITED)(?![-\w])"
++    rf"|(?:Limited|LIMITED)(?![-\w])(?!{H}+(?:Liability|Warranty|Partnership|Licen[cs]e"
++    rf"|LIABILITY|WARRANTY|PARTNERSHIP|LICEN[CS]E))"
+     rf"|{SUFFIX_WORDS}(?![-\w]))"
+ )
++BRACKET: Final[str] = rf"\([{UPPER}][\w'’&-]*(?:{H}+[{UPPER}][\w'’&-]*){{0,2}}\)"
++ENDING_GAP: Final[str] = rf"(?:(?:,(?!{H}+NV(?![-\w])))?{H}+|，{H}*)"
+ CONNECTOR: Final[str] = (
+-    rf"(?:GmbH(?={H}+&{H}+Co\b)|(?!(?:{SUFFIX_WORDS}|Limited)(?![-\w])){WORD}|&|of|and)"
++    rf"(?:GmbH(?={H}+&{H}+Co\b)|(?!(?:{SUFFIX_WORDS}|Limited|LIMITED)(?![-\w])){WORD}|{BRACKET}|&|of|and)"
+ )
+ COMPANY: Final[str] = (
+     rf"(?<![\w]){WORD}(?:{H}+{CONNECTOR}){{0,5}}"
+-    rf"(?:,(?!{H}+NV(?![-\w])))?{H}+{SUFFIX}"
++    rf"{ENDING_GAP}{SUFFIX}"
+ )
+ COMPANY_RE: Final[re.Pattern[str]] = re.compile(COMPANY)
+-LAST_ENDING: Final[str] = rf",?[ \t]+(?:{SUFFIX})\.?$"
++LAST_ENDING: Final[str] = rf"(?:，{H}*|,?[ \t]+)(?:{SUFFIX})\.?$"
+ LAST_ENDING_RE: Final[re.Pattern[str]] = re.compile(LAST_ENDING)
+-ENDING_AFTER: Final[str] = rf"(?:,(?!{H}+NV(?![-\w])))?{H}+{SUFFIX}"
++ENDING_AFTER: Final[str] = rf"{ENDING_GAP}{SUFFIX}"
+ ENDING_AFTER_RE: Final[re.Pattern[str]] = re.compile(ENDING_AFTER)
+ CAP: Final[str] = rf"(?:[{UPPER}][{LOWER}'’-]+|UK|USA|UAE)"
+ STREET_PLAIN: Final[str] = r"(?:Street|St|Road|Rd|Avenue|Ave|Lane|Terrace|Gardens|Boulevard)"
+--- a/src/clause_tracer/privacy/companies.py
++++ b/src/clause_tracer/privacy/companies.py
+@@ -62,6 +62,65 @@
+ _CONNECTORS: Final[frozenset[str]] = frozenset({"and", "&", "of"})
+ 
+ 
++# In a name written all in capitals, these cut like the lead words above.
++CAPITAL_LEAD_WORDS: Final[frozenset[str]] = frozenset(
++    word.casefold() for word in COMPANY_LEAD_WORDS
++) | frozenset({"and", "among", "between", "by", "of"})
++# `LIMITED` or `INCORPORATED` in capitals after one of these is not an ending.
++NOT_BEFORE_A_CAPITAL_ENDING: Final[frozenset[str]] = frozenset(
++    {
++        "a",
++        "an",
++        "and",
++        "any",
++        "are",
++        "as",
++        "be",
++        "being",
++        "expressly",
++        "further",
++        "is",
++        "not",
++        "or",
++        "shall",
++        "solely",
++        "strictly",
++        "the",
++        "this",
++        "to",
++        "was",
++        "were",
++    }
++)
++
++
++def _is_lead(word: str) -> bool:
++    is_listed = word in COMPANY_LEAD_WORDS or word in _CONNECTORS
++    is_listed_in_capitals = word.isupper() and word.casefold() in CAPITAL_LEAD_WORDS
++    return is_listed or is_listed_in_capitals
++
++
++def _name_start(words: list[str]) -> int | None:
++    """The index of the first word of the name, or `None` when no name is left."""
++
++    first = 0
++    for index in range(1, len(words) - 1):
++        is_and_after_a_role = (
++            words[index] in ("and", "AND") and words[index - 1].casefold() in COMPANY_ROLE_WORDS
++        )
++        if is_and_after_a_role:
++            first = index + 1
++    while first < len(words) - 1 and _is_lead(words[first]):
++        first += 1
++    has_no_name_left = len(words) - first < 2
++    if has_no_name_left or _is_lead(words[first]) or words[first].startswith("("):
++        return None
++    is_a_capital_ending = words[-1] in ("LIMITED", "INCORPORATED")
++    if is_a_capital_ending and words[-2].rstrip(",").casefold() in NOT_BEFORE_A_CAPITAL_ENDING:
++        return None
++    return first
++
++
+ def find_companies(text: str) -> tuple[PiiSuggestion, ...]:
+     """Find company names by their suffix.
+ 
+@@ -77,20 +136,8 @@
+         words = [
+             (start + word.start(), word.group()) for word in re.finditer(r"\S+", text[start:end])
+         ]
+-        first = 0
+-        for index in range(1, len(words) - 1):
+-            is_and_after_a_role = (
+-                words[index][1] == "and" and words[index - 1][1].casefold() in COMPANY_ROLE_WORDS
+-            )
+-            if is_and_after_a_role:
+-                first = index + 1
+-        while first < len(words) - 1 and (
+-            words[first][1] in COMPANY_LEAD_WORDS or words[first][1] in _CONNECTORS
+-        ):
+-            first += 1
+-        starts_with_a_lead_word = words[first][1] in COMPANY_LEAD_WORDS
+-        has_no_name_left = len(words) - first < 2
+-        if starts_with_a_lead_word or has_no_name_left:
++        first = _name_start([word for _, word in words])
++        if first is None:
+             continue
+         suggestions.append(
+             PiiSuggestion(
+```
+
+- Files: `privacy/_patterns.py`, `privacy/companies.py`, `privacy/tests/test_name_gaps.py`, `privacy/tests/test_short_names.py`, `privacy/tests/test_people.py`.
+- Tests first: append this to `privacy/tests/test_name_gaps.py`.
+
+```python
+# S9-M2-T5: the company rule.
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "Acme Widgets, INC. signs. Acme Widgets delivers.",
+            "⟦Company 1⟧. signs. ⟦Company 1⟧ delivers.",
+            id="capital_inc",
+        ),
+        pytest.param(
+            "ACME WIDGETS, LTD signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="capital_ltd",
+        ),
+        pytest.param(
+            "ACME WIDGETS CORPORATION signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="capital_corporation",
+        ),
+        pytest.param(
+            "ACME WIDGETS LIMITED signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="capital_limited",
+        ),
+        pytest.param(
+            "BY AND BETWEEN ACME WIDGETS, INC. Acme Widgets delivers.",
+            "BY AND BETWEEN ⟦Company 1⟧. ⟦Company 1⟧ delivers.",
+            id="capital_lead_words",
+        ),
+        pytest.param(
+            "Acme Widgets (UK) Ltd signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="bracket_ltd",
+        ),
+        pytest.param(
+            "Acme Widgets (Holdings) Limited signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="bracket_limited",
+        ),
+        pytest.param(
+            "Acme Widgets (Shanghai) Co., Ltd. signs. Acme Widgets delivers.",
+            "⟦Company 1⟧. signs. ⟦Company 1⟧ delivers.",
+            id="bracket_co_ltd",
+        ),
+        pytest.param(
+            "Acme Widgets Co Ltd signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="co_ltd",
+        ),
+        pytest.param(
+            "Acme Widgets， Ltd signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="full_width_comma",
+        ),
+    ],
+)
+def test_the_rule_hides_the_company_and_its_short_name(text: str, expected: str) -> None:
+    assert sent(text) == expected
+
+
+# Guards: these pass before and after S9-M2-T5.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "IN NO EVENT SHALL LIABILITY BE LIMITED.",
+        "THE SERVICES ARE LIMITED TO THE FEES.",
+        "THE TERMS ARE INCORPORATED HEREIN.",
+    ],
+)
+def test_capital_clause_words_are_not_a_company(text: str) -> None:
+    assert sent(text) == text
+```
+
+Then change these two expected values, which the owner accepted (question 11).
+
+```diff
+--- a/src/clause_tracer/privacy/tests/test_short_names.py
++++ b/src/clause_tracer/privacy/tests/test_short_names.py
+@@ -46,7 +46,11 @@
+         ),
+         pytest.param("Contractor, Inc. signs. Contractor pays.", [], id="role_word"),
+         pytest.param("England Ltd signs. England pays.", [], id="listed_place"),
+-        pytest.param("Beta (Shanghai) Co, Ltd signs. Co pays.", [], id="only_an_ending"),
++        pytest.param(
++            "Beta (Shanghai) Co, Ltd signs. Co pays.",
++            [("Beta", 0, 4), ("Beta (Shanghai)", 0, 15)],
++            id="bracket_before_endings",
++        ),
+         pytest.param("Rose, Inc. signs. Rose pays.", [], id="common_word"),
+     ],
+ )
+--- a/src/clause_tracer/privacy/tests/test_people.py
++++ b/src/clause_tracer/privacy/tests/test_people.py
+@@ -271,12 +271,12 @@
+     ]
+ 
+ 
+-def test_a_capital_ending_leaves_the_name_a_person() -> None:
+-    person = PlaceholderKind.PERSON
++def test_a_capital_ending_makes_the_name_a_company() -> None:
++    company = PlaceholderKind.COMPANY
+     assert found_kinds("Signed by Beta Gadgets, INC.") == [
+-        ("Beta", 10, 14, person),
+-        ("Beta Gadgets", 10, 22, person),
+-        ("Gadgets", 15, 22, person),
++        ("Beta", 10, 14, company),
++        ("Beta Gadgets", 10, 22, company),
++        ("Gadgets", 15, 22, company),
+     ]
+ 
+ 
+```
+
+- Done when: `scripts/check.sh` exits 0.
+- Rules: T11.
+- Depends on: S9-M2-T4, questions 8 and 11.
+
+#### S9-M2-T6: a company name after a table tab (`privacy`)
+
+- Build: apply this change. The finder then reads the whole match as before, and also the part after the last tab, so nothing is hidden less than before.
+
+```diff
+--- a/src/clause_tracer/privacy/companies.py
++++ b/src/clause_tracer/privacy/companies.py
+@@ -136,14 +136,20 @@
+         words = [
+             (start + word.start(), word.group()) for word in re.finditer(r"\S+", text[start:end])
+         ]
+-        first = _name_start([word for _, word in words])
+-        if first is None:
+-            continue
+-        suggestions.append(
+-            PiiSuggestion(
+-                span=Span(start=words[first][0], end=end),
+-                kind=PlaceholderKind.COMPANY,
+-                source=PiiSource.RULE,
++        candidates = [words]
++        # A name can follow another table cell: also read the last cell alone.
++        last_cell = text.rfind("\t", start, end) + 1
++        if last_cell:
++            candidates.append([word for word in words if word[0] >= last_cell])
++        for candidate in candidates:
++            first = _name_start([word for _, word in candidate])
++            if first is None:
++                continue
++            suggestions.append(
++                PiiSuggestion(
++                    span=Span(start=candidate[first][0], end=end),
++                    kind=PlaceholderKind.COMPANY,
++                    source=PiiSource.RULE,
++                )
+             )
+-        )
+     return unique_sorted(suggestions)
+```
+
+- Files: `privacy/companies.py`, `privacy/tests/test_name_gaps.py`.
+- Tests first: in `privacy/tests/test_name_gaps.py`, add this line as the last case of `test_the_rule_hides_the_company_and_its_short_name`.
+
+```python
+        pytest.param(
+            "Fee\tAcme Widgets Ltd. Acme Widgets delivers.",
+            "⟦Company 1⟧. ⟦Company 1⟧ delivers.",
+            id="after_a_tab",
+        ),
+```
+
+- Done when: `scripts/check.sh` exits 0.
+- Rules: T11.
+- Depends on: S9-M2-T5, question 9.
+
+#### S9-M2-T7: the docs
+
+- Build:
+  - In the `privacy` README, under "Short names of found companies", replace "The same name without its last ending is then hidden too" by "The same name without its endings is then hidden too, also without a part in brackets".
+  - Under "Rules", add these three paragraphs:
+    - "**Look-alike letters.** In a word that mixes alphabets, each Cyrillic or Greek letter that looks like a Latin one is read as that letter when `privacy` searches. Outside a placeholder, the sent text keeps the letters of the contract."
+    - "**Typed companies.** A typed party is a company when its name ends in a company ending: one of `EXTENDED_COMPANY_SUFFIXES`, or `llc`, `llp`, `plc`, `sa`, `sarl`, `bv` or `nv` written with dots. Its name without any ending, and without a part in brackets, is also a form of it."
+    - "**The company finder.** An ending can be in capitals, a part in brackets can stand before it, and the part of a name after a tab is also read on its own."
+  - In its known limits, remove the bullet that starts "An ending in capitals (`INC`)", the bullet that starts "With a typed party that is read as a person" and the bullet that starts "A name spelled with a look-alike letter".
+  - Add these known limits:
+    - A word written wholly in Cyrillic or Greek letters is not read as Latin. Only a word that mixes alphabets is.
+    - The detector reads the contract as it is, with its look-alike letters.
+    - The detector marks some ordinary words and table rows as names (on the sample: "Agreement", "Time", "VAT", "Schedule"). The app has no filter for them (question 10).
+    - `LIMITED` or `INCORPORATED` in capitals after a word that is not on the list reads as an ending.
+    - A heading or role word in capitals can stay inside a company name (`ADDENDUM TO`, `CEO`), so the name without it can stay readable.
+    - A web-style name (`BETA.COM, INC.`) is read from the part after the dot, so the part before the dot stays readable.
+    - The ending `Limited Liability Company`, spelled out, is not read.
+  - In [the one list](README.md#open-privacy-faults), replace the whole text under the heading "Open privacy faults" by "None. Stage 9 fixed the four faults found on 27 Nov 2026." Keep the heading, because plans link to it.
+  - In the same file, under "Known limits by module", add one line to `privacy`: "Look-alike letters in a word of one alphabet, a heading word inside a long company name in capitals, web-style company names, `Limited Liability Company` spelled out, and ordinary words that the detector marks as names."
+- Files: `src/clause_tracer/privacy/README.md`, `docs/plans/README.md`.
+- Tests first: none.
+- Done when: `scripts/check.sh` exits 0.
+- Rules: S3.
+- Depends on: S9-M2-T5, S9-M2-T6.
+
+#### S9-M2-T8: try the names (Owner)
+
+- Build: make the invented contract below with this command. It writes the file `/tmp/t8.txt`. The second "Jane" in section 4 holds a Cyrillic "a", so use the command and do not type the text.
+
+```bash
+printf 'Services Agreement\n\n1. Parties\nThis agreement is made between Brightline Studio Corporation and DELTA SHAPES, INC.\n\n2. Services\nBrightline Studio designs the pages. Delta Shapes pays for them.\n\n3. Hosting\nCorner Mill (Holdings) Limited hosts the pages. Corner Mill sends a report.\n\n4. Contact\nSend each notice to Jane Roe. J\xd0\xb0ne Roe answers each notice.\n' > /tmp/t8.txt
+```
+
+  Then run `review` with the starter playbook:
+
+```bash
+.venv/bin/uv run python -m clause_tracer.cli review --input /tmp/t8.txt --playbook src/clause_tracer/cli/starters/freelancer-v1.ctplaybook
+```
+
+  Then run `privacy --review ID --party`, with the review ID that `review` printed. Type `Brightline Studio Corporation` as your name and `Delta Shapes Inc.` as the other name. Leave each address empty.
+- Files: none.
+- Tests first: none.
+- Done when: `review` warns about look-alike letters; the list holds Brightline Studio, Delta Shapes and Corner Mill, each as one company, and Jane Roe as one person with two places; none of these names is readable in the text to be sent. The detector can add other words, which you can untick. The owner says the list is right, or names what is wrong.
+- Rules: T11.
+- Depends on: S9-M2-T7.
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
@@ -580,6 +1602,11 @@ def find_doubts(
 | 4 | May the design get one new kind of saved record, one for each change to the list? | S9-M1-T1 | Yes. Records are added and never edited, as the design already requires | Yes, accept it (11 Dec 2026) | Owner |
 | 5 | Are the words of task S9-M1-T4 right? | S9-M1-T4 | Yes | Yes, accept the words and the option names (11 Dec 2026) | Owner |
 | 6 | The user adds one word with a capital, such as "Services" in the sample. 15 places have a capital and are replaced. One place reads "similar services". Must the app replace that one too? | S9-M1-T2 | No. Else a name such as "Mark" also removes the verb "mark" from the text. This answer covers the contract only: in your playbook text and rewrite instructions, a one-word name is already replaced in any case (stage 8) | Yes, accept it: a word typed with a capital replaces only the places with a capital (11 Dec 2026) | Owner |
+| 7 | Which endings make a typed company? Today `Beta Gadgets Corporation` is read as a person, and "Gadgets" stays readable | S9-M2-T3 | `Corporation`, `Incorporated`, `LP`, `Srl`, `SpA`, `Oy`, `KG`, `UG`, `Pte`, and endings with dots such as `L.L.C.` and `S.A.` This changes the answer to question 2 of stage 4 | Yes, accept it (11 Dec 2026) | Owner |
+| 8 | After which words is `LIMITED` or `INCORPORATED` in capitals not a company ending? And which words in capitals are cut from the front of a name? | S9-M2-T5 | Not an ending after: a, an, and, any, are, as, be, being, expressly, further, is, not, or, shall, solely, strictly, the, this, to, was, were. Cut from the front: the lead words that the finder has today (such as "The", "If", "Pay"), now in any case, and also and, among, between, by, of. Without the first list, "LIABILITY BE LIMITED" is replaced as a company | Yes, accept both lists (11 Dec 2026) | Owner |
+| 9 | Must the finder also read a company name after a tab, as in a table row? Today `Fee`, tab, `Acme Ltd` leaves a later "Acme" readable. This gap is new and is not one of the four | S9-M2-T6 | Yes. It only hides more | Yes, accept it (11 Dec 2026) | Owner |
+| 10 | The detector replaces some ordinary words of the sample, such as "Agreement", "Time" and "VAT". Must the app filter them? | none | No. You can untick them (part 1). A filter can also leave a real name readable. Record it as a known limit | Yes, no filter (11 Dec 2026) | Owner |
+| 11 | May four older tests get new expected values? Old, then new: `Acme LP` is not a company, then it is one; a typed `Beta Gadgets Corporation` hides nothing more, then "Beta Gadgets" is hidden; `Beta (Shanghai) Co, Ltd` gives no short name, then "Beta" and "Beta (Shanghai)"; `Signed by Beta Gadgets, INC.` gives a person, then a company | S9-M2-T3, S9-M2-T5 | Yes | Yes, accept the four new expected results (11 Dec 2026) | Owner |
 
 ## 7. Done when
 
@@ -590,6 +1617,8 @@ def find_doubts(
 | Date | Change | Why |
 | --- | --- | --- |
 | 11 Dec 2026 | Draft with milestone 1 | Planning |
+| 11 Dec 2026 | Milestone 2 written. S9-M1-T1 also lists `PrivacyCorrection.texts` in `test_written_by.py` | A test run of milestone 2 on the code of milestone 1 showed that S9-M1-T1 could not pass its checks without it |
+| 11 Dec 2026 | S9-M1-T1 gives the exact rows for the `core` README and system design 3.4, and the command that sorts the imports | The same test run |
 
 ## 9. Notes for the next stage
 
