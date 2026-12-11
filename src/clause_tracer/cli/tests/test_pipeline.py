@@ -274,17 +274,17 @@ def test_other_steps_stay_version_1() -> None:
         "anonymise": 1,
         "sent_text": 2,
         "match": 1,
-        "extract": 1,
+        "extract": 2,
         "judge": 1,
-        "text": 1,
-        "types": 1,
+        "text": 2,
+        "types": 2,
     }
 
 
 def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
     prompts = {
         "match": (
-            load_prompt("match_position", 1),
+            load_prompt("match_position", 2),
             load_prompt("match_clause", 1),
             load_prompt("match_pair", 1),
             load_prompt("match_pair", 2),

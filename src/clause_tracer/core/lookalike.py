@@ -117,3 +117,32 @@ def find_lookalikes(text: str) -> tuple[LookAlike, ...]:
             results.append(LookAlike(span=Span(start=start, end=end), characters=characters))
         start = end
     return tuple(results)
+
+
+def plain_letters(text: str) -> str:
+    """Write the look-alike letters of a mixed word as the Latin letters they match.
+
+    Input:   one text.
+    Output:  the text with each flagged letter replaced by one Latin letter, so
+             every offset stays the same. A letter with no one-letter Latin
+             prototype stays.
+    Effects: none.
+    """
+
+    characters = list(text)
+    for found in find_lookalikes(text):
+        for index in range(found.span.start, found.span.end):
+            character = text[index]
+            if character not in found.characters:
+                continue
+            prototype = CONFUSABLES[character]
+            is_one_latin_letter = (
+                len(prototype) == 1 and prototype.isascii() and prototype.isalpha()
+            )
+            if not is_one_latin_letter:
+                continue
+            # The finders read capitals, so a capital stays one; "l" there is "I".
+            if character.isupper():
+                prototype = "I" if prototype == "l" else prototype.upper()
+            characters[index] = prototype
+    return "".join(characters)

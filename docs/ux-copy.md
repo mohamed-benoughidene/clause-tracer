@@ -164,7 +164,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Empty key | Paste your key first. It starts with sk-or-. |
 | Buttons (Key) | Save key (the primary button of this view) · Skip for now |
 | Checking state (new) | Checking key… |
-| Key works | Key works. Credit left: $3.10. Opening your reviews… |
+| Key works | Key works. Opening your reviews… |
 | Key error | OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-. |
 | Key guide summary | No key yet? Get one in 4 steps |
 | Step 1 | Create an OpenRouter account · openrouter.ai · free to sign up · [Open site (opens in your browser)] |
@@ -275,8 +275,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Private off warning | Private mode is off. The contract goes to AI models that may keep it. Names and addresses are still replaced. Turn it back on unless you're sure. |
 | Summary | 929 words go to OpenRouter, with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
 | Caution | The check can miss things. Look over the marked words. |
-| Cost | About $0.42 and 3 minutes · credit left: $3.10 |
-| Over credit | This review costs about $0.42. You have $0.30 left. If the credit runs out, the review stops. You can resume it once you add credit. · [Add credit (opens in your browser)] [Send anyway] |
+| Time | About 3 minutes |
 | Offline (new) | Sending for review needs the internet. Your draft is saved. |
 | Footer | [Back to party details] [Send for review] |
 
@@ -285,21 +284,21 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Element | Copy |
 | --- | --- |
 | Stages | 1 Reading the pages · 2 Matching clauses · 3 Judging the labels · 4 Writing the notes. A status pie beside the title fills as the review runs. Under the title, the small step that is running: Reading the pages: Linking references and defined terms · Matching clauses: Matching clauses to positions, Pulling out the quotes and values, Checking each quote against the contract · Judging the labels: Picking labels from the numbers, Judging the wording · Writing the notes: Writing the explanations, Sorting the not-covered parts. (The stepper in the bar shows Contract, Contract check and Privacy check done, and Review current.) |
-| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 of about $0.42 · About 4 min left · footer: Credit left: $3.10 |
-| Progress, later steps | Step [n] of 4 · [stage] · Spent so far [amount] of about $0.42 · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
+| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 · About 4 min left |
+| Progress, later steps | Step [n] of 4 · [stage] · Spent so far [amount] · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
 | Log lines | Read 5 pages. · Found 65 clauses. · Matched all 65 clauses to 11 positions. · Judged the labels for 11 positions. · Wrote the explanations and sorted the not-covered parts. · Finished. |
 | Private mode (footer) | There is no switch on this screen (owner, 15 Nov 2026). Footer, on: Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening. Footer, off: Private mode is off. The contract goes to AI models that may keep it. · [Turn private mode off…] in the No private model state · Change models in Settings |
 | Reading log | Reading log · Hide finished lines · Show finished lines · other stop lines: Matched 12 of 65 clauses to positions. · Judged 6 of 11 positions. · Stopped at step 3. Credit ran out. · Stopped at step 3. No private-mode model was available. |
 | Leave note | You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step. There is no “Run in background” button: Home and the window tabs already leave the screen. |
 | Wrong key | Interrupted at step 2 of 4 · Matching clauses · OpenRouter turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
-| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 of about $0.42 · Paused · footer: Paused · credit left: $3.10 (no credit: Credit left: $0.00 · paused) |
+| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 · Paused · footer: Paused |
 | No internet | The internet dropped at step 2. Resume picks up from the first unfinished step. · log: Stopped at step 2. The internet dropped. |
 | No credit | Your OpenRouter credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
 | Rate limit, with a wait time | Interrupted at step 2 of 4 · Matching clauses · The AI service is busy, or your key's limit is reached. It asked for a wait of 30 seconds. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service asked for a wait of 30 seconds. |
 | Rate limit, no wait time | The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service is busy. |
 | No private model | No private-mode model is available for step 3 right now. Wait and resume, or turn private mode off for this review. · [Turn private mode off…] |
-| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] · footer: Credit left: $2.71 (the cost is shown once, above) |
-| Cancel dialog | Cancel this review? · So far it has cost $0.05 of about $0.42. Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
+| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] (the cost is shown once, above) |
+| Cancel dialog | Cancel this review? · So far it has cost $0.05. Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
 | Private off dialog | Turn private mode off for this review? · The contract goes to AI models that may keep it. Names and addresses are still replaced. · Cancel / Turn off. Turning private mode on again is one click and asks nothing. One toast follows the switch: Private mode on · Private mode off. The dialog is on the Privacy check, and on the running screen after “Turn private mode off…”. |
 
 ### 4.7 Review (`review.html`)
@@ -319,6 +318,10 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Law line, one | This contract follows England and Wales law. If there's a dispute, England and Wales law settles it. (A small faint line at the end of the Labels list.) |
 | Law line, two | This contract names two places' law: England and Wales in clause 14.6, and Algeria in clause 2.1. Ask which one applies before you sign. |
 | Law line, none | This contract doesn't say which place's law applies. If there's a dispute, the two sides could argue over it. Ask for a governing-law clause. |
+| Law line, three or more places | This contract names several places' law: England and Wales in clause 14.6, Algeria in clause 2.1, and France in clause 18.2. Ask which one applies before you sign. (Every place that is named, with the first clause of each. The same place in two clauses counts once.) |
+| Law line, one clause not confirmed | Clause 14.6 appears to say which place's law applies, but the app couldn't confirm the place. Read that clause before you sign. (This replaces the "none" line when a clause is found but its place is not confirmed.) |
+| Law line, several clauses not confirmed | Clause 14.6 and clause 18.2 appear to say which place's law applies, but the app couldn't confirm the place. Read each of those clauses before you sign. |
+| Law line, one confirmed, one not | Clause 14.6 names England and Wales law. Clause 18.2 also appears to say which place's law applies, but the app couldn't confirm the place. Read both clauses before you sign. (With more clauses: "Read each of those clauses before you sign." A clause with no number is "a clause with no number".) |
 | Private mode | The review has no switch (owner, 15 Nov 2026); the switch is only on the privacy check (see 4.6 for the dialog and toasts). When steps ran with different settings (`?state=mixed`), a banner says: Mixed: steps 1 and 2 ran in private mode, steps 3 and 4 didn't. |
 
 **Labels list and checking card**
@@ -400,7 +403,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Suggestions | Suggestions · [n] · One per clause. The original file is never changed. Suggestions go in the message you send. · Written with AI · label is information only · Written by you · label is information only · [Edit] [Remove] | code; each suggestion: AI or user, as its line says |
 | Remove suggestion | Remove this suggestion? · It won't go in the message. The clause in the contract is unchanged. · Cancel / Remove · toast: Suggestion removed | code |
 | Link warning | Open a link from the contract? · This link comes from the contract, so it may not be safe. It opens in your browser, outside Clause Tracer. · [address] · Cancel / Open link · toast: Opened in your browser | code |
-| Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Estimated cost: about $0.39. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run for about $0.39 | code |
+| Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run for about $0.39 | code |
 | Start over | Start over with this contract? · Makes a new review from the same file. This review stays in your list, so nothing is lost. · Cancel / Start over | code |
 | Unloaded document | “Master Agreement” isn't loaded · This contract refers to it, and it can change any result here, such as the liability cap. Ask the other side for it and read it before you sign. · Got it | code |
 | Models and cost | Models and cost · Step / Model · Match · Extract · Judge words positions · Explain (the same step names as Settings) · This review cost $0.39 so far. · [Change in Settings] · Close | code |
@@ -552,7 +555,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Element | Copy |
 | --- | --- |
 | Command palette | Search commands · Ctrl+K |
-| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Credit left: $3.10 · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
+| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
 | Window tabs | Home (icon label) · the review's name on its tab · Close tab, [review name] (icon label) · New review (icon label, the “+”) · the strip is labelled Open reviews |
 | Toasts | Saved · Copied · Private mode on · Private mode off |
 | Close buttons | Close (icon label) |
@@ -591,6 +594,15 @@ The command line prints one line per error or warning: these words, then the cod
 | `schema_too_new` | Exit 5 | These reviews were saved by a newer version of Clause Tracer. Install that version to open them. Nothing was changed. |
 | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
 | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
+| `network_unavailable` | Exit 4 | The internet dropped at step [n]. Nothing done so far is lost. Check your connection, then run `clause-tracer resume --review [id]` to carry on. |
+| `invalid_api_key` | Exit 4 | OpenRouter turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
+| `no_credit` | Exit 4 | Your OpenRouter credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+| `rate_limited` `wait` | Exit 4, the service gave a wait time | The AI service is busy, or your key’s limit is reached. It asked for a wait of [retry_after_seconds] seconds. Run `clause-tracer resume --review [id]` after that wait. Finished steps aren’t paid for again. |
+| `rate_limited` | Exit 4 | The AI service is busy, or your key’s limit is reached. It gave no wait time, so try again in a minute with `clause-tracer resume --review [id]`. Finished steps aren’t paid for again. |
+| `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+| `model_timeout` | Exit 4 | The AI service didn’t answer at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
+| `request_refused` | Exit 4 | The AI service turned down the app’s request at step [n]. Nothing done so far is lost. Check that the app is up to date, then run `clause-tracer resume --review [id]`. |
+| `model_reply_invalid` | Exit 4 | The AI service sent a reply that the app couldn’t read, at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `review_cancelled` | Exit 6, a sent review stopped | Review [id] stopped at step [n]. Finished steps are kept. Run `clause-tracer resume --review [id]` to carry on. |
 | `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. Run `clause-tracer privacy --review [id]` to carry on. |
 | `not_interrupted` | `resume` on a review that isn’t interrupted | Review [id] isn’t interrupted, so there’s nothing to resume. Its status is [status]. |
@@ -642,7 +654,6 @@ The command line prints one line per error or warning: these words, then the cod
 | `stopped_by_user` | Exit 6, Ctrl+C outside a run | Clause Tracer stopped because you pressed Ctrl+C. |
 | `not_ready_to_rerun` | Exit 2, `rerun` on a review that is not ready to check or done | Review [id] can't be re-run yet. Its status is [status]. A review can be re-run only when it is ready to check or done. Finish or resume it first. |
 | `playbook_deleted` | Exit 2, `rerun` on a review whose playbook was deleted | The playbook of review [id] was deleted, so the review can't be re-run. Its results are kept. Start a new review with another playbook to check the contract again. |
-| `rerun_calls` | Printed before a re-run starts | This re-run will make about [n] AI calls. |
 | `rerun_party_kept` | Printed before a re-run starts | Your party details were kept. |
 | `rerun_reset` | One line for each position whose rule changed | [position] changed in the playbook, so its decision and your label were cleared. Your note was kept. |
 | `rerun_orphan` | One line for each check whose position is no longer in the playbook | [position] is no longer in the playbook. Its decision and note are kept. |
@@ -659,6 +670,19 @@ The command line prints one line per error or warning: these words, then the cod
 | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
 | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
 | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
+| `review_cost` | Output of `send` and `resume` after `review_ready`, no code, only when a price is known | Cost of review [id]: $[cost]. |
+| `review_cost` `unpriced` | Same, when some calls came back with no price | Cost of review [id]: $[cost], not counting [calls] calls with no price. |
+| `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
+| `key_saved` | Output of `key set`, no code | The OpenRouter key is saved. Check it with `clause-tracer key check`. |
+| `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
+| `key_ok` | Output of `key check`, no code | OpenRouter accepts the key. |
+| `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | OpenRouter turned down the key. Run `clause-tracer key set` to save a new one. |
+| `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach OpenRouter to check the key. Check your connection, then run `clause-tracer key check` again. |
+| `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No OpenRouter key is saved yet. Run `clause-tracer key set`, then run this command again. |
+| `sending_closed` | Exit 2, until the spend cap exists (build stage 9, milestone 6) | Sending to the AI service is not open in this version. Nothing was sent. |
+| `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
+| `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
+| `private_is_off` | Output of `privacy --private-mode`, no code | Private mode is off for review [id]. The contract goes to AI models that may keep it. Names and addresses are still replaced. |
 | `list_row` | Output of `list`, no code, standard output is a terminal | Review [id]: [name], [status], last changed [date] |
 | `list_row` `hidden` | Output of `list`, no code, standard output isn’t a terminal | Review [id]: [status], last changed [date] |
 | `list_row` `damaged` | Output of `list`, no code | Review [id]: this review is damaged, so it can’t be shown. |

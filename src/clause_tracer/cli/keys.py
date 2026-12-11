@@ -45,6 +45,9 @@ from clause_tracer.core import (
 )
 
 PassphraseSource = Callable[[str], str]
+YesNoSource = Callable[[str], bool]
+
+OPENROUTER_KEY_ID = "openrouter"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -70,6 +73,18 @@ def terminal_passphrase(prompt: str) -> str:
         raise CommandRefused("passphrase_empty", {}) from None
     except getpass.GetPassWarning:
         raise CommandRefused("no_terminal", {}) from None
+
+
+def terminal_yes_no(prompt: str) -> bool:
+    """Ask one yes or no question in a terminal; only "yes" or "y" says yes."""
+
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise CommandRefused("no_terminal", {})
+    try:
+        answer = input(prompt)
+    except EOFError:
+        return False
+    return answer.strip().casefold() in {"y", "yes"}
 
 
 def secret_store_for(

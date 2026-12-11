@@ -10,8 +10,9 @@ left-over company ending and the sentence split. The detector is passed in
 from clause_tracer.core import (
     PiiDetector,
     PiiSuggestion,
-    fold_for_matching,
+    plain_letters,
 )
+from clause_tracer.privacy._match import match_key
 from clause_tracer.privacy.addresses import find_addresses
 from clause_tracer.privacy.companies import find_companies
 from clause_tracer.privacy.party import find_party_details
@@ -42,15 +43,17 @@ def find_personal_data(case: PrivacyInput, detector: PiiDetector) -> tuple[PiiSu
     """
 
     text = case.document.text
-    key = fold_for_matching(text)
-    companies = find_companies(text)
+    key = match_key(text)
+    # Same length as `text`, so every span is a span of `text` too.
+    seen = plain_letters(text)
+    companies = find_companies(seen)
     raw = (
-        *find_party_details(text, case.parties, case.terms, key=key),
-        *find_patterns(text),
+        *find_party_details(seen, case.parties, case.terms, key=key),
+        *find_patterns(seen),
         *companies,
-        *find_short_names(text, companies, case.parties, case.terms, key=key),
-        *find_addresses(text),
-        *find_people(text, key=key),
+        *find_short_names(seen, companies, case.parties, case.terms, key=key),
+        *find_addresses(seen),
+        *find_people(seen, key=key),
         *detector.find(text),
     )
     checked = trim_suggestions(text, raw)

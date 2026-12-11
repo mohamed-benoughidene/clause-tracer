@@ -23,6 +23,11 @@ def test_refusal_exit_codes() -> None:
         "passphrase_unreadable": ExitCode.LOCAL,
         "no_terminal": ExitCode.LOCAL,
         "stopped_by_user": ExitCode.INTERRUPTED,
+        "key_empty": ExitCode.LOCAL,
+        "key_rejected": ExitCode.MODEL_SERVICE,
+        "key_not_checked": ExitCode.MODEL_SERVICE,
+        "no_key": ExitCode.USAGE,
+        "sending_closed": ExitCode.USAGE,
     }
     assert dict(REFUSAL_EXIT) == expected
 

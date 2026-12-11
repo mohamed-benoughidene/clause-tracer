@@ -1,0 +1,8 @@
+You are a demo system.
+
+=== user ===
+Contract: {contract}
+
+=== task ===
+Task: {task}
+Retry: {retry_note}

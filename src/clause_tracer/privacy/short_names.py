@@ -15,16 +15,15 @@ from clause_tracer.core import (
     PiiSuggestion,
     PlaceholderKind,
     Span,
-    fold_for_matching,
 )
 from clause_tracer.privacy import _place_list
-from clause_tracer.privacy._match import find_name_form, find_word
-from clause_tracer.privacy._patterns import LAST_ENDING_RE
+from clause_tracer.privacy._match import find_name_form, find_word, match_key
 from clause_tracer.privacy._spans import unique_sorted
 from clause_tracer.privacy.names import (
     COMMON_WORD_NAMES,
     EXTENDED_COMPANY_SUFFIXES,
     NAME_STOP_WORDS,
+    company_cores,
     fold_text,
     is_company_name,
 )
@@ -63,7 +62,7 @@ def find_short_names(
     Effects: none (T1).
     """
 
-    key = fold_for_matching(text) if key is None else key
+    key = match_key(text) if key is None else key
     person_words = [
         _words(fold_text(party.name)) for party in parties if not is_company_name(party.name)
     ]
@@ -71,29 +70,30 @@ def find_short_names(
     for company in companies:
         found = text[company.span.start : company.span.end]
         full = fold_text(found).strip()
-        short = fold_text(LAST_ENDING_RE.sub("", found).strip(" ,")).strip()
-        has_no_ending_to_remove = not short or short == full
-        if (
-            has_no_ending_to_remove
-            or _is_never_a_name(short)
-            or _is_typed_person(short, person_words)
-        ):
-            continue
-        is_one_word = " " not in short
-        if not (is_one_word and _is_written_in_small_letters(text, key, short)):
-            suggestions.extend(_copies(text, key, short))
-        full_forms = [full, short] if " " in short else [full]
-        for term in terms:
-            nickname = fold_text(term.term)
-            words = _words(nickname)
-            is_made_of_the_name = bool(words) and words <= _words(short)
-            if not is_made_of_the_name:
+        for core in company_cores(found):
+            short = fold_text(core)
+            has_no_ending_to_remove = short == full
+            if (
+                has_no_ending_to_remove
+                or _is_never_a_name(short)
+                or _is_typed_person(short, person_words)
+            ):
                 continue
-            if _is_never_a_name(nickname) or _is_typed_person(nickname, person_words):
-                continue
-            definition = fold_text(text[term.definition.start : term.definition.end])
-            if any(form in definition for form in full_forms):
-                suggestions.extend(_copies(text, key, nickname))
+            is_one_word = " " not in short
+            if not (is_one_word and _is_written_in_small_letters(text, key, short)):
+                suggestions.extend(_copies(text, key, short))
+            full_forms = [full, short] if " " in short else [full]
+            for term in terms:
+                nickname = fold_text(term.term)
+                words = _words(nickname)
+                is_made_of_the_name = bool(words) and words <= _words(short)
+                if not is_made_of_the_name:
+                    continue
+                if _is_never_a_name(nickname) or _is_typed_person(nickname, person_words):
+                    continue
+                definition = fold_text(text[term.definition.start : term.definition.end])
+                if any(form in definition for form in full_forms):
+                    suggestions.extend(_copies(text, key, nickname))
     return unique_sorted(suggestions)
 
 

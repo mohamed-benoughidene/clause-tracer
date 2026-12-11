@@ -95,3 +95,31 @@ def test_build_cli_env_holds_the_presidio_detector() -> None:
 
     assert type(env.detector).__name__ == "PresidioDetector"
     assert env.detector_name == IDENTITY
+
+
+def test_build_cli_env_registers_every_prompt_step() -> None:
+    from clause_tracer.cli.pipeline import NoDetector, sent_steps
+    from clause_tracer.core import CallInputs
+    from clause_tracer.ingest import read_file
+
+    env = build_cli_env()
+    names = {
+        name
+        for step in sent_steps(source_name="", reader=read_file, detector=NoDetector())
+        if step.prompt_hash is not None
+        for name in (step.prompt_steps or (step.name,))
+    }
+
+    assert names
+    assert set(env.input_classes) == names
+    assert all(env.input_classes[name] is CallInputs for name in names)
+
+
+def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
+    from clause_tracer.adapters.openrouter import check_key
+
+    env = build_cli_env()
+
+    assert env.ai_client is None
+    assert env.make_ai_client is None
+    assert env.check_key is check_key

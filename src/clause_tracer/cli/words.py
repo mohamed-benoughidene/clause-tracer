@@ -11,6 +11,7 @@ from clause_tracer.core import (
     ClauseTracerError,
     DuplicateRecordError,
     InputTooLargeError,
+    RateLimitedError,
     ReviewCancelled,
     StarterPlaybookError,
 )
@@ -26,6 +27,44 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("config", "unreadable"): (
         "{file} isn’t a settings file Clause Tracer can read. Fix it or remove it, then run "
         "the command again."
+    ),
+    ("network_unavailable", None): (
+        "The internet dropped at step {n}. Nothing done so far is lost. Check your "
+        "connection, then run clause-tracer resume --review {id} to carry on."
+    ),
+    ("invalid_api_key", None): (
+        "OpenRouter turned down your key at step {n}. Nothing done so far is lost. Check your "
+        "key, then run clause-tracer resume --review {id} to carry on."
+    ),
+    ("no_credit", None): (
+        "Your OpenRouter credit ran out at step {n}. Add credit, then run clause-tracer "
+        "resume --review {id}. Nothing done so far is lost."
+    ),
+    ("rate_limited", "wait"): (
+        "The AI service is busy, or your key’s limit is reached. It asked for a wait of "
+        "{retry_after_seconds} seconds. Run clause-tracer resume --review {id} after that "
+        "wait. Finished steps aren’t paid for again."
+    ),
+    ("rate_limited", None): (
+        "The AI service is busy, or your key’s limit is reached. It gave no wait time, so try "
+        "again in a minute with clause-tracer resume --review {id}. Finished steps aren’t "
+        "paid for again."
+    ),
+    ("no_private_model", None): (
+        "No private-mode model is available for step {n} right now. Wait, then run "
+        "clause-tracer resume --review {id}. Nothing done so far is lost."
+    ),
+    ("model_timeout", None): (
+        "The AI service didn’t answer at step {n}. Nothing done so far is lost. Run "
+        "clause-tracer resume --review {id} to try again."
+    ),
+    ("request_refused", None): (
+        "The AI service turned down the app’s request at step {n}. Nothing done so far is "
+        "lost. Check that the app is up to date, then run clause-tracer resume --review {id}."
+    ),
+    ("model_reply_invalid", None): (
+        "The AI service sent a reply that the app couldn’t read, at step {n}. Nothing done so "
+        "far is lost. Run clause-tracer resume --review {id} to try again."
     ),
     ("secret_store_unavailable", None): (
         "The system’s password store didn’t answer, so the key that unlocks your reviews "
@@ -92,7 +131,6 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "The playbook of review {id} was deleted, so the review can't be re-run. Its results "
         "are kept. Start a new review with another playbook to check the contract again."
     ),
-    ("rerun_calls", None): ("This re-run will make about {n} AI calls."),
     ("rerun_party_kept", None): ("Your party details were kept."),
     ("rerun_reset", None): (
         "{position} changed in the playbook, so its decision and your label were cleared. "
@@ -343,6 +381,36 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "clause-tracer send --review {id}."
     ),
     ("review_ready", None): ("Review {id} ran every step and is ready to check."),
+    ("review_cost", None): ("Cost of review {id}: ${cost}."),
+    ("review_cost", "unpriced"): (
+        "Cost of review {id}: ${cost}, not counting {calls} calls with no price."
+    ),
+    ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
+    ("key_saved", None): ("The OpenRouter key is saved. Check it with clause-tracer key check."),
+    ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),
+    ("key_ok", None): ("OpenRouter accepts the key."),
+    ("key_rejected", None): (
+        "OpenRouter turned down the key. Run clause-tracer key set to save a new one."
+    ),
+    ("key_not_checked", None): (
+        "Clause Tracer could not reach OpenRouter to check the key. Check your connection, "
+        "then run clause-tracer key check again."
+    ),
+    ("no_key", None): (
+        "No OpenRouter key is saved yet. Run clause-tracer key set, then run this command again."
+    ),
+    ("sending_closed", None): (
+        "Sending to the AI service is not open in this version. Nothing was sent."
+    ),
+    ("private_off_ask", None): (
+        "Turn private mode off for this review? The contract goes to AI models that may keep "
+        "it. Names and addresses are still replaced. Type yes to turn it off:"
+    ),
+    ("private_is_on", None): ("Private mode is on for review {id}."),
+    ("private_is_off", None): (
+        "Private mode is off for review {id}. The contract goes to AI models that may keep it. "
+        "Names and addresses are still replaced."
+    ),
     ("list_row", None): ("Review {id}: {name}, {status}, last changed {date}"),
     ("list_row", "hidden"): ("Review {id}: {status}, last changed {date}"),
     ("list_row", "damaged"): ("Review {id}: this review is damaged, so it can’t be shown."),
@@ -384,6 +452,8 @@ def variant_of(error: ClauseTracerError) -> str | None:
         if names_a_part:
             return "part"
         return "size"
+    if isinstance(error, RateLimitedError):
+        return None if error.retry_after_seconds is None else "wait"
     reason = error.context.get("reason")
     return reason if isinstance(reason, str) else None
 

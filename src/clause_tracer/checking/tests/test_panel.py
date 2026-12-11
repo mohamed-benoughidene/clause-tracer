@@ -1,5 +1,6 @@
 """The panel builder: the owner table and the template rules (S8-M6-T3)."""
 
+import itertools
 import string
 import tomllib
 from collections.abc import Mapping
@@ -11,18 +12,23 @@ import pytest
 
 from clause_tracer.checking.panel import build_panel, law_line, load_templates
 from clause_tracer.core import (
+    Answer,
+    CallFailed,
     CheckedValue,
     ClauseId,
     Direction,
     Evidence,
     GoverningLaw,
+    JudgedLevel,
+    LabelInput,
     Level,
     MatchFound,
     MatchResult,
+    MatchUnconfirmed,
     NothingFound,
     NumberRule,
+    OutsideDocument,
     PanelPart,
-    PanelText,
     Position,
     PositionId,
     PositionPanel,
@@ -32,9 +38,12 @@ from clause_tracer.core import (
     Span,
     ToolLabel,
     Unit,
+    UnreadableSpans,
     WordsRule,
     WrittenBy,
     YesNoRule,
+    label_position,
+    values_deciding_first,
 )
 
 MODULE = Path(__file__).parents[1]
@@ -56,6 +65,8 @@ CLOSED_SLOTS = frozenset(
         "subject",
         "playbook",
         "limit_name",
+        "places",
+        "clauses",
     }
 )
 
@@ -280,43 +291,127 @@ def test_load_templates_accepts_the_law_part(tmp_path: Path) -> None:
         load_templates(refused)
 
 
-def _law(place: str = "England and Wales") -> GoverningLaw:
+def _law(place: str = "England and Wales", clause_id: str = "c1") -> GoverningLaw:
     return GoverningLaw(
-        clause_id=ClauseId("c1"),
+        clause_id=ClauseId(clause_id),
         place=place,
         evidence=Evidence(
-            clause_id=ClauseId("c1"),
-            sentence_ids=(SentenceId("c1.s1"),),
+            clause_id=ClauseId(clause_id),
+            sentence_ids=(SentenceId(f"{clause_id}.s1"),),
             quote=Span(start=0, end=5),
             placed=True,
         ),
     )
 
 
+LAW_NUMBERS: dict[ClauseId, str | None] = {
+    ClauseId("c1"): "14.6",
+    ClauseId("c2"): "2.1",
+    ClauseId("c3"): "18.2",
+    ClauseId("c4"): "19.1",
+    ClauseId("c5"): None,
+}
+LAW_HEADINGS: dict[ClauseId, str | None] = {clause_id: None for clause_id in LAW_NUMBERS}
+
+
+def _law_text(laws: tuple[GoverningLaw, ...], unconfirmed: tuple[str, ...] = ()) -> str:
+    line = law_line(
+        laws,
+        tuple(ClauseId(clause_id) for clause_id in unconfirmed),
+        _templates(),
+        LAW_NUMBERS,
+        LAW_HEADINGS,
+    )
+    assert line.part is PanelPart.LAW
+    assert line.written_by is WrittenBy.CODE
+    return line.text
+
+
 def test_law_line_names_the_place() -> None:
-    line = law_line(_law(), _templates())
-    assert line == PanelText(
-        part=PanelPart.LAW,
-        text=(
-            "This contract follows England and Wales law. "
-            "If there's a dispute, England and Wales law settles it."
-        ),
-        written_by=WrittenBy.CODE,
+    assert _law_text((_law(),)) == (
+        "This contract follows England and Wales law. "
+        "If there's a dispute, England and Wales law settles it."
     )
 
 
 def test_no_law_gives_the_none_line() -> None:
-    line = law_line(None, _templates())
-    assert line.text == (
+    assert _law_text(()) == (
         "This contract doesn't say which place's law applies. "
         "If there's a dispute, the two sides could argue over it. "
         "Ask for a governing-law clause."
     )
 
 
-def test_law_line_is_written_by_code() -> None:
-    assert law_line(_law(), _templates()).written_by is WrittenBy.CODE
-    assert law_line(None, _templates()).written_by is WrittenBy.CODE
+def test_the_same_place_in_two_clauses_gives_one_follows_line() -> None:
+    laws = (_law("England and Wales", "c1"), _law("england and wales", "c3"))
+    assert _law_text(laws) == (
+        "This contract follows England and Wales law. "
+        "If there's a dispute, England and Wales law settles it."
+    )
+
+
+def test_two_places_name_the_first_clause_of_each() -> None:
+    laws = (_law("England and Wales", "c1"), _law("Algeria", "c2"), _law("England and Wales", "c3"))
+    assert _law_text(laws) == (
+        "This contract names two places' law: England and Wales in clause 14.6, "
+        "and Algeria in clause 2.1. Ask which one applies before you sign."
+    )
+
+
+def test_three_places_give_the_several_line() -> None:
+    laws = (_law("England and Wales", "c1"), _law("Algeria", "c2"), _law("France", "c3"))
+    assert _law_text(laws) == (
+        "This contract names several places' law: England and Wales in clause 14.6, "
+        "Algeria in clause 2.1, and France in clause 18.2. "
+        "Ask which one applies before you sign."
+    )
+
+
+def test_one_clause_that_is_not_confirmed() -> None:
+    assert _law_text((), ("c1",)) == (
+        "Clause 14.6 appears to say which place's law applies, "
+        "but the app couldn't confirm the place. Read that clause before you sign."
+    )
+
+
+def test_two_clauses_that_are_not_confirmed() -> None:
+    assert _law_text((), ("c1", "c3")) == (
+        "Clause 14.6 and clause 18.2 appear to say which place's law applies, "
+        "but the app couldn't confirm the place. Read each of those clauses before you sign."
+    )
+
+
+def test_a_confirmed_clause_beside_one_that_is_not() -> None:
+    assert _law_text((_law(),), ("c3",)) == (
+        "Clause 14.6 names England and Wales law. "
+        "Clause 18.2 also appears to say which place's law applies, "
+        "but the app couldn't confirm the place. Read both clauses before you sign."
+    )
+
+
+def test_a_confirmed_clause_beside_two_that_are_not() -> None:
+    assert _law_text((_law(),), ("c3", "c4")) == (
+        "Clause 14.6 names England and Wales law. "
+        "Clause 18.2 and clause 19.1 also appear to say which place's law applies, "
+        "but the app couldn't confirm the place. Read each of those clauses before you sign."
+    )
+
+
+def test_a_clause_with_no_number_is_named_as_such() -> None:
+    assert _law_text((), ("c5", "c1")).startswith(
+        "A clause with no number and clause 14.6 appear to say"
+    )
+
+
+def test_a_heading_names_a_clause_with_no_number() -> None:
+    line = law_line(
+        (),
+        (ClauseId("c5"),),
+        _templates(),
+        LAW_NUMBERS,
+        {**LAW_HEADINGS, ClauseId("c5"): "Governing law"},
+    )
+    assert line.text.startswith("The clause headed ‘Governing law’ appears to say")
 
 
 def test_the_law_part_is_loaded_from_the_real_file() -> None:
@@ -406,3 +501,244 @@ def test_the_capital_rule() -> None:
     assert lead(None, None) == (
         "This clause needs a look. Read this clause. Then this clause again. This clause is done."
     )
+
+
+# --- Stage 9, milestone 3: no sentence is dropped without a trace (S9-M3-T7) ---
+
+_C1 = ClauseId("c1")
+_C2 = ClauseId("c2")
+_NO_HIDDEN = UnreadableSpans(hidden=(), undecodable=())
+
+
+def _matrix_position(kind: PositionType, unit: Unit, missing: Level = Level.UNSURE) -> Position:
+    rule: NumberRule | YesNoRule | WordsRule
+    if kind is PositionType.NUMBER:
+        rule = NumberRule(
+            unit=unit,
+            direction=Direction.LOWER_IS_BETTER,
+            preferred_limit=Decimal(10),
+            acceptable_limit=Decimal(20),
+        )
+    elif kind is PositionType.YES_NO:
+        rule = YesNoRule(
+            question="Is there a cap?", yes_level=Level.PREFERRED, no_level=Level.ACCEPTABLE
+        )
+    else:
+        rule = WordsRule(preferred="a", acceptable="b", walk_away="c")
+    return Position(
+        id=PositionId("1"),
+        topic="Topic",
+        type=kind,
+        rule=rule,
+        missing_level=missing,
+        why_note=None,
+    )
+
+
+def _matrix_value(
+    *,
+    clause: ClauseId,
+    number: Decimal | None,
+    raw: str | None,
+    answer: Answer | None,
+    amount: Decimal | None,
+    total: Decimal | None,
+    vague: bool,
+    unlimited: bool,
+    reasons: tuple[ReasonCode, ...],
+) -> CheckedValue:
+    return CheckedValue(
+        position_id=PositionId("1"),
+        clause_id=clause,
+        evidence=Evidence(
+            clause_id=clause,
+            sentence_ids=(SentenceId(f"{clause}.s1"),),
+            quote=Span(start=0, end=5),
+            placed=True,
+        ),
+        raw_value=raw,
+        number=number,
+        range_high=None,
+        unit_as_written="days",
+        start_point_as_written=None,
+        answer=answer,
+        condition=None,
+        vague=vague,
+        amount=amount,
+        total=total,
+        reasons=reasons,
+        unlimited=unlimited,
+    )
+
+
+def _matrix_inputs() -> list[LabelInput]:
+    inputs: list[LabelInput] = []
+    matches: list[MatchResult] = [
+        MatchFound(position_id=PositionId("1"), clause_ids=(_C1,)),
+        MatchFound(position_id=PositionId("1"), clause_ids=(_C1, _C2)),
+        MatchUnconfirmed(position_id=PositionId("1"), clauses_to_read=(_C1, _C2)),
+        NothingFound(position_id=PositionId("1"), searches=("word_list",)),
+        NothingFound(position_id=PositionId("1"), searches=()),
+        CallFailed(code="model_reply_invalid"),
+    ]
+    outside = (OutsideDocument(name="Master Agreement", evidence=Span(start=0, end=0)),)
+    number_kinds: list[dict[str, Any]] = [
+        {"number": Decimal(5), "raw": "5 days"},
+        {"number": Decimal(15), "raw": "15 days"},
+        {"number": Decimal(90), "raw": "90 days"},
+        {"number": None, "raw": "soon", "vague": True},
+        {"number": None, "raw": None, "vague": True},
+        {"number": None, "raw": "", "vague": True},
+        {"number": None, "raw": "unlimited", "unlimited": True},
+        {"number": None, "raw": None, "amount": Decimal(1), "total": Decimal(8)},
+    ]
+    reason_sets: list[tuple[ReasonCode, ...]] = [(), *((code,) for code in ReasonCode)]
+    for kind, missing in itertools.product(PositionType, (Level.UNSURE, Level.WALK_AWAY)):
+        unit = Unit.PERCENT if kind is PositionType.NUMBER else Unit.DAYS
+        position = _matrix_position(kind, unit, missing)
+        for match in matches:
+            for docs in ((), outside):
+                for reasons in reason_sets:
+                    groups: list[tuple[CheckedValue, ...]]
+                    if kind is PositionType.NUMBER:
+                        values = tuple(
+                            _matrix_value(
+                                clause=_C1,
+                                number=extra.get("number"),
+                                raw=extra.get("raw"),
+                                answer=None,
+                                amount=extra.get("amount"),
+                                total=extra.get("total"),
+                                vague=extra.get("vague", False),
+                                unlimited=extra.get("unlimited", False),
+                                reasons=reasons,
+                            )
+                            for extra in number_kinds
+                        )
+                        groups = [(value,) for value in values]
+                        groups.append((values[0], values[2]))
+                    elif kind is PositionType.YES_NO:
+                        groups = [
+                            (
+                                _matrix_value(
+                                    clause=_C1,
+                                    number=None,
+                                    raw=raw,
+                                    answer=answer,
+                                    amount=None,
+                                    total=None,
+                                    vague=False,
+                                    unlimited=False,
+                                    # Extraction clears every number read for a yes/no
+                                    # position, so such a value has no reasons.
+                                    reasons=(),
+                                ),
+                            )
+                            for answer in Answer
+                            for raw in ("yes", None)
+                        ]
+                    else:
+                        groups = [()]
+                    judged_sets: list[tuple[JudgedLevel, ...]] = [()]
+                    if kind is PositionType.WORDS:
+                        judged_sets += [
+                            (
+                                JudgedLevel(
+                                    position_id=PositionId("1"),
+                                    clause_id=_C1,
+                                    evidence=None,
+                                    level=level,
+                                ),
+                            )
+                            for level in Level
+                        ]
+                    for group in groups:
+                        for judged in judged_sets:
+                            inputs.append(
+                                LabelInput(
+                                    position=position,
+                                    match=match,
+                                    values=group,
+                                    judged=judged,
+                                    outside_documents=docs,
+                                )
+                            )
+    return inputs
+
+
+def test_no_label_that_code_can_produce_loses_a_panel_sentence() -> None:
+    templates = load_templates(PANEL_TOML)
+    clause_numbers = {_C1: "1", _C2: None}
+    clause_headings: dict[ClauseId, str | None] = {_C1: None, _C2: None}
+    built = 0
+    for item in _matrix_inputs():
+        try:
+            label = label_position(item, _NO_HIDDEN)
+        except ValueError:
+            continue
+        values = values_deciding_first(item, _NO_HIDDEN)
+        build_panel(
+            position=item.position,
+            label=label,
+            values=values,
+            match=item.match,
+            templates=templates,
+            snapshot_is_starter=False,
+            clause_numbers=clause_numbers,
+            clause_headings=clause_headings,
+        )
+        built += 1
+    assert built > 1000
+
+
+def _percent_value(amount: str, total: str) -> CheckedValue:
+    return _matrix_value(
+        clause=_C1,
+        number=None,
+        raw=None,
+        answer=None,
+        amount=Decimal(amount),
+        total=Decimal(total),
+        vague=False,
+        unlimited=False,
+        reasons=(),
+    )
+
+
+def _percent_panel(value: CheckedValue, label_level: Level) -> str:
+    position = _matrix_position(PositionType.NUMBER, Unit.PERCENT)
+    label = ToolLabel(
+        position_id=position.id,
+        level=label_level,
+        reasons=(),
+        evidence=(),
+        written_by=WrittenBy.CODE,
+    )
+    panel = build_panel(
+        position=position,
+        label=label,
+        values=(value,),
+        match=MatchFound(position_id=position.id, clause_ids=(_C1,)),
+        templates=load_templates(PANEL_TOML),
+        snapshot_is_starter=False,
+        clause_numbers={_C1: "1"},
+        clause_headings={_C1: None},
+    )
+    return next(item.text for item in panel.parts if item.part is PanelPart.LEAD)
+
+
+def test_a_computed_percentage_is_shown_in_percent() -> None:
+    text = _percent_panel(_percent_value("1", "8"), Level.PREFERRED)
+    assert "13 percent" in text
+
+
+def test_a_computed_percentage_shows_the_decimals_that_keep_a_difference() -> None:
+    # 20.04 percent against a limit of 20: "20" would hide the difference.
+    text = _percent_panel(_percent_value("2004", "10000"), Level.WALK_AWAY)
+    assert "20.04 percent" in text
+
+
+def test_a_computed_percentage_equal_to_the_limit_is_shown_whole() -> None:
+    text = _percent_panel(_percent_value("2000", "10000"), Level.ACCEPTABLE)
+    assert "20 percent" in text
+    assert "20.0" not in text

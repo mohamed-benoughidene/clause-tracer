@@ -20,7 +20,7 @@ from clause_tracer.core import (
     ReviewStore,
     SecretStore,
 )
-from clause_tracer.core.enums import RawKind
+from clause_tracer.core.enums import PrivacyMode, RawKind
 from clause_tracer.core.ids import PlaybookId, ReviewId
 
 PORT_METHODS: dict[type, frozenset[str]] = {
@@ -33,6 +33,7 @@ PORT_METHODS: dict[type, frozenset[str]] = {
             "save_record",
             "load_records",
             "set_status",
+            "set_privacy_mode",
             "mark_changed",
             "save_raw",
             "load_raw",
@@ -88,6 +89,9 @@ class _StubReviewStore:
         raise NotImplementedError
 
     def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None:
+        raise NotImplementedError
+
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
         raise NotImplementedError
 
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:

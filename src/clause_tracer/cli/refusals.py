@@ -18,6 +18,11 @@ REFUSAL_EXIT: Mapping[str, ExitCode] = MappingProxyType(
         "passphrase_unreadable": ExitCode.LOCAL,
         "no_terminal": ExitCode.LOCAL,
         "stopped_by_user": ExitCode.INTERRUPTED,
+        "key_empty": ExitCode.LOCAL,
+        "key_rejected": ExitCode.MODEL_SERVICE,
+        "key_not_checked": ExitCode.MODEL_SERVICE,
+        "no_key": ExitCode.USAGE,
+        "sending_closed": ExitCode.USAGE,
     }
 )
 

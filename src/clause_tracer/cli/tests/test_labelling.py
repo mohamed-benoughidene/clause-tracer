@@ -102,7 +102,8 @@ def _empty() -> tuple[LinkMap, ExtractionOutcome, JudgeOutcome]:
             values=(),
             failed_positions=(),
             dropped_ids=0,
-            governing_law=None,
+            governing_laws=(),
+            unconfirmed_law_clauses=(),
         ),
         JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
     )
@@ -127,7 +128,8 @@ def test_a_failed_extraction_gives_a_failed_match_input() -> None:
         values=(),
         failed_positions=(PositionId("p1"),),
         dropped_ids=0,
-        governing_law=None,
+        governing_laws=(),
+        unconfirmed_law_clauses=(),
     )
     inputs = label_inputs(
         playbook=_playbook(_position("p1")),
@@ -174,7 +176,8 @@ def test_outside_documents_come_from_the_evidence_trail() -> None:
         values=(value,),
         failed_positions=(),
         dropped_ids=0,
-        governing_law=None,
+        governing_laws=(),
+        unconfirmed_law_clauses=(),
     )
     inputs = label_inputs(
         playbook=_playbook(_position("p1")),

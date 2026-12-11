@@ -36,7 +36,7 @@ AI contract review tools are quick, but they can be wrong, and they rarely show 
 1. **Load the contract.** Load a PDF, a Word file (.docx), a text or Markdown file, or paste the text.
 2. **Pick a playbook and your side.** For example, you're the "service provider".
 3. **Check the clauses.** See how the contract was split into clauses. Hidden text is found and shown.
-4. **Check the privacy.** Personal data is highlighted and replaced with placeholders such as `Person 1` and `Company 1`. You see the estimated cost before you send.
+4. **Check the privacy.** Personal data is highlighted and replaced with placeholders such as `Person 1` and `Company 1`.
 5. **Read the review.** The contract appears as its own pages, with a label on every clause a position covers:
 
    | Label | Meaning |

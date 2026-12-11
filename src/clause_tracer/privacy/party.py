@@ -15,14 +15,14 @@ from clause_tracer.core import (
     PiiSource,
     PiiSuggestion,
     PlaceholderKind,
-    fold_for_matching,
 )
-from clause_tracer.privacy._match import find_name_form
+from clause_tracer.privacy._match import find_name_form, match_key
 from clause_tracer.privacy._spans import unique_sorted
 from clause_tracer.privacy.names import (
     COMMON_WORD_NAMES,
     NAME_STOP_WORDS,
     address_forms,
+    company_cores,
     fold_text,
     is_company_name,
     name_forms,
@@ -45,7 +45,7 @@ def find_party_details(
     Effects: none (T1).
     """
 
-    key = fold_for_matching(text) if key is None else key
+    key = match_key(text) if key is None else key
     suggestions: list[PiiSuggestion] = []
     for party in parties:
         if not party.name.strip():
@@ -84,7 +84,7 @@ def _short_names(
     """The defined terms that are also short names of this party (question 4)."""
 
     tokens = (
-        party.name.split()[:-1]
+        " ".join(company_cores(party.name)[:1]).split()
         if kind is PlaceholderKind.COMPANY
         else list(strip_honorific(party.name.split()))
     )

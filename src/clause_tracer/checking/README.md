@@ -123,13 +123,13 @@ case, then `_v` and its `SCHEMA_VERSION`, such as `extract_reply_v1`.
 `load_prompt(step: str, version: int, *, folder: Path | None = None) -> Prompt`
 reads `<step>_v<version>.txt` from `folder` (or `prompt_files/`). The file holds
 the system text, a line that is exactly `=== user ===`, then the user template.
-`Prompt` holds `step`, `version`, `system`, `user_template` and `sha256` (the
-hash of the file's bytes). A missing file or a missing separator line raises
+A file may add a line that is exactly `=== task ===` and a second template after it.
+`Prompt` holds `step`, `version`, `system`, `user_template`, `sha256` (the
+hash of the file's bytes) and `task_template` (`None` when there is no task part). A missing file or a missing separator line raises
 `ValueError`.
 
 `render_messages(prompt: Prompt, slots: Mapping[str, str]) -> tuple[PromptMessage, ...]`
-fills the `{name}` slots of the user template and returns one `system` and one
-`user` message. A missing slot raises `KeyError`; a slot the template does not
+fills the `{name}` slots of the user template (and of the task template, if there is one) and returns one `system` and one `user` message, plus a second `user` message for the task part. The OpenRouter adapter joins the two `user` messages and marks the first for caching, so the part that repeats across calls goes first (`match_position_v2`: clauses first, position last). A missing slot raises `KeyError`; a slot the template does not
 use raises `ValueError`.
 
 `prompt_rules.py` holds the fixed rules: `PLACEHOLDER_RULE` (the exact sentence
@@ -234,7 +234,7 @@ the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the place finder; the known-name
 callable; the AI client; the call settings; the cancel check.
 
-Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)`.
+Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws, unconfirmed_law_clauses)`.
 
 - One extraction call runs for each `MatchFound` number or yes/no position,
   over its matched clauses, each clause shown with its sentences as
@@ -249,10 +249,15 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)
   fails the position.
 - Unknown clause or sentence ids are dropped from the reply and counted in
   `dropped_ids`.
-- The governing-law call runs for the first clause of `matches.governing_law`.
-  The law line `GoverningLaw(clause_id, place, evidence)` is kept only when
-  the place stands in the confirmed quote and is the text of one span that
-  `find_places` returns for it.
+- One governing-law call runs for each clause of `matches.governing_law`
+  (call keys `law`, `law2`, `law3` and so on). A law
+  `GoverningLaw(clause_id, place, evidence)` is kept only when the place
+  stands in the confirmed quote, the reply names the same clause, and the place
+  is the text of one span that `find_places` returns for it. Any other clause
+  goes to `unconfirmed_law_clauses`, in clause order (S9-M3-T8).
+- A number that the reply gives for a yes/no position is not kept: the raw
+  value, unit, start point, amount and total of that item are cleared, so a
+  yes/no value has no reasons (S9-M3-T7).
 
 Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
 calls through `ai`.
@@ -371,6 +376,7 @@ loads and passes in. `checking` reads only its own prompt files, in
 Matched clauses, checked quotes and values, evidence trails, labels, levels, panels of code and AI words, and not-covered clauses with their types.
 
 ## Known limits
+- Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of
   them can be refused. The caller asks again once.

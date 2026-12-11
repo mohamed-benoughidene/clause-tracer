@@ -19,9 +19,16 @@ from typing import TextIO, cast
 from clause_tracer import __version__
 from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli._wiring import new_record_id
-from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
+from clause_tracer.cli.engine import (
+    Engine,
+    ctrl_c_cancels,
+    open_engine,
+    run_auto_delete,
+    stored_key,
+)
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
+from clause_tracer.cli.keys import OPENROUTER_KEY_ID
 from clause_tracer.cli.logs import is_closed_output, log_error, report_error
 from clause_tracer.cli.pipeline import NoDetector, draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
@@ -33,9 +40,11 @@ from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
     ClauseTracerError,
+    CostTotal,
     Document,
     Doubt,
     InputTooLargeError,
+    ModelServiceError,
     PiiDetector,
     PlaceholderEntity,
     Playbook,
@@ -57,14 +66,14 @@ from clause_tracer.ingest.limits import MAX_FILE_BYTES
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
 
 
-class _LogFaults:
+class LogFaults:
     """Log a fault while the engine is open, then let it pass."""
 
     def __init__(self, logger: logging.Logger) -> None:
         self._logger = logger
         self.review_id: ReviewId | None = None
 
-    def __enter__(self) -> "_LogFaults":
+    def __enter__(self) -> "LogFaults":
         return self
 
     def __exit__(
@@ -73,9 +82,10 @@ class _LogFaults:
         error: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        if not isinstance(error, Exception) or isinstance(error, CommandRefused):
+        if not isinstance(error, Exception):
             return
-        if is_closed_output(error):
+        is_a_refusal = isinstance(error, CommandRefused)
+        if is_a_refusal or is_closed_output(error):
             return
         log_error(
             self._logger,
@@ -144,7 +154,7 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
     name = input_path.name.encode("utf-8", "replace").decode("utf-8")
     document = env.reader(data, name=name)
 
-    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+    with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         playbook_id = STARTER_ID
         if imported is not None:
             playbook_id = imported.id
@@ -266,10 +276,16 @@ def privacy_items(
     return tuple(items)
 
 
-def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
-    """Show the privacy list of a Draft, or confirm it."""
+def privacy(
+    env: CliEnv,
+    *,
+    review_id: ReviewId,
+    confirm: bool,
+    private_mode: PrivacyMode | None = None,
+) -> ExitCode:
+    """Show the privacy list of a Draft, confirm it, or set its private mode (Spec 8.2)."""
 
-    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+    with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
@@ -282,6 +298,9 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
                     "status": plain_words("status", row.status.value, {}),
                 },
             )
+        if private_mode is not None:
+            _set_private_mode(env, engine, review_id, private_mode)
+            return ExitCode.OK
         flag = env.new_cancel_flag()
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(
@@ -317,6 +336,18 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
         _line(env.stdout, plain_words("privacy_caution", None, {}))
         _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
     return ExitCode.OK
+
+
+def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
+    """Turn private mode on at once, or off after one question that asks for "yes"."""
+
+    if mode is PrivacyMode.OFF:
+        asked = env.ask_yes_no(plain_words("private_off_ask", None, {}) + " ")
+        if not asked:
+            mode = PrivacyMode.ON
+    engine.store.set_privacy_mode(review_id, mode, env.clock.now())
+    key = "private_is_on" if mode is PrivacyMode.ON else "private_is_off"
+    _line(env.stdout, plain_words(key, None, {"id": review_id}))
 
 
 def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:
@@ -366,10 +397,39 @@ def _print_item(env: CliEnv, item: PrivacyItem) -> None:
     _line(env.stdout, text)
 
 
+def set_key(env: CliEnv) -> ExitCode:
+    """Ask for the OpenRouter key and save it in the secret store (Spec 8.3)."""
+
+    typed = env.ask_key(plain_words("key_prompt", None, {}) + " ").strip()
+    if not typed:
+        raise CommandRefused("key_empty", {})
+    with open_engine(env) as engine, LogFaults(engine.logger):
+        engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, typed)
+    _line(env.stdout, plain_words("key_saved", None, {}))
+    return ExitCode.OK
+
+
+def check_saved_key(env: CliEnv) -> ExitCode:
+    """Ask OpenRouter whether it accepts the saved key; print no account detail."""
+
+    with open_engine(env) as engine, LogFaults(engine.logger):
+        key = stored_key(engine.opened)
+    if key is None or env.check_key is None:
+        raise CommandRefused("no_key", {})
+    try:
+        accepted = env.check_key(key)
+    except ModelServiceError:
+        raise CommandRefused("key_not_checked", {}) from None
+    if not accepted:
+        raise CommandRefused("key_rejected", {})
+    _line(env.stdout, plain_words("key_ok", None, {}))
+    return ExitCode.OK
+
+
 def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Run a confirmed Draft and report its result."""
 
-    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+    with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
@@ -398,13 +458,13 @@ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
                     saved_at=env.clock.now(),
                 )
             )
-        return _run_sent(env, engine, row)
+        return run_sent(env, engine, row)
 
 
 def resume(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Carry on a review that stopped, or retry one that failed."""
 
-    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+    with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
@@ -417,7 +477,7 @@ def resume(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
                     "status": plain_words("status", row.status.value, {}),
                 },
             )
-        return _run_sent(env, engine, row)
+        return run_sent(env, engine, row)
 
 
 def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[StepSpec]:
@@ -430,8 +490,21 @@ def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[Step
     )
 
 
-def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
+def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
+    """Refuse, in words, when a step needs the AI service and none can be used."""
+
+    needs_ai = any(step.prompt_hash is not None for step in steps)
+    if not needs_ai:
+        return
+    if engine.deps.ai_client is None:
+        raise CommandRefused("sending_closed", {})
+    if env.ai_client is None and stored_key(engine.opened) is None:
+        raise CommandRefused("no_key", {})
+
+
+def run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
     steps = sent_steps_for(env, engine, row)
+    _require_ai_client(env, engine, steps)
     check_steps(steps, engine.deps)
     engine.store.set_status(row.review_id, ReviewStatus.RUNNING, env.clock.now())
     flag = env.new_cancel_flag()
@@ -444,6 +517,7 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
         )
     if result.status is ReviewStatus.READY_TO_CHECK:
         _line(env.stdout, plain_words("review_ready", None, {"id": row.review_id}))
+        _print_cost(env, row.review_id, result.cost)
         code = ExitCode.OK
     else:
         error = result.error
@@ -456,7 +530,7 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
             stream=env.stderr,
             logger=engine.logger,
             version=__version__,
-            values={"id": row.review_id, "n": context.get("page", index)},
+            values={**context, "id": row.review_id, "n": context.get("page", index)},
             review_id=row.review_id,
             step=result.step,
         )
@@ -464,10 +538,24 @@ def _run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
     return code
 
 
+def _print_cost(env: CliEnv, review_id: ReviewId, cost: CostTotal | None) -> None:
+    """Print what the review cost, from the saved replies; print nothing without a price."""
+
+    if cost is None or (cost.known_usd == 0 and cost.unpriced_calls == 0):
+        return
+    values: dict[str, str | int] = {
+        "id": review_id,
+        "cost": f"{cost.known_usd:.4f}",
+        "calls": cost.unpriced_calls,
+    }
+    variant = "unpriced" if cost.unpriced_calls else None
+    _line(env.stdout, plain_words("review_cost", variant, values))
+
+
 def list_reviews(env: CliEnv) -> ExitCode:
     """Print one line per review, and change nothing."""
 
-    with open_engine(env) as engine, _LogFaults(engine.logger):
+    with open_engine(env) as engine, LogFaults(engine.logger):
         review_ids = engine.store.list_reviews()
         if not review_ids:
             _line(env.stdout, plain_words("list_empty", None, {}))

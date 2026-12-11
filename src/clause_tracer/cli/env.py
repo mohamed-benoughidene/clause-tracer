@@ -10,7 +10,12 @@ from pathlib import Path
 from typing import Protocol, TextIO
 
 from clause_tracer.adapters.keyring import PasswordBackend
-from clause_tracer.cli.keys import PassphraseSource
+from clause_tracer.cli.keys import (
+    PassphraseSource,
+    YesNoSource,
+    terminal_passphrase,
+    terminal_yes_no,
+)
 from clause_tracer.cli.pipeline import Reader
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.core import AiClient, Clock, PiiDetector, StepInputs
@@ -43,3 +48,7 @@ class CliEnv:
     new_cancel_flag: Callable[[], CancelSwitch]
     catch_ctrl_c: bool
     detector_name: str = "none"
+    ask_key: PassphraseSource = terminal_passphrase
+    ask_yes_no: YesNoSource = terminal_yes_no
+    check_key: Callable[[str], bool] | None = None
+    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None

@@ -9,11 +9,11 @@ check as it is. Nothing is deleted.
 import dataclasses
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, TextIO
+from typing import TextIO
 
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
-from clause_tracer.cli.commands import _LogFaults, _run_sent, screen_text, sent_steps_for
+from clause_tracer.cli.commands import LogFaults, run_sent, screen_text, sent_steps_for
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
@@ -21,7 +21,6 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.runner import check_steps
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
-    Clause,
     Playbook,
     PositionCheck,
     PositionId,
@@ -31,8 +30,6 @@ from clause_tracer.core import (
     ReviewNotFoundError,
     ReviewStatus,
     ReviewStore,
-    WordsRule,
-    estimate_calls,
     positions_same_levels,
 )
 
@@ -86,7 +83,7 @@ def carry_checks(
 def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Run a sent review again on the playbook as it is now."""
 
-    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+    with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
@@ -110,7 +107,7 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
         for check in carried.reset:
             engine.store.save_position_check(check)
         _print_plan(env.stdout, engine.store, review_id, current, previous, carried)
-        return _run_sent(env, engine, row)
+        return run_sent(env, engine, row)
 
 
 def _latest_snapshot(store: ReviewStore, review_id: ReviewId) -> Playbook:
@@ -143,8 +140,6 @@ def _print_plan(
     previous: Playbook,
     carried: CarryResult,
 ) -> None:
-    calls = _call_estimate(store, review_id, current)
-    _line(stream, plain_words("rerun_calls", None, {"n": calls}))
     _line(stream, plain_words("rerun_party_kept", None, {}))
     for check in carried.reset:
         topic = _topic(current, check.position_id)
@@ -152,16 +147,6 @@ def _print_plan(
     for check in carried.orphaned:
         topic = _topic(previous, check.position_id)
         _line(stream, plain_words("rerun_orphan", None, {"position": screen_text(topic)}))
-
-
-def _call_estimate(store: ReviewStore, review_id: ReviewId, playbook: Playbook) -> int:
-    record = store.load_latest_derived(review_id, "split")
-    clauses = 0
-    if record is not None:
-        shape: Any = tuple[Clause, ...]
-        clauses = len(decode(record.output, shape, part="derived"))
-    words = sum(isinstance(position.rule, WordsRule) for position in playbook.positions)
-    return estimate_calls(len(playbook.positions), words, clauses)
 
 
 def _topic(playbook: Playbook, position_id: PositionId) -> str:

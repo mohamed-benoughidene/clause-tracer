@@ -82,6 +82,11 @@ error = "ModelReplyInvalidError"
 exit = 4
 
 [[case]]
+id = "request_refused"
+error = "RequestRefusedError"
+exit = 4
+
+[[case]]
 id = "secret_store_unavailable"
 error = "SecretStoreUnavailableError"
 exit = 5

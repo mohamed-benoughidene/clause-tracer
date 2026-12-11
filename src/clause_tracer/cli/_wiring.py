@@ -14,7 +14,8 @@ from typing import TextIO
 from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.events import EventSink
-from clause_tracer.cli.keys import terminal_passphrase
+from clause_tracer.cli.keys import terminal_passphrase, terminal_yes_no
+from clause_tracer.cli.pipeline import ai_input_classes
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.settings_file import fixed_settings, settings_path
 from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
@@ -79,6 +80,7 @@ def build_cli_env() -> CliEnv:
     start-up loads no model. The detector loads the model at its first use.
     """
 
+    from clause_tracer.adapters.openrouter import check_key
     from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
 
     _reconfigure(sys.stdout)
@@ -96,7 +98,11 @@ def build_cli_env() -> CliEnv:
         detector_name=IDENTITY,
         extra_steps=(),
         ai_client=None,
-        input_classes={},
+        make_ai_client=None,
+        check_key=check_key,
+        ask_key=terminal_passphrase,
+        ask_yes_no=terminal_yes_no,
+        input_classes=ai_input_classes(),
         new_cancel_flag=CancelFlag,
         catch_ctrl_c=True,
     )

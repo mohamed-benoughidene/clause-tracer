@@ -234,7 +234,8 @@ def _extraction(*values: CheckedValue) -> ExtractionOutcome:
         values=values,
         failed_positions=(),
         dropped_ids=0,
-        governing_law=None,
+        governing_laws=(),
+        unconfirmed_law_clauses=(),
     )
 
 

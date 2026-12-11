@@ -33,7 +33,7 @@ from clause_tracer.core import (
     MatchFound,
     MatchOutcome,
     MatchUnconfirmed,
-    ModelServiceError,
+    ModelReplyInvalidError,
     NothingFound,
     Position,
     PositionId,
@@ -59,7 +59,7 @@ PAIR_RETRY_NOTE: Final[str] = "The first answer was no. Answer the question agai
 BROKEN_REPLY_CODE: Final[str] = "model_reply_invalid"
 
 MATCH_PROMPTS: Final[tuple[Prompt, ...]] = (
-    load_prompt("match_position", 1),
+    load_prompt("match_position", 2),
     load_prompt("match_clause", 1),
     load_prompt("match_pair", 1),
     load_prompt("match_pair", 2),
@@ -138,7 +138,7 @@ def _ask[M: BaseModel](
         request = build(note)
         try:
             reply = ai.complete(request)
-        except ModelServiceError as error:
+        except ModelReplyInvalidError as error:
             if attempt == 2:
                 return None, CallFailed(code=error.code)
             continue

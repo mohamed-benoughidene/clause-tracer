@@ -1,0 +1,62 @@
+{
+  "model": "anthropic/claude-haiku-5.5",
+  "max_tokens": 2000,
+  "stream": false,
+  "provider": {
+    "zdr": true,
+    "data_collection": "deny",
+    "require_parameters": true
+  },
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "position_pass_reply_v1",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "clause_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "clause_ids",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You fill in a form."
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Clauses:\n[c1] 5.4 Payment: Pay in 30 days.",
+          "cache_control": {
+            "type": "ephemeral"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Position: Payment terms"
+        }
+      ]
+    }
+  ]
+}

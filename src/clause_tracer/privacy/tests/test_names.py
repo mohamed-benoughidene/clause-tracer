@@ -130,4 +130,4 @@ def test_is_company_seed() -> None:
     assert is_company_seed("Acme Ltd.")
     assert not is_company_seed("Karim Benali")
     assert not is_company_seed("")
-    assert not is_company_name("Acme LP")
+    assert is_company_name("Acme LP")

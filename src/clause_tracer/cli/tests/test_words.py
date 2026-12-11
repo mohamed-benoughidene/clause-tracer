@@ -25,6 +25,7 @@ from clause_tracer.core import (
     PlaceholderEntity,
     PlaceholderKind,
     PlaybookFormatError,
+    RateLimitedError,
     ReviewCancelled,
     ReviewStatus,
     Span,
@@ -57,6 +58,9 @@ ALLOWED_SLOTS = frozenset(
         "date",
         "folder",
         "position",
+        "retry_after_seconds",
+        "cost",
+        "calls",
     }
 )
 
@@ -108,8 +112,8 @@ def test_words_match_ux_copy() -> None:
 
 
 def test_code_with_no_words_gets_the_general_words() -> None:
-    assert message_line("no_credit", None, {}) == message_line("internal", None, {}).replace(
-        "Code: internal", "Code: no_credit"
+    assert message_line("no_such_code", None, {}) == message_line("internal", None, {}).replace(
+        "Code: internal", "Code: no_such_code"
     )
 
 
@@ -217,10 +221,15 @@ def test_placeholder_labels_match_privacy() -> None:
         assert label in anonymise(document, (entity,)).text
 
 
-def test_no_model_service_words_yet() -> None:
+def test_every_model_service_code_has_words() -> None:
     model_codes = {leaf.code for leaf in _leaves() if issubclass(leaf, ModelServiceError)}
     assert model_codes
-    assert not any(key in model_codes for key, _ in WORDS)
+    assert all((code, None) in WORDS for code in model_codes)
+
+
+def test_a_rate_limit_with_a_wait_time_gets_the_wait_variant() -> None:
+    assert words_key(RateLimitedError(retry_after_seconds=30)) == ("rate_limited", "wait")
+    assert words_key(RateLimitedError()) == ("rate_limited", None)
 
 
 def test_line_adds_the_code() -> None:

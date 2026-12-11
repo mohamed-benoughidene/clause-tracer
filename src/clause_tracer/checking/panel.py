@@ -9,7 +9,7 @@ holds text from the AI (Spec 6.1 step 10, ADR 0011).
 import string
 import tomllib
 from collections.abc import Mapping, Sequence
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from types import MappingProxyType
 from typing import Final
@@ -31,7 +31,9 @@ from clause_tracer.core import (
     PositionType,
     ReasonCode,
     ToolLabel,
+    Unit,
     WrittenBy,
+    clauses_deciding_first,
 )
 
 type Templates = Mapping[str, str]
@@ -54,6 +56,8 @@ SLOT_NAMES: frozenset[str] = frozenset(
         "subject",
         "playbook",
         "limit_name",
+        "places",
+        "clauses",
     }
 )
 
@@ -88,10 +92,21 @@ _NAMES: frozenset[str] = frozenset(
         "missing",
         "searched",
         "no_word_list",
+        # The words for a vague value with no quoted word.
+        "vague_no_quote",
         # The law line's keys: one place, two places, no law.
         "found",
         "two",
         "none",
+        # The law line when there are more places or clauses that are not confirmed.
+        "several",
+        "unconfirmed",
+        "unconfirmed_many",
+        "mixed_named",
+        "mixed_one",
+        "mixed_many",
+        "mixed_end_two",
+        "mixed_end_many",
     }
 )
 
@@ -173,6 +188,32 @@ def _plain(number: Decimal) -> str:
     return text
 
 
+def _is_computed_percent(value: CheckedValue, position: Position) -> bool:
+    """True for a share worked out from an amount and a total (Spec 5, Rule 1)."""
+
+    return (
+        isinstance(position.rule, NumberRule)
+        and position.rule.unit is Unit.PERCENT
+        and value.amount is not None
+        and value.total is not None
+        and value.total != 0
+    )
+
+
+def _percent_text(value: CheckedValue, limit: Decimal) -> str:
+    """The computed share with the fewest decimals (0 to 4) that still shows
+    a difference from the limit when the exact share differs from it."""
+
+    assert value.amount is not None and value.total is not None
+    exact = value.amount * 100 / value.total
+    shown = exact
+    for decimals in range(5):
+        shown = exact.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+        if (shown == limit) == (exact == limit):
+            break
+    return _plain(shown)
+
+
 def _first_reason(label: ToolLabel) -> ReasonCode | None:
     return label.reasons[0] if label.reasons else None
 
@@ -189,12 +230,17 @@ _CLAUSE_SLOT_INDEX: Final[Mapping[str, int]] = MappingProxyType({"clause": 0, "o
 _HEADING_MAX_LENGTH: Final = 60
 
 
+_THIS_CLAUSE: Final = "this clause"
+_NO_NUMBER_CLAUSE: Final = "a clause with no number"
+
+
 def _clause_phrase(
     clause_id: ClauseId,
     clause_numbers: Mapping[ClauseId, str | None],
     clause_headings: Mapping[ClauseId, str | None],
+    no_number: str = _THIS_CLAUSE,
 ) -> str:
-    """The words for one clause: its number, else its heading, else 'this clause'."""
+    """The words for one clause: its number, else its heading, else `no_number`."""
 
     number = clause_numbers.get(clause_id)
     if number:
@@ -203,7 +249,7 @@ def _clause_phrase(
     stripped = heading.strip() if heading is not None else ""
     if 1 <= len(stripped) <= _HEADING_MAX_LENGTH:
         return f"the clause headed ‘{stripped}’"
-    return "this clause"
+    return no_number
 
 
 def _fill(
@@ -212,6 +258,7 @@ def _fill(
     clause_ids: tuple[ClauseId, ...],
     clause_numbers: Mapping[ClauseId, str | None],
     clause_headings: Mapping[ClauseId, str | None],
+    no_number: str = _THIS_CLAUSE,
 ) -> str:
     """Fill one template; an empty unit drops the space after it.
 
@@ -228,14 +275,18 @@ def _fill(
         if field is None:
             continue
         index = _CLAUSE_SLOT_INDEX.get(field)
+        text_so_far = "".join(pieces)
+        starts_sentence = text_so_far == "" or text_so_far.endswith(". ")
         if index is None:
-            pieces.append(filled[field])
+            word = filled[field]
+            if field == "clauses" and starts_sentence:
+                word = word[0].upper() + word[1:]
+            pieces.append(word)
             continue
         if index >= len(clause_ids):
             raise KeyError(field)
-        phrase = _clause_phrase(clause_ids[index], clause_numbers, clause_headings)
-        text_so_far = "".join(pieces)
-        if text_so_far == "" or text_so_far.endswith(". "):
+        phrase = _clause_phrase(clause_ids[index], clause_numbers, clause_headings, no_number)
+        if starts_sentence:
             phrase = phrase[0].upper() + phrase[1:]
         pieces.append(phrase)
     return "".join(pieces)
@@ -247,6 +298,8 @@ def _lead_key(
     position: Position,
     match: MatchResult,
     templates: Templates,
+    *,
+    has_quote_word: bool,
 ) -> str | None:
     first = _first_reason(label)
     if isinstance(match, NothingFound):
@@ -262,6 +315,8 @@ def _lead_key(
     if label.level is Level.UNSURE:
         if first is None:
             raise KeyError(f"{part.value}.<reason>.any")
+        if first is ReasonCode.VAGUE_WORDING and not has_quote_word:
+            return f"{part.value}.vague_no_quote.any"
         return f"{part.value}.{first.value}.any"
     for key in (
         f"{part.value}.{label.level.value}.{position.type.value}",
@@ -272,13 +327,20 @@ def _lead_key(
     raise KeyError(f"{part.value}.{label.level.value}.{position.type.value}")
 
 
-def _other_level_key(label: ToolLabel, position: Position, templates: Templates) -> str | None:
+def _other_level_key(
+    label: ToolLabel, position: Position, templates: Templates, *, has_quote_word: bool
+) -> str | None:
     if position.type is not PositionType.NUMBER or label.level is not Level.UNSURE:
         return None
     first = _first_reason(label)
     if first is None:
         return None
-    key = f"other_level.{first.value}.number"
+    name = (
+        "vague_no_quote"
+        if first is ReasonCode.VAGUE_WORDING and not has_quote_word
+        else first.value
+    )
+    key = f"other_level.{name}.number"
     return key if key in templates else None
 
 
@@ -324,27 +386,93 @@ def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
     return tuple(keys)
 
 
-def law_line(law: GoverningLaw | None, templates: Templates) -> PanelText:
+def _join(items: Sequence[str]) -> str:
+    """ "a", "a and b", "a, b, and c"."""
+
+    if len(items) <= 2:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + ", and " + items[-1]
+
+
+def law_line(
+    laws: Sequence[GoverningLaw],
+    unconfirmed: Sequence[ClauseId],
+    templates: Templates,
+    clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
+) -> PanelText:
     """The law line of the panel, written by code.
 
-    Input:   the confirmed governing law, or None; the panel templates.
-    Output:  PanelText with part LAW and written_by CODE: the entry
-             `law.none.any` when there is no law, else `law.found.any` with
-             the place filled. It never changes a label.
+    Input:   the confirmed governing laws, one for each clause; the governing-law
+             clauses whose place was not confirmed; the panel templates; the
+             printed number and the heading of each clause.
+    Output:  PanelText with part LAW and written_by CODE. The rule is that the
+             line says one law governs only when every law clause is confirmed:
+             no law clause gives `law.none.any`; confirmed clauses that name one
+             place (spelling compared without case) give `law.found.any`, two
+             places `law.two.any`, three or more `law.several.any`. When some
+             clause is not confirmed, a confirmed clause gets `law.mixed_named.any`
+             and each unconfirmed one is told apart: `law.unconfirmed.any` or
+             `law.unconfirmed_many.any` when none is confirmed, else
+             `law.mixed_one.any` or `law.mixed_many.any` and then
+             `law.mixed_end_two.any` or `law.mixed_end_many.any`. The first
+             clause that gives a place names it. A clause with no number and no
+             short heading is "a clause with no number". It never changes a label.
     Raises:  KeyError for a missing template key.
-    Effects: none (T1).
+    Effects: none (T1, S9-M3-T8).
     """
 
-    if law is None:
-        key = "law.none.any"
-        slots: Mapping[str, str] = {}
+    def phrase(clause_id: ClauseId) -> str:
+        return _clause_phrase(clause_id, clause_numbers, clause_headings, _NO_NUMBER_CLAUSE)
+
+    def fill(key: str, slots: Mapping[str, str] = {}, clause_ids: tuple[ClauseId, ...] = ()) -> str:
+        if key not in templates:
+            raise KeyError(key)
+        return _fill(
+            templates[key], slots, clause_ids, clause_numbers, clause_headings, _NO_NUMBER_CLAUSE
+        )
+
+    first_of_place: dict[str, GoverningLaw] = {}
+    for law in laws:
+        first_of_place.setdefault(law.place.casefold(), law)
+    named = tuple(first_of_place.values())
+    sentences: list[str] = []
+    if not laws and not unconfirmed:
+        sentences.append(fill("law.none.any"))
+    elif not unconfirmed and len(named) == 1:
+        sentences.append(fill("law.found.any", {"place": named[0].place}))
+    elif not unconfirmed and len(named) == 2:
+        sentences.append(
+            fill(
+                "law.two.any",
+                {"place": named[0].place, "subject": named[1].place},
+                (named[0].clause_id, named[1].clause_id),
+            )
+        )
+    elif not unconfirmed:
+        places = _join([f"{law.place} in {phrase(law.clause_id)}" for law in named])
+        sentences.append(fill("law.several.any", {"places": places}))
+    elif not laws:
+        if len(unconfirmed) == 1:
+            sentences.append(fill("law.unconfirmed.any", {}, (unconfirmed[0],)))
+        else:
+            sentences.append(
+                fill(
+                    "law.unconfirmed_many.any", {"clauses": _join([phrase(c) for c in unconfirmed])}
+                )
+            )
     else:
-        key = "law.found.any"
-        slots = {"place": law.place}
-    if key not in templates:
-        raise KeyError(key)
-    text = _fill(templates[key], slots, (), {}, {})
-    return PanelText(part=PanelPart.LAW, text=text, written_by=WrittenBy.CODE)
+        for law in laws:
+            sentences.append(fill("law.mixed_named.any", {"place": law.place}, (law.clause_id,)))
+        if len(unconfirmed) == 1:
+            sentences.append(fill("law.mixed_one.any", {}, (unconfirmed[0],)))
+        else:
+            sentences.append(
+                fill("law.mixed_many.any", {"clauses": _join([phrase(c) for c in unconfirmed])})
+            )
+        both = len(laws) + len(unconfirmed) == 2
+        sentences.append(fill("law.mixed_end_two.any" if both else "law.mixed_end_many.any"))
+    return PanelText(part=PanelPart.LAW, text=" ".join(sentences), written_by=WrittenBy.CODE)
 
 
 def build_panel(
@@ -370,11 +498,13 @@ def build_panel(
              named by its heading, else "this clause"; a phrase starts with a
              capital when it begins a sentence: at the start of the text, or
              directly after ". ".
-    Raises:  KeyError for a template key or a slot with no value.
+    Raises:  KeyError for a template key or a slot with no value. No entry is
+             dropped without a trace: a label that code can produce always
+             finds the slots of its entries.
     Effects: none (T1).
     """
 
-    clause_ids = _clause_ids(match)
+    clause_ids = clauses_deciding_first(_clause_ids(match), values[0].clause_id if values else None)
     slots: dict[str, str] = {
         "topic": position.topic,
         "playbook": "the example playbook" if snapshot_is_starter else "your playbook",
@@ -385,13 +515,18 @@ def build_panel(
         slots["limit"] = f"{_plain(position.rule.acceptable_limit)} {position.rule.unit.value}"
     if values:
         value = values[0]
+        slots["unit"] = value.unit_as_written or ""
         if value.unlimited and value.number is None:
             slots["value"] = "unlimited"
         elif value.number is not None:
             slots["value"] = _plain(value.number)
-        slots["unit"] = value.unit_as_written or ""
-        if value.raw_value is not None:
+        elif _is_computed_percent(value, position):
+            assert isinstance(position.rule, NumberRule)
+            slots["value"] = _percent_text(value, position.rule.acceptable_limit)
+            slots["unit"] = Unit.PERCENT.value
+        if value.raw_value is not None and value.raw_value.strip():
             slots["quote_word"] = value.raw_value
+    has_quote_word = "quote_word" in slots
 
     parts: list[PanelText] = []
 
@@ -400,16 +535,23 @@ def build_panel(
             return
         if key not in templates:
             raise KeyError(key)
-        try:
-            text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
-        except KeyError:
-            # The entry is refused: one of its slots has no source here.
-            return
+        text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
         parts.append(PanelText(part=part, text=text, written_by=WrittenBy.CODE))
 
-    add(PanelPart.LEAD, _lead_key(PanelPart.LEAD, label, position, match, templates))
-    add(PanelPart.SOURCE_LINE, _lead_key(PanelPart.SOURCE_LINE, label, position, match, templates))
-    add(PanelPart.OTHER_LEVEL, _other_level_key(label, position, templates))
+    add(
+        PanelPart.LEAD,
+        _lead_key(PanelPart.LEAD, label, position, match, templates, has_quote_word=has_quote_word),
+    )
+    add(
+        PanelPart.SOURCE_LINE,
+        _lead_key(
+            PanelPart.SOURCE_LINE, label, position, match, templates, has_quote_word=has_quote_word
+        ),
+    )
+    add(
+        PanelPart.OTHER_LEVEL,
+        _other_level_key(label, position, templates, has_quote_word=has_quote_word),
+    )
     add(PanelPart.WHAT_TO_CHECK, _what_to_check_key(label, position, match, templates))
     add(PanelPart.MISSING_TEXT, _missing_text_key(match))
     if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
@@ -418,7 +560,11 @@ def build_panel(
         add(PanelPart.NOTE, key)
 
     has_ai_parts = bool(ai_parts)
-    if position.type is PositionType.WORDS and not has_ai_parts:
+    if (
+        position.type is PositionType.WORDS
+        and not has_ai_parts
+        and not isinstance(match, NothingFound)
+    ):
         for key in (
             f"reason.{label.level.value}.words",
             f"question.{label.level.value}.words",
@@ -431,7 +577,10 @@ def build_panel(
         and "question.vague_wording.any" in templates
     )
     if vague_needs_question:
-        add(PanelPart.QUESTION, "question.vague_wording.any")
+        add(
+            PanelPart.QUESTION,
+            "question.vague_wording.any" if has_quote_word else "question.vague_no_quote.any",
+        )
     if ReasonCode.CONDITIONAL_YES in label.reasons:
         add(PanelPart.QUESTION, "question.conditional_yes.any")
 

@@ -1,19 +1,46 @@
 # adapters/openrouter
 
 ## Purpose
-Fit the AI provider (OpenRouter) to a port defined in `core`.
+Fit the AI provider (OpenRouter) to the `AiClient` port in `core`. It builds one request body, sends it, tries again when a new try can help, and returns the exact reply or raises one model-service error. It reads no contract and writes no file.
 
 ## Spec
-`docs/spec.md` sections 8 and 9.
+`docs/spec.md` sections 6.2, 8.1 and 8.2. `docs/system-design.md` sections 8.2 and 15.9.
 
-## Input shape (planned)
-Calls shaped by the port in `core`.
+## Input shape
+`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url)`:
 
-## Output shape (planned)
-Results shaped by the port in `core`.
+- `key`: a function that returns the key. It is called on every call, so a changed key applies from the next call. The key is used for one header and kept nowhere else.
+- `transport`, `sleep`, `jitter`, `now`: for tests. The defaults are the real network, `time.sleep`, `random.random` and the clock.
+
+`complete(request: AiRequest) -> AiReply` takes the `AiRequest` of `core`.
+
+The body holds `model`, `max_tokens`, `stream: false`, `provider` and a strict `response_format` (`json_schema`). Private mode on sends `provider: {zdr: true, data_collection: "deny", require_parameters: true}`. Private mode off sends `provider: {require_parameters: true}`. The body never holds `temperature`, `reasoning`, `plugins`, `tools` or `usage`. The app sets two headers: `Authorization` and `Content-Type`. The HTTP library adds its own standard ones (`User-Agent`, `Accept`, `Accept-Encoding`, `Host`, `Connection`, `Content-Length`); none holds contract text.
+
+Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`. The schema loses `maxItems` and any `minItems` other than 0 or 1; the step still checks the real limits.
+
+## Output shape
+An `AiReply`: the raw body bytes (D8), the text of the first choice, the model and provider used (`"unknown"` when none is named), the generation id and the usage with the cost as a `Decimal` (`None` when absent). A reply with `finish_reason` `length`, `content_filter` or `error` is returned as it is. The step's reply check refuses it.
+
+Errors, all `ModelServiceError`, with codes and numbers only in their context (never the service's message text, which can echo the request):
+
+| Answer | Error | New try |
+|---|---|---|
+| no connection, `502`, other `5xx` | `network_unavailable` | yes |
+| no reply in time, `408` | `model_timeout` | yes |
+| `429`, `402` with `limit_source` `openrouter_in_flight_budget` | `rate_limited` (with the wait) | yes |
+| `401`, other `403` | `invalid_api_key` | no |
+| other `402`, `403` "key limit exceeded" | `no_credit` | no |
+| `404` or `503` without `Retry-After`, private mode on | `no_private_model` | no |
+| `403` policy block, a body that is not a reply | `model_reply_invalid` | no |
+| any other `4xx` | `request_refused` | no |
+
+A call is at most four requests: the first and three tries more (Spec 6.2). The pause follows `Retry-After` (seconds or a date), or doubles from one second with jitter. A wait longer than 60 seconds is not slept: the error is raised at once. For `429` and a busy `402` it is `rate_limited` with the wait; for `408` and `5xx` it is that answer's own error, without the wait.
 
 ## Depends on
-core only.
+core only. `httpx2` (pinned) is the HTTP library.
 
 ## Run alone
-`.venv/bin/uv run python -m clause_tracer.adapters.openrouter` prints that it is not built yet. When it is built, it runs alone against a sample, with no real key and no real contract (Constitution S1).
+`.venv/bin/uv run python -m clause_tracer.adapters.openrouter` sends one invented request to a fake service that returns one saved body, and prints the body sent and the reply. No network, no real key.
+
+## Tests
+`tests/contract/cases.json` holds the contract suite: each case lists the answers of the service in order and what the client must return or raise. A case's `source` is `recorded` (a real body) or `built` (made by hand in the real shape). `tests/contract/requests/` holds the golden request bodies. `tests/contract_run.py` takes the transport as a parameter. A live service cannot be made to give every saved error, so the paid run can play only the success cases live (with a real transport the handler counts nothing, so only the reply fields are compared).

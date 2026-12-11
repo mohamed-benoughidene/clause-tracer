@@ -433,7 +433,7 @@ There are two warning levels and three types of message.
 
 | Component | Class | Notes |
 | --- | --- | --- |
-| Sidebar | `.sidebar` | 232 px, sticky, on surface; ends in `.sidebar-foot` (Private mode, credit) and the Collapse menu button. See “Folding sidebar” below. |
+| Sidebar | `.sidebar` | 232 px, sticky, on surface; ends in `.sidebar-foot` (Private mode) and the Collapse menu button. See “Folding sidebar” below. |
 | Nav item | `.nav a` | A 16 px icon and the label. When current: sunken, 500, and a 3 px ink marker on the right. **The marker is never red.** |
 | App bar | `.appbar` | 56 px, for flow screens: back, the title with a small subtitle, steps, search, actions. In the review: back, the title and subtitle, a spacer, a “…” More actions menu (`.menu`) and Output. |
 | Flow stepper | `ol.steps` | See “Flow stepper” below. |

@@ -21,9 +21,6 @@ from clause_tracer.core.auto_delete import (
     protected_until_after_lowering,
 )
 from clause_tracer.core.checks import (
-    CallPrices,
-    CostInputs,
-    CostRange,
     CostTotal,
     DrawAllowed,
     DrawRefused,
@@ -31,7 +28,7 @@ from clause_tracer.core.checks import (
     QuoteFold,
     ScanContext,
 )
-from clause_tracer.core.cost import estimate_calls, estimate_cost, total_cost
+from clause_tracer.core.cost import total_cost
 from clause_tracer.core.document import (
     Clause,
     Document,
@@ -53,6 +50,7 @@ from clause_tracer.core.enums import (
     UNSURE_REASONS,
     Answer,
     CheckDecision,
+    CorrectionAction,
     Direction,
     DoubtCode,
     DrawFailure,
@@ -100,6 +98,7 @@ from clause_tracer.core.errors import (
     OldWordFileError,
     PlaybookFormatError,
     RateLimitedError,
+    RequestRefusedError,
     ReviewCancelled,
     ReviewNotFoundError,
     ScannedPdfError,
@@ -135,12 +134,14 @@ from clause_tracer.core.key_records import (
     key_source_to_bytes,
 )
 from clause_tracer.core.labels import (
+    clauses_deciding_first,
     combine_rule_4,
     evidence_reasons,
     label_all,
     label_position,
     level_for_limits,
     number_verdicts,
+    values_deciding_first,
     words_verdict,
     yes_no_verdict,
 )
@@ -159,7 +160,7 @@ from clause_tracer.core.link_map import (
     OutsideDocument,
     Override,
 )
-from clause_tracer.core.lookalike import LookAlike, find_lookalikes
+from clause_tracer.core.lookalike import LookAlike, find_lookalikes, plain_letters
 from clause_tracer.core.match_fold import fold_for_matching
 from clause_tracer.core.offsets import original_to_sent_span
 from clause_tracer.core.placeholders import (
@@ -169,6 +170,7 @@ from clause_tracer.core.placeholders import (
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderText,
+    PrivacyCorrection,
     Segment,
 )
 from clause_tracer.core.playbook import (
@@ -265,21 +267,19 @@ __all__: list[str] = [
     "AutoDeletePolicy",
     "CallFailed",
     "CallInputs",
-    "CallPrices",
     "CancelCheck",
     "can_move",
     "check_before_drawing",
     "CheckDecision",
     "CheckedValue",
     "Clause",
+    "CorrectionAction",
     "ClauseId",
     "ClauseTracerError",
     "ClauseTypes",
     "Clock",
     "ConfigError",
     "CONTACT_WORDS",
-    "CostInputs",
-    "CostRange",
     "CostTotal",
     "CrossReference",
     "CustomerId",
@@ -365,6 +365,7 @@ __all__: list[str] = [
     "PlaceholderEntity",
     "PlaceholderKind",
     "PlaceholderText",
+    "PrivacyCorrection",
     "Playbook",
     "PlaybookFormatError",
     "PlaybookId",
@@ -381,6 +382,7 @@ __all__: list[str] = [
     "PromptMessage",
     "QuoteFold",
     "RateLimitedError",
+    "RequestRefusedError",
     "RawKind",
     "RawRecord",
     "ReasonCode",
@@ -433,16 +435,16 @@ __all__: list[str] = [
     "assert_all_used",
     "check_playbook",
     "positions_same_levels",
+    "clauses_deciding_first",
     "combine_rule_4",
     "contains_phrase",
     "count_sentences",
     "convert_to_unit",
     "days_in_force",
     "due_at",
-    "estimate_calls",
-    "estimate_cost",
     "evidence_reasons",
     "find_lookalikes",
+    "plain_letters",
     "fold_for_matching",
     "fold_for_quote_check",
     "in_warning_window",
@@ -466,6 +468,7 @@ __all__: list[str] = [
     "to_plain",
     "total_cost",
     "unreadable_spans",
+    "values_deciding_first",
     "words_verdict",
     "worst_level",
     "yes_no_verdict",

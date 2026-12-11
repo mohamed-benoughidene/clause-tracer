@@ -1,7 +1,7 @@
 # Panel sentences written by code (ADR 0011). Only the owner edits this file.
 # Every entry is [entry."<part>.<name>.<position type or any>"] with a text and a source.
 # The slots are a closed list: value, unit, limit, clause, heading, topic, place, count, other_clause,
-# quote_word, subject, playbook, limit_name. A slot never holds text from the AI.
+# quote_word, subject, playbook, limit_name, places, clauses. A slot never holds text from the AI.
 # The builder looks for the key with the position type (number, yes_no, words), then with "any".
 # "playbook" is "your playbook" or "the example playbook"; "limit_name" is "your limit" or "the example limit".
 
@@ -72,6 +72,10 @@ source = "Spec 5 Rule 3"
 [entry."lead.vague_wording.any"]
 text = "This one is unsure. The wording “{quote_word}” has no number, so it can't be checked against {limit_name}."
 source = "ux-copy 4.7, Lead, unsure"
+
+[entry."lead.vague_no_quote.any"]
+text = "This one is unsure. The wording has no number, so it can't be checked against {limit_name}."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Lead, unsure, no quoted word"
 
 [entry."lead.other_start_point.any"]
 text = "This one is unsure. The time is counted from a different starting point than {playbook} uses, so it can't be compared."
@@ -185,6 +189,10 @@ source = "ux-copy 4.7, Source line (unsure form)"
 text = "Unsure: the wording “{quote_word}” has no number to check."
 source = "ux-copy 4.7, Source line (unsure form)"
 
+[entry."source_line.vague_no_quote.any"]
+text = "Unsure: the wording has no number to check."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Source line, unsure, no quoted word"
+
 [entry."source_line.other_start_point.any"]
 text = "Unsure: the time is counted from a different starting point."
 source = "ux-copy 4.7, Source line (unsure form)"
@@ -261,6 +269,10 @@ source = "ux-copy 4.7, Source line (unsure form)"
 text = "The wording “{quote_word}” could mean a number past {limit_name} of {limit}, and the clause doesn't say."
 source = "ux-copy 4.7, Other level (number)"
 
+[entry."other_level.vague_no_quote.number"]
+text = "The wording could mean a number past {limit_name} of {limit}, and the clause doesn't say."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Other level (number), no quoted word"
+
 [entry."other_level.unlimited_unclear.number"]
 text = "Unlimited could be good or bad for you here, and the clause doesn't say which."
 source = "ux-copy 4.7, Other level (number)"
@@ -292,6 +304,10 @@ source = "ux-copy 4.7, What to check, pencilled; Spec 4.4"
 [entry."what_to_check.unsure.any"]
 text = "What to check: Read {clause} yourself and decide what it means for this position."
 source = "ux-copy 4.7, Quote failed (generic)"
+
+[entry."what_to_check.reply_broken_twice.any"]
+text = "What to check: Find where the contract covers this position and decide what it means."
+source = "Owner, 11 Dec 2026 (stage 9 M3), What to check, no clause known"
 
 [entry."what_to_check.quote_not_confirmed.any"]
 text = "What to check: Couldn't confirm the wording. Check {clause} yourself."
@@ -373,6 +389,10 @@ source = "Template fallback for the AI question (Spec 6.2)"
 text = "Question to ask: “Can you give a number in place of ‘{quote_word}’?”"
 source = "Template fallback for the AI question (Spec 6.2)"
 
+[entry."question.vague_no_quote.any"]
+text = "Question to ask: “Can you give a number?”"
+source = "Owner, 11 Dec 2026 (stage 9 M3), Template fallback for the AI question, no quoted word"
+
 [entry."question.conditional_yes.any"]
 text = "Question to ask: “Can we agree the other side won't refuse without a good reason?”"
 source = "ux-copy 4.7, Question, conditional yes (generic)"
@@ -388,3 +408,35 @@ source = "Spec 4.3, ux-copy 4.7, Law line, two"
 [entry."law.none.any"]
 text = "This contract doesn't say which place's law applies. If there's a dispute, the two sides could argue over it. Ask for a governing-law clause."
 source = "Spec 4.3, ux-copy 4.7, Law line, none"
+
+[entry."law.several.any"]
+text = "This contract names several places' law: {places}. Ask which one applies before you sign."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, three or more places"
+
+[entry."law.unconfirmed.any"]
+text = "{clause} appears to say which place's law applies, but the app couldn't confirm the place. Read that clause before you sign."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, one clause not confirmed"
+
+[entry."law.unconfirmed_many.any"]
+text = "{clauses} appear to say which place's law applies, but the app couldn't confirm the place. Read each of those clauses before you sign."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, several clauses not confirmed"
+
+[entry."law.mixed_named.any"]
+text = "{clause} names {place} law."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, a confirmed clause beside one not confirmed"
+
+[entry."law.mixed_one.any"]
+text = "{clause} also appears to say which place's law applies, but the app couldn't confirm the place."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, one more clause not confirmed"
+
+[entry."law.mixed_many.any"]
+text = "{clauses} also appear to say which place's law applies, but the app couldn't confirm the place."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, several more clauses not confirmed"
+
+[entry."law.mixed_end_two.any"]
+text = "Read both clauses before you sign."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, end, two clauses"
+
+[entry."law.mixed_end_many.any"]
+text = "Read each of those clauses before you sign."
+source = "Owner, 11 Dec 2026 (stage 9 M3), Law line, end, more than two clauses"

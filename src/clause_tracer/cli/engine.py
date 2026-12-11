@@ -17,14 +17,16 @@ from clause_tracer.cli._wiring import build_run_deps
 from clause_tracer.cli.engine_lock import EngineLock
 from clause_tracer.cli.env import CancelSwitch, CliEnv
 from clause_tracer.cli.events import Event, EventSink, stream_sink
-from clause_tracer.cli.keys import OpenedStore, open_or_create_store
+from clause_tracer.cli.keys import OPENROUTER_KEY_ID, OpenedStore, open_or_create_store
 from clause_tracer.cli.logs import LOG_DIR_NAME, close_log, log_event, open_log
 from clause_tracer.cli.runner import RunDeps, sweep_running
 from clause_tracer.cli.settings_file import load_settings
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
+    AiClient,
     Clock,
     ConfigError,
+    InvalidApiKeyError,
     ReviewId,
     ReviewStore,
     Settings,
@@ -81,7 +83,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
                 store=opened.store,
                 settings=settings,
                 events=_events_to(env, logger),
-                ai_client=env.ai_client,
+                ai_client=_ai_client_for(env, opened),
                 clock=env.clock,
             )
             yield Engine(
@@ -110,6 +112,27 @@ def _locked(data_dir: Path) -> Iterator[EngineLock]:
         yield lock
     finally:
         lock.__exit__()
+
+
+def stored_key(opened: OpenedStore) -> str | None:
+    """The OpenRouter key in the secret store, or None when none is saved."""
+
+    return opened.secrets.get_secret(OPENROUTER_KEY_ID)
+
+
+def _ai_client_for(env: CliEnv, opened: OpenedStore) -> AiClient | None:
+    """The env's own client, else one built with a key read at each call (ADR 0005)."""
+
+    if env.ai_client is not None or env.make_ai_client is None:
+        return env.ai_client
+
+    def key() -> str:
+        found = stored_key(opened)
+        if found is None:
+            raise InvalidApiKeyError({"step": "key_missing"})
+        return found
+
+    return env.make_ai_client(key)
 
 
 def _say_to(env: CliEnv) -> Callable[[str], None]:

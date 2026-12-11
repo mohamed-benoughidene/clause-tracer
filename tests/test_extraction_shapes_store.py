@@ -51,11 +51,14 @@ def _outcome() -> ExtractionOutcome:
         values=(value,),
         failed_positions=(PositionId("2"),),
         dropped_ids=3,
-        governing_law=GoverningLaw(
-            clause_id=ClauseId("c2"),
-            place="England and Wales",
-            evidence=evidence,
+        governing_laws=(
+            GoverningLaw(
+                clause_id=ClauseId("c2"),
+                place="England and Wales",
+                evidence=evidence,
+            ),
         ),
+        unconfirmed_law_clauses=(ClauseId("c5"),),
     )
 
 

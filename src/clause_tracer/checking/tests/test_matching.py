@@ -17,6 +17,7 @@ from clause_tracer.core import (
     MatchFound,
     MatchOutcome,
     MatchUnconfirmed,
+    ModelReplyInvalidError,
     NetworkUnavailableError,
     NothingFound,
     Position,
@@ -248,10 +249,10 @@ def test_broken_reply_retries_once_with_a_note_then_fails_the_position() -> None
     assert "not_json" in requests[1].messages[-1].text
 
 
-def test_model_error_twice_is_call_failed() -> None:
+def test_a_reply_error_twice_is_call_failed() -> None:
     outcome, _ = _run(
         {
-            "match_position": [NetworkUnavailableError, NetworkUnavailableError],
+            "match_position": [ModelReplyInvalidError, ModelReplyInvalidError],
             "match_clause": ['{"clauses": []}'],
         },
         positions=(_words_position(),),
@@ -259,7 +260,19 @@ def test_model_error_twice_is_call_failed() -> None:
     )
     result = _result(outcome)
     assert isinstance(result, CallFailed)
-    assert result.code == "network_unavailable"
+    assert result.code == "model_reply_invalid"
+
+
+def test_a_service_error_goes_up_to_the_caller() -> None:
+    with pytest.raises(NetworkUnavailableError):
+        _run(
+            {
+                "match_position": [NetworkUnavailableError],
+                "match_clause": ['{"clauses": []}'],
+            },
+            positions=(_words_position(),),
+            clauses=_clauses("Payment is due in 30 days."),
+        )
 
 
 def test_governing_law_needs_cue_and_ai() -> None:
@@ -370,3 +383,39 @@ def test_cancel_stops_before_the_next_call() -> None:
             cancel=lambda: len(client.requests) >= 1,
         )
     assert len(client.requests) == 1
+
+
+def test_position_calls_share_their_first_two_messages_and_differ_in_the_last() -> None:
+    first = _words_position("p1", topic="Payment terms")
+    second = _words_position("p2", topic="Liability")
+    _, client = _run(
+        {
+            "match_position": ['{"clause_ids": []}', '{"clause_ids": []}'],
+            "match_clause": ['{"clauses": []}'],
+        },
+        positions=[first, second],
+        clauses=_clauses("Pay in 30 days.", "Liability is capped."),
+    )
+    requests = [request for request in client.requests if request.step == "match_position"]
+    assert len(requests) == 2
+    assert [message.role for message in requests[0].messages] == ["system", "user", "user"]
+    assert requests[0].messages[:2] == requests[1].messages[:2]
+    assert requests[0].messages[2] != requests[1].messages[2]
+    assert "Payment terms" in requests[0].messages[2].text
+    assert "Payment terms" not in requests[0].messages[1].text
+    assert "[c1]" in requests[0].messages[1].text
+
+
+def test_a_retry_note_changes_only_the_last_message() -> None:
+    position = _words_position("p1", topic="Payment terms")
+    _, client = _run(
+        {
+            "match_position": ["not json", '{"clause_ids": []}'],
+            "match_clause": ['{"clauses": []}'],
+        },
+        positions=[position],
+        clauses=_clauses("Pay in 30 days."),
+    )
+    requests = [request for request in client.requests if request.step == "match_position"]
+    assert requests[0].messages[:2] == requests[1].messages[:2]
+    assert "not_json" in requests[1].messages[-1].text

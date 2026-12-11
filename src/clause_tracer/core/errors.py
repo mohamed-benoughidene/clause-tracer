@@ -120,6 +120,12 @@ class ModelTimeoutError(ModelServiceError):
     code: ClassVar[str] = "model_timeout"
 
 
+class RequestRefusedError(ModelServiceError):
+    """The AI service turned down the request itself, not the key or the credit."""
+
+    code: ClassVar[str] = "request_refused"
+
+
 class ModelReplyInvalidError(ModelServiceError):
     code: ClassVar[str] = "model_reply_invalid"
 

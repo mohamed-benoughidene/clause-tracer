@@ -3,9 +3,11 @@
 import dataclasses
 import hashlib
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 
+from clause_tracer.cli.pipeline import NoDetector, sent_steps
 from clause_tracer.cli.steps import (
     StepSpec,
     cache_key,
@@ -20,6 +22,7 @@ from clause_tracer.core import (
     WrittenBy,
     canonical_json_bytes,
 )
+from clause_tracer.ingest import read_file
 
 GOOD_HASH = "0" * 64
 
@@ -85,6 +88,28 @@ def test_key_changes_when_any_input_changes() -> None:
     )
     for changed in changes:
         assert changed != base
+
+
+def test_key_changes_when_an_owner_file_changes(tmp_path: Path) -> None:
+    words = tmp_path / "words.toml"
+    words.write_text("a = 1\n", encoding="utf-8")
+    spec = _spec(data_files=(words,))
+    before = _key(spec)
+    assert _key(spec) == before
+    words.write_text("a = 2\n", encoding="utf-8")
+    assert _key(spec) != before
+
+
+def test_the_steps_that_read_owner_files_name_them() -> None:
+    sent = sent_steps(
+        source_name="developer-agreement.txt",
+        reader=read_file,
+        detector=NoDetector(),
+    )
+    named = {spec.name: [path.name for path in spec.data_files] for spec in sent}
+    assert named["match"] == ["starter_keywords.toml"]
+    assert named["text"] == ["panel.toml", "sample_lines.toml"]
+    assert named["types"] == ["clause_types.toml"]
 
 
 def test_null_and_empty_differ() -> None:

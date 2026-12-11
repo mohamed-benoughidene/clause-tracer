@@ -271,12 +271,12 @@ def test_the_same_place_found_as_a_person_stays_a_person() -> None:
     ]
 
 
-def test_a_capital_ending_leaves_the_name_a_person() -> None:
-    person = PlaceholderKind.PERSON
+def test_a_capital_ending_makes_the_name_a_company() -> None:
+    company = PlaceholderKind.COMPANY
     assert found_kinds("Signed by Beta Gadgets, INC.") == [
-        ("Beta", 10, 14, person),
-        ("Beta Gadgets", 10, 22, person),
-        ("Gadgets", 15, 22, person),
+        ("Beta", 10, 14, company),
+        ("Beta Gadgets", 10, 22, company),
+        ("Gadgets", 15, 22, company),
     ]
 
 

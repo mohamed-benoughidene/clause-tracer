@@ -372,9 +372,16 @@ def test_not_covered_clause_has_a_type_and_the_governing_law_clause_does_not(
 
 
 def test_the_law_line_names_england_and_wales(sample_run: SampleRun) -> None:
-    law = sample_run.extraction.governing_law
-    assert law is not None
-    line = law_line(law, load_templates(TEMPLATES_PATH))
+    extraction = sample_run.extraction
+    assert [law.place for law in extraction.governing_laws] == ["England and Wales"]
+    assert extraction.unconfirmed_law_clauses == ()
+    line = law_line(
+        extraction.governing_laws,
+        extraction.unconfirmed_law_clauses,
+        load_templates(TEMPLATES_PATH),
+        {clause.id: clause.number for clause in sample_run.clauses},
+        {clause.id: clause.heading for clause in sample_run.clauses},
+    )
     assert line.part is PanelPart.LAW
     assert line.written_by is WrittenBy.CODE
     assert "England and Wales" in line.text

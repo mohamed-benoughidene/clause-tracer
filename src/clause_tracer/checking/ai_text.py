@@ -26,7 +26,7 @@ from clause_tracer.core import (
     AiRequest,
     CallInputs,
     Level,
-    ModelServiceError,
+    ModelReplyInvalidError,
     PanelPart,
     PiiDetector,
     Position,
@@ -68,14 +68,11 @@ _SAMPLE_TITLES: Mapping[str, str] = MappingProxyType(
         "question": "Question",
     }
 )
+SAMPLE_LINES_PATH: Final[Path] = Path(__file__).parent / "prompt_files" / "sample_lines.toml"
 _SAMPLES: Final[Mapping[str, str]] = MappingProxyType(
     {
         name: entry["text"]
-        for name, entry in tomllib.loads(
-            (Path(__file__).parent / "prompt_files" / "sample_lines.toml").read_text(
-                encoding="utf-8"
-            )
-        ).items()
+        for name, entry in tomllib.loads(SAMPLE_LINES_PATH.read_text(encoding="utf-8")).items()
     }
 )
 _BROKEN_NOTE: Final[str] = "The reply was not readable JSON. Write it again."
@@ -144,7 +141,7 @@ def _call[M: BaseModel](
 
     try:
         reply = ai.complete(build(note))
-    except ModelServiceError:
+    except ModelReplyInvalidError:
         return None
     parsed = parse_reply(model, reply.text)
     return parsed.value if isinstance(parsed, ReplyParsed) else None

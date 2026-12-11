@@ -5,13 +5,13 @@ import io
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 import pytest
 
 import clause_tracer.ingest
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend
-from clause_tracer.adapters.storage.codec import decode, encode
+from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli._wiring import CancelFlag
 from clause_tracer.cli.commands import privacy, resume, review, send
 from clause_tracer.cli.engine import Engine, open_engine
@@ -24,7 +24,6 @@ from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
     CheckDecision,
-    Clause,
     Direction,
     Level,
     NumberRule,
@@ -40,9 +39,7 @@ from clause_tracer.core import (
     ReviewStatus,
     Unit,
     Wording,
-    WordsRule,
     WrittenBy,
-    estimate_calls,
 )
 
 SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
@@ -226,22 +223,13 @@ def test_rerun_keeps_the_privacy_check(tmp_path: Path) -> None:
     assert after == before
 
 
-def test_rerun_prints_the_call_estimate_and_the_party_line(tmp_path: Path) -> None:
+def test_rerun_prints_the_party_line_and_no_call_count(tmp_path: Path) -> None:
     env, review_id = _ready_review(tmp_path)
     _change_limit(env, review_id)
-    with open_engine(env) as engine:
-        clause_record = engine.store.load_latest_derived(review_id, "split")
-        assert clause_record is not None
-        shape: Any = tuple[Clause, ...]
-        clauses = len(decode(clause_record.output, shape, part="derived"))
-        playbook = engine.store.load_playbook(_row(engine, review_id).playbook_id)
-    assert playbook is not None
-    words = sum(isinstance(item.rule, WordsRule) for item in playbook.positions)
-    calls = estimate_calls(len(playbook.positions), words, clauses)
     rerun(env, review_id=review_id)
     out = _stdout(env)
-    assert plain_words("rerun_calls", None, {"n": calls}) in out
     assert plain_words("rerun_party_kept", None, {}) in out
+    assert "AI calls" not in out
 
 
 def test_steps_before_the_snapshot_hit_the_cache(tmp_path: Path) -> None:

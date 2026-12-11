@@ -2581,3 +2581,98 @@ starter = false
 missing = false
 word_list = true
 expected = "What to check: Does the quote in this clause say 60 days?"
+
+[[case]]
+id = "lead-vague-no-quote-any"
+entry = "lead.vague_no_quote.any"
+part = "LEAD"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = ""
+starter = false
+missing = false
+word_list = true
+expected = "This one is unsure. The wording has no number, so it can't be checked against your limit."
+
+[[case]]
+id = "source-line-vague-no-quote-any"
+entry = "source_line.vague_no_quote.any"
+part = "SOURCE_LINE"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = ""
+starter = false
+missing = false
+word_list = true
+expected = "Unsure: the wording has no number to check."
+
+[[case]]
+id = "other-level-vague-no-quote-number"
+entry = "other_level.vague_no_quote.number"
+part = "OTHER_LEVEL"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = ""
+starter = false
+missing = false
+word_list = true
+expected = "The wording could mean a number past your limit of 30 days, and the clause doesn't say."
+
+[[case]]
+id = "question-vague-no-quote-any"
+entry = "question.vague_no_quote.any"
+part = "QUESTION"
+level = "unsure"
+position_type = "number"
+reasons = ["vague_wording"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = ""
+starter = false
+missing = false
+word_list = true
+expected = "Question to ask: “Can you give a number?”"
+
+[[case]]
+id = "what-to-check-reply-broken-twice-any"
+entry = "what_to_check.reply_broken_twice.any"
+part = "WHAT_TO_CHECK"
+level = "unsure"
+position_type = "number"
+reasons = ["reply_broken_twice"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = ""
+starter = false
+missing = false
+word_list = true
+expected = "What to check: Find where the contract covers this position and decide what it means."

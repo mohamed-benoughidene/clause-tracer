@@ -46,7 +46,11 @@ def found(
         ),
         pytest.param("Contractor, Inc. signs. Contractor pays.", [], id="role_word"),
         pytest.param("England Ltd signs. England pays.", [], id="listed_place"),
-        pytest.param("Beta (Shanghai) Co, Ltd signs. Co pays.", [], id="only_an_ending"),
+        pytest.param(
+            "Beta (Shanghai) Co, Ltd signs. Co pays.",
+            [("Beta", 0, 4), ("Beta (Shanghai)", 0, 15)],
+            id="bracket_before_endings",
+        ),
         pytest.param("Rose, Inc. signs. Rose pays.", [], id="common_word"),
     ],
 )
@@ -106,7 +110,11 @@ def test_nicknames(
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
-        pytest.param("Beta Gadgets Corporation", [], id="read_as_a_person"),
+        pytest.param(
+            "Beta Gadgets Corporation",
+            [("Beta Gadgets", 0, 12), ("Beta Gadgets", 25, 37)],
+            id="extended_ending",
+        ),
         pytest.param(
             "Beta Gadgets Inc.",
             [("Beta Gadgets", 0, 12), ("Beta Gadgets", 25, 37)],

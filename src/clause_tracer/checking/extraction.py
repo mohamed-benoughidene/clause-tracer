@@ -1,7 +1,7 @@
 """Extraction, step 6b: read each matched position's value (S8-M5-T3).
 
 One call for each position that matching found, over its matched clauses,
-and one call for the governing-law clause. A reply is untrusted (D4): its
+and one call for each governing-law clause. A reply is untrusted (D4): its
 ids are checked, its quote is checked by code, and a broken reply or a
 failed quote check is asked once more with a note. The retry replaces only
 the values that failed. A call that fails twice leaves its position in
@@ -43,7 +43,7 @@ from clause_tracer.core import (
     GoverningLaw,
     MatchFound,
     MatchOutcome,
-    ModelServiceError,
+    ModelReplyInvalidError,
     Position,
     PositionId,
     PositionType,
@@ -141,7 +141,7 @@ def _ask[M: BaseModel](
             raise ReviewCancelled({"step": "extract"})
         try:
             reply = ai.complete(build(note))
-        except ModelServiceError:
+        except ModelReplyInvalidError:
             if attempt == attempts:
                 return None, True
             continue
@@ -210,6 +210,18 @@ def _one_position(
             if unknown:
                 dropped += unknown
                 continue
+            if position.type is PositionType.YES_NO:
+                # A yes/no position has an answer, not a number: any number the
+                # AI read in the quote never makes the label unsure.
+                item = item.model_copy(
+                    update={
+                        "raw_value": None,
+                        "unit_as_written": None,
+                        "start_point_as_written": None,
+                        "amount_text": None,
+                        "total_text": None,
+                    }
+                )
             value, failed = check_value(
                 position_id=position.id,
                 item=item,
@@ -246,9 +258,10 @@ def _one_position(
     return tuple(values.values()), False, dropped + more_dropped
 
 
-def _governing_law(
+def _one_governing_law(
     *,
-    matches: MatchOutcome,
+    clause_id: ClauseId,
+    call_key: str,
     clauses: Mapping[ClauseId, Clause],
     sent: SentText,
     sentence_spans: Mapping[SentenceId, Span],
@@ -259,15 +272,12 @@ def _governing_law(
     settings: CallSettings,
     cancel: CancelCheck,
 ) -> GoverningLaw | None:
-    """Read the place of the first governing-law clause, or None.
+    """Read the place of one governing-law clause, or None.
 
     The place must stand inside the confirmed quote and be one of the places
-    that `find_places` returns for it. Otherwise there is no law line.
+    that `find_places` returns for it. Otherwise the clause is not confirmed.
     """
 
-    if not matches.governing_law:
-        return None
-    clause_id = matches.governing_law[0]
     clause = clauses.get(clause_id)
     if clause is None:
         return None
@@ -284,7 +294,7 @@ def _governing_law(
         return build_request(
             prompt=prompt,
             slots=slots,
-            inputs=CallInputs(call_key="law"),
+            inputs=CallInputs(call_key=call_key),
             model=GoverningLawReply,
             settings=settings,
             max_tokens=MAX_TOKENS,
@@ -323,6 +333,49 @@ def _governing_law(
     return GoverningLaw(clause_id=clause_id, place=reply.place, evidence=evidence)
 
 
+def _governing_laws(
+    *,
+    matches: MatchOutcome,
+    clauses: Mapping[ClauseId, Clause],
+    sent: SentText,
+    sentence_spans: Mapping[SentenceId, Span],
+    map_to_original: Callable[[Span], Span | None],
+    document: Document,
+    find_places: Callable[[str], Sequence[Span]],
+    ai: AiClient,
+    settings: CallSettings,
+    cancel: CancelCheck,
+) -> tuple[tuple[GoverningLaw, ...], tuple[ClauseId, ...]]:
+    """Read every governing-law clause, one AI call for each.
+
+    Output: the confirmed laws, and the clauses whose place was not confirmed,
+    both in the order of `matches.governing_law`. The first call keeps the call
+    key "law"; the next ones are "law2", "law3" and so on.
+    """
+
+    laws: list[GoverningLaw] = []
+    unconfirmed: list[ClauseId] = []
+    for number, clause_id in enumerate(matches.governing_law, start=1):
+        law = _one_governing_law(
+            clause_id=clause_id,
+            call_key="law" if number == 1 else f"law{number}",
+            clauses=clauses,
+            sent=sent,
+            sentence_spans=sentence_spans,
+            map_to_original=map_to_original,
+            document=document,
+            find_places=find_places,
+            ai=ai,
+            settings=settings,
+            cancel=cancel,
+        )
+        if law is None:
+            unconfirmed.append(clause_id)
+        else:
+            laws.append(law)
+    return tuple(laws), tuple(unconfirmed)
+
+
 def extract_values(
     *,
     positions: Sequence[Position],
@@ -348,8 +401,8 @@ def extract_values(
              document; the governing-law place finder; the known-name
              callable; the AI client; the call settings; the cancel check.
     Output:  ExtractionOutcome: the checked values, the positions whose call
-             failed twice, the count of unknown ids dropped, and the law line
-             when one was confirmed.
+             failed twice, the count of unknown ids dropped, the confirmed
+             governing laws, and the law clauses whose place was not confirmed.
     Raises:  ReviewCancelled when cancel() is true before a call.
     Effects: AI calls through `ai` (T2).
     """
@@ -391,7 +444,7 @@ def extract_values(
             failed.append(position.id)
         else:
             values.extend(found)
-    governing_law = _governing_law(
+    governing_laws, unconfirmed_law_clauses = _governing_laws(
         matches=matches,
         clauses=by_clause,
         sent=sent,
@@ -407,5 +460,6 @@ def extract_values(
         values=tuple(values),
         failed_positions=tuple(failed),
         dropped_ids=dropped_total,
-        governing_law=governing_law,
+        governing_laws=governing_laws,
+        unconfirmed_law_clauses=unconfirmed_law_clauses,
     )
