@@ -74,6 +74,7 @@ class ReasonCode(StrEnum):
     NO_VALUE = "no_value"
     JUDGED_UNSURE = "judged_unsure"
     UNLIMITED_UNCLEAR = "unlimited_unclear"
+    LOOKALIKE_TEXT = "lookalike_text"
 
 
 class WrittenBy(StrEnum):

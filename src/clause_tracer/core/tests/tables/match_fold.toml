@@ -99,3 +99,27 @@ expected = "payment"
 id = "invisible-separator-inside-a-name"
 text = "Dev⁣eloper"
 expected = "developer"
+
+# A zero is not the letter O.
+[[case]]
+id = "zero-is-not-o"
+text = "R0 RO"
+expected = "r0 ro"
+
+# The letter l is not the digit one.
+[[case]]
+id = "l-is-not-one"
+text = "l1"
+expected = "l1"
+
+# A capital I is not the letter l.
+[[case]]
+id = "capital-i-is-not-l"
+text = "Il"
+expected = "il"
+
+# A Cyrillic a is not a Latin a.
+[[case]]
+id = "cyrillic-a-is-not-latin-a"
+text = "\u0430 a"
+expected = "\u0430 a"

@@ -229,6 +229,11 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("scanned_page", None): (
         "Page {n} is a picture, not text, so it is skipped. Read page {n} yourself."
     ),
+    ("lookalike_letters", None): (
+        "Some words in this contract have letters from another alphabet that look like "
+        "English ones, so they may not say what they seem to. Check names, amounts and key "
+        "words yourself."
+    ),
     ("undecodable_page", None): (
         "Some text on page {n} can’t be read as letters, so it is left out. Read page {n} yourself."
     ),

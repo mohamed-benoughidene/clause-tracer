@@ -29,6 +29,8 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-05-ingest-word-pdf.md](stage-05-ingest-word-pdf.md) | The plan for build stage 5, `ingest` for Word and PDF |
 | [stage-06-store-secrets-runner.md](stage-06-store-secrets-runner.md) | The plan for build stage 6: the encrypted store, secrets, the runner and the first commands. Milestone 1 changes `core` (see the stage 1 row) |
 | [stage-07-presidio-adapter.md](stage-07-presidio-adapter.md) | The plan for build stage 7: the Presidio adapter, the stored detector findings and the planted-entity set. Milestone 1 changes `core` (the detector error, the port docstring, the `DetectorFindings` shape) and also `cli/words.py` (the words of the error); milestone 4 changes `cli` |
+| [stage-08-checking.md](stage-08-checking.md) | The plan for build stage 8: `checking` and the message templates, with changes to `core`, `ingest`, `cli`, `outputs` and the docs. It has eight milestones, not the two to six this README asks for; the owner chose eight on 7 Dec 2026 |
+| [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, written down and not run. Each waits for the stage 9 spend ledger and the owner's yes for the run |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -223,7 +225,7 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 7 Dec 2026, when stage 7 closed. A point worded in another way can still be missing.
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 10 Dec 2026, when stage 8 was closed in the docs. Its CI run passed on the milestone 8 pull request on 11 Dec 2026. A point worded in another way can still be missing.
 
 ### Decide before stage 6
 
@@ -231,27 +233,27 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 
 ### Decide before stage 7 or 8
 
-| Point | Full text |
-| --- | --- |
-| **Table rows, page numbers and signature lines give wrong clauses** (question 26, before stage 8) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
-| The closed list of clause types is still a draft (stage 8) | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
-| Look-alike letters; the Unicode data needs a licence decision (stage 8) | [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
-| Do hidden text and furniture go into the text sent to the AI (stage 8)? | [stage 5, section 2](stage-05-ingest-word-pdf.md#2-scope) |
-| Stage 8 must never send hidden-layer text that has no span; is a link on hidden text covered by Rule 9? (question 3) | [system design 15.5](../system-design.md#155-stage-5-ingest-for-word-and-pdf) |
-| Which rule on capital letters wins when known names are replaced in typed text (stage 8) | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| Stages 8 and 11 need to find the clause of a span; `links` has no public call for it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage) |
-| How the list of terms used but never defined is used (stage 8) | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage) |
+Every point was closed or moved when stage 8 closed (10 Dec 2026). The points that stayed open are in the next section.
 
 ### Decide or do before stage 9 or 10
 
 | Point | Full text |
 | --- | --- |
 | **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows the price in dollars. | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
-| Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9; question 26; and the paid-run tests | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [testing strategy 7.5](../testing-strategy.md#75-budget) |
+| Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9 (question 3: stage 8 did not extend Rule 9 to the evidence trail); question 26, a known limit; and the paid-run checks, which wait in the gated tasks file | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [stage 8 gated tasks](stage-08-gated-tasks.md), [testing strategy 7.5](../testing-strategy.md#75-budget) |
+| Stage 8, leftover 1: a panel part is left out with no record when a template slot has no source | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8, leftover 2: a clause whose type is outside the closed list gets no type, and the count of dropped types is not read by any code | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8, leftover 3: the owner's data files (panel templates, starter word lists, clause types and sample lines) are not in the step cache key | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8: the panel has no sentence for the look-alike reason unless it comes first | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8: a known name spelled with a look-alike letter is not matched, so it can reach the AI; decide before the first real send | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8 open items from the reviews and the plan: a failed AI call makes its label unsure and does not stop the run; the `[Assumption]` values of matching wait for the owner before the first paid run; the cost estimate may be low; a clause with no visible text is sent as an empty line | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage), [stage 8, section 8](stage-08-checking.md#8-change-log) |
+| The closed list of clause types is drafted and the owner approved it (9 Dec 2026), but it is not yet measured on the golden set | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
+| How the list of terms used but never defined is used. Stage 8 does not use it; `links` only shows it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage), [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
+| Which rule on capital letters wins when known names are replaced in typed text. The stage 8 plan records no decision on it | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | Does the app record the provider of each call and check it against the zero-retention list? (stage 9) | [system design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
-| Final input limits, real cost per review and length caps of AI text (first paid run) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| Final input limits, real cost per review and length caps of AI text (first paid run) | [Spec 13](../spec.md#13-open-decisions-before-coding), [stage 8 gated tasks, 3.5](stage-08-gated-tasks.md#35-the-length-caps-against-real-replies) |
 | Re-check prices and the zero-retention list, and build the spend cap, before any paid run | [ADR 0010 action item 1](../adr/0010-starting-models.md#action-items), [ADR 0013 action item 4](../adr/0013-test-layers-and-release-gates.md#action-items) |
-| Test that each chosen endpoint enforces the strict reply shape (stage 9) | [ADR 0010 action item 2](../adr/0010-starting-models.md#action-items) |
+| Test that each chosen endpoint enforces the strict reply shape (stage 9) | [ADR 0010 action item 2](../adr/0010-starting-models.md#action-items), [stage 8 gated tasks, 3.1 and 3.2](stage-08-gated-tasks.md#31-the-400-value-enum-on-the-anthropic-endpoint) |
 | Measure how often two samples disagree, before deciding on repeated sampling (stage 10) | [ADR 0010 action item 4](../adr/0010-starting-models.md#action-items) |
 | Tune the warning for a page with more than 1 in 20 undecodable characters on the test set (stage 10) | [ADR 0012 action item 2](../adr/0012-missing-unsure-and-evidence-failures.md#action-items) |
 | Write the ten test contracts: they take the longest, so start early (stage 10) | [stage 1, section 9](stage-01-core.md#9-notes-for-the-next-stage) |
@@ -262,7 +264,7 @@ Every point was closed or moved when stage 6 closed (5 Dec 2026). The heading st
 | Count how often real PDF contracts show the clause faults (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Look again at how Word footnotes are handled, with real contracts | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
 | Does Jev beat an AI model on steps 6a and 9? | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| No saved AI replies and no answer keys yet (stages 8 to 10) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| No saved real AI replies yet, and no test-set answer keys (stages 9 to 10) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 
 ### Decide or do before stage 12
 

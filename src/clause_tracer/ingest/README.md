@@ -235,6 +235,9 @@ the optional-content layers of a file that PDFium opens,
 `WARNING_CONTRAST_NOT_CHECKED` (`contrast_not_checked`) for each page that is
 too large to render for the contrast check,
 and `WARNING_NOT_ENGLISH` (`not_english`) when the text does not look English.
+Every kind can also carry `WARNING_LOOKALIKE_LETTERS` (`lookalike_letters`),
+once for the document, when the text holds a word that mixes Latin letters or
+digits with Cyrillic or Greek letters that look like them.
 The value of a field is read, never its text: a widget whose own `/V` or whose
 form field's value is neither empty nor `Off` is filled. A page whose only
 words sit in fields has no text, so the file is refused as empty. A form
@@ -357,7 +360,7 @@ and `side_text`, and leaves `glyphs`, `char_map`, `pages`, `furniture` and
 look English, and the three Word codes above when the file calls for them. A
 PDF fills `char_map`, `glyphs`, `pages`, `furniture` and `undecodable`, leaves
 `tracked_changes` and `side_text` empty, and its `warnings` hold the PDF codes
-above.
+above. Any kind adds `lookalike_letters` when the text holds a flagged word.
 
 `split_clauses` returns `Clause` shapes, each with `Sentence` shapes in
 `sentences`. `numbering_source` is `NUMBERING_NUMBERS` (`"numbers"`) when a

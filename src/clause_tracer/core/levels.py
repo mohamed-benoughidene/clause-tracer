@@ -10,6 +10,7 @@ from collections.abc import Iterable
 
 from clause_tracer.core.document import Document
 from clause_tracer.core.enums import Level, ReasonCode
+from clause_tracer.core.lookalike import find_lookalikes
 from clause_tracer.core.results import UnreadableSpans
 from clause_tracer.core.wording import Span
 
@@ -53,10 +54,11 @@ def spans_overlap(a: Span, b: Span) -> bool:
 
 
 def unreadable_spans(document: Document) -> UnreadableSpans:
-    """The Rule 9 input: hidden spans that sit in the text, and undecodable spans."""
+    """The Rule 9 input: hidden, undecodable and look-alike spans of the text."""
 
     hidden = tuple(hidden.span for hidden in document.hidden if hidden.span is not None)
-    return UnreadableSpans(hidden=hidden, undecodable=document.undecodable)
+    lookalike = tuple(found.span for found in find_lookalikes(document.text))
+    return UnreadableSpans(hidden=hidden, undecodable=document.undecodable, lookalike=lookalike)
 
 
 def sort_reasons(reasons: Iterable[ReasonCode]) -> tuple[ReasonCode, ...]:

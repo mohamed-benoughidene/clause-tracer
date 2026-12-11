@@ -1,0 +1,236 @@
+# Expected answers. Only the owner edits this file. Constitution T11.
+# Format: docs/plans/stage-08-checking.md, task S8-M8-T1.
+
+# Normal English is never flagged.
+[[case]]
+id = "plain-sentence"
+text = "Payment is due within 30 days."
+flagged = []
+
+# U+0430 looks like a.
+[[case]]
+id = "cyrillic-a"
+text = "p\u0430yment"
+flagged = ["p\u0430yment"]
+
+# U+043E looks like o.
+[[case]]
+id = "cyrillic-o"
+text = "c\u043entract"
+flagged = ["c\u043entract"]
+
+# U+0435 looks like e.
+[[case]]
+id = "cyrillic-e"
+text = "f\u0435es"
+flagged = ["f\u0435es"]
+
+# U+0441 looks like c.
+[[case]]
+id = "cyrillic-es"
+text = "\u0441lient"
+flagged = ["\u0441lient"]
+
+# U+0440 looks like p.
+[[case]]
+id = "cyrillic-er"
+text = "\u0440arty"
+flagged = ["\u0440arty"]
+
+# U+0445 looks like x.
+[[case]]
+id = "cyrillic-ha"
+text = "ta\u0445"
+flagged = ["ta\u0445"]
+
+# U+03BF looks like o.
+[[case]]
+id = "greek-omicron"
+text = "n\u03bftice"
+flagged = ["n\u03bftice"]
+
+# U+03BD looks like v.
+[[case]]
+id = "greek-nu"
+text = "in\u03bdoice"
+flagged = ["in\u03bdoice"]
+
+# U+0391 looks like A.
+[[case]]
+id = "greek-capital-alpha"
+text = "\u0391greement"
+flagged = ["\u0391greement"]
+
+# Text of a real attack (research report): Cyrillic e and p.
+[[case]]
+id = "real-campaign-file-name"
+text = "Sign\u0435d Agr\u0435\u0435m\u0435nt Docum\u0435nt.\u0440df"
+flagged = ["Sign\u0435d", "Agr\u0435\u0435m\u0435nt", "Docum\u0435nt", "\u0440df"]
+
+# A digit counts on the Latin side.
+[[case]]
+id = "digit-beside-cyrillic-o"
+text = "within 3\u041e days"
+flagged = ["3\u041e"]
+
+# The apostrophe stays inside the word.
+[[case]]
+id = "flagged-word-with-apostrophe"
+text = "the Devel\u043eper's work"
+flagged = ["Devel\u043eper's"]
+
+# The full stop is not part of the word.
+[[case]]
+id = "flagged-word-at-sentence-end"
+text = "This ends the Agr\u0435ement."
+flagged = ["Agr\u0435ement"]
+
+# Quote marks are not part of the word.
+[[case]]
+id = "flagged-word-in-a-quote"
+text = "“the Cli\u0435nt shall pay”"
+flagged = ["Cli\u0435nt"]
+
+# Each word is listed, in text order.
+[[case]]
+id = "two-flagged-words"
+text = "p\u0430y the f\u0435e"
+flagged = ["p\u0430y", "f\u0435e"]
+
+# A Russian word: one alphabet only.
+[[case]]
+id = "all-cyrillic-word"
+text = "\u043e\u043f\u043b\u0430\u0442\u0430"
+flagged = []
+
+# A Greek word: one alphabet only.
+[[case]]
+id = "all-greek-word"
+text = "\u03bb\u03cc\u03b3\u03bf\u03c2"
+flagged = []
+
+# No Latin letter or digit.
+[[case]]
+id = "cyrillic-and-greek-no-latin"
+text = "\u0430\u03bf"
+flagged = []
+
+# U+0436 looks like no Latin letter.
+[[case]]
+id = "cyrillic-without-latin-twin"
+text = "pa\u0436ment"
+flagged = []
+
+# Latin letters only. A zero for the letter O is a known miss.
+[[case]]
+id = "zero-and-capital-o"
+text = "00PS and OOPS"
+flagged = []
+
+# Latin letters and digits only. A one for the letter l is a known miss.
+[[case]]
+id = "one-for-l"
+text = "1ove"
+flagged = []
+
+# Latin letters and digits only.
+[[case]]
+id = "l-and-one"
+text = "clause l1 and Il"
+flagged = []
+
+# Numbers are never flagged.
+[[case]]
+id = "digits-only"
+text = "30 1,500 14.5"
+flagged = []
+
+# U+2019 is a normal apostrophe in contracts.
+[[case]]
+id = "curly-apostrophe"
+text = "the Agency\u2019s staff"
+flagged = []
+
+# Normal English.
+[[case]]
+id = "straight-apostrophe"
+text = "the Agency's staff"
+flagged = []
+
+# Accented Latin letters are Latin.
+[[case]]
+id = "accented-latin"
+text = "M\u00fcller, Z\u00fcrich, na\u00efve"
+flagged = []
+
+# U+00B5, the micro sign, is not a Greek or Cyrillic letter.
+[[case]]
+id = "micro-sign-metre"
+text = "5 \u00b5m"
+flagged = []
+
+# The micro sign before s.
+[[case]]
+id = "micro-sign-second"
+text = "20 \u00b5s"
+flagged = []
+
+# U+03BC looks like no Latin letter.
+[[case]]
+id = "greek-mu-metre"
+text = "5 \u03bcm"
+flagged = []
+
+# U+03A9 looks like no Latin letter.
+[[case]]
+id = "greek-omega-kilo"
+text = "10 k\u03a9"
+flagged = []
+
+# U+2126 looks like no Latin letter.
+[[case]]
+id = "ohm-sign-kilo"
+text = "10 k\u2126"
+flagged = []
+
+# U+2019 is not part of a word: the word ends before it.
+[[case]]
+id = "flagged-word-before-curly-apostrophe"
+text = "the Devel\u043eper\u2019s work"
+flagged = ["Devel\u043eper"]
+
+# U+04E9 looks like o with a bar. It counts.
+[[case]]
+id = "cyrillic-barred-o"
+text = "cөntract"
+flagged = ["cөntract"]
+
+# U+A699 looks like two letters, oo. It counts.
+[[case]]
+id = "cyrillic-double-o"
+text = "bꚙk"
+flagged = ["bꚙk"]
+
+# U+044A looks only partly Latin. It does not count.
+[[case]]
+id = "cyrillic-hard-sign"
+text = "paъment"
+flagged = []
+
+# U+03A9 alone, as in a resistance value.
+[[case]]
+id = "greek-omega-alone"
+text = "47 Ω"
+flagged = []
+
+# U+034F is an invisible mark. It does not split the word.
+[[case]]
+id = "invisible-mark-inside-a-word"
+text = "p͏аyment"
+flagged = ["p͏аyment"]
+
+# U+200B is a zero-width space. It does not split the word.
+[[case]]
+id = "zero-width-space-inside-a-word"
+text = "p​а​yment"
+flagged = ["p​а​yment"]

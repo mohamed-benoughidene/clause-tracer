@@ -277,6 +277,7 @@ The caller reads and writes the fixture. `privacy` code reads no file (T1).
 - A defined term that only the detector flags, with no finder naming the full
   name, stays readable (it is allowed).
 - Only `NER` spans are joined when they overlap.
+- A name spelled with a look-alike letter from another alphabet (for example a Cyrillic `о` in a Latin name) is not matched to the known name, because the match fold keeps the alphabets apart. Unless another finder or the detector catches it, that spelling stays in the text sent to the AI.
 
 ## Depends on
 core only. The detector is passed in by cli.

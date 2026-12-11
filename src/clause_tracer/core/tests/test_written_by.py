@@ -64,6 +64,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "TrackedChange.earlier",
         "TrackedChange.new",
         "TrackedChange.author",
+        "LookAlike.characters",  # single suspect characters from the contract, not wording
         "CheckedValue.raw_value",
         "CheckedValue.unit_as_written",
         "CheckedValue.start_point_as_written",

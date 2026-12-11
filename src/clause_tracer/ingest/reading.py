@@ -24,11 +24,13 @@ from clause_tracer.core import (
     SourceFile,
     Span,
     TrackedChange,
+    find_lookalikes,
 )
 from clause_tracer.ingest._hidden_items import check_items, item_count
 from clause_tracer.ingest._unicode_checks import find_invisible
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH, looks_not_english
 from clause_tracer.ingest.limits import MAX_FILE_BYTES, MAX_WORDS, count_words
+from clause_tracer.ingest.warnings import WARNING_LOOKALIKE_LETTERS
 
 DOCUMENT_SCHEMA_VERSION: Final[int] = 2
 
@@ -133,9 +135,15 @@ def _build_document(
         raise InputTooLargeError({"words": words, "limit_words": MAX_WORDS})
     used_items = item_count(hidden)
     check_items(used_items)
+    has_lookalike_letters = bool(find_lookalikes(text))
     warnings = (
         *extra_warnings,
         *((InputWarning(code=WARNING_NOT_ENGLISH, page=None),) if looks_not_english(text) else ()),
+        *(
+            (InputWarning(code=WARNING_LOOKALIKE_LETTERS, page=None),)
+            if has_lookalike_letters
+            else ()
+        ),
     )
     findings = (*hidden, *find_invisible(text, char_map, glyphs, used_items=used_items))
     return Document(

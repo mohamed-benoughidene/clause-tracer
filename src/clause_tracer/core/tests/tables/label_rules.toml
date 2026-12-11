@@ -551,6 +551,26 @@ level = "unsure"
 reasons = ["undecodable_text"]
 written_by = "code"
 
+[[case]]
+id = "r9-lookalike-under-walk-away"
+rule = "rule9"
+position = "1"
+match = "found"
+values = [{ clause = "c1", number = "60", unit = "days", on = "lookalike" }]
+level = "unsure"
+reasons = ["lookalike_text"]
+written_by = "code"
+
+[[case]]
+id = "r9-lookalike-beside-clean-walk-away"
+rule = "rule9"
+position = "1"
+match = "found"
+values = [{ clause = "c1", number = "60", unit = "days" }, { clause = "c2", number = "20", unit = "days", on = "lookalike" }]
+level = "walk_away"
+reasons = ["lookalike_text"]
+written_by = "code"
+
 # ---------------------------------------------------------------- Rule 10
 
 [[case]]

@@ -237,18 +237,21 @@ target, and a term stays undefined.
 
 Left to later stages:
 
-- Building a label's evidence trail from the link map, and so filling
-  `LabelInput.outside_documents` for Rule 10: stage 8. Showing the "Refers to a
-  document that isn't loaded" line: stage 12.
-- The privacy allow-list built from `LinkMap.terms`: stage 4. Passing that list
-  into `privacy`: stage 6.
-- Storing the link map as a derived record, with its cache key and its version
-  constant (`derived_by`): stage 6.
+- Showing the "Refers to a document that isn't loaded" line: stage 12. Stage 8
+  fills `LabelInput.outside_documents` from the evidence trail, in
+  `cli/labelling.py`.
+- The privacy allow-list from `LinkMap.terms` is built (stage 4). The `find`
+  step of `cli` passes it to `privacy` (stage 6).
+- The link map is stored as the `links` step of `cli` (stage 6).
 - Checking that a rewrite keeps every cross-reference: stage 11.
 - Hidden text in Word and PDF files. `links` reads all of `Document.text`,
   including text flagged as hidden, and keeps every edge (stage 5 plan,
-  question 3). What to do with an edge on hidden text is decided in stage 8.
-- Subject overrides, such as "the payment terms prevail": stage 8 (question 8).
+  question 3). Stage 8 did not extend Rule 9 to the evidence trail (owner, 7 Dec
+  2026). The revisit waits for the gated checks in
+  `docs/plans/stage-08-gated-tasks.md`.
+- Subject overrides, such as "the payment terms prevail": built in stage 8.
+  `links/overrides.py` finds them, and `cli/labelling.py` passes the subject of
+  each clause.
 
 Reference styles this stage does not read: `cl. 5`, `Part 2`, "the clause above",
 "the preceding paragraph", a definition written without quotes (`Charges
@@ -275,7 +278,8 @@ Rules that stay cautious:
   the rule accepts are listed as outside documents.
 - Each mention of an outside document is one entry, so a screen lists names once.
 - Names and places show up as terms used but never defined until `privacy` runs.
-  Stage 8 decides how the list is used.
+  Stage 8 does not use this list, so its use stays open (the one list in
+  `docs/plans/README.md`).
 
 Limits from the code reviews:
 

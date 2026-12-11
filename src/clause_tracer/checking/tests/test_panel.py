@@ -249,6 +249,18 @@ def test_every_entry_has_a_row() -> None:
     assert templates == entries
 
 
+def test_load_templates_accepts_the_lookalike_key(tmp_path: Path) -> None:
+    accepted = tmp_path / "panel.toml"
+    accepted.write_text(
+        '[entry."lead.lookalike_text.any"]\ntext = "This one is unsure."\nsource = "test"\n'
+        '[entry."source_line.lookalike_text.any"]'
+        '\ntext = "Unsure: this wording."\nsource = "test"\n',
+        encoding="utf-8",
+    )
+    loaded = load_templates(accepted)
+    assert {"lead.lookalike_text.any", "source_line.lookalike_text.any"} <= set(loaded)
+
+
 def test_load_templates_accepts_the_law_part(tmp_path: Path) -> None:
     accepted = tmp_path / "panel.toml"
     accepted.write_text(

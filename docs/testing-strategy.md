@@ -317,7 +317,8 @@ From build stage 6, a marked step runs the real-password-store tests: on Linux u
 | No samples or golden files in any module | 2 to 5, with each module: `ingest` closed 20 Nov 2026, `links` closed 21 Nov 2026, `privacy` closed 22 Nov 2026 |
 | No hostile-file fixtures or test PDFs | 5 (`ingest`): closed 28 Nov 2026 |
 | No planted-entity set | 7 (Presidio adapter): closed 7 Dec 2026 |
-| No saved AI replies | 8 and 9 |
+| No saved AI replies. Stage 8 uses scripted fake replies, which are not real replies | 9 |
+| Six checks that need a real endpoint, real replies or a real sample file (schema on each endpoint, planted instruction, batch size, length caps, hidden-text precision). Written down, not run | 9, with the owner's yes for each run: [stage 8 gated tasks](plans/stage-08-gated-tasks.md) |
 | No test set or answer keys | 10. Start writing the ten contracts during stage 1, because they take the longest |
 | No interface, protocol or installer tests | 12 |
 | CI runs on Linux only | 5: closed 28 Nov 2026, the Windows job runs from stage 5 |

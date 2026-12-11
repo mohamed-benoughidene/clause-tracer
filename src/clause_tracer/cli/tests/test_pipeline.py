@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import clause_tracer.ingest
-from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.checking.prompts import load_prompt
 from clause_tracer.checking.sent_text import build_sent_text
 from clause_tracer.cli.events import StepFinished
@@ -33,20 +33,25 @@ from clause_tracer.core import (
     Document,
     FileKind,
     InMemoryReviewStore,
+    Level,
     LinkMap,
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderKind,
     PlaceholderText,
+    PositionId,
     RawKind,
     RawRecord,
+    ReasonCode,
     RecordId,
     ReviewCancelled,
     ReviewId,
     SentTextRecord,
     SourceFile,
     Span,
+    ToolLabel,
     UnreadableFileError,
+    WrittenBy,
 )
 from clause_tracer.ingest import read_file
 from clause_tracer.privacy import PrivacyInput, anonymise
@@ -261,7 +266,7 @@ def test_other_steps_stay_version_1() -> None:
     )
     versions = {spec.name: spec.version for spec in steps}
     assert versions == {
-        "read": 1,
+        "read": 2,
         "split": 1,
         "links": 1,
         "find": 2,
@@ -394,3 +399,15 @@ def test_clause_heading_hides_a_known_address() -> None:
 def test_clause_heading_without_a_name_is_unchanged() -> None:
     heading = _clause_texts(_heading_call("Payment", ()))[0].heading
     assert heading == "Payment"
+
+
+def test_old_stored_records_still_decode() -> None:
+    old_label = ToolLabel(
+        position_id=PositionId("1"),
+        level=Level.UNSURE,
+        reasons=(ReasonCode.HIDDEN_TEXT,),
+        evidence=(),
+        written_by=WrittenBy.CODE,
+    )
+
+    assert decode(encode(old_label), ToolLabel, part="label") == old_label
