@@ -4,7 +4,7 @@
 | --- | --- |
 | **Stage** | 9 |
 | **Status** | Draft |
-| **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers` |
+| **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter` |
 | **Accepted on** | Not yet |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
 
@@ -36,8 +36,9 @@ When the stage is done, the user can correct the name list of a review on the co
 - [Testing strategy](../testing-strategy.md) sections 6.4, 7.5 and 8.
 - [Stage 9 adapter design choices](../../reports/Stage%209%20adapter%20design%20choices.md), section 4 for milestone 1.
 - [`privacy` README](../../src/clause_tracer/privacy/README.md) and [`cli` README](../../src/clause_tracer/cli/README.md).
+- For milestone 4: [Spec](../spec.md) sections 6.2, 8.1 and 8.2, [ADR 0005](../adr/0005-engine-runner-shapes-and-ports.md), [testing strategy](../testing-strategy.md) sections 6.4 and 6.5, and the [adapter README](../../src/clause_tracer/adapters/openrouter/README.md).
 
-Milestones 1 to 3 are written. The owner is asked before each later milestone is written.
+Milestones 1 to 4 are written. The owner is asked before each later milestone is written.
 
 ### Decisions used by milestone 1
 
@@ -76,10 +77,24 @@ Milestones 1 to 3 are written. The owner is asked before each later milestone is
 | The words, the three owner files and the new expected values | Owner, 11 Dec 2026 | Part 6, questions 21 and 22 |
 | Names of the new functions, fields and keys; the order of the tasks | Planner | This plan |
 
+### Decisions used by milestone 4
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| A call is at most four requests: the first and three tries, with jitter and `Retry-After` (ADR 0005 says "3 tries" in one place and "after 3 retries" in its amendment; Spec 6.2 and system design 8.2 win) | Spec 6.2 | S9-M4-T5 |
+| The contract part of the position prompt goes first, with a cache marker; the position goes last | Owner, 11 Dec 2026 | Stage 8 gated tasks, question 26 |
+| Changed expected values: 11 hashes in `replay.json`, one prompt line in `test_pipeline.py` | Owner, 11 Dec 2026 | Part 6, question 23 |
+| No `temperature`, no `reasoning` setting and Response Healing off; a reasoning setting is decided in milestone 6 | Planner, from system design 15.9 | S9-M4-T4 |
+| Private mode off sends `require_parameters` only | Planner, from Spec 8.2 | S9-M4-T4 |
+| The cache-miss warning moves to milestone 6, where the order of the calls of a review is known | Planner | Milestone 4 text above |
+| The contract bodies are built by hand in the real shape of the paid probe's replies, and marked `built`; real ones come in milestone 6 | Planner | S9-M4-T5 |
+| `httpx2` 2.18.1, exact pin | Planner, checked against the project's repository | S9-M4-T1 |
+| Names of the new files, functions and fields; the order of the tasks | Planner | This plan |
+
 ## 4. Checks before starting
 
 - `scripts/check.sh` exits 0 on `main`.
-- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, and milestone 3 needs questions 12 to 22.
+- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, and milestone 4 needs question 23.
 
 ## 5. Milestones and tasks
 
@@ -5053,6 +5068,1906 @@ index 3e9392d..8a29aad 100644
 - Rules: none.
 - Depends on: S9-M3-T1 to S9-M3-T9.
 
+### Milestone 4: the link to the AI service, tested with no network
+
+Branch `feat/openrouter-adapter`. Start it from `main` after milestones 1 to 3 are merged. Each diff in this milestone is against the tree of milestones 1 to 3 after they are merged, in the order of the tasks. Milestones 1 to 3 also change five of the files that these diffs change: `checking/matching.py`, `checking/README.md`, `checking/tests/test_matching.py`, `cli/tests/test_pipeline.py` and `docs/system-design.md`. Before milestone 4 is accepted, the planner applies the diffs to the merged milestones again. If a change does not apply, the implementing agent stops and reports it, and does not merge it by hand. The scratch run that made these diffs applied them in this order and ran ruff, the format check and `mypy --strict` after each one, and the tests named in each task.
+
+What changes for the user: nothing yet. The app still makes no real call. This milestone builds the client that milestones 5 and 6 connect and run, and proves with saved answers that it keeps the app's promises.
+
+- The client sends only the placeholder text and position text, with zero-retention routing in private mode, and nothing else (Spec 8.1 and 8.2).
+- A call is at most four requests. After that the review stops as Interrupted with the words of milestone 3.
+- The key, the contract text and the service's own message text appear in no log and no error.
+- The position prompt puts the contract text first and the position last, so the AI service can cache the contract part across positions. This changes 11 saved hashes (question 23).
+
+Left to later milestones: the key check, the model list, the wiring in `cli` and the price list (milestone 5); the spend ledger, the cap, the cache-miss warning (system design 15.9; it needs the order of the calls of a whole review) and the first real run (milestone 6). Open for the owner, to be asked in milestone 6: a timed-out call can still be billed by the provider although the app sees no cost, and the client tries it up to three more times. The ledger of milestone 6 must say how it counts such a call, and that touches the $4.75.
+
+Order: S9-M4-T1 to T8 as written. The scratch run applied the eight diffs in this order from the merged tree of milestones 1 to 3 and ran ruff, the format check, `mypy --strict` and the named tests after each. The full suite (4,647 tests) passed on the finished tree.
+
+#### S9-M4-T1: the HTTP library (`pyproject.toml`)
+
+- Build: add `httpx2` with an exact pin. Run `.venv/bin/uv add httpx2`, change the line in `pyproject.toml` to `"httpx2==2.18.1"`, run `.venv/bin/uv lock`, and commit `uv.lock`. The planner checked it on 11 Dec 2026: the project's own repository (`github.com/pydantic/httpx2`) documents `pip install httpx2`; PyPI has 2.18.1 (BSD-3-Clause, 7 Dec 2026, no attestations). New lock entries: `httpcore2`, `httpx2`, `httpx2-jsfetch` (only for the `emscripten` platform, never installed here) and `truststore`.
+```diff
+diff --git a/pyproject.toml b/pyproject.toml
+index f344bf9..ed02cd7 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -12,6 +12,7 @@ license = {file = "LICENSE"}
+ dependencies = [
+     "cryptography==50.0.2",
+     "en-core-web-md==3.8.0",
++    "httpx2==2.18.1",
+     "keyring==25.7.0",
+     "lingua-language-detector==2.2.0",
+     "lxml==6.2.1",
+diff --git a/uv.lock b/uv.lock
+index 3e7a75b..9409509 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -402,6 +402,7 @@ source = { editable = "." }
+ dependencies = [
+     { name = "cryptography" },
+     { name = "en-core-web-md" },
++    { name = "httpx2" },
+     { name = "keyring" },
+     { name = "lingua-language-detector" },
+     { name = "lxml" },
+@@ -434,6 +435,7 @@ dev = [
+ requires-dist = [
+     { name = "cryptography", specifier = "==50.0.2" },
+     { name = "en-core-web-md", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl" },
++    { name = "httpx2", specifier = "==2.18.1" },
+     { name = "keyring", specifier = "==25.7.0" },
+     { name = "lingua-language-detector", specifier = "==2.2.0" },
+     { name = "lxml", specifier = "==6.2.1" },
+@@ -863,6 +865,19 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55", size = 78784, upload-time = "2025-04-24T22:06:20.566Z" },
+ ]
+ 
++[[package]]
++name = "httpcore2"
++version = "2.18.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "h11" },
++    { name = "truststore" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/5b/0a/1876043c01e3b70e99f7191e7ee27d7814ce78c53bbd45192fe49b4b1f1d/httpcore2-2.18.1.tar.gz", hash = "sha256:102fedc5041ea203b7776445c5a3a41566d8225b030a4bb33cd9c7486645cd5e", size = 72736, upload-time = "2026-12-07T12:51:55.224Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl", hash = "sha256:7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252", size = 87299, upload-time = "2026-12-07T12:51:52.188Z" },
++]
++
+ [[package]]
+ name = "httpx"
+ version = "0.29.0"
+@@ -878,6 +893,32 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl", hash = "sha256:6734dcf742ced6e8018e45d3f9f7728975b6b3e1085a24f3e2c056069d858bd1", size = 73532, upload-time = "2026-11-26T15:58:35.703Z" },
+ ]
+ 
++[[package]]
++name = "httpx2"
++version = "2.18.1"
++source = { registry = "https://pypi.org/simple" }
++dependencies = [
++    { name = "anyio", marker = "sys_platform != 'emscripten'" },
++    { name = "httpcore2", marker = "sys_platform != 'emscripten'" },
++    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten'" },
++    { name = "idna" },
++    { name = "truststore", marker = "sys_platform != 'emscripten'" },
++    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
++]
++sdist = { url = "https://files.pythonhosted.org/packages/07/34/15ac43ec1628a2528169ae86189ebdfa59bf7987e75fe3060a858f3c0902/httpx2-2.18.1.tar.gz", hash = "sha256:f88c9d269efd0b6ee4a8e646a58d2729e91deca8573c99b735de5c9623cb58d6", size = 106142, upload-time = "2026-12-07T12:51:56.39Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl", hash = "sha256:72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372", size = 99428, upload-time = "2026-12-07T12:51:53.786Z" },
++]
++
++[[package]]
++name = "httpx2-jsfetch"
++version = "1.0"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/cd/c4/0e5636363151a2a1795e0a77617168b9ca438e1748ec05fc9b5687f93d64/httpx2_jsfetch-1.0.tar.gz", hash = "sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60", size = 6872, upload-time = "2026-08-07T00:13:07.492Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/9b/43/832f631d32e4f1211caa2ba368317739fe71f0b8530e4c9d15dc454bac2a/httpx2_jsfetch-1.0-py3-none-any.whl", hash = "sha256:cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32", size = 6382, upload-time = "2026-08-07T00:13:06.567Z" },
++]
++
+ [[package]]
+ name = "hypothesis"
+ version = "6.170.26"
+@@ -2693,6 +2734,15 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/a7/03/921a3d3c75785aca9ebfbfcabfbc3a1be12e2ab5265deb026d55a5a3f83e/tqdm-4.70.1-py3-none-any.whl", hash = "sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73", size = 80199, upload-time = "2026-09-11T07:25:14.599Z" },
+ ]
+ 
++[[package]]
++name = "truststore"
++version = "0.10.5"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/ee/9f/c5201d42a484c061e528825fc8e2d565f5abd50a4ced6fb7d29c4ec99b2b/truststore-0.10.5.tar.gz", hash = "sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd", size = 28091, upload-time = "2026-10-12T22:27:31.808Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c", size = 19017, upload-time = "2026-10-12T22:27:30.377Z" },
++]
++
+ [[package]]
+ name = "typer"
+ version = "0.29.3"
+```
+
+- Files: `pyproject.toml`, `uv.lock`.
+- Tests first: none.
+- Done when: `scripts/check.sh` exits 0, and `scripts/check_licences.py` prints `licences: ok`. If it asks for an allow-list row, stop and ask the owner.
+- Rules: none.
+- Depends on: none.
+
+#### S9-M4-T2: a prompt can have a task part (`checking`)
+
+- Build: `load_prompt` splits the user text at a line that is exactly `=== task ===`. The text before it stays `user_template`. The text after it is the new field `task_template` (`None` when there is no such line). `render_messages` returns the system message, the user message, and, when there is a task part, a second user message. The reason is cost: the first two messages can then be the same for every position, and the adapter marks the first for caching (S9-M4-T4). Update the `checking` README.
+```diff
+diff --git a/src/clause_tracer/checking/README.md b/src/clause_tracer/checking/README.md
+index 3f9fce9..63fa298 100644
+--- a/src/clause_tracer/checking/README.md
++++ b/src/clause_tracer/checking/README.md
+@@ -123,13 +123,13 @@ case, then `_v` and its `SCHEMA_VERSION`, such as `extract_reply_v1`.
+ `load_prompt(step: str, version: int, *, folder: Path | None = None) -> Prompt`
+ reads `<step>_v<version>.txt` from `folder` (or `prompt_files/`). The file holds
+ the system text, a line that is exactly `=== user ===`, then the user template.
+-`Prompt` holds `step`, `version`, `system`, `user_template` and `sha256` (the
+-hash of the file's bytes). A missing file or a missing separator line raises
++A file may add a line that is exactly `=== task ===` and a second template after it.
++`Prompt` holds `step`, `version`, `system`, `user_template`, `sha256` (the
++hash of the file's bytes) and `task_template` (`None` when there is no task part). A missing file or a missing separator line raises
+ `ValueError`.
+ 
+ `render_messages(prompt: Prompt, slots: Mapping[str, str]) -> tuple[PromptMessage, ...]`
+-fills the `{name}` slots of the user template and returns one `system` and one
+-`user` message. A missing slot raises `KeyError`; a slot the template does not
++fills the `{name}` slots of the user template (and of the task template, if there is one) and returns one `system` and one `user` message, plus a second `user` message for the task part. The OpenRouter adapter joins the two `user` messages and marks the first for caching, so the part that repeats across calls goes first (`match_position_v2`: clauses first, position last). A missing slot raises `KeyError`; a slot the template does not
+ use raises `ValueError`.
+ 
+ `prompt_rules.py` holds the fixed rules: `PLACEHOLDER_RULE` (the exact sentence
+diff --git a/src/clause_tracer/checking/prompts.py b/src/clause_tracer/checking/prompts.py
+index b402e05..cce4142 100644
+--- a/src/clause_tracer/checking/prompts.py
++++ b/src/clause_tracer/checking/prompts.py
+@@ -1,9 +1,13 @@
+ """Versioned prompt files and their rendering (S8-M2-T4).
+ 
+ A prompt is one text file: the system text, a line that is exactly
+-`=== user ===`, then the user template. A released file is never edited;
+-a change is a new file with a new version, and `manifest.toml` locks the
+-released files by SHA-256.
++`=== user ===`, then the user template. A file may also hold a line that is
++exactly `=== task ===` after the user template: the text before it is the
++part that stays the same from call to call (the contract), the text after it
++is the part that changes (the task). The two parts become two consecutive
++user messages, and the adapter marks the first for the cache (S9-M4). A
++released file is never edited; a change is a new file with a new version, and
++`manifest.toml` locks the released files by SHA-256.
+ """
+ 
+ import hashlib
+@@ -16,6 +20,7 @@ from clause_tracer.core import PromptMessage
+ 
+ PROMPT_FILES = Path(__file__).parent / "prompt_files"
+ SEPARATOR = "=== user ==="
++TASK_SEPARATOR = "=== task ==="
+ 
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+@@ -27,6 +32,7 @@ class Prompt:
+     system: str
+     user_template: str
+     sha256: str
++    task_template: str | None = None
+ 
+ 
+ class _Slots(dict[str, str]):
+@@ -48,31 +54,48 @@ def load_prompt(step: str, version: int, *, folder: Path | None = None) -> Promp
+     if SEPARATOR not in lines:
+         raise ValueError(f"{path.name} has no separator line")
+     index = lines.index(SEPARATOR)
++    user_lines = lines[index + 1 :]
++    task_template: str | None = None
++    if TASK_SEPARATOR in user_lines:
++        split = user_lines.index(TASK_SEPARATOR)
++        task_template = "\n".join(user_lines[split + 1 :]).strip("\n")
++        user_lines = user_lines[:split]
+     return Prompt(
+         step=step,
+         version=version,
+         system="\n".join(lines[:index]).strip("\n"),
+-        user_template="\n".join(lines[index + 1 :]).strip("\n"),
++        user_template="\n".join(user_lines).strip("\n"),
+         sha256=hashlib.sha256(data).hexdigest(),
++        task_template=task_template,
+     )
+ 
+ 
+ def render_messages(prompt: Prompt, slots: Mapping[str, str]) -> tuple[PromptMessage, ...]:
+     """The system and user messages of one prompt, with every slot filled.
+ 
++    A prompt with a task part gives two user messages, the contract part and
++    then the task part.
++
+     A slot the template does not use is a ValueError; a slot the template
+     needs but the caller did not give is a KeyError.
+     """
+ 
+     used = _slot_names(prompt.user_template)
++    if prompt.task_template is not None:
++        used |= _slot_names(prompt.task_template)
+     unused = set(slots) - used
+     if unused:
+         raise ValueError(f"unused slot: {min(unused)}")
+     user_text = prompt.user_template.format_map(_Slots(slots))
+-    return (
++    messages = [
+         PromptMessage(role="system", text=prompt.system),
+         PromptMessage(role="user", text=user_text),
+-    )
++    ]
++    if prompt.task_template is not None:
++        messages.append(
++            PromptMessage(role="user", text=prompt.task_template.format_map(_Slots(slots)))
++        )
++    return tuple(messages)
+ 
+ 
+ def _slot_names(template: str) -> set[str]:
+diff --git a/src/clause_tracer/checking/tests/prompts_for_test/demo_task_v1.txt b/src/clause_tracer/checking/tests/prompts_for_test/demo_task_v1.txt
+new file mode 100644
+index 0000000..60df4f1
+--- /dev/null
++++ b/src/clause_tracer/checking/tests/prompts_for_test/demo_task_v1.txt
+@@ -0,0 +1,8 @@
++You are a demo system.
++
++=== user ===
++Contract: {contract}
++
++=== task ===
++Task: {task}
++Retry: {retry_note}
+diff --git a/src/clause_tracer/checking/tests/test_prompts.py b/src/clause_tracer/checking/tests/test_prompts.py
+index 74d49be..90d54cc 100644
+--- a/src/clause_tracer/checking/tests/test_prompts.py
++++ b/src/clause_tracer/checking/tests/test_prompts.py
+@@ -81,3 +81,32 @@ def test_every_sample_line_passes_the_scans() -> None:
+ 
+ def test_rules_name_the_six_signs() -> None:
+     assert len(SIX_SIGNS_RULES.splitlines()) == 6
++
++
++def test_a_task_separator_makes_two_user_messages() -> None:
++    prompt = load_prompt("demo_task", 1, folder=TEST_PROMPTS)
++    assert prompt.user_template == "Contract: {contract}"
++    assert prompt.task_template == "Task: {task}\nRetry: {retry_note}"
++    messages = render_messages(prompt, {"contract": "C", "task": "T", "retry_note": ""})
++    assert [(message.role, message.text) for message in messages] == [
++        ("system", "You are a demo system."),
++        ("user", "Contract: C"),
++        ("user", "Task: T\nRetry: "),
++    ]
++
++
++def test_a_prompt_without_a_task_separator_keeps_one_user_message() -> None:
++    prompt = load_prompt("demo", 1, folder=TEST_PROMPTS)
++    assert prompt.task_template is None
++    assert [m.role for m in render_messages(prompt, {"clause": "5.4", "retry_note": ""})] == [
++        "system",
++        "user",
++    ]
++
++
++def test_a_slot_of_the_task_part_must_be_given() -> None:
++    prompt = load_prompt("demo_task", 1, folder=TEST_PROMPTS)
++    with pytest.raises(KeyError):
++        render_messages(prompt, {"contract": "C", "retry_note": ""})
++    with pytest.raises(ValueError):
++        render_messages(prompt, {"contract": "C", "task": "T", "retry_note": "", "extra": "x"})
+```
+
+- Files: `checking/prompts.py`, `checking/tests/test_prompts.py`, `checking/tests/prompts_for_test/demo_task_v1.txt`, `checking/README.md`.
+- Tests first: `test_a_task_separator_makes_two_user_messages`, `test_a_prompt_without_a_task_separator_keeps_one_user_message`, `test_a_slot_of_the_task_part_must_be_given`.
+- Done when: `scripts/check.sh` exits 0. No saved prompt changes, so no hash changes.
+- Rules: S3.
+- Depends on: none.
+
+#### S9-M4-T3: the position prompt, version 2, and the new saved hashes (`checking`, tests)
+
+- Build: new prompt file `match_position_v2.txt`. It has the same system text as version 1. Its user part holds the placeholder rule and the clauses. Its task part holds the position, its level sentences and the retry note. `matching.py` uses version 2. Version 1 stays released and unchanged, so a review saved under it still has its hash. `manifest.toml` locks the new file. Then regenerate the saved replies with the named command and say so in the commit message: `.venv/bin/uv run python scripts/record_stage8_fixtures.py`. The 36 reply bodies in `tests/fixtures/stage8/bodies/` do not change.
+```diff
+diff --git a/src/clause_tracer/checking/matching.py b/src/clause_tracer/checking/matching.py
+index e938d25..8fbbf04 100644
+--- a/src/clause_tracer/checking/matching.py
++++ b/src/clause_tracer/checking/matching.py
+@@ -59,7 +59,7 @@ PAIR_RETRY_NOTE: Final[str] = "The first answer was no. Answer the question agai
+ BROKEN_REPLY_CODE: Final[str] = "model_reply_invalid"
+ 
+ MATCH_PROMPTS: Final[tuple[Prompt, ...]] = (
+-    load_prompt("match_position", 1),
++    load_prompt("match_position", 2),
+     load_prompt("match_clause", 1),
+     load_prompt("match_pair", 1),
+     load_prompt("match_pair", 2),
+diff --git a/src/clause_tracer/checking/prompt_files/manifest.toml b/src/clause_tracer/checking/prompt_files/manifest.toml
+index d6b9da6..2a9f5ce 100644
+--- a/src/clause_tracer/checking/prompt_files/manifest.toml
++++ b/src/clause_tracer/checking/prompt_files/manifest.toml
+@@ -3,6 +3,7 @@
+ 
+ [released]
+ match_position_v1 = "aa8ecbe0a50e1fe98456fdc23626bf55e45127276db0b86d4cc816b6d334d1a8"
++match_position_v2 = "e2acad77be19236faf2d7789d256e102795cad27234373213eb625bb7d45d9d1"
+ match_clause_v1 = "9b7a52388203fdbce30573553d89748297a7f7d3802253f4f1aac038739bf5f7"
+ match_pair_v1 = "be888bacb46c861e95fd683a541747f872bfd5561f3e480a30dc3692d080f3a9"
+ match_pair_v2 = "77191de36b6e0e0fd87023e90190d2b62ef85d8760ef144ecd8a5af49a8873c2"
+diff --git a/src/clause_tracer/checking/prompt_files/match_position_v2.txt b/src/clause_tracer/checking/prompt_files/match_position_v2.txt
+new file mode 100644
+index 0000000..9e23c9b
+--- /dev/null
++++ b/src/clause_tracer/checking/prompt_files/match_position_v2.txt
+@@ -0,0 +1,17 @@
++You decide which clauses of a contract concern one position of a playbook.
++
++A position is one thing the user checks, such as the payment terms or the governing law. A clause concerns a position when its wording is about that thing.
++
++Reply with JSON: an object with "clause_ids", the list of clause ids that concern the position. Use only ids from the clause list. Give an empty list when no clause concerns it.
++
++=== user ===
++{placeholder_rule}
++
++Clauses:
++{clauses}
++
++=== task ===
++Position: {topic}
++
++{level_sentences}
++Retry note: {retry_note}
+diff --git a/src/clause_tracer/checking/tests/test_matching.py b/src/clause_tracer/checking/tests/test_matching.py
+index 0f38a0d..33fdc60 100644
+--- a/src/clause_tracer/checking/tests/test_matching.py
++++ b/src/clause_tracer/checking/tests/test_matching.py
+@@ -383,3 +383,39 @@ def test_cancel_stops_before_the_next_call() -> None:
+             cancel=lambda: len(client.requests) >= 1,
+         )
+     assert len(client.requests) == 1
++
++
++def test_position_calls_share_their_first_two_messages_and_differ_in_the_last() -> None:
++    first = _words_position("p1", topic="Payment terms")
++    second = _words_position("p2", topic="Liability")
++    _, client = _run(
++        {
++            "match_position": ['{"clause_ids": []}', '{"clause_ids": []}'],
++            "match_clause": ['{"clauses": []}'],
++        },
++        positions=[first, second],
++        clauses=_clauses("Pay in 30 days.", "Liability is capped."),
++    )
++    requests = [request for request in client.requests if request.step == "match_position"]
++    assert len(requests) == 2
++    assert [message.role for message in requests[0].messages] == ["system", "user", "user"]
++    assert requests[0].messages[:2] == requests[1].messages[:2]
++    assert requests[0].messages[2] != requests[1].messages[2]
++    assert "Payment terms" in requests[0].messages[2].text
++    assert "Payment terms" not in requests[0].messages[1].text
++    assert "[c1]" in requests[0].messages[1].text
++
++
++def test_a_retry_note_changes_only_the_last_message() -> None:
++    position = _words_position("p1", topic="Payment terms")
++    _, client = _run(
++        {
++            "match_position": ["not json", '{"clause_ids": []}'],
++            "match_clause": ['{"clauses": []}'],
++        },
++        positions=[position],
++        clauses=_clauses("Pay in 30 days."),
++    )
++    requests = [request for request in client.requests if request.step == "match_position"]
++    assert requests[0].messages[:2] == requests[1].messages[:2]
++    assert "not_json" in requests[1].messages[-1].text
+diff --git a/src/clause_tracer/checking/tests/test_prompts.py b/src/clause_tracer/checking/tests/test_prompts.py
+index 90d54cc..ff0135e 100644
+--- a/src/clause_tracer/checking/tests/test_prompts.py
++++ b/src/clause_tracer/checking/tests/test_prompts.py
+@@ -110,3 +110,16 @@ def test_a_slot_of_the_task_part_must_be_given() -> None:
+         render_messages(prompt, {"contract": "C", "retry_note": ""})
+     with pytest.raises(ValueError):
+         render_messages(prompt, {"contract": "C", "task": "T", "retry_note": "", "extra": "x"})
++
++
++def test_the_position_prompt_v2_puts_the_contract_first_and_the_task_last() -> None:
++    v1 = load_prompt("match_position", 1)
++    v2 = load_prompt("match_position", 2)
++    assert v1.system == v2.system
++    assert "{clauses}" in v2.user_template
++    assert "{placeholder_rule}" in v2.user_template
++    assert v2.task_template is not None
++    for slot in ("{topic}", "{level_sentences}", "{retry_note}"):
++        assert slot in v2.task_template
++        assert slot not in v2.user_template
++    assert "{clauses}" not in v2.task_template
+diff --git a/src/clause_tracer/cli/tests/test_pipeline.py b/src/clause_tracer/cli/tests/test_pipeline.py
+index 24f5f2d..81f630c 100644
+--- a/src/clause_tracer/cli/tests/test_pipeline.py
++++ b/src/clause_tracer/cli/tests/test_pipeline.py
+@@ -284,7 +284,7 @@ def test_other_steps_stay_version_1() -> None:
+ def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
+     prompts = {
+         "match": (
+-            load_prompt("match_position", 1),
++            load_prompt("match_position", 2),
+             load_prompt("match_clause", 1),
+             load_prompt("match_pair", 1),
+             load_prompt("match_pair", 2),
+diff --git a/tests/fixtures/stage8/replay.json b/tests/fixtures/stage8/replay.json
+index 1ec8901..b7b9235 100644
+--- a/tests/fixtures/stage8/replay.json
++++ b/tests/fixtures/stage8/replay.json
+@@ -1,36 +1,36 @@
+ {
+   "029efb2ff2f933f052a07dd10b21c24124934545922d7000463f04e79e0d1c6e": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"5.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Agency will pay 25% of the total Charges on signing this Agreement.\",\n      \"raw_value\": \"25%\",\n      \"sentence_ids\": [\n        \"5.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": \"percent\",\n      \"vague\": false\n    }\n  ]\n}\n",
+-  "10e01ac3e3a3bd4e82a6a95f1d857b15ce23e3686f476aa1e3e931231e7a20e1": "{\n  \"clause_ids\": [\n    \"7.1\"\n  ]\n}\n",
++  "088b47d4dcf92517810664f1815da47993b5c6abe60496393ce2e2baaf50a40a": "{\n  \"clause_ids\": [\n    \"5.2\"\n  ]\n}\n",
++  "10fcd375a26856ae25d484721f48e580952ec0e39252e33234578744d20871f7": "{\n  \"clause_ids\": [\n    \"7.1\"\n  ]\n}\n",
+   "11948daecd84268e28ff2c10d37acfa9db7f411d1b1ca397ae9ad49c5fdd8aa0": "{\n  \"clause_id\": \"14.6\",\n  \"place\": \"England and Wales\",\n  \"quote\": \"governed by the laws of England and Wales\"\n}\n",
+-  "12e37098863fe4b0b1c2fe28a41eff0e409f4dc84d9de2372957648d9a7b700f": "{\n  \"clause_ids\": [\n    \"5.4\"\n  ]\n}\n",
+   "2055677eac7a5da03d98c07ebd5f081f722dcf6c28f7ffcbec786ab35708b8f9": "{\n  \"answer\": true\n}\n",
+   "234322cd6d61ebd144ba770573c1b3047e5b57a3f7ea34196236ee1fba7c7528": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"no\",\n      \"clause_id\": \"12.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Agency will pay for work done if it cancels.\",\n      \"raw_value\": \"no\",\n      \"sentence_ids\": [\n        \"12.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
+   "2a8b2a77c508860855488f7df26ba28520317fa401780676ef5ed0b6acbb6eca": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"no\",\n      \"clause_id\": \"12.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Agency will pay for work done if it cancels.\",\n      \"raw_value\": \"no\",\n      \"sentence_ids\": [\n        \"12.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
+   "2ac6bd9876edb2fe8816755e8ad3f3074ac918ebfd6641773461ec3908e0897a": "{\n  \"answer\": true\n}\n",
+   "2de9aed7c5a53dce123d9a97fa8f8134a13a0e310f4af7ca3529c6fe66bfb449": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"3.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Developer will make reasonable revisions to the Deliverables at the Agency's request.\",\n      \"raw_value\": null,\n      \"sentence_ids\": [\n        \"3.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": true\n    }\n  ]\n}\n",
+-  "3362774a100647d085aaffbf9ffb78f0f7d7e70beacdcb3a67c1391fe6bd2ee8": "{\n  \"clause_ids\": [\n    \"5.2\"\n  ]\n}\n",
+-  "380edfd67443d5edab8bb58e164a842aa8bc85ee1c7b925d036e0761840b16b8": "{\n  \"clause_ids\": [\n    \"3.2\"\n  ]\n}\n",
+   "3b828858c42c8d62cac1786ae4e843b5945ee4854d0eb6f8e591406645fba2be": "{\n  \"clauses\": []\n}\n",
++  "3bd6f93d4d89917cbc5752775d5bd820c355b4498a8808c6ba1b4e1bfa05b0df": "{\n  \"clause_ids\": [\n    \"11.1\"\n  ]\n}\n",
+   "461a6e3436ad20c5cdde12615a714f2e6d325af829ebad685f4f3914671c2a63": "{\n  \"items\": [\n    {\n      \"clause_id\": \"p1\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"p2\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(1)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(2)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"p3\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(A)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(B)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"1\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"1.1\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"1.2\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"2\",\n      \"type\": \"Start, length and renewal\"\n    },\n    {\n      \"clause_id\": \"2.1\",\n      \"type\": \"Start, length and renewal\"\n    },\n    {\n      \"clause_id\": \"2.2\",\n      \"type\": \"Start, length and renewal\"\n    },\n    {\n      \"clause_id\": \"3\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"3.1\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"3.3\",\n      \"type\": \"Deadlines and delays\"\n    },\n    {\n      \"clause_id\": \"3.4\",\n      \"type\": \"How the work is done\"\n    },\n    {\n      \"clause_id\": \"4.2\",\n      \"type\": \"Changes to the deal\"\n    },\n    {\n      \"clause_id\": \"5\",\n      \"type\": \"Fees and price terms\"\n    },\n    {\n      \"clause_id\": \"5.1\",\n      \"type\": \"Fees and price terms\"\n    },\n    {\n      \"clause_id\": \"5.5\",\n      \"type\": \"Expenses and tax\"\n    },\n    {\n      \"clause_id\": \"5.6\",\n      \"type\": \"Expenses and tax\"\n    },\n    {\n      \"clause_id\": \"6\",\n      \"type\": \"What the other side provides\"\n    },\n    {\n      \"clause_id\": \"6.1\",\n      \"type\": \"What the other side provides\"\n    },\n    {\n      \"clause_id\": \"7.3\",\n      \"type\": \"Existing tools and materials\"\n    }\n  ]\n}\n",
+   "51f97d0af60bd00f0a5df3521e5f8583092fb4c42585bb9123696afe1fc2ec10": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"5.4\",\n      \"condition_quote\": null,\n      \"quote\": \"Invoices will be paid within 60 days of the invoice date.\",\n      \"raw_value\": \"60 days\",\n      \"sentence_ids\": [\n        \"5.4.s1\"\n      ],\n      \"start_point_as_written\": \"the invoice date\",\n      \"total_text\": null,\n      \"unit_as_written\": \"days\",\n      \"vague\": false\n    }\n  ]\n}\n",
+-  "5570bcf745f1a70dc94fbc25ca85e3a7c916fe8200ad3ad1950dd46b929437ed": "{\n  \"clause_ids\": [\n    \"9.1\",\n    \"14.3\"\n  ]\n}\n",
+   "567c4804d3d49f465d13549f4b9f63794e6146de430c7f83e3311053c94de3f3": "{\n  \"answer\": true\n}\n",
++  "570999fdecddfcd0ae28541ce755919bbc00d3f1901c22ee591a5e8181fd9eef": "{\n  \"clause_ids\": []\n}\n",
+   "57d3df2c4a4bc8b0a5928dd30a490a7cee9d3405726d349be80200092685dd9b": "{\n  \"items\": [\n    {\n      \"clause_id\": \"8\",\n      \"type\": \"Confidentiality\"\n    },\n    {\n      \"clause_id\": \"8.1\",\n      \"type\": \"Confidentiality\"\n    },\n    {\n      \"clause_id\": \"8.2\",\n      \"type\": \"Confidentiality\"\n    },\n    {\n      \"clause_id\": \"9.2\",\n      \"type\": \"Hiring staff and working for others\"\n    },\n    {\n      \"clause_id\": \"10\",\n      \"type\": \"Quality and promises\"\n    },\n    {\n      \"clause_id\": \"10.1\",\n      \"type\": \"Quality and promises\"\n    },\n    {\n      \"clause_id\": \"10.2\",\n      \"type\": \"Quality and promises\"\n    },\n    {\n      \"clause_id\": \"12\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"12.1\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"12.3\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"12.4\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"13\",\n      \"type\": \"Data protection\"\n    },\n    {\n      \"clause_id\": \"13.1\",\n      \"type\": \"Data protection\"\n    },\n    {\n      \"clause_id\": \"14\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"14.1\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"14.2\",\n      \"type\": \"Which document wins if they clash\"\n    },\n    {\n      \"clause_id\": \"14.4\",\n      \"type\": \"Transferring the contract\"\n    },\n    {\n      \"clause_id\": \"14.5\",\n      \"type\": \"Notices\"\n    },\n    {\n      \"clause_id\": \"p4\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"p5\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"S1\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"S1.1\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"S1.2\",\n      \"type\": \"Scope of work\"\n    }\n  ]\n}\n",
+-  "6491404442a1b25d004961c26f0e6abc29599ffa7d3396b4fa05fd116e86a53a": "{\n  \"clause_ids\": []\n}\n",
++  "5abb821310a2639a1e2865d1b9e26216b0f6c64c8c40e34efb09e0973ef78f33": "{\n  \"clause_ids\": [\n    \"5.4\"\n  ]\n}\n",
+   "6d5485db929e3daebd53bc29f7497b18d877cdb2f7e00dcc45a3ebeac383779f": "{\n  \"clauses\": [\n    {\n      \"clause_id\": \"12.2\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"4\"\n      ]\n    },\n    {\n      \"clause_id\": \"14.3\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"9\"\n      ]\n    },\n    {\n      \"clause_id\": \"14.6\",\n      \"names_governing_law\": true,\n      \"position_ids\": []\n    }\n  ]\n}\n",
++  "7365efc7321162a61994d8ecf01b090c821ed0090d773cc10097d90e798bf9eb": "{\n  \"clause_ids\": [\n    \"9.1\",\n    \"14.3\"\n  ]\n}\n",
+   "738ca41fac5293479ffee76f5ee018665e443e8ee2cbe69daae3581c3563234c": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"9.1\",\n      \"condition_quote\": null,\n      \"quote\": \"For 12 months after this Agreement ends, the Developer will not provide similar services to any customer of the Agency.\",\n      \"raw_value\": \"12 months\",\n      \"sentence_ids\": [\n        \"9.1.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": \"months\",\n      \"vague\": false\n    },\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"14.3\",\n      \"condition_quote\": null,\n      \"quote\": \"The Developer will not work for a direct competitor of the Agency for 6 to 9 months after this Agreement ends.\",\n      \"raw_value\": \"6 to 9 months\",\n      \"sentence_ids\": [\n        \"14.3.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": \"months\",\n      \"vague\": false\n    }\n  ]\n}\n",
+-  "77bda964469f67c30519ebff9daa530b1a1337c98095306a3c8cbe707a6ad622": "{\n  \"clause_ids\": [\n    \"4.1\"\n  ]\n}\n",
++  "762ae9ab6d515b66ab4f14e8bca1f08d0559bbd8d68a9b6267db171a4a5dda0a": "{\n  \"clause_ids\": [\n    \"3.2\"\n  ]\n}\n",
+   "78d928defab6356a02a78737068a79cf9930cd4cc745cad7e0b8162c64cfd167": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"no\",\n      \"clause_id\": \"7.1\",\n      \"condition_quote\": null,\n      \"quote\": \"All work created under this Agreement is a work made for hire and belongs to the Agency from the moment it is created.\",\n      \"raw_value\": \"no\",\n      \"sentence_ids\": [\n        \"7.1.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
+   "7c38c2c5e29044ad076f2823943a6843872d7c5cb983431adb66ded6b64c0fa5": "{\n  \"clauses\": []\n}\n",
+-  "94d621c9b1fab7237d7ad8f305585a4a7472070a773fba50d5b81236948be95f": "{\n  \"clause_ids\": [\n    \"11.1\"\n  ]\n}\n",
+-  "986aa499c76d46e6d0a8ca9d56d4945ed6ccaa954e5002ac775f39939c9c8cd4": "{\n  \"clause_ids\": [\n    \"12.2\"\n  ]\n}\n",
+   "98db353dccf1fe841d117422488a69dbc8a8df32d4e1d0fa75dae5f58b58ab08": "{\n  \"answer\": true\n}\n",
+   "9c4ff51deb1a8cf3866922ce14f60c1b6faaf3c4253aaf8f7f7e4e7438f7f674": "{\n  \"clauses\": [\n    {\n      \"clause_id\": \"3.2\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"5\"\n      ]\n    },\n    {\n      \"clause_id\": \"4.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"6\"\n      ]\n    },\n    {\n      \"clause_id\": \"5.2\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"2\"\n      ]\n    },\n    {\n      \"clause_id\": \"5.4\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"1\"\n      ]\n    }\n  ]\n}\n",
+   "a2b8c95c9165e2738fb8c52aead6ce657968d42bdcc23f09f4ff43fcbb334a51": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"yes\",\n      \"clause_id\": \"4.1\",\n      \"condition_quote\": null,\n      \"quote\": \"Work outside Schedule 1 must be agreed in writing and will be paid at the hourly rate of \\u00a345.\",\n      \"raw_value\": \"yes\",\n      \"sentence_ids\": [\n        \"4.1.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
+   "a66217f7a3828e78fee5c60abb54b91ad5f80abfa0fb70b00bb11ca5ffef5f00": "{\n  \"answer\": true\n}\n",
+   "a73f62937a5e59087af25419afcb2437f4fc30c6ab7a34a59273ca5192d6e0e9": "{\n  \"clauses\": [\n    {\n      \"clause_id\": \"7.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"7a\"\n      ]\n    },\n    {\n      \"clause_id\": \"9.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"9\"\n      ]\n    },\n    {\n      \"clause_id\": \"11.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"10\"\n      ]\n    }\n  ]\n}\n",
+-  "af92998dfebd153b0b61203da0a229d514e60ca2835ef1e01dfeaeab022a145a": "{\n  \"clause_ids\": []\n}\n",
+-  "b31fc5477b303119653284352001f5ccbd5f18fd273e7a242872c1286be4a1db": "{\n  \"clause_ids\": []\n}\n",
++  "a88e79ee820675624f9b7ab023343bc963b4682978c321b198d5667dd025d9f4": "{\n  \"clause_ids\": []\n}\n",
++  "b561eac16efe7e4b713ea304a51ac50cb0ba6b493131ce709ff1f6cd6fa7022c": "{\n  \"clause_ids\": [\n    \"4.1\"\n  ]\n}\n",
++  "d9ebf22bdd079c1704c48a050c932a220e7ae05a5d95826cab0e500497ad4803": "{\n  \"clause_ids\": [\n    \"12.2\"\n  ]\n}\n",
++  "e352a7f2d9890ab5bab9fa432dfa83b82286d8689a827d47e02ef8c9378f31bf": "{\n  \"clause_ids\": []\n}\n",
+   "f1f895e23c568b43a968712fc02f1abca23a876d5b021771e0d214f314202b8d": "{\n  \"question\": \"How many rounds of revisions are included?\",\n  \"reading_1\": \"The clause asks for reasonable revisions, with no set number.\",\n  \"reading_2\": \"A request for more changes could go on without a limit.\"\n}\n",
+   "f4750b1e236568f90227aabd7a426734c4c7b791813abe6ff909bc1f8e8fb461": "{\n  \"answer\": true\n}\n",
+   "f50f881a0300755b518aecef0b8c8430712018644ea9e9681d12b5a0030d6dee": "{\n  \"answer\": true\n}\n",
+```
+
+- Files: `checking/prompt_files/match_position_v2.txt`, `checking/prompt_files/manifest.toml`, `checking/matching.py`, `checking/tests/test_prompts.py`, `checking/tests/test_matching.py`, `cli/tests/test_pipeline.py`, `tests/fixtures/stage8/replay.json`.
+- Expected values that change (owner, 11 Dec 2026, question 23): 11 of the 36 hashes in `replay.json` (the `match_position` requests), and the prompt line in `test_prompt_steps_equal_the_prompts_behind_each_hash`. Nothing else. If any other expected value differs, stop and report it.
+- Tests first: `test_the_position_prompt_v2_puts_the_contract_first_and_the_task_last`, `test_position_calls_share_their_first_two_messages_and_differ_in_the_last`, `test_a_retry_note_changes_only_the_last_message`.
+- Done when: `scripts/check.sh` exits 0, with `test_replay_json_is_what_the_recorder_writes` and the stage 8 end-to-end test passing.
+- Rules: T11, D8.
+- Depends on: S9-M4-T2.
+
+#### S9-M4-T4: the request builder (`adapters/openrouter`)
+
+- Build: `build_body(request)` returns the JSON body of one call: `model`, `max_tokens`, `stream: false`, `provider`, `response_format` and `messages`, and nothing else. It is a pure function. Rules:
+  - Private mode on: `provider` is `{"zdr": true, "data_collection": "deny", "require_parameters": true}`. Private mode off: `{"require_parameters": true}` (Spec 8.2).
+  - It never sends `temperature`, `reasoning`, `plugins`, `tools`, `usage` or `transforms`. Response Healing is off unless `plugins` asks for it. (The reasoning setting is held for milestone 6, question 4 of the gated tasks.)
+  - The `response_format` is `json_schema` with `strict: true`. The schema loses `maxItems` and any `minItems` other than 0 or 1, because strict providers refuse them. The step's reply check still enforces the real limits.
+  - Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`.
+  - `encode_body` gives compact UTF-8 JSON.
+```diff
+diff --git a/src/clause_tracer/adapters/openrouter/request.py b/src/clause_tracer/adapters/openrouter/request.py
+new file mode 100644
+index 0000000..346307b
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/request.py
+@@ -0,0 +1,103 @@
++"""The body of one OpenRouter call, built from an AiRequest (S9-M4-T4).
++
++A pure function: no network, no key, no clock. Spec 6.2 and 8.2 set what the
++body asks for. What it never holds is as important: no `temperature`, no
++`reasoning`, no `plugins`, no `tools`, no `usage` setting. The caller chooses
++the cache markers through the prompt, not the adapter: consecutive messages of
++one role become one message of several text blocks, and every block except the
++last carries a cache marker (the shape of the paid probe).
++"""
++
++import json
++from collections.abc import Mapping, Sequence
++
++from clause_tracer.core import AiRequest, PrivacyMode, PromptMessage
++
++CACHE_MARKER: dict[str, str] = {"type": "ephemeral"}
++KEPT_MIN_ITEMS: frozenset[int] = frozenset({0, 1})
++
++
++def build_body(request: AiRequest) -> dict[str, object]:
++    """The JSON body of one call to the chat completions endpoint."""
++
++    schema = strict_schema(request.json_schema)
++    return {
++        "model": request.model,
++        "max_tokens": request.max_tokens,
++        "stream": False,
++        "provider": provider_settings(request.privacy_mode),
++        "response_format": {
++            "type": "json_schema",
++            "json_schema": {"name": request.schema_id, "strict": True, "schema": schema},
++        },
++        "messages": content_messages(request.messages),
++    }
++
++
++def encode_body(body: Mapping[str, object]) -> bytes:
++    """The exact bytes sent: compact JSON in UTF-8, keys in the order built."""
++
++    return json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
++
++
++def provider_settings(privacy_mode: PrivacyMode) -> dict[str, object]:
++    """Private mode asks for zero-retention endpoints only (Spec 8.2).
++
++    Both modes insist that the endpoint supports every parameter sent, so a
++    provider that would ignore the strict schema is never chosen.
++    """
++
++    if privacy_mode is PrivacyMode.ON:
++        return {"zdr": True, "data_collection": "deny", "require_parameters": True}
++    return {"require_parameters": True}
++
++
++def content_messages(messages: Sequence[PromptMessage]) -> list[dict[str, object]]:
++    """Group consecutive messages of one role; mark all blocks but the last."""
++
++    groups: list[tuple[str, list[str]]] = []
++    for message in messages:
++        if groups and groups[-1][0] == message.role:
++            groups[-1][1].append(message.text)
++        else:
++            groups.append((message.role, [message.text]))
++    result: list[dict[str, object]] = []
++    for role, texts in groups:
++        if len(texts) == 1:
++            result.append({"role": role, "content": texts[0]})
++            continue
++        blocks: list[dict[str, object]] = []
++        for index, text in enumerate(texts):
++            block: dict[str, object] = {"type": "text", "text": text}
++            if index < len(texts) - 1:
++                block["cache_control"] = dict(CACHE_MARKER)
++            blocks.append(block)
++        result.append({"role": role, "content": blocks})
++    return result
++
++
++def strict_schema(schema: Mapping[str, object]) -> dict[str, object]:
++    """A plain copy of the schema without the item limits a strict provider refuses.
++
++    `maxItems` goes, and `minItems` stays only as 0 or 1. The reply parser of
++    the step still checks the real limits.
++    """
++
++    cleaned = _clean(schema)
++    assert isinstance(cleaned, dict)
++    return cleaned
++
++
++def _clean(node: object) -> object:
++    if isinstance(node, Mapping):
++        result: dict[str, object] = {}
++        for key, value in node.items():
++            if key == "maxItems":
++                continue
++            if key == "minItems" and value not in KEPT_MIN_ITEMS:
++                continue
++            result[str(key)] = _clean(value)
++        return result
++    if isinstance(node, (list, tuple)):
++        return [_clean(item) for item in node]
++    return node
+diff --git a/src/clause_tracer/adapters/openrouter/tests/__init__.py b/src/clause_tracer/adapters/openrouter/tests/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/clause_tracer/adapters/openrouter/tests/samples.py b/src/clause_tracer/adapters/openrouter/tests/samples.py
+new file mode 100644
+index 0000000..f2e5ac3
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/samples.py
+@@ -0,0 +1,46 @@
++"""Two sample requests for the adapter tests (S9-M4-T4). Only `core` shapes."""
++
++from clause_tracer.core import AiRequest, CallInputs, PrivacyMode, PromptMessage
++
++SCHEMA: dict[str, object] = {
++    "type": "object",
++    "properties": {
++        "clause_ids": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 9},
++        "note": {"type": "array", "items": {"type": "string"}, "minItems": 1},
++    },
++    "required": ["clause_ids", "note"],
++    "additionalProperties": False,
++}
++
++
++def sample_request(kind: str) -> AiRequest:
++    """`cached_private`: three messages, private mode on. `plain_open`: two, private mode off."""
++
++    messages: tuple[PromptMessage, ...]
++    if kind == "cached_private":
++        messages = (
++            PromptMessage(role="system", text="You fill in a form."),
++            PromptMessage(role="user", text="Clauses:\n[c1] 5.4 Payment: Pay in 30 days."),
++            PromptMessage(role="user", text="Position: Payment terms"),
++        )
++        mode = PrivacyMode.ON
++    elif kind == "plain_open":
++        messages = (
++            PromptMessage(role="system", text="You fill in a form."),
++            PromptMessage(role="user", text="Position: Payment terms"),
++        )
++        mode = PrivacyMode.OFF
++    else:
++        raise ValueError(f"no sample request named {kind}")
++    return AiRequest(
++        step="match_position",
++        prompt_id="match_position_v2",
++        prompt_version=2,
++        inputs=CallInputs(call_key="1"),
++        messages=messages,
++        schema_id="position_pass_reply_v1",
++        json_schema=SCHEMA,
++        model="anthropic/claude-haiku-5.5",
++        privacy_mode=mode,
++        max_tokens=2000,
++    )
+diff --git a/src/clause_tracer/adapters/openrouter/tests/test_request.py b/src/clause_tracer/adapters/openrouter/tests/test_request.py
+new file mode 100644
+index 0000000..3cae7ab
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/test_request.py
+@@ -0,0 +1,64 @@
++"""Tests of the request builder (S9-M4-T4)."""
++
++from typing import cast
++
++from clause_tracer.adapters.openrouter.request import (
++    build_body,
++    content_messages,
++    encode_body,
++    provider_settings,
++    strict_schema,
++)
++from clause_tracer.adapters.openrouter.tests.samples import SCHEMA, sample_request
++from clause_tracer.core import PrivacyMode, PromptMessage
++
++
++def test_private_mode_asks_for_zero_retention() -> None:
++    assert provider_settings(PrivacyMode.ON) == {
++        "zdr": True,
++        "data_collection": "deny",
++        "require_parameters": True,
++    }
++
++
++def test_open_mode_asks_only_for_every_parameter_to_be_supported() -> None:
++    assert provider_settings(PrivacyMode.OFF) == {"require_parameters": True}
++
++
++def test_the_schema_loses_max_items_and_big_min_items_only() -> None:
++    cleaned = strict_schema(SCHEMA)
++    properties = cleaned["properties"]
++    assert isinstance(properties, dict)
++    assert properties["clause_ids"] == {"type": "array", "items": {"type": "string"}}
++    assert properties["note"]["minItems"] == 1
++    assert SCHEMA["properties"]["clause_ids"]["minItems"] == 2  # type: ignore[index]
++
++
++def test_consecutive_same_role_messages_become_one_with_all_but_the_last_marked() -> None:
++    result = content_messages(
++        [
++            PromptMessage(role="system", text="s"),
++            PromptMessage(role="user", text="a"),
++            PromptMessage(role="user", text="b"),
++            PromptMessage(role="user", text="c"),
++        ]
++    )
++    assert result[0] == {"role": "system", "content": "s"}
++    blocks = cast(list[dict[str, object]], result[1]["content"])
++    assert [("cache_control" in block) for block in blocks] == [True, True, False]
++
++
++def test_the_body_never_names_a_setting_the_app_does_not_send() -> None:
++    body = build_body(sample_request("plain_open"))
++    assert set(body) == {
++        "model",
++        "max_tokens",
++        "stream",
++        "provider",
++        "response_format",
++        "messages",
++    }
++
++
++def test_the_bytes_are_compact_utf8_and_keep_non_ascii() -> None:
++    assert encode_body({"a": "é", "b": [1]}) == '{"a":"é","b":[1]}'.encode()
+```
+
+- Files: `adapters/openrouter/request.py`, `adapters/openrouter/tests/__init__.py`, `adapters/openrouter/tests/samples.py`, `adapters/openrouter/tests/test_request.py`.
+- Tests first: the six tests of `test_request.py`.
+- Done when: `scripts/check.sh` exits 0.
+- Rules: B1, T1, S3.
+- Depends on: none.
+
+#### S9-M4-T5: the client, its tries, its failures and the contract suite (`adapters/openrouter`)
+
+- Build: the code in three files and the export, and the contract suite that tests it. One task, because the coverage floor of `scripts/check.sh` for `adapters` (70 percent) needs the tests with the code.
+  - `failures.py` maps an HTTP status to one error of `core` and says if a new try can help. `401`: `InvalidApiKeyError`. `402` with `limit_source` `openrouter_in_flight_budget`: `RateLimitedError`, new try. Other `402`, and `403` with "key limit exceeded": `NoCreditError`. `403` for a content policy: `ModelReplyInvalidError`. Other `403`: `InvalidApiKeyError`. `404` in private mode: `NoPrivateModelError`. `408`: `ModelTimeoutError`, new try. `429`: `RateLimitedError`, new try. `503` in private mode with no `Retry-After`: `NoPrivateModelError`. A `503` with `Retry-After` is a busy service and is tried again. Any other `4xx`: `RequestRefusedError`. Other `5xx`: `NetworkUnavailableError`, new try. Only codes and numbers go into the error: the service's message text is never copied, because it can echo the request.
+  - `reply.py` reads one answer. A `200` whose body has `error` and no `choices` uses the inner `error.code` as the status. A reply with usable choices is returned as it is, even when `finish_reason` is `length`, `content_filter` or `error`, so the exact bytes are kept (D8) and the step's reply check refuses it. Cost is read as a `Decimal`. A missing cost stays `None`. A missing provider is `"unknown"`.
+  - `client.py` holds `OpenRouterClient(key, transport, sleep, jitter, now, base_url)`. A call is at most four requests: the first and three tries (Spec 6.2). The pause follows `Retry-After` (seconds or a date) or doubles from one second with jitter. A wait longer than 60 seconds is not slept, because the runner cannot cancel a sleep: the error is raised at once. Timeouts: connect 10, read 120, write 30, pool 10 seconds. The key comes from a function called on every call and is kept nowhere else. The error is raised outside the `except` block, so no transport error, which holds the request and its key, is in the chain. The two transport loggers are set to WARNING. One log line per call holds numbers only.
+  - `tests/contract/cases.json` holds 29 cases, one per line. Each names a sample request, the answers of the service in order, and what the client must return or raise, with the number of requests and the pauses. `tests/contract/requests/` holds the two golden request bodies. The handler refuses a request that differs from the saved one and a request with no saved answer, and the test fails when a saved answer is unused. `contract_run.py` takes the transport as a parameter.
+  - Every case has a `source`: `recorded` (a real body of the paid probe, here only the 404 of private mode) or `built` (made by hand in the real shape of the probe's replies and the OpenRouter error pages). Real recordings arrive in milestone 6 and replace the built ones only with Spec 14.5 content (testing strategy 6.5).
+  - The cases: five good replies (cache write, cache read, no cost and no provider, a cut reply, a filtered reply); a `200` that holds an error (three cases); a body that is not JSON, with no choices, and with a text that is not a string; `401`; `402` for credit and for a busy budget; `403` three ways; `404` in private mode and not; `400`; `408` four times; `429` once, four times with a wait, with a wait over the limit, and with a date; `502` four times; `503` in private mode and busy; no connection; no reply in time.
+```diff
+diff --git a/src/clause_tracer/adapters/openrouter/__init__.py b/src/clause_tracer/adapters/openrouter/__init__.py
+index 75b013f..ebe2949 100644
+--- a/src/clause_tracer/adapters/openrouter/__init__.py
++++ b/src/clause_tracer/adapters/openrouter/__init__.py
+@@ -1,6 +1,8 @@
+ """Adapter for the AI provider (OpenRouter).
+ 
+-Implements a port defined in core (Spec section 8).
++Implements the `AiClient` port defined in core (Spec section 8).
+ """
+ 
+-__all__: list[str] = []
++from clause_tracer.adapters.openrouter.client import OpenRouterClient
++
++__all__ = ["OpenRouterClient"]
+diff --git a/src/clause_tracer/adapters/openrouter/client.py b/src/clause_tracer/adapters/openrouter/client.py
+new file mode 100644
+index 0000000..3a8b838
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/client.py
+@@ -0,0 +1,157 @@
++"""The OpenRouter client: one call, with its tries (S9-M4-T5).
++
++`OpenRouterClient.complete` sends one `AiRequest` and returns the exact
++`AiReply`. A call that fails for a reason a new try can fix (no connection, a
++timeout, `408`, `429`, a busy `402`, `502`, other `5xx`) is tried again up to
++`RETRIES` times, so one call is at most `RETRIES + 1` requests (Spec 6.2:
++"retried 3 times"). The pause follows `Retry-After` when OpenRouter gives it
++and is a jittered, growing wait when it does not. A wait longer than
++`LONGEST_WAIT_SECONDS` is not slept: the error is raised at once with the
++wait, because the runner cannot cancel a sleep.
++
++The key is asked for on every call, so a changed key applies from the next
++call (ADR 0005). It is used for one header and kept nowhere else: not in a
++repr, a log line, an error or an error's chain.
++"""
++
++import logging
++import random
++import time
++from collections.abc import Callable
++from datetime import UTC, datetime
++from email.utils import parsedate_to_datetime
++
++import httpx2
++
++from clause_tracer.adapters.openrouter.failures import Failure
++from clause_tracer.adapters.openrouter.reply import read_answer
++from clause_tracer.adapters.openrouter.request import build_body, encode_body
++from clause_tracer.core import (
++    AiReply,
++    AiRequest,
++    ModelTimeoutError,
++    NetworkUnavailableError,
++    PrivacyMode,
++)
++
++BASE_URL = "https://openrouter.ai/api/v1"
++CHAT_PATH = "/chat/completions"
++RETRIES = 3
++LONGEST_WAIT_SECONDS = 60
++FIRST_WAIT_SECONDS = 1.0
++TIMEOUT = httpx2.Timeout(connect=10.0, read=120.0, write=30.0, pool=10.0)
++
++_LOG = logging.getLogger("clause_tracer.adapters.openrouter")
++
++
++def quiet_transport_logs() -> None:
++    """Keep the transport libraries from logging requests, whatever the app sets."""
++
++    for name in ("httpx2", "httpcore2"):
++        logging.getLogger(name).setLevel(logging.WARNING)
++
++
++class OpenRouterClient:
++    """The `AiClient` port, for OpenRouter."""
++
++    def __init__(
++        self,
++        *,
++        key: Callable[[], str],
++        transport: httpx2.BaseTransport | None = None,
++        sleep: Callable[[float], None] = time.sleep,
++        jitter: Callable[[], float] = random.random,
++        now: Callable[[], datetime] = lambda: datetime.now(UTC),
++        base_url: str = BASE_URL,
++    ) -> None:
++        quiet_transport_logs()
++        self._key = key
++        self._sleep = sleep
++        self._jitter = jitter
++        self._now = now
++        self._url = base_url + CHAT_PATH
++        self._http = httpx2.Client(transport=transport, timeout=TIMEOUT)
++
++    def __repr__(self) -> str:
++        return "OpenRouterClient()"
++
++    def close(self) -> None:
++        """Close the connections."""
++
++        self._http.close()
++
++    def __enter__(self) -> "OpenRouterClient":
++        return self
++
++    def __exit__(self, *_: object) -> None:
++        self.close()
++
++    def complete(self, request: AiRequest) -> AiReply:
++        """Send one call and return its exact reply, or raise a model-service error."""
++
++        content = encode_body(build_body(request))
++        private = request.privacy_mode is PrivacyMode.ON
++        failure: Failure | None = None
++        for attempt in range(RETRIES + 1):
++            if attempt > 0:
++                assert failure is not None
++                self._pause(attempt, failure.wait_seconds)
++            result = self._send(content, request, private=private)
++            if isinstance(result, AiReply):
++                _LOG.info(
++                    "reply step=%s model=%s provider=%s input=%d cached=%d output=%d tries=%d",
++                    request.step,
++                    result.model_used,
++                    result.provider_used,
++                    result.usage.input_tokens,
++                    result.usage.cached_input_tokens,
++                    result.usage.output_tokens,
++                    attempt + 1,
++                )
++                return result
++            failure = result
++            wait = failure.wait_seconds
++            too_long = wait is not None and wait > LONGEST_WAIT_SECONDS
++            if not failure.retry or too_long:
++                raise failure.error
++        assert failure is not None
++        raise failure.error
++
++    def _send(self, content: bytes, request: AiRequest, *, private: bool) -> AiReply | Failure:
++        headers = {"Authorization": f"Bearer {self._key()}", "Content-Type": "application/json"}
++        context = {"step": request.step}
++        try:
++            response = self._http.post(self._url, content=content, headers=headers)
++        except httpx2.TimeoutException:
++            return Failure(ModelTimeoutError(context), retry=True)
++        except httpx2.TransportError:
++            return Failure(NetworkUnavailableError(context), retry=True)
++        return read_answer(
++            response.status_code,
++            response.content,
++            retry_after_seconds=self._retry_after(response.headers.get("Retry-After")),
++            private=private,
++            step=request.step,
++        )
++
++    def _pause(self, attempt: int, wait_seconds: int | None) -> None:
++        if wait_seconds is not None:
++            self._sleep(float(wait_seconds))
++            return
++        self._sleep(FIRST_WAIT_SECONDS * 2 ** (attempt - 1) * (0.5 + self._jitter()))
++
++    def _retry_after(self, value: str | None) -> int | None:
++        """The wait in whole seconds from a `Retry-After` header: seconds or a date."""
++
++        if value is None:
++            return None
++        text = value.strip()
++        if text.isascii() and text.isdigit():
++            return int(text)
++        try:
++            when = parsedate_to_datetime(text)
++        except (TypeError, ValueError):
++            return None
++        if when.tzinfo is None:
++            when = when.replace(tzinfo=UTC)
++        return max(0, int((when - self._now()).total_seconds()))
+diff --git a/src/clause_tracer/adapters/openrouter/failures.py b/src/clause_tracer/adapters/openrouter/failures.py
+new file mode 100644
+index 0000000..69c88d7
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/failures.py
+@@ -0,0 +1,97 @@
++"""What each failed answer of OpenRouter means (S9-M4-T5).
++
++One table turns an HTTP status and the error object of the body into a
++`ModelServiceError`, and says whether the call may be tried again. Only codes
++and numbers are kept in the error: the message text of OpenRouter can echo
++the request, so it is read and never copied.
++"""
++
++from collections.abc import Mapping
++from dataclasses import dataclass
++
++from clause_tracer.core import (
++    InvalidApiKeyError,
++    ModelReplyInvalidError,
++    ModelServiceError,
++    ModelTimeoutError,
++    NetworkUnavailableError,
++    NoCreditError,
++    NoPrivateModelError,
++    RateLimitedError,
++    RequestRefusedError,
++)
++
++IN_FLIGHT_BUDGET = "openrouter_in_flight_budget"
++KEY_LIMIT_PHRASE = "key limit exceeded"
++POLICY_BLOCKS = frozenset({"content_policy_violation", "refusal"})
++
++
++@dataclass(frozen=True, slots=True)
++class Failure:
++    """A failed call: the error to raise, whether a new try may help, and the wait."""
++
++    error: ModelServiceError
++    retry: bool
++    wait_seconds: int | None = None
++
++
++def failure_for_status(
++    status: int,
++    error: Mapping[str, object] | None,
++    *,
++    retry_after_seconds: int | None,
++    private: bool,
++    step: str,
++) -> Failure:
++    """The failure for one HTTP status, with the `error` object of the body, if any."""
++
++    context: dict[str, str | int] = {"step": step, "status": status}
++    metadata = _mapping(error.get("metadata")) if error is not None else {}
++    if status == 401:
++        return Failure(InvalidApiKeyError(context), retry=False)
++    if status == 402:
++        if metadata.get("limit_source") == IN_FLIGHT_BUDGET:
++            return _rate_limited(context, retry_after_seconds)
++        return Failure(NoCreditError(context), retry=False)
++    if status == 403:
++        return Failure(_for_403(context, error, metadata), retry=False)
++    if status == 404 and private:
++        return Failure(NoPrivateModelError(context), retry=False)
++    if status == 408:
++        return Failure(ModelTimeoutError(context), retry=True, wait_seconds=retry_after_seconds)
++    if status == 429:
++        return _rate_limited(context, retry_after_seconds)
++    if status == 503 and private and retry_after_seconds is None:
++        return Failure(NoPrivateModelError(context), retry=False)
++    if 400 <= status < 500:
++        return Failure(RequestRefusedError(context), retry=False)
++    if 500 <= status < 600:
++        return Failure(
++            NetworkUnavailableError(context), retry=True, wait_seconds=retry_after_seconds
++        )
++    return Failure(ModelReplyInvalidError(context), retry=False)
++
++
++def _rate_limited(context: Mapping[str, str | int], wait: int | None) -> Failure:
++    return Failure(
++        RateLimitedError(context, retry_after_seconds=wait), retry=True, wait_seconds=wait
++    )
++
++
++def _for_403(
++    context: Mapping[str, str | int],
++    error: Mapping[str, object] | None,
++    metadata: Mapping[str, object],
++) -> ModelServiceError:
++    message = error.get("message") if error is not None else None
++    is_key_limit = isinstance(message, str) and KEY_LIMIT_PHRASE in message.casefold()
++    is_policy_block = metadata.get("error_type") in POLICY_BLOCKS or "patterns" in metadata
++    if is_key_limit:
++        return NoCreditError(context)
++    if is_policy_block:
++        return ModelReplyInvalidError(context)
++    return InvalidApiKeyError(context)
++
++
++def _mapping(value: object) -> Mapping[str, object]:
++    return value if isinstance(value, Mapping) else {}
+diff --git a/src/clause_tracer/adapters/openrouter/reply.py b/src/clause_tracer/adapters/openrouter/reply.py
+new file mode 100644
+index 0000000..1d395f4
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/reply.py
+@@ -0,0 +1,124 @@
++"""Reading the answer of OpenRouter (S9-M4-T5).
++
++`read_answer` turns one HTTP answer into an `AiReply` or a `Failure`. The exact
++bytes go into `AiReply.raw_body` before anything else is read (D8). Money is
++read as `Decimal`, never as a float. A reply that stopped early (`length`,
++`content_filter`, `error`) is returned as it is: its text is cut or empty, so
++the step's reply check refuses it and asks once more, and the exact bytes are
++saved by the runner.
++"""
++
++import json
++from collections.abc import Mapping
++from decimal import Decimal
++
++from clause_tracer.adapters.openrouter.failures import Failure, failure_for_status
++from clause_tracer.core import AiReply, ModelReplyInvalidError, Usage
++
++UNKNOWN_PROVIDER = "unknown"
++
++
++def read_answer(
++    status: int,
++    raw: bytes,
++    *,
++    retry_after_seconds: int | None,
++    private: bool,
++    step: str,
++) -> AiReply | Failure:
++    """One reply, or the failure that the status and the body mean."""
++
++    data = _read_json(raw)
++    error = _error_object(data)
++    if status != 200:
++        return failure_for_status(
++            status, error, retry_after_seconds=retry_after_seconds, private=private, step=step
++        )
++    if error is not None and not _has_choices(data):
++        code = error.get("code")
++        inner_status = code if isinstance(code, int) and not isinstance(code, bool) else 0
++        return failure_for_status(
++            inner_status,
++            error,
++            retry_after_seconds=retry_after_seconds,
++            private=private,
++            step=step,
++        )
++    return _reply_from(data, raw, step=step)
++
++
++def _reply_from(data: object, raw: bytes, *, step: str) -> AiReply | Failure:
++    invalid = Failure(ModelReplyInvalidError({"step": step, "status": 200}), retry=False)
++    if not isinstance(data, Mapping):
++        return invalid
++    choices = data.get("choices")
++    first = choices[0] if isinstance(choices, list) and choices else None
++    message = first.get("message") if isinstance(first, Mapping) else None
++    content = message.get("content") if isinstance(message, Mapping) else None
++    model = data.get("model")
++    generation_id = data.get("id")
++    usage = _usage(data.get("usage"))
++    if not (
++        isinstance(content, str)
++        and isinstance(model, str)
++        and isinstance(generation_id, str)
++        and usage is not None
++    ):
++        return invalid
++    provider = data.get("provider")
++    return AiReply(
++        raw_body=raw,
++        text=content,
++        model_used=model,
++        provider_used=provider if isinstance(provider, str) and provider else UNKNOWN_PROVIDER,
++        usage=usage,
++        generation_id=generation_id,
++    )
++
++
++def _usage(value: object) -> Usage | None:
++    if not isinstance(value, Mapping):
++        return None
++    prompt_tokens = _count(value.get("prompt_tokens"))
++    completion_tokens = _count(value.get("completion_tokens"))
++    details = value.get("prompt_tokens_details")
++    cached = _count(details.get("cached_tokens", 0)) if isinstance(details, Mapping) else 0
++    if prompt_tokens is None or completion_tokens is None or cached is None:
++        return None
++    return Usage(
++        input_tokens=prompt_tokens,
++        cached_input_tokens=cached,
++        output_tokens=completion_tokens,
++        cost_usd=_money(value.get("cost")),
++    )
++
++
++def _count(value: object) -> int | None:
++    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
++        return value
++    return None
++
++
++def _money(value: object) -> Decimal | None:
++    if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
++        return None
++    return Decimal(value) if value >= 0 else None
++
++
++def _read_json(raw: bytes) -> object:
++    try:
++        return json.loads(raw, parse_float=Decimal)
++    except ValueError:
++        return None
++
++
++def _error_object(data: object) -> Mapping[str, object] | None:
++    if isinstance(data, Mapping):
++        error = data.get("error")
++        if isinstance(error, Mapping):
++            return error
++    return None
++
++
++def _has_choices(data: object) -> bool:
++    return isinstance(data, Mapping) and bool(data.get("choices"))
+```
+
+```diff
+diff --git a/src/clause_tracer/adapters/openrouter/tests/contract/cases.json b/src/clause_tracer/adapters/openrouter/tests/contract/cases.json
+new file mode 100644
+index 0000000..e4fd7ea
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/contract/cases.json
+@@ -0,0 +1,31 @@
++[
++  {"id": "ok_cache_write", "source": "built", "why": "Built in the shape of a real Sonnet reply of the paid probe, with invented text.", "request": "cached_private", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-sonnet-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 59, "total_tokens": 23904, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 23807}, "cost": 0.0601835}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-sonnet-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 59, "cost_usd": "0.0601835"}}, "requests": 1},
++  {"id": "ok_cache_read", "source": "built", "why": "", "request": "cached_private", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23861, "completion_tokens": 81, "total_tokens": 23942, "prompt_tokens_details": {"cached_tokens": 23807, "cache_write_tokens": 0}, "cost": 0.0032987}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23861, "cached_input_tokens": 23807, "output_tokens": 81, "cost_usd": "0.0032987"}}, "requests": 1},
++  {"id": "ok_no_cost_field", "source": "built", "why": "No cost and no provider name: the cost stays None and the provider is recorded as unknown.", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "unknown", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": null}}, "requests": 1},
++  {"id": "ok_cut_reply_is_returned", "source": "built", "why": "A cut reply is returned as it is. The step's reply check refuses it and asks once more.", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "length", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\""}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 2000, "total_tokens": 25845, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\"", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 2000, "cost_usd": "0.00027237"}}, "requests": 1},
++  {"id": "ok_filtered_reply_is_returned", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "content_filter", "message": {"role": "assistant", "content": ""}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 0, "total_tokens": 23845, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 0, "cost_usd": "0.00027237"}}, "requests": 1},
++  {"id": "err_200_with_credit_error", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"error": {"code": 402, "message": "built from the OpenRouter error pages", "metadata": {"limit_source": "openrouter_credits"}}}}], "expect": {"error": "no_credit"}, "requests": 1},
++  {"id": "err_200_with_rate_limit_then_ok", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}, {"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": "0.00027237"}}, "requests": 2, "sleeps": [1.0]},
++  {"id": "err_200_not_json", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": "<html>gateway</html>"}], "expect": {"error": "model_reply_invalid"}, "requests": 1},
++  {"id": "err_200_no_choices", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-1", "object": "chat.completion", "model": "m", "choices": [], "usage": {"prompt_tokens": 1, "completion_tokens": 0}}}], "expect": {"error": "model_reply_invalid"}, "requests": 1},
++  {"id": "err_200_text_is_not_a_string", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": null}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"error": "model_reply_invalid"}, "requests": 1},
++  {"id": "err_401", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 401, "headers": {}, "body": {"error": {"code": 401, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "invalid_api_key"}, "requests": 1},
++  {"id": "err_402_credits", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 402, "headers": {}, "body": {"error": {"code": 402, "message": "built from the OpenRouter error pages", "metadata": {"limit_source": "openrouter_credits"}}}}], "expect": {"error": "no_credit"}, "requests": 1},
++  {"id": "err_402_busy_then_ok", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 402, "headers": {"Retry-After": "2"}, "body": {"error": {"code": 402, "message": "built from the OpenRouter error pages", "metadata": {"limit_source": "openrouter_in_flight_budget"}}}}, {"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": "0.00027237"}}, "requests": 2, "sleeps": [2.0]},
++  {"id": "err_403_key_limit", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "Key limit exceeded. Manage it using https://openrouter.ai/settings/keys"}}}], "expect": {"error": "no_credit"}, "requests": 1},
++  {"id": "err_403_content_policy", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "built from the OpenRouter error pages", "metadata": {"error_type": "content_policy_violation"}}}}], "expect": {"error": "model_reply_invalid"}, "requests": 1},
++  {"id": "err_403_other", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "invalid_api_key"}, "requests": 1},
++  {"id": "err_404_private_mode", "source": "recorded", "why": "The body of a real answer of the paid probe: no endpoint took every parameter of the request.", "request": "cached_private", "exchanges": [{"status": 404, "headers": {}, "body": {"error": {"message": "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection", "code": 404, "metadata": {"routing_funnel": [{"step": "Initial Endpoints", "endpoint_count": 10}, {"step": "Filter by Regional Surcharge", "endpoint_count": 5}, {"step": "Filter by Data Policy", "endpoint_count": 2}], "failed_routing_step": "Filter by Parameters"}}}}], "expect": {"error": "no_private_model"}, "requests": 1},
++  {"id": "err_404_private_mode_off", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 404, "headers": {}, "body": {"error": {"code": 404, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "request_refused"}, "requests": 1},
++  {"id": "err_400", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 400, "headers": {}, "body": {"error": {"code": 400, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "request_refused"}, "requests": 1},
++  {"id": "err_408_four_times", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 408, "headers": {}, "body": {"error": {"code": 408, "message": "built from the OpenRouter error pages"}}}, {"status": 408, "headers": {}, "body": {"error": {"code": 408, "message": "built from the OpenRouter error pages"}}}, {"status": 408, "headers": {}, "body": {"error": {"code": 408, "message": "built from the OpenRouter error pages"}}}, {"status": 408, "headers": {}, "body": {"error": {"code": 408, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "model_timeout"}, "requests": 4, "sleeps": [1.0, 2.0, 4.0]},
++  {"id": "err_429_then_ok", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 429, "headers": {}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}, {"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": "0.00027237"}}, "requests": 2, "sleeps": [1.0]},
++  {"id": "err_429_four_times_with_wait", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 429, "headers": {"Retry-After": "7"}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}, {"status": 429, "headers": {"Retry-After": "7"}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}, {"status": 429, "headers": {"Retry-After": "7"}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}, {"status": 429, "headers": {"Retry-After": "7"}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "rate_limited", "retry_after_seconds": 7}, "requests": 4, "sleeps": [7.0, 7.0, 7.0]},
++  {"id": "err_429_wait_is_too_long", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 429, "headers": {"Retry-After": "300"}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "rate_limited", "retry_after_seconds": 300}, "requests": 1, "sleeps": []},
++  {"id": "err_429_wait_given_as_a_date", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 429, "headers": {"Retry-After": "Mon, 07 Dec 2026 12:00:10 GMT"}, "body": {"error": {"code": 429, "message": "built from the OpenRouter error pages"}}}, {"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": "0.00027237"}}, "requests": 2, "sleeps": [10.0]},
++  {"id": "err_502_four_times", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 502, "headers": {}, "body": {"error": {"code": 502, "message": "built from the OpenRouter error pages"}}}, {"status": 502, "headers": {}, "body": {"error": {"code": 502, "message": "built from the OpenRouter error pages"}}}, {"status": 502, "headers": {}, "body": {"error": {"code": 502, "message": "built from the OpenRouter error pages"}}}, {"status": 502, "headers": {}, "body": {"error": {"code": 502, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "network_unavailable"}, "requests": 4, "sleeps": [1.0, 2.0, 4.0]},
++  {"id": "err_503_private_mode", "source": "built", "why": "", "request": "cached_private", "exchanges": [{"status": 503, "headers": {}, "body": {"error": {"code": 503, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "no_private_model"}, "requests": 1},
++  {"id": "err_503_busy_then_ok", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 503, "headers": {"Retry-After": "3"}, "body": {"error": {"code": 503, "message": "built from the OpenRouter error pages"}}}, {"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": "0.00027237"}}, "requests": 2, "sleeps": [3.0]},
++  {"id": "err_no_connection", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"raises": "connect_error"}, {"raises": "connect_error"}, {"raises": "connect_error"}, {"raises": "connect_error"}], "expect": {"error": "network_unavailable"}, "requests": 4, "sleeps": [1.0, 2.0, 4.0]},
++  {"id": "err_no_reply_in_time", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"raises": "read_timeout"}, {"raises": "read_timeout"}, {"raises": "read_timeout"}, {"raises": "read_timeout"}], "expect": {"error": "model_timeout"}, "requests": 4, "sleeps": [1.0, 2.0, 4.0]}
++]
+diff --git a/src/clause_tracer/adapters/openrouter/tests/contract/requests/cached_private.json b/src/clause_tracer/adapters/openrouter/tests/contract/requests/cached_private.json
+new file mode 100644
+index 0000000..9957824
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/contract/requests/cached_private.json
+@@ -0,0 +1,62 @@
++{
++  "model": "anthropic/claude-haiku-5.5",
++  "max_tokens": 2000,
++  "stream": false,
++  "provider": {
++    "zdr": true,
++    "data_collection": "deny",
++    "require_parameters": true
++  },
++  "response_format": {
++    "type": "json_schema",
++    "json_schema": {
++      "name": "position_pass_reply_v1",
++      "strict": true,
++      "schema": {
++        "type": "object",
++        "properties": {
++          "clause_ids": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          },
++          "note": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            },
++            "minItems": 1
++          }
++        },
++        "required": [
++          "clause_ids",
++          "note"
++        ],
++        "additionalProperties": false
++      }
++    }
++  },
++  "messages": [
++    {
++      "role": "system",
++      "content": "You fill in a form."
++    },
++    {
++      "role": "user",
++      "content": [
++        {
++          "type": "text",
++          "text": "Clauses:\n[c1] 5.4 Payment: Pay in 30 days.",
++          "cache_control": {
++            "type": "ephemeral"
++          }
++        },
++        {
++          "type": "text",
++          "text": "Position: Payment terms"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/src/clause_tracer/adapters/openrouter/tests/contract/requests/plain_open.json b/src/clause_tracer/adapters/openrouter/tests/contract/requests/plain_open.json
+new file mode 100644
+index 0000000..d690e37
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/contract/requests/plain_open.json
+@@ -0,0 +1,48 @@
++{
++  "model": "anthropic/claude-haiku-5.5",
++  "max_tokens": 2000,
++  "stream": false,
++  "provider": {
++    "require_parameters": true
++  },
++  "response_format": {
++    "type": "json_schema",
++    "json_schema": {
++      "name": "position_pass_reply_v1",
++      "strict": true,
++      "schema": {
++        "type": "object",
++        "properties": {
++          "clause_ids": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          },
++          "note": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            },
++            "minItems": 1
++          }
++        },
++        "required": [
++          "clause_ids",
++          "note"
++        ],
++        "additionalProperties": false
++      }
++    }
++  },
++  "messages": [
++    {
++      "role": "system",
++      "content": "You fill in a form."
++    },
++    {
++      "role": "user",
++      "content": "Position: Payment terms"
++    }
++  ]
++}
+diff --git a/src/clause_tracer/adapters/openrouter/tests/contract_run.py b/src/clause_tracer/adapters/openrouter/tests/contract_run.py
+new file mode 100644
+index 0000000..a9f4179
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/contract_run.py
+@@ -0,0 +1,124 @@
++"""The contract suite: saved answers played through the real client (S9-M4-T5).
++
++Each case in `contract/cases.json` names a sample request, lists the answers the
++service gives in order, and says what the client must return or raise, how many
++requests it makes and how long it pauses. The handler refuses a request that
++differs from the saved one (`contract/requests/<kind>.json`), so a changed
++request body fails here. `run_case` takes the transport as a parameter, so the
++paid run of stage 9, milestone 6, can run the same cases on a real one.
++"""
++
++import json
++from dataclasses import dataclass
++from datetime import UTC, datetime
++from decimal import Decimal
++from pathlib import Path
++from typing import Any
++
++import httpx2
++
++from clause_tracer.adapters.openrouter.client import OpenRouterClient
++from clause_tracer.adapters.openrouter.tests.samples import sample_request
++from clause_tracer.core import AiReply, ModelServiceError
++
++CONTRACT = Path(__file__).parent / "contract"
++FIXED_NOW = datetime(2026, 12, 7, 12, 0, 0, tzinfo=UTC)
++CANARY_KEY = "sk-or-v1-canary-0000000000000000"
++HEADER_NAMES = frozenset(
++    {
++        "accept",
++        "accept-encoding",
++        "authorization",
++        "connection",
++        "content-length",
++        "content-type",
++        "host",
++        "user-agent",
++    }
++)
++
++
++def load_cases() -> list[dict[str, Any]]:
++    cases: list[dict[str, Any]] = json.loads((CONTRACT / "cases.json").read_text(encoding="utf-8"))
++    return cases
++
++
++def saved_request(kind: str) -> dict[str, Any]:
++    body: dict[str, Any] = json.loads(
++        (CONTRACT / "requests" / f"{kind}.json").read_text(encoding="utf-8")
++    )
++    return body
++
++
++@dataclass
++class Outcome:
++    reply: AiReply | None
++    error: ModelServiceError | None
++    requests: int
++    unused: int
++    sleeps: list[float]
++
++
++class Handler:
++    """Answers each request from the saved list; refuses anything that does not match."""
++
++    def __init__(self, exchanges: list[dict[str, Any]], expected_body: dict[str, Any]) -> None:
++        self._exchanges = list(exchanges)
++        self._expected = expected_body
++        self.requests = 0
++
++    @property
++    def unused(self) -> int:
++        return len(self._exchanges) - self.requests
++
++    def __call__(self, request: httpx2.Request) -> httpx2.Response:
++        assert request.method == "POST"
++        assert request.url.path == "/api/v1/chat/completions"
++        assert set(request.headers) <= HEADER_NAMES
++        assert request.headers["authorization"] == f"Bearer {CANARY_KEY}"
++        assert json.loads(request.content) == self._expected, "request differs from the saved one"
++        assert self.requests < len(self._exchanges), "request with no saved answer"
++        exchange = self._exchanges[self.requests]
++        self.requests += 1
++        if exchange.get("raises") == "connect_error":
++            raise httpx2.ConnectError("no route", request=request)
++        if exchange.get("raises") == "read_timeout":
++            raise httpx2.ReadTimeout("slow", request=request)
++        body = exchange["body"]
++        content = body.encode("utf-8") if isinstance(body, str) else json.dumps(body).encode()
++        return httpx2.Response(exchange["status"], headers=exchange["headers"], content=content)
++
++
++def run_case(case: dict[str, Any], transport: httpx2.BaseTransport | None = None) -> Outcome:
++    handler = Handler(case["exchanges"], saved_request(case["request"]))
++    sleeps: list[float] = []
++    client = OpenRouterClient(
++        key=lambda: CANARY_KEY,
++        transport=transport if transport is not None else httpx2.MockTransport(handler),
++        sleep=sleeps.append,
++        jitter=lambda: 0.5,
++        now=lambda: FIXED_NOW,
++    )
++    reply: AiReply | None = None
++    error: ModelServiceError | None = None
++    try:
++        reply = client.complete(sample_request(case["request"]))
++    except ModelServiceError as caught:
++        error = caught
++    finally:
++        client.close()
++    return Outcome(reply, error, handler.requests, handler.unused, sleeps)
++
++
++def reply_summary(reply: AiReply) -> dict[str, Any]:
++    cost: Decimal | None = reply.usage.cost_usd
++    return {
++        "text": reply.text,
++        "model_used": reply.model_used,
++        "provider_used": reply.provider_used,
++        "generation_id": reply.generation_id,
++        "input_tokens": reply.usage.input_tokens,
++        "cached_input_tokens": reply.usage.cached_input_tokens,
++        "output_tokens": reply.usage.output_tokens,
++        "cost_usd": None if cost is None else str(cost),
++    }
+diff --git a/src/clause_tracer/adapters/openrouter/tests/test_contract.py b/src/clause_tracer/adapters/openrouter/tests/test_contract.py
+new file mode 100644
+index 0000000..73dfb47
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/test_contract.py
+@@ -0,0 +1,58 @@
++"""The contract suite of the OpenRouter client (testing strategy 6.4, S9-M4-T5)."""
++
++import json
++from typing import Any
++
++import pytest
++
++from clause_tracer.adapters.openrouter.request import build_body
++from clause_tracer.adapters.openrouter.tests.contract_run import (
++    Outcome,
++    load_cases,
++    reply_summary,
++    run_case,
++    saved_request,
++)
++from clause_tracer.adapters.openrouter.tests.samples import sample_request
++from clause_tracer.core import RateLimitedError
++
++CASES = load_cases()
++
++
++@pytest.mark.parametrize("case", CASES, ids=[case["id"] for case in CASES])
++def test_case(case: dict[str, Any]) -> None:
++    outcome = run_case(case)
++    assert outcome.requests == case["requests"]
++    assert outcome.unused == 0
++    assert outcome.sleeps == case.get("sleeps", [])
++    expect = case["expect"]
++    if "reply" in expect:
++        assert outcome.error is None
++        assert outcome.reply is not None
++        assert reply_summary(outcome.reply) == expect["reply"]
++        return
++    assert outcome.reply is None
++    assert outcome.error is not None
++    assert outcome.error.code == expect["error"]
++    if "retry_after_seconds" in expect:
++        assert isinstance(outcome.error, RateLimitedError)
++        assert outcome.error.retry_after_seconds == expect["retry_after_seconds"]
++
++
++def test_the_saved_requests_are_what_the_builder_makes() -> None:
++    for kind in ("cached_private", "plain_open"):
++        assert build_body(sample_request(kind)) == saved_request(kind)
++
++
++def test_every_saved_request_and_every_case_source_is_named() -> None:
++    kinds = {case["request"] for case in CASES}
++    assert kinds == {"cached_private", "plain_open"}
++    assert {case["source"] for case in CASES} == {"built", "recorded"}
++    assert len({case["id"] for case in CASES}) == len(CASES)
++
++
++def test_every_reply_is_kept_exactly() -> None:
++    case = next(item for item in CASES if item["id"] == "ok_cache_read")
++    outcome: Outcome = run_case(case)
++    assert outcome.reply is not None
++    assert outcome.reply.raw_body == json.dumps(case["exchanges"][0]["body"]).encode()
+```
+
+- Files: `adapters/openrouter/failures.py`, `adapters/openrouter/reply.py`, `adapters/openrouter/client.py`, `adapters/openrouter/__init__.py`, `adapters/openrouter/tests/contract/cases.json`, `adapters/openrouter/tests/contract/requests/cached_private.json`, `adapters/openrouter/tests/contract/requests/plain_open.json`, `adapters/openrouter/tests/contract_run.py`, `adapters/openrouter/tests/test_contract.py`.
+- Tests first: the 29 cases and the three tests of `test_contract.py`.
+- Done when: `scripts/check.sh` exits 0. A case that makes five requests where four are saved, or that sleeps more than saved, fails.
+- Rules: B1, D8, I16, T3.
+- Depends on: S9-M4-T1, S9-M4-T4.
+
+#### S9-M4-T6: the promise tests on the Spec 14.5 replay (`tests`)
+
+- Build: `tests/test_private_mode_requests.py` runs every request of the stage 8 replay of the sample through `build_body` and checks the promises. It also sends a canary key and canary contract text through the real client and watches the log, the error, its `repr`, its `args` and its chain, for a `401` that echoes both and for a connection error and a timeout that hold both.
+```diff
+diff --git a/tests/test_private_mode_requests.py b/tests/test_private_mode_requests.py
+new file mode 100644
+index 0000000..8745824
+--- /dev/null
++++ b/tests/test_private_mode_requests.py
+@@ -0,0 +1,170 @@
++"""What goes to the AI service, and what never does (S9-M4-T6).
++
++Spec 8.1 and 8.2: private mode asks for zero-retention endpoints only, and the
++body holds only placeholder text and position text. Every request of the Spec
++14.5 replay goes through the real body builder, and a canary key and canary
++contract text go through the real client with its logs and errors watched.
++"""
++
++import dataclasses
++import json
++import logging
++from typing import Any
++
++import httpx2
++import pytest
++
++from clause_tracer.adapters.openrouter import OpenRouterClient
++from clause_tracer.adapters.openrouter.request import build_body
++from clause_tracer.adapters.openrouter.tests.samples import sample_request
++from clause_tracer.core import AiRecord, AiRequest, ModelServiceError, PrivacyMode, PromptMessage
++from tests.test_stage8_end_to_end import SampleRun, sample_run  # noqa: F401
++
++FORBIDDEN_KEYS = ("temperature", "reasoning", "plugins", "tools", "usage", "transforms")
++CANARY_KEY = "sk-or-v1-canary-key-never-logged"
++CANARY_TEXT = "Brightline Studio Ltd canary clause"
++
++
++def _all_keys(node: object) -> set[str]:
++    if isinstance(node, dict):
++        return set(node) | {key for value in node.values() for key in _all_keys(value)}
++    if isinstance(node, list):
++        return {key for value in node for key in _all_keys(value)}
++    return set()
++
++
++def _object_nodes(node: object) -> list[dict[str, Any]]:
++    found: list[dict[str, Any]] = []
++    if isinstance(node, dict):
++        if node.get("type") == "object":
++            found.append(node)
++        for value in node.values():
++            found.extend(_object_nodes(value))
++    elif isinstance(node, list):
++        for value in node:
++            found.extend(_object_nodes(value))
++    return found
++
++
++def _bodies(sample_run: SampleRun) -> list[tuple[AiRecord, dict[str, object]]]:  # noqa: F811
++    return [(record, build_body(record.request)) for record in sample_run.records]
++
++
++def test_every_replayed_request_asks_for_zero_retention_in_private_mode(
++    sample_run: SampleRun,  # noqa: F811
++) -> None:
++    pairs = _bodies(sample_run)
++    assert pairs
++    for record, body in pairs:
++        assert record.request.privacy_mode is PrivacyMode.ON
++        assert body["provider"] == {
++            "zdr": True,
++            "data_collection": "deny",
++            "require_parameters": True,
++        }
++        assert body["stream"] is False
++
++
++def test_no_request_holds_a_setting_the_app_never_sends(
++    sample_run: SampleRun,  # noqa: F811
++) -> None:
++    for record, body in _bodies(sample_run):
++        keys = _all_keys(body)
++        for forbidden in FORBIDDEN_KEYS:
++            assert forbidden not in keys, f"{record.step} sends {forbidden}"
++
++
++def test_every_schema_sent_is_strict_and_closed(sample_run: SampleRun) -> None:  # noqa: F811
++    for record, body in _bodies(sample_run):
++        fmt: Any = body["response_format"]
++        assert fmt["type"] == "json_schema"
++        assert fmt["json_schema"]["strict"] is True
++        assert "maxItems" not in _all_keys(fmt), record.step
++        for node in _object_nodes(fmt["json_schema"]["schema"]):
++            assert node.get("additionalProperties") is False, record.step
++            assert set(node.get("required", [])) == set(node.get("properties", {})), record.step
++
++
++def test_the_two_first_messages_of_a_position_call_are_one_cached_block(
++    sample_run: SampleRun,  # noqa: F811
++) -> None:
++    for record, body in _bodies(sample_run):
++        if record.step != "match_position":
++            continue
++        messages: Any = body["messages"]
++        assert [m["role"] for m in messages] == ["system", "user"]
++        blocks = messages[1]["content"]
++        assert "cache_control" in blocks[0]
++        assert "cache_control" not in blocks[-1]
++
++
++def _answer_ok(request: httpx2.Request) -> httpx2.Response:
++    body = {
++        "id": "gen-1",
++        "model": "m",
++        "provider": "P",
++        "choices": [{"finish_reason": "stop", "message": {"content": "{}"}}],
++        "usage": {"prompt_tokens": 1, "completion_tokens": 1},
++    }
++    return httpx2.Response(200, content=json.dumps(body).encode())
++
++
++def _answer_401(request: httpx2.Request) -> httpx2.Response:
++    echo = {"error": {"code": 401, "message": f"bad key {CANARY_KEY} for {CANARY_TEXT}"}}
++    return httpx2.Response(401, content=json.dumps(echo).encode())
++
++
++def _canary_request() -> AiRequest:
++    base = sample_request("cached_private")
++    return dataclasses.replace(base, messages=(PromptMessage(role="user", text=CANARY_TEXT),))
++
++
++def test_the_key_and_the_contract_never_reach_a_log_or_an_error(
++    caplog: pytest.LogCaptureFixture,
++) -> None:
++    caplog.set_level(logging.DEBUG)
++    ok = OpenRouterClient(key=lambda: CANARY_KEY, transport=httpx2.MockTransport(_answer_ok))
++    ok.complete(_canary_request())
++    ok.close()
++    bad = OpenRouterClient(key=lambda: CANARY_KEY, transport=httpx2.MockTransport(_answer_401))
++    with pytest.raises(ModelServiceError) as caught:
++        bad.complete(_canary_request())
++    bad.close()
++    error = caught.value
++    seen = [caplog.text, str(error), repr(error), repr(ok), repr(bad), repr(error.__cause__)]
++    assert error.__cause__ is None
++    assert error.__suppress_context__ or error.__context__ is None
++    for text in seen:
++        assert CANARY_KEY not in text
++        assert CANARY_TEXT not in text
++
++
++def test_the_transport_loggers_stay_quiet() -> None:
++    logging.getLogger("httpx2").setLevel(logging.DEBUG)
++    OpenRouterClient(key=lambda: "k", transport=httpx2.MockTransport(_answer_ok)).close()
++    assert logging.getLogger("httpx2").level == logging.WARNING
++    assert logging.getLogger("httpcore2").level == logging.WARNING
++
++
++@pytest.mark.parametrize("raised", [httpx2.ConnectError, httpx2.ReadTimeout])
++def test_a_transport_error_that_holds_the_key_never_reaches_the_user(
++    raised: type[httpx2.TransportError], caplog: pytest.LogCaptureFixture
++) -> None:
++    caplog.set_level(logging.DEBUG)
++
++    def broken(request: httpx2.Request) -> httpx2.Response:
++        raise raised(f"failed with {CANARY_KEY} and {CANARY_TEXT}", request=request)
++
++    sleeps: list[float] = []
++    client = OpenRouterClient(
++        key=lambda: CANARY_KEY, transport=httpx2.MockTransport(broken), sleep=sleeps.append
++    )
++    with pytest.raises(ModelServiceError) as caught:
++        client.complete(_canary_request())
++    client.close()
++    error = caught.value
++    assert error.__cause__ is None
++    assert error.__context__ is None
++    for text in (caplog.text, str(error), repr(error), repr(error.args), repr(error.__dict__)):
++        assert CANARY_KEY not in text
++        assert CANARY_TEXT not in text
+```
+
+- Files: `tests/test_private_mode_requests.py`.
+- Tests first: this file is the test. Its tests: `test_every_replayed_request_asks_for_zero_retention_in_private_mode`, `test_no_request_holds_a_setting_the_app_never_sends`, `test_every_schema_sent_is_strict_and_closed` (every object node closed, every property required), `test_the_two_first_messages_of_a_position_call_are_one_cached_block`, `test_the_key_and_the_contract_never_reach_a_log_or_an_error`, `test_the_transport_loggers_stay_quiet`, `test_a_transport_error_that_holds_the_key_never_reaches_the_user`.
+- Done when: `scripts/check.sh` exits 0.
+- Rules: T3.
+- Depends on: S9-M4-T3, S9-M4-T5.
+
+#### S9-M4-T7: run alone, README and docs (`adapters/openrouter`, docs)
+
+- Build: `python -m clause_tracer.adapters.openrouter` builds one invented request, sends it to a fake service that returns one saved body, and prints the body sent and the reply. The README of the adapter gets its input and output shapes, the error table and the test description (S3). The `src/clause_tracer/README.md` row says that the client and its tests exist and no real call is made. System design 15.9 says that the tries are three after the first, four requests at most, and that the position prompt puts the contract part first.
+```diff
+diff --git a/docs/system-design.md b/docs/system-design.md
+index e3dd927..a41fc23 100644
+--- a/docs/system-design.md
++++ b/docs/system-design.md
+@@ -822,7 +822,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
+ 
+ - **Builds.**
+   - **Requests:** the request builder with a strict `response_format` schema, `require_parameters`, and zero-retention routing in private mode. It never sends `temperature`, and Response Healing stays off.
+-  - **Calls:** `httpx2` with timeouts and three tries with jitter and `Retry-After`, and no body or header ever logged.
++  - **Calls:** `httpx2` with timeouts and three tries more after the first (four requests at most, Spec 6.2) with jitter and `Retry-After`, and no body or header ever logged. The position prompt puts the contract part first and the position last, and the adapter marks the first part for caching (`match_position_v2`).
+   - **Other calls:** the cached-token count on every call, with a warning when caching misses; the key check and model list (Spec 8.1).
+   - **Spend ledger:** a cap per run and a $4.75 total, built and tested with the replay client before any key is used.
+   - **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line.
+diff --git a/src/clause_tracer/README.md b/src/clause_tracer/README.md
+index c236a84..6545fa5 100644
+--- a/src/clause_tracer/README.md
++++ b/src/clause_tracer/README.md
+@@ -11,7 +11,7 @@ Each module has one purpose, a README with its input and output shapes, its own
+ | `checking` | Match, extract, quote check, judge, explain, sort not-covered parts (steps 6a–7 and 9–11). Calls `core` to pick labels (step 8). |
+ | `writing` | Rewrite a clause (step 12). |
+ | `outputs` | The message and the report (steps 13-14). |
+-| `adapters` | The edge: `storage` (the encrypted store) and `keyring` (the system password store) are built; `presidio` and `openrouter` come in stages 7 and 9. |
++| `adapters` | The edge: `storage` (the encrypted store) and `keyring` (the system password store) are built; `presidio` is built; `openrouter` has its client and its tests with no network (stage 9, milestone 4) and no real call yet. |
+ | `cli` | Command-line entry point: the commands, the runner, settings, words and exit codes, and the `.ctplaybook` reader. Wires everything together. Also reads a file in a child process with limits. |
+ 
+ ## Allowed dependency direction
+diff --git a/src/clause_tracer/adapters/openrouter/README.md b/src/clause_tracer/adapters/openrouter/README.md
+index dc6d329..6fdc6b4 100644
+--- a/src/clause_tracer/adapters/openrouter/README.md
++++ b/src/clause_tracer/adapters/openrouter/README.md
+@@ -1,19 +1,46 @@
+ # adapters/openrouter
+ 
+ ## Purpose
+-Fit the AI provider (OpenRouter) to a port defined in `core`.
++Fit the AI provider (OpenRouter) to the `AiClient` port in `core`. It builds one request body, sends it, tries again when a new try can help, and returns the exact reply or raises one model-service error. It reads no contract and writes no file.
+ 
+ ## Spec
+-`docs/spec.md` sections 8 and 9.
++`docs/spec.md` sections 6.2, 8.1 and 8.2. `docs/system-design.md` sections 8.2 and 15.9.
+ 
+-## Input shape (planned)
+-Calls shaped by the port in `core`.
++## Input shape
++`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url)`:
+ 
+-## Output shape (planned)
+-Results shaped by the port in `core`.
++- `key`: a function that returns the key. It is called on every call, so a changed key applies from the next call. The key is used for one header and kept nowhere else.
++- `transport`, `sleep`, `jitter`, `now`: for tests. The defaults are the real network, `time.sleep`, `random.random` and the clock.
++
++`complete(request: AiRequest) -> AiReply` takes the `AiRequest` of `core`.
++
++The body holds `model`, `max_tokens`, `stream: false`, `provider` and a strict `response_format` (`json_schema`). Private mode on sends `provider: {zdr: true, data_collection: "deny", require_parameters: true}`. Private mode off sends `provider: {require_parameters: true}`. The body never holds `temperature`, `reasoning`, `plugins`, `tools` or `usage`. The app sets two headers: `Authorization` and `Content-Type`. The HTTP library adds its own standard ones (`User-Agent`, `Accept`, `Accept-Encoding`, `Host`, `Connection`, `Content-Length`); none holds contract text.
++
++Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`. The schema loses `maxItems` and any `minItems` other than 0 or 1; the step still checks the real limits.
++
++## Output shape
++An `AiReply`: the raw body bytes (D8), the text of the first choice, the model and provider used (`"unknown"` when none is named), the generation id and the usage with the cost as a `Decimal` (`None` when absent). A reply with `finish_reason` `length`, `content_filter` or `error` is returned as it is. The step's reply check refuses it.
++
++Errors, all `ModelServiceError`, with codes and numbers only in their context (never the service's message text, which can echo the request):
++
++| Answer | Error | New try |
++|---|---|---|
++| no connection, `502`, other `5xx` | `network_unavailable` | yes |
++| no reply in time, `408` | `model_timeout` | yes |
++| `429`, `402` with `limit_source` `openrouter_in_flight_budget` | `rate_limited` (with the wait) | yes |
++| `401`, other `403` | `invalid_api_key` | no |
++| other `402`, `403` "key limit exceeded" | `no_credit` | no |
++| `404` or `503` without `Retry-After`, private mode on | `no_private_model` | no |
++| `403` policy block, a body that is not a reply | `model_reply_invalid` | no |
++| any other `4xx` | `request_refused` | no |
++
++A call is at most four requests: the first and three tries more (Spec 6.2). The pause follows `Retry-After` (seconds or a date), or doubles from one second with jitter. A wait longer than 60 seconds is not slept: the error is raised at once. For `429` and a busy `402` it is `rate_limited` with the wait; for `408` and `5xx` it is that answer's own error, without the wait.
+ 
+ ## Depends on
+-core only.
++core only. `httpx2` (pinned) is the HTTP library.
+ 
+ ## Run alone
+-`.venv/bin/uv run python -m clause_tracer.adapters.openrouter` prints that it is not built yet. When it is built, it runs alone against a sample, with no real key and no real contract (Constitution S1).
++`.venv/bin/uv run python -m clause_tracer.adapters.openrouter` sends one invented request to a fake service that returns one saved body, and prints the body sent and the reply. No network, no real key.
++
++## Tests
++`tests/contract/cases.json` holds the contract suite: each case lists the answers of the service in order and what the client must return or raise. A case's `source` is `recorded` (a real body) or `built` (made by hand in the real shape). `tests/contract/requests/` holds the golden request bodies. `tests/contract_run.py` takes the transport as a parameter. A live service cannot be made to give every saved error, so the paid run can play only the success cases live (with a real transport the handler counts nothing, so only the reply fields are compared).
+diff --git a/src/clause_tracer/adapters/openrouter/__main__.py b/src/clause_tracer/adapters/openrouter/__main__.py
+index 503d293..14891fb 100644
+--- a/src/clause_tracer/adapters/openrouter/__main__.py
++++ b/src/clause_tracer/adapters/openrouter/__main__.py
+@@ -1,8 +1,70 @@
+-"""Run the openrouter adapter alone: python -m clause_tracer.adapters.openrouter."""
++"""Run the openrouter adapter alone: python -m clause_tracer.adapters.openrouter.
++
++Sends one invented request to a fake service that answers with one saved body.
++No network, no real key, no real contract (Constitution S1).
++"""
++
++import json
++
++import httpx2
++
++from clause_tracer.adapters.openrouter.client import OpenRouterClient
++from clause_tracer.adapters.openrouter.request import build_body
++from clause_tracer.core import AiRequest, CallInputs, PrivacyMode, PromptMessage
++
++_SAVED_BODY = {
++    "id": "gen-0000000001-Aa1Bb2Cc3Dd4",
++    "model": "anthropic/claude-haiku-5.5",
++    "provider": "Google",
++    "choices": [
++        {"finish_reason": "stop", "message": {"role": "assistant", "content": '{"clause_ids":[]}'}}
++    ],
++    "usage": {
++        "prompt_tokens": 100,
++        "completion_tokens": 5,
++        "cost": 0.0001,
++        "prompt_tokens_details": {"cached_tokens": 0},
++    },
++}
++
++
++def _invented_request() -> AiRequest:
++    return AiRequest(
++        step="match_position",
++        prompt_id="match_position_v2",
++        prompt_version=2,
++        inputs=CallInputs(call_key="1"),
++        messages=(
++            PromptMessage(role="system", text="You fill in a form."),
++            PromptMessage(role="user", text="Clauses:\n[c1] 5.4 Payment: Pay in 30 days."),
++            PromptMessage(role="user", text="Position: Payment terms"),
++        ),
++        schema_id="position_pass_reply_v1",
++        json_schema={
++            "type": "object",
++            "properties": {"clause_ids": {"type": "array", "items": {"type": "string"}}},
++            "required": ["clause_ids"],
++            "additionalProperties": False,
++        },
++        model="anthropic/claude-haiku-5.5",
++        privacy_mode=PrivacyMode.ON,
++        max_tokens=2000,
++    )
+ 
+ 
+ def main() -> int:
+-    print("clause_tracer.adapters.openrouter: not built yet (see README.md)")
++    request = _invented_request()
++    print("body sent:")
++    print(json.dumps(build_body(request), indent=2))
++
++    def answer(_: httpx2.Request) -> httpx2.Response:
++        return httpx2.Response(200, content=json.dumps(_SAVED_BODY).encode())
++
++    with OpenRouterClient(
++        key=lambda: "sk-or-v1-invented", transport=httpx2.MockTransport(answer)
++    ) as client:
++        reply = client.complete(request)
++    print("reply:", reply.text, "| provider:", reply.provider_used, "| usage:", reply.usage)
+     return 0
+ 
+ 
+```
+
+- Files: `adapters/openrouter/__main__.py`, `adapters/openrouter/README.md`, `src/clause_tracer/README.md`, `docs/system-design.md`.
+- Tests first: none.
+- Done when: `scripts/check.sh` exits 0, `.venv/bin/uv run python -m clause_tracer.adapters.openrouter` prints the reply, and `scripts/copy_lint.py` reports no FAIL.
+- Rules: S1, S3.
+- Depends on: S9-M4-T5.
+
+#### S9-M4-T8: the full check
+
+- Build: run `scripts/check.sh` and `.venv/bin/lint-imports` on the finished branch. Do not regenerate any saved expected output other than the one in S9-M4-T3. Because the full run is long, run it on a temporary CI branch of GitHub. The planner asks the owner before the push, and deletes the branch after the result.
+- Files: none.
+- Tests first: none.
+- Done when: both commands exit 0 and the CI run passes on Linux and Windows.
+- Rules: none.
+- Depends on: S9-M4-T1 to S9-M4-T7.
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
@@ -5079,6 +6994,7 @@ index 3e9392d..8a29aad 100644
 | 20 | Are the six stage 8 leftovers fixed in stage 9? | S9-M3-T4 to T9 | Yes | Yes, all six (11 Dec 2026) | Owner |
 | 21 | Are the words of the word sheet right, with the three owner files (`panel_sentences.toml` five rows, ux-copy 4.7 and 4.19, spec 4.3) and one owner commit? | S9-M3-T2 | Yes | Yes, accept it (11 Dec 2026) | Owner |
 | 22 | May old tests get new expected values? The list is in tasks S9-M3-T3, T4 and T6: the exit-code table (new `request_refused`), the clause-type tests, five tests that caught a timeout, three words tests, one log test, the step versions (`types` 2, `text` 2, `extract` 2), the Spec 14.5 law test, two law cases, the store round-trip and five new panel rows | S9-M3-T2 to T6 | Yes. No saved expected output is regenerated | Yes, accept all of them (11 Dec 2026) | Owner |
+| 23 | May old expected values change for the new position prompt? The list is in task S9-M4-T3: 11 of the 36 hashes in `replay.json` (regenerated with the named command; the 36 bodies stay) and the prompt line of one `test_pipeline` test | S9-M4-T3 | Yes. Prompt version 1 stays released | Yes, accept it (11 Dec 2026) | Owner |
 
 ## 7. Done when
 
@@ -5093,6 +7009,8 @@ index 3e9392d..8a29aad 100644
 | 11 Dec 2026 | S9-M1-T1 gives the exact rows for the `core` README and system design 3.4, and the command that sorts the imports | The same test run |
 | 11 Dec 2026 | Milestone 3 written. The code of all tasks was built in a scratch copy of `main` and checked there (ruff, format, `mypy --strict`, `lint-imports`, copy lint, and 4,596 tests on the finished code). The diffs were then replayed in the order of the tasks from `main`, with the tests of `checking`, `core`, `outputs` and the `cli` words, exit-code, pipeline and step tests after each; the owner guard passed for each commit | Rule: code is quoted only after it is checked. The full suite was not run again on the replayed tree, which is the same tree. The owner asked for CI on GitHub for long runs, so the planner offers a CI run before acceptance |
 | 11 Dec 2026 | Owner answered questions 12 to 22 | Milestone 3 |
+| 11 Dec 2026 | Milestone 4 written. Built and checked in a scratch tree of milestones 1 to 3 (ruff, format, `mypy --strict`, `lint-imports`, copy lint, licences, 4,647 tests), then the eight tasks were replayed in order, with the tests of each | Rule: code is quoted only after it is checked. The contract bodies are built by hand, not recorded (no real call is allowed before milestone 6) |
+| 11 Dec 2026 | Owner answered question 23 | Milestone 4 |
 
 ## 9. Notes for the next stage
 
