@@ -501,6 +501,7 @@ Review statuses and their moves are fixed by Spec 6.3. The runner saves each ste
 | Failure | Handling |
 | --- | --- |
 | Network error or timeout | Retried 3 times with a pause and jitter, honouring `Retry-After`, then the review becomes Interrupted (I15) |
+| A refused request, such as a model that no longer exists | No retry. The review becomes Interrupted with its own message (owner, 11 Dec 2026). The error code and the row in the UX copy deck are added in stage 9 |
 | Broken, empty or unknown reply | Retried once with a message saying what failed, then that value becomes unsure (Spec 6.2) |
 | Quote not found, or number not in its quote | One retry, then unsure: "Couldn't confirm the wording" (Rule 3) |
 | AI text fails a scan | One retry, then the slot falls back to its code template. The failed text is never shown |
@@ -543,12 +544,12 @@ With code-picked labels, pointer answers, templates and output scans in place, t
 | No personal item in any request or log | Yes | Keep as written |
 | No telemetry | Yes, for the engine. Not yet for the packaged shell | Keep; add a release-level network check |
 | Private mode asks for zero retention | Yes: the request carries the fields | "asks for", as Spec 8.2 already says |
-| Providers do not keep the contract | **No.** Nothing in the reply proves it | Keep Spec 8.2's careful wording; record the provider used per call and compare it with OpenRouter's zero-retention list |
+| Providers do not keep the contract | **No.** Nothing in the reply proves it | Keep Spec 8.2's careful wording; record the provider used per call. The paid test tool compares it with OpenRouter's zero-retention list (owner, 11 Dec 2026) |
 | Saved data is unreadable without the key | Yes | Keep |
 | A deleted review is gone | Partly | "unreadable once its key is destroyed", not "securely erased" |
 | Safe from other software on the computer | **No** | Say what it protects from, and what it does not (section 5.3) |
 
-Checking the provider against OpenRouter's zero-retention list is a new kind of request to OpenRouter. If the owner accepts it, Spec 8.1 must list it.
+The app does not check the provider against OpenRouter's zero-retention list itself, because that is a new kind of request (owner, 11 Dec 2026).
 
 ### 9.4 Copying, tampering and reverse engineering
 
@@ -722,7 +723,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Governing-law place** (questions 14, 19, 20, 25). It is kept only when it is on the owner's closed list. A US state counts only as `State of X`. A `PERSON` or `COMPANY` span that touches the place stays whole, and every other kind is cut.
   - **Grouping** (questions 12, 13). A short form that fits two or more full names gets its own placeholder. Replacing known names in position text and in rewrite instructions is stage 8 work.
   - **Escape and restore** (questions 6, 10). The token form is `⟦Person 1⟧`. Each `⟦` and `⟧` of the contract is its own `escape` segment and is sent as `[` and `]`. Restore has three jobs: the whole text, the tokens of an AI reply, and a span of the sent text.
-  - **Doubts** (decided 21 Nov 2026). Stage 4 produces none. Stage 6 and stage 12 build the code that fills the doubt list.
+  - **Doubts** (decided 21 Nov 2026). Stage 4 produces none. Stage 9 builds the five marks, which never hide anything by themselves (owner, 11 Dec 2026). Stage 12 shows them on screen.
 
 ### 15.5 Stage 5: `ingest` for Word and PDF
 
@@ -823,13 +824,13 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Requests:** the request builder with a strict `response_format` schema, `require_parameters`, and zero-retention routing in private mode. It never sends `temperature`, and Response Healing stays off.
   - **Calls:** `httpx2` with timeouts and three tries with jitter and `Retry-After`, and no body or header ever logged.
   - **Other calls:** the cached-token count on every call, with a warning when caching misses; the key check and model list (Spec 8.1).
-  - **Spend ledger:** a cap per run and a $10 total, built and tested with the replay client before any key is used.
+  - **Spend ledger:** a cap per run and a $4.75 total, built and tested with the replay client before any key is used.
   - **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line.
 - **Governed by.** ADR 0005 and its amendment, ADR 0010 and its amendments, ADR 0013 and its amendment, ADR 0015.
 - **Changed from the report.** No local stub server. The adapter is tested against saved bodies through `httpx2.MockTransport`, not `respx` (ADR 0005 and ADR 0013 amendments).
 - **Done when** the contract suite passes on saved bodies, and the first real run on the sample contract is made on the cheap model, only after the owner says go ([`testing-strategy.md`](testing-strategy.md) section 7.5, step 1).
 - **Tests, in the testing strategy.** Section 6.4, section 8 (private mode, leaks in requests).
-- **Not yet decided:** whether the app checks the provider used against OpenRouter's zero-retention list. It is a new kind of request, so Spec 8.1 must list it if the owner accepts it (section 9.3, ADR 0010 action item 3).
+- **Decided** (owner, 11 Dec 2026): the app records the provider of each call. Only the paid test tool compares it with OpenRouter's zero-retention list, so the app makes no new kind of request and Spec 8.1 does not change ([ADR 0010](adr/0010-starting-models.md), amendment of 11 Dec 2026).
 
 ### 15.10 Stage 10: the paid test set
 

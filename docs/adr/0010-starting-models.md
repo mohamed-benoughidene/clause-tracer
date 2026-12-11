@@ -122,3 +122,11 @@ Stage 1 built the cost estimate of [system design 7](../system-design.md#7-cachi
 | Claude Haiku 5.5 ($0.10 / $0.01 / $0.50) | $0.015 to $0.066 | not computed |
 
 These replace the researcher's estimates in the Decision section ($0.28 and $0.82, or $3.77 when caching fails) wherever a figure is quoted. The high end is higher than the researcher's because the formula charges the whole contract at full price on every call. The cached price of a tenth of the input price is an assumption, and the figures are arithmetic, not a measured review: the paid runs of stage 10 measure the real cost.
+
+## Amendment, 11 Dec 2026: the budget
+
+The owner has $4.75 left for paid testing. It replaces the total of about $10.76 named above. The spending plan is redone after the first paid run ([testing strategy 7.5](../testing-strategy.md#75-budget)).
+
+## Amendment, 11 Dec 2026: the provider comparison
+
+Action item 3: the app records the provider of each call, and only the paid test tool compares it with the zero-retention list. The app makes no ZDR-list request, so Spec 8.1 does not change.

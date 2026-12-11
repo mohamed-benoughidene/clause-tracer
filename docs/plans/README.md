@@ -31,6 +31,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-07-presidio-adapter.md](stage-07-presidio-adapter.md) | The plan for build stage 7: the Presidio adapter, the stored detector findings and the planted-entity set. Milestone 1 changes `core` (the detector error, the port docstring, the `DetectorFindings` shape) and also `cli/words.py` (the words of the error); milestone 4 changes `cli` |
 | [stage-08-checking.md](stage-08-checking.md) | The plan for build stage 8: `checking` and the message templates, with changes to `core`, `ingest`, `cli`, `outputs` and the docs. It has eight milestones, not the two to six this README asks for; the owner chose eight on 7 Dec 2026 |
 | [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, written down and not run. Each waits for the stage 9 spend ledger and the owner's yes for the run |
+| [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Draft: the OpenRouter adapter and the first real run. Six milestones; only milestone 1, control of the name list, is written |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -269,11 +270,11 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | --- | --- |
 | **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows the price in dollars. | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
 | Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9 (question 3: stage 8 did not extend Rule 9 to the evidence trail); question 26, a known limit; and the paid-run checks, which wait in the gated tasks file | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [stage 8 gated tasks](stage-08-gated-tasks.md), [testing strategy 7.5](../testing-strategy.md#75-budget) |
-| Stage 8, leftover 1: a panel part is left out with no record when a template slot has no source | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
-| Stage 8, leftover 2: a clause whose type is outside the closed list gets no type, and the count of dropped types is not read by any code | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
-| Stage 8, leftover 3: the owner's data files (panel templates, starter word lists, clause types and sample lines) are not in the step cache key | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8, leftover 1: a panel part is left out with no record when a template slot has no source. Stage 9 fixes it (owner, 11 Dec 2026) | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8, leftover 2: a clause whose type is outside the closed list gets no type, and the count of dropped types is not read by any code. Stage 9 fixes it (owner, 11 Dec 2026) | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8, leftover 3: the owner's data files (panel templates, starter word lists, clause types and sample lines) are not in the step cache key. Stage 9 fixes it (owner, 11 Dec 2026) | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
 | Stage 8: the panel has no sentence for the look-alike reason unless it comes first | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
-| Stage 8: a known name spelled with a look-alike letter is not matched, so it can reach the AI; decide before the first real send | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
+| Stage 8: a known name spelled with a look-alike letter is not matched, so it can reach the AI; decide before the first real send. Stage 9 fixes it (owner, 11 Dec 2026) | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
 | Stage 8 open items from the reviews and the plan: a failed AI call makes its label unsure and does not stop the run; the `[Assumption]` values of matching wait for the owner before the first paid run; the cost estimate may be low; a clause with no visible text is sent as an empty line | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage), [stage 8, section 8](stage-08-checking.md#8-change-log) |
 | The closed list of clause types is drafted and the owner approved it (9 Dec 2026), but it is not yet measured on the golden set | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
 | How the list of terms used but never defined is used. Stage 8 does not use it; `links` only shows it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage), [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
@@ -365,10 +366,10 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 
 Found 27 Nov 2026 and not fixed. Each can leave a name readable. Full text: [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage).
 
-- A full-width comma before a company ending, or a typed name that ends in a comma.
-- A typed party ending in `Corporation`, `Incorporated` or `LP` is read as a person.
-- `INC`, `CORP`, `CORPORATION`, `LTD` or `LIMITED` in capital letters are not read.
-- A bracketed word before the ending, such as `Beta (UK) Ltd`, hides nothing when no party is typed and the detector finds nothing. The `privacy` README does not list this one yet.
+- A full-width comma before a company ending, or a typed name that ends in a comma. Stage 9 fixes it (owner, 11 Dec 2026).
+- A typed party ending in `Corporation`, `Incorporated` or `LP` is read as a person. Stage 9 fixes it (owner, 11 Dec 2026).
+- `INC`, `CORP`, `CORPORATION`, `LTD` or `LIMITED` in capital letters are not read. Stage 9 fixes it (owner, 11 Dec 2026).
+- A bracketed word before the ending, such as `Beta (UK) Ltd`, hides nothing when no party is typed and the detector finds nothing. The `privacy` README does not list this one yet. Stage 9 fixes it (owner, 11 Dec 2026).
 
 ### Known limits by module
 

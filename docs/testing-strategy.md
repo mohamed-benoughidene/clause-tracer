@@ -172,7 +172,7 @@ These thresholds are the project's own. No regulator or bar has published an acc
 
 ### 7.5 Budget
 
-The owner set the budget on 12 Nov 2026: **about $10.76 in total** ($5.76 in hand, plus $5). The plan below fits inside what is left of it, with a small reserve.
+The owner set the budget on 11 Dec 2026: **$4.75 left to spend**. It replaces the total of about $10.76 of 12 Nov 2026. The $0.07 spent on 13 Nov 2026 is not part of the $4.75.
 
 **What a run costs.** Prices were fetched on 11 Nov 2026 and change weekly. All figures are estimates until the first paid run measures them. The first row comes from the stage 1 cost formula (system design 7, 16 Nov 2026); the rows below it assume the cache hits, and a run where it misses costs about four and a half times as much for 10,000 words, and about eight times for 50,000.
 
@@ -185,13 +185,13 @@ The owner set the budget on 12 Nov 2026: **about $10.76 in total** ($5.76 in han
 
 Claude Haiku 5.5 is the cheap model to use: on 12 Nov 2026 it cost $0.10 and $0.50 per million input and output tokens, with a zero-retention endpoint. DeepSeek V4.1 Flash is cheap only outside private mode; its zero-retention endpoints cost more than its list price.
 
-So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $10.76, paid testing runs on a cheap model, and that is workable.
+So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $4.75, paid testing runs on a cheap model.
 
 **First measurements (13 Nov 2026).** A small probe spent $0.07 of the budget on eight calls ([ADR 0010](adr/0010-starting-models.md), last amendment). On a 12,616-word invented contract, the first call cost $0.0030 on Claude Haiku 5.5 and $0.0602 on Claude Sonnet 5.5; each later call, read from the cache, cost $0.00027 and about $0.003. That puts a 40-call review near 1.5 cents and 18 cents, in line with the table above. Caching hit on the zero-retention route. The table stays an estimate until step 1 runs the real pipeline.
 
-**Spent so far:** $0.07 (13 Nov 2026). About $10.69 is left, of which the plan below uses $9.90.
+**Spent so far:** nothing of the $4.75.
 
-**The spending plan.**
+**The spending plan.** This table was made for the total of about $10.76 and does not fit $4.75. It is redone after step 1 measures the real cost. Until then, only step 1 may run.
 
 | Step | What | Planned spend |
 | --- | --- | --- |
@@ -204,7 +204,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **Rules that protect the budget.**
 
-- **A spend ledger comes first.** The paid runner sums the cost each reply reports and stops at a cap per run. A running total across runs stops at $10, counting the $0.07 already spent. The plan rows add up to $9.90, so the plan ends at $9.97. The rest of the $10.76 stays unspent unless the owner raises the stop. Build and test this with the replay client before any key is used.
+- **A spend ledger comes first.** The paid runner sums the cost each reply reports and stops at a cap per run. A running total across runs stops at $4.75. Build and test this with the replay client before any key is used.
 - **Free tests do the daily work.** Prompt changes are tested on saved replies first. A paid run happens only when a change cannot be judged without the model.
 - **Every paid reply is saved** and becomes a free replay fixture, so no call is paid for twice.
 - **Three runs only where a hard gate needs them.** Other cases run once.

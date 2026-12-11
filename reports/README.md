@@ -18,6 +18,7 @@ This folder holds research reports that inform design and build decisions. Each 
 | [Contract panel draft examples.md](Contract%20panel%20draft%20examples.md) | 8 Dec 2026. Sources for the list of clause types, the sentences of a label's panel and the matching words of the stage 8 owner drafts. |
 | [Contract message and Re-run wording.md](Contract%20message%20and%20Re-run%20wording.md) | 9 Dec 2026. Practice for the wording of the contract message and of the Re-run action, and what no source covers. |
 | [Look alike letter checks.md](Look%20alike%20letter%20checks.md) | 10 Dec 2026. How other projects catch letters that look like Latin letters, set against the rule the app uses, and where that rule misses. |
+| [Stage 9 adapter design choices.md](Stage%209%20adapter%20design%20choices.md) | 11 Dec 2026. Findings and a recommendation for each question of the stage 9 plan: prompt caching, failed calls, error replies, the spend cap, the privacy list commands and the owner questions. Recommendations only. |
 | [Edits to source documents 2026-11-11.md](Edits%20to%20source%20documents%202026-11-11.md) | The record of every change made to the Constitution, the spec, the earlier reports and the doc guides on 11 Nov 2026, with the reason for each. |
 
 ## Rules
