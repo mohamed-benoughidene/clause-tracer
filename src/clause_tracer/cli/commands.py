@@ -301,6 +301,7 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = Fa
                 )
                 engine.store.mark_changed(review_id, env.clock.now())
             _line(env.stdout, plain_words("party_saved", None, {}))
+        has_party = bool(engine.store.load_raw(review_id, RawKind.PARTY_DETAILS))
         flag = env.new_cancel_flag()
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(
@@ -315,6 +316,8 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = Fa
             )
         now = env.clock.now()
         if confirm:
+            if not has_party:
+                raise CommandRefused("need_party", {"id": review_id})
             _confirm_privacy(engine.store, review_id, outputs["group"], now)
             _line(env.stdout, plain_words("privacy_confirmed", None, {"id": review_id}))
             return ExitCode.OK
@@ -334,7 +337,10 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = Fa
             if not env.stdout_is_terminal:
                 _line(env.stdout, plain_words("privacy_hidden_note", None, {}))
         _line(env.stdout, plain_words("privacy_caution", None, {}))
-        _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+        if has_party:
+            _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+        else:
+            _line(env.stdout, plain_words("next_party", None, {"id": review_id}))
     return ExitCode.OK
 
 

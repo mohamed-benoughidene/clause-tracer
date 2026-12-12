@@ -12,7 +12,7 @@ from clause_tracer.cli.__main__ import main
 from clause_tracer.cli._wiring import CancelFlag
 from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.env import CliEnv
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
     CountingClient,
@@ -68,6 +68,7 @@ def test_sample_review_from_draft_to_ready_to_check(tmp_path: Path) -> None:
     assert len([line for line in _stdout(env).splitlines() if line.startswith("Item ")]) == 7
     _clear(env)
 
+    type_one_party(env, review_id)
     assert main(["privacy", "--review", review_id, "--confirm"], env=env) == 0
     assert main(["send", "--review", review_id], env=env) == 6
     _clear(env)
@@ -114,6 +115,7 @@ def test_review_is_deleted_on_schedule(tmp_path: Path) -> None:
     assert main(["review", "--input", str(SAMPLE_CONTRACT)], env=env) == 0
     review_id = _latest_id(env)
     _clear(env)
+    type_one_party(env, review_id)
     assert main(["privacy", "--review", review_id, "--confirm"], env=env) == 0
     assert main(["send", "--review", review_id], env=env) == 0
     _clear(env)

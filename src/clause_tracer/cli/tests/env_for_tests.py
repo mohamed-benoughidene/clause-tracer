@@ -10,12 +10,23 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend, PasswordBackend
-from clause_tracer.cli._wiring import CancelFlag
+from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.cli._wiring import CancelFlag, new_record_id
+from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.pipeline import NoDetector, Reader
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.tests.steps_for_tests import NOW
-from clause_tracer.core import AiClient, CallInputs, FixedClock, PiiDetector
+from clause_tracer.core import (
+    AiClient,
+    CallInputs,
+    FixedClock,
+    Party,
+    PiiDetector,
+    RawKind,
+    RawRecord,
+    ReviewId,
+)
 from clause_tracer.core.tests.shapes_for_tests import EchoInputs
 from clause_tracer.ingest import read_file
 
@@ -87,3 +98,21 @@ def _no_line(prompt: str) -> str | None:
     """Read no line, for a test that asks nothing."""
 
     return None
+
+
+def type_one_party(env: CliEnv, review_id: ReviewId) -> None:
+    """Save one party in a review, as `privacy --party` does."""
+
+    now = env.clock.now()
+    with open_engine(env) as engine:
+        engine.store.save_raw(
+            RawRecord(
+                record_id=new_record_id(),
+                schema_version=1,
+                review_id=review_id,
+                kind=RawKind.PARTY_DETAILS,
+                payload=encode((Party(name="Zebulon Quillfeather", address=None, yours=True),)),
+                saved_at=now,
+            )
+        )
+        engine.store.mark_changed(review_id, now)

@@ -19,7 +19,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import CarryResult, carry_checks, rerun
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
@@ -132,6 +132,7 @@ def _ready_review(tmp_path: Path) -> tuple[CliEnv, ReviewId]:
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     send(env, review_id=review_id)
     return env, review_id
@@ -166,6 +167,7 @@ def test_rerun_is_refused_unless_ready_or_done(tmp_path: Path) -> None:
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     try:
         rerun(env, review_id=review_id)
@@ -303,6 +305,7 @@ def test_a_failed_run_ends_interrupted_and_resume_continues(tmp_path: Path) -> N
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     send(env, review_id=review_id)
     _change_limit(env, review_id, topic="Days until the invoice is paid")
