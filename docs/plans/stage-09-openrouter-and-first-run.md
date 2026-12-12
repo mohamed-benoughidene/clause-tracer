@@ -233,12 +233,16 @@ def kept_rows(
 
 def _added(corrections: Sequence[PrivacyCorrection]) -> tuple[tuple[PlaceholderKind, str], ...]:
     added: dict[_Key, tuple[PlaceholderKind, str]] = {}
+    typed: dict[_Key, tuple[PlaceholderKind, str]] = {}
     for change in corrections:
         for text in change.texts:
+            key = _key(change.kind, text)
             if change.action is CorrectionAction.ADD:
-                added[_key(change.kind, text)] = (change.kind, text)
+                typed[key] = added[key] = (change.kind, text)
             elif change.action is CorrectionAction.KEEP:
-                added.pop(_key(change.kind, text), None)
+                added.pop(key, None)
+            elif change.action is CorrectionAction.RESTORE and key in typed:
+                added[key] = typed[key]
     return tuple(added.values())
 
 
@@ -622,6 +626,63 @@ def find_doubts(
 - Done when: the owner says the list is right, or names what is wrong, and confirms that the sample with no party details gives no mark.
 - Rules: T11.
 - Depends on: S9-M1-T10, S9-M1-T11, S9-M1-T12, S9-M1-T13.
+
+#### S9-M1-T15: three fixes from the review
+
+Added 12 Dec 2026, owner approved. A code review of milestone 1 found three faults. Each one breaks something this plan already says. Change nothing else.
+
+- Build:
+  - `privacy/corrections.py`, `_added`: the code is now the block in S9-M1-T2 (it keeps a second dict, `typed`, and a `RESTORE` of a typed text puts it back). This makes "restore brings it back" (S9-M1-T2) true for a name the user typed with `--add`.
+  - `cli/commands.py`, `privacy`: the typed question of a change must not run while Ctrl+C is caught. Keep the first `run_steps` in its own `with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):` block. Then, outside any such block, run `_make_correction`, `_save_correction` and the lines that set `added_places` and `added_first`. Then run the steps again in a second `with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):` block. Do not change anything else in the function.
+  - `cli/rerun.py`, `_ask_party`: replace the line `if not typed.isdigit() or not 1 <= int(typed) <= len(parties):` with two lines: `is_a_party_number = typed.isascii() and typed.isdigit() and 1 <= int(typed) <= len(parties)` and `if not is_a_party_number:`. The body of the `if` stays as it is. A character such as `²` is now refused with `bad_party_number`, not a crash.
+- Files: `privacy/corrections.py`, `privacy/tests/test_corrections.py`, `cli/commands.py`, `cli/rerun.py`, `cli/tests/test_privacy_add.py`, `cli/tests/test_rerun.py`.
+- Tests first (each must fail before the fix). Add these three tests, at the end of each file:
+  - In `test_corrections.py`:
+
+    ```python
+    def test_a_typed_name_comes_back_after_keep_and_restore() -> None:
+        text = "Foo Bar signs."
+        add = _correction(CorrectionAction.ADD, PERSON, "Foo Bar")
+        keep = _correction(CorrectionAction.KEEP, PERSON, "Foo Bar")
+        restore = _correction(CorrectionAction.RESTORE, PERSON, "Foo Bar")
+
+        assert _read(text, _apply(text, (), (add, keep))) == []
+        assert _read(text, _apply(text, (), (add, keep, restore))) == [(PERSON, USER, "Foo Bar")]
+    ```
+
+  - In `test_privacy_add.py` (add `import dataclasses` and `import signal` to the imports, sorted):
+
+    ```python
+    def test_the_add_question_does_not_catch_ctrl_c(tmp_path: Path) -> None:
+        env, review_id = _reviewed(tmp_path)
+        seen: list[object] = []
+
+        def ask(prompt: str) -> str | None:
+            seen.append(signal.getsignal(signal.SIGINT))
+            return NAME
+
+        before = signal.getsignal(signal.SIGINT)
+        env = dataclasses.replace(env, catch_ctrl_c=True, read_line=ask)
+        assert privacy(env, review_id=review_id, confirm=False, change=_add()) is ExitCode.OK
+        assert seen == [before]
+        assert signal.getsignal(signal.SIGINT) == before
+    ```
+
+  - In `test_rerun.py`:
+
+    ```python
+    def test_a_digit_that_is_not_ascii_is_refused(tmp_path: Path) -> None:
+        env, review_id, _client = _two_party_review(tmp_path, answer="²")
+        before = _parties(env, review_id)
+        with pytest.raises(CommandRefused) as raised:
+            rerun(env, review_id=review_id)
+        assert raised.value.key == "bad_party_number"
+        assert _parties(env, review_id) == before
+    ```
+
+- Done when: `scripts/check.sh` exits 0, and the three new tests pass. `tests/fixtures/stage8/replay.json` does not change.
+- Rules: D1, T1, S3.
+- Depends on: S9-M1-T13.
 
 ### Milestone 2: names the app misses
 
@@ -11577,6 +11638,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | Milestone 5 written, with a diff for each of T1 to T7. The code was built and checked in a scratch tree. The diffs were replayed task by task on a tree of `main` plus milestones 2 to 4 and the core parts of milestone 1, with the tests of each task. They are not yet proven on the merged milestone 1. No money figure is shown (questions 25 and 28), and the service name is a slot (question 31). The milestone 4 note about the model list and the price list was corrected. The model list is not read in milestone 5: this is a change from system design 15.9, which question 25 started | The owner dropped the estimate and the cost display on 11 and 12 Dec 2026, and chose the slot on 12 Dec 2026 |
 | 12 Dec 2026 | S9-M1-T6 and T8 list `cli/refusals.py`, `cli/tests/test_refusals.py` and `cli/tests/test_pipeline.py`. T6 adds 14 refusal keys (all exit 2, from the words table of T4) and changes `find` to 3 in two tests; T8 changes `group` to 2 | The box stopped at T6: the plan did not list these files or these changed expected values. Owner approved on 12 Dec 2026 (the box list had 11 keys; the three `add_*` refusals are the same kind and exit 2 too) |
 | 12 Dec 2026 | S9-M1-T7 lists `scripts/record_stage8_fixtures.py` | The box stopped at T7: after `need_party`, the script's `--confirm` call was refused. No expected value changes; `replay.json` stays as it is |
+| 12 Dec 2026 | New task S9-M1-T15, and the `_added` block of S9-M1-T2 changed. Three faults from a code review of milestone 1: a typed name was lost after untick and tick; Ctrl+C was caught at the `--add` question; a non-ASCII digit crashed the Re-run question. Owner approved. The diffs of milestone 2 must be replayed on the merged milestone 1 (they already must) | Code review of milestone 1 |
 | 12 Dec 2026 | Owner answered questions 24 to 32 | Milestone 5 |
 | 12 Dec 2026 | Owner answered questions 33 to 40 (guard, budget for both stages, plan kept in step, failed calls, reasoning) | Milestone 6 |
 | 12 Dec 2026 | Milestone 6 written, with a diff for each of T1 to T3. Built in a scratch tree of milestone 5; diffs replayed task by task; the finished build passed the CI jobs `check` and `windows` on 12 Dec 2026 | Planning |
