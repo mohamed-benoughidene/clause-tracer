@@ -60,25 +60,30 @@ LOWER: Final[str] = "a-zß-öø-ÿ"
 WORD: Final[str] = rf"[{UPPER}][\w'’&-]*"
 SUFFIX_WORDS: Final[str] = (
     r"(?:Ltd|Plc|PLC|LLC|LLP|LP|Inc|Corp|Corporation|Incorporated|GmbH|AG|SARL|SAS|BV|NV"
-    r"|Pty|SRL|SpA|Oy|KG|UG|Pte|Co)"
+    r"|Pty|SRL|SpA|Oy|KG|UG|Pte|Co"
+    r"|INC|CORP|CORPORATION|INCORPORATED|LTD)"
 )
 SUFFIX: Final[str] = (
     r"(?:S\.A\.R\.L\.|L\.L\.C\.|L\.L\.P\.|P\.L\.C\.|S\.A\.|N\.V\.|B\.V\."
     rf"|Co\.?{H}+KG(?![-\w])|Pte{H}+Ltd(?![-\w])"
-    rf"|Limited(?![-\w])(?!{H}+(?:Liability|Warranty|Partnership|Licen[cs]e))"
+    rf"|Co\.?,?{H}+(?:Ltd|LTD|Limited|LIMITED)(?![-\w])"
+    rf"|(?:Limited|LIMITED)(?![-\w])(?!{H}+(?:Liability|Warranty|Partnership|Licen[cs]e"
+    rf"|LIABILITY|WARRANTY|PARTNERSHIP|LICEN[CS]E))"
     rf"|{SUFFIX_WORDS}(?![-\w]))"
 )
+BRACKET: Final[str] = rf"\([{UPPER}][\w'’&-]*(?:{H}+[{UPPER}][\w'’&-]*){{0,2}}\)"
+ENDING_GAP: Final[str] = rf"(?:(?:,(?!{H}+NV(?![-\w])))?{H}+|，{H}*)"
 CONNECTOR: Final[str] = (
-    rf"(?:GmbH(?={H}+&{H}+Co\b)|(?!(?:{SUFFIX_WORDS}|Limited)(?![-\w])){WORD}|&|of|and)"
+    rf"(?:GmbH(?={H}+&{H}+Co\b)|(?!(?:{SUFFIX_WORDS}|Limited|LIMITED)(?![-\w])){WORD}|{BRACKET}|&|of|and)"
 )
 COMPANY: Final[str] = (
     rf"(?<![\w]){WORD}(?:{H}+{CONNECTOR}){{0,5}}"
-    rf"(?:,(?!{H}+NV(?![-\w])))?{H}+{SUFFIX}"
+    rf"{ENDING_GAP}{SUFFIX}"
 )
 COMPANY_RE: Final[re.Pattern[str]] = re.compile(COMPANY)
-LAST_ENDING: Final[str] = rf",?[ \t]+(?:{SUFFIX})\.?$"
+LAST_ENDING: Final[str] = rf"(?:，{H}*|,?[ \t]+)(?:{SUFFIX})\.?$"
 LAST_ENDING_RE: Final[re.Pattern[str]] = re.compile(LAST_ENDING)
-ENDING_AFTER: Final[str] = rf"(?:,(?!{H}+NV(?![-\w])))?{H}+{SUFFIX}"
+ENDING_AFTER: Final[str] = rf"{ENDING_GAP}{SUFFIX}"
 ENDING_AFTER_RE: Final[re.Pattern[str]] = re.compile(ENDING_AFTER)
 CAP: Final[str] = rf"(?:[{UPPER}][{LOWER}'’-]+|UK|USA|UAE)"
 STREET_PLAIN: Final[str] = r"(?:Street|St|Road|Rd|Avenue|Ave|Lane|Terrace|Gardens|Boulevard)"

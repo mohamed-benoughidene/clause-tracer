@@ -728,6 +728,8 @@ No test of milestone 1 uses a look-alike letter, so no expected value of milesto
 
 #### S9-M2-T1: read look-alike letters (`core`)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: append this function to `core/lookalike.py`. In `core/__init__.py`, change the import line to `from clause_tracer.core.lookalike import LookAlike, find_lookalikes, plain_letters` and add `"plain_letters",` to `__all__` after `"find_lookalikes",`. In the `core` README, under "Functions", add this row after the `find_lookalikes` row. The function reads only the words that `find_lookalikes` flags, so a word written wholly in Cyrillic or Greek does not change.
 
 ```markdown
@@ -797,6 +799,8 @@ def test_plain_letters(text: str, expected: str) -> None:
 - Depends on: S9-M1-T14.
 
 #### S9-M2-T2: search for names through the look-alike letters (`privacy`)
+
+- [x] Done, 12 Dec 2026.
 
 - Build: apply this change. `match_key` is the only key that `privacy` searches. The detector still reads the contract as it is. `fold_for_matching` of `core` does not change, so `links` and `checking` work as before.
 
@@ -1085,6 +1089,8 @@ def test_lookalike_letters_are_hidden(text: str, name: str | None, expected: str
 
 #### S9-M2-T3: typed company names (`privacy`)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: apply this change. A typed party is a company when its name ends in an ending of question 7. Dots inside an ending are removed first, so `L.L.C.` reads as `llc`.
 
 ```diff
@@ -1271,6 +1277,8 @@ Then change these two expected values, which the owner accepted (question 11).
 
 #### S9-M2-T4: the short name of a found company (`privacy`)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: apply this change. The short name now loses every ending, and also a bracketed part.
 
 ```diff
@@ -1359,6 +1367,8 @@ def test_a_found_company_loses_all_its_endings() -> None:
 - Depends on: S9-M2-T3.
 
 #### S9-M2-T5: the company finder (`privacy`)
+
+- [x] Done, 12 Dec 2026.
 
 - Build: apply this change. The two word lists in it are the owner's (question 8).
 
@@ -1618,6 +1628,8 @@ Then change these two expected values, which the owner accepted (question 11).
 
 #### S9-M2-T6: a company name after a table tab (`privacy`)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: apply this change. The finder then reads the whole match as before, and also the part after the last tab, so nothing is hidden less than before.
 
 ```diff
@@ -1672,6 +1684,8 @@ Then change these two expected values, which the owner accepted (question 11).
 
 #### S9-M2-T7: the docs
 
+- [x] Done, 12 Dec 2026.
+
 - Build:
   - In the `privacy` README, under "Short names of found companies", replace "The same name without its last ending is then hidden too" by "The same name without its endings is then hidden too, also without a part in brackets".
   - Under "Rules", add these three paragraphs:
@@ -1697,16 +1711,18 @@ Then change these two expected values, which the owner accepted (question 11).
 
 #### S9-M2-T8: try the names (Owner)
 
+- [x] Done, 12 Dec 2026. The owner did the try-out and said the list is right: Brightline Studio, Delta Shapes and Corner Mill as one company each, Jane Roe as one person in two places.
+
 - Build: make the invented contract below with this command. It writes the file `/tmp/t8.txt`. The second "Jane" in section 4 holds a Cyrillic "a", so use the command and do not type the text.
 
 ```bash
 printf 'Services Agreement\n\n1. Parties\nThis agreement is made between Brightline Studio Corporation and DELTA SHAPES, INC.\n\n2. Services\nBrightline Studio designs the pages. Delta Shapes pays for them.\n\n3. Hosting\nCorner Mill (Holdings) Limited hosts the pages. Corner Mill sends a report.\n\n4. Contact\nSend each notice to Jane Roe. J\xd0\xb0ne Roe answers each notice.\n' > /tmp/t8.txt
 ```
 
-  Then run `review` with the starter playbook:
+  Then run `review` with the sample playbook (the starter playbook holds "why this matters" notes, and `review` refuses it):
 
 ```bash
-.venv/bin/uv run python -m clause_tracer.cli review --input /tmp/t8.txt --playbook src/clause_tracer/cli/starters/freelancer-v1.ctplaybook
+.venv/bin/uv run python -m clause_tracer.cli review --input /tmp/t8.txt --playbook src/clause_tracer/cli/samples/one-position.ctplaybook
 ```
 
   Then run `privacy --review ID --party`, with the review ID that `review` printed. Type `Brightline Studio Corporation` as your name and `Delta Shapes Inc.` as the other name. Leave each address empty.
@@ -11670,6 +11686,8 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | S9-M1-T7 lists `scripts/record_stage8_fixtures.py` | The box stopped at T7: after `need_party`, the script's `--confirm` call was refused. No expected value changes; `replay.json` stays as it is |
 | 12 Dec 2026 | New task S9-M1-T15, and the `_added` block of S9-M1-T2 changed. Three faults from a code review of milestone 1: a typed name was lost after untick and tick; Ctrl+C was caught at the `--add` question; a non-ASCII digit crashed the Re-run question. Owner approved. The diffs of milestone 2 must be replayed on the merged milestone 1 (they already must) | Code review of milestone 1 |
 | 12 Dec 2026 | Milestone 1 built (T1 to T15) and its tasks ticked. The owner did S9-M1-T14 on the sample contract and said the final list of seven is right and the sample with no party details gives no mark. Status set to In progress. The code blocks of T1 to T3 match the files | Milestone 1 closed |
+| 12 Dec 2026 | Milestone 2 built (T1 to T7) and its tasks ticked. The 7 diffs and blocks of milestone 2 were replayed on the merged milestone 1 (`main` at 8eeb0e4) and applied with no change; the T15 fix of milestone 1 is still in `corrections.py`. S9-M2-T8 is the owner's and is not done | Milestone 2 built |
+| 12 Dec 2026 | S9-M2-T8 uses `src/clause_tracer/cli/samples/one-position.ctplaybook`, not the starter playbook | `review` refuses the starter playbook (`playbook_format`, why-this-matters notes). The owner's try-out stopped at step 2. No code changes |
 | 12 Dec 2026 | Owner answered questions 24 to 32 | Milestone 5 |
 | 12 Dec 2026 | Owner answered questions 33 to 40 (guard, budget for both stages, plan kept in step, failed calls, reasoning) | Milestone 6 |
 | 12 Dec 2026 | Milestone 6 written, with a diff for each of T1 to T3. Built in a scratch tree of milestone 5; diffs replayed task by task; the finished build passed the CI jobs `check` and `windows` on 12 Dec 2026 | Planning |
@@ -11692,3 +11710,5 @@ Not yet.
 | 12 Dec 2026 | S9-M1-T11 | `privacy_items` has a third parameter `doubts: Sequence[Doubt] = ()`. The five doubt codes are tested through the private helper `_doubt_lines`, and the `_top` variants with no clauses | The marks need a place to attach; the plan names no other test path | No |
 | 12 Dec 2026 | S9-M1-T13 | The prompt in Re-run uses `current.side` (the side of the new playbook snapshot), as `privacy --party` does | The plan names no other source of the side | No |
 | 12 Dec 2026 | S9-M1-T15 | The second `ctrl_c_cancels` block sits inside `if change is not None:`, right after the lines that set `added_places` and `added_first` | The plan does not say where it goes; the steps run again only when there is a change | No |
+| 12 Dec 2026 | S9-M2-T3 | Two blank lines before the test block appended to `test_name_gaps.py` | `ruff format --check` needs them; the plan block is unchanged | No |
+| 12 Dec 2026 | S9-M2-T7 | The three new "Rules" paragraphs sit at the end of the Rules section, and the new known limits at the end of the known-limits list | The plan names no position | No |

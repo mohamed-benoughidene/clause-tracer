@@ -17,9 +17,8 @@ from clause_tracer.core import (
     PlaceholderEntity,
     PlaceholderKind,
     Span,
-    fold_for_matching,
 )
-from clause_tracer.privacy._match import find_word
+from clause_tracer.privacy._match import find_word, match_key
 from clause_tracer.privacy.names import (
     COMMON_WORD_NAMES,
     NAME_STOP_WORDS,
@@ -90,7 +89,7 @@ def find_doubts(
                 mark(span, DoubtCode.TWO_KINDS)
                 mark(other_span, DoubtCode.TWO_KINDS)
 
-    key = fold_for_matching(text)
+    key = match_key(text)
     common = NAME_STOP_WORDS | COMMON_WORD_NAMES
     name_words = {
         word

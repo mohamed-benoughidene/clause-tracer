@@ -17,9 +17,8 @@ from clause_tracer.core import (
     PlaceholderKind,
     PrivacyCorrection,
     Span,
-    fold_for_matching,
 )
-from clause_tracer.privacy._match import find_word
+from clause_tracer.privacy._match import find_word, match_key
 from clause_tracer.privacy.names import fold_text
 from clause_tracer.privacy.resolve import resolve_overlaps, sentence_starts, split_at_sentences
 
@@ -38,7 +37,7 @@ def find_typed(text: str, typed: str) -> tuple[Span, ...]:
     """
 
     words = typed.split()
-    spans = find_word(fold_for_matching(text), fold_for_matching(" ".join(words)).text)
+    spans = find_word(match_key(text), match_key(" ".join(words)).text)
     if len(words) == 1 and words[0][0].isupper():
         return tuple(span for span in spans if text[span.start].isupper())
     return spans

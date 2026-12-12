@@ -364,12 +364,7 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 
 ### Open privacy faults
 
-Found 27 Nov 2026 and not fixed. Each can leave a name readable. Full text: [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage).
-
-- A full-width comma before a company ending, or a typed name that ends in a comma. Stage 9 fixes it (owner, 11 Dec 2026).
-- A typed party ending in `Corporation`, `Incorporated` or `LP` is read as a person. Stage 9 fixes it (owner, 11 Dec 2026).
-- `INC`, `CORP`, `CORPORATION`, `LTD` or `LIMITED` in capital letters are not read. Stage 9 fixes it (owner, 11 Dec 2026).
-- A bracketed word before the ending, such as `Beta (UK) Ltd`, hides nothing when no party is typed and the detector finds nothing. The `privacy` README does not list this one yet. Stage 9 fixes it (owner, 11 Dec 2026).
+None. Stage 9 fixed the four faults found on 27 Nov 2026.
 
 ### Known limits by module
 
@@ -391,6 +386,7 @@ Accepted or recorded behaviour. A line here is a short name only.
 - Numbers: no IBAN length check, no non-UK bank formats, some UK numbers need a keyword or prefix, no lower-case NINO or 4-6-5 card spacing, false matches on references, a value can run into the next number.
 - A common-word name at a sentence start, or a term only the detector flags, can stay readable.
 - The governing-law rule keeps only a closed list of places.
+- Look-alike letters in a word of one alphabet, a heading word inside a long company name in capitals, web-style company names, `Limited Liability Company` spelled out, and ordinary words that the detector marks as names.
 
 **`links`** ([full list](../../src/clause_tracer/links/README.md#known-limits))
 
