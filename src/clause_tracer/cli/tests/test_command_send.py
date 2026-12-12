@@ -19,7 +19,7 @@ from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.steps import StepCall, StepSpec
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
     CountingClient,
@@ -96,6 +96,7 @@ def _prepared(
     )
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=playbook_path)
     review_id = _latest_id(env)
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     return env, review_id
 

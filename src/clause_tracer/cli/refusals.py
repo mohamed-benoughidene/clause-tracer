@@ -18,6 +18,20 @@ REFUSAL_EXIT: Mapping[str, ExitCode] = MappingProxyType(
         "passphrase_unreadable": ExitCode.LOCAL,
         "no_terminal": ExitCode.LOCAL,
         "stopped_by_user": ExitCode.INTERRUPTED,
+        "party_needs_name": ExitCode.USAGE,
+        "bad_party_number": ExitCode.USAGE,
+        "need_party": ExitCode.USAGE,
+        "add_not_found": ExitCode.USAGE,
+        "add_already": ExitCode.USAGE,
+        "add_empty": ExitCode.USAGE,
+        "bad_row": ExitCode.USAGE,
+        "bad_kept_row": ExitCode.USAGE,
+        "bad_variant": ExitCode.USAGE,
+        "split_one": ExitCode.USAGE,
+        "same_row": ExitCode.USAGE,
+        "same_kind": ExitCode.USAGE,
+        "keep_party": ExitCode.USAGE,
+        "confirm_stale": ExitCode.USAGE,
     }
 )
 

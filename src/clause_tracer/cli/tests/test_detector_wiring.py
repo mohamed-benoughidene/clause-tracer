@@ -10,7 +10,7 @@ from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.tests.detectors_for_tests import CountingDetector, FailingDetector
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import CountingClient, echo_step
 from clause_tracer.core import (
     PiiSource,
@@ -71,6 +71,7 @@ def test_privacy_and_send_add_no_call(tmp_path: Path) -> None:
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
     review_id = _latest_id(env)
 
+    type_one_party(env, review_id)
     assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
     assert send(env, review_id=review_id) is ExitCode.OK
 

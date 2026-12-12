@@ -20,7 +20,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.labelling import label_inputs
 from clause_tracer.cli.rerun import rerun
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.core import (
     AiRecord,
     AiReply,
@@ -167,6 +167,7 @@ def _run_sample(tmp_path: Path, *, imported_starter: bool = False) -> SampleRun:
     assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=playbook_path) is ExitCode.OK
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
     assert send(env, review_id=review_id) is ExitCode.OK
 

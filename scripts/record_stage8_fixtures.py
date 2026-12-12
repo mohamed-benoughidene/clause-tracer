@@ -23,7 +23,7 @@ from tempfile import TemporaryDirectory
 
 from clause_tracer.cli.commands import privacy, review, send
 from clause_tracer.cli.engine import open_engine
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.core import AiReply, AiRequest, CallInputs, Usage, request_sha256
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,6 +122,7 @@ def record(bodies_dir: Path = BODIES_DIR, output_path: Path = REPLAY_PATH) -> fr
         review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
         with open_engine(env) as engine:
             review_id = engine.store.list_reviews()[-1]
+        type_one_party(env, review_id)
         privacy(env, review_id=review_id, confirm=True)
         send(env, review_id=review_id)
     unused = client.unused()

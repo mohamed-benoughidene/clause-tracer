@@ -1,7 +1,8 @@
 """The steps of a review (S6-M5-T6; O-46, O-87, O-88, O-90, Q-B8).
 
-The `find` step is version 2 (stage 7: its input now includes what the
-detector found), `sent_text` is version 2 (stage 8: it keeps both maps of
+The `find` step is version 3 (stage 9: its input now includes the typed
+party details), `group` is version 2 (stage 9: it applies the saved changes
+to the list), `sent_text` is version 2 (stage 8: it keeps both maps of
 the sent text), and `read` is version 2 (stage 8: its output can hold the
 look-alike warning). The other steps are version 1. A Draft runs read, split,
 links, find and group; a sent review adds anonymise, which reads the
@@ -45,6 +46,7 @@ from clause_tracer.core import (
     MatchResult,
     MatchUnconfirmed,
     NumberRule,
+    Party,
     PiiDetector,
     PiiSuggestion,
     PlaceholderEntity,
@@ -54,6 +56,7 @@ from clause_tracer.core import (
     PositionId,
     PositionPanel,
     PositionType,
+    PrivacyCorrection,
     RawKind,
     ReasonCode,
     ReviewCancelled,
@@ -74,10 +77,12 @@ from clause_tracer.links import map_links
 from clause_tracer.privacy import (
     PrivacyInput,
     anonymise,
+    apply_corrections,
     find_personal_data,
     governing_law_places,
     group_entities,
     map_to_original,
+    regroup_entities,
 )
 
 Reader = Callable[..., Document]
@@ -167,21 +172,25 @@ def find_step(*, detector: PiiDetector) -> StepSpec:
     """Find personal data with the code finders and the detector."""
 
     def run(call: StepCall) -> tuple[PiiSuggestion, ...]:
+        payloads = call.raw[RawKind.PARTY_DETAILS]
+        parties: tuple[Party, ...] = ()
+        if payloads:
+            parties = decode(payloads[-1], tuple[Party, ...], part="party_details")
         case = PrivacyInput(
             document=_document(call.outputs["read"]),
             clauses=_clauses(call.outputs["split"]),
-            parties=(),
+            parties=parties,
             terms=_links(call.outputs["links"]).terms,
         )
         return find_personal_data(case, detector)
 
     return StepSpec(
         name="find",
-        version=2,
+        version=3,
         output_shape=PiiSuggestion,
         output_many=True,
         prompt_hash=None,
-        raw_inputs=(),
+        raw_inputs=(RawKind.PARTY_DETAILS,),
         step_inputs=("read", "split", "links"),
         run=run,
     )
@@ -192,17 +201,24 @@ def group_step() -> StepSpec:
 
     def run(call: StepCall) -> tuple[PlaceholderEntity, ...]:
         document = _document(call.outputs["read"])
+        clauses = _clauses(call.outputs["split"])
         findings = _findings(call.outputs["find"])
-        return group_entities(document, findings)
+        corrections = tuple(
+            decode(payload, PrivacyCorrection, part="privacy_correction")
+            for payload in call.raw[RawKind.PRIVACY_CORRECTION]
+        )
+        corrected = apply_corrections(document.text, findings, corrections, clauses)
+        grouped = group_entities(document, corrected)
+        return regroup_entities(document, grouped, corrections)
 
     return StepSpec(
         name="group",
-        version=1,
+        version=2,
         output_shape=PlaceholderEntity,
         output_many=True,
         prompt_hash=None,
-        raw_inputs=(),
-        step_inputs=("read", "find"),
+        raw_inputs=(RawKind.PRIVACY_CORRECTION,),
+        step_inputs=("read", "split", "find"),
         run=run,
     )
 

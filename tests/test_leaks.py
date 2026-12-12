@@ -15,7 +15,7 @@ from clause_tracer.cli.logs import close_log, log_event, open_log, report_error
 from clause_tracer.cli.runner import run_sent_review
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.cli.tests.detectors_for_tests import FailingDetector
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import (
     NOW,
     CountingClient,
@@ -208,6 +208,7 @@ def test_no_playbook_text_reaches_the_logs(tmp_path: Path) -> None:
     with open_engine(env) as engine:
         review_id = str(engine.store.list_reviews()[0])
         stored = [playbook.name for playbook in engine.store.list_playbooks()]
+    type_one_party(env, ReviewId(review_id))
     assert main(["privacy", "--review", review_id, "--confirm"], env=env) == 0
     assert main(["send", "--review", review_id], env=env) == 0
 

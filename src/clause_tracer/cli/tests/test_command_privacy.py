@@ -17,7 +17,7 @@ from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.pipeline import Reader, draft_steps
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.runner import run_steps
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import NOW, never_cancelled
 from clause_tracer.core import (
     Document,
@@ -115,8 +115,26 @@ def test_names_never_reach_stderr_or_the_log(tmp_path: Path) -> None:
         assert "Karim Benali" not in path.read_text(encoding="utf-8", errors="replace")
 
 
+def test_confirm_without_party_details_is_refused(tmp_path: Path) -> None:
+    env, review_id = _reviewed(tmp_path)
+    with pytest.raises(CommandRefused) as raised:
+        privacy(env, review_id=review_id, confirm=True)
+    assert raised.value.key == "need_party"
+    with open_engine(env) as engine:
+        assert not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
+
+
+def test_the_list_asks_for_party_details_before_confirm(tmp_path: Path) -> None:
+    env, review_id = _reviewed(tmp_path)
+    assert privacy(env, review_id=review_id, confirm=False) is ExitCode.OK
+    text = _stdout(env)
+    assert "Next, type the party details" in text
+    assert "--confirm." not in text
+
+
 def test_confirm_saves_the_list_once(tmp_path: Path) -> None:
     env, review_id = _reviewed(tmp_path)
+    type_one_party(env, review_id)
     assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
     assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
     expected = encode(_outputs(env, review_id)["group"])
@@ -191,6 +209,7 @@ def test_empty_list_shows_the_caution_and_the_next_step(tmp_path: Path) -> None:
     review(env, input_path=source, playbook_path=None)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[0]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=False)
     text = _stdout(env)
     assert "Items: 0" in text

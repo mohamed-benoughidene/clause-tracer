@@ -10,14 +10,14 @@ import dataclasses
 import logging
 import unicodedata
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
 from typing import TextIO, cast
 
 from clause_tracer import __version__
-from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
 from clause_tracer.cli.env import CliEnv
@@ -32,15 +32,24 @@ from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
+    Clause,
     ClauseTracerError,
+    CorrectionAction,
     Document,
     Doubt,
+    DoubtCode,
     InputTooLargeError,
+    LinkMap,
+    Party,
     PiiDetector,
+    PiiSource,
+    PiiSuggestion,
     PlaceholderEntity,
+    PlaceholderKind,
     Playbook,
     PlaybookFormatError,
     PlaybookId,
+    PrivacyCorrection,
     PrivacyMode,
     RawKind,
     RawRecord,
@@ -49,10 +58,13 @@ from clause_tracer.core import (
     ReviewRow,
     ReviewStatus,
     ReviewStore,
+    Span,
     StorageCorruptError,
     UnreadableFileError,
+    fold_for_matching,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
+from clause_tracer.privacy import find_doubts, find_typed, kept_rows
 
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
 
@@ -239,7 +251,9 @@ class PrivacyItem:
 
 
 def privacy_items(
-    document: Document, entities: Sequence[PlaceholderEntity]
+    document: Document,
+    entities: Sequence[PlaceholderEntity],
+    doubts: Sequence[Doubt] = (),
 ) -> tuple[PrivacyItem, ...]:
     """One list item per entity, in order."""
 
@@ -252,6 +266,17 @@ def privacy_items(
             if text not in seen:
                 seen.add(text)
                 variants.append(text)
+        doubt = next(
+            (
+                one
+                for one in doubts
+                if any(
+                    span.start <= one.span.start and one.span.end <= span.end
+                    for span in entity.spans
+                )
+            ),
+            None,
+        )
         items.append(
             PrivacyItem(
                 row=row,
@@ -260,14 +285,83 @@ def privacy_items(
                 ),
                 variants=tuple(variants),
                 places=len(entity.spans),
-                doubt=None,
+                doubt=doubt,
             )
         )
     return tuple(items)
 
 
-def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
-    """Show the privacy list of a Draft, or confirm it."""
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class ListChange:
+    """One change the user asks for on the privacy list."""
+
+    action: CorrectionAction
+    kind: PlaceholderKind | None
+    rows: tuple[int, ...]
+    name: int | None
+
+
+def _doubt_lines(
+    is_terminal: bool,
+    text: str,
+    entities: Sequence[PlaceholderEntity],
+    doubts: Sequence[Doubt],
+    clauses: Sequence[Clause],
+) -> tuple[str, ...]:
+    """One line for each doubt: on its row, or at the clause that holds it."""
+
+    lines: list[str] = []
+    seen: set[tuple[int, DoubtCode]] = set()
+    for doubt in doubts:
+        row = _row_holding(entities, doubt.span)
+        if row is not None:
+            if (row, doubt.code) in seen:
+                continue
+            seen.add((row, doubt.code))
+            lines.append(plain_words("doubt_row", doubt.code.value, {"row": row}))
+            continue
+        clause = next(
+            (
+                one
+                for one in clauses
+                if one.span.start <= doubt.span.start and doubt.span.end <= one.span.end
+            ),
+            None,
+        )
+        top = "" if clause is not None else "_top"
+        clause_id = "" if clause is None else clause.id
+        if not is_terminal:
+            lines.append(plain_words("doubt_place", f"hidden{top}", {"clause": clause_id}))
+            continue
+        doubted = text[doubt.span.start : doubt.span.end]
+        lines.append(
+            plain_words(
+                "doubt_place",
+                f"{doubt.code.value}{top}",
+                {"clause": clause_id, "text": doubted},
+            )
+        )
+    return tuple(lines)
+
+
+def _row_holding(entities: Sequence[PlaceholderEntity], span: Span) -> int | None:
+    """The number of the row that holds a span, or none."""
+
+    for row, entity in enumerate(entities, start=1):
+        if any(one.start <= span.start and span.end <= one.end for one in entity.spans):
+            return row
+    return None
+
+
+def privacy(
+    env: CliEnv,
+    *,
+    review_id: ReviewId,
+    confirm: bool,
+    party: bool = False,
+    change: ListChange | None = None,
+) -> ExitCode:
+    """Show the privacy list of a Draft, or confirm it, or type its parties, or change it."""
 
     with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
         faults.review_id = review_id
@@ -282,27 +376,59 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
                     "status": plain_words("status", row.status.value, {}),
                 },
             )
+        if party:
+            playbook = engine.store.load_playbook(row.playbook_id)
+            if playbook is None:
+                raise CommandRefused("pick_playbook", {"id": review_id})
+            parties = _ask_parties(env, playbook.side, review_id)
+            if _latest_parties(engine.store, review_id) != parties:
+                engine.store.save_raw(
+                    RawRecord(
+                        record_id=new_record_id(),
+                        schema_version=1,
+                        review_id=review_id,
+                        kind=RawKind.PARTY_DETAILS,
+                        payload=encode(parties),
+                        saved_at=env.clock.now(),
+                    )
+                )
+                engine.store.mark_changed(review_id, env.clock.now())
+            _line(env.stdout, plain_words("party_saved", None, {}))
+        has_party = bool(engine.store.load_raw(review_id, RawKind.PARTY_DETAILS))
+        steps = draft_steps(
+            source_name=row.name,
+            reader=env.reader,
+            detector=_detector_for(env, engine, review_id),
+        )
         flag = env.new_cancel_flag()
+        added_places = 0
+        added_first: Span | None = None
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
-            outputs = run_steps(
-                review_id,
-                draft_steps(
-                    source_name=row.name,
-                    reader=env.reader,
-                    detector=_detector_for(env, engine, review_id),
-                ),
-                engine.deps,
-                flag,
-            )
+            outputs = run_steps(review_id, steps, engine.deps, flag)
+        if change is not None:
+            corrections = _saved_corrections(engine.store, review_id)
+            correction, hits = _make_correction(env, review_id, change, outputs, corrections)
+            _save_correction(engine.store, review_id, correction, env.clock.now())
+            added_places = len(hits)
+            added_first = hits[0] if hits else None
+            with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+                outputs = run_steps(review_id, steps, engine.deps, flag)
+        if added_first is not None:
+            _print_added(env, added_places, added_first, outputs)
         now = env.clock.now()
         if confirm:
+            if not has_party:
+                raise CommandRefused("need_party", {"id": review_id})
             _confirm_privacy(engine.store, review_id, outputs["group"], now)
             _line(env.stdout, plain_words("privacy_confirmed", None, {"id": review_id}))
             return ExitCode.OK
 
         document = cast(Document, outputs["read"])
         entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
-        items = privacy_items(document, entities)
+        clauses = cast(tuple[Clause, ...], outputs["split"])
+        link_map = cast(LinkMap, outputs["links"])
+        doubts = find_doubts(document, entities, link_map.terms)
+        items = privacy_items(document, entities, doubts)
         _line(
             env.stdout,
             plain_words("privacy_heading", None, {"id": review_id, "count": len(items)}),
@@ -314,15 +440,81 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
                 _print_item(env, item)
             if not env.stdout_is_terminal:
                 _line(env.stdout, plain_words("privacy_hidden_note", None, {}))
+        kept = kept_rows(_saved_corrections(engine.store, review_id))
+        if kept:
+            _line(env.stdout, plain_words("kept_heading", None, {}))
+            for number, (_kind, texts) in enumerate(kept, start=1):
+                if env.stdout_is_terminal:
+                    variants = " / ".join(screen_text(one) for one in texts)
+                    _line(
+                        env.stdout,
+                        plain_words("kept_row", None, {"row": number, "variants": variants}),
+                    )
+                else:
+                    _line(env.stdout, plain_words("kept_row", "hidden", {"row": number}))
+        doubt_lines = _doubt_lines(env.stdout_is_terminal, document.text, entities, doubts, clauses)
+        if doubt_lines:
+            _line(env.stdout, plain_words("doubt_heading", None, {}))
+            for text in doubt_lines:
+                _line(env.stdout, text)
         _line(env.stdout, plain_words("privacy_caution", None, {}))
-        _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+        _line(env.stdout, plain_words("change_hint", None, {"id": review_id}))
+        if has_party:
+            _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+        else:
+            _line(env.stdout, plain_words("next_party", None, {"id": review_id}))
     return ExitCode.OK
+
+
+def _ask_line(env: CliEnv, key: str, values: dict[str, str | int]) -> str:
+    """Ask one question with the words of `key`, and give an empty line at the end."""
+
+    line = env.read_line(plain_words(key, None, values))
+    return "" if line is None else line
+
+
+def _ask_parties(env: CliEnv, side: str, review_id: ReviewId) -> tuple[Party, ...]:
+    """Ask the user's party first, then the other parties until a name is empty."""
+
+    your_name = _ask_line(env, "ask_your_name", {"side": side})
+    if not your_name.strip():
+        raise CommandRefused("party_needs_name", {"id": review_id})
+    your_address = _ask_line(env, "ask_address", {})
+    parties = [
+        Party(
+            name=your_name,
+            address=your_address if your_address.strip() else None,
+            yours=True,
+        )
+    ]
+    while True:
+        name = _ask_line(env, "ask_other_name", {})
+        if not name.strip():
+            break
+        address = _ask_line(env, "ask_address", {})
+        parties.append(
+            Party(
+                name=name,
+                address=address if address.strip() else None,
+                yours=False,
+            )
+        )
+    return tuple(parties)
+
+
+def _latest_parties(store: ReviewStore, review_id: ReviewId) -> tuple[Party, ...]:
+    """The newest saved party details, or none."""
+
+    records = store.load_raw(review_id, RawKind.PARTY_DETAILS)
+    if not records:
+        return ()
+    return decode(records[-1].payload, tuple[Party, ...], part="party_details")
 
 
 def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:
     payload = encode(group)
     saved = store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
-    if any(record.payload == payload for record in saved):
+    if saved and saved[-1].payload == payload:
         store.mark_changed(review_id, now)
         return
     store.save_raw(
@@ -336,6 +528,205 @@ def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now
         )
     )
     store.mark_changed(review_id, now)
+
+
+def _make_correction(
+    env: CliEnv,
+    review_id: ReviewId,
+    change: ListChange,
+    outputs: Mapping[str, object],
+    corrections: tuple[PrivacyCorrection, ...],
+) -> tuple[PrivacyCorrection, tuple[Span, ...]]:
+    """One change as its record, and the places it adds to the list."""
+
+    if change.action is CorrectionAction.ADD:
+        return _add_correction(env, review_id, change, outputs)
+    if change.action is CorrectionAction.KEEP:
+        return _keep_correction(review_id, change, outputs), ()
+    if change.action is CorrectionAction.RESTORE:
+        return _restore_correction(review_id, change, corrections), ()
+    if change.action is CorrectionAction.MERGE:
+        return _merge_correction(review_id, change, outputs), ()
+    if change.action is CorrectionAction.SPLIT:
+        return _split_correction(review_id, change, outputs), ()
+    raise ValueError("this change is not built yet")
+
+
+def _add_correction(
+    env: CliEnv,
+    review_id: ReviewId,
+    change: ListChange,
+    outputs: Mapping[str, object],
+) -> tuple[PrivacyCorrection, tuple[Span, ...]]:
+    """Add a typed text that no finder marked, and give the places it hit."""
+
+    if change.kind is None:
+        raise ValueError("an add change names its kind")
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    typed = _ask_line(env, "ask_add", {})
+    if not typed.strip():
+        raise CommandRefused("add_empty", {})
+    hits = find_typed(document.text, typed)
+    if not hits:
+        raise CommandRefused("add_not_found", {})
+
+    def inside_a_list_span(hit: Span) -> bool:
+        return any(
+            place.start <= hit.start and hit.end <= place.end
+            for entity in entities
+            for place in entity.spans
+        )
+
+    inside_the_list = all(inside_a_list_span(hit) for hit in hits)
+    if inside_the_list:
+        raise CommandRefused("add_already", {"id": review_id})
+    return (
+        PrivacyCorrection(action=CorrectionAction.ADD, kind=change.kind, texts=(typed,)),
+        hits,
+    )
+
+
+def _keep_correction(
+    review_id: ReviewId, change: ListChange, outputs: Mapping[str, object]
+) -> PrivacyCorrection:
+    """Leave one row of the list in the text."""
+
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    findings = cast(tuple[PiiSuggestion, ...], outputs["find"])
+    items = privacy_items(document, entities)
+    row = change.rows[0]
+    if row < 1 or row > len(items):
+        raise CommandRefused("bad_row", {"id": review_id, "row": row})
+    entity = entities[row - 1]
+    party_spans = [item.span for item in findings if item.source is PiiSource.PARTY_DETAILS]
+    touches_a_party = any(
+        span.start < party.end and party.start < span.end
+        for span in entity.spans
+        for party in party_spans
+    )
+    if touches_a_party:
+        raise CommandRefused("keep_party", {"id": review_id, "row": row})
+    return PrivacyCorrection(
+        action=CorrectionAction.KEEP,
+        kind=entity.kind,
+        texts=items[row - 1].variants,
+    )
+
+
+def _restore_correction(
+    review_id: ReviewId, change: ListChange, corrections: tuple[PrivacyCorrection, ...]
+) -> PrivacyCorrection:
+    """Replace the names of one unticked line again."""
+
+    lines = kept_rows(corrections)
+    line = change.rows[0]
+    if line < 1 or line > len(lines):
+        raise CommandRefused("bad_kept_row", {"id": review_id, "row": line})
+    kind, texts = lines[line - 1]
+    return PrivacyCorrection(action=CorrectionAction.RESTORE, kind=kind, texts=texts)
+
+
+def _merge_correction(
+    review_id: ReviewId, change: ListChange, outputs: Mapping[str, object]
+) -> PrivacyCorrection:
+    """Join two rows of the list into one placeholder."""
+
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    items = privacy_items(document, entities)
+    first, second = change.rows
+    for row in (first, second):
+        if row < 1 or row > len(items):
+            raise CommandRefused("bad_row", {"id": review_id, "row": row})
+    if first == second:
+        raise CommandRefused("same_row", {})
+    left = items[first - 1]
+    right = items[second - 1]
+    if entities[first - 1].kind is not entities[second - 1].kind:
+        raise CommandRefused("same_kind", {"first": first, "second": second})
+    return PrivacyCorrection(
+        action=CorrectionAction.MERGE,
+        kind=entities[first - 1].kind,
+        texts=(*left.variants, *right.variants),
+    )
+
+
+def _split_correction(
+    review_id: ReviewId, change: ListChange, outputs: Mapping[str, object]
+) -> PrivacyCorrection:
+    """Take one name out of a row, into its own placeholder."""
+
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    items = privacy_items(document, entities)
+    row = change.rows[0]
+    if row < 1 or row > len(items):
+        raise CommandRefused("bad_row", {"id": review_id, "row": row})
+    item = items[row - 1]
+    name = change.name
+    if name is None or name < 1 or name > len(item.variants):
+        raise CommandRefused(
+            "bad_variant",
+            {"id": review_id, "row": row, "variant": name if name is not None else 0},
+        )
+    folded = {fold_for_matching(" ".join(one.split())).text for one in item.variants}
+    if len(folded) == 1:
+        raise CommandRefused("split_one", {"id": review_id, "row": row})
+    return PrivacyCorrection(
+        action=CorrectionAction.SPLIT,
+        kind=entities[row - 1].kind,
+        texts=(item.variants[name - 1],),
+    )
+
+
+def _saved_corrections(store: ReviewStore, review_id: ReviewId) -> tuple[PrivacyCorrection, ...]:
+    """Every saved change of a review, in order."""
+
+    return tuple(
+        decode(record.payload, PrivacyCorrection, part="privacy_correction")
+        for record in store.load_raw(review_id, RawKind.PRIVACY_CORRECTION)
+    )
+
+
+def _save_correction(
+    store: ReviewStore, review_id: ReviewId, correction: PrivacyCorrection, now: datetime
+) -> None:
+    """Save one change as a new raw record, and mark the review changed."""
+
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.PRIVACY_CORRECTION,
+            payload=encode(correction),
+            saved_at=now,
+        )
+    )
+    store.mark_changed(review_id, now)
+
+
+def _print_added(env: CliEnv, places: int, span: Span, outputs: Mapping[str, object]) -> None:
+    """Say how many places the added text replaced, and its placeholder."""
+
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    placeholder = ""
+    for entity in entities:
+        if any(place.start <= span.start and span.end <= place.end for place in entity.spans):
+            placeholder = plain_words(
+                "placeholder_label", entity.kind.value, {"number": entity.number}
+            )
+            break
+    _line(
+        env.stdout,
+        plain_words(
+            "privacy_added",
+            "one" if places == 1 else None,
+            {"places": places, "placeholder": placeholder},
+        ),
+    )
 
 
 def _print_item(env: CliEnv, item: PrivacyItem) -> None:
@@ -384,6 +775,17 @@ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             )
         if not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS):
             raise CommandRefused("not_confirmed", {"id": review_id})
+        flag = env.new_cancel_flag()
+        steps = draft_steps(
+            source_name=row.name,
+            reader=env.reader,
+            detector=_detector_for(env, engine, review_id),
+        )
+        with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+            outputs = run_steps(review_id, steps, engine.deps, flag)
+        latest = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)[-1]
+        if encode(outputs["group"]) != latest.payload:
+            raise CommandRefused("confirm_stale", {"id": review_id})
         playbook = engine.store.load_playbook(row.playbook_id)
         if playbook is None:
             raise CommandRefused("pick_playbook", {"id": review_id})

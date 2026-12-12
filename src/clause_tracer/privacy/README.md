@@ -24,6 +24,11 @@ tests and in the command-line run.
 `PlaceholderEntity` holds one placeholder: `id`, `kind`, `number` and every
 `span` of that name.
 
+`PrivacyCorrection` holds one change to the privacy list: `action` (a
+`CorrectionAction`), `kind` (a `PlaceholderKind`) and `texts`, the texts the
+change touches. A change is saved as a raw record
+(`RawKind.PRIVACY_CORRECTION`) and never edited (D1).
+
 `PlaceholderText` holds `text`, the entities and the `segments`. Each `Segment`
 holds `kind`, `sent`, `original` and `entity_id`. Its three kinds are:
 
@@ -50,15 +55,30 @@ nothing.
   placeholder`, `privacy: entity has no span`, `privacy: entity span is
   outside the text`, `privacy: entity span is empty`, `privacy: entity spans
   overlap` or `privacy: a placeholder number starts at 1`. Effects: none.
+- `apply_corrections(text, suggestions, corrections, clauses)`: Input: the
+  contract text, the found suggestions, the saved changes in order and the
+  clauses. Output: the new suggestions: the kept rows are removed and the typed
+  texts are added, then overlaps resolve and spans split at sentence starts.
+  A party-details place is never removed by a keep. A typed place wholly inside
+  a found place adds nothing. Raises: nothing. Effects: none.
 - `dump_privacy_fixture(case)`: Input: a `PrivacyInput` whose document is a text
   document. Output: the fixture text, ending in one newline. Raises:
   `ValueError` with `privacy sample: text documents only`, `privacy sample:
   kind <kind> is not a text kind`, or a structure message from the input check
   (see the Sample fixture section). Effects: none.
+- `find_doubts(document, entities, terms)`: Input: the contract, the final
+  entities and the defined terms. Output: the doubts, in text order, each a
+  `Doubt` with a span and a `DoubtCode`, sorted by place and then by code, with
+  no duplicate. A doubt never changes what is replaced. Raises: nothing.
+  Effects: none.
 - `find_personal_data(case, detector)`: Input: a `PrivacyInput` and a detector.
   Output: the kept suggestions, sorted and with no overlap. Raises:
   `ValueError` from a finder or a later step, and any error from the detector,
   which is never caught. Effects: none.
+- `find_typed(text, typed)`: Input: the contract text and a typed text. Output:
+  every whole-word place of the typed text, as spans of `text`. Case does not
+  matter, except that one word typed with a capital matches only places that
+  start with a capital. Raises: nothing. Effects: none.
 - `group_entities(document, suggestions)`: Input: a document and its
   suggestions. Output: one numbered entity for each name, in first-place order.
   Raises: `ValueError` with `privacy: suggestion span is outside the text` or
@@ -66,6 +86,10 @@ nothing.
 - `governing_law_places(text)`: Input: one text, usually a governing-law
   clause. Output: the kept place of every governing-law phrase in it, in order,
   as spans of `text`. It reads the owner's closed place list and never edits it.
+  Raises: nothing. Effects: none.
+- `kept_rows(corrections)`: Input: the saved changes in order. Output: the rows
+  the user left in the contract, each as a kind and its texts, in the order they
+  were kept. A restore removes a row and an add removes the added texts from it.
   Raises: nothing. Effects: none.
 - `load_privacy_fixture(text)`: Input: fixture text written by
   `dump_privacy_fixture`. Output: the `PrivacyInput`. Raises: `ValueError` with
@@ -76,6 +100,10 @@ nothing.
   with an edge inside a placeholder snapped out to the whole name. Raises:
   `ValueError` with `privacy: span is outside the placeholder text` or
   `privacy: an empty span has no place`. Effects: none.
+- `regroup_entities(document, entities, corrections)`: Input: the document, the
+  entities and the saved changes in order. Output: the entities after the merges
+  and splits, numbered again by kind in first-place order. A merge or split
+  whose text is gone changes nothing. Raises: nothing. Effects: none.
 - `render_privacy_report(case, entities, placeholder)`: Input: the privacy
   input, its entities and its placeholder text. Output: the report text (see
   below). Raises: none. Effects: none.

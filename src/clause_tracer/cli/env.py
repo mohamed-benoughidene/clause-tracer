@@ -24,6 +24,12 @@ class CancelSwitch(Protocol):
     def __call__(self) -> bool: ...
 
 
+def no_read_line(prompt: str) -> str | None:
+    """Read no line: the default of an environment that asks nothing."""
+
+    return None
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CliEnv:
     """The things the commands need from outside."""
@@ -43,3 +49,4 @@ class CliEnv:
     new_cancel_flag: Callable[[], CancelSwitch]
     catch_ctrl_c: bool
     detector_name: str = "none"
+    read_line: Callable[[str], str | None] = no_read_line

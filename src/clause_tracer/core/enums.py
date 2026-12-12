@@ -112,6 +112,7 @@ class RawKind(StrEnum):
     CONFIRMED_PLACEHOLDERS = "confirmed_placeholders"
     PLAYBOOK_SNAPSHOT = "playbook_snapshot"
     DETECTOR_FINDINGS = "detector_findings"
+    PRIVACY_CORRECTION = "privacy_correction"
 
 
 class CheckDecision(StrEnum):
@@ -292,3 +293,13 @@ UNSURE_REASONS: frozenset[ReasonCode] = frozenset(ReasonCode) - {
 
 PLACEHOLDER_OPEN = "⟦"
 PLACEHOLDER_CLOSE = "⟧"
+
+
+class CorrectionAction(StrEnum):
+    """One change the user makes to the privacy list."""
+
+    ADD = "add"
+    KEEP = "keep"
+    RESTORE = "restore"
+    MERGE = "merge"
+    SPLIT = "split"

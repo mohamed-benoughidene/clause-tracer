@@ -19,7 +19,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import CarryResult, carry_checks, rerun
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
@@ -28,6 +28,7 @@ from clause_tracer.core import (
     Direction,
     Level,
     NumberRule,
+    Party,
     Playbook,
     PlaybookId,
     Position,
@@ -132,6 +133,7 @@ def _ready_review(tmp_path: Path) -> tuple[CliEnv, ReviewId]:
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     send(env, review_id=review_id)
     return env, review_id
@@ -166,6 +168,7 @@ def test_rerun_is_refused_unless_ready_or_done(tmp_path: Path) -> None:
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     try:
         rerun(env, review_id=review_id)
@@ -303,6 +306,7 @@ def test_a_failed_run_ends_interrupted_and_resume_continues(tmp_path: Path) -> N
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     send(env, review_id=review_id)
     _change_limit(env, review_id, topic="Days until the invoice is paid")
@@ -319,3 +323,90 @@ def test_a_failed_run_ends_interrupted_and_resume_continues(tmp_path: Path) -> N
         row = engine.store.load_review(review_id)
         assert row is not None
         assert row.status is ReviewStatus.READY_TO_CHECK
+
+
+def _parties(env: CliEnv, review_id: ReviewId) -> tuple[tuple[str, str | None, bool], ...]:
+    with open_engine(env) as engine:
+        records = engine.store.load_raw(review_id, RawKind.PARTY_DETAILS)
+        parties = decode(records[-1].payload, tuple[Party, ...], part="party_details")
+    return tuple((party.name, party.address, party.yours) for party in parties)
+
+
+def _two_party_review(tmp_path: Path, *, answer: str) -> tuple[CliEnv, ReviewId, CountingClient]:
+    lines = iter(
+        [
+            "Zebulon Quillfeather",
+            "",
+            "Ottoline Marchetti",
+            "",
+            "",
+            answer,
+        ]
+    )
+    client = CountingClient()
+    env = make_env(tmp_path, ai_client=client, read_line=lambda prompt: next(lines, None))
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    privacy(env, review_id=review_id, confirm=False, party=True)
+    privacy(env, review_id=review_id, confirm=True)
+    send(env, review_id=review_id)
+    return env, review_id, client
+
+
+def test_enter_keeps_the_party_choice(tmp_path: Path) -> None:
+    env, review_id, _client = _two_party_review(tmp_path, answer="")
+    before = _parties(env, review_id)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    assert _parties(env, review_id) == before
+    text = _stdout(env)
+    assert "1. Zebulon Quillfeather" in text
+    assert "2. Ottoline Marchetti" in text
+    assert "Your party details were kept." in text
+
+
+def test_a_number_moves_the_party_choice(tmp_path: Path) -> None:
+    env, review_id, client = _two_party_review(tmp_path, answer="2")
+    before = _parties(env, review_id)
+    calls = len(client.requests)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    after = _parties(env, review_id)
+    assert after[0][2] is False
+    assert after[1][2] is True
+    assert [(name, address) for name, address, _ in after] == [
+        (name, address) for name, address, _ in before
+    ]
+    assert len(client.requests) == calls
+    assert "Your party details were kept." not in _stdout(env)
+
+
+def test_a_wrong_number_saves_nothing(tmp_path: Path) -> None:
+    env, review_id, _client = _two_party_review(tmp_path, answer="9")
+    before = _parties(env, review_id)
+    with open_engine(env) as engine:
+        snapshots = len(engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT))
+    with pytest.raises(CommandRefused) as raised:
+        rerun(env, review_id=review_id)
+    assert raised.value.key == "bad_party_number"
+    assert _parties(env, review_id) == before
+    with open_engine(env) as engine:
+        assert len(engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)) == snapshots
+
+
+def test_a_review_with_one_party_runs_as_now(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    before = _parties(env, review_id)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    assert _parties(env, review_id) == before
+    text = _stdout(env)
+    assert "Your party details were kept." in text
+    assert "1. Zebulon Quillfeather" not in text
+
+
+def test_a_digit_that_is_not_ascii_is_refused(tmp_path: Path) -> None:
+    env, review_id, _client = _two_party_review(tmp_path, answer="²")
+    before = _parties(env, review_id)
+    with pytest.raises(CommandRefused) as raised:
+        rerun(env, review_id=review_id)
+    assert raised.value.key == "bad_party_number"
+    assert _parties(env, review_id) == before
