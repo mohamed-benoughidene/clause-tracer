@@ -15,6 +15,7 @@ from clause_tracer.core import Level, PositionId, PositionType, WrittenBy
 from clause_tracer.outputs.message import (
     AskItem,
     AskKind,
+    Message,
     MessageInput,
     MessageTemplates,
     Tone,
@@ -237,6 +238,16 @@ def test_markers_are_filled_by_code_only() -> None:
     assert "[TO]" not in filled.text
     assert "[FROM]" not in filled.text
     assert filled.written_by is WrittenBy.CODE
+
+
+def test_a_marker_in_a_topic_is_not_filled() -> None:
+    text = "Hi [TO],\n\nAbout the contract.\n\nPay [TO] in 30 days\n\nThanks,\n[FROM]"
+    message = Message(text=text, lines=("Pay [TO] in 30 days",), written_by=WrittenBy.CODE)
+    filled = fill_names(message, "Jane Smith", "Omar Ali", Tone.FRIENDLY)
+    assert filled.text == (
+        "Hi Jane,\n\nAbout the contract.\n\nPay [TO] in 30 days\n\nThanks,\nOmar"
+    )
+    assert filled.lines == ("Pay [TO] in 30 days",)
 
 
 def test_formal_names_are_the_full_names() -> None:

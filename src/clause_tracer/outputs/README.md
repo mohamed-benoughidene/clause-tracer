@@ -22,7 +22,8 @@ Write the message to the other side and build the PDF report. The message
 - `Message`: `text` (with the `[TO]` and `[FROM]` markers), `lines` (the listed
   items only, in item order) and `written_by` (always `code`).
 - `fill_names` replaces the markers: a friendly message gets the first word of
-  each name, a formal one the full name.
+  each name, a formal one the full name. Only the greeting and the sign-off are
+  filled; a marker inside a topic or a line stays as it is (S9-M3-T10).
 - Layout: greeting, intro (with `intro.points` when a line is listed), the lines
   one under another, then the sign-off. Blank lines separate the blocks.
 - The PDF report is not built yet.

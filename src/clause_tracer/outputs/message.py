@@ -261,15 +261,19 @@ def _display_name(name: str, tone: Tone) -> str:
 
 
 def fill_names(message: Message, to_name: str, from_name: str, tone: Tone) -> Message:
-    """Replace [TO] and [FROM] in one pass: a friendly message gets the first word of each name."""
+    """Replace [TO] and [FROM] in one pass: a friendly message gets the first word of each name.
+
+    Only the greeting (the first block) and the sign-off (the last block) are
+    filled. A marker in a topic, a clause or a contract name stays as it is, and
+    `lines` is returned unchanged (S9-M3-T10).
+    """
 
     values = {"[TO]": _display_name(to_name, tone), "[FROM]": _display_name(from_name, tone)}
 
     def replace(text: str) -> str:
         return MARKER_PATTERN.sub(lambda match: values[match.group(0)], text)
 
-    return Message(
-        text=replace(message.text),
-        lines=tuple(replace(line) for line in message.lines),
-        written_by=message.written_by,
-    )
+    blocks = message.text.split("\n\n")
+    blocks[0] = replace(blocks[0])
+    blocks[-1] = replace(blocks[-1])
+    return Message(text="\n\n".join(blocks), lines=message.lines, written_by=message.written_by)
