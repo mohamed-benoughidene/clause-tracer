@@ -1717,10 +1717,10 @@ Then change these two expected values, which the owner accepted (question 11).
 printf 'Services Agreement\n\n1. Parties\nThis agreement is made between Brightline Studio Corporation and DELTA SHAPES, INC.\n\n2. Services\nBrightline Studio designs the pages. Delta Shapes pays for them.\n\n3. Hosting\nCorner Mill (Holdings) Limited hosts the pages. Corner Mill sends a report.\n\n4. Contact\nSend each notice to Jane Roe. J\xd0\xb0ne Roe answers each notice.\n' > /tmp/t8.txt
 ```
 
-  Then run `review` with the starter playbook:
+  Then run `review` with the sample playbook (the starter playbook holds "why this matters" notes, and `review` refuses it):
 
 ```bash
-.venv/bin/uv run python -m clause_tracer.cli review --input /tmp/t8.txt --playbook src/clause_tracer/cli/starters/freelancer-v1.ctplaybook
+.venv/bin/uv run python -m clause_tracer.cli review --input /tmp/t8.txt --playbook src/clause_tracer/cli/samples/one-position.ctplaybook
 ```
 
   Then run `privacy --review ID --party`, with the review ID that `review` printed. Type `Brightline Studio Corporation` as your name and `Delta Shapes Inc.` as the other name. Leave each address empty.
@@ -11685,6 +11685,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | New task S9-M1-T15, and the `_added` block of S9-M1-T2 changed. Three faults from a code review of milestone 1: a typed name was lost after untick and tick; Ctrl+C was caught at the `--add` question; a non-ASCII digit crashed the Re-run question. Owner approved. The diffs of milestone 2 must be replayed on the merged milestone 1 (they already must) | Code review of milestone 1 |
 | 12 Dec 2026 | Milestone 1 built (T1 to T15) and its tasks ticked. The owner did S9-M1-T14 on the sample contract and said the final list of seven is right and the sample with no party details gives no mark. Status set to In progress. The code blocks of T1 to T3 match the files | Milestone 1 closed |
 | 12 Dec 2026 | Milestone 2 built (T1 to T7) and its tasks ticked. The 7 diffs and blocks of milestone 2 were replayed on the merged milestone 1 (`main` at 8eeb0e4) and applied with no change; the T15 fix of milestone 1 is still in `corrections.py`. S9-M2-T8 is the owner's and is not done | Milestone 2 built |
+| 12 Dec 2026 | S9-M2-T8 uses `src/clause_tracer/cli/samples/one-position.ctplaybook`, not the starter playbook | `review` refuses the starter playbook (`playbook_format`, why-this-matters notes). The owner's try-out stopped at step 2. No code changes |
 | 12 Dec 2026 | Owner answered questions 24 to 32 | Milestone 5 |
 | 12 Dec 2026 | Owner answered questions 33 to 40 (guard, budget for both stages, plan kept in step, failed calls, reasoning) | Milestone 6 |
 | 12 Dec 2026 | Milestone 6 written, with a diff for each of T1 to T3. Built in a scratch tree of milestone 5; diffs replayed task by task; the finished build passed the CI jobs `check` and `windows` on 12 Dec 2026 | Planning |
