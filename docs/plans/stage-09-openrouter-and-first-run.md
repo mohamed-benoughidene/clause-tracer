@@ -1711,6 +1711,8 @@ Then change these two expected values, which the owner accepted (question 11).
 
 #### S9-M2-T8: try the names (Owner)
 
+- [x] Done, 12 Dec 2026. The owner did the try-out and said the list is right: Brightline Studio, Delta Shapes and Corner Mill as one company each, Jane Roe as one person in two places.
+
 - Build: make the invented contract below with this command. It writes the file `/tmp/t8.txt`. The second "Jane" in section 4 holds a Cyrillic "a", so use the command and do not type the text.
 
 ```bash
