@@ -32,11 +32,14 @@ from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
+    Clause,
     ClauseTracerError,
     CorrectionAction,
     Document,
     Doubt,
+    DoubtCode,
     InputTooLargeError,
+    LinkMap,
     Party,
     PiiDetector,
     PiiSource,
@@ -61,7 +64,7 @@ from clause_tracer.core import (
     fold_for_matching,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
-from clause_tracer.privacy import find_typed, kept_rows
+from clause_tracer.privacy import find_doubts, find_typed, kept_rows
 
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
 
@@ -248,7 +251,9 @@ class PrivacyItem:
 
 
 def privacy_items(
-    document: Document, entities: Sequence[PlaceholderEntity]
+    document: Document,
+    entities: Sequence[PlaceholderEntity],
+    doubts: Sequence[Doubt] = (),
 ) -> tuple[PrivacyItem, ...]:
     """One list item per entity, in order."""
 
@@ -261,6 +266,17 @@ def privacy_items(
             if text not in seen:
                 seen.add(text)
                 variants.append(text)
+        doubt = next(
+            (
+                one
+                for one in doubts
+                if any(
+                    span.start <= one.span.start and one.span.end <= span.end
+                    for span in entity.spans
+                )
+            ),
+            None,
+        )
         items.append(
             PrivacyItem(
                 row=row,
@@ -269,7 +285,7 @@ def privacy_items(
                 ),
                 variants=tuple(variants),
                 places=len(entity.spans),
-                doubt=None,
+                doubt=doubt,
             )
         )
     return tuple(items)
@@ -283,6 +299,58 @@ class ListChange:
     kind: PlaceholderKind | None
     rows: tuple[int, ...]
     name: int | None
+
+
+def _doubt_lines(
+    is_terminal: bool,
+    text: str,
+    entities: Sequence[PlaceholderEntity],
+    doubts: Sequence[Doubt],
+    clauses: Sequence[Clause],
+) -> tuple[str, ...]:
+    """One line for each doubt: on its row, or at the clause that holds it."""
+
+    lines: list[str] = []
+    seen: set[tuple[int, DoubtCode]] = set()
+    for doubt in doubts:
+        row = _row_holding(entities, doubt.span)
+        if row is not None:
+            if (row, doubt.code) in seen:
+                continue
+            seen.add((row, doubt.code))
+            lines.append(plain_words("doubt_row", doubt.code.value, {"row": row}))
+            continue
+        clause = next(
+            (
+                one
+                for one in clauses
+                if one.span.start <= doubt.span.start and doubt.span.end <= one.span.end
+            ),
+            None,
+        )
+        top = "" if clause is not None else "_top"
+        clause_id = "" if clause is None else clause.id
+        if not is_terminal:
+            lines.append(plain_words("doubt_place", f"hidden{top}", {"clause": clause_id}))
+            continue
+        doubted = text[doubt.span.start : doubt.span.end]
+        lines.append(
+            plain_words(
+                "doubt_place",
+                f"{doubt.code.value}{top}",
+                {"clause": clause_id, "text": doubted},
+            )
+        )
+    return tuple(lines)
+
+
+def _row_holding(entities: Sequence[PlaceholderEntity], span: Span) -> int | None:
+    """The number of the row that holds a span, or none."""
+
+    for row, entity in enumerate(entities, start=1):
+        if any(one.start <= span.start and span.end <= one.end for one in entity.spans):
+            return row
+    return None
 
 
 def privacy(
@@ -356,7 +424,10 @@ def privacy(
 
         document = cast(Document, outputs["read"])
         entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
-        items = privacy_items(document, entities)
+        clauses = cast(tuple[Clause, ...], outputs["split"])
+        link_map = cast(LinkMap, outputs["links"])
+        doubts = find_doubts(document, entities, link_map.terms)
+        items = privacy_items(document, entities, doubts)
         _line(
             env.stdout,
             plain_words("privacy_heading", None, {"id": review_id, "count": len(items)}),
@@ -368,6 +439,23 @@ def privacy(
                 _print_item(env, item)
             if not env.stdout_is_terminal:
                 _line(env.stdout, plain_words("privacy_hidden_note", None, {}))
+        kept = kept_rows(_saved_corrections(engine.store, review_id))
+        if kept:
+            _line(env.stdout, plain_words("kept_heading", None, {}))
+            for number, (_kind, texts) in enumerate(kept, start=1):
+                if env.stdout_is_terminal:
+                    variants = " / ".join(screen_text(one) for one in texts)
+                    _line(
+                        env.stdout,
+                        plain_words("kept_row", None, {"row": number, "variants": variants}),
+                    )
+                else:
+                    _line(env.stdout, plain_words("kept_row", "hidden", {"row": number}))
+        doubt_lines = _doubt_lines(env.stdout_is_terminal, document.text, entities, doubts, clauses)
+        if doubt_lines:
+            _line(env.stdout, plain_words("doubt_heading", None, {}))
+            for text in doubt_lines:
+                _line(env.stdout, text)
         _line(env.stdout, plain_words("privacy_caution", None, {}))
         _line(env.stdout, plain_words("change_hint", None, {"id": review_id}))
         if has_party:
