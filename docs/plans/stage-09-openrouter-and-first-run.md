@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | Accepted |
+| **Status** | In progress (milestone 1 built, 12 Dec 2026) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -115,6 +115,8 @@ The code below was written in scratch files first and passes ruff, the formatter
 
 #### S9-M1-T1: the shapes
 
+- [x] Done, 12 Dec 2026.
+
 - Build: in `core/enums.py`, add `PRIVACY_CORRECTION = "privacy_correction"` as the last member of `RawKind`, and add this class at the end of the file:
 
 ```python
@@ -160,6 +162,8 @@ class PrivacyCorrection:
 - Depends on: none (question 4 is answered).
 
 #### S9-M1-T2: apply the changes (`privacy`)
+
+- [x] Done, 12 Dec 2026.
 
 - Build: a new file `privacy/corrections.py` with exactly this content. Export `apply_corrections`, `find_typed`, `kept_rows` and `regroup_entities` from `privacy`.
 
@@ -346,6 +350,8 @@ def regroup_entities(
 
 #### S9-M1-T3: the five marks (`privacy`)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: a new file `privacy/doubts.py` with exactly this content. Export `find_doubts` from `privacy`.
 
 ```python
@@ -478,6 +484,8 @@ def find_doubts(
 
 #### S9-M1-T4: the words (Owner)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: add one row to ux-copy 4.19 for each line of the table below (slots in square brackets; the text of the When column of the table goes in the When column of the row), and the same entries to `cli/words.py`, without the backticks. Each refusal passes the values of its slots. In `test_only_named_slots`, add the new slots (`row`, `places`, `placeholder`, `variant`, `first`, `second`, `clause`, `text`, `count`) to `ALLOWED_SLOTS`, and let `name` also be in `ask_which_party` and `party_row`, and `variants` also in `kept_row`.
 - Files: `docs/ux-copy.md`, `cli/words.py`, `cli/tests/test_words.py`.
 - Tests first: `test_words_match_ux_copy` passes with the new rows.
@@ -528,6 +536,8 @@ def find_doubts(
 
 #### S9-M1-T5: read a typed line
 
+- [x] Done, 12 Dec 2026.
+
 - Build: `CliEnv` gets `read_line: Callable[[str], str | None]`, the last field, with a default that returns `None`. `_wiring` passes a real one: when standard input is a terminal, it writes the prompt to standard error; then it reads one line and strips the line ending; at the end of input it returns `None`. Standard input is set to UTF-8 in the same place as the output streams.
 - Files: `cli/env.py`, `cli/_wiring.py`, `cli/__main__.py`, `cli/tests/env_for_tests.py`, `cli/tests/test_read_line.py`.
 - Tests first: a prompt is written only on a terminal; a name with an accent is read unchanged; the end of input gives `None`.
@@ -536,6 +546,8 @@ def find_doubts(
 - Depends on: none.
 
 #### S9-M1-T6: party details
+
+- [x] Done, 12 Dec 2026.
 
 - Build:
   - `privacy --review ID --party` reads the `side` of the review's playbook, asks `ask_your_name` and `ask_address`, then `ask_other_name` and `ask_address` until the name is empty. An empty address is `None`. An empty first name refuses with `party_needs_name` and saves nothing.
@@ -550,6 +562,8 @@ def find_doubts(
 
 #### S9-M1-T7: confirm needs party details
 
+- [x] Done, 12 Dec 2026.
+
 - Build: `privacy --confirm` refuses with `need_party` when the review has no `PARTY_DETAILS` record. In the same case, the list ends with `next_party` in place of `next_confirm`. Add to `env_for_tests.py` a helper that types one party, named "Zebulon Quillfeather" with no address, into a review. Its words are in no test contract, so the sent text and the saved replies stay as they are. Do not use a name made of common words: each word of a party name is replaced on its own too. Call the helper before each `--confirm` in the tests of `cli` and in `tests/`.
 - Files: `cli/commands.py`, `cli/README.md`, `cli/tests/env_for_tests.py`, `cli/tests/test_command_privacy.py`, `cli/tests/test_command_send.py`, `cli/tests/test_detector_wiring.py`, `cli/tests/test_rerun.py`, `tests/test_leaks.py`, `tests/test_stage6_end_to_end.py`, `tests/test_stage7_end_to_end.py`, `tests/test_stage8_end_to_end.py`, `scripts/record_stage8_fixtures.py`.
 - Also build (added 12 Dec 2026): in `scripts/record_stage8_fixtures.py`, import `type_one_party` from `clause_tracer.cli.tests.env_for_tests` (the script already imports `make_env` from there) and call `type_one_party(env, review_id)` just before its `privacy(env, review_id=review_id, confirm=True)` line. `tests/test_record_stage8_fixtures.py` then passes with no edit. `tests/fixtures/stage8/replay.json` must stay byte for byte as it is; if it changes, stop and ask the owner.
@@ -559,6 +573,8 @@ def find_doubts(
 - Depends on: S9-M1-T6.
 
 #### S9-M1-T8: apply changes in the run, and add a text
+
+- [x] Done, 12 Dec 2026.
 
 - Build:
   - `group_step`: `version=2`, `raw_inputs=(RawKind.PRIVACY_CORRECTION,)`, `step_inputs=("read", "split", "find")`. It reads every record with `decode(payload, PrivacyCorrection, part="privacy_correction")` and returns `regroup_entities(document, group_entities(document, apply_corrections(text, find output, corrections, clauses)), corrections)`.
@@ -575,6 +591,8 @@ def find_doubts(
 
 #### S9-M1-T9: leave a row in, and take it back
 
+- [x] Done, 12 Dec 2026.
+
 - Build: `--untick ITEM` and `--tick LINE`, in the same group. Rows are the rows of the printed list, from 1. `--untick` saves a `KEEP` record. It refuses `bad_row`, and `keep_party` when a span of the row touches a `PARTY_DETAILS` suggestion of the `find` output. The record holds the kind and the names of the row. `--tick` saves a `RESTORE` record. It counts the lines of `kept_rows`, refuses `bad_kept_row`, and saves the kind and texts of that line.
 - Files: `cli/__main__.py`, `cli/commands.py`, `cli/README.md`, `cli/tests/test_privacy_keep.py`.
 - Tests first: after untick, the placeholder text holds the name again; after untick and tick, the list equals the first list; each refusal saves no record; both flags are refused on a sent review.
@@ -583,6 +601,8 @@ def find_doubts(
 - Depends on: S9-M1-T8.
 
 #### S9-M1-T10: join and split rows
+
+- [x] Done, 12 Dec 2026.
 
 - Build: `--same ROW ROW` and `--split ROW NAME`, in the same group. `NAME` is the place of the name in the row's printed names, from 1. `--same` refuses `bad_row`, `same_row` and `same_kind`, and saves a `MERGE` record with the names of both rows. `--split` refuses `bad_row`, `bad_variant`, and `split_one` when the row has one name after folding, and saves a `SPLIT` record with that name.
 - Files: `cli/__main__.py`, `cli/commands.py`, `cli/README.md`, `cli/tests/test_privacy_merge.py`.
@@ -593,6 +613,8 @@ def find_doubts(
 
 #### S9-M1-T11: show what was left in, and the marks
 
+- [x] Done, 12 Dec 2026.
+
 - Build: after the rows, print `kept_heading` and one `kept_row` line for each kept row, when there are any. Then print `doubt_heading` and the doubt lines, when there are any, from `find_doubts`. A doubt on a listed span is a `doubt_row` line, once for each row and code. A doubt on a free place is a `doubt_place` line with the id of the clause that holds it. When no clause holds it, use the `_top` variant. When standard output is not a terminal, use the `hidden` variants. `PrivacyItem.doubt` is the first doubt on the item's spans.
 - Files: `cli/commands.py`, `cli/README.md`, `cli/tests/test_privacy_marks.py`.
 - Tests first: a kept row is listed and numbered; each code prints its line; no name is printed when output is not a terminal; a list with no kept row and no doubt prints as before.
@@ -601,6 +623,8 @@ def find_doubts(
 - Depends on: S9-M1-T3, S9-M1-T9.
 
 #### S9-M1-T12: send only the confirmed list
+
+- [x] Done, 12 Dec 2026.
 
 - Build: (a) `_confirm_privacy` skips the save only when the **latest** confirmed record has the same bytes. (b) `send` runs the draft steps after the `not_confirmed` check and refuses with `confirm_stale` when `encode(outputs["group"])` differs from the latest confirmed record. The check comes before the playbook snapshot is saved and before the status changes.
 - Files: `cli/commands.py`, `cli/README.md`, `cli/tests/test_send_confirmed.py`.
@@ -611,6 +635,8 @@ def find_doubts(
 
 #### S9-M1-T13: the party question in Re-run
 
+- [x] Done, 12 Dec 2026.
+
 - Build: in `rerun`, before the new snapshot, load the latest party details. With two or more parties, print one `party_row` line for each when output is a terminal, and ask `ask_which_party`. An empty or missing answer keeps the choice. A number in range moves `yours` to that party and saves a new record when it differs. Other input refuses with `bad_party_number` before anything is saved. `rerun_party_kept` prints only when the choice did not change. The names and addresses never change here (Spec 4.2). No code reads `yours` yet, so the answer changes no result in this stage.
 - Files: `cli/rerun.py`, `cli/README.md`, `cli/tests/test_rerun.py`.
 - Tests first: Enter keeps the choice; a number moves it; a wrong number saves nothing; after a number moves the choice, the new record has the same names and addresses as the old one; the AI client gets no new call because of the change; a review with one party runs as now.
@@ -620,6 +646,8 @@ def find_doubts(
 
 #### S9-M1-T14: try it on the sample (Owner)
 
+- [x] Done, 12 Dec 2026.
+
 - Build: on the sample contract, run `review`, then `privacy --party`, change the list until it is right, then `privacy --confirm`. Type each address as the contract writes it, in full. A shorter address makes two placeholders for one address.
 - Files: none.
 - Tests first: none.
@@ -628,6 +656,8 @@ def find_doubts(
 - Depends on: S9-M1-T10, S9-M1-T11, S9-M1-T12, S9-M1-T13.
 
 #### S9-M1-T15: three fixes from the review
+
+- [x] Done, 12 Dec 2026.
 
 Added 12 Dec 2026, owner approved. A code review of milestone 1 found three faults. Each one breaks something this plan already says. Change nothing else.
 
@@ -11639,9 +11669,14 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | S9-M1-T6 and T8 list `cli/refusals.py`, `cli/tests/test_refusals.py` and `cli/tests/test_pipeline.py`. T6 adds 14 refusal keys (all exit 2, from the words table of T4) and changes `find` to 3 in two tests; T8 changes `group` to 2 | The box stopped at T6: the plan did not list these files or these changed expected values. Owner approved on 12 Dec 2026 (the box list had 11 keys; the three `add_*` refusals are the same kind and exit 2 too) |
 | 12 Dec 2026 | S9-M1-T7 lists `scripts/record_stage8_fixtures.py` | The box stopped at T7: after `need_party`, the script's `--confirm` call was refused. No expected value changes; `replay.json` stays as it is |
 | 12 Dec 2026 | New task S9-M1-T15, and the `_added` block of S9-M1-T2 changed. Three faults from a code review of milestone 1: a typed name was lost after untick and tick; Ctrl+C was caught at the `--add` question; a non-ASCII digit crashed the Re-run question. Owner approved. The diffs of milestone 2 must be replayed on the merged milestone 1 (they already must) | Code review of milestone 1 |
+| 12 Dec 2026 | Milestone 1 built (T1 to T15) and its tasks ticked. The owner did S9-M1-T14 on the sample contract and said the final list of seven is right and the sample with no party details gives no mark. Status set to In progress. The code blocks of T1 to T3 match the files | Milestone 1 closed |
 | 12 Dec 2026 | Owner answered questions 24 to 32 | Milestone 5 |
 | 12 Dec 2026 | Owner answered questions 33 to 40 (guard, budget for both stages, plan kept in step, failed calls, reasoning) | Milestone 6 |
 | 12 Dec 2026 | Milestone 6 written, with a diff for each of T1 to T3. Built in a scratch tree of milestone 5; diffs replayed task by task; the finished build passed the CI jobs `check` and `windows` on 12 Dec 2026 | Planning |
+| 12 Dec 2026 | Fixes after an outside review: Files, Tests first, Rules and Depends lines for S9-M5-T1 to T8 and S9-M6-T1 to T5; the second `request_refused` row removed from S9-M5-T1; stop rules and the base tree; the `httpx2` check, the milestone 6 reading list and questions 33 to 40 in sections 3 and 4; the owner-only note for the paid tool; per-milestone acceptance and rollback in section 7; unclear references and small slips | Outside reviewer report |
+| 12 Dec 2026 | Owner answered questions 40 and 41; `sending_closed` words and two test names say "until the owner opens sending"; the 7.5 rule on a cache miss is back in S9-M6-T5 | Owner decisions after the outside review |
+| 12 Dec 2026 | Owner answered question 42: a `403` policy or guardrail block maps to `RequestRefusedError`; `failures.py`, the case `err_403_content_policy` and the adapter README changed in S9-M4-T5 | Outside review, item 5 |
+| 12 Dec 2026 | The owner accepted the whole plan. Status set to Accepted. The diffs of milestones 5 and 6 still need their replay on merged code before those milestones are built (question 34) | Owner decision |
 
 ## 9. Notes for the next stage
 
@@ -11649,8 +11684,11 @@ Not yet.
 
 ## 10. Deviations
 
-None yet.
-| 12 Dec 2026 | Fixes after an outside review: Files, Tests first, Rules and Depends lines for S9-M5-T1 to T8 and S9-M6-T1 to T5; the second `request_refused` row removed from S9-M5-T1; stop rules and the base tree; the `httpx2` check, the milestone 6 reading list and questions 33 to 40 in sections 3 and 4; the owner-only note for the paid tool; per-milestone acceptance and rollback in section 7; unclear references and small slips | Outside reviewer report |
-| 12 Dec 2026 | Owner answered questions 40 and 41; `sending_closed` words and two test names say "until the owner opens sending"; the 7.5 rule on a cache miss is back in S9-M6-T5 | Owner decisions after the outside review |
-| 12 Dec 2026 | Owner answered question 42: a `403` policy or guardrail block maps to `RequestRefusedError`; `failures.py`, the case `err_403_content_policy` and the adapter README changed in S9-M4-T5 | Outside review, item 5 |
-| 12 Dec 2026 | The owner accepted the whole plan. Status set to Accepted. The diffs of milestones 5 and 6 still need their replay on merged code before those milestones are built (question 34) | Owner decision |
+| Date | Task | What the build does differently | Why | Behaviour changed |
+| --- | --- | --- | --- | --- |
+| 12 Dec 2026 | S9-M1-T2, T3 | `privacy/tests/test_architecture.py` also changed: its set of public names grew by the new exports | The test lists every public name of `privacy`; it is not in the Files lists | No |
+| 12 Dec 2026 | S9-M1-T2 | `ruff format` rewrote one test line. The grouping test uses a second, separate "Services" in its text, because `group_entities` refuses overlapping suggestions | The formatter; the grouping rule of today | No |
+| 12 Dec 2026 | S9-M1-T3 | The sample test reads the committed privacy fixture and replaces its parties with `()` | The sample has no party details by design | No |
+| 12 Dec 2026 | S9-M1-T11 | `privacy_items` has a third parameter `doubts: Sequence[Doubt] = ()`. The five doubt codes are tested through the private helper `_doubt_lines`, and the `_top` variants with no clauses | The marks need a place to attach; the plan names no other test path | No |
+| 12 Dec 2026 | S9-M1-T13 | The prompt in Re-run uses `current.side` (the side of the new playbook snapshot), as `privacy --party` does | The plan names no other source of the side | No |
+| 12 Dec 2026 | S9-M1-T15 | The second `ctrl_c_cancels` block sits inside `if change is not None:`, right after the lines that set `added_places` and `added_first` | The plan does not say where it goes; the steps run again only when there is a change | No |
