@@ -133,6 +133,11 @@ def test_a_found_company_loses_all_its_endings() -> None:
             "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
             id="full_width_comma",
         ),
+        pytest.param(
+            "Fee\tAcme Widgets Ltd. Acme Widgets delivers.",
+            "⟦Company 1⟧. ⟦Company 1⟧ delivers.",
+            id="after_a_tab",
+        ),
     ],
 )
 def test_the_rule_hides_the_company_and_its_short_name(text: str, expected: str) -> None:

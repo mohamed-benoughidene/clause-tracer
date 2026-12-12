@@ -136,14 +136,20 @@ def find_companies(text: str) -> tuple[PiiSuggestion, ...]:
         words = [
             (start + word.start(), word.group()) for word in re.finditer(r"\S+", text[start:end])
         ]
-        first = _name_start([word for _, word in words])
-        if first is None:
-            continue
-        suggestions.append(
-            PiiSuggestion(
-                span=Span(start=words[first][0], end=end),
-                kind=PlaceholderKind.COMPANY,
-                source=PiiSource.RULE,
+        candidates = [words]
+        # A name can follow another table cell: also read the last cell alone.
+        last_cell = text.rfind("\t", start, end) + 1
+        if last_cell:
+            candidates.append([word for word in words if word[0] >= last_cell])
+        for candidate in candidates:
+            first = _name_start([word for _, word in candidate])
+            if first is None:
+                continue
+            suggestions.append(
+                PiiSuggestion(
+                    span=Span(start=candidate[first][0], end=end),
+                    kind=PlaceholderKind.COMPANY,
+                    source=PiiSource.RULE,
+                )
             )
-        )
     return unique_sorted(suggestions)
