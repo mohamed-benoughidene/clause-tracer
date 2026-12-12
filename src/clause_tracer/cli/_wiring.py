@@ -72,6 +72,23 @@ def build_run_deps(
     )
 
 
+def read_line(prompt: str) -> str | None:
+    """Read one typed line, and show the prompt only on a terminal.
+
+    Input:   the prompt text.
+    Output:  the line without its line ending, or None at the end of input.
+    Effects: writes the prompt to standard error on a terminal; reads standard input.
+    """
+
+    if sys.stdin.isatty():
+        sys.stderr.write(prompt)
+        sys.stderr.flush()
+    line = sys.stdin.readline()
+    if line == "":
+        return None
+    return line.rstrip("\r\n")
+
+
 def build_cli_env() -> CliEnv:
     """Build the command-line environment from the real system.
 
@@ -83,6 +100,7 @@ def build_cli_env() -> CliEnv:
 
     _reconfigure(sys.stdout)
     _reconfigure(sys.stderr)
+    _reconfigure(sys.stdin, encoding="utf-8")
     return CliEnv(
         settings_path=settings_path(),
         clock=SystemClock(),
@@ -99,9 +117,13 @@ def build_cli_env() -> CliEnv:
         input_classes={},
         new_cancel_flag=CancelFlag,
         catch_ctrl_c=True,
+        read_line=read_line,
     )
 
 
-def _reconfigure(stream: TextIO) -> None:
+def _reconfigure(stream: TextIO, *, encoding: str | None = None) -> None:
     if isinstance(stream, io.TextIOWrapper):
-        stream.reconfigure(errors="replace")
+        if encoding is None:
+            stream.reconfigure(errors="replace")
+        else:
+            stream.reconfigure(encoding=encoding, errors="replace")

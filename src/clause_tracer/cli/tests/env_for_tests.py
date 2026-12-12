@@ -6,7 +6,7 @@ in a `conftest.py`.
 
 import io
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend, PasswordBackend
@@ -33,6 +33,7 @@ def make_env(
     backend: PasswordBackend | None = None,
     detector: PiiDetector | None = None,
     detector_name: str | None = None,
+    read_line: Callable[[str], str | None] | None = None,
 ) -> CliEnv:
     """One command-line environment with a settings file under `tmp_path`."""
 
@@ -78,4 +79,11 @@ def make_env(
         },
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,
+        read_line=read_line or _no_line,
     )
+
+
+def _no_line(prompt: str) -> str | None:
+    """Read no line, for a test that asks nothing."""
+
+    return None
