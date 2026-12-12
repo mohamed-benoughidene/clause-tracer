@@ -77,6 +77,7 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `NoPrivateModelError` | Model service | `no_private_model` |
 | `ModelTimeoutError` | Model service | `model_timeout` |
 | `ModelReplyInvalidError` | Model service | `model_reply_invalid` |
+| `RequestRefusedError` | Model service | `request_refused` |
 | `SecretStoreUnavailableError` | Local | `secret_store_unavailable` |
 | `StorageCorruptError` | Local | `storage_corrupt` |
 | `SchemaTooNewError` | Local | `schema_too_new` |

@@ -26,7 +26,7 @@ from clause_tracer.core import (
     AiRequest,
     CallInputs,
     Level,
-    ModelServiceError,
+    ModelReplyInvalidError,
     PanelPart,
     PiiDetector,
     Position,
@@ -144,7 +144,7 @@ def _call[M: BaseModel](
 
     try:
         reply = ai.complete(build(note))
-    except ModelServiceError:
+    except ModelReplyInvalidError:
         return None
     parsed = parse_reply(model, reply.text)
     return parsed.value if isinstance(parsed, ReplyParsed) else None

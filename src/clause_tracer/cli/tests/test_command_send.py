@@ -36,6 +36,7 @@ from clause_tracer.core import (
     Document,
     EmptyInputError,
     FixedClock,
+    RateLimitedError,
     RawKind,
     ReviewId,
     ReviewStatus,
@@ -170,6 +171,20 @@ def test_cancel_interrupts(tmp_path: Path) -> None:
     )
     assert send(env, review_id=review_id) is ExitCode.INTERRUPTED
     assert "stopped at step 8" in _stderr(env)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        assert row.status is ReviewStatus.INTERRUPTED
+
+
+def test_a_rate_limit_stops_the_review_and_prints_the_wait(tmp_path: Path) -> None:
+    client = CountingClient()
+    client.fail_at = {1: RateLimitedError(retry_after_seconds=30)}
+    env, review_id = _prepared(tmp_path, extra_steps=(echo_step(),), ai_client=client)
+    assert send(env, review_id=review_id) is ExitCode.MODEL_SERVICE
+    printed = _stderr(env)
+    assert "asked for a wait of 30 seconds" in printed
+    assert f"clause-tracer resume --review {review_id}" in printed
     with open_engine(env) as engine:
         row = engine.store.load_review(review_id)
         assert row is not None

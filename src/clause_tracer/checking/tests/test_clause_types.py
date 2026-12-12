@@ -3,6 +3,8 @@
 import json
 from collections.abc import Iterable, Mapping, Sequence
 
+import pytest
+
 from clause_tracer.checking.clause_types import sort_not_covered
 from clause_tracer.checking.matching import ClauseText
 from clause_tracer.checking.requests import CallSettings
@@ -10,6 +12,7 @@ from clause_tracer.checking.tests.scripted_ai import ScriptedAi, ScriptedReply
 from clause_tracer.core import (
     ClauseId,
     ClauseTypes,
+    ModelReplyInvalidError,
     ModelTimeoutError,
     NotCoveredClause,
     PrivacyMode,
@@ -89,13 +92,18 @@ def test_a_type_outside_the_list_is_dropped_and_counted() -> None:
 
 def test_a_failed_batch_gives_something_else_for_each_clause_in_it() -> None:
     outcome, _ = _run(
-        {"clause_type": [ModelTimeoutError, ModelTimeoutError]},
+        {"clause_type": [ModelReplyInvalidError, ModelReplyInvalidError]},
         clauses=(_clause("c1"), _clause("c2")),
     )
     assert outcome.items == (
         NotCoveredClause(clause_id=ClauseId("c1"), clause_type="Something else"),
         NotCoveredClause(clause_id=ClauseId("c2"), clause_type="Something else"),
     )
+
+
+def test_a_service_error_goes_up_to_the_caller() -> None:
+    with pytest.raises(ModelTimeoutError):
+        _run({"clause_type": [ModelTimeoutError]})
 
 
 def test_batches_are_25_clauses() -> None:

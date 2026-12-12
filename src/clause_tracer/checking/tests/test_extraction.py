@@ -4,6 +4,8 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 
+import pytest
+
 from clause_tracer.checking.extraction import extract_values
 from clause_tracer.checking.matching import ClauseText
 from clause_tracer.checking.requests import CallSettings
@@ -22,6 +24,7 @@ from clause_tracer.core import (
     Level,
     MatchFound,
     MatchOutcome,
+    ModelReplyInvalidError,
     ModelTimeoutError,
     NothingFound,
     NumberRule,
@@ -255,10 +258,15 @@ def test_reply_that_obeys_a_planted_instruction_changes_nothing() -> None:
     assert ReasonCode.NO_VALUE in label.reasons
 
 
-def test_timeout_is_never_missing() -> None:
-    outcome, _ = _run({"extract": [ModelTimeoutError, ModelTimeoutError]})
+def test_a_reply_error_twice_is_never_missing() -> None:
+    outcome, _ = _run({"extract": [ModelReplyInvalidError, ModelReplyInvalidError]})
     assert outcome.values == ()
     assert outcome.failed_positions == (PositionId("1"),)
+
+
+def test_a_service_error_goes_up_to_the_caller() -> None:
+    with pytest.raises(ModelTimeoutError):
+        _run({"extract": [ModelTimeoutError]})
 
 
 def test_words_positions_are_not_extracted() -> None:
@@ -471,7 +479,7 @@ def _run_two_clauses(replies: Sequence[ScriptedReply]) -> tuple[ExtractionOutcom
 
 
 def test_a_broken_retry_keeps_the_good_first_values() -> None:
-    broken_replies: tuple[ScriptedReply, ...] = ("", ModelTimeoutError)
+    broken_replies: tuple[ScriptedReply, ...] = ("", ModelReplyInvalidError)
     for broken in broken_replies:
         outcome, client = _run_two_clauses([broken])
         assert outcome.failed_positions == ()

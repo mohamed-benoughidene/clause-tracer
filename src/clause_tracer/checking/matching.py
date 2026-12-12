@@ -33,7 +33,7 @@ from clause_tracer.core import (
     MatchFound,
     MatchOutcome,
     MatchUnconfirmed,
-    ModelServiceError,
+    ModelReplyInvalidError,
     NothingFound,
     Position,
     PositionId,
@@ -138,7 +138,7 @@ def _ask[M: BaseModel](
         request = build(note)
         try:
             reply = ai.complete(request)
-        except ModelServiceError as error:
+        except ModelReplyInvalidError as error:
             if attempt == 2:
                 return None, CallFailed(code=error.code)
             continue

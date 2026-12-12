@@ -43,7 +43,7 @@ from clause_tracer.core import (
     GoverningLaw,
     MatchFound,
     MatchOutcome,
-    ModelServiceError,
+    ModelReplyInvalidError,
     Position,
     PositionId,
     PositionType,
@@ -141,7 +141,7 @@ def _ask[M: BaseModel](
             raise ReviewCancelled({"step": "extract"})
         try:
             reply = ai.complete(build(note))
-        except ModelServiceError:
+        except ModelReplyInvalidError:
             if attempt == attempts:
                 return None, True
             continue

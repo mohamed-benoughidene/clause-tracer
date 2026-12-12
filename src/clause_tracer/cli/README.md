@@ -210,6 +210,7 @@ A log line and a details text hold codes, class names, ids, counts and costs. Th
 - On Windows, an `OSError` with `EINVAL` that reaches `main` is treated as a closed output: exit 5, with no words and no log line.
 - A `logs` folder that exists but is read-only does not stop a command. Python prints "--- Logging error ---" and a traceback.
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
+- In the words of a model-service failure, `[n]` is the number of the step in the runner (about 12 steps), not the "step 2 of 4" of the screens. The rows `invalid_api_key` and `no_private_model` are for the command line only. Stage 9, milestone 5, changes both.
 - The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).
 - A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8).
 - The step cache key does not hold the owner's data files: `checking/templates/panel.toml`, `starters/starter_keywords.toml`, `starters/clause_types.toml` and `checking/prompt_files/sample_lines.toml`. After a change to one of them, a saved result can be used again.

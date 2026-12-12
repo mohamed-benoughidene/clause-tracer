@@ -26,7 +26,7 @@ from clause_tracer.core import (
     CancelCheck,
     ClauseId,
     ClauseTypes,
-    ModelServiceError,
+    ModelReplyInvalidError,
     NotCoveredClause,
     ReviewCancelled,
 )
@@ -74,7 +74,7 @@ def _ask[M: BaseModel](
             raise ReviewCancelled({"step": "types"})
         try:
             reply = ai.complete(build(note))
-        except ModelServiceError:
+        except ModelReplyInvalidError:
             if attempt == 2:
                 return None
             continue

@@ -6,6 +6,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
+import pytest
+
 from clause_tracer.checking.ai_text import write_ai_text
 from clause_tracer.checking.panel import build_panel, load_templates
 from clause_tracer.checking.requests import CallSettings
@@ -17,6 +19,7 @@ from clause_tracer.core import (
     FakePiiDetector,
     Level,
     MatchFound,
+    ModelTimeoutError,
     NumberRule,
     PanelPart,
     Position,
@@ -154,6 +157,11 @@ def test_good_words_text_is_returned() -> None:
     assert result[PanelPart.READING_1] == GOOD_READING
     assert result[PanelPart.READING_2] == GOOD_READING_2
     assert result[PanelPart.QUESTION] == GOOD_QUESTION
+
+
+def test_a_service_error_goes_up_to_the_caller() -> None:
+    with pytest.raises(ModelTimeoutError):
+        _run({"words_text": [ModelTimeoutError]})
 
 
 def test_a_law_word_fails_then_the_second_reply_passes() -> None:

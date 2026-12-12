@@ -103,13 +103,19 @@ def test_report_error_prints_words_details_and_logs(tmp_path: Path, logger: logg
     assert "code=storage_corrupt class=StorageCorruptError exit=5" in lines[0]
 
 
-def test_report_error_for_a_code_with_no_words() -> None:
+def test_report_error_for_a_model_service_code_uses_its_words() -> None:
     stream = io.StringIO()
     exit_code = report_error(
-        NoCreditError(), stream=stream, logger=None, version="0.0.0", values={}, step=None
+        NoCreditError(),
+        stream=stream,
+        logger=None,
+        version="0.0.0",
+        values={"id": "review-1", "n": 3},
+        step=None,
     )
     assert exit_code is ExitCode.MODEL_SERVICE
-    assert "Code: no_credit" in stream.getvalue()
+    assert "Your OpenRouter credit ran out at step 3." in stream.getvalue()
+    assert "fault in the app" not in stream.getvalue()
 
 
 def test_interrupt_prints_no_details(tmp_path: Path, logger: logging.Logger) -> None:
