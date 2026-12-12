@@ -58,6 +58,7 @@ from clause_tracer.core import (
     Span,
     StorageCorruptError,
     UnreadableFileError,
+    fold_for_matching,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
 from clause_tracer.privacy import find_typed, kept_rows
@@ -455,6 +456,10 @@ def _make_correction(
         return _keep_correction(review_id, change, outputs), ()
     if change.action is CorrectionAction.RESTORE:
         return _restore_correction(review_id, change, corrections), ()
+    if change.action is CorrectionAction.MERGE:
+        return _merge_correction(review_id, change, outputs), ()
+    if change.action is CorrectionAction.SPLIT:
+        return _split_correction(review_id, change, outputs), ()
     raise ValueError("this change is not built yet")
 
 
@@ -532,6 +537,59 @@ def _restore_correction(
         raise CommandRefused("bad_kept_row", {"id": review_id, "row": line})
     kind, texts = lines[line - 1]
     return PrivacyCorrection(action=CorrectionAction.RESTORE, kind=kind, texts=texts)
+
+
+def _merge_correction(
+    review_id: ReviewId, change: ListChange, outputs: Mapping[str, object]
+) -> PrivacyCorrection:
+    """Join two rows of the list into one placeholder."""
+
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    items = privacy_items(document, entities)
+    first, second = change.rows
+    for row in (first, second):
+        if row < 1 or row > len(items):
+            raise CommandRefused("bad_row", {"id": review_id, "row": row})
+    if first == second:
+        raise CommandRefused("same_row", {})
+    left = items[first - 1]
+    right = items[second - 1]
+    if entities[first - 1].kind is not entities[second - 1].kind:
+        raise CommandRefused("same_kind", {"first": first, "second": second})
+    return PrivacyCorrection(
+        action=CorrectionAction.MERGE,
+        kind=entities[first - 1].kind,
+        texts=(*left.variants, *right.variants),
+    )
+
+
+def _split_correction(
+    review_id: ReviewId, change: ListChange, outputs: Mapping[str, object]
+) -> PrivacyCorrection:
+    """Take one name out of a row, into its own placeholder."""
+
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    items = privacy_items(document, entities)
+    row = change.rows[0]
+    if row < 1 or row > len(items):
+        raise CommandRefused("bad_row", {"id": review_id, "row": row})
+    item = items[row - 1]
+    name = change.name
+    if name is None or name < 1 or name > len(item.variants):
+        raise CommandRefused(
+            "bad_variant",
+            {"id": review_id, "row": row, "variant": name if name is not None else 0},
+        )
+    folded = {fold_for_matching(" ".join(one.split())).text for one in item.variants}
+    if len(folded) == 1:
+        raise CommandRefused("split_one", {"id": review_id, "row": row})
+    return PrivacyCorrection(
+        action=CorrectionAction.SPLIT,
+        kind=entities[row - 1].kind,
+        texts=(item.variants[name - 1],),
+    )
 
 
 def _saved_corrections(store: ReviewStore, review_id: ReviewId) -> tuple[PrivacyCorrection, ...]:

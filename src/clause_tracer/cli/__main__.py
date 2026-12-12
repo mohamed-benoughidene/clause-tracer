@@ -59,6 +59,20 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
                     rows=(args.tick,),
                     name=None,
                 )
+            elif args.same is not None:
+                change = ListChange(
+                    action=CorrectionAction.MERGE,
+                    kind=None,
+                    rows=tuple(args.same),
+                    name=None,
+                )
+            elif args.split is not None:
+                change = ListChange(
+                    action=CorrectionAction.SPLIT,
+                    kind=None,
+                    rows=(args.split[0],),
+                    name=args.split[1],
+                )
             code = privacy(
                 chosen,
                 review_id=review_id,
@@ -143,6 +157,8 @@ def _parser() -> argparse.ArgumentParser:
     privacy_choice.add_argument("--add", choices=[kind.value for kind in PlaceholderKind])
     privacy_choice.add_argument("--untick", type=int, metavar="ITEM")
     privacy_choice.add_argument("--tick", type=int, metavar="LINE")
+    privacy_choice.add_argument("--same", nargs=2, type=int, metavar=("ROW", "ROW"))
+    privacy_choice.add_argument("--split", nargs=2, type=int, metavar=("ROW", "NAME"))
     send_command = commands.add_parser("send")
     send_command.add_argument("--review", required=True)
     resume_command = commands.add_parser("resume")
