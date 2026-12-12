@@ -401,3 +401,12 @@ def test_a_review_with_one_party_runs_as_now(tmp_path: Path) -> None:
     text = _stdout(env)
     assert "Your party details were kept." in text
     assert "1. Zebulon Quillfeather" not in text
+
+
+def test_a_digit_that_is_not_ascii_is_refused(tmp_path: Path) -> None:
+    env, review_id, _client = _two_party_review(tmp_path, answer="²")
+    before = _parties(env, review_id)
+    with pytest.raises(CommandRefused) as raised:
+        rerun(env, review_id=review_id)
+    assert raised.value.key == "bad_party_number"
+    assert _parties(env, review_id) == before

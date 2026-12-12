@@ -67,12 +67,16 @@ def kept_rows(
 
 def _added(corrections: Sequence[PrivacyCorrection]) -> tuple[tuple[PlaceholderKind, str], ...]:
     added: dict[_Key, tuple[PlaceholderKind, str]] = {}
+    typed: dict[_Key, tuple[PlaceholderKind, str]] = {}
     for change in corrections:
         for text in change.texts:
+            key = _key(change.kind, text)
             if change.action is CorrectionAction.ADD:
-                added[_key(change.kind, text)] = (change.kind, text)
+                typed[key] = added[key] = (change.kind, text)
             elif change.action is CorrectionAction.KEEP:
-                added.pop(_key(change.kind, text), None)
+                added.pop(key, None)
+            elif change.action is CorrectionAction.RESTORE and key in typed:
+                added[key] = typed[key]
     return tuple(added.values())
 
 

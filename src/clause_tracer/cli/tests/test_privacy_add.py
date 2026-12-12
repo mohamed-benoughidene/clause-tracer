@@ -1,6 +1,8 @@
 """The `--add` change of the privacy list (S9-M1-T8)."""
 
+import dataclasses
 import io
+import signal
 from pathlib import Path
 from typing import cast
 
@@ -178,3 +180,18 @@ def test_no_change_keeps_the_sample_list(tmp_path: Path) -> None:
     assert _entities(env, review_id) == before
     assert _corrections(env, review_id) == []
     assert "To replace something the check missed" in _stdout(env)
+
+
+def test_the_add_question_does_not_catch_ctrl_c(tmp_path: Path) -> None:
+    env, review_id = _reviewed(tmp_path)
+    seen: list[object] = []
+
+    def ask(prompt: str) -> str | None:
+        seen.append(signal.getsignal(signal.SIGINT))
+        return NAME
+
+    before = signal.getsignal(signal.SIGINT)
+    env = dataclasses.replace(env, catch_ctrl_c=True, read_line=ask)
+    assert privacy(env, review_id=review_id, confirm=False, change=_add()) is ExitCode.OK
+    assert seen == [before]
+    assert signal.getsignal(signal.SIGINT) == before

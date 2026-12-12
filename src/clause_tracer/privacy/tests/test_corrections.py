@@ -208,3 +208,13 @@ def test_an_added_part_of_a_company_joins_its_entity() -> None:
     assert _entity_texts(text, entities) == [
         ("company-1", ["Development Services Agreement", "Services"])
     ]
+
+
+def test_a_typed_name_comes_back_after_keep_and_restore() -> None:
+    text = "Foo Bar signs."
+    add = _correction(CorrectionAction.ADD, PERSON, "Foo Bar")
+    keep = _correction(CorrectionAction.KEEP, PERSON, "Foo Bar")
+    restore = _correction(CorrectionAction.RESTORE, PERSON, "Foo Bar")
+
+    assert _read(text, _apply(text, (), (add, keep))) == []
+    assert _read(text, _apply(text, (), (add, keep, restore))) == [(PERSON, USER, "Foo Bar")]

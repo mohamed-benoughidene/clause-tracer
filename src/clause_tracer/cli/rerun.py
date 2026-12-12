@@ -161,7 +161,8 @@ def _ask_party(
     if answer is None or not answer.strip():
         return False
     typed = answer.strip()
-    if not typed.isdigit() or not 1 <= int(typed) <= len(parties):
+    is_a_party_number = typed.isascii() and typed.isdigit() and 1 <= int(typed) <= len(parties)
+    if not is_a_party_number:
         raise CommandRefused(
             "bad_party_number",
             {"id": review_id, "row": typed, "count": len(parties)},

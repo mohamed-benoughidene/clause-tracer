@@ -405,12 +405,13 @@ def privacy(
         added_first: Span | None = None
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(review_id, steps, engine.deps, flag)
-            if change is not None:
-                corrections = _saved_corrections(engine.store, review_id)
-                correction, hits = _make_correction(env, review_id, change, outputs, corrections)
-                _save_correction(engine.store, review_id, correction, env.clock.now())
-                added_places = len(hits)
-                added_first = hits[0] if hits else None
+        if change is not None:
+            corrections = _saved_corrections(engine.store, review_id)
+            correction, hits = _make_correction(env, review_id, change, outputs, corrections)
+            _save_correction(engine.store, review_id, correction, env.clock.now())
+            added_places = len(hits)
+            added_first = hits[0] if hits else None
+            with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
                 outputs = run_steps(review_id, steps, engine.deps, flag)
         if added_first is not None:
             _print_added(env, added_places, added_first, outputs)
