@@ -1750,6 +1750,8 @@ Order: S9-M3-T1 (names), then the owner's commit S9-M3-T2, then the code. Some t
 
 #### S9-M3-T1: names and slots for the new panel words (`checking`)
 
+- [x] Done, 13 Dec 2026.
+
 - Build: add the names `several`, `unconfirmed`, `unconfirmed_many`, `mixed_named`, `mixed_one`, `mixed_many`, `mixed_end_two`, `mixed_end_many` and `vague_no_quote` to `_NAMES` in `checking/panel.py`, and the slots `places` and `clauses` to `SLOT_NAMES` in the same file and to `CLOSED_SLOTS` in `checking/tests/test_panel.py`. Nothing else changes. The owner's entries of S9-M3-T2 need these names, because `load_templates` refuses a key or a slot that is not on the lists.
 ```diff
 diff --git a/src/clause_tracer/checking/panel.py b/src/clause_tracer/checking/panel.py
@@ -1803,6 +1805,8 @@ index 5b54a40..8874e8b 100644
 - Depends on: none.
 
 #### S9-M3-T2: the owner's words and tables (Owner)
+
+- [x] Done, 13 Dec 2026.
 
 - Build: the owner reads the diff and makes one commit. The commit holds only the files below and has the footer `Owner-Approved-Tables: yes`, because it changes an owner table and the guard forbids that in the same step as code (T11). The owner accepted every row on 11 Dec 2026 (questions 12 to 22 in part 6).
   - `panel.toml`: 13 new entries: four for a vague number with no quote word (`lead.vague_no_quote.any`, `source_line.vague_no_quote.any`, `other_level.vague_no_quote.number`, `question.vague_no_quote.any`), one for a reply that was broken twice (`what_to_check.reply_broken_twice.any`) and eight for the law line (`law.several.any`, `law.unconfirmed.any`, `law.unconfirmed_many.any`, `law.mixed_named.any`, `law.mixed_one.any`, `law.mixed_many.any`, `law.mixed_end_two.any`, `law.mixed_end_many.any`). The first comment names the new slots.
@@ -2087,6 +2091,8 @@ index d377584..bccd287 100644
 - Depends on: S9-M3-T1.
 
 #### S9-M3-T3: a refused or timed-out request stops the review (`core`, `checking`, `cli`)
+
+- [x] Done, 13 Dec 2026.
 
 - Build:
   - `core/errors.py`: new `RequestRefusedError(ModelServiceError)` with `code = "request_refused"`. Export it from `core/__init__.py` and add its row to the `core` README (Constitution S3).
@@ -2678,6 +2684,8 @@ index 66ad4f8..33d57c5 100644
 - Depends on: S9-M3-T2.
 
 #### S9-M3-T4: a clause with no type, and the value and clause that decide a label (`checking`, `core`, `cli`)
+
+- [x] Done, 13 Dec 2026.
 
 - Build:
   - `checking/clause_types.py`: a clause that the reply leaves out, or types with a name outside the closed list, gets `SOMETHING_ELSE`, in batch order. `dropped_ids` still counts the unknown names. The `types` step goes to version 2 in `cli/pipeline.py`. (Question 16.)
@@ -3310,6 +3318,8 @@ index a78ebcf..aab8b79 100644
 
 #### S9-M3-T5: panel words that code could not write (`checking`)
 
+- [x] Done, 13 Dec 2026.
+
 - Build:
   - `checking/panel.py`: the keys of the five new entries, used when the first reason is vague wording and the value has no quote word. `slots["quote_word"]` is set only when `raw_value` is not blank. The `reason.*.words` and `question.*.words` fallbacks are skipped for `NothingFound`.
   - A number computed from an amount and a total (percent rule, no `number`): the value is `amount * 100 / total` with the fewest decimals (0 to 4, rounded half up) that still differ from the limit when the exact value differs. So 1 of 8 is "13 percent", 2004 of 10000 against a limit of 20 is "20.04 percent", and 2000 of 10000 is "20 percent".
@@ -3870,6 +3880,8 @@ index 8874e8b..680ea4d 100644
 - Depends on: S9-M3-T2, S9-M3-T4.
 
 #### S9-M3-T6: the law line for several clauses (`core`, `checking`, `cli`)
+
+- [x] Done, 13 Dec 2026.
 
 - Build:
   - `core/results.py`: `ExtractionOutcome` loses `governing_law` and gains `governing_laws: tuple[GoverningLaw, ...]` and `unconfirmed_law_clauses: tuple[ClauseId, ...]`. Update the `core` README row. The `extract` step goes to version 2.
@@ -4703,6 +4715,8 @@ index 10650c0..0e08411 100644
 
 #### S9-M3-T7: the owner's files are part of the step key (`cli`)
 
+- [x] Done, 13 Dec 2026.
+
 - Build: `StepSpec` gains `data_files: tuple[Path, ...] = ()`. `cache_key` adds a field `data_files` (the SHA-256 of each file, in order) only when the tuple is not empty, so a step with no data files keeps its old key. The `match` step names `starter_keywords.toml`, the `text` step names `panel.toml` and `sample_lines.toml` (a new public `SAMPLE_LINES_PATH` in `checking/ai_text.py`), and the `types` step names `clause_types.toml`. `input_key` also changes when an owner file changes, so the step runs again. A saved AI call is found by the hash of its request (`_StepAiCaller.call` in `cli/runner.py` returns a saved reply with the same `request_sha256` before it calls the service). So a call whose request the file did not change is not paid for again, and a call whose request the file did change is made again and paid for. A changed key never makes the runner refuse: the runner then finds no saved output and runs the step. Update the `cli` README (the diff also removes its known limit "The step cache key does not hold the owner's data files", which is no longer true) and the runner paragraph of system design section 7. Saved reviews: their keys change, so these three steps run again once.
 ```diff
 diff --git a/docs/system-design.md b/docs/system-design.md
@@ -4928,6 +4942,8 @@ index 7b8a204..dda9b7e 100644
 
 #### S9-M3-T8: names fill only the greeting and the sign-off (`outputs`)
 
+- [x] Done, 13 Dec 2026.
+
 - Build: `fill_names` in `outputs/message.py` splits the text at blank lines, replaces `[TO]` and `[FROM]` in the first block and the last block only, and returns `lines` unchanged. A topic such as "Pay [TO] in 30 days" keeps its marker. Update the `outputs` README.
 ```diff
 diff --git a/src/clause_tracer/outputs/README.md b/src/clause_tracer/outputs/README.md
@@ -5012,6 +5028,8 @@ index b70adbc..5e0a040 100644
 - Depends on: none.
 
 #### S9-M3-T9: two private names become public (`cli`)
+
+- [x] Done, 13 Dec 2026.
 
 - Build: `cli/rerun.py` imports `_LogFaults` and `_run_sent` from `cli/commands.py`. Rename the class to `LogFaults` and the function to `run_sent`, in every file of the repository that uses them (find them with `grep -rn "_LogFaults\|_run_sent" src tests`; milestone 1 adds more uses). Do not edit the old plan files. In `LogFaults.__exit__`, name the one unnamed condition: after the check `not isinstance(error, Exception)`, write `is_a_refusal = isinstance(error, CommandRefused)` and `if is_a_refusal or is_closed_output(error): return`. The two checks stay in this order so that `mypy --strict` still narrows `error`. Update the one mention in the `cli` README.
   The scratch run, on `main`, gave this diff:
@@ -5172,6 +5190,581 @@ index 3e9392d..8a29aad 100644
 - Rules: none.
 - Depends on: S9-M1-T12 and S9-M1-T13 (`cli/rerun.py` gets its party step in T13).
 
+#### S9-M3-T11: fixes from the milestone 3 review
+
+Added 13 Dec 2026, owner approved. A code review of milestone 3 found faults that the plan's own code carries. It is done before S9-M3-T10.
+
+- Build: apply the diff below with `git apply`. Change nothing else. It does this:
+  - `core/labels.py`: for an unsure label, the value or judged level that carries the first reason goes first, deciding or not. Otherwise the deciding one goes first. New `judged_deciding_first`. Without this, the panel step stops with an error when clause 1 has no number and clause 2 says "5 business days".
+  - `checking/panel.py`, `cli/pipeline.py`: `build_panel` takes `first_clause`, so a wording position names the deciding clause. The AI text takes its clause number from the same evidence as its quote.
+  - `checking/panel.py`: a computed percentage keeps its difference from the preferred limit too, not only from the acceptable limit.
+  - Docstrings that said a model error is retried or swallowed, four wrong task numbers, and the `core` and `checking` READMEs.
+- Tests first: the diff adds them, in `checking/tests/test_panel.py` and `cli/tests/test_deciding_order.py`.
+- Done when: `scripts/check.sh` exits 0. If the Spec 14.5 replay or another saved expected value changes, stop and report it. Do not regenerate it.
+- Depends on: S9-M3-T1 to S9-M3-T9.
+
+~~~diff
+diff --git a/docs/system-design.md b/docs/system-design.md
+index f654817..a6749a5 100644
+--- a/docs/system-design.md
++++ b/docs/system-design.md
+@@ -466,7 +466,7 @@ One base `ClauseTracerError(code, context)` in `core`, with a small tree of expe
+ 
+ ## 7. Caching, resume and cost
+ 
+-**The runner** is plain Python in `cli`, with no orchestration framework ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md)). Each step is a `StepSpec(name, version, output_shape, output_many, prompt_hash, raw_inputs, step_inputs, run, prompt_steps, data_files)`. `prompt_steps` lists the prompt names that the step may send (empty means its own name); the runner refuses a request with any other name. `data_files` lists the owner files that the step reads; the key holds the hash of each, so an edit of an owner file makes the step run again (S9-M3-T9). The runner computes a key from the step name and version, prompt hash, model, privacy mode, the hashes of the step's inputs and the hashes of its data files. If the store holds a finished output for that key, it loads it. Otherwise the step runs and its output is saved under the key. Before each AI call the runner asks `cli` for a frozen copy of the current settings and reads the privacy mode from the review's own record, so a change applies from the next AI call and never in the middle of one ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md), amendment of 3 Dec 2026). A finished AI step is also saved under a key with no model and no privacy mode, so it is kept while its inputs are unchanged and Resume never pays again for it after a model change (owner, 3 Dec 2026, N5; changed 5 Dec 2026). A field of the key that a step does not use is `null`.
++**The runner** is plain Python in `cli`, with no orchestration framework ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md)). Each step is a `StepSpec(name, version, output_shape, output_many, prompt_hash, raw_inputs, step_inputs, run, prompt_steps, data_files)`. `prompt_steps` lists the prompt names that the step may send (empty means its own name); the runner refuses a request with any other name. `data_files` lists the owner files that the step reads; the key holds the hash of each, so an edit of an owner file makes the step run again (S9-M3-T7). The runner computes a key from the step name and version, prompt hash, model, privacy mode, the hashes of the step's inputs and the hashes of its data files. If the store holds a finished output for that key, it loads it. Otherwise the step runs and its output is saved under the key. Before each AI call the runner asks `cli` for a frozen copy of the current settings and reads the privacy mode from the review's own record, so a change applies from the next AI call and never in the middle of one ([ADR 0005](adr/0005-engine-runner-shapes-and-ports.md), amendment of 3 Dec 2026). A finished AI step is also saved under a key with no model and no privacy mode, so it is kept while its inputs are unchanged and Resume never pays again for it after a model change (owner, 3 Dec 2026, N5; changed 5 Dec 2026). A field of the key that a step does not use is `null`.
+ 
+ **Each AI step is split in two.** The *call* is cached as a raw reply, keyed by a hash of the exact request. The *parse* is a pure, separately versioned function of that raw reply. Three things follow from this one mechanism:
+ 
+diff --git a/src/clause_tracer/checking/README.md b/src/clause_tracer/checking/README.md
+index 3f9fce9..f00d7ce 100644
+--- a/src/clause_tracer/checking/README.md
++++ b/src/clause_tracer/checking/README.md
+@@ -344,7 +344,7 @@ key outside that grammar, a slot outside the closed list, or the slot
+ `heading`, which has no source in stage 8.
+ 
+ `build_panel(*, position, label, values, match, templates, snapshot_is_starter,
+-clause_numbers, clause_headings, ai_parts=None) -> PositionPanel` picks the
++clause_numbers, clause_headings, ai_parts=None, first_clause=None) -> PositionPanel` picks the
+ code-written sentences of one position's panel and fills their slots from
+ checked values only: the number and unit as written, the limit of the
+ snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
+@@ -398,8 +398,6 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
+ - A zero-width or bidi character removed from a quote that holds no marker
+   still gives an unsure label (`quote_not_confirmed`), because that quote is
+   checked once, against the original, and the check refuses it.
+-- `build_panel` leaves out a panel part when a slot of its template has no source. It records nothing and shows no warning.
+-- `sort_not_covered` gives no type to a clause when the reply names a type that is not on the list. The count is kept in `dropped_ids`, and no code in `cli` or `outputs` reads it.
+ - The panel has no sentence for `lookalike_text` unless it is the first reason of an unsure label. Behind another reason, or on a walk-away from a clean quote, only the warning for the whole contract tells the user. `hidden_text` and `undecodable_text` behave the same way.
+ 
+ ## Depends on
+diff --git a/src/clause_tracer/checking/ai_text.py b/src/clause_tracer/checking/ai_text.py
+index fb7e341..42a6e6d 100644
+--- a/src/clause_tracer/checking/ai_text.py
++++ b/src/clause_tracer/checking/ai_text.py
+@@ -169,7 +169,8 @@ def write_ai_text(
+              client; the call settings; the known-name callable.
+     Output:  the AI-written parts by `PanelPart`, or None when the second reply
+              fails a scan or the call fails twice.
+-    Raises:  nothing.
++    Raises:  a ModelServiceError other than ModelReplyInvalidError, which stops
++             the review.
+     Effects: AI calls through `ai` (T2).
+     """
+ 
+diff --git a/src/clause_tracer/checking/extraction.py b/src/clause_tracer/checking/extraction.py
+index 625b8d0..5a97b94 100644
+--- a/src/clause_tracer/checking/extraction.py
++++ b/src/clause_tracer/checking/extraction.py
+@@ -130,7 +130,7 @@ def _ask[M: BaseModel](
+     build: Callable[[str | None], AiRequest],
+     attempts: int = 2,
+ ) -> tuple[M | None, bool]:
+-    """Send one request, retry a broken reply or a model error once.
++    """Send one request, retry a broken reply once; any other model error goes up.
+ 
+     Output: the parsed value, or None, and True when the call failed.
+     """
+diff --git a/src/clause_tracer/checking/judging.py b/src/clause_tracer/checking/judging.py
+index 33add84..caadc37 100644
+--- a/src/clause_tracer/checking/judging.py
++++ b/src/clause_tracer/checking/judging.py
+@@ -102,7 +102,7 @@ def _ask[M: BaseModel](
+     build: Callable[[str | None], AiRequest],
+     attempts: int = 2,
+ ) -> tuple[M | None, bool]:
+-    """Send one request, retry a broken reply or a model error once.
++    """Send one request, retry a broken reply once; any other model error goes up.
+ 
+     Output: the parsed value, or None, and True when the call failed.
+     """
+diff --git a/src/clause_tracer/checking/panel.py b/src/clause_tracer/checking/panel.py
+index 675d483..493c4e1 100644
+--- a/src/clause_tracer/checking/panel.py
++++ b/src/clause_tracer/checking/panel.py
+@@ -200,16 +200,17 @@ def _is_computed_percent(value: CheckedValue, position: Position) -> bool:
+     )
+ 
+ 
+-def _percent_text(value: CheckedValue, limit: Decimal) -> str:
++def _percent_text(value: CheckedValue, limits: tuple[Decimal, ...]) -> str:
+     """The computed share with the fewest decimals (0 to 4) that still shows
+-    a difference from the limit when the exact share differs from it."""
++    a difference from each limit when the exact share differs from it."""
+ 
+     assert value.amount is not None and value.total is not None
+     exact = value.amount * 100 / value.total
+     shown = exact
+     for decimals in range(5):
+         shown = exact.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+-        if (shown == limit) == (exact == limit):
++        keeps_each_difference = all((shown == limit) == (exact == limit) for limit in limits)
++        if keeps_each_difference:
+             break
+     return _plain(shown)
+ 
+@@ -419,7 +420,7 @@ def law_line(
+              clause that gives a place names it. A clause with no number and no
+              short heading is "a clause with no number". It never changes a label.
+     Raises:  KeyError for a missing template key.
+-    Effects: none (T1, S9-M3-T8).
++    Effects: none (T1, S9-M3-T6).
+     """
+ 
+     def phrase(clause_id: ClauseId) -> str:
+@@ -486,6 +487,7 @@ def build_panel(
+     clause_numbers: Mapping[ClauseId, str | None],
+     clause_headings: Mapping[ClauseId, str | None],
+     ai_parts: Mapping[PanelPart, str] | None = None,
++    first_clause: ClauseId | None = None,
+ ) -> PositionPanel:
+     """Every sentence of one position's panel, with its author.
+ 
+@@ -498,13 +500,17 @@ def build_panel(
+              named by its heading, else "this clause"; a phrase starts with a
+              capital when it begins a sentence: at the start of the text, or
+              directly after ". ".
++    `first_clause` is the deciding clause of a words position, which has no
++             values; the panel names it first.
+     Raises:  KeyError for a template key or a slot with no value. No entry is
+              dropped without a trace: a label that code can produce always
+              finds the slots of its entries.
+     Effects: none (T1).
+     """
+ 
+-    clause_ids = clauses_deciding_first(_clause_ids(match), values[0].clause_id if values else None)
++    clause_ids = clauses_deciding_first(
++        _clause_ids(match), values[0].clause_id if values else first_clause
++    )
+     slots: dict[str, str] = {
+         "topic": position.topic,
+         "playbook": "the example playbook" if snapshot_is_starter else "your playbook",
+@@ -522,7 +528,8 @@ def build_panel(
+             slots["value"] = _plain(value.number)
+         elif _is_computed_percent(value, position):
+             assert isinstance(position.rule, NumberRule)
+-            slots["value"] = _percent_text(value, position.rule.acceptable_limit)
++            limits = (position.rule.preferred_limit, position.rule.acceptable_limit)
++            slots["value"] = _percent_text(value, limits)
+             slots["unit"] = Unit.PERCENT.value
+         if value.raw_value is not None and value.raw_value.strip():
+             slots["quote_word"] = value.raw_value
+diff --git a/src/clause_tracer/checking/tests/test_panel.py b/src/clause_tracer/checking/tests/test_panel.py
+index f917d19..1c2d8cd 100644
+--- a/src/clause_tracer/checking/tests/test_panel.py
++++ b/src/clause_tracer/checking/tests/test_panel.py
+@@ -1,5 +1,6 @@
+ """The panel builder: the owner table and the template rules (S8-M6-T3)."""
+ 
++import dataclasses
+ import itertools
+ import string
+ import tomllib
+@@ -42,6 +43,7 @@ from clause_tracer.core import (
+     WordsRule,
+     WrittenBy,
+     YesNoRule,
++    judged_deciding_first,
+     label_position,
+     values_deciding_first,
+ )
+@@ -691,6 +693,151 @@ def test_no_label_that_code_can_produce_loses_a_panel_sentence() -> None:
+     assert built > 1000
+ 
+ 
++def _pair_value(
++    clause: ClauseId, extra: dict[str, Any], reasons: tuple[ReasonCode, ...] = ()
++) -> CheckedValue:
++    value = _matrix_value(
++        clause=clause,
++        number=extra.get("number"),
++        raw=extra.get("raw"),
++        answer=None,
++        amount=extra.get("amount"),
++        total=extra.get("total"),
++        vague=extra.get("vague", False),
++        unlimited=extra.get("unlimited", False),
++        reasons=reasons,
++    )
++    return dataclasses.replace(value, unit_as_written=extra.get("unit", "days"))
++
++
++_PAIR_KINDS: tuple[dict[str, Any], ...] = (
++    {"number": Decimal(5), "raw": "5"},
++    {"number": Decimal(50), "raw": "50"},
++    {"raw": ""},
++    {"raw": "soon", "vague": True},
++    {"raw": "unlimited", "unlimited": True},
++    {"number": Decimal(5), "raw": "5 business days", "unit": "business days"},
++    {"number": Decimal(5), "raw": "5 bananas", "unit": "bananas"},
++)
++
++
++def _built_panel(position: Position, item: LabelInput) -> tuple[ToolLabel, str]:
++    """The label and the lead of one item, built as the text step builds them."""
++
++    label = label_position(item, _NO_HIDDEN)
++    judged = judged_deciding_first(item, _NO_HIDDEN)
++    panel = build_panel(
++        position=position,
++        label=label,
++        values=values_deciding_first(item, _NO_HIDDEN),
++        first_clause=judged[0].clause_id if judged else None,
++        match=item.match,
++        templates=load_templates(PANEL_TOML),
++        snapshot_is_starter=False,
++        clause_numbers={_C1: "1", _C2: "2"},
++        clause_headings={_C1: None, _C2: None},
++    )
++    return label, panel.parts[0].text
++
++
++def _two_clause_item(
++    position: Position,
++    values: tuple[CheckedValue, ...] = (),
++    judged: tuple[JudgedLevel, ...] = (),
++) -> LabelInput:
++    match = MatchFound(position_id=position.id, clause_ids=(_C1, _C2))
++    return LabelInput(
++        position=position, match=match, values=values, judged=judged, outside_documents=()
++    )
++
++
++def test_no_pair_of_values_that_code_can_produce_breaks_a_panel() -> None:
++    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
++    # Only the unit conversion gives these two reasons, never a value itself.
++    conversion_only = {ReasonCode.BUSINESS_DAYS, ReasonCode.UNIT_UNKNOWN}
++    injected = (code for code in ReasonCode if code not in conversion_only)
++    reason_sets: list[tuple[ReasonCode, ...]] = [(), *((code,) for code in injected)]
++    built = 0
++    for first, second in itertools.permutations(_PAIR_KINDS, 2):
++        for reasons in reason_sets:
++            for first_reasons, second_reasons in ((reasons, ()), ((), reasons)):
++                values = (
++                    _pair_value(_C1, first, first_reasons),
++                    _pair_value(_C2, second, second_reasons),
++                )
++                try:
++                    _built_panel(position, _two_clause_item(position, values=values))
++                except ValueError:
++                    continue
++                built += 1
++    assert built > 1000
++
++
++def test_the_business_days_value_is_read_when_the_first_value_has_no_number() -> None:
++    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
++    values = (_pair_value(_C1, _PAIR_KINDS[2]), _pair_value(_C2, _PAIR_KINDS[5]))
++
++    _, lead = _built_panel(position, _two_clause_item(position, values=values))
++
++    assert "5 business days" in lead
++
++
++def test_the_vague_lead_quotes_the_vague_value() -> None:
++    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
++    values = (_pair_value(_C1, _PAIR_KINDS[5]), _pair_value(_C2, _PAIR_KINDS[3]))
++
++    _, lead = _built_panel(position, _two_clause_item(position, values=values))
++
++    assert "soon" in lead
++    assert "business" not in lead
++
++
++def test_the_lead_of_an_unsure_label_names_the_clause_of_its_first_reason() -> None:
++    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
++    ranged = dataclasses.replace(
++        _pair_value(_C2, {"number": Decimal(5), "raw": "5 to 9 days"}), range_high=Decimal(9)
++    )
++    values = (_pair_value(_C1, _PAIR_KINDS[2]), ranged)
++
++    label, lead = _built_panel(position, _two_clause_item(position, values=values))
++
++    assert label.reasons[0] is ReasonCode.RANGE
++    assert "clause 2" in lead.lower()
++
++
++def test_a_wording_position_names_the_clause_of_the_deciding_level() -> None:
++    position = _matrix_position(PositionType.WORDS, Unit.DAYS)
++    judged = tuple(
++        JudgedLevel(
++            position_id=position.id,
++            clause_id=clause,
++            evidence=Evidence(
++                clause_id=clause,
++                sentence_ids=(SentenceId(f"{clause}.s1"),),
++                quote=Span(start=0, end=5),
++                placed=True,
++            ),
++            level=level,
++        )
++        for clause, level in ((_C1, Level.PREFERRED), (_C2, Level.WALK_AWAY))
++    )
++
++    label, lead = _built_panel(position, _two_clause_item(position, judged=judged))
++
++    assert label.level is Level.WALK_AWAY
++    assert "clause 2" in lead.lower()
++    assert "clause 1" not in lead.lower()
++
++
++@pytest.mark.parametrize(("amount", "expected"), [("10004", "10.004"), ("10000", "10")])
++def test_a_computed_percentage_keeps_its_difference_from_the_preferred_limit(
++    amount: str, expected: str
++) -> None:
++    value = _percent_value(amount, "100000")
++
++    assert f"{expected} percent" in _percent_panel(value, Level.ACCEPTABLE)
++
++
+ def _percent_value(amount: str, total: str) -> CheckedValue:
+     return _matrix_value(
+         clause=_C1,
+diff --git a/src/clause_tracer/cli/pipeline.py b/src/clause_tracer/cli/pipeline.py
+index 76fa263..100af33 100644
+--- a/src/clause_tracer/cli/pipeline.py
++++ b/src/clause_tracer/cli/pipeline.py
+@@ -37,6 +37,7 @@ from clause_tracer.core import (
+     ClauseId,
+     ClauseTypes,
+     Document,
++    Evidence,
+     ExtractionOutcome,
+     JudgeOutcome,
+     Level,
+@@ -68,6 +69,7 @@ from clause_tracer.core import (
+     UnreadableFileError,
+     WrittenBy,
+     clauses_deciding_first,
++    judged_deciding_first,
+     label_all,
+     original_to_sent_span,
+     unreadable_spans,
+@@ -543,16 +545,22 @@ def _needs_ai_text(position: Position, label: ToolLabel, values: Sequence[Checke
+     return judged_words or vague_value
+ 
+ 
++def _quote_evidence(label: ToolLabel, values: Sequence[CheckedValue]) -> Evidence | None:
++    """The first confirmed evidence of the label, or of its values."""
++
++    found = list(label.evidence)
++    if not found:
++        found = [value.evidence for value in values if value.evidence is not None]
++    return found[0] if found else None
++
++
+ def _evidence_quote(document: Document, label: ToolLabel, values: Sequence[CheckedValue]) -> str:
+     """The first confirmed quote of the label, or of its values, as text."""
+ 
+-    spans = [evidence.quote for evidence in label.evidence]
+-    if not spans:
+-        spans = [value.evidence.quote for value in values if value.evidence is not None]
+-    if not spans:
++    evidence = _quote_evidence(label, values)
++    if evidence is None:
+         return ""
+-    span = spans[0]
+-    return document.text[span.start : span.end]
++    return document.text[evidence.quote.start : evidence.quote.end]
+ 
+ 
+ def _text_scan_context(
+@@ -633,15 +641,18 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
+         for position, item, label in zip(playbook.positions, inputs, labels, strict=True):
+             ai_parts = None
+             values = values_deciding_first(item, unreadable)
++            judged_levels = judged_deciding_first(item, unreadable)
+             if _needs_ai_text(position, label, values):
+                 kind: Literal["words", "vague"] = (
+                     "words" if position.type is PositionType.WORDS else "vague"
+                 )
+                 raw_quote = _evidence_quote(document, label, values)
+-                if raw_quote:
++                evidence = _quote_evidence(label, values)
++                if raw_quote and evidence is not None:
+                     quote = hide(raw_quote)
++                    # The AI names the clause that the quote comes from.
+                     clause_ids = clauses_deciding_first(
+-                        _match_clause_ids(item.match), values[0].clause_id if values else None
++                        _match_clause_ids(item.match), evidence.clause_id
+                     )
+                     clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
+                     ai_parts = write_ai_text(
+@@ -670,6 +681,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
+                     position=position,
+                     label=label,
+                     values=values,
++                    first_clause=judged_levels[0].clause_id if judged_levels else None,
+                     match=item.match,
+                     templates=templates,
+                     snapshot_is_starter=playbook.starter,
+diff --git a/src/clause_tracer/cli/steps.py b/src/clause_tracer/cli/steps.py
+index fe69475..75a1e82 100644
+--- a/src/clause_tracer/cli/steps.py
++++ b/src/clause_tracer/cli/steps.py
+@@ -63,7 +63,7 @@ class StepSpec:
+     differ from its own name; an empty tuple means `(name,)` (S8-M4-T6).
+     `data_files` names the owner files that the step reads (word lists, panel
+     sentences). The key holds the hash of each file, so an edit of one makes
+-    the step run again (S9-M3-T9).
++    the step run again (S9-M3-T7).
+     """
+ 
+     name: str
+diff --git a/src/clause_tracer/cli/tests/test_deciding_order.py b/src/clause_tracer/cli/tests/test_deciding_order.py
+index 115a770..3ac2412 100644
+--- a/src/clause_tracer/cli/tests/test_deciding_order.py
++++ b/src/clause_tracer/cli/tests/test_deciding_order.py
+@@ -6,12 +6,13 @@ Each of the four readers must name the 90 days and clause 2, not the first
+ value in the list.
+ """
+ 
++import dataclasses
+ from decimal import Decimal
+ 
+ from clause_tracer.checking.panel import TEMPLATES_PATH, build_panel, load_templates
+ from clause_tracer.checking.tests.support import one_clause_document
+ from clause_tracer.cli.ask_items import ask_items
+-from clause_tracer.cli.pipeline import _evidence_quote
++from clause_tracer.cli.pipeline import _evidence_quote, _quote_evidence
+ from clause_tracer.core import (
+     CheckedValue,
+     Clause,
+@@ -165,3 +166,20 @@ def test_the_clause_ids_of_the_text_step_put_the_deciding_clause_first() -> None
+         ClauseId("c2"),
+         ClauseId("c1"),
+     )
++
++
++def test_the_quote_and_its_clause_come_from_the_same_evidence() -> None:
++    label = label_position(ITEM, NO_HIDDEN)
++    bare = type(label)(
++        position_id=label.position_id,
++        level=label.level,
++        reasons=label.reasons,
++        evidence=(),
++        written_by=label.written_by,
++    )
++    values = (dataclasses.replace(LATE, evidence=None), SHORT)
++
++    evidence = _quote_evidence(bare, values)
++
++    assert evidence is not None
++    assert evidence.clause_id == ClauseId("c1")
+diff --git a/src/clause_tracer/core/README.md b/src/clause_tracer/core/README.md
+index 8324cb5..bf34758 100644
+--- a/src/clause_tracer/core/README.md
++++ b/src/clause_tracer/core/README.md
+@@ -248,7 +248,8 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are
+ | `words_verdict(judged: JudgedLevel, unreadable: UnreadableSpans) -> ValueVerdict` | the judged level, kept as it is | An unsure judgement is unsure with `JUDGED_UNSURE`; hidden or undecodable text under it → unsure (Rule 9) |
+ | `combine_rule_4(verdicts: tuple[ValueVerdict, ...]) -> tuple[Level, tuple[ReasonCode, ...]]` | the Rule 4 level and the sorted reasons of every value | Walk-away if any readable value is walk-away, else unsure if any value is unsure, else the worst level. Readable values that differ between clauses add `CLAUSES_DISAGREE`. An empty tuple raises `ValueError` |
+ | `label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel` | the label of one position (Rules 3, 4, 7 and 10) | Raises `ValueError` when any part names another position, the rule class does not match the type, or a words position holds values (or a number/yes-no one holds judged levels). A failed call, an unconfirmed match or a found match with no value is unsure. Missing takes the rule's no level for yes/no, else the position's missing level. An outside document makes the label unsure, except a walk-away Rule 4 step 1 gave. `written_by` is AI only for a words position the AI judged to a readable level (ADR 0002). The evidence of the verdicts that give the label's level comes first, so the first evidence is the deciding one |
+-| `values_deciding_first(item: LabelInput, unreadable: UnreadableSpans) -> tuple[CheckedValue, ...]` | the values of a number or yes/no position, the value that gives the label first | For a found match, the values with a verdict at the Rule 4 level come first, each group in input order. Any other match, and a words position, keep the input order |
++| `values_deciding_first(item: LabelInput, unreadable: UnreadableSpans) -> tuple[CheckedValue, ...]` | the values of a number or yes/no position, the value the panel reads first | For a found match, the values with a verdict at the Rule 4 level come first. For an unsure level, the values that carry the first reason come first, deciding or not. Each group keeps the input order. Any other match, and a words position, keep the input order |
++| `judged_deciding_first(item: LabelInput, unreadable: UnreadableSpans) -> tuple[JudgedLevel, ...]` | the judged levels of a words position, the one the panel reads first | The same order as `values_deciding_first`. Any other match, and a number or yes/no position, keep the input order |
+ | `clauses_deciding_first(clause_ids: tuple[ClauseId, ...], first: ClauseId \| None) -> tuple[ClauseId, ...]` | the clause ids with `first` moved to the front | Returns the input when `first` is None or not in the tuple |
+ | `label_all(playbook: Playbook, inputs: tuple[LabelInput, ...], unreadable: UnreadableSpans) -> tuple[ToolLabel, ...]` | one label per playbook position, in playbook order | Raises `ValueError` when a position has no input, two inputs name one position, or an input names a position not in the playbook |
+ | `to_plain(value: object) -> object` | the value as JSON-serialisable plain data | Checked in this order: `None`, `bool`, `int`, `float` stay; an `Enum` member becomes its value; a `str` stays; a `Decimal` becomes its `str`; a `datetime` becomes its `isoformat`; `bytes` become base64 ascii; a tuple or list becomes a list; a `Mapping` becomes a dict (a non-`str` key raises `TypeError`); a dataclass instance becomes `{"__type__": <qualname>, <field>: <plain>, ...}`. Anything else raises `TypeError(f"cannot hash {type(value).__name__}")` |
+diff --git a/src/clause_tracer/core/__init__.py b/src/clause_tracer/core/__init__.py
+index f7db072..fd20cce 100644
+--- a/src/clause_tracer/core/__init__.py
++++ b/src/clause_tracer/core/__init__.py
+@@ -140,6 +140,7 @@ from clause_tracer.core.labels import (
+     clauses_deciding_first,
+     combine_rule_4,
+     evidence_reasons,
++    judged_deciding_first,
+     label_all,
+     label_position,
+     level_for_limits,
+@@ -451,6 +452,7 @@ __all__: list[str] = [
+     "estimate_calls",
+     "estimate_cost",
+     "evidence_reasons",
++    "judged_deciding_first",
+     "find_lookalikes",
+     "plain_letters",
+     "fold_for_matching",
+diff --git a/src/clause_tracer/core/labels.py b/src/clause_tracer/core/labels.py
+index d2c270d..b9fe83e 100644
+--- a/src/clause_tracer/core/labels.py
++++ b/src/clause_tracer/core/labels.py
+@@ -281,19 +281,31 @@ def combine_rule_4(verdicts: tuple[ValueVerdict, ...]) -> tuple[Level, tuple[Rea
+ def _deciding_first[T](
+     entries: Sequence[T], verdicts_of: Callable[[T], list[ValueVerdict]]
+ ) -> list[tuple[T, list[ValueVerdict]]]:
+-    """Each entry with its verdicts, the entries that decide the level first.
+-
+-    The level is the one Rule 4 gives for all verdicts. An entry decides when
+-    one of its verdicts has that level. The order inside each group is kept.
++    """Each entry with its verdicts, the entry the panel reads first.
++
++    The level and the reasons are the ones Rule 4 gives for all verdicts. An
++    entry decides when one of its verdicts has that level. The deciding entries
++    come first. For an unsure level, the entries that carry the first reason
++    come first, deciding or not, because the panel words name that reason. When
++    no entry carries it, the deciding entries come first. The order inside each
++    group is kept.
+     """
+ 
+     pairs = [(entry, verdicts_of(entry)) for entry in entries]
+     if not pairs:
+         return pairs
+-    level, _ = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
+-    deciding = [pair for pair in pairs if any(v.level is level for v in pair[1])]
+-    others = [pair for pair in pairs if not any(v.level is level for v in pair[1])]
+-    return deciding + others
++    level, reasons = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
++    is_deciding = [any(v.level is level for v in verdicts) for _, verdicts in pairs]
++    leads = is_deciding
++    if level is Level.UNSURE and reasons:
++        carries_first_reason = [
++            any(reasons[0] in v.reasons for v in verdicts) for _, verdicts in pairs
++        ]
++        if any(carries_first_reason):
++            leads = carries_first_reason
++    front = [pair for pair, leading in zip(pairs, leads, strict=True) if leading]
++    back = [pair for pair, leading in zip(pairs, leads, strict=True) if not leading]
++    return front + back
+ 
+ 
+ def _value_verdicts(
+@@ -334,6 +346,19 @@ def values_deciding_first(
+     return tuple(value for value, _ in _value_verdicts(item, unreadable))
+ 
+ 
++def judged_deciding_first(item: LabelInput, unreadable: UnreadableSpans) -> tuple[JudgedLevel, ...]:
++    """The judged levels of a words position, the deciding one first.
++
++    A found match gives the same order as `values_deciding_first`. Any other
++    match, and a number or yes/no position, keep the order of the input. The
++    panel names the clause of the first one.
++    """
++
++    if not isinstance(item.match, MatchFound) or not item.judged:
++        return item.judged
++    return tuple(judged for judged, _ in _judged_verdicts(item, unreadable))
++
++
+ def clauses_deciding_first(
+     clause_ids: tuple[ClauseId, ...], first: ClauseId | None
+ ) -> tuple[ClauseId, ...]:
+diff --git a/src/clause_tracer/outputs/message.py b/src/clause_tracer/outputs/message.py
+index 57f4ec1..d1026ba 100644
+--- a/src/clause_tracer/outputs/message.py
++++ b/src/clause_tracer/outputs/message.py
+@@ -265,7 +265,7 @@ def fill_names(message: Message, to_name: str, from_name: str, tone: Tone) -> Me
+ 
+     Only the greeting (the first block) and the sign-off (the last block) are
+     filled. A marker in a topic, a clause or a contract name stays as it is, and
+-    `lines` is returned unchanged (S9-M3-T10).
++    `lines` is returned unchanged (S9-M3-T8).
+     """
+ 
+     values = {"[TO]": _display_name(to_name, tone), "[FROM]": _display_name(from_name, tone)}
+~~~
+
 #### S9-M3-T10: the full check
 
 - Build: run `scripts/check.sh` and `.venv/bin/lint-imports` on the finished branch. Do not regenerate any saved expected output. If a saved expected output differs, stop and report it to the owner.
@@ -5179,7 +5772,7 @@ index 3e9392d..8a29aad 100644
 - Tests first: none.
 - Done when: both commands exit 0, and the full test run passes on CI (Linux and Windows).
 - Rules: none.
-- Depends on: S9-M3-T1 to S9-M3-T9.
+- Depends on: S9-M3-T1 to S9-M3-T9, and S9-M3-T11.
 
 ### Milestone 4: the link to the AI service, tested with no network
 
@@ -11695,6 +12288,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | Owner answered questions 40 and 41; `sending_closed` words and two test names say "until the owner opens sending"; the 7.5 rule on a cache miss is back in S9-M6-T5 | Owner decisions after the outside review |
 | 12 Dec 2026 | Owner answered question 42: a `403` policy or guardrail block maps to `RequestRefusedError`; `failures.py`, the case `err_403_content_policy` and the adapter README changed in S9-M4-T5 | Outside review, item 5 |
 | 12 Dec 2026 | The owner accepted the whole plan. Status set to Accepted. The diffs of milestones 5 and 6 still need their replay on merged code before those milestones are built (question 34) | Owner decision |
+| 13 Dec 2026 | New task S9-M3-T11, run before S9-M3-T10. A code review of milestone 3 found that the panel step could stop on a two-clause number position, that the panel could name the wrong clause or quote the wrong words, and that a computed percentage could round onto the preferred limit. The task also corrects docstrings and task numbers | Owner approved |
 
 ## 9. Notes for the next stage
 
@@ -11712,3 +12306,8 @@ Not yet.
 | 12 Dec 2026 | S9-M1-T15 | The second `ctrl_c_cancels` block sits inside `if change is not None:`, right after the lines that set `added_places` and `added_first` | The plan does not say where it goes; the steps run again only when there is a change | No |
 | 12 Dec 2026 | S9-M2-T3 | Two blank lines before the test block appended to `test_name_gaps.py` | `ruff format --check` needs them; the plan block is unchanged | No |
 | 12 Dec 2026 | S9-M2-T7 | The three new "Rules" paragraphs sit at the end of the Rules section, and the new known limits at the end of the known-limits list | The plan names no position | No |
+| 13 Dec 2026 | S9-M3-T1 | The commit subject is shorter than the one in the plan | The plan's subject is longer than GIT_CONVENTIONS.md allows | No |
+| 13 Dec 2026 | S9-M3-T3, T4 | Both were committed with 4 `test_panel_table` rows failing | The plan says these rows fail until S9-M3-T5 | No |
+| 13 Dec 2026 | S9-M3-T5 | A second `vague_no_quote` line in `_NAMES` was removed | The plan's diffs added it twice | No |
+| 13 Dec 2026 | S9-M3-T6 | One hunk of the diff was not applied | Its change was already in the file | No |
+| 13 Dec 2026 | S9-M3-T9 | The rename was done by search and replace, not with the plan's diff, and `ruff` sorted the imports of `cli/rerun.py` again | The diff did not apply after milestone 1 | No |
