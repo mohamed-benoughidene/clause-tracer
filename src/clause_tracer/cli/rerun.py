@@ -3,7 +3,9 @@
 Re-run takes a new snapshot of the playbook as it is now, keeps each
 check whose position still sets the same levels, resets the decision and
 the label of a changed position (its note stays), and keeps an orphaned
-check as it is. Nothing is deleted.
+check as it is. Nothing is deleted. When the review has two parties or
+more, it asks which one is the user's before the snapshot, and saves the
+choice. The names and addresses never change there (Spec 4.2).
 """
 
 import dataclasses
@@ -13,7 +15,13 @@ from typing import Any, TextIO
 
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
-from clause_tracer.cli.commands import _LogFaults, _run_sent, screen_text, sent_steps_for
+from clause_tracer.cli.commands import (
+    _latest_parties,
+    _LogFaults,
+    _run_sent,
+    screen_text,
+    sent_steps_for,
+)
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
@@ -22,6 +30,7 @@ from clause_tracer.cli.runner import check_steps
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
     Clause,
+    Party,
     Playbook,
     PositionCheck,
     PositionId,
@@ -103,14 +112,78 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
         if current is None:
             raise CommandRefused("playbook_deleted", {"id": review_id})
         check_steps(sent_steps_for(env, engine, row), engine.deps)
-        previous = _latest_snapshot(engine.store, review_id)
         now = env.clock.now()
+        parties = _latest_parties(engine.store, review_id)
+        party_changed = _ask_party(env, engine.store, review_id, parties, current.side, now)
+        previous = _latest_snapshot(engine.store, review_id)
         _save_snapshot(engine.store, review_id, current, now)
         carried = carry_checks(previous, current, engine.store.load_position_checks(review_id), now)
         for check in carried.reset:
             engine.store.save_position_check(check)
-        _print_plan(env.stdout, engine.store, review_id, current, previous, carried)
+        _print_plan(
+            env.stdout,
+            engine.store,
+            review_id,
+            current,
+            previous,
+            carried,
+            party_kept=not party_changed,
+        )
         return _run_sent(env, engine, row)
+
+
+def _ask_party(
+    env: CliEnv,
+    store: ReviewStore,
+    review_id: ReviewId,
+    parties: tuple[Party, ...],
+    side: str,
+    now: datetime,
+) -> bool:
+    """Ask which party is the user's, and save it when it moves. True when it moved."""
+
+    if len(parties) < 2:
+        return False
+    if env.stdout_is_terminal:
+        for number, party in enumerate(parties, start=1):
+            _line(
+                env.stdout,
+                plain_words("party_row", None, {"row": number, "name": screen_text(party.name)}),
+            )
+    chosen = next((index for index, party in enumerate(parties) if party.yours), 0)
+    answer = env.read_line(
+        plain_words(
+            "ask_which_party",
+            None,
+            {"side": side, "name": screen_text(parties[chosen].name)},
+        )
+    )
+    if answer is None or not answer.strip():
+        return False
+    typed = answer.strip()
+    if not typed.isdigit() or not 1 <= int(typed) <= len(parties):
+        raise CommandRefused(
+            "bad_party_number",
+            {"id": review_id, "row": typed, "count": len(parties)},
+        )
+    number = int(typed) - 1
+    if number == chosen:
+        return False
+    moved = tuple(
+        dataclasses.replace(party, yours=index == number) for index, party in enumerate(parties)
+    )
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.PARTY_DETAILS,
+            payload=encode(moved),
+            saved_at=now,
+        )
+    )
+    store.mark_changed(review_id, now)
+    return True
 
 
 def _latest_snapshot(store: ReviewStore, review_id: ReviewId) -> Playbook:
@@ -142,10 +215,13 @@ def _print_plan(
     current: Playbook,
     previous: Playbook,
     carried: CarryResult,
+    *,
+    party_kept: bool,
 ) -> None:
     calls = _call_estimate(store, review_id, current)
     _line(stream, plain_words("rerun_calls", None, {"n": calls}))
-    _line(stream, plain_words("rerun_party_kept", None, {}))
+    if party_kept:
+        _line(stream, plain_words("rerun_party_kept", None, {}))
     for check in carried.reset:
         topic = _topic(current, check.position_id)
         _line(stream, plain_words("rerun_reset", None, {"position": screen_text(topic)}))
