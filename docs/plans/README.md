@@ -31,7 +31,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-07-presidio-adapter.md](stage-07-presidio-adapter.md) | The plan for build stage 7: the Presidio adapter, the stored detector findings and the planted-entity set. Milestone 1 changes `core` (the detector error, the port docstring, the `DetectorFindings` shape) and also `cli/words.py` (the words of the error); milestone 4 changes `cli` |
 | [stage-08-checking.md](stage-08-checking.md) | The plan for build stage 8: `checking` and the message templates, with changes to `core`, `ingest`, `cli`, `outputs` and the docs. It has eight milestones, not the two to six this README asks for; the owner chose eight on 7 Dec 2026 |
 | [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, written down and not run. Each waits for the stage 9 spend ledger and the owner's yes for the run |
-| [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Draft: the OpenRouter adapter and the first real run. Six milestones; milestones 1 to 4 (name list control, names the app misses, failures and leftovers, the AI client tested with no network) are written |
+| [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Draft: the OpenRouter adapter and the first real run. Six milestones; milestones 1 to 5 (name list control, names the app misses, failures and leftovers, the AI client tested with no network, the client connected to the app) are written |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -268,7 +268,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 
 | Point | Full text |
 | --- | --- |
-| **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows the price in dollars. | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
+| **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows no price (owner, 11 and 12 Dec 2026). | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
 | Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9 (question 3: stage 8 did not extend Rule 9 to the evidence trail); question 26, a known limit; and the paid-run checks, which wait in the gated tasks file | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [stage 8 gated tasks](stage-08-gated-tasks.md), [testing strategy 7.5](../testing-strategy.md#75-budget) |
 | Stage 8, leftover 1: a panel part is left out with no record when a template slot has no source. Stage 9 fixes it (owner, 11 Dec 2026) | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
 | Stage 8, leftover 2: a clause whose type is outside the closed list gets no type, and the count of dropped types is not read by any code. Stage 9 fixes it (owner, 11 Dec 2026) | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
@@ -325,7 +325,7 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 | Work | Moved to | Full text |
 | --- | --- | --- |
 | The four privacy fixes (untick, merge, split, replace text) and computing doubt marks, before anything is sent | Stage 9, first milestone | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
-| The cost estimate shown before sending, the spend ledger and the cap | Stage 9 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
+| The spend ledger and the cap (the cost estimate was dropped by the owner on 11 Dec 2026, and no cost is shown) | Stage 9 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Re-run (Spec 6.3) | Stage 8 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), [system design 15.8](../system-design.md#158-stage-8-checking-and-the-message-templates) |
 | The message's ticks and tone, the message itself and suggestions, kept as user state, with their store shapes | Stage 11 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), system design 3.4 "Left to later stages" |
 | Customers, their store shape and the Customers screen (no stage 6 command makes a customer) | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), system design 3.4 "Left to later stages" |

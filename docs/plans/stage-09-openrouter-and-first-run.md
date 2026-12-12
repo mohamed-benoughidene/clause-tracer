@@ -4,7 +4,7 @@
 | --- | --- |
 | **Stage** | 9 |
 | **Status** | Draft |
-| **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter` |
+| **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring` |
 | **Accepted on** | Not yet |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
 
@@ -36,9 +36,10 @@ When the stage is done, the user can correct the name list of a review on the co
 - [Testing strategy](../testing-strategy.md) sections 6.4, 7.5 and 8.
 - [Stage 9 adapter design choices](../../reports/Stage%209%20adapter%20design%20choices.md), section 4 for milestone 1.
 - [`privacy` README](../../src/clause_tracer/privacy/README.md) and [`cli` README](../../src/clause_tracer/cli/README.md).
+- For milestone 5: [Spec](../spec.md) sections 8.1 to 8.3 and 9, [ADR 0015](../adr/0015-provider-ready-seam.md) item 3, and the [`cli` README](../../src/clause_tracer/cli/README.md).
 - For milestone 4: [Spec](../spec.md) sections 6.2, 8.1 and 8.2, [ADR 0005](../adr/0005-engine-runner-shapes-and-ports.md), [testing strategy](../testing-strategy.md) sections 6.4 and 6.5, and the [adapter README](../../src/clause_tracer/adapters/openrouter/README.md).
 
-Milestones 1 to 4 are written. The owner is asked before each later milestone is written.
+Milestones 1 to 5 are written. The owner is asked before each later milestone is written.
 
 ### Decisions used by milestone 1
 
@@ -94,7 +95,7 @@ Milestones 1 to 4 are written. The owner is asked before each later milestone is
 ## 4. Checks before starting
 
 - `scripts/check.sh` exits 0 on `main`.
-- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, and milestone 4 needs question 23.
+- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, milestone 4 needs question 23, and milestone 5 needs questions 25 to 32 (question 24 was replaced the same day).
 
 ## 5. Milestones and tasks
 
@@ -5079,7 +5080,7 @@ What changes for the user: nothing yet. The app still makes no real call. This m
 - The key, the contract text and the service's own message text appear in no log and no error.
 - The position prompt puts the contract text first and the position last, so the AI service can cache the contract part across positions. This changes 11 saved hashes (question 23).
 
-Left to later milestones: the key check, the model list, the wiring in `cli` and the price list (milestone 5); the spend ledger, the cap, the cache-miss warning (system design 15.9; it needs the order of the calls of a whole review) and the first real run (milestone 6). Open for the owner, to be asked in milestone 6: a timed-out call can still be billed by the provider although the app sees no cost, and the client tries it up to three more times. The ledger of milestone 6 must say how it counts such a call, and that touches the $4.75.
+Left to later milestones: the key check, the wiring in `cli` and the commands (milestone 5; the model list is not read there and no price list is used, question 25); the spend ledger, the cap, the cache-miss warning (system design 15.9; it needs the order of the calls of a whole review) and the first real run (milestone 6). Open for the owner, to be asked in milestone 6: a timed-out call can still be billed by the provider although the app sees no cost, and the client tries it up to three more times. The ledger of milestone 6 must say how it counts such a call, and that touches the $4.75.
 
 Order: S9-M4-T1 to T8 as written. The scratch run applied the eight diffs in this order from the merged tree of milestones 1 to 3 and ran ruff, the format check, `mypy --strict` and the named tests after each. The full suite (4,647 tests) passed on the finished tree.
 
@@ -6968,6 +6969,3297 @@ index 503d293..14891fb 100644
 - Rules: none.
 - Depends on: S9-M4-T1 to S9-M4-T7.
 
+### Milestone 5: the link connected to the app
+
+Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below).
+
+What changes for the user:
+
+- `clause-tracer key set` saves the OpenRouter key in the system password store. `clause-tracer key check` asks OpenRouter whether it accepts the key.
+- `clause-tracer privacy --private-mode on|off` sets the Private mode of a review. Off asks one question first (Spec 8.2).
+- The app shows no money figure: no estimate before sending, no cost while running or when done, and no account credit (owner, 11 and 12 Dec 2026).
+- `send` and `resume` still send nothing. They refuse with words, `sending_closed`, until milestone 6 has the spend cap. A review that has no key says so (`no_key`).
+
+Left to milestone 6: the spend ledger, the cap, the cache-miss warning and the first real run, and turning on real sending (the line that connects `make_ai_client` in `build_cli_env`).
+
+Order: S9-M5-T1 to T8 as written. **STATUS: the diffs are not yet proven on the merged milestone 1.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **Before this plan is accepted, the diffs must be applied again on the merged milestone 1 and 2** (a step on the list of the planner). **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
+
+#### Decisions used by milestone 5
+
+| Decision | Source |
+| --- | --- |
+| The app shows no money figure and makes no estimate. The cost stays in the saved replies (`usage.cost`) and in `core.total_cost`, for the spend cap of milestone 6 | Owner, 11 and 12 Dec 2026 (questions 25 and 28) |
+| The key check reads the HTTP status and nothing else. The model list is not read, and no price is parsed | Question 25 |
+| Real sending stays closed in this milestone: `build_cli_env` sets `make_ai_client` to `None`. The path that builds the client is tested with a fake factory | Planner, to keep the spend cap first |
+| The key is saved in the system password store under the provider id `openrouter` (ADR 0015 item 3 names no id). The key is read from a hidden prompt, never from the command line | Planner pick; the owner is told in the report |
+| `privacy --private-mode` starts from the Settings default, and Off asks one yes or no question (Spec 8.2). The stop in the middle of a run is left to the desktop app | Owner, 11 Dec 2026 (question 26) |
+| `ReviewStore` gets `set_privacy_mode` (a Draft only) | Owner, 11 Dec 2026 (question 27) |
+
+#### S9-M5-T1: the owner words (`cli/words.py`, `cli/refusals.py`, `docs/ux-copy.md`, `prototype/`)
+
+Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, the removal of `rerun_calls`, and the screen words that lose a money figure. The owner accepted the sheet on 12 Dec 2026 (question 29). **Do not change a word.** `cli/words.py` has a test that compares its rows with ux-copy 4.19.
+
+- Build: add these rows to ux-copy 4.19, after the row `review_ready`, and the same words to `_WORDS` in `cli/words.py`.
+
+```text
+| `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
+| `key_saved` | Output of `key set`, no code | The [service] key is saved. Check it with `clause-tracer key check`. |
+| `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
+| `key_ok` | Output of `key check`, no code | [service] accepts the key. |
+| `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | [service] turned down the key. Run `clause-tracer key set` to save a new one. |
+| `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
+| `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
+| `sending_closed` | Exit 2, until the spend cap exists (build stage 9, milestone 6) | Sending to the AI service is not open in this version. Nothing was sent. |
+| `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
+| `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
+| `private_is_off` | Output of `privacy --private-mode`, no code | Private mode is off for review [id]. The contract goes to AI models that may keep it. Names and addresses are still replaced. |
+```
+
+```python
+    ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
+    ("key_saved", None): ("The {service} key is saved. Check it with clause-tracer key check."),
+    ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),
+    ("key_ok", None): ("{service} accepts the key."),
+    ("key_rejected", None): (
+        "{service} turned down the key. Run clause-tracer key set to save a new one."
+    ),
+    ("key_not_checked", None): (
+        "Clause Tracer could not reach {service} to check the key. Check your connection, "
+        "then run clause-tracer key check again."
+    ),
+    ("no_key", None): (
+        "No {service} key is saved yet. Run clause-tracer key set, then run this command again."
+    ),
+    ("sending_closed", None): (
+        "Sending to the AI service is not open in this version. Nothing was sent."
+    ),
+    ("private_off_ask", None): (
+        "Turn private mode off for this review? The contract goes to AI models that may keep "
+        "it. Names and addresses are still replaced. Type yes to turn it off:"
+    ),
+    ("private_is_on", None): ("Private mode is on for review {id}."),
+    ("private_is_off", None): (
+        "Private mode is off for review {id}. The contract goes to AI models that may keep it. "
+        "Names and addresses are still replaced."
+    ),
+```
+
+- Build: add the five refusals to the exit-code table in `cli/refusals.py`: `key_empty` (`ExitCode.LOCAL`), `key_rejected` and `key_not_checked` (`ExitCode.MODEL_SERVICE`), `no_key` and `sending_closed` (`ExitCode.USAGE`).
+- Build: in `cli/tests/test_refusals.py` add the five keys with those codes to the expected dictionary. This is a changed expected value: it is on the list of question 30.
+- Build: the words that name the service use a slot (owner, 12 Dec 2026, question 31). `cli/words.py` gets the constant `SERVICE_NAME = "OpenRouter"`, and `words_for`, `plain_words` and `message_line` fill the slot `service` from it (a value passed by the caller wins). The rows `invalid_api_key`, `no_credit` and the six rows above that name the service (`key_saved`, `key_ok`, `key_rejected`, `key_not_checked`, `no_key`) read `{service}` in the code and `[service]` in ux-copy: "[service] turned down your key at step [n].", "Your [service] credit ran out at step [n].", "The [service] key is saved.", "[service] accepts the key.", "[service] turned down the key.", "Clause Tracer could not reach [service] to check the key.", "No [service] key is saved yet.". In ux-copy the screen rows Wrong key, No credit, the Sidebar ("[service] key saved") and the Settings rows Key, Change key and Remove key use `[service]` too. The prototype shows the words as they read today. Kept with the name "OpenRouter": the key guide, the placeholder `sk-or-…`, the key error that names it, the maintainer note, the `key_prompt` row and the history rows. The two lines that say who receives the contract use the slot too (owner, 12 Dec 2026, question 32): the privacy summary "[n] words go to [service], with …" and "What gets sent" ("Only your positions and the contract go to [service], …"). The prototype pages show the words as they read today. `cli/tests/test_words.py` adds `service` to the allowed slots. The printed words do not change, so no expected test value changes.
+- Build: the screens lose every money figure. In `docs/ux-copy.md` and the prototype pages make these changes:
+  - Sentence "A typical review costs about $0.30 to $0.60" goes from the Key intro and step 2 (`prototype/index.html`), and the maintainer note for it goes.
+  - Home empty state: "It takes about 3 minutes." (`prototype/home.html`).
+  - Privacy check: the row "Cost" becomes "Time | About 3 minutes" (the footer of `prototype/privacy-check.html`).
+  - Progress, later steps, interrupted progress and the cancel dialog lose "Spent so far", "of about $0.42" and "So far it has cost $0.05." (`prototype/running.html`, with the script that wrote them).
+  - Done: "Your review is ready · Took 4 min · [Open the review]" (the cost goes).
+  - Re-run dialog: no estimated cost. The button reads "Re-run" (`prototype/review.html`).
+  - "Models and cost" is "Models" (the menu, the dialog and the sentence "This review cost $0.39 so far" go).
+  - The pattern row "Cost on a button" goes from ux-copy 3, and the example of money in the Numbers rule.
+  - `prototype/states.html`: the line for the Running page loses "cost".
+  - Leave the history rows of ux-copy (the old review notes) as they are.
+- Done when: `cli/tests/test_words.py` and `test_refusals.py` pass, and `.venv/bin/uv run python scripts/copy_lint.py` shows 0 FAIL and no new WARN.
+
+**Diff of S9-M5-T1** (apply in this order):
+
+```diff
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -121,21 +121,20 @@
+ 
+ **Capitals:** sentence case for headings and buttons. Capitalise a label when it's named as a label: on stamps, in the group headings of the Labels list, and in "should be Walk-away, not Preferred". Use lower case when it describes something: "This one is a walk-away."
+ 
+-**Numbers:** digits always ("3 days", "2 rounds"). Money is "$0.42", "about $0.39". Clauses are "§ 5.4" in lists and panels, and "5.4" in sentences.
++**Numbers:** digits always ("3 days", "2 rounds"). Clauses are "§ 5.4" in lists and panels, and "5.4" in sentences.
+ 
+ ## 3. Patterns
+ 
+ | Pattern | Shape | Example |
+ | --- | --- | --- |
+ | Primary button | Verb + object, says what happens | "Send for review", "Save key", "Delete review" |
+-| Cost on a button | Put the cost in the label | "Re-run for about $0.39" |
+ | Confirmation title | The action as a question, with the thing named | "Delete “Design retainer”?", "Turn private mode off for this review?" |
+ | Confirmation body | What happens, what stays, "This can't be undone." last | "Those reviews keep their own copy and won't change. You can't re-run them. This can't be undone." |
+ | Confirmation buttons | Cancel, then the action's own words | "Cancel" / "Delete playbook"; "Keep running" / "Cancel review" |
+ | Error | What happened + what to do. Mention what's kept. Every error has a fix. | "This PDF is pictures of pages, so its text can't be read. Upload a Word version, or paste the text." |
+ | Banner (top) | What's true + why it matters + one action. Only two banners remain: the practice review and the changed playbook. Never more than one at a time. The other warnings are Read first rows (4.7). | "Your playbook changed after this review ran. The labels use the old limits. [Re-run]" |
+ | Small line | One fact, one sentence, as a quiet line (the law line in the review) | "This contract follows England and Wales law." |
+-| Empty state | What's missing + what it does + how to start. Don't repeat the button. | "No reviews yet. Check a contract against your playbook. It takes about 3 minutes and costs about $0.39." |
++| Empty state | What's missing + what it does + how to start. Don't repeat the button. | "No reviews yet. Check a contract against your playbook. It takes about 3 minutes." |
+ | Toast | Past tense or a fact, 1 to 5 words. Longer news goes in a notice. | "Saved", "Copied", "Review deleted", "Key works. Saved." |
+ | Panel lead | The label in one sentence, then the plain why. Name the level, never "good" or "bad". | "This one is a walk-away. You'd wait 60 days to be paid; your limit is 30." |
+ | Source line | `[Label] by your playbook: [fact], your limit is [value].` Code writes it, and it sits inside “More” in the detail | "Acceptable by your playbook: the deposit is 25%, a level you accept." |
+@@ -158,18 +157,17 @@
+ | Secondary button (Welcome) | Check your own contract |
+ | Back (Key) | Back |
+ | Heading (Key) | Add your OpenRouter key |
+-| Intro (Key) | It runs on your computer with your own OpenRouter key, the account that pays for the AI. A typical review costs about $0.30 to $0.60. |
++| Intro (Key) | It runs on your computer with your own OpenRouter key, the account that pays for the AI. |
+ | Key field | OpenRouter key · placeholder `sk-or-…` · Show (a button that reveals the key; its label changes while the key is shown) |
+ | Spaces trimmed | Spaces removed. (said when a pasted key had spaces or line breaks around it) |
+ | Empty key | Paste your key first. It starts with sk-or-. |
+ | Buttons (Key) | Save key (the primary button of this view) · Skip for now |
+ | Checking state (new) | Checking key… |
+-| Key works | Key works. Credit left: $3.10. Opening your reviews… |
++| Key works | Key works. Opening your reviews… |
+ | Key error | OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-. |
+ | Key guide summary | No key yet? Get one in 4 steps |
+ | Step 1 | Create an OpenRouter account · openrouter.ai · free to sign up · [Open site (opens in your browser)] |
+-| Step 2 | Add credit · A typical review costs about $0.30 to $0.60. |
+-| Maintainer note (not on screen) | The "$0.30 to $0.60" figure is an estimate, not a measurement (ADR 0010, action 6). Replace it with the measured cost after the first paid run (Spec 13). It is in the Key intro and in step 2. |
++| Step 2 | Add credit |
+ | Step 3 | Turn off Safety Retention · In OpenRouter: Settings › Privacy. Then providers don't keep your contract, except for legally required safety screening. · [Open privacy settings (opens in your browser)] to `https://openrouter.ai/settings/privacy` |
+ | Maintainer note (not on screen) | The privacy settings address is an assumption. Check it against OpenRouter before release (Spec 13). |
+ | Step 4 | Create a key and paste it above · It starts with sk-or-. |
+@@ -194,7 +192,7 @@
+ | Keep it toast | Kept for another 30 days |
+ | Row menu | More for [review name] (icon label) · Open · Rename · Delete… |
+ | Auto-delete notice (new) | 2 reviews were deleted because they hadn't changed in 30 days. · [Change in Settings] · Dismiss (icon label) |
+-| Empty state | No reviews yet · Check a contract against your playbook. It takes about 3 minutes and costs about $0.39. · [Start your first review] [Try a sample contract] |
++| Empty state | No reviews yet · Check a contract against your playbook. It takes about 3 minutes. · [Start your first review] [Try a sample contract] |
+ | Rename dialog | Rename review · Name · Cancel / Save · toast: Saved |
+ | Delete dialog | Delete “[name]”? · This removes the review, its labels and your notes from this computer. This can't be undone. · Running: This review is running. It will be stopped first. · Cancel / Delete review · toast: Review deleted |
+ 
+@@ -273,10 +271,9 @@
+ | Kept note | Kept: amounts, dates, durations, roles like “the Developer”, and England and Wales in the governing-law clause. |
+ | Private mode | The switch, labelled Private mode for this review · Only providers that don't keep your contract. · the knob shows a bar when on and a ring when off · toasts: Private mode on · Private mode off |
+ | Private off warning | Private mode is off. The contract goes to AI models that may keep it. Names and addresses are still replaced. Turn it back on unless you're sure. |
+-| Summary | 929 words go to OpenRouter, with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
++| Summary | 929 words go to [service], with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
+ | Caution | The check can miss things. Look over the marked words. |
+-| Cost | About $0.42 and 3 minutes · credit left: $3.10 |
+-| Over credit | This review costs about $0.42. You have $0.30 left. If the credit runs out, the review stops. You can resume it once you add credit. · [Add credit (opens in your browser)] [Send anyway] |
++| Time | About 3 minutes |
+ | Offline (new) | Sending for review needs the internet. Your draft is saved. |
+ | Footer | [Back to party details] [Send for review] |
+ 
+@@ -285,21 +282,21 @@
+ | Element | Copy |
+ | --- | --- |
+ | Stages | 1 Reading the pages · 2 Matching clauses · 3 Judging the labels · 4 Writing the notes. A status pie beside the title fills as the review runs. Under the title, the small step that is running: Reading the pages: Linking references and defined terms · Matching clauses: Matching clauses to positions, Pulling out the quotes and values, Checking each quote against the contract · Judging the labels: Picking labels from the numbers, Judging the wording · Writing the notes: Writing the explanations, Sorting the not-covered parts. (The stepper in the bar shows Contract, Contract check and Privacy check done, and Review current.) |
+-| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 of about $0.42 · About 4 min left · footer: Credit left: $3.10 |
+-| Progress, later steps | Step [n] of 4 · [stage] · Spent so far [amount] of about $0.42 · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
++| Progress | Step 1 of 4 · Reading the pages · About 4 min left |
++| Progress, later steps | Step [n] of 4 · [stage] · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
+ | Log lines | Read 5 pages. · Found 65 clauses. · Matched all 65 clauses to 11 positions. · Judged the labels for 11 positions. · Wrote the explanations and sorted the not-covered parts. · Finished. |
+ | Private mode (footer) | There is no switch on this screen (owner, 15 Nov 2026). Footer, on: Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening. Footer, off: Private mode is off. The contract goes to AI models that may keep it. · [Turn private mode off…] in the No private model state · Change models in Settings |
+ | Reading log | Reading log · Hide finished lines · Show finished lines · other stop lines: Matched 12 of 65 clauses to positions. · Judged 6 of 11 positions. · Stopped at step 3. Credit ran out. · Stopped at step 3. No private-mode model was available. |
+ | Leave note | You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step. There is no “Run in background” button: Home and the window tabs already leave the screen. |
+-| Wrong key | Interrupted at step 2 of 4 · Matching clauses · OpenRouter turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
+-| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 of about $0.42 · Paused · footer: Paused · credit left: $3.10 (no credit: Credit left: $0.00 · paused) |
++| Wrong key | Interrupted at step 2 of 4 · Matching clauses · [service] turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
++| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Paused · footer: Paused |
+ | No internet | The internet dropped at step 2. Resume picks up from the first unfinished step. · log: Stopped at step 2. The internet dropped. |
+-| No credit | Your OpenRouter credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
++| No credit | Your [service] credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
+ | Rate limit, with a wait time | Interrupted at step 2 of 4 · Matching clauses · The AI service is busy, or your key's limit is reached. It asked for a wait of 30 seconds. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service asked for a wait of 30 seconds. |
+ | Rate limit, no wait time | The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service is busy. |
+ | No private model | No private-mode model is available for step 3 right now. Wait and resume, or turn private mode off for this review. · [Turn private mode off…] |
+-| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] · footer: Credit left: $2.71 (the cost is shown once, above) |
+-| Cancel dialog | Cancel this review? · So far it has cost $0.05 of about $0.42. Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
++| Done | Your review is ready · Took 4 min · [Open the review] |
++| Cancel dialog | Cancel this review? · Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
+ | Private off dialog | Turn private mode off for this review? · The contract goes to AI models that may keep it. Names and addresses are still replaced. · Cancel / Turn off. Turning private mode on again is one click and asks nothing. One toast follows the switch: Private mode on · Private mode off. The dialog is on the Privacy check, and on the running screen after “Turn private mode off…”. |
+ 
+ ### 4.7 Review (`review.html`)
+@@ -309,7 +306,7 @@
+ | Element | Copy |
+ | --- | --- |
+ | Title | [review name] · [playbook] · playbook as of 5 Nov, 10:31 |
+-| Actions | Back to reviews (icon label) · More actions (icon label), a menu: Search commands · Ctrl+K · Suggestions · Models and cost · $0.39 · Re-run… · Start over…. Output is a button beside the menu, not in it. Rewrite is in the detail, as “Rewrite this clause”. The bar has no status text: “Ready to check” and “Done” belong to Home (4.2). |
++| Actions | Back to reviews (icon label) · More actions (icon label), a menu: Search commands · Ctrl+K · Suggestions · Models · Re-run… · Start over…. Output is a button beside the menu, not in it. Rewrite is in the detail, as “Rewrite this clause”. The bar has no status text: “Ready to check” and “Done” belong to Home (4.2). |
+ | Practice banner | Practice review · One label here is wrong on purpose. Find it, open it and fix it. Real reviews work the same way. [Start a real review] |
+ | Playbook changed | Your playbook changed after this review ran. The labels use the old limits. [Re-run] · The review never shows more than one banner: this one and the practice banner are the only two. |
+ | Read first: unedited starter | Row: Example playbook, unedited. It opens in the column: Example playbook, unedited · This review uses the example playbook, unedited. Its limits are examples, not yours. · [Make the limits yours] [Got it] · [All labels] |
+@@ -404,10 +401,10 @@
+ | Suggestions | Suggestions · [n] · One per clause. The original file is never changed. Suggestions go in the message you send. · Written with AI · label is information only · Written by you · label is information only · [Edit] [Remove] | code; each suggestion: AI or user, as its line says |
+ | Remove suggestion | Remove this suggestion? · It won't go in the message. The clause in the contract is unchanged. · Cancel / Remove · toast: Suggestion removed | code |
+ | Link warning | Open a link from the contract? · This link comes from the contract, so it may not be safe. It opens in your browser, outside Clause Tracer. · [address] · Cancel / Open link · toast: Opened in your browser | code |
+-| Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Estimated cost: about $0.39. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run for about $0.39 | code |
++| Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run | code |
+ | Start over | Start over with this contract? · Makes a new review from the same file. This review stays in your list, so nothing is lost. · Cancel / Start over | code |
+ | Unloaded document | “Master Agreement” isn't loaded · This contract refers to it, and it can change any result here, such as the liability cap. Ask the other side for it and read it before you sign. · Got it | code |
+-| Models and cost | Models and cost · Step / Model · Match · Extract · Judge words positions · Explain (the same step names as Settings) · This review cost $0.39 so far. · [Change in Settings] · Close | code |
++| Models | Models · Step / Model · Match · Extract · Judge words positions · Explain (the same step names as Settings) · [Change in Settings] · Close | code |
+ | Practice answer | Practice review · Position 10 · My liability is capped · You found it. This label was wrong: § 11.1 says your liability is unlimited, so it should be Walk-away, not Preferred. With no cap you could owe far more than the whole fee. · Real reviews can be wrong too, so always read the clause. · Your position: your liability is capped at the fees paid · Tool label / It should be · [Change it to Walk-away] [Back to the practice review] · toast: Changed to Walk-away. (“You found it.” is a fact, so it stays; the toast has no praise.) | code |
+ 
+ ### 4.8 Output (`output.html`)
+@@ -511,9 +508,9 @@
+ | Element | Copy |
+ | --- | --- |
+ | Groups (owner, 15 Nov 2026) | A list on the left opens one group at a time, so the page never shows every setting at once: General (Colours, Text size, Notify when a review finishes) · AI and key (OpenRouter key, Model choice) · Privacy · Storage and data (auto-delete, where files are kept, Delete) · About. Each group opens with one line: General “How the app looks and when it speaks up.” · AI and key “The OpenRouter key, and which model does each step.” · Privacy “What may leave this computer.” · Storage and data “12 reviews on this computer. Nothing is removed without asking first.” · About “Clause Tracer 1.0.0 · Functional Source License · Not legal advice.” Storage rows: Delete reviews after no changes for · Where files are kept · ~/.local/share/clause-tracer; then “Delete”: All reviews (Playbooks, customers and the key stay.) and Everything. Each setting is a row: its name and one line on the left, its control on the right. Old links such as `#ai-key`, `#advanced` and `#storage` open the group that holds them. |
+-| Key | OpenRouter key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
+-| Change key | Change the OpenRouter key · New key · It's checked with OpenRouter, then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
+-| Remove key | Remove the OpenRouter key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
++| Key | [service] key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
++| Change key | Change the [service] key · New key · It's checked with [service], then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
++| Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
+ | Privacy | Private mode for new reviews · Only providers that don't keep your contract. Reviews you've already started keep their own setting. |
+ | Notes toggle | Send “why this matters” notes to the AI · Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes. · [What gets sent] |
+ | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |
+@@ -536,7 +533,7 @@
+ | Words used in this app | There are four labels, plus grey for parts no position covers. Each is shown as a stamp. · Preferred, Acceptable, Walk-away, Unsure: the same definitions as the review's “?” ·  Not covered: No position covers this part. |
+ | Legal terms in plain English | Indemnity, Limitation of liability, Governing law, Termination, Confidential information, Intellectual property (IP), Work made for hire, Non-compete, Warranty, Force majeure (definitions as in the prototype) |
+ | Key guide | Get an OpenRouter key · Create an account, add credit, turn off Safety Retention, create a key. · [Open the key guide] [Key settings] |
+-| What gets sent | Only your positions and the contract go to OpenRouter, with names swapped for placeholders like “Person 1”. That includes a name typed into a position or a rewrite instruction. Never playbook names, customers, your notes, or To and From names. No telemetry. · [Change what gets sent in Settings] |
++| What gets sent | Only your positions and the contract go to [service], with names swapped for placeholders like “Person 1”. That includes a name typed into a position or a rewrite instruction. Never playbook names, customers, your notes, or To and From names. No telemetry. · [Change what gets sent in Settings] |
+ | What's protected | Your reviews, playbooks and key are encrypted on this computer. That protects them from other people who use the computer, and from someone who takes the disk. · It doesn't protect them from harmful software running in your own account. Keep your system up to date, and keep its disk encryption on. · Deleting a review destroys its key, so it can't be read again. A backup of this computer made earlier may still hold it. |
+ | Shortcuts | Ctrl+K Commands · J Next unchecked · ] / [ Next / previous label · 1 / 2 / 3 Decide on a walk-away or unsure label · Ctrl+F Find in contract · [See all shortcuts] · Ctrl+/ opens the full list. The card shows the five above. The full list opens in a “Keyboard shortcuts” dialog with a Close button and holds every shortcut: those five, then M Merge a box with the next one (Contract check) · S Split a box (Contract check) · Esc Close a dialog or menu · Ctrl+/ Open this list. |
+ | Legal | Not legal advice · Clause Tracer isn't a lawyer, and this isn't legal advice. · Free to use, including for paid work. Source available under the Functional Source License, with no warranty. Each version becomes Apache 2.0 two years after its release. Sample contract: Dominic Fallows, CC BY-SA 4.0. · [Read the licence (opens in your browser)] |
+@@ -556,7 +553,7 @@
+ | Element | Copy |
+ | --- | --- |
+ | Command palette | Search commands · Ctrl+K |
+-| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Credit left: $3.10 · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
++| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · [service] key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
+ | Window tabs | Home (icon label) · the review's name on its tab · Close tab, [review name] (icon label) · New review (icon label, the “+”) · the strip is labelled Open reviews |
+ | Toasts | Saved · Copied · Private mode on · Private mode off |
+ | Close buttons | Close (icon label) |
+@@ -596,8 +593,8 @@
+ | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
+ | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
+ | `network_unavailable` | Exit 4 | The internet dropped at step [n]. Nothing done so far is lost. Check your connection, then run `clause-tracer resume --review [id]` to carry on. |
+-| `invalid_api_key` | Exit 4 | OpenRouter turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
+-| `no_credit` | Exit 4 | Your OpenRouter credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
++| `invalid_api_key` | Exit 4 | [service] turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
++| `no_credit` | Exit 4 | Your [service] credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+ | `rate_limited` `wait` | Exit 4, the service gave a wait time | The AI service is busy, or your key’s limit is reached. It asked for a wait of [retry_after_seconds] seconds. Run `clause-tracer resume --review [id]` after that wait. Finished steps aren’t paid for again. |
+ | `rate_limited` | Exit 4 | The AI service is busy, or your key’s limit is reached. It gave no wait time, so try again in a minute with `clause-tracer resume --review [id]`. Finished steps aren’t paid for again. |
+ | `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+@@ -672,6 +669,17 @@
+ | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
+ | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
+ | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
++| `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
++| `key_saved` | Output of `key set`, no code | The [service] key is saved. Check it with `clause-tracer key check`. |
++| `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
++| `key_ok` | Output of `key check`, no code | [service] accepts the key. |
++| `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | [service] turned down the key. Run `clause-tracer key set` to save a new one. |
++| `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
++| `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
++| `sending_closed` | Exit 2, until the spend cap exists (build stage 9, milestone 6) | Sending to the AI service is not open in this version. Nothing was sent. |
++| `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
++| `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
++| `private_is_off` | Output of `privacy --private-mode`, no code | Private mode is off for review [id]. The contract goes to AI models that may keep it. Names and addresses are still replaced. |
+ | `list_row` | Output of `list`, no code, standard output is a terminal | Review [id]: [name], [status], last changed [date] |
+ | `list_row` `hidden` | Output of `list`, no code, standard output isn’t a terminal | Review [id]: [status], last changed [date] |
+ | `list_row` `damaged` | Output of `list`, no code | Review [id]: this review is damaged, so it can’t be shown. |
+@@ -701,7 +709,7 @@
+ 
+ - Build sentences from whole strings with placeholders (`[n] positions aren't checked yet`), never by joining fragments. Arabic and French change word order.
+ - Give every count its own singular and plural string ("1 playbook" / "2 playbooks"). Arabic has more plural forms.
+-- Leave room: French runs about 20% longer than English. Buttons with costs ("Re-run for about $0.39") are the tightest.
++- Leave room: French runs about 20% longer than English. Long button labels are the tightest.
+ - Keep label names (Preferred, Acceptable, Walk-away, Unsure) as single terms in a glossary file, so they translate once.
+ - "Walk-away" and "pencilled in" are idioms. Translators need the glossary meaning, not the words.
+ 
+--- a/src/clause_tracer/cli/refusals.py
++++ b/src/clause_tracer/cli/refusals.py
+@@ -18,6 +18,11 @@
+         "passphrase_unreadable": ExitCode.LOCAL,
+         "no_terminal": ExitCode.LOCAL,
+         "stopped_by_user": ExitCode.INTERRUPTED,
++        "key_empty": ExitCode.LOCAL,
++        "key_rejected": ExitCode.MODEL_SERVICE,
++        "key_not_checked": ExitCode.MODEL_SERVICE,
++        "no_key": ExitCode.USAGE,
++        "sending_closed": ExitCode.USAGE,
+     }
+ )
+ 
+--- a/src/clause_tracer/cli/tests/tables/exit_codes.toml
++++ b/src/clause_tracer/cli/tests/tables/exit_codes.toml
+@@ -82,6 +82,11 @@
+ exit = 4
+ 
+ [[case]]
++id = "request_refused"
++error = "RequestRefusedError"
++exit = 4
++
++[[case]]
+ id = "secret_store_unavailable"
+ error = "SecretStoreUnavailableError"
+ exit = 5
+--- a/src/clause_tracer/cli/tests/test_refusals.py
++++ b/src/clause_tracer/cli/tests/test_refusals.py
+@@ -23,6 +23,11 @@
+         "passphrase_unreadable": ExitCode.LOCAL,
+         "no_terminal": ExitCode.LOCAL,
+         "stopped_by_user": ExitCode.INTERRUPTED,
++        "key_empty": ExitCode.LOCAL,
++        "key_rejected": ExitCode.MODEL_SERVICE,
++        "key_not_checked": ExitCode.MODEL_SERVICE,
++        "no_key": ExitCode.USAGE,
++        "sending_closed": ExitCode.USAGE,
+     }
+     assert dict(REFUSAL_EXIT) == expected
+ 
+--- a/src/clause_tracer/cli/tests/test_words.py
++++ b/src/clause_tracer/cli/tests/test_words.py
+@@ -39,6 +39,7 @@
+     {
+         "id",
+         "n",
++        "service",
+         "file",
+         "setting",
+         "status",
+--- a/src/clause_tracer/cli/words.py
++++ b/src/clause_tracer/cli/words.py
+@@ -16,6 +16,12 @@
+     StarterPlaybookError,
+ )
+ 
++SERVICE_NAME = "OpenRouter"
++"""The one service that the app sends to today (owner, 12 Dec 2026).
++
++The words that name it take the name from here, as the slot `service`.
++"""
++
+ _WORDS: dict[tuple[str, str | None], str] = {
+     ("internal", None): (
+         "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. "
+@@ -33,11 +39,11 @@
+         "connection, then run clause-tracer resume --review {id} to carry on."
+     ),
+     ("invalid_api_key", None): (
+-        "OpenRouter turned down your key at step {n}. Nothing done so far is lost. Check your "
++        "{service} turned down your key at step {n}. Nothing done so far is lost. Check your "
+         "key, then run clause-tracer resume --review {id} to carry on."
+     ),
+     ("no_credit", None): (
+-        "Your OpenRouter credit ran out at step {n}. Add credit, then run clause-tracer "
++        "Your {service} credit ran out at step {n}. Add credit, then run clause-tracer "
+         "resume --review {id}. Nothing done so far is lost."
+     ),
+     ("rate_limited", "wait"): (
+@@ -382,6 +388,32 @@
+         "clause-tracer send --review {id}."
+     ),
+     ("review_ready", None): ("Review {id} ran every step and is ready to check."),
++    ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
++    ("key_saved", None): ("The {service} key is saved. Check it with clause-tracer key check."),
++    ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),
++    ("key_ok", None): ("{service} accepts the key."),
++    ("key_rejected", None): (
++        "{service} turned down the key. Run clause-tracer key set to save a new one."
++    ),
++    ("key_not_checked", None): (
++        "Clause Tracer could not reach {service} to check the key. Check your connection, "
++        "then run clause-tracer key check again."
++    ),
++    ("no_key", None): (
++        "No {service} key is saved yet. Run clause-tracer key set, then run this command again."
++    ),
++    ("sending_closed", None): (
++        "Sending to the AI service is not open in this version. Nothing was sent."
++    ),
++    ("private_off_ask", None): (
++        "Turn private mode off for this review? The contract goes to AI models that may keep "
++        "it. Names and addresses are still replaced. Type yes to turn it off:"
++    ),
++    ("private_is_on", None): ("Private mode is on for review {id}."),
++    ("private_is_off", None): (
++        "Private mode is off for review {id}. The contract goes to AI models that may keep it. "
++        "Names and addresses are still replaced."
++    ),
+     ("list_row", None): ("Review {id}: {name}, {status}, last changed {date}"),
+     ("list_row", "hidden"): ("Review {id}: {status}, last changed {date}"),
+     ("list_row", "damaged"): ("Review {id}: this review is damaged, so it can’t be shown."),
+@@ -445,7 +477,7 @@
+ def words_for(key: str, variant: str | None, values: Mapping[str, str | int]) -> str:
+     """Fill one row's text. A missing row for a named variant falls back to the general one."""
+ 
+-    return _text_for(key, variant).format_map(values)
++    return _text_for(key, variant).format_map({"service": SERVICE_NAME, **values})
+ 
+ 
+ def plain_words(key: str, variant: str | None, values: Mapping[str, str | int]) -> str:
+@@ -465,10 +497,12 @@
+ 
+     text = _text_for(key, variant)
+     if "{code}" in text:
+-        filled = dict(values)
++        filled = {"service": SERVICE_NAME, **values}
+         filled["code"] = shown_code(key, variant)
+         return text.format_map(filled)
+-    return text.format_map(values) + " Code: " + shown_code(key, variant)
++    return (
++        text.format_map({"service": SERVICE_NAME, **values}) + " Code: " + shown_code(key, variant)
++    )
+ 
+ 
+ def _text_for(key: str, variant: str | None) -> str:
+```
+
+#### S9-M5-T2: the estimate leaves `core` and Re-run (`core/cost.py`, `core/checks.py`, `core/__init__.py`, `cli/rerun.py`)
+
+The owner dropped the estimate on 11 Dec 2026 (question 25). The cost total stays: milestone 6 needs it for the cap.
+
+- Build: `core/cost.py` keeps only `total_cost`. Its module text is:
+
+```python
+"""The cost so far of a review, from the saved replies (system design 7, Spec 9).
+
+The app shows no estimate before sending (owner, 11 Dec 2026). The cost is the
+sum of the prices that came back with the replies.
+"""
+
+from decimal import Decimal
+
+from clause_tracer.core.ai import AiRecord
+from clause_tracer.core.checks import CostTotal
+
+
+def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
+    """The cost so far: the sum of known prices, and the count of calls with no price.
+
+    A record is priced only when it holds a reply and that reply's usage holds a
+    cost. A failed call counts as unpriced, because its cost is not known. A
+    missing price is never estimated (N18, Q-B6).
+    """
+
+    known_usd = Decimal("0")
+    unpriced_calls = 0
+    for record in records:
+        reply = record.reply
+        if reply is not None and reply.usage.cost_usd is not None:
+            known_usd += reply.usage.cost_usd
+        else:
+            unpriced_calls += 1
+    return CostTotal(known_usd=known_usd, unpriced_calls=unpriced_calls)
+```
+
+- Build: in `core/checks.py` remove `CallPrices`, `CostInputs` and `CostRange`. Keep `CostTotal`. In `core/__init__.py` remove them and `estimate_calls` and `estimate_cost` from the imports and from `__all__`.
+- Build: remove the row `rerun_calls` from ux-copy 4.19 and from `cli/words.py` (it is removed here, not in S9-M5-T1, because `cli/rerun.py` uses it until this task). `cli/rerun.py` no longer prints the number of calls: remove `_call_estimate`, the `estimate_calls` import and the line that printed `rerun_calls`.
+- Build (tests): in `core/tests/test_cost.py` keep the `total_cost` tests only. In `core/tests/test_shapes.py` remove the entries of the three shapes. Delete the owner table `src/clause_tracer/core/tests/tables/cost_estimate.toml`. In `cli/tests/test_rerun.py` rename the test to `test_rerun_prints_the_party_line_and_no_call_count` and assert that the output has the party line and does not contain `"AI calls"`.
+- This task changes expected values and deletes an owner table: it is on the list of question 30. Its commit needs the footer `Owner-Approved-Tables: yes`, and the owner's yes first.
+- Done when: `pytest src/clause_tracer/core src/clause_tracer/cli/tests/test_rerun.py`, `mypy --strict` and `lint-imports` pass, and `grep -rn "estimate_cost\|estimate_calls\|CostRange\|CostInputs\|CallPrices" src tests` finds nothing.
+
+**Diff of S9-M5-T2** (apply in this order):
+
+```diff
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -652,7 +652,6 @@
+ | `stopped_by_user` | Exit 6, Ctrl+C outside a run | Clause Tracer stopped because you pressed Ctrl+C. |
+ | `not_ready_to_rerun` | Exit 2, `rerun` on a review that is not ready to check or done | Review [id] can't be re-run yet. Its status is [status]. A review can be re-run only when it is ready to check or done. Finish or resume it first. |
+ | `playbook_deleted` | Exit 2, `rerun` on a review whose playbook was deleted | The playbook of review [id] was deleted, so the review can't be re-run. Its results are kept. Start a new review with another playbook to check the contract again. |
+-| `rerun_calls` | Printed before a re-run starts | This re-run will make about [n] AI calls. |
+ | `rerun_party_kept` | Printed before a re-run starts | Your party details were kept. |
+ | `rerun_reset` | One line for each position whose rule changed | [position] changed in the playbook, so its decision and your label were cleared. Your note was kept. |
+ | `rerun_orphan` | One line for each check whose position is no longer in the playbook | [position] is no longer in the playbook. Its decision and note are kept. |
+--- a/src/clause_tracer/cli/rerun.py
++++ b/src/clause_tracer/cli/rerun.py
+@@ -9,7 +9,7 @@
+ import dataclasses
+ from collections.abc import Sequence
+ from datetime import datetime
+-from typing import Any, TextIO
++from typing import TextIO
+ 
+ from clause_tracer.adapters.storage.codec import decode, encode
+ from clause_tracer.cli._wiring import new_record_id
+@@ -21,7 +21,6 @@
+ from clause_tracer.cli.runner import check_steps
+ from clause_tracer.cli.words import plain_words
+ from clause_tracer.core import (
+-    Clause,
+     Playbook,
+     PositionCheck,
+     PositionId,
+@@ -31,8 +30,6 @@
+     ReviewNotFoundError,
+     ReviewStatus,
+     ReviewStore,
+-    WordsRule,
+-    estimate_calls,
+     positions_same_levels,
+ )
+ 
+@@ -143,8 +140,6 @@
+     previous: Playbook,
+     carried: CarryResult,
+ ) -> None:
+-    calls = _call_estimate(store, review_id, current)
+-    _line(stream, plain_words("rerun_calls", None, {"n": calls}))
+     _line(stream, plain_words("rerun_party_kept", None, {}))
+     for check in carried.reset:
+         topic = _topic(current, check.position_id)
+@@ -152,16 +147,6 @@
+     for check in carried.orphaned:
+         topic = _topic(previous, check.position_id)
+         _line(stream, plain_words("rerun_orphan", None, {"position": screen_text(topic)}))
+-
+-
+-def _call_estimate(store: ReviewStore, review_id: ReviewId, playbook: Playbook) -> int:
+-    record = store.load_latest_derived(review_id, "split")
+-    clauses = 0
+-    if record is not None:
+-        shape: Any = tuple[Clause, ...]
+-        clauses = len(decode(record.output, shape, part="derived"))
+-    words = sum(isinstance(position.rule, WordsRule) for position in playbook.positions)
+-    return estimate_calls(len(playbook.positions), words, clauses)
+ 
+ 
+ def _topic(playbook: Playbook, position_id: PositionId) -> str:
+--- a/src/clause_tracer/cli/tests/test_rerun.py
++++ b/src/clause_tracer/cli/tests/test_rerun.py
+@@ -5,13 +5,13 @@
+ from datetime import datetime
+ from decimal import Decimal
+ from pathlib import Path
+-from typing import Any, cast
++from typing import cast
+ 
+ import pytest
+ 
+ import clause_tracer.ingest
+ from clause_tracer.adapters.keyring import InMemoryPasswordBackend
+-from clause_tracer.adapters.storage.codec import decode, encode
++from clause_tracer.adapters.storage.codec import encode
+ from clause_tracer.cli._wiring import CancelFlag
+ from clause_tracer.cli.commands import privacy, resume, review, send
+ from clause_tracer.cli.engine import Engine, open_engine
+@@ -24,7 +24,6 @@
+ from clause_tracer.cli.words import plain_words
+ from clause_tracer.core import (
+     CheckDecision,
+-    Clause,
+     Direction,
+     Level,
+     NumberRule,
+@@ -40,9 +39,7 @@
+     ReviewStatus,
+     Unit,
+     Wording,
+-    WordsRule,
+     WrittenBy,
+-    estimate_calls,
+ )
+ 
+ SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+@@ -226,22 +223,13 @@
+     assert after == before
+ 
+ 
+-def test_rerun_prints_the_call_estimate_and_the_party_line(tmp_path: Path) -> None:
++def test_rerun_prints_the_party_line_and_no_call_count(tmp_path: Path) -> None:
+     env, review_id = _ready_review(tmp_path)
+     _change_limit(env, review_id)
+-    with open_engine(env) as engine:
+-        clause_record = engine.store.load_latest_derived(review_id, "split")
+-        assert clause_record is not None
+-        shape: Any = tuple[Clause, ...]
+-        clauses = len(decode(clause_record.output, shape, part="derived"))
+-        playbook = engine.store.load_playbook(_row(engine, review_id).playbook_id)
+-    assert playbook is not None
+-    words = sum(isinstance(item.rule, WordsRule) for item in playbook.positions)
+-    calls = estimate_calls(len(playbook.positions), words, clauses)
+     rerun(env, review_id=review_id)
+     out = _stdout(env)
+-    assert plain_words("rerun_calls", None, {"n": calls}) in out
+     assert plain_words("rerun_party_kept", None, {}) in out
++    assert "AI calls" not in out
+ 
+ 
+ def test_steps_before_the_snapshot_hit_the_cache(tmp_path: Path) -> None:
+--- a/src/clause_tracer/cli/words.py
++++ b/src/clause_tracer/cli/words.py
+@@ -137,7 +137,6 @@
+         "The playbook of review {id} was deleted, so the review can't be re-run. Its results "
+         "are kept. Start a new review with another playbook to check the contract again."
+     ),
+-    ("rerun_calls", None): ("This re-run will make about {n} AI calls."),
+     ("rerun_party_kept", None): ("Your party details were kept."),
+     ("rerun_reset", None): (
+         "{position} changed in the playbook, so its decision and your label were cleared. "
+--- a/src/clause_tracer/core/README.md
++++ b/src/clause_tracer/core/README.md
+@@ -1,7 +1,7 @@
+ # core
+ 
+ ## Purpose
+-Pure rules and shapes: every shape, port, error and fake; label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost estimate. No files, network, clock or AI: only `__main__` reads a file (Constitution S1, S2).
++Pure rules and shapes: every shape, port, error and fake; label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost so far. No files, network, clock or AI: only `__main__` reads a file (Constitution S1, S2).
+ 
+ ## Spec
+ `docs/spec.md` sections 4.1 (playbook checks), 5 (labelling rules), 6.1 step 8 (pick labels), 6.2 (rules for every AI step) and 9 (cost and auto-delete).
+@@ -169,9 +169,6 @@
+ | `QuoteFold` | `text: str, to_original: tuple[int, ...]` | The Spec 2 quote-check fold, with its index map; one entry per folded character plus a last entry equal to the original length |
+ | `DrawAllowed` | `evidence: Evidence` | The last check before drawing approved this evidence |
+ | `DrawRefused` | `failure: DrawFailure` | The last check refused; a separate type, so a refusal cannot pass as an approval (I4) |
+-| `CallPrices` | `input_per_million: Decimal, cached_input_per_million: Decimal, output_per_million: Decimal` | US dollars per million tokens, passed in by the caller (ADR 0015) |
+-| `CostInputs` | `positions: int, words_positions: int, clauses: int, contract_tokens: int, prices: CallPrices` | The input of the pre-run estimate (section 7) |
+-| `CostRange` | `calls: int, low_usd: Decimal, high_usd: Decimal` | The estimate: the call count, and the cost from "cache hits on every call" (low) to "never hits" (high) |
+ | `CostTotal` | `known_usd: Decimal, unpriced_calls: int` | A review's cost: the sum of known prices, and the number of AI calls with no price (N18) |
+ | `ReviewRow` | `review_id: ReviewId, schema_version: int, name: str, status: ReviewStatus, playbook_id: PlaybookId, privacy_mode: PrivacyMode, created_at: datetime, last_change: datetime` | A review's own row: its status, playbook, privacy mode and real last change (Spec 6.3, 9) |
+ | `RawRecord` | `record_id: RecordId, schema_version: int, review_id: ReviewId, kind: RawKind, payload: bytes, saved_at: datetime` | Raw data other than AI records, append-only (section 5.1, D1) |
+@@ -258,8 +255,6 @@
+ | `request_sha256(request: AiRequest) -> str` | the sha256 of the exact request | `hashlib.sha256(request_json_bytes(request)).hexdigest()`. Keys the cache, the resume and the replay fake (system design 7) |
+ | `total_cost(records: tuple[AiRecord, ...]) -> CostTotal` | the known cost so far, and the count of calls with no price | A record is priced only when it holds a reply whose usage holds a cost. A failed call counts as unpriced. A missing price is never estimated (N18, Q-B6) |
+ | `due_at(last_change: datetime, days: int, protected_until: datetime \| None = None) -> datetime` | `last_change + timedelta(days=days)`, or `protected_until` when that is later | Pure; reads no clock. `ValueError("days must be 1 or more")` when `days < 1`; `ValueError("datetime must be timezone-aware")` for a naive datetime (Spec 9) |
+-| `estimate_calls(positions: int, words_positions: int, clauses: int) -> int` | the AI calls of a review, from the table in system design 7 | Forward match per position, reverse-match batches and sort calls per 25 clauses, pair checks per 4 positions, one extraction per number/yes-no position, a judge and an explain call per words position (explain counts for words positions only, per system design 7). `TASK_TOKENS_PER_CALL = 1000`, `OUTPUT_TOKENS_PER_CALL = 400`. Raises `ValueError` on a negative count or `words_positions > positions` |
+-| `estimate_cost(inputs: CostInputs) -> CostRange` | the call count, and the cost from "cache hits on every call" (low) to "never hits" (high) | Prices come from the caller (ADR 0015); both ends rounded half up to $0.0001. Raises `ValueError` on a negative count, `words_positions > positions`, or a negative price (Spec 9, system design 7) |
+ | `is_due(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `now >= due_at(...)` | A clock behind `last_change` is never due, so a jump backwards deletes nothing (Spec 9, decided 14 Nov 2026) |
+ | `in_warning_window(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `due_at(...) - WARNING_WINDOW <= now < due_at(...)` | The last three days before the due date; closed at the start, open at the end |
+ | `protected_until_after_lowering(lowered_at: datetime) -> datetime` | `lowered_at + LOWERING_GRACE` | The end of the three-day grace held after the setting was lowered. `WARNING_WINDOW` and `LOWERING_GRACE` are both `timedelta(days=3)` |
+@@ -285,7 +280,6 @@
+ | `playbook_checks.toml` | `id`, `positions` (position tables in the sample format), `problems` (`{ position, code }` tables, empty when the playbook passes) | S1-M3-T9 |
+ | `auto_delete.toml` | `id`, `last_change`, `now`, `days`, `protected_until` (optional), then the expected `due_at`, `due`, `warning` | S1-M4-T5 |
+ | `scans.toml` | `[lists]` (the eight word lists), `[caps]` (one length cap per `TextSlot`), and `[[case]]` rows: `id`, `text`, `slot`, `label`, `allowed_numbers`, `acceptable_limits`, `known_placeholders`, `defined_roles`, `personal_data`, `clause_numbers`, `quote`, `source_text`, `instruction_given`, then the expected `findings` | S1-M5-T1 |
+-| `cost_estimate.toml` | `id`, `positions`, `words_positions`, `clauses`, `contract_tokens`, `input_per_million`, `cached_input_per_million`, `output_per_million`, then the expected `calls`, `low_usd`, `high_usd` | S1-M5-T9 |
+ | `match_fold.toml` | `id`, `text`, `expected` (the folded text) | S2-M5-T1 |
+ | `auto_delete_policy.toml` | `id`, `setting`, `now`, `later`, `before_days`, `after_days` (and the optional `*_previous_days` and `*_lowered_at` keys), then the expected `in_force` and `in_force_later` | S6-M1-T7 |
+ | `lookalike.toml` | `id`, `text`, `flagged` (the flagged words, empty when none) | S8-M8-T1 |
+--- a/src/clause_tracer/core/__init__.py
++++ b/src/clause_tracer/core/__init__.py
+@@ -21,9 +21,6 @@
+     protected_until_after_lowering,
+ )
+ from clause_tracer.core.checks import (
+-    CallPrices,
+-    CostInputs,
+-    CostRange,
+     CostTotal,
+     DrawAllowed,
+     DrawRefused,
+@@ -31,7 +28,7 @@
+     QuoteFold,
+     ScanContext,
+ )
+-from clause_tracer.core.cost import estimate_calls, estimate_cost, total_cost
++from clause_tracer.core.cost import total_cost
+ from clause_tracer.core.document import (
+     Clause,
+     Document,
+@@ -270,7 +267,6 @@
+     "AutoDeletePolicy",
+     "CallFailed",
+     "CallInputs",
+-    "CallPrices",
+     "CancelCheck",
+     "can_move",
+     "check_before_drawing",
+@@ -284,8 +280,6 @@
+     "Clock",
+     "ConfigError",
+     "CONTACT_WORDS",
+-    "CostInputs",
+-    "CostRange",
+     "CostTotal",
+     "CrossReference",
+     "CustomerId",
+@@ -448,8 +442,6 @@
+     "convert_to_unit",
+     "days_in_force",
+     "due_at",
+-    "estimate_calls",
+-    "estimate_cost",
+     "evidence_reasons",
+     "find_lookalikes",
+     "plain_letters",
+--- a/src/clause_tracer/core/checks.py
++++ b/src/clause_tracer/core/checks.py
+@@ -1,7 +1,7 @@
+ """Shapes for the stage 1 functions (system design 3.4, 14 Nov 2026).
+ 
+ What the playbook checks, the output scans, the quote-check fold, the
+-cost estimate and the last check before drawing take and return.
++cost total and the last check before drawing take and return.
+ """
+ 
+ from dataclasses import dataclass
+@@ -54,35 +54,6 @@
+ 
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+-class CallPrices:
+-    """US dollars per million tokens, passed in by the caller (ADR 0015)."""
+-
+-    input_per_million: Decimal
+-    cached_input_per_million: Decimal
+-    output_per_million: Decimal
+-
+-
+-@dataclass(frozen=True, slots=True, kw_only=True)
+-class CostInputs:
+-    """The input of the pre-run estimate (section 7)."""
+-
+-    positions: int
+-    words_positions: int
+-    clauses: int
+-    contract_tokens: int
+-    prices: CallPrices
+-
+-
+-@dataclass(frozen=True, slots=True, kw_only=True)
+-class CostRange:
+-    """The estimate: the call count, and the cost from cache hit to no hit."""
+-
+-    calls: int
+-    low_usd: Decimal
+-    high_usd: Decimal
+-
+-
+-@dataclass(frozen=True, slots=True, kw_only=True)
+ class PlaybookProblem:
+     """One failed playbook check (Spec 4.1); position_id is None for a whole-playbook problem."""
+ 
+--- a/src/clause_tracer/core/cost.py
++++ b/src/clause_tracer/core/cost.py
+@@ -1,86 +1,13 @@
+-"""The pre-run cost estimate (system design 7, Spec 9).
++"""The cost so far of a review, from the saved replies (system design 7, Spec 9).
+ 
+-The call count comes from the table in system design 7; the prices come
+-from the caller, so no price list enters core (ADR 0015). The range
+-runs from "the cache hits on every call" (low) to "the cache never
+-hits" (high). Every constant is an assumption until the first paid run.
++The app shows no estimate before sending (owner, 11 Dec 2026). The cost is the
++sum of the prices that came back with the replies.
+ """
+ 
+-import math
+-from decimal import ROUND_HALF_UP, Decimal
++from decimal import Decimal
+ 
+ from clause_tracer.core.ai import AiRecord
+-from clause_tracer.core.checks import CallPrices, CostInputs, CostRange, CostTotal
+-
+-TASK_TOKENS_PER_CALL = 1000
+-OUTPUT_TOKENS_PER_CALL = 400
+-
+-_TOKENS_PER_MILLION = Decimal(1_000_000)
+-_COST_QUANTUM = Decimal("0.0001")
+-_REVERSE_MATCH_CLAUSES_PER_BATCH = 15  # [Assumption]
+-_SORT_CLAUSES_PER_BATCH = 25
+-
+-
+-def _check_counts(positions: int, words_positions: int, clauses: int) -> None:
+-    a_count_is_negative = positions < 0 or words_positions < 0 or clauses < 0
+-    words_exceed_positions = words_positions > positions
+-    if a_count_is_negative or words_exceed_positions:
+-        raise ValueError("counts must be 0 or more, with words_positions <= positions")
+-
+-
+-def _check_prices(prices: CallPrices) -> None:
+-    a_price_is_negative = (
+-        prices.input_per_million < 0
+-        or prices.cached_input_per_million < 0
+-        or prices.output_per_million < 0
+-    )
+-    if a_price_is_negative:
+-        raise ValueError("prices must be 0 or more")
+-
+-
+-def estimate_calls(positions: int, words_positions: int, clauses: int) -> int:
+-    """The number of AI calls a review makes, from the table in system
+-    design 7: one forward match per position, reverse-match batches of 15
+-    clauses, two pair checks per position, sort-not-covered calls per 25
+-    clauses, an extraction per number or yes/no position, and a judge call
+-    and an explain call per words position."""
+-
+-    _check_counts(positions, words_positions, clauses)
+-    reverse_match_batches = math.ceil(clauses / _REVERSE_MATCH_CLAUSES_PER_BATCH)
+-    pair_checks = 2 * positions
+-    extractions = positions - words_positions
+-    judges = words_positions
+-    explains = words_positions
+-    sorts = math.ceil(clauses / _SORT_CLAUSES_PER_BATCH)
+-    return positions + reverse_match_batches + pair_checks + extractions + judges + explains + sorts
+-
+-
+-def estimate_cost(inputs: CostInputs) -> CostRange:
+-    """The pre-run estimate: the call count, and the cost if the cache
+-    hits on every call (low) or never hits (high), rounded half up to
+-    $0.0001. Task tokens and output tokens are priced the same at both
+-    ends."""
+-
+-    _check_counts(inputs.positions, inputs.words_positions, inputs.clauses)
+-    _check_prices(inputs.prices)
+-    calls = estimate_calls(inputs.positions, inputs.words_positions, inputs.clauses)
+-    tokens = Decimal(inputs.contract_tokens)
+-    task = Decimal(TASK_TOKENS_PER_CALL)
+-    output = Decimal(OUTPUT_TOKENS_PER_CALL)
+-    prices = inputs.prices
+-    low_per_call = (
+-        tokens * prices.cached_input_per_million
+-        + task * prices.input_per_million
+-        + output * prices.output_per_million
+-    )
+-    high_per_call = (tokens + task) * prices.input_per_million + output * prices.output_per_million
+-    low_usd = (Decimal(calls) * low_per_call / _TOKENS_PER_MILLION).quantize(
+-        _COST_QUANTUM, rounding=ROUND_HALF_UP
+-    )
+-    high_usd = (Decimal(calls) * high_per_call / _TOKENS_PER_MILLION).quantize(
+-        _COST_QUANTUM, rounding=ROUND_HALF_UP
+-    )
+-    return CostRange(calls=calls, low_usd=low_usd, high_usd=high_usd)
++from clause_tracer.core.checks import CostTotal
+ 
+ 
+ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
+--- a/src/clause_tracer/core/tests/test_cost.py
++++ b/src/clause_tracer/core/tests/test_cost.py
+@@ -1,141 +1,13 @@
+-"""The pre-run cost estimate (S1-M5-T10, system design 7, Spec 9)."""
++"""The cost so far of a review (S1-M5-T10, system design 7, Spec 9)."""
+ 
+ import dataclasses
+ from datetime import UTC, datetime
+ from decimal import Decimal
+ 
+-import pytest
+-from hypothesis import given
+-from hypothesis import strategies as st
+-
+-from clause_tracer.core import (
+-    AiRecord,
+-    CallPrices,
+-    CostInputs,
+-    CostTotal,
+-    Usage,
+-    estimate_calls,
+-    estimate_cost,
+-    total_cost,
+-)
+-from clause_tracer.core.tests.owner_tables import (
+-    TABLES_DIR,
+-    as_decimal,
+-    as_int,
+-    load_table,
+-)
++from clause_tracer.core import AiRecord, CostTotal, Usage, total_cost
+ from clause_tracer.core.tests.shapes_for_tests import make_record, make_reply
+ 
+ NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
+-
+-TABLE = TABLES_DIR / "cost_estimate.toml"
+-CASE_KEYS: frozenset[str] = frozenset(
+-    {
+-        "id",
+-        "positions",
+-        "words_positions",
+-        "clauses",
+-        "contract_tokens",
+-        "input_per_million",
+-        "cached_input_per_million",
+-        "output_per_million",
+-        "calls",
+-        "low_usd",
+-        "high_usd",
+-    }
+-)
+-
+-_TABLE = load_table(TABLE, case_keys=CASE_KEYS, required=CASE_KEYS)
+-_ROWS: list[dict[str, object]] = [dict(row) for row in _TABLE.cases]
+-_IDS = [str(row["id"]) for row in _ROWS]
+-
+-_CHEAP_PRICES = CallPrices(
+-    input_per_million=Decimal("1"),
+-    cached_input_per_million=Decimal("1"),
+-    output_per_million=Decimal("1"),
+-)
+-
+-
+-def _read_row(row: dict[str, object]) -> tuple[CostInputs, int, object, object]:
+-    where = f"case {row['id']}"
+-    prices = CallPrices(
+-        input_per_million=as_decimal(row["input_per_million"], f"{where} input_per_million"),
+-        cached_input_per_million=as_decimal(
+-            row["cached_input_per_million"], f"{where} cached_input_per_million"
+-        ),
+-        output_per_million=as_decimal(row["output_per_million"], f"{where} output_per_million"),
+-    )
+-    inputs = CostInputs(
+-        positions=as_int(row["positions"], f"{where} positions"),
+-        words_positions=as_int(row["words_positions"], f"{where} words_positions"),
+-        clauses=as_int(row["clauses"], f"{where} clauses"),
+-        contract_tokens=as_int(row["contract_tokens"], f"{where} contract_tokens"),
+-        prices=prices,
+-    )
+-    return inputs, as_int(row["calls"], f"{where} calls"), row["low_usd"], row["high_usd"]
+-
+-
+-@pytest.mark.parametrize("row", _ROWS, ids=_IDS)
+-def test_cost_table(row: dict[str, object]) -> None:
+-    inputs, calls, low, high = _read_row(row)
+-    where = f"case {row['id']}"
+-    estimate = estimate_cost(inputs)
+-    assert estimate.calls == calls
+-    assert estimate.low_usd == as_decimal(low, f"{where} low_usd")
+-    assert estimate.high_usd == as_decimal(high, f"{where} high_usd")
+-
+-
+-def test_cost_table_has_rows() -> None:
+-    assert len(_ROWS) > 0
+-
+-
+-def test_starter_makes_51_calls() -> None:
+-    assert estimate_calls(11, 1, 50) == 51
+-
+-
+-def test_the_pair_check_is_counted_twice_per_position() -> None:
+-    positions = 3
+-    words_positions = 0
+-    clauses = 0
+-    extractions = positions - words_positions
+-    judges = words_positions
+-    explains = words_positions
+-    expected = positions + 0 + 2 * positions + extractions + judges + explains + 0
+-    assert estimate_calls(positions, words_positions, clauses) == expected
+-
+-
+-@given(
+-    positions=st.integers(0, 200),
+-    words=st.integers(0, 200),
+-    clauses=st.integers(0, 200),
+-    tokens=st.integers(0, 200_000),
+-    cached=st.decimals(0, 100, places=2),
+-    full=st.decimals(0, 100, places=2),
+-    output=st.decimals(0, 100, places=2),
+-)
+-def test_low_never_above_high(
+-    positions: int,
+-    words: int,
+-    clauses: int,
+-    tokens: int,
+-    cached: Decimal,
+-    full: Decimal,
+-    output: Decimal,
+-) -> None:
+-    cached_price, full_price = sorted([cached, full])
+-    inputs = CostInputs(
+-        positions=positions,
+-        words_positions=min(words, positions),
+-        clauses=clauses,
+-        contract_tokens=tokens,
+-        prices=CallPrices(
+-            input_per_million=full_price,
+-            cached_input_per_million=cached_price,
+-            output_per_million=output,
+-        ),
+-    )
+-    estimate = estimate_cost(inputs)
+-    assert 0 <= estimate.low_usd <= estimate.high_usd
+ 
+ 
+ def _record_with_cost(record_id: str, cost: Decimal | None) -> AiRecord:
+@@ -188,37 +60,3 @@
+     total = total_cost((failed,))
+     assert total.known_usd == Decimal("0")
+     assert total.unpriced_calls == 1
+-
+-
+-def test_negative_count_raises() -> None:
+-    with pytest.raises(ValueError):
+-        estimate_calls(-1, 0, 0)
+-    with pytest.raises(ValueError):
+-        estimate_calls(0, 0, -1)
+-    with pytest.raises(ValueError):
+-        estimate_calls(1, 2, 0)
+-    with pytest.raises(ValueError):
+-        estimate_cost(
+-            CostInputs(
+-                positions=-1,
+-                words_positions=0,
+-                clauses=0,
+-                contract_tokens=0,
+-                prices=_CHEAP_PRICES,
+-            )
+-        )
+-    negative_price = CallPrices(
+-        input_per_million=Decimal("-1"),
+-        cached_input_per_million=Decimal("1"),
+-        output_per_million=Decimal("1"),
+-    )
+-    with pytest.raises(ValueError):
+-        estimate_cost(
+-            CostInputs(
+-                positions=1,
+-                words_positions=0,
+-                clauses=0,
+-                contract_tokens=0,
+-                prices=negative_price,
+-            )
+-        )
+--- a/src/clause_tracer/core/tests/test_shapes.py
++++ b/src/clause_tracer/core/tests/test_shapes.py
+@@ -13,13 +13,10 @@
+     AiRequest,
+     AutoDeletePolicy,
+     CallFailed,
+-    CallPrices,
+     CheckDecision,
+     CheckedValue,
+     Clause,
+     ClauseId,
+-    CostInputs,
+-    CostRange,
+     CostTotal,
+     CrossReference,
+     DefinedTerm,
+@@ -178,19 +175,6 @@
+     QuoteFold: ("text", "to_original"),
+     DrawAllowed: ("evidence",),
+     DrawRefused: ("failure",),
+-    CallPrices: (
+-        "input_per_million",
+-        "cached_input_per_million",
+-        "output_per_million",
+-    ),
+-    CostInputs: (
+-        "positions",
+-        "words_positions",
+-        "clauses",
+-        "contract_tokens",
+-        "prices",
+-    ),
+-    CostRange: ("calls", "low_usd", "high_usd"),
+     CostTotal: ("known_usd", "unpriced_calls"),
+     PlaybookProblem: ("position_id", "code"),
+     PageBox: ("page", "x0", "top", "x1", "bottom"),
+```
+
+Delete the owner table `src/clause_tracer/core/tests/tables/cost_estimate.toml` (question 30).
+
+#### S9-M5-T3: change the Private mode of a Draft (`core/ports.py`, `core/fakes.py`, `adapters/storage/review_store.py`)
+
+Owner question 27. The method changes only a Draft. It sets `last_change` to the later of its old value and `at`, like `mark_changed`.
+
+- Build: in `core/ports.py`, add to `ReviewStore`, after `mark_changed`, with `PrivacyMode` imported from `core.enums`:
+
+```python
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+        """Change the private mode of a Draft review (Spec 8.2).
+
+        Input: the review id, the new mode, and the time of the change.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row; ValueError for a
+            naive `at`, or when the review is not a Draft.
+        Side effects: stores the new mode and restarts the auto-delete clock, as
+            mark_changed does. The same mode changes nothing but the clock.
+        """
+        ...
+```
+
+- Build: the fake in `core/fakes.py` (class `InMemoryReviewStore`):
+
+```python
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+        """Change the private mode of a Draft, and restart the clock."""
+
+        self._check_aware(at)
+        row = self._require_review(review_id)
+        if row.status is not ReviewStatus.DRAFT:
+            raise ValueError("only a Draft can change its private mode")
+        self._rows[review_id] = dataclasses.replace(
+            row, privacy_mode=mode, last_change=max(row.last_change, at)
+        )
+```
+
+- Build: the SQLCipher store in `adapters/storage/review_store.py`:
+
+```python
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+        """Change the private mode of a Draft, and restart the clock."""
+
+        self._check_aware(at)
+        with self._database.transaction():
+            row = self._require_row(review_id)
+            if row.status is not ReviewStatus.DRAFT:
+                raise ValueError("only a Draft can change its private mode")
+            new_row = dataclasses.replace(
+                row, privacy_mode=mode, last_change=max(row.last_change, at)
+            )
+            self._write_row(self._require_key(review_id), new_row)
+```
+
+- Build (tests): `core/tests/test_ports.py` lists the method in the expected method list and in its stub. `tests/contracts/test_review_store_contract.py` gets the tests below, which run on both stores:
+
+```python
+def test_private_mode_of_a_draft_can_change(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW + timedelta(days=1))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None
+    assert row.privacy_mode is PrivacyMode.OFF
+    assert row.last_change == NOW + timedelta(days=1)
+
+def test_private_mode_of_a_review_that_has_started_is_refused(
+    review_store: ReviewStore,
+) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+    with pytest.raises(ValueError, match="only a Draft"):
+        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.privacy_mode is PrivacyMode.ON
+
+def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
+```
+
+  and the test `test_naive_time_raises` in the same file gets one more check, that `set_privacy_mode` with a naive time raises `ValueError`.
+
+- Update the `ReviewStore` rows in `core/README.md` and `docs/system-design.md` 3.4 (one more method in each list, and one sentence: it changes the mode of a Draft only, else `ValueError`).
+- Done when: the contract suite, `test_ports.py` and `mypy --strict` pass.
+
+**Diff of S9-M5-T3** (apply in this order):
+
+```diff
+--- a/src/clause_tracer/adapters/storage/review_store.py
++++ b/src/clause_tracer/adapters/storage/review_store.py
+@@ -29,6 +29,7 @@
+     Playbook,
+     PlaybookId,
+     PositionCheck,
++    PrivacyMode,
+     RawKind,
+     RawRecord,
+     ReviewId,
+@@ -164,6 +165,19 @@
+             if status is ReviewStatus.RUNNING:
+                 last_change = max(last_change, at)
+             new_row = dataclasses.replace(row, status=status, last_change=last_change)
++            self._write_row(self._require_key(review_id), new_row)
++
++    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
++        """Change the private mode of a Draft, and restart the clock."""
++
++        self._check_aware(at)
++        with self._database.transaction():
++            row = self._require_row(review_id)
++            if row.status is not ReviewStatus.DRAFT:
++                raise ValueError("only a Draft can change its private mode")
++            new_row = dataclasses.replace(
++                row, privacy_mode=mode, last_change=max(row.last_change, at)
++            )
+             self._write_row(self._require_key(review_id), new_row)
+ 
+     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+--- a/src/clause_tracer/core/README.md
++++ b/src/clause_tracer/core/README.md
+@@ -192,7 +192,7 @@
+ | --- | --- | --- |
+ | `AiClient` | `complete(request: AiRequest) -> AiReply` | Raises model-service errors. Network retries live in the adapter; the one reask lives in the step (ADR 0005) |
+ | `PiiDetector` | `find(text: str) -> tuple[PiiSuggestion, ...]` | Behind the code finders (ADR 0008) |
+-| `ReviewStore` | `create_review(row: ReviewRow) -> None`; `load_review(review_id: ReviewId) -> ReviewRow \| None`; `save_record(record: AiRecord) -> None`; `load_records(review_id: ReviewId) -> tuple[AiRecord, ...]`; `set_status(review_id: ReviewId, status: ReviewStatus, at: datetime) -> None`; `mark_changed(review_id: ReviewId, at: datetime) -> None`; `save_raw(record: RawRecord) -> None`; `load_raw(review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]`; `save_derived(record: DerivedRecord) -> None`; `load_derived(review_id: ReviewId, cache_key: str) -> DerivedRecord \| None`; `load_latest_derived(review_id: ReviewId, step: str) -> DerivedRecord \| None`; `save_position_check(check: PositionCheck) -> None`; `load_position_checks(review_id: ReviewId) -> tuple[PositionCheck, ...]`; `save_playbook(playbook: Playbook) -> None`; `load_playbook(playbook_id: PlaybookId) -> Playbook \| None`; `list_playbooks() -> tuple[Playbook, ...]`; `delete_playbook(playbook_id: PlaybookId) -> None`; `load_auto_delete_policy() -> AutoDeletePolicy \| None`; `save_auto_delete_policy(policy: AutoDeletePolicy) -> None`; `list_reviews() -> tuple[ReviewId, ...]`; `delete_review(review_id: ReviewId) -> None`; `purge_expired(now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]`; `interrupt_running() -> tuple[ReviewId, ...]` | Hides the encrypted store (ADR 0006). A new review must be a Draft (`create_review`), and every record must belong to a review that has a row. `create_review` and `save_position_check` raise `ValueError("datetime must be timezone-aware")` for a naive time and store nothing. Record ids are one space across AI, raw and derived records. `save_derived` also refuses a repeated cache key within a review. `set_status` follows `ALLOWED_MOVES`; a move into Running sets `last_change` to the later of its old value and `at`; `mark_changed` and a position check do the same. `delete_review` is idempotent (I8) and frees every record id it held. `purge_expired` deletes every review whose row is due and is not Running, and returns their ids, sorted; a review's last change is its row's `last_change` (N6). `interrupt_running` moves every Running review to Interrupted, keeps its `last_change`, and returns the ids, sorted. A starter playbook cannot be changed or deleted (`StarterPlaybookError`, Q-B5) |
++| `ReviewStore` | `create_review(row: ReviewRow) -> None`; `load_review(review_id: ReviewId) -> ReviewRow \| None`; `save_record(record: AiRecord) -> None`; `load_records(review_id: ReviewId) -> tuple[AiRecord, ...]`; `set_status(review_id: ReviewId, status: ReviewStatus, at: datetime) -> None`; `mark_changed(review_id: ReviewId, at: datetime) -> None`; `set_privacy_mode(review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None`; `save_raw(record: RawRecord) -> None`; `load_raw(review_id: ReviewId, kind: RawKind) -> tuple[RawRecord, ...]`; `save_derived(record: DerivedRecord) -> None`; `load_derived(review_id: ReviewId, cache_key: str) -> DerivedRecord \| None`; `load_latest_derived(review_id: ReviewId, step: str) -> DerivedRecord \| None`; `save_position_check(check: PositionCheck) -> None`; `load_position_checks(review_id: ReviewId) -> tuple[PositionCheck, ...]`; `save_playbook(playbook: Playbook) -> None`; `load_playbook(playbook_id: PlaybookId) -> Playbook \| None`; `list_playbooks() -> tuple[Playbook, ...]`; `delete_playbook(playbook_id: PlaybookId) -> None`; `load_auto_delete_policy() -> AutoDeletePolicy \| None`; `save_auto_delete_policy(policy: AutoDeletePolicy) -> None`; `list_reviews() -> tuple[ReviewId, ...]`; `delete_review(review_id: ReviewId) -> None`; `purge_expired(now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]`; `interrupt_running() -> tuple[ReviewId, ...]` | Hides the encrypted store (ADR 0006). A new review must be a Draft (`create_review`), and every record must belong to a review that has a row. `create_review` and `save_position_check` raise `ValueError("datetime must be timezone-aware")` for a naive time and store nothing. Record ids are one space across AI, raw and derived records. `save_derived` also refuses a repeated cache key within a review. `set_status` follows `ALLOWED_MOVES`; a move into Running sets `last_change` to the later of its old value and `at`; `mark_changed` and a position check do the same. `set_privacy_mode` changes the mode of a Draft only (else `ValueError`), and sets `last_change` the same way. `delete_review` is idempotent (I8) and frees every record id it held. `purge_expired` deletes every review whose row is due and is not Running, and returns their ids, sorted; a review's last change is its row's `last_change` (N6). `interrupt_running` moves every Running review to Interrupted, keeps its `last_change`, and returns the ids, sorted. A starter playbook cannot be changed or deleted (`StarterPlaybookError`, Q-B5) |
+ | `SecretStore` | `get_secret(provider_id: str) -> str \| None`; `put_secret(provider_id: str, secret: str) -> None`; `delete_secret(provider_id: str) -> None` | Each raises `SecretStoreUnavailableError` when the store cannot be reached; `get_secret` returns `None` when nothing is stored; `delete_secret` is idempotent (I8). Never plain text (ADR 0006, ADR 0015) |
+ | `Clock` | `now() -> datetime` | Returns a timezone-aware time (T2) |
+ 
+--- a/src/clause_tracer/core/fakes.py
++++ b/src/clause_tracer/core/fakes.py
+@@ -11,7 +11,7 @@
+ 
+ from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
+ from clause_tracer.core.auto_delete import is_due
+-from clause_tracer.core.enums import RawKind, ReviewStatus
++from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
+ from clause_tracer.core.errors import (
+     DuplicateRecordError,
+     ModelServiceError,
+@@ -187,6 +187,17 @@
+             last_change = max(last_change, at)
+         self._rows[review_id] = dataclasses.replace(row, status=status, last_change=last_change)
+ 
++    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
++        """Change the private mode of a Draft, and restart the clock."""
++
++        self._check_aware(at)
++        row = self._require_review(review_id)
++        if row.status is not ReviewStatus.DRAFT:
++            raise ValueError("only a Draft can change its private mode")
++        self._rows[review_id] = dataclasses.replace(
++            row, privacy_mode=mode, last_change=max(row.last_change, at)
++        )
++
+     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+         """Restart the auto-delete clock, never moving it backwards."""
+ 
+--- a/src/clause_tracer/core/ports.py
++++ b/src/clause_tracer/core/ports.py
+@@ -9,7 +9,7 @@
+ from typing import Protocol
+ 
+ from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
+-from clause_tracer.core.enums import RawKind, ReviewStatus
++from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
+ from clause_tracer.core.ids import PlaybookId, ReviewId
+ from clause_tracer.core.placeholders import PiiSuggestion
+ from clause_tracer.core.playbook import Playbook
+@@ -120,6 +120,18 @@
+         """
+         ...
+ 
++    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
++        """Change the private mode of a Draft review (Spec 8.2).
++
++        Input: the review id, the new mode, and the time of the change.
++        Output: None.
++        Raises: ReviewNotFoundError when the review has no row; ValueError for a
++            naive `at`, or when the review is not a Draft.
++        Side effects: stores the new mode and restarts the auto-delete clock, as
++            mark_changed does. The same mode changes nothing but the clock.
++        """
++        ...
++
+     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+         """Restart a review's auto-delete clock.
+ 
+--- a/src/clause_tracer/core/tests/test_ports.py
++++ b/src/clause_tracer/core/tests/test_ports.py
+@@ -20,7 +20,7 @@
+     ReviewStore,
+     SecretStore,
+ )
+-from clause_tracer.core.enums import RawKind
++from clause_tracer.core.enums import PrivacyMode, RawKind
+ from clause_tracer.core.ids import PlaybookId, ReviewId
+ 
+ PORT_METHODS: dict[type, frozenset[str]] = {
+@@ -33,6 +33,7 @@
+             "save_record",
+             "load_records",
+             "set_status",
++            "set_privacy_mode",
+             "mark_changed",
+             "save_raw",
+             "load_raw",
+@@ -88,6 +89,9 @@
+         raise NotImplementedError
+ 
+     def set_status(self, review_id: ReviewId, status: ReviewStatus, at: datetime) -> None:
++        raise NotImplementedError
++
++    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+         raise NotImplementedError
+ 
+     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
+--- a/tests/contracts/test_review_store_contract.py
++++ b/tests/contracts/test_review_store_contract.py
+@@ -21,6 +21,7 @@
+     KeySourceRecord,
+     Level,
+     PlaybookId,
++    PrivacyMode,
+     RawKind,
+     ReviewId,
+     ReviewNotFoundError,
+@@ -242,6 +243,31 @@
+     assert row is not None and row.last_change == NOW + timedelta(days=3)
+ 
+ 
++def test_private_mode_of_a_draft_can_change(review_store: ReviewStore) -> None:
++    _add_review(review_store, "review-1")
++    review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW + timedelta(days=1))
++    row = review_store.load_review(ReviewId("review-1"))
++    assert row is not None
++    assert row.privacy_mode is PrivacyMode.OFF
++    assert row.last_change == NOW + timedelta(days=1)
++
++
++def test_private_mode_of_a_review_that_has_started_is_refused(
++    review_store: ReviewStore,
++) -> None:
++    _add_review(review_store, "review-1")
++    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
++    with pytest.raises(ValueError, match="only a Draft"):
++        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
++    row = review_store.load_review(ReviewId("review-1"))
++    assert row is not None and row.privacy_mode is PrivacyMode.ON
++
++
++def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> None:
++    with pytest.raises(ReviewNotFoundError):
++        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
++
++
+ def test_clock_behind_never_moves_the_last_change_back(
+     review_store: ReviewStore,
+ ) -> None:
+@@ -266,6 +292,8 @@
+         review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, naive)
+     with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+         review_store.mark_changed(ReviewId("review-1"), naive)
++    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
++        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, naive)
+ 
+ 
+ def test_purge_skips_a_running_review(review_store: ReviewStore) -> None:
+```
+
+#### S9-M5-T4: the key check (`adapters/openrouter/key_check.py`)
+
+One GET to `https://openrouter.ai/api/v1/key` with the key in the `Authorization` header. 200 means the key is accepted, 401 means it is not, and any other status raises the error of `failure_for_status`. The body holds the limit and the usage of the account. It is never read, kept or logged, because the app shows no account credit.
+
+- Build: new file `adapters/openrouter/key_check.py`:
+
+```python
+"""The key check: one GET to OpenRouter's key page (S9-M5-T4).
+
+The check reads the HTTP status and nothing else. 200 means OpenRouter
+accepts the key, 401 means it does not. The body holds the key's limit and
+usage; the app shows no account credit (Spec 9), so the body is never read,
+kept or logged. The key is used for one header and kept nowhere else.
+"""
+
+import httpx2
+
+from clause_tracer.adapters.openrouter.client import BASE_URL, TIMEOUT, quiet_transport_logs
+from clause_tracer.adapters.openrouter.failures import failure_for_status
+from clause_tracer.core import ModelTimeoutError, NetworkUnavailableError
+
+KEY_PATH = "/key"
+
+
+def check_key(
+    key: str,
+    *,
+    transport: httpx2.BaseTransport | None = None,
+    base_url: str = BASE_URL,
+) -> bool:
+    """True when OpenRouter accepts the key, False when it answers 401.
+
+    Raises NetworkUnavailableError when there is no connection, ModelTimeoutError
+    on a timeout, and the error of `failure_for_status` for any other status.
+    """
+
+    quiet_transport_logs()
+    headers = {"Authorization": f"Bearer {key}"}
+    try:
+        with httpx2.Client(transport=transport, timeout=TIMEOUT) as http:
+            response = http.get(base_url + KEY_PATH, headers=headers)
+    except httpx2.TimeoutException:
+        raise ModelTimeoutError({"step": "key_check"}) from None
+    except httpx2.TransportError:
+        raise NetworkUnavailableError({"step": "key_check"}) from None
+    if response.status_code == 200:
+        return True
+    if response.status_code == 401:
+        return False
+    failure = failure_for_status(
+        response.status_code,
+        None,
+        retry_after_seconds=None,
+        private=False,
+        step="key_check",
+    )
+    raise failure.error
+```
+
+- Build: `adapters/openrouter/__init__.py` exports `check_key` next to `OpenRouterClient` (`__all__ = ["OpenRouterClient", "check_key"]`).
+- Build (tests): new file `adapters/openrouter/tests/test_key_check.py`. It uses a canary key and checks that the key and the body are in no log, no error text, no cause and no context:
+
+```python
+"""The key check (S9-M5-T4): status only, no body, no key in any error or log."""
+
+import logging
+
+import httpx2
+import pytest
+
+from clause_tracer.adapters.openrouter import check_key
+from clause_tracer.core import (
+    ModelServiceError,
+    ModelTimeoutError,
+    NetworkUnavailableError,
+    RateLimitedError,
+)
+
+CANARY_KEY = "sk-or-v1-canary-0000000000000000"
+BODY_WITH_LIMITS = (
+    b'{"data":{"label":"canary label","limit":12.5,"limit_remaining":3.25,'
+    b'"usage":1.5,"is_free_tier":false}}'
+)
+
+
+def _transport(
+    status: int, body: bytes = b"{}"
+) -> tuple[httpx2.MockTransport, list[httpx2.Request]]:
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(status, content=body)
+
+    return httpx2.MockTransport(handler), seen
+
+
+def test_accepted_key() -> None:
+    transport, seen = _transport(200, BODY_WITH_LIMITS)
+    assert check_key(CANARY_KEY, transport=transport) is True
+    assert len(seen) == 1
+    request = seen[0]
+    assert request.method == "GET"
+    assert str(request.url) == "https://openrouter.ai/api/v1/key"
+    assert request.headers["Authorization"] == f"Bearer {CANARY_KEY}"
+    assert request.content == b""
+
+
+def test_rejected_key() -> None:
+    transport, _ = _transport(401)
+    assert check_key(CANARY_KEY, transport=transport) is False
+
+
+def test_other_status_raises_a_model_service_error() -> None:
+    transport, _ = _transport(429)
+    with pytest.raises(RateLimitedError):
+        check_key(CANARY_KEY, transport=transport)
+    transport, _ = _transport(500)
+    with pytest.raises(ModelServiceError):
+        check_key(CANARY_KEY, transport=transport)
+
+
+def test_no_connection_and_timeout() -> None:
+    def refuse(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError(f"refused {CANARY_KEY}", request=request)
+
+    def slow(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout(f"slow {CANARY_KEY}", request=request)
+
+    with pytest.raises(NetworkUnavailableError) as no_net:
+        check_key(CANARY_KEY, transport=httpx2.MockTransport(refuse))
+    with pytest.raises(ModelTimeoutError) as timed_out:
+        check_key(CANARY_KEY, transport=httpx2.MockTransport(slow))
+    for raised in (no_net, timed_out):
+        assert CANARY_KEY not in repr(raised.value.context)
+        assert CANARY_KEY not in str(raised.value)
+        assert raised.value.__cause__ is None
+        assert raised.value.__suppress_context__
+
+
+def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.DEBUG)
+    transport, _ = _transport(200, BODY_WITH_LIMITS)
+    check_key(CANARY_KEY, transport=transport)
+    text = caplog.text
+    assert CANARY_KEY not in text
+    for fragment in ("canary label", "limit_remaining", "12.5", "3.25"):
+        assert fragment not in text
+```
+
+- Done when: `pytest src/clause_tracer/adapters/openrouter`, `mypy --strict` and `lint-imports` pass. The paid test tool is not used: the check makes no live call, not even to the free page.
+
+**Diff of S9-M5-T4** (apply in this order):
+
+```diff
+--- a/src/clause_tracer/adapters/openrouter/__init__.py
++++ b/src/clause_tracer/adapters/openrouter/__init__.py
+@@ -4,5 +4,6 @@
+ """
+ 
+ from clause_tracer.adapters.openrouter.client import OpenRouterClient
++from clause_tracer.adapters.openrouter.key_check import check_key
+ 
+-__all__ = ["OpenRouterClient"]
++__all__ = ["OpenRouterClient", "check_key"]
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/key_check.py
+@@ -0,0 +1,50 @@
++"""The key check: one GET to OpenRouter's key page (S9-M5-T4).
++
++The check reads the HTTP status and nothing else. 200 means OpenRouter
++accepts the key, 401 means it does not. The body holds the key's limit and
++usage; the app shows no account credit (Spec 9), so the body is never read,
++kept or logged. The key is used for one header and kept nowhere else.
++"""
++
++import httpx2
++
++from clause_tracer.adapters.openrouter.client import BASE_URL, TIMEOUT, quiet_transport_logs
++from clause_tracer.adapters.openrouter.failures import failure_for_status
++from clause_tracer.core import ModelTimeoutError, NetworkUnavailableError
++
++KEY_PATH = "/key"
++
++
++def check_key(
++    key: str,
++    *,
++    transport: httpx2.BaseTransport | None = None,
++    base_url: str = BASE_URL,
++) -> bool:
++    """True when OpenRouter accepts the key, False when it answers 401.
++
++    Raises NetworkUnavailableError when there is no connection, ModelTimeoutError
++    on a timeout, and the error of `failure_for_status` for any other status.
++    """
++
++    quiet_transport_logs()
++    headers = {"Authorization": f"Bearer {key}"}
++    try:
++        with httpx2.Client(transport=transport, timeout=TIMEOUT) as http:
++            response = http.get(base_url + KEY_PATH, headers=headers)
++    except httpx2.TimeoutException:
++        raise ModelTimeoutError({"step": "key_check"}) from None
++    except httpx2.TransportError:
++        raise NetworkUnavailableError({"step": "key_check"}) from None
++    if response.status_code == 200:
++        return True
++    if response.status_code == 401:
++        return False
++    failure = failure_for_status(
++        response.status_code,
++        None,
++        retry_after_seconds=None,
++        private=False,
++        step="key_check",
++    )
++    raise failure.error
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/test_key_check.py
+@@ -0,0 +1,85 @@
++"""The key check (S9-M5-T4): status only, no body, no key in any error or log."""
++
++import logging
++
++import httpx2
++import pytest
++
++from clause_tracer.adapters.openrouter import check_key
++from clause_tracer.core import (
++    ModelServiceError,
++    ModelTimeoutError,
++    NetworkUnavailableError,
++    RateLimitedError,
++)
++
++CANARY_KEY = "sk-or-v1-canary-0000000000000000"
++BODY_WITH_LIMITS = (
++    b'{"data":{"label":"canary label","limit":12.5,"limit_remaining":3.25,'
++    b'"usage":1.5,"is_free_tier":false}}'
++)
++
++
++def _transport(
++    status: int, body: bytes = b"{}"
++) -> tuple[httpx2.MockTransport, list[httpx2.Request]]:
++    seen: list[httpx2.Request] = []
++
++    def handler(request: httpx2.Request) -> httpx2.Response:
++        seen.append(request)
++        return httpx2.Response(status, content=body)
++
++    return httpx2.MockTransport(handler), seen
++
++
++def test_accepted_key() -> None:
++    transport, seen = _transport(200, BODY_WITH_LIMITS)
++    assert check_key(CANARY_KEY, transport=transport) is True
++    assert len(seen) == 1
++    request = seen[0]
++    assert request.method == "GET"
++    assert str(request.url) == "https://openrouter.ai/api/v1/key"
++    assert request.headers["Authorization"] == f"Bearer {CANARY_KEY}"
++    assert request.content == b""
++
++
++def test_rejected_key() -> None:
++    transport, _ = _transport(401)
++    assert check_key(CANARY_KEY, transport=transport) is False
++
++
++def test_other_status_raises_a_model_service_error() -> None:
++    transport, _ = _transport(429)
++    with pytest.raises(RateLimitedError):
++        check_key(CANARY_KEY, transport=transport)
++    transport, _ = _transport(500)
++    with pytest.raises(ModelServiceError):
++        check_key(CANARY_KEY, transport=transport)
++
++
++def test_no_connection_and_timeout() -> None:
++    def refuse(request: httpx2.Request) -> httpx2.Response:
++        raise httpx2.ConnectError(f"refused {CANARY_KEY}", request=request)
++
++    def slow(request: httpx2.Request) -> httpx2.Response:
++        raise httpx2.ReadTimeout(f"slow {CANARY_KEY}", request=request)
++
++    with pytest.raises(NetworkUnavailableError) as no_net:
++        check_key(CANARY_KEY, transport=httpx2.MockTransport(refuse))
++    with pytest.raises(ModelTimeoutError) as timed_out:
++        check_key(CANARY_KEY, transport=httpx2.MockTransport(slow))
++    for raised in (no_net, timed_out):
++        assert CANARY_KEY not in repr(raised.value.context)
++        assert CANARY_KEY not in str(raised.value)
++        assert raised.value.__cause__ is None
++        assert raised.value.__suppress_context__
++
++
++def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> None:
++    caplog.set_level(logging.DEBUG)
++    transport, _ = _transport(200, BODY_WITH_LIMITS)
++    check_key(CANARY_KEY, transport=transport)
++    text = caplog.text
++    assert CANARY_KEY not in text
++    for fragment in ("canary label", "limit_remaining", "12.5", "3.25"):
++        assert fragment not in text
+```
+
+#### S9-M5-T5: the pieces that the commands need (`cli/keys.py`, `cli/env.py`, `cli/engine.py`, `cli/pipeline.py`, `cli/_wiring.py`)
+
+- Build: `cli/keys.py` gets a yes/no source and the provider id. It reads from the terminal only when both input and output are a terminal, as the passphrase prompt does:
+
+```python
+YesNoSource = Callable[[str], bool]
+OPENROUTER_KEY_ID = "openrouter"
+
+def terminal_yes_no(prompt: str) -> bool:
+    """Ask one yes or no question in a terminal; only "yes" or "y" says yes."""
+
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise CommandRefused("no_terminal", {})
+    try:
+        answer = input(prompt)
+    except EOFError:
+        return False
+    return answer.strip().casefold() in {"y", "yes"}
+```
+
+- Build: `CliEnv` in `cli/env.py` gets four fields with defaults, after the existing fields (import `YesNoSource` from `cli/keys.py` and `AiClient` from `core`):
+
+```python
+    ask_key: PassphraseSource = terminal_passphrase
+    ask_yes_no: YesNoSource = terminal_yes_no
+    check_key: Callable[[str], bool] | None = None
+    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None
+```
+
+- Build: in `cli/engine.py` the engine builds the AI client from the stored key, late, so a key saved after the engine opens is used:
+
+```python
+def stored_key(opened: OpenedStore) -> str | None:
+    """The OpenRouter key in the secret store, or None when none is saved."""
+
+    return opened.secrets.get_secret(OPENROUTER_KEY_ID)
+
+def _ai_client_for(env: CliEnv, opened: OpenedStore) -> AiClient | None:
+    """The env's own client, else one built with a key read at each call (ADR 0005)."""
+
+    if env.ai_client is not None or env.make_ai_client is None:
+        return env.ai_client
+
+    def key() -> str:
+        found = stored_key(opened)
+        if found is None:
+            raise InvalidApiKeyError({"step": "key_missing"})
+        return found
+
+    return env.make_ai_client(key)
+```
+
+  and `open_engine` passes `ai_client=_ai_client_for(env, opened)` to `build_run_deps`.
+- Build: `cli/pipeline.py` derives the input class of each prompt step from the real steps, so the table cannot drift from them:
+
+```python
+def ai_input_classes() -> dict[str, type[StepInputs]]:
+    """The input class of every prompt step, taken from the real steps (S9-M5-T5).
+
+    The store needs one for each prompt-step name, or it cannot read a saved AI
+    record (StorageCorruptError). The list comes from `sent_steps`, so a new
+    prompt step is registered by adding it there.
+    """
+
+    classes: dict[str, type[StepInputs]] = {}
+    steps = sent_steps(source_name="", reader=read_file, detector=NoDetector())
+    for step in steps:
+        if step.prompt_hash is None:
+            continue
+        for name in step.prompt_steps or (step.name,):
+            classes[name] = CallInputs
+    return classes
+```
+
+- Build: `build_cli_env` in `cli/_wiring.py` (the import of `check_key` is inside the function, like the detector's):
+
+```python
+def build_cli_env() -> CliEnv:
+    """Build the command-line environment from the real system.
+
+    The Presidio package is imported here, never at the top of the module, so
+    start-up loads no model. The detector loads the model at its first use.
+    """
+
+    from clause_tracer.adapters.openrouter import check_key
+    from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
+
+    _reconfigure(sys.stdout)
+    _reconfigure(sys.stderr)
+    return CliEnv(
+        settings_path=settings_path(),
+        clock=SystemClock(),
+        password_backend=None,
+        ask_passphrase=terminal_passphrase,
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+        stdout_is_terminal=sys.stdout.isatty(),
+        reader=read_file_in_child,
+        detector=PresidioDetector(),
+        detector_name=IDENTITY,
+        extra_steps=(),
+        ai_client=None,
+        make_ai_client=None,
+        check_key=check_key,
+        ask_key=terminal_passphrase,
+        ask_yes_no=terminal_yes_no,
+        input_classes=ai_input_classes(),
+        new_cancel_flag=CancelFlag,
+        catch_ctrl_c=True,
+    )
+```
+
+- Build (tests): add to `cli/tests/test_wiring.py`:
+
+```python
+def test_build_cli_env_registers_every_prompt_step() -> None:
+    from clause_tracer.cli.pipeline import NoDetector, sent_steps
+    from clause_tracer.core import CallInputs
+    from clause_tracer.ingest import read_file
+
+    env = build_cli_env()
+    names = {
+        name
+        for step in sent_steps(source_name="", reader=read_file, detector=NoDetector())
+        if step.prompt_hash is not None
+        for name in (step.prompt_steps or (step.name,))
+    }
+
+    assert names
+    assert set(env.input_classes) == names
+    assert all(env.input_classes[name] is CallInputs for name in names)
+
+def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
+    from clause_tracer.adapters.openrouter import check_key
+
+    env = build_cli_env()
+
+    assert env.ai_client is None
+    assert env.make_ai_client is None
+    assert env.check_key is check_key
+```
+
+- Done when: `pytest src/clause_tracer/cli/tests/test_wiring.py src/clause_tracer/cli/tests/test_engine.py` and `mypy --strict` pass.
+
+**Diff of S9-M5-T5** (apply in this order):
+
+```diff
+--- a/src/clause_tracer/cli/_wiring.py
++++ b/src/clause_tracer/cli/_wiring.py
+@@ -14,7 +14,8 @@
+ from clause_tracer.cli.child_runner import read_file_in_child
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.events import EventSink
+-from clause_tracer.cli.keys import terminal_passphrase
++from clause_tracer.cli.keys import terminal_passphrase, terminal_yes_no
++from clause_tracer.cli.pipeline import ai_input_classes
+ from clause_tracer.cli.runner import RunDeps
+ from clause_tracer.cli.settings_file import fixed_settings, settings_path
+ from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
+@@ -79,6 +80,7 @@
+     start-up loads no model. The detector loads the model at its first use.
+     """
+ 
++    from clause_tracer.adapters.openrouter import check_key
+     from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
+ 
+     _reconfigure(sys.stdout)
+@@ -96,7 +98,11 @@
+         detector_name=IDENTITY,
+         extra_steps=(),
+         ai_client=None,
+-        input_classes={},
++        make_ai_client=None,
++        check_key=check_key,
++        ask_key=terminal_passphrase,
++        ask_yes_no=terminal_yes_no,
++        input_classes=ai_input_classes(),
+         new_cancel_flag=CancelFlag,
+         catch_ctrl_c=True,
+     )
+--- a/src/clause_tracer/cli/engine.py
++++ b/src/clause_tracer/cli/engine.py
+@@ -17,14 +17,16 @@
+ from clause_tracer.cli.engine_lock import EngineLock
+ from clause_tracer.cli.env import CancelSwitch, CliEnv
+ from clause_tracer.cli.events import Event, EventSink, stream_sink
+-from clause_tracer.cli.keys import OpenedStore, open_or_create_store
++from clause_tracer.cli.keys import OPENROUTER_KEY_ID, OpenedStore, open_or_create_store
+ from clause_tracer.cli.logs import LOG_DIR_NAME, close_log, log_event, open_log
+ from clause_tracer.cli.runner import RunDeps, sweep_running
+ from clause_tracer.cli.settings_file import load_settings
+ from clause_tracer.cli.starter import load_starter
+ from clause_tracer.core import (
++    AiClient,
+     Clock,
+     ConfigError,
++    InvalidApiKeyError,
+     ReviewId,
+     ReviewStore,
+     Settings,
+@@ -81,7 +83,7 @@
+                 store=opened.store,
+                 settings=settings,
+                 events=_events_to(env, logger),
+-                ai_client=env.ai_client,
++                ai_client=_ai_client_for(env, opened),
+                 clock=env.clock,
+             )
+             yield Engine(
+@@ -112,6 +114,27 @@
+         lock.__exit__()
+ 
+ 
++def stored_key(opened: OpenedStore) -> str | None:
++    """The OpenRouter key in the secret store, or None when none is saved."""
++
++    return opened.secrets.get_secret(OPENROUTER_KEY_ID)
++
++
++def _ai_client_for(env: CliEnv, opened: OpenedStore) -> AiClient | None:
++    """The env's own client, else one built with a key read at each call (ADR 0005)."""
++
++    if env.ai_client is not None or env.make_ai_client is None:
++        return env.ai_client
++
++    def key() -> str:
++        found = stored_key(opened)
++        if found is None:
++            raise InvalidApiKeyError({"step": "key_missing"})
++        return found
++
++    return env.make_ai_client(key)
++
++
+ def _say_to(env: CliEnv) -> Callable[[str], None]:
+     def say(text: str) -> None:
+         env.stderr.write(text + "\n")
+--- a/src/clause_tracer/cli/env.py
++++ b/src/clause_tracer/cli/env.py
+@@ -10,7 +10,12 @@
+ from typing import Protocol, TextIO
+ 
+ from clause_tracer.adapters.keyring import PasswordBackend
+-from clause_tracer.cli.keys import PassphraseSource
++from clause_tracer.cli.keys import (
++    PassphraseSource,
++    YesNoSource,
++    terminal_passphrase,
++    terminal_yes_no,
++)
+ from clause_tracer.cli.pipeline import Reader
+ from clause_tracer.cli.steps import StepSpec
+ from clause_tracer.core import AiClient, Clock, PiiDetector, StepInputs
+@@ -43,3 +48,7 @@
+     new_cancel_flag: Callable[[], CancelSwitch]
+     catch_ctrl_c: bool
+     detector_name: str = "none"
++    ask_key: PassphraseSource = terminal_passphrase
++    ask_yes_no: YesNoSource = terminal_yes_no
++    check_key: Callable[[str], bool] | None = None
++    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None
+--- a/src/clause_tracer/cli/keys.py
++++ b/src/clause_tracer/cli/keys.py
+@@ -45,6 +45,9 @@
+ )
+ 
+ PassphraseSource = Callable[[str], str]
++YesNoSource = Callable[[str], bool]
++
++OPENROUTER_KEY_ID = "openrouter"
+ 
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+@@ -70,6 +73,18 @@
+         raise CommandRefused("passphrase_empty", {}) from None
+     except getpass.GetPassWarning:
+         raise CommandRefused("no_terminal", {}) from None
++
++
++def terminal_yes_no(prompt: str) -> bool:
++    """Ask one yes or no question in a terminal; only "yes" or "y" says yes."""
++
++    if not (sys.stdin.isatty() and sys.stdout.isatty()):
++        raise CommandRefused("no_terminal", {})
++    try:
++        answer = input(prompt)
++    except EOFError:
++        return False
++    return answer.strip().casefold() in {"y", "yes"}
+ 
+ 
+ def secret_store_for(
+--- a/src/clause_tracer/cli/pipeline.py
++++ b/src/clause_tracer/cli/pipeline.py
+@@ -31,6 +31,7 @@
+ from clause_tracer.cli.starter import load_starter
+ from clause_tracer.cli.steps import StepCall, StepSpec
+ from clause_tracer.core import (
++    CallInputs,
+     CheckedValue,
+     Clause,
+     ClauseId,
+@@ -61,6 +62,7 @@
+     SentenceId,
+     SentTextRecord,
+     Span,
++    StepInputs,
+     ToolLabel,
+     UnreadableFileError,
+     WrittenBy,
+@@ -71,7 +73,7 @@
+     values_deciding_first,
+ )
+ from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
+-from clause_tracer.ingest import split_clauses
++from clause_tracer.ingest import read_file, split_clauses
+ from clause_tracer.links import map_links
+ from clause_tracer.privacy import (
+     PrivacyInput,
+@@ -807,3 +809,21 @@
+     if not isinstance(value, tuple) or not all(isinstance(item, PiiSuggestion) for item in value):
+         raise TypeError("the find step did not return suggestions")
+     return value
++
++
++def ai_input_classes() -> dict[str, type[StepInputs]]:
++    """The input class of every prompt step, taken from the real steps (S9-M5-T5).
++
++    The store needs one for each prompt-step name, or it cannot read a saved AI
++    record (StorageCorruptError). The list comes from `sent_steps`, so a new
++    prompt step is registered by adding it there.
++    """
++
++    classes: dict[str, type[StepInputs]] = {}
++    steps = sent_steps(source_name="", reader=read_file, detector=NoDetector())
++    for step in steps:
++        if step.prompt_hash is None:
++            continue
++        for name in step.prompt_steps or (step.name,):
++            classes[name] = CallInputs
++    return classes
+--- a/src/clause_tracer/cli/tests/test_wiring.py
++++ b/src/clause_tracer/cli/tests/test_wiring.py
+@@ -95,3 +95,31 @@
+ 
+     assert type(env.detector).__name__ == "PresidioDetector"
+     assert env.detector_name == IDENTITY
++
++
++def test_build_cli_env_registers_every_prompt_step() -> None:
++    from clause_tracer.cli.pipeline import NoDetector, sent_steps
++    from clause_tracer.core import CallInputs
++    from clause_tracer.ingest import read_file
++
++    env = build_cli_env()
++    names = {
++        name
++        for step in sent_steps(source_name="", reader=read_file, detector=NoDetector())
++        if step.prompt_hash is not None
++        for name in (step.prompt_steps or (step.name,))
++    }
++
++    assert names
++    assert set(env.input_classes) == names
++    assert all(env.input_classes[name] is CallInputs for name in names)
++
++
++def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
++    from clause_tracer.adapters.openrouter import check_key
++
++    env = build_cli_env()
++
++    assert env.ai_client is None
++    assert env.make_ai_client is None
++    assert env.check_key is check_key
+```
+
+#### S9-M5-T6: the commands `key` and `privacy --private-mode`, and the guard on sending (`cli/commands.py`, `cli/__main__.py`)
+
+- Build: in `cli/commands.py`:
+
+```python
+def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
+    """Turn private mode on at once, or off after one question that asks for "yes"."""
+
+    if mode is PrivacyMode.OFF:
+        asked = env.ask_yes_no(plain_words("private_off_ask", None, {}) + " ")
+        if not asked:
+            mode = PrivacyMode.ON
+    engine.store.set_privacy_mode(review_id, mode, env.clock.now())
+    key = "private_is_on" if mode is PrivacyMode.ON else "private_is_off"
+    _line(env.stdout, plain_words(key, None, {"id": review_id}))
+
+def set_key(env: CliEnv) -> ExitCode:
+    """Ask for the OpenRouter key and save it in the secret store (Spec 8.3)."""
+
+    typed = env.ask_key(plain_words("key_prompt", None, {}) + " ").strip()
+    if not typed:
+        raise CommandRefused("key_empty", {})
+    with open_engine(env) as engine, LogFaults(engine.logger):
+        engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, typed)
+    _line(env.stdout, plain_words("key_saved", None, {}))
+    return ExitCode.OK
+
+def check_saved_key(env: CliEnv) -> ExitCode:
+    """Ask OpenRouter whether it accepts the saved key; print no account detail."""
+
+    with open_engine(env) as engine, LogFaults(engine.logger):
+        key = stored_key(engine.opened)
+    if key is None or env.check_key is None:
+        raise CommandRefused("no_key", {})
+    try:
+        accepted = env.check_key(key)
+    except ModelServiceError:
+        raise CommandRefused("key_not_checked", {}) from None
+    if not accepted:
+        raise CommandRefused("key_rejected", {})
+    _line(env.stdout, plain_words("key_ok", None, {}))
+    return ExitCode.OK
+
+def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
+    """Refuse, in words, when a step needs the AI service and none can be used."""
+
+    needs_ai = any(step.prompt_hash is not None for step in steps)
+    if not needs_ai:
+        return
+    if engine.deps.ai_client is None:
+        raise CommandRefused("sending_closed", {})
+    if env.ai_client is None and stored_key(engine.opened) is None:
+        raise CommandRefused("no_key", {})
+```
+
+  `privacy` gets a keyword `private_mode: PrivacyMode | None = None`. When it is given, `privacy` calls `_set_private_mode` before the draft steps run. `run_sent` calls `_require_ai_client(env, engine, steps)` before `check_steps`. `_print_cost` and the call that printed the cost do not exist: the commands print no cost.
+- Build: in `cli/__main__.py` add the sub-command `key` with the action `set` or `check`, and `--private-mode` with the choices `on` and `off` (default none) on `privacy`. `main` calls `set_key` or `check_saved_key`, and passes `PrivacyMode(args.private_mode)` or `None` to `privacy`.
+- Build (tests): new file `cli/tests/test_command_key.py`:
+
+```python
+"""The `key` command and the guards of `send` (S9-M5-T6)."""
+
+import dataclasses
+import io
+from collections.abc import Callable
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+import clause_tracer.ingest
+from clause_tracer.cli.__main__ import main
+from clause_tracer.cli.commands import check_saved_key, privacy, resume, review, send, set_key
+from clause_tracer.cli.engine import open_engine, stored_key
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.keys import OPENROUTER_KEY_ID
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.steps_for_tests import CountingClient
+from clause_tracer.core import (
+    AiClient,
+    NetworkUnavailableError,
+    ReviewId,
+    ReviewStatus,
+)
+
+SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+CANARY_KEY = "sk-or-v1-canary-1111111111111111"
+
+
+def _stdout(env: CliEnv) -> str:
+    return cast(io.StringIO, env.stdout).getvalue()
+
+
+def _stderr(env: CliEnv) -> str:
+    return cast(io.StringIO, env.stderr).getvalue()
+
+
+def _env(
+    tmp_path: Path,
+    *,
+    ask_key: Callable[[str], str] | None = None,
+    check_key: Callable[[str], bool] | None = None,
+    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None,
+    ai_client: AiClient | None = None,
+) -> CliEnv:
+    env = make_env(tmp_path, ai_client=ai_client)
+    return dataclasses.replace(
+        env,
+        ask_key=ask_key or env.ask_key,
+        check_key=check_key,
+        make_ai_client=make_ai_client,
+    )
+
+
+def test_set_key_saves_it_in_the_secret_store(tmp_path: Path) -> None:
+    env = _env(tmp_path, ask_key=lambda prompt: f"  {CANARY_KEY}\n")
+    assert set_key(env) is ExitCode.OK
+    with open_engine(env) as engine:
+        assert engine.opened.secrets.get_secret(OPENROUTER_KEY_ID) == CANARY_KEY
+    assert "The OpenRouter key is saved." in _stdout(env)
+    assert CANARY_KEY not in _stdout(env) + _stderr(env)
+
+
+def test_set_key_prompt_never_holds_the_key(tmp_path: Path) -> None:
+    prompts: list[str] = []
+
+    def ask(prompt: str) -> str:
+        prompts.append(prompt)
+        return CANARY_KEY
+
+    set_key(_env(tmp_path, ask_key=ask))
+    assert prompts == ["OpenRouter key (the typed key is not shown): "]
+
+
+def test_an_empty_key_is_refused_and_nothing_is_saved(tmp_path: Path) -> None:
+    env = _env(tmp_path, ask_key=lambda prompt: "   ")
+    with pytest.raises(CommandRefused) as raised:
+        set_key(env)
+    assert raised.value.key == "key_empty"
+    with open_engine(env) as engine:
+        assert stored_key(engine.opened) is None
+
+
+def test_a_new_key_replaces_the_old_one(tmp_path: Path) -> None:
+    env = _env(tmp_path, ask_key=lambda prompt: CANARY_KEY)
+    set_key(env)
+    set_key(dataclasses.replace(env, ask_key=lambda prompt: CANARY_KEY + "-new"))
+    with open_engine(env) as engine:
+        assert stored_key(engine.opened) == CANARY_KEY + "-new"
+
+
+def _with_saved_key(tmp_path: Path, accepted: bool | Exception) -> tuple[CliEnv, list[str]]:
+    seen: list[str] = []
+
+    def check(key: str) -> bool:
+        seen.append(key)
+        if isinstance(accepted, Exception):
+            raise accepted
+        return bool(accepted)
+
+    env = _env(tmp_path, ask_key=lambda prompt: CANARY_KEY, check_key=check)
+    set_key(env)
+    return env, seen
+
+
+def test_check_key_accepted(tmp_path: Path) -> None:
+    env, seen = _with_saved_key(tmp_path, True)
+    assert check_saved_key(env) is ExitCode.OK
+    assert seen == [CANARY_KEY]
+    assert "OpenRouter accepts the key." in _stdout(env)
+
+
+def test_check_key_rejected(tmp_path: Path) -> None:
+    env, _ = _with_saved_key(tmp_path, False)
+    with pytest.raises(CommandRefused) as raised:
+        check_saved_key(env)
+    assert raised.value.key == "key_rejected"
+    assert raised.value.exit_code is ExitCode.MODEL_SERVICE
+
+
+def test_check_key_with_no_answer(tmp_path: Path) -> None:
+    env, _ = _with_saved_key(tmp_path, NetworkUnavailableError({"step": "key_check"}))
+    with pytest.raises(CommandRefused) as raised:
+        check_saved_key(env)
+    assert raised.value.key == "key_not_checked"
+
+
+def test_check_key_without_a_saved_key(tmp_path: Path) -> None:
+    env = _env(tmp_path, check_key=lambda key: True)
+    with pytest.raises(CommandRefused) as raised:
+        check_saved_key(env)
+    assert raised.value.key == "no_key"
+
+
+def _prepared(
+    tmp_path: Path,
+    *,
+    ask_key: Callable[[str], str] | None = None,
+    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None,
+    ai_client: AiClient | None = None,
+) -> tuple[CliEnv, ReviewId]:
+    env = _env(tmp_path, ask_key=ask_key, make_ai_client=make_ai_client, ai_client=ai_client)
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    privacy(env, review_id=review_id, confirm=True)
+    return env, review_id
+
+
+def test_send_with_a_stored_key_is_still_refused_in_this_milestone(tmp_path: Path) -> None:
+    """Milestone 6 opens real sending, with the spend cap. Until then it stays shut."""
+
+    env, review_id = _prepared(tmp_path, ask_key=lambda prompt: CANARY_KEY)
+    set_key(env)
+    with pytest.raises(CommandRefused) as raised:
+        send(env, review_id=review_id)
+    assert raised.value.key == "sending_closed"
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None and row.status is ReviewStatus.DRAFT
+        assert engine.store.load_records(review_id) == ()
+
+
+def test_a_client_from_the_factory_reads_the_key_at_each_call(tmp_path: Path) -> None:
+    keys: list[Callable[[], str]] = []
+    clients: list[AiClient] = []
+
+    def make(key: Callable[[], str]) -> AiClient:
+        keys.append(key)
+        client = CountingClient()
+        clients.append(client)
+        return client
+
+    env, review_id = _prepared(
+        tmp_path,
+        ask_key=lambda prompt: CANARY_KEY,
+        make_ai_client=make,
+    )
+    set_key(env)
+    assert send(env, review_id=review_id) is ExitCode.OK
+    read_key = keys[-1]
+    assert read_key() == CANARY_KEY
+    assert cast(CountingClient, clients[-1]).requests
+
+
+def test_send_with_a_factory_and_no_key_is_refused(tmp_path: Path) -> None:
+    env, review_id = _prepared(tmp_path, make_ai_client=lambda key: CountingClient())
+    with pytest.raises(CommandRefused) as raised:
+        send(env, review_id=review_id)
+    assert raised.value.key == "no_key"
+    assert raised.value.exit_code is ExitCode.USAGE
+
+
+def test_resume_without_a_client_is_refused_in_words(tmp_path: Path) -> None:
+    env, review_id = _prepared(tmp_path, ai_client=CountingClient())
+    send(env, review_id=review_id)
+    interrupted = dataclasses.replace(env, ai_client=None)
+    with open_engine(interrupted) as engine:
+        engine.store.set_status(review_id, ReviewStatus.RUNNING, interrupted.clock.now())
+        engine.store.set_status(review_id, ReviewStatus.INTERRUPTED, interrupted.clock.now())
+    with pytest.raises(CommandRefused) as raised:
+        resume(interrupted, review_id=review_id)
+    assert raised.value.key == "sending_closed"
+
+
+def test_main_runs_key_set_and_key_check(tmp_path: Path) -> None:
+    env, _ = _with_saved_key(tmp_path, True)
+    assert main(["key", "check"], env=env) == 0
+    assert "OpenRouter accepts the key." in _stdout(env)
+    assert main(["key", "set"], env=env) == 0
+
+
+def test_main_turns_a_refusal_into_words_and_an_exit_code(tmp_path: Path) -> None:
+    env = _env(tmp_path, ask_key=lambda prompt: "")
+    assert main(["key", "set"], env=env) == int(ExitCode.LOCAL)
+    assert "No key was typed." in _stderr(env)
+    rejected, _ = _with_saved_key(tmp_path / "second", False)
+    assert main(["key", "check"], env=rejected) == int(ExitCode.MODEL_SERVICE)
+    assert "OpenRouter turned down the key." in _stderr(rejected)
+```
+
+- Build (tests): new file `cli/tests/test_command_privacy_mode.py`:
+
+```python
+"""`privacy --private-mode` (S9-M5-T6; Spec 8.2, owner answer Q26)."""
+
+import dataclasses
+import io
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+import clause_tracer.ingest
+from clause_tracer.cli.__main__ import main
+from clause_tracer.cli.commands import privacy, review
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.core import PrivacyMode, ReviewId, ReviewStatus
+
+SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+
+
+def _stdout(env: CliEnv) -> str:
+    return cast(io.StringIO, env.stdout).getvalue()
+
+
+def _draft(
+    tmp_path: Path, answers: list[bool], **settings: object
+) -> tuple[CliEnv, ReviewId, list[str]]:
+    asked: list[str] = []
+
+    def ask(prompt: str) -> bool:
+        asked.append(prompt)
+        return answers.pop(0)
+
+    env = dataclasses.replace(make_env(tmp_path, settings=settings), ask_yes_no=ask)
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    return env, review_id, asked
+
+
+def _mode(env: CliEnv, review_id: ReviewId) -> PrivacyMode:
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        return row.privacy_mode
+
+
+def test_a_new_review_starts_from_the_settings_default(tmp_path: Path) -> None:
+    env, review_id, _ = _draft(tmp_path, [])
+    assert _mode(env, review_id) is PrivacyMode.ON
+
+
+def test_a_default_of_off_is_kept(tmp_path: Path) -> None:
+    env, review_id, _ = _draft(tmp_path, [], private_mode_default=False)
+    assert _mode(env, review_id) is PrivacyMode.OFF
+
+
+def test_off_asks_once_and_a_yes_turns_it_off(tmp_path: Path) -> None:
+    env, review_id, asked = _draft(tmp_path, [True])
+    code = privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.OFF)
+    assert code is ExitCode.OK
+    assert len(asked) == 1
+    assert asked[0].startswith("Turn private mode off for this review?")
+    assert _mode(env, review_id) is PrivacyMode.OFF
+    assert "Private mode is off for review" in _stdout(env)
+    assert "may keep it" in _stdout(env)
+
+
+def test_anything_but_yes_keeps_it_on(tmp_path: Path) -> None:
+    env, review_id, asked = _draft(tmp_path, [False])
+    privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.OFF)
+    assert len(asked) == 1
+    assert _mode(env, review_id) is PrivacyMode.ON
+    assert "Private mode is on for review" in _stdout(env)
+
+
+def test_on_asks_nothing(tmp_path: Path) -> None:
+    env, review_id, asked = _draft(tmp_path, [], private_mode_default=False)
+    privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.ON)
+    assert asked == []
+    assert _mode(env, review_id) is PrivacyMode.ON
+
+
+def test_the_switch_is_for_a_draft_only(tmp_path: Path) -> None:
+    env, review_id, _ = _draft(tmp_path, [])
+    with open_engine(env) as engine:
+        engine.store.set_status(review_id, ReviewStatus.RUNNING, env.clock.now())
+    with pytest.raises(CommandRefused) as raised:
+        privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.ON)
+    assert raised.value.key == "not_a_draft"
+
+
+def test_main_passes_the_switch(tmp_path: Path) -> None:
+    env, review_id, asked = _draft(tmp_path, [True])
+    code = main(["privacy", "--review", str(review_id), "--private-mode", "off"], env=env)
+    assert code == 0
+    assert _mode(env, review_id) is PrivacyMode.OFF
+    assert len(asked) == 1
+```
+
+- Build (tests): in `cli/tests/test_command_send.py` the test `test_send_without_an_ai_client_keeps_the_status` expected a `ValueError`. It now expects `CommandRefused` with the key `sending_closed`. This is a changed expected value: it is on the list of question 30.
+- Update `cli/README.md`: the command table (eight sub-commands; `key`; `--private-mode`), and one sentence that the commands print no cost and that `send` and `resume` refuse with `sending_closed` until milestone 6.
+- Done when: `pytest src/clause_tracer/cli` and `mypy --strict` pass.
+
+**Diff of S9-M5-T6** (apply in this order):
+
+```diff
+--- a/src/clause_tracer/cli/__main__.py
++++ b/src/clause_tracer/cli/__main__.py
+@@ -9,14 +9,22 @@
+ 
+ from clause_tracer import __version__
+ from clause_tracer.cli._wiring import build_cli_env
+-from clause_tracer.cli.commands import list_reviews, privacy, resume, review, send
++from clause_tracer.cli.commands import (
++    check_saved_key,
++    list_reviews,
++    privacy,
++    resume,
++    review,
++    send,
++    set_key,
++)
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.exit_codes import ExitCode
+ from clause_tracer.cli.logs import is_closed_output, report_error
+ from clause_tracer.cli.refusals import CommandRefused
+ from clause_tracer.cli.rerun import rerun
+ from clause_tracer.cli.words import message_line
+-from clause_tracer.core import ClauseTracerError, ReviewCancelled, ReviewId
++from clause_tracer.core import ClauseTracerError, PrivacyMode, ReviewCancelled, ReviewId
+ 
+ 
+ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int:
+@@ -31,7 +39,14 @@
+         if args.command == "review":
+             code = review(chosen, input_path=args.input, playbook_path=args.playbook)
+         elif args.command == "privacy":
+-            code = privacy(chosen, review_id=review_id, confirm=args.confirm)
++            code = privacy(
++                chosen,
++                review_id=review_id,
++                confirm=args.confirm,
++                private_mode=PrivacyMode(args.private_mode) if args.private_mode else None,
++            )
++        elif args.command == "key":
++            code = set_key(chosen) if args.action == "set" else check_saved_key(chosen)
+         elif args.command == "send":
+             code = send(chosen, review_id=review_id)
+         elif args.command == "resume":
+@@ -104,6 +119,9 @@
+     privacy_command = commands.add_parser("privacy")
+     privacy_command.add_argument("--review", required=True)
+     privacy_command.add_argument("--confirm", action="store_true")
++    privacy_command.add_argument("--private-mode", choices=("on", "off"), default=None)
++    key_command = commands.add_parser("key")
++    key_command.add_argument("action", choices=("set", "check"))
+     send_command = commands.add_parser("send")
+     send_command.add_argument("--review", required=True)
+     resume_command = commands.add_parser("resume")
+--- a/src/clause_tracer/cli/commands.py
++++ b/src/clause_tracer/cli/commands.py
+@@ -19,9 +19,16 @@
+ from clause_tracer import __version__
+ from clause_tracer.adapters.storage.codec import encode
+ from clause_tracer.cli._wiring import new_record_id
+-from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
++from clause_tracer.cli.engine import (
++    Engine,
++    ctrl_c_cancels,
++    open_engine,
++    run_auto_delete,
++    stored_key,
++)
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
++from clause_tracer.cli.keys import OPENROUTER_KEY_ID
+ from clause_tracer.cli.logs import is_closed_output, log_error, report_error
+ from clause_tracer.cli.pipeline import NoDetector, draft_steps, sent_steps
+ from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
+@@ -36,6 +43,7 @@
+     Document,
+     Doubt,
+     InputTooLargeError,
++    ModelServiceError,
+     PiiDetector,
+     PlaceholderEntity,
+     Playbook,
+@@ -267,8 +275,14 @@
+     return tuple(items)
+ 
+ 
+-def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
+-    """Show the privacy list of a Draft, or confirm it."""
++def privacy(
++    env: CliEnv,
++    *,
++    review_id: ReviewId,
++    confirm: bool,
++    private_mode: PrivacyMode | None = None,
++) -> ExitCode:
++    """Show the privacy list of a Draft, confirm it, or set its private mode (Spec 8.2)."""
+ 
+     with open_engine(env) as engine, LogFaults(engine.logger) as faults:
+         faults.review_id = review_id
+@@ -283,6 +297,9 @@
+                     "status": plain_words("status", row.status.value, {}),
+                 },
+             )
++        if private_mode is not None:
++            _set_private_mode(env, engine, review_id, private_mode)
++            return ExitCode.OK
+         flag = env.new_cancel_flag()
+         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+             outputs = run_steps(
+@@ -318,6 +335,18 @@
+         _line(env.stdout, plain_words("privacy_caution", None, {}))
+         _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+     return ExitCode.OK
++
++
++def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
++    """Turn private mode on at once, or off after one question that asks for "yes"."""
++
++    if mode is PrivacyMode.OFF:
++        asked = env.ask_yes_no(plain_words("private_off_ask", None, {}) + " ")
++        if not asked:
++            mode = PrivacyMode.ON
++    engine.store.set_privacy_mode(review_id, mode, env.clock.now())
++    key = "private_is_on" if mode is PrivacyMode.ON else "private_is_off"
++    _line(env.stdout, plain_words(key, None, {"id": review_id}))
+ 
+ 
+ def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:
+@@ -365,6 +394,35 @@
+             },
+         )
+     _line(env.stdout, text)
++
++
++def set_key(env: CliEnv) -> ExitCode:
++    """Ask for the OpenRouter key and save it in the secret store (Spec 8.3)."""
++
++    typed = env.ask_key(plain_words("key_prompt", None, {}) + " ").strip()
++    if not typed:
++        raise CommandRefused("key_empty", {})
++    with open_engine(env) as engine, LogFaults(engine.logger):
++        engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, typed)
++    _line(env.stdout, plain_words("key_saved", None, {}))
++    return ExitCode.OK
++
++
++def check_saved_key(env: CliEnv) -> ExitCode:
++    """Ask OpenRouter whether it accepts the saved key; print no account detail."""
++
++    with open_engine(env) as engine, LogFaults(engine.logger):
++        key = stored_key(engine.opened)
++    if key is None or env.check_key is None:
++        raise CommandRefused("no_key", {})
++    try:
++        accepted = env.check_key(key)
++    except ModelServiceError:
++        raise CommandRefused("key_not_checked", {}) from None
++    if not accepted:
++        raise CommandRefused("key_rejected", {})
++    _line(env.stdout, plain_words("key_ok", None, {}))
++    return ExitCode.OK
+ 
+ 
+ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
+@@ -431,8 +489,21 @@
+     )
+ 
+ 
++def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
++    """Refuse, in words, when a step needs the AI service and none can be used."""
++
++    needs_ai = any(step.prompt_hash is not None for step in steps)
++    if not needs_ai:
++        return
++    if engine.deps.ai_client is None:
++        raise CommandRefused("sending_closed", {})
++    if env.ai_client is None and stored_key(engine.opened) is None:
++        raise CommandRefused("no_key", {})
++
++
+ def run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
+     steps = sent_steps_for(env, engine, row)
++    _require_ai_client(env, engine, steps)
+     check_steps(steps, engine.deps)
+     engine.store.set_status(row.review_id, ReviewStatus.RUNNING, env.clock.now())
+     flag = env.new_cancel_flag()
+--- /dev/null
++++ b/src/clause_tracer/cli/tests/test_command_key.py
+@@ -0,0 +1,221 @@
++"""The `key` command and the guards of `send` (S9-M5-T6)."""
++
++import dataclasses
++import io
++from collections.abc import Callable
++from pathlib import Path
++from typing import cast
++
++import pytest
++
++import clause_tracer.ingest
++from clause_tracer.cli.__main__ import main
++from clause_tracer.cli.commands import check_saved_key, privacy, resume, review, send, set_key
++from clause_tracer.cli.engine import open_engine, stored_key
++from clause_tracer.cli.env import CliEnv
++from clause_tracer.cli.exit_codes import ExitCode
++from clause_tracer.cli.keys import OPENROUTER_KEY_ID
++from clause_tracer.cli.refusals import CommandRefused
++from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.cli.tests.steps_for_tests import CountingClient
++from clause_tracer.core import (
++    AiClient,
++    NetworkUnavailableError,
++    ReviewId,
++    ReviewStatus,
++)
++
++SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
++CANARY_KEY = "sk-or-v1-canary-1111111111111111"
++
++
++def _stdout(env: CliEnv) -> str:
++    return cast(io.StringIO, env.stdout).getvalue()
++
++
++def _stderr(env: CliEnv) -> str:
++    return cast(io.StringIO, env.stderr).getvalue()
++
++
++def _env(
++    tmp_path: Path,
++    *,
++    ask_key: Callable[[str], str] | None = None,
++    check_key: Callable[[str], bool] | None = None,
++    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None,
++    ai_client: AiClient | None = None,
++) -> CliEnv:
++    env = make_env(tmp_path, ai_client=ai_client)
++    return dataclasses.replace(
++        env,
++        ask_key=ask_key or env.ask_key,
++        check_key=check_key,
++        make_ai_client=make_ai_client,
++    )
++
++
++def test_set_key_saves_it_in_the_secret_store(tmp_path: Path) -> None:
++    env = _env(tmp_path, ask_key=lambda prompt: f"  {CANARY_KEY}\n")
++    assert set_key(env) is ExitCode.OK
++    with open_engine(env) as engine:
++        assert engine.opened.secrets.get_secret(OPENROUTER_KEY_ID) == CANARY_KEY
++    assert "The OpenRouter key is saved." in _stdout(env)
++    assert CANARY_KEY not in _stdout(env) + _stderr(env)
++
++
++def test_set_key_prompt_never_holds_the_key(tmp_path: Path) -> None:
++    prompts: list[str] = []
++
++    def ask(prompt: str) -> str:
++        prompts.append(prompt)
++        return CANARY_KEY
++
++    set_key(_env(tmp_path, ask_key=ask))
++    assert prompts == ["OpenRouter key (the typed key is not shown): "]
++
++
++def test_an_empty_key_is_refused_and_nothing_is_saved(tmp_path: Path) -> None:
++    env = _env(tmp_path, ask_key=lambda prompt: "   ")
++    with pytest.raises(CommandRefused) as raised:
++        set_key(env)
++    assert raised.value.key == "key_empty"
++    with open_engine(env) as engine:
++        assert stored_key(engine.opened) is None
++
++
++def test_a_new_key_replaces_the_old_one(tmp_path: Path) -> None:
++    env = _env(tmp_path, ask_key=lambda prompt: CANARY_KEY)
++    set_key(env)
++    set_key(dataclasses.replace(env, ask_key=lambda prompt: CANARY_KEY + "-new"))
++    with open_engine(env) as engine:
++        assert stored_key(engine.opened) == CANARY_KEY + "-new"
++
++
++def _with_saved_key(tmp_path: Path, accepted: bool | Exception) -> tuple[CliEnv, list[str]]:
++    seen: list[str] = []
++
++    def check(key: str) -> bool:
++        seen.append(key)
++        if isinstance(accepted, Exception):
++            raise accepted
++        return bool(accepted)
++
++    env = _env(tmp_path, ask_key=lambda prompt: CANARY_KEY, check_key=check)
++    set_key(env)
++    return env, seen
++
++
++def test_check_key_accepted(tmp_path: Path) -> None:
++    env, seen = _with_saved_key(tmp_path, True)
++    assert check_saved_key(env) is ExitCode.OK
++    assert seen == [CANARY_KEY]
++    assert "OpenRouter accepts the key." in _stdout(env)
++
++
++def test_check_key_rejected(tmp_path: Path) -> None:
++    env, _ = _with_saved_key(tmp_path, False)
++    with pytest.raises(CommandRefused) as raised:
++        check_saved_key(env)
++    assert raised.value.key == "key_rejected"
++    assert raised.value.exit_code is ExitCode.MODEL_SERVICE
++
++
++def test_check_key_with_no_answer(tmp_path: Path) -> None:
++    env, _ = _with_saved_key(tmp_path, NetworkUnavailableError({"step": "key_check"}))
++    with pytest.raises(CommandRefused) as raised:
++        check_saved_key(env)
++    assert raised.value.key == "key_not_checked"
++
++
++def test_check_key_without_a_saved_key(tmp_path: Path) -> None:
++    env = _env(tmp_path, check_key=lambda key: True)
++    with pytest.raises(CommandRefused) as raised:
++        check_saved_key(env)
++    assert raised.value.key == "no_key"
++
++
++def _prepared(
++    tmp_path: Path,
++    *,
++    ask_key: Callable[[str], str] | None = None,
++    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None,
++    ai_client: AiClient | None = None,
++) -> tuple[CliEnv, ReviewId]:
++    env = _env(tmp_path, ask_key=ask_key, make_ai_client=make_ai_client, ai_client=ai_client)
++    review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
++    with open_engine(env) as engine:
++        review_id = engine.store.list_reviews()[-1]
++    privacy(env, review_id=review_id, confirm=True)
++    return env, review_id
++
++
++def test_send_with_a_stored_key_is_still_refused_in_this_milestone(tmp_path: Path) -> None:
++    """Milestone 6 opens real sending, with the spend cap. Until then it stays shut."""
++
++    env, review_id = _prepared(tmp_path, ask_key=lambda prompt: CANARY_KEY)
++    set_key(env)
++    with pytest.raises(CommandRefused) as raised:
++        send(env, review_id=review_id)
++    assert raised.value.key == "sending_closed"
++    with open_engine(env) as engine:
++        row = engine.store.load_review(review_id)
++        assert row is not None and row.status is ReviewStatus.DRAFT
++        assert engine.store.load_records(review_id) == ()
++
++
++def test_a_client_from_the_factory_reads_the_key_at_each_call(tmp_path: Path) -> None:
++    keys: list[Callable[[], str]] = []
++    clients: list[AiClient] = []
++
++    def make(key: Callable[[], str]) -> AiClient:
++        keys.append(key)
++        client = CountingClient()
++        clients.append(client)
++        return client
++
++    env, review_id = _prepared(
++        tmp_path,
++        ask_key=lambda prompt: CANARY_KEY,
++        make_ai_client=make,
++    )
++    set_key(env)
++    assert send(env, review_id=review_id) is ExitCode.OK
++    read_key = keys[-1]
++    assert read_key() == CANARY_KEY
++    assert cast(CountingClient, clients[-1]).requests
++
++
++def test_send_with_a_factory_and_no_key_is_refused(tmp_path: Path) -> None:
++    env, review_id = _prepared(tmp_path, make_ai_client=lambda key: CountingClient())
++    with pytest.raises(CommandRefused) as raised:
++        send(env, review_id=review_id)
++    assert raised.value.key == "no_key"
++    assert raised.value.exit_code is ExitCode.USAGE
++
++
++def test_resume_without_a_client_is_refused_in_words(tmp_path: Path) -> None:
++    env, review_id = _prepared(tmp_path, ai_client=CountingClient())
++    send(env, review_id=review_id)
++    interrupted = dataclasses.replace(env, ai_client=None)
++    with open_engine(interrupted) as engine:
++        engine.store.set_status(review_id, ReviewStatus.RUNNING, interrupted.clock.now())
++        engine.store.set_status(review_id, ReviewStatus.INTERRUPTED, interrupted.clock.now())
++    with pytest.raises(CommandRefused) as raised:
++        resume(interrupted, review_id=review_id)
++    assert raised.value.key == "sending_closed"
++
++
++def test_main_runs_key_set_and_key_check(tmp_path: Path) -> None:
++    env, _ = _with_saved_key(tmp_path, True)
++    assert main(["key", "check"], env=env) == 0
++    assert "OpenRouter accepts the key." in _stdout(env)
++    assert main(["key", "set"], env=env) == 0
++
++
++def test_main_turns_a_refusal_into_words_and_an_exit_code(tmp_path: Path) -> None:
++    env = _env(tmp_path, ask_key=lambda prompt: "")
++    assert main(["key", "set"], env=env) == int(ExitCode.LOCAL)
++    assert "No key was typed." in _stderr(env)
++    rejected, _ = _with_saved_key(tmp_path / "second", False)
++    assert main(["key", "check"], env=rejected) == int(ExitCode.MODEL_SERVICE)
++    assert "OpenRouter turned down the key." in _stderr(rejected)
+--- /dev/null
++++ b/src/clause_tracer/cli/tests/test_command_privacy_mode.py
+@@ -0,0 +1,100 @@
++"""`privacy --private-mode` (S9-M5-T6; Spec 8.2, owner answer Q26)."""
++
++import dataclasses
++import io
++from pathlib import Path
++from typing import cast
++
++import pytest
++
++import clause_tracer.ingest
++from clause_tracer.cli.__main__ import main
++from clause_tracer.cli.commands import privacy, review
++from clause_tracer.cli.engine import open_engine
++from clause_tracer.cli.env import CliEnv
++from clause_tracer.cli.exit_codes import ExitCode
++from clause_tracer.cli.refusals import CommandRefused
++from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.core import PrivacyMode, ReviewId, ReviewStatus
++
++SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
++
++
++def _stdout(env: CliEnv) -> str:
++    return cast(io.StringIO, env.stdout).getvalue()
++
++
++def _draft(
++    tmp_path: Path, answers: list[bool], **settings: object
++) -> tuple[CliEnv, ReviewId, list[str]]:
++    asked: list[str] = []
++
++    def ask(prompt: str) -> bool:
++        asked.append(prompt)
++        return answers.pop(0)
++
++    env = dataclasses.replace(make_env(tmp_path, settings=settings), ask_yes_no=ask)
++    review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
++    with open_engine(env) as engine:
++        review_id = engine.store.list_reviews()[-1]
++    return env, review_id, asked
++
++
++def _mode(env: CliEnv, review_id: ReviewId) -> PrivacyMode:
++    with open_engine(env) as engine:
++        row = engine.store.load_review(review_id)
++        assert row is not None
++        return row.privacy_mode
++
++
++def test_a_new_review_starts_from_the_settings_default(tmp_path: Path) -> None:
++    env, review_id, _ = _draft(tmp_path, [])
++    assert _mode(env, review_id) is PrivacyMode.ON
++
++
++def test_a_default_of_off_is_kept(tmp_path: Path) -> None:
++    env, review_id, _ = _draft(tmp_path, [], private_mode_default=False)
++    assert _mode(env, review_id) is PrivacyMode.OFF
++
++
++def test_off_asks_once_and_a_yes_turns_it_off(tmp_path: Path) -> None:
++    env, review_id, asked = _draft(tmp_path, [True])
++    code = privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.OFF)
++    assert code is ExitCode.OK
++    assert len(asked) == 1
++    assert asked[0].startswith("Turn private mode off for this review?")
++    assert _mode(env, review_id) is PrivacyMode.OFF
++    assert "Private mode is off for review" in _stdout(env)
++    assert "may keep it" in _stdout(env)
++
++
++def test_anything_but_yes_keeps_it_on(tmp_path: Path) -> None:
++    env, review_id, asked = _draft(tmp_path, [False])
++    privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.OFF)
++    assert len(asked) == 1
++    assert _mode(env, review_id) is PrivacyMode.ON
++    assert "Private mode is on for review" in _stdout(env)
++
++
++def test_on_asks_nothing(tmp_path: Path) -> None:
++    env, review_id, asked = _draft(tmp_path, [], private_mode_default=False)
++    privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.ON)
++    assert asked == []
++    assert _mode(env, review_id) is PrivacyMode.ON
++
++
++def test_the_switch_is_for_a_draft_only(tmp_path: Path) -> None:
++    env, review_id, _ = _draft(tmp_path, [])
++    with open_engine(env) as engine:
++        engine.store.set_status(review_id, ReviewStatus.RUNNING, env.clock.now())
++    with pytest.raises(CommandRefused) as raised:
++        privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.ON)
++    assert raised.value.key == "not_a_draft"
++
++
++def test_main_passes_the_switch(tmp_path: Path) -> None:
++    env, review_id, asked = _draft(tmp_path, [True])
++    code = main(["privacy", "--review", str(review_id), "--private-mode", "off"], env=env)
++    assert code == 0
++    assert _mode(env, review_id) is PrivacyMode.OFF
++    assert len(asked) == 1
+--- a/src/clause_tracer/cli/tests/test_command_send.py
++++ b/src/clause_tracer/cli/tests/test_command_send.py
+@@ -141,8 +141,9 @@
+ 
+ def test_send_without_an_ai_client_keeps_the_status(tmp_path: Path) -> None:
+     env, review_id = _prepared(tmp_path, ai_client=None)
+-    with pytest.raises(ValueError):
+-        send(env, review_id=review_id)
++    with pytest.raises(CommandRefused) as raised:
++        send(env, review_id=review_id)
++    assert raised.value.key == "sending_closed"
+     with open_engine(env) as engine:
+         row = engine.store.load_review(review_id)
+         assert row is not None
+```
+
+#### S9-M5-T7: the proof that the connected app keeps its promises (`tests/test_stage9_m5_connected_app.py`)
+
+The Spec 14.5 sample runs twice. Run 1 uses the saved replies and records every request. Run 2 uses `OpenRouterClient` on a fake transport that answers each HTTP body with the reply that run 1 saw for it. The two runs must save the same replies and the same results. The fake transport refuses a body that run 1 never sent and reports a saved reply that run 2 never asked for. No key and no network are used. Run 2 prints no money figure.
+
+- Build: new file `tests/test_stage9_m5_connected_app.py`:
+
+```python
+"""Stage 9, milestone 5: the Spec 14.5 sample through the real client, with no network (S9-M5-T7).
+
+Run 1 replays the saved stage 8 replies and records every request. Run 2 sends the same
+review through `OpenRouterClient` on a fake transport that answers each HTTP body with the
+reply that run 1 saw for it. The two runs must save the same replies and the same results.
+No real key and no network are used.
+"""
+
+import dataclasses
+import io
+import json
+from decimal import Decimal
+from pathlib import Path
+from typing import cast
+
+import httpx2
+
+import clause_tracer.ingest
+from clause_tracer.adapters.openrouter import OpenRouterClient
+from clause_tracer.adapters.openrouter.request import build_body, encode_body
+from clause_tracer.cli.commands import privacy, review, send, set_key
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.pipeline import ai_input_classes
+from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.core import (
+    AiReply,
+    AiRequest,
+    PrivacyMode,
+    ReplayAiClient,
+    ReviewId,
+    ReviewStatus,
+    Usage,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
+REPLAY = ROOT / "tests" / "fixtures" / "stage8" / "replay.json"
+CANARY_KEY = "sk-or-v1-canary-2222222222222222"
+COST_PER_CALL = Decimal("0.001")
+
+
+def _reply(text: str) -> AiReply:
+    return AiReply(
+        raw_body=text.encode(),
+        text=text,
+        model_used="m1",
+        provider_used="recorded",
+        usage=Usage(input_tokens=0, cached_input_tokens=0, output_tokens=0, cost_usd=Decimal(0)),
+        generation_id="recorded",
+    )
+
+
+class RecordingClient:
+    """Replays the saved replies and keeps each request with the reply it got."""
+
+    def __init__(self) -> None:
+        recordings: dict[str, str] = json.loads(REPLAY.read_text(encoding="utf-8"))
+        self._inner = ReplayAiClient({key: _reply(text) for key, text in recordings.items()})
+        self.pairs: list[tuple[AiRequest, AiReply]] = []
+
+    def complete(self, request: AiRequest) -> AiReply:
+        reply = self._inner.complete(request)
+        self.pairs.append((request, reply))
+        return reply
+
+
+def _envelope(text: str) -> bytes:
+    body = {
+        "id": "gen-0000000001-Aa1Bb2Cc3Dd4",
+        "model": "m1",
+        "provider": "recorded",
+        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
+        "usage": {
+            "prompt_tokens": 10,
+            "completion_tokens": 5,
+            "cost": float(COST_PER_CALL),
+            "prompt_tokens_details": {"cached_tokens": 0},
+        },
+    }
+    return json.dumps(body).encode()
+
+
+def _stdout(env: CliEnv) -> str:
+    return cast(io.StringIO, env.stdout).getvalue()
+
+
+def _run(env: CliEnv) -> ReviewId:
+    assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
+    assert send(env, review_id=review_id) is ExitCode.OK
+    return review_id
+
+
+def _saved(env: CliEnv, review_id: ReviewId) -> tuple[tuple[str, ...], dict[str, bytes]]:
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None and row.status is ReviewStatus.READY_TO_CHECK
+        texts = tuple(
+            sorted(
+                record.reply.text for record in engine.store.load_records(review_id) if record.reply
+            )
+        )
+        outputs: dict[str, bytes] = {}
+        for step in ("match", "extract", "judge", "text", "types"):
+            derived = engine.store.load_latest_derived(review_id, step)
+            assert derived is not None
+            outputs[step] = bytes(derived.output)
+    return texts, outputs
+
+
+def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path) -> None:
+    replaying = RecordingClient()
+    first_env = make_env(tmp_path / "first", ai_client=replaying)
+    first_id = _run(first_env)
+    first_texts, first_outputs = _saved(first_env, first_id)
+    assert replaying.pairs
+
+    answers = {
+        encode_body(build_body(request)): _envelope(reply.text)
+        for request, reply in replaying.pairs
+    }
+    used: set[bytes] = set()
+    seen_headers: list[httpx2.Headers] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert request.method == "POST"
+        assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions"
+        seen_headers.append(request.headers)
+        body = bytes(request.content)
+        assert body in answers, "the app sent a body that the replay never saw"
+        used.add(body)
+        return httpx2.Response(200, content=answers[body])
+
+    transport = httpx2.MockTransport(handler)
+
+    def make_client(key: object) -> OpenRouterClient:
+        assert callable(key)
+        return OpenRouterClient(key=key, transport=transport, sleep=lambda seconds: None)
+
+    base = make_env(tmp_path / "second")
+    second_env = dataclasses.replace(
+        base,
+        ask_key=lambda prompt: CANARY_KEY,
+        make_ai_client=make_client,
+        input_classes=ai_input_classes(),
+    )
+    assert set_key(second_env) is ExitCode.OK
+    second_id = _run(second_env)
+    second_texts, second_outputs = _saved(second_env, second_id)
+
+    assert second_texts == first_texts
+    assert second_outputs == first_outputs
+    assert used == set(answers), "a saved reply was never asked for"
+    assert seen_headers
+    for headers in seen_headers:
+        assert headers["Authorization"] == f"Bearer {CANARY_KEY}"
+    with open_engine(second_env) as engine:
+        row = engine.store.load_review(second_id)
+        assert row is not None and row.privacy_mode is PrivacyMode.ON
+    assert "$" not in _stdout(second_env)
+    assert CANARY_KEY not in _stdout(second_env)
+```
+
+- Done when: the test passes. `tests/test_host_strings.py` still allows only `openrouter.ai` and `github.com`.
+
+**Diff of S9-M5-T7** (apply in this order):
+
+```diff
+--- /dev/null
++++ b/tests/test_stage9_m5_connected_app.py
+@@ -0,0 +1,165 @@
++"""Stage 9, milestone 5: the Spec 14.5 sample through the real client, with no network (S9-M5-T7).
++
++Run 1 replays the saved stage 8 replies and records every request. Run 2 sends the same
++review through `OpenRouterClient` on a fake transport that answers each HTTP body with the
++reply that run 1 saw for it. The two runs must save the same replies and the same results.
++No real key and no network are used.
++"""
++
++import dataclasses
++import io
++import json
++from decimal import Decimal
++from pathlib import Path
++from typing import cast
++
++import httpx2
++
++import clause_tracer.ingest
++from clause_tracer.adapters.openrouter import OpenRouterClient
++from clause_tracer.adapters.openrouter.request import build_body, encode_body
++from clause_tracer.cli.commands import privacy, review, send, set_key
++from clause_tracer.cli.engine import open_engine
++from clause_tracer.cli.env import CliEnv
++from clause_tracer.cli.exit_codes import ExitCode
++from clause_tracer.cli.pipeline import ai_input_classes
++from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.core import (
++    AiReply,
++    AiRequest,
++    PrivacyMode,
++    ReplayAiClient,
++    ReviewId,
++    ReviewStatus,
++    Usage,
++)
++
++ROOT = Path(__file__).resolve().parents[1]
++SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
++REPLAY = ROOT / "tests" / "fixtures" / "stage8" / "replay.json"
++CANARY_KEY = "sk-or-v1-canary-2222222222222222"
++COST_PER_CALL = Decimal("0.001")
++
++
++def _reply(text: str) -> AiReply:
++    return AiReply(
++        raw_body=text.encode(),
++        text=text,
++        model_used="m1",
++        provider_used="recorded",
++        usage=Usage(input_tokens=0, cached_input_tokens=0, output_tokens=0, cost_usd=Decimal(0)),
++        generation_id="recorded",
++    )
++
++
++class RecordingClient:
++    """Replays the saved replies and keeps each request with the reply it got."""
++
++    def __init__(self) -> None:
++        recordings: dict[str, str] = json.loads(REPLAY.read_text(encoding="utf-8"))
++        self._inner = ReplayAiClient({key: _reply(text) for key, text in recordings.items()})
++        self.pairs: list[tuple[AiRequest, AiReply]] = []
++
++    def complete(self, request: AiRequest) -> AiReply:
++        reply = self._inner.complete(request)
++        self.pairs.append((request, reply))
++        return reply
++
++
++def _envelope(text: str) -> bytes:
++    body = {
++        "id": "gen-0000000001-Aa1Bb2Cc3Dd4",
++        "model": "m1",
++        "provider": "recorded",
++        "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": text}}],
++        "usage": {
++            "prompt_tokens": 10,
++            "completion_tokens": 5,
++            "cost": float(COST_PER_CALL),
++            "prompt_tokens_details": {"cached_tokens": 0},
++        },
++    }
++    return json.dumps(body).encode()
++
++
++def _stdout(env: CliEnv) -> str:
++    return cast(io.StringIO, env.stdout).getvalue()
++
++
++def _run(env: CliEnv) -> ReviewId:
++    assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
++    with open_engine(env) as engine:
++        review_id = engine.store.list_reviews()[-1]
++    assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
++    assert send(env, review_id=review_id) is ExitCode.OK
++    return review_id
++
++
++def _saved(env: CliEnv, review_id: ReviewId) -> tuple[tuple[str, ...], dict[str, bytes]]:
++    with open_engine(env) as engine:
++        row = engine.store.load_review(review_id)
++        assert row is not None and row.status is ReviewStatus.READY_TO_CHECK
++        texts = tuple(
++            sorted(
++                record.reply.text for record in engine.store.load_records(review_id) if record.reply
++            )
++        )
++        outputs: dict[str, bytes] = {}
++        for step in ("match", "extract", "judge", "text", "types"):
++            derived = engine.store.load_latest_derived(review_id, step)
++            assert derived is not None
++            outputs[step] = bytes(derived.output)
++    return texts, outputs
++
++
++def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path) -> None:
++    replaying = RecordingClient()
++    first_env = make_env(tmp_path / "first", ai_client=replaying)
++    first_id = _run(first_env)
++    first_texts, first_outputs = _saved(first_env, first_id)
++    assert replaying.pairs
++
++    answers = {
++        encode_body(build_body(request)): _envelope(reply.text)
++        for request, reply in replaying.pairs
++    }
++    used: set[bytes] = set()
++    seen_headers: list[httpx2.Headers] = []
++
++    def handler(request: httpx2.Request) -> httpx2.Response:
++        assert request.method == "POST"
++        assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions"
++        seen_headers.append(request.headers)
++        body = bytes(request.content)
++        assert body in answers, "the app sent a body that the replay never saw"
++        used.add(body)
++        return httpx2.Response(200, content=answers[body])
++
++    transport = httpx2.MockTransport(handler)
++
++    def make_client(key: object) -> OpenRouterClient:
++        assert callable(key)
++        return OpenRouterClient(key=key, transport=transport, sleep=lambda seconds: None)
++
++    base = make_env(tmp_path / "second")
++    second_env = dataclasses.replace(
++        base,
++        ask_key=lambda prompt: CANARY_KEY,
++        make_ai_client=make_client,
++        input_classes=ai_input_classes(),
++    )
++    assert set_key(second_env) is ExitCode.OK
++    second_id = _run(second_env)
++    second_texts, second_outputs = _saved(second_env, second_id)
++
++    assert second_texts == first_texts
++    assert second_outputs == first_outputs
++    assert used == set(answers), "a saved reply was never asked for"
++    assert seen_headers
++    for headers in seen_headers:
++        assert headers["Authorization"] == f"Bearer {CANARY_KEY}"
++    with open_engine(second_env) as engine:
++        row = engine.store.load_review(second_id)
++        assert row is not None and row.privacy_mode is PrivacyMode.ON
++    assert "$" not in _stdout(second_env)
++    assert CANARY_KEY not in _stdout(second_env)
+```
+
+#### S9-M5-T8: the docs
+
+- Spec: step 7 of 6.1 and 6.3 lose "estimated cost" (the privacy check and Re-run). The Cost bullet of section 9 reads: "recorded per review, for the spend cap. The app shows no money figure: no estimate before sending, no cost while running or when done, and no account credit (owner, 11 and 12 Dec 2026). This replaces the cost range decided on 14 Nov 2026." Section 13 loses "the constants of the cost estimate". The screen table loses "Estimated cost" (step 5) and "Running cost" (step 6), and "Models and cost" is "Models". The first-launch step loses "what a typical review costs".
+- System design: 3.4 loses the rows of `CallPrices`, `CostInputs`, `CostRange` and `estimate_cost`, and the build list of stage 1 says "the cost total". Section 7 loses the estimate block and the formula, and gets one paragraph "No cost shown" (owner, 11 and 12 Dec 2026). The cost per review row of the table in section 2 says the 14 Nov 2026 formula was dropped. The cancel messages answer with no cost.
+- `core/README.md`, `src/clause_tracer/README.md`, `README.md`, `AGENTS.md`, `docs/testing-strategy.md`: "cost estimate" becomes "cost so far" or "cost total", and the README of `core` loses the rows and the known-limit sentence about the estimate and the table `cost_estimate.toml`. The `README.md` step "Check the privacy" loses "You see the estimated cost before you send."
+- `src/clause_tracer/cli/README.md`: the sub-command line says `key` has two actions; add the row of `key` and the option `--private-mode on|off` to the row of `privacy`; the row of `rerun` no longer says it prints a number of calls; add the line "The commands print no cost. `send` and `resume` refuse with `sending_closed` until real sending is turned on." `src/clause_tracer/adapters/openrouter/README.md`: add a section "Key check" with `check_key(key, *, transport=None, base_url=BASE_URL) -> bool` and its three outcomes (accepted, rejected, not checked with the two errors). `docs/design-system.md`: the sidebar row ends in "(Private mode)" and no longer names the credit.
+- ADR 0010: add one dated amendment at the end, "no cost shown" (do not rewrite the body).
+- `docs/plans/stage-08-gated-tasks.md` line 24 names "the cost cap" only. Leave past stage plans and the reports as they are. (`docs/plans/README.md` was changed with this plan.)
+- Done when: `grep -rn -i "estimated cost\|Spent so far\|about \$0\." docs/spec.md docs/ux-copy.md docs/system-design.md prototype src README.md AGENTS.md` finds only history rows, and `scripts/check.sh` passes.
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
@@ -6995,6 +10287,15 @@ index 503d293..14891fb 100644
 | 21 | Are the words of the word sheet right, with the three owner files (`panel_sentences.toml` five rows, ux-copy 4.7 and 4.19, spec 4.3) and one owner commit? | S9-M3-T2 | Yes | Yes, accept it (11 Dec 2026) | Owner |
 | 22 | May old tests get new expected values? The list is in tasks S9-M3-T3, T4 and T6: the exit-code table (new `request_refused`), the clause-type tests, five tests that caught a timeout, three words tests, one log test, the step versions (`types` 2, `text` 2, `extract` 2), the Spec 14.5 law test, two law cases, the store round-trip and five new panel rows | S9-M3-T2 to T6 | Yes. No saved expected output is regenerated | Yes, accept all of them (11 Dec 2026) | Owner |
 | 23 | May old expected values change for the new position prompt? The list is in task S9-M4-T3: 11 of the 36 hashes in `replay.json` (regenerated with the named command; the 36 bodies stay) and the prompt line of one `test_pipeline` test | S9-M4-T3 | Yes. Prompt version 1 stays released | Yes, accept it (11 Dec 2026) | Owner |
+| 24 | Must `send` ask a yes or no question after it shows the cost estimate? | S9-M5-T6 | Yes | Yes, ask first (11 Dec 2026). **Replaced the same day by question 25**, because the owner dropped the estimate | Owner |
+| 25 | Does the app show an estimate of the cost before sending? | S9-M5-T2 | No. The owner had dropped the account credit and "Send anyway"; the estimate went too. No model list and no prices are read | "Drop the estimate, no need for the estimate." (11 Dec 2026) | Owner |
+| 26 | How does the user set the Private mode of a review in the command line? | S9-M5-T6 | `privacy --private-mode on or off`, from the Settings default. Off prints the warning of Spec 8.2 and asks one yes or no question. The stop in the middle of a run is left to the desktop app | Yes, accept it (11 Dec 2026) | Owner |
+| 27 | May the design get one more store method, `set_privacy_mode`, for a Draft only? | S9-M5-T3 | Yes. Else the switch cannot be saved | Yes, accept it (11 Dec 2026) | Owner |
+| 28 | Does the app show the cost of a review at all, while it runs or when it is done? | S9-M5-T1, T6 | No. The cost is only recorded, for the spend cap | "There is no need to show the cost of a review. Let's remove it." (12 Dec 2026) | Owner |
+| 29 | Are the words of the milestone 5 word sheet right (11 rows of ux-copy 4.19, the removed rows, and the screen words without a money figure)? | S9-M5-T1 | Yes | Yes, I accept the word sheet (12 Dec 2026) | Owner |
+| 30 | May old tests get new expected values? The list: the owner table `cost_estimate.toml` is deleted, and the estimate tests of `test_cost.py` and `test_shapes.py` go (S9-M5-T2); the Re-run test no longer expects "about N AI calls"; `test_refusals.py` gets five new refusals (S9-M5-T1); and `test_send_without_an_ai_client_keeps_the_status` expects the refusal `sending_closed`, not a `ValueError` (S9-M5-T6) | S9-M5-T1, T2, T6 | Yes | Yes, I accept the list, including the dropped call count in Re-run (12 Dec 2026) | Owner |
+| 31 | Which word names the AI service in the words about the key and the account? | S9-M5-T1 | A slot `[service]` that code fills with the name of the service in use ("OpenRouter" today), so a second service needs no new words. Lines that name no service keep "The AI service". The key guide, the `sk-or-` lines and the `key set` prompt keep "OpenRouter" | Yes, the slot; yes, accept the list of lines (12 Dec 2026) | Owner |
+| 32 | Do the two lines that say who receives the contract use the slot `[service]`? | S9-M5-T1 | Yes. Naming the receiver is a privacy disclosure (Spec 8.1); the slot keeps the name true when a second service is added | Yes, use the slot for those two lines (12 Dec 2026) | Owner |
 
 ## 7. Done when
 
@@ -7011,6 +10312,8 @@ index 503d293..14891fb 100644
 | 11 Dec 2026 | Owner answered questions 12 to 22 | Milestone 3 |
 | 11 Dec 2026 | Milestone 4 written. Built and checked in a scratch tree of milestones 1 to 3 (ruff, format, `mypy --strict`, `lint-imports`, copy lint, licences, 4,647 tests), then the eight tasks were replayed in order, with the tests of each | Rule: code is quoted only after it is checked. The contract bodies are built by hand, not recorded (no real call is allowed before milestone 6) |
 | 11 Dec 2026 | Owner answered question 23 | Milestone 4 |
+| 12 Dec 2026 | Milestone 5 written, with a diff for each of T1 to T7. The code was built and checked in a scratch tree. The diffs were replayed task by task on a tree of `main` plus milestones 2 to 4 and the core parts of milestone 1, with the tests of each task. They are not yet proven on the merged milestone 1. No money figure is shown (questions 25 and 28), and the service name is a slot (question 31). The milestone 4 note about the model list and the price list was corrected. The model list is not read in milestone 5: this is a change from system design 15.9, which question 25 started | The owner dropped the estimate and the cost display on 11 and 12 Dec 2026, and chose the slot on 12 Dec 2026 |
+| 12 Dec 2026 | Owner answered questions 24 to 32 | Milestone 5 |
 
 ## 9. Notes for the next stage
 
