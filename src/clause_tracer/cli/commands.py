@@ -10,7 +10,7 @@ import dataclasses
 import logging
 import unicodedata
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
@@ -33,15 +33,18 @@ from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
     ClauseTracerError,
+    CorrectionAction,
     Document,
     Doubt,
     InputTooLargeError,
     Party,
     PiiDetector,
     PlaceholderEntity,
+    PlaceholderKind,
     Playbook,
     PlaybookFormatError,
     PlaybookId,
+    PrivacyCorrection,
     PrivacyMode,
     RawKind,
     RawRecord,
@@ -50,10 +53,12 @@ from clause_tracer.core import (
     ReviewRow,
     ReviewStatus,
     ReviewStore,
+    Span,
     StorageCorruptError,
     UnreadableFileError,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
+from clause_tracer.privacy import find_typed
 
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
 
@@ -267,8 +272,25 @@ def privacy_items(
     return tuple(items)
 
 
-def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = False) -> ExitCode:
-    """Show the privacy list of a Draft, or confirm it, or type its parties."""
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class ListChange:
+    """One change the user asks for on the privacy list."""
+
+    action: CorrectionAction
+    kind: PlaceholderKind | None
+    rows: tuple[int, ...]
+    name: int | None
+
+
+def privacy(
+    env: CliEnv,
+    *,
+    review_id: ReviewId,
+    confirm: bool,
+    party: bool = False,
+    change: ListChange | None = None,
+) -> ExitCode:
+    """Show the privacy list of a Draft, or confirm it, or type its parties, or change it."""
 
     with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
         faults.review_id = review_id
@@ -302,18 +324,24 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = Fa
                 engine.store.mark_changed(review_id, env.clock.now())
             _line(env.stdout, plain_words("party_saved", None, {}))
         has_party = bool(engine.store.load_raw(review_id, RawKind.PARTY_DETAILS))
+        steps = draft_steps(
+            source_name=row.name,
+            reader=env.reader,
+            detector=_detector_for(env, engine, review_id),
+        )
         flag = env.new_cancel_flag()
+        added_places = 0
+        added_first: Span | None = None
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
-            outputs = run_steps(
-                review_id,
-                draft_steps(
-                    source_name=row.name,
-                    reader=env.reader,
-                    detector=_detector_for(env, engine, review_id),
-                ),
-                engine.deps,
-                flag,
-            )
+            outputs = run_steps(review_id, steps, engine.deps, flag)
+            if change is not None:
+                correction, hits = _make_correction(env, review_id, change, outputs)
+                _save_correction(engine.store, review_id, correction, env.clock.now())
+                added_places = len(hits)
+                added_first = hits[0] if hits else None
+                outputs = run_steps(review_id, steps, engine.deps, flag)
+        if added_first is not None:
+            _print_added(env, added_places, added_first, outputs)
         now = env.clock.now()
         if confirm:
             if not has_party:
@@ -337,6 +365,7 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = Fa
             if not env.stdout_is_terminal:
                 _line(env.stdout, plain_words("privacy_hidden_note", None, {}))
         _line(env.stdout, plain_words("privacy_caution", None, {}))
+        _line(env.stdout, plain_words("change_hint", None, {"id": review_id}))
         if has_party:
             _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
         else:
@@ -406,6 +435,80 @@ def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now
         )
     )
     store.mark_changed(review_id, now)
+
+
+def _make_correction(
+    env: CliEnv,
+    review_id: ReviewId,
+    change: ListChange,
+    outputs: Mapping[str, object],
+) -> tuple[PrivacyCorrection, tuple[Span, ...]]:
+    """One change as its record, and the places it adds to the list."""
+
+    if change.action is not CorrectionAction.ADD or change.kind is None:
+        raise ValueError("only an add change is built yet")
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    typed = _ask_line(env, "ask_add", {})
+    if not typed.strip():
+        raise CommandRefused("add_empty", {})
+    hits = find_typed(document.text, typed)
+    if not hits:
+        raise CommandRefused("add_not_found", {})
+
+    def inside_a_list_span(hit: Span) -> bool:
+        return any(
+            place.start <= hit.start and hit.end <= place.end
+            for entity in entities
+            for place in entity.spans
+        )
+
+    inside_the_list = all(inside_a_list_span(hit) for hit in hits)
+    if inside_the_list:
+        raise CommandRefused("add_already", {"id": review_id})
+    return (
+        PrivacyCorrection(action=CorrectionAction.ADD, kind=change.kind, texts=(typed,)),
+        hits,
+    )
+
+
+def _save_correction(
+    store: ReviewStore, review_id: ReviewId, correction: PrivacyCorrection, now: datetime
+) -> None:
+    """Save one change as a new raw record, and mark the review changed."""
+
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.PRIVACY_CORRECTION,
+            payload=encode(correction),
+            saved_at=now,
+        )
+    )
+    store.mark_changed(review_id, now)
+
+
+def _print_added(env: CliEnv, places: int, span: Span, outputs: Mapping[str, object]) -> None:
+    """Say how many places the added text replaced, and its placeholder."""
+
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    placeholder = ""
+    for entity in entities:
+        if any(place.start <= span.start and span.end <= place.end for place in entity.spans):
+            placeholder = plain_words(
+                "placeholder_label", entity.kind.value, {"number": entity.number}
+            )
+            break
+    _line(
+        env.stdout,
+        plain_words(
+            "privacy_added",
+            "one" if places == 1 else None,
+            {"places": places, "placeholder": placeholder},
+        ),
+    )
 
 
 def _print_item(env: CliEnv, item: PrivacyItem) -> None:

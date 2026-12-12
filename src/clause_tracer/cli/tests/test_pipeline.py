@@ -270,7 +270,7 @@ def test_other_steps_stay_version_1() -> None:
         "split": 1,
         "links": 1,
         "find": 3,
-        "group": 1,
+        "group": 2,
         "anonymise": 1,
         "sent_text": 2,
         "match": 1,

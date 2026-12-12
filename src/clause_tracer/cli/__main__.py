@@ -9,14 +9,20 @@ from typing import TextIO
 
 from clause_tracer import __version__
 from clause_tracer.cli._wiring import build_cli_env
-from clause_tracer.cli.commands import list_reviews, privacy, resume, review, send
+from clause_tracer.cli.commands import ListChange, list_reviews, privacy, resume, review, send
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.logs import is_closed_output, report_error
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import rerun
 from clause_tracer.cli.words import message_line
-from clause_tracer.core import ClauseTracerError, ReviewCancelled, ReviewId
+from clause_tracer.core import (
+    ClauseTracerError,
+    CorrectionAction,
+    PlaceholderKind,
+    ReviewCancelled,
+    ReviewId,
+)
 
 
 def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int:
@@ -31,11 +37,20 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
         if args.command == "review":
             code = review(chosen, input_path=args.input, playbook_path=args.playbook)
         elif args.command == "privacy":
+            change = None
+            if args.add is not None:
+                change = ListChange(
+                    action=CorrectionAction.ADD,
+                    kind=PlaceholderKind(args.add),
+                    rows=(),
+                    name=None,
+                )
             code = privacy(
                 chosen,
                 review_id=review_id,
                 confirm=args.confirm,
                 party=args.party,
+                change=change,
             )
         elif args.command == "send":
             code = send(chosen, review_id=review_id)
@@ -111,6 +126,7 @@ def _parser() -> argparse.ArgumentParser:
     privacy_choice = privacy_command.add_mutually_exclusive_group()
     privacy_choice.add_argument("--confirm", action="store_true")
     privacy_choice.add_argument("--party", action="store_true")
+    privacy_choice.add_argument("--add", choices=[kind.value for kind in PlaceholderKind])
     send_command = commands.add_parser("send")
     send_command.add_argument("--review", required=True)
     resume_command = commands.add_parser("resume")
