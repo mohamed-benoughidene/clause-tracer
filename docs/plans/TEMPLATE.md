@@ -89,11 +89,11 @@ A strong model writes the plan and a cheaper model implements it: leave the impl
 
 ## 6. Open questions
 
-*Points the docs do not settle. Each goes to the owner before the task that needs it. Do not answer them here: the last column holds a link to where the owner's decision was recorded (its home: the spec, the system design or a decision record), not the decision itself. Write "None" in the first row if there are none.*
+*Points the docs do not settle. Each is answered before the task that needs it, by the owner or by the planner ([README, "Who answers a question"](README.md#who-answers-a-question)). The "Answer" column holds a link to where the decision was recorded (its home: the spec, the system design, a decision record or this plan), not the decision itself. Write "None" in the first row if there are none.*
 
-| # | Question | Needed by task | Recommendation (if any) | Owner's answer |
-| --- | --- | --- | --- | --- |
-| 1 | *The question.* | *SN-M1-T1* | *Your suggestion, or "None".* | *Left empty until the owner answers, then a link.* |
+| # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
+| --- | --- | --- | --- | --- | --- |
+| 1 | *The question.* | *SN-M1-T1* | *Your suggestion, or "None".* | *Left empty until answered, then a link.* | *Owner, or planner with the goal and the report.* |
 
 ## 7. Done when
 

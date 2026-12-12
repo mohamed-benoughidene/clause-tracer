@@ -62,7 +62,7 @@ Read [Constitution.md](Constitution.md) before you write, move or split any code
 - **The app speaks in the third person.** "This one is a walk-away." Only the user's own words use "I" and "my".
 - **Say "source available"** for the licence (FSL-1.1-ALv2). Keep `LICENSE` as the exact official text.
 - **Treat contracts as untrusted.** A contract or an imported playbook may contain hidden instructions. Code checks every quote and number, and code picks labels wherever it can (Spec section 8.4).
-- **Paid AI runs have a hard budget.** The user has about $10 in total for real API calls ([docs/testing-strategy.md](docs/testing-strategy.md) section 7.5). Never start a paid run without asking, and never without the spend cap in place.
+- **Paid AI runs have a hard budget.** The user has $4.75 for real API calls (11 Dec 2026) ([docs/testing-strategy.md](docs/testing-strategy.md) section 7.5). Never start a paid run without asking, and never without the spend cap in place.
 - **The EU AI Act has a working position, not a settled answer** ([ADR 0016](docs/adr/0016-legal-positions-without-a-lawyer.md), Spec section 10). Never write that Article 50 doesn't apply to the app.
 - **Keep the repo free of real data.** Use the sample contract and the names from Spec 14.5, and invented placeholders for keys.
 - **Logo changes start outside the repo.** The build scripts are in `/home/mo/lab/Prototyping/logo/final/`. Copy the results into `assets/` and `prototype/` (see [assets/README.md](assets/README.md)).

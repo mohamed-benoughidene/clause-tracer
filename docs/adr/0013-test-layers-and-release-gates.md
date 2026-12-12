@@ -103,3 +103,7 @@ The project owner decided on 14 Nov 2026, from the stage 1 task plan:
 
 - **In stage 1:** branch-coverage measurement for the `core` target of 95%, and the CI guard of action item 2 that fails a change editing both code and an owner table. [The testing strategy](../testing-strategy.md) section 10 says how the guard decides what is code, what is an owner table, and how the owner's own change passes.
 - **Later:** the suite-wide socket block arrives in build stage 6, with the first adapters. The nightly long Hypothesis run arrives in build stage 5, with nightly file fuzzing ([the testing strategy](../testing-strategy.md) section 13).
+
+## Amendment, 11 Dec 2026: the budget
+
+The owner has $4.75 left for paid testing. It replaces the total of about $10.76, and the spend ledger stops at $4.75 in place of $10. The spending plan is redone after the first paid run ([testing strategy 7.5](../testing-strategy.md#75-budget)).
