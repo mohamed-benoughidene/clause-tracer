@@ -54,6 +54,8 @@ SLOT_NAMES: frozenset[str] = frozenset(
         "subject",
         "playbook",
         "limit_name",
+        "places",
+        "clauses",
     }
 )
 
@@ -92,6 +94,15 @@ _NAMES: frozenset[str] = frozenset(
         "found",
         "two",
         "none",
+        "several",
+        "unconfirmed",
+        "unconfirmed_many",
+        "mixed_named",
+        "mixed_one",
+        "mixed_many",
+        "mixed_end_two",
+        "mixed_end_many",
+        "vague_no_quote",
     }
 )
 

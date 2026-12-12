@@ -56,6 +56,8 @@ CLOSED_SLOTS = frozenset(
         "subject",
         "playbook",
         "limit_name",
+        "places",
+        "clauses",
     }
 )
 
