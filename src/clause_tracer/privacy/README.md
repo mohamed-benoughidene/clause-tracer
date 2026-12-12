@@ -142,8 +142,9 @@ stands right after it (`Signed by Beta Gadgets, Inc.`). Its other forms are
 companies too, unless the same place is also found as a person.
 
 **Short names of found companies.** A company that nobody typed is found where
-its ending is written. The same name without its last ending is then hidden too,
-where it starts with a capital (`Beta Gadgets` after `Beta Gadgets, Inc.`).
+its ending is written. The same name without its endings is then hidden too,
+also without a part in brackets, where it starts with a capital (`Beta Gadgets`
+after `Beta Gadgets, Inc.`).
 
 1. A one-word short name is not hidden when the contract also writes the word in
    small letters outside a web or mail address.
@@ -190,6 +191,18 @@ placeholder are escaped as `anonymise` escapes them.
 
 **Real names.** The entities and the segment map hold real names from the
 contract. They must stay out of logs and error messages.
+
+**Look-alike letters.** In a word that mixes alphabets, each Cyrillic or Greek
+letter that looks like a Latin one is read as that letter when `privacy`
+searches. Outside a placeholder, the sent text keeps the letters of the contract.
+
+**Typed companies.** A typed party is a company when its name ends in a company
+ending: one of `EXTENDED_COMPANY_SUFFIXES`, or `llc`, `llp`, `plc`, `sa`, `sarl`,
+`bv` or `nv` written with dots. Its name without any ending, and without a part
+in brackets, is also a form of it.
+
+**The company finder.** An ending can be in capitals, a part in brackets can
+stand before it, and the part of a name after a tab is also read on its own.
 
 ## The printed report
 The line kinds come in this order: `source`, `counts`, each `entity`, each
@@ -268,9 +281,6 @@ The caller reads and writes the fixture. `privacy` code reads no file (T1).
   readable.
 - A nickname with a word that is not in the company name (`BetaG`) stays
   readable.
-- With a typed party that is read as a person, such as
-  `Beta Gadgets Corporation`, the short name is left alone, so `Gadgets` can stay
-  readable. This follows from question 2 of the stage 4 plan.
 - A role word that is not on the list and is also a short name is hidden
   (`Purchaser` for `Purchaser LLC`). The user can untick it.
 - A short name that fits two longer names gets its own placeholder.
@@ -281,8 +291,6 @@ The caller reads and writes the fixture. `privacy` code reads no file (T1).
   an address (owner decision of 22 Nov 2026).
 - An honorific before a company name stays inside the company span (`Mr
   Brightline Studio Ltd`).
-- An ending in capitals (`INC`) is not read. A company written that way gets no
-  short name, and `Signed by Beta Gadgets, INC.` gives a person.
 - `Signed by Jane Roe, Limited Partner` reads as a company, because the company
   rule already reads `Jane Roe, Limited` as one. The name stays hidden.
 - A company name with a comma before `NV` (`Delta, NV`) is not found, because
@@ -305,7 +313,13 @@ The caller reads and writes the fixture. `privacy` code reads no file (T1).
 - A defined term that only the detector flags, with no finder naming the full
   name, stays readable (it is allowed).
 - Only `NER` spans are joined when they overlap.
-- A name spelled with a look-alike letter from another alphabet (for example a Cyrillic `о` in a Latin name) is not matched to the known name, because the match fold keeps the alphabets apart. Unless another finder or the detector catches it, that spelling stays in the text sent to the AI.
+- A word written wholly in Cyrillic or Greek letters is not read as Latin. Only a word that mixes alphabets is.
+- The detector reads the contract as it is, with its look-alike letters.
+- The detector marks some ordinary words and table rows as names (on the sample: "Agreement", "Time", "VAT", "Schedule"). The app has no filter for them (question 10).
+- `LIMITED` or `INCORPORATED` in capitals after a word that is not on the list reads as an ending.
+- A heading or role word in capitals can stay inside a company name (`ADDENDUM TO`, `CEO`), so the name without it can stay readable.
+- A web-style name (`BETA.COM, INC.`) is read from the part after the dot, so the part before the dot stays readable.
+- The ending `Limited Liability Company`, spelled out, is not read.
 
 ## Depends on
 core only. The detector is passed in by cli.
