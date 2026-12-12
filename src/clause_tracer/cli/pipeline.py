@@ -37,6 +37,7 @@ from clause_tracer.core import (
     ClauseId,
     ClauseTypes,
     Document,
+    Evidence,
     ExtractionOutcome,
     JudgeOutcome,
     Level,
@@ -68,6 +69,7 @@ from clause_tracer.core import (
     UnreadableFileError,
     WrittenBy,
     clauses_deciding_first,
+    judged_deciding_first,
     label_all,
     original_to_sent_span,
     unreadable_spans,
@@ -543,16 +545,22 @@ def _needs_ai_text(position: Position, label: ToolLabel, values: Sequence[Checke
     return judged_words or vague_value
 
 
+def _quote_evidence(label: ToolLabel, values: Sequence[CheckedValue]) -> Evidence | None:
+    """The first confirmed evidence of the label, or of its values."""
+
+    found = list(label.evidence)
+    if not found:
+        found = [value.evidence for value in values if value.evidence is not None]
+    return found[0] if found else None
+
+
 def _evidence_quote(document: Document, label: ToolLabel, values: Sequence[CheckedValue]) -> str:
     """The first confirmed quote of the label, or of its values, as text."""
 
-    spans = [evidence.quote for evidence in label.evidence]
-    if not spans:
-        spans = [value.evidence.quote for value in values if value.evidence is not None]
-    if not spans:
+    evidence = _quote_evidence(label, values)
+    if evidence is None:
         return ""
-    span = spans[0]
-    return document.text[span.start : span.end]
+    return document.text[evidence.quote.start : evidence.quote.end]
 
 
 def _text_scan_context(
@@ -633,15 +641,18 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         for position, item, label in zip(playbook.positions, inputs, labels, strict=True):
             ai_parts = None
             values = values_deciding_first(item, unreadable)
+            judged_levels = judged_deciding_first(item, unreadable)
             if _needs_ai_text(position, label, values):
                 kind: Literal["words", "vague"] = (
                     "words" if position.type is PositionType.WORDS else "vague"
                 )
                 raw_quote = _evidence_quote(document, label, values)
-                if raw_quote:
+                evidence = _quote_evidence(label, values)
+                if raw_quote and evidence is not None:
                     quote = hide(raw_quote)
+                    # The AI names the clause that the quote comes from.
                     clause_ids = clauses_deciding_first(
-                        _match_clause_ids(item.match), values[0].clause_id if values else None
+                        _match_clause_ids(item.match), evidence.clause_id
                     )
                     clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
                     ai_parts = write_ai_text(
@@ -670,6 +681,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                     position=position,
                     label=label,
                     values=values,
+                    first_clause=judged_levels[0].clause_id if judged_levels else None,
                     match=item.match,
                     templates=templates,
                     snapshot_is_starter=playbook.starter,

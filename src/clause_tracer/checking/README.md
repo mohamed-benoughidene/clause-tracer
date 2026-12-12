@@ -344,7 +344,7 @@ key outside that grammar, a slot outside the closed list, or the slot
 `heading`, which has no source in stage 8.
 
 `build_panel(*, position, label, values, match, templates, snapshot_is_starter,
-clause_numbers, clause_headings, ai_parts=None) -> PositionPanel` picks the
+clause_numbers, clause_headings, ai_parts=None, first_clause=None) -> PositionPanel` picks the
 code-written sentences of one position's panel and fills their slots from
 checked values only: the number and unit as written, the limit of the
 snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
@@ -398,8 +398,6 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 - A zero-width or bidi character removed from a quote that holds no marker
   still gives an unsure label (`quote_not_confirmed`), because that quote is
   checked once, against the original, and the check refuses it.
-- `build_panel` leaves out a panel part when a slot of its template has no source. It records nothing and shows no warning.
-- `sort_not_covered` gives no type to a clause when the reply names a type that is not on the list. The count is kept in `dropped_ids`, and no code in `cli` or `outputs` reads it.
 - The panel has no sentence for `lookalike_text` unless it is the first reason of an unsure label. Behind another reason, or on a walk-away from a clean quote, only the warning for the whole contract tells the user. `hidden_text` and `undecodable_text` behave the same way.
 
 ## Depends on

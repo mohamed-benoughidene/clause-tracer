@@ -169,7 +169,8 @@ def write_ai_text(
              client; the call settings; the known-name callable.
     Output:  the AI-written parts by `PanelPart`, or None when the second reply
              fails a scan or the call fails twice.
-    Raises:  nothing.
+    Raises:  a ModelServiceError other than ModelReplyInvalidError, which stops
+             the review.
     Effects: AI calls through `ai` (T2).
     """
 

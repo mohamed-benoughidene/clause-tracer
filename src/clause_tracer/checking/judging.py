@@ -102,7 +102,7 @@ def _ask[M: BaseModel](
     build: Callable[[str | None], AiRequest],
     attempts: int = 2,
 ) -> tuple[M | None, bool]:
-    """Send one request, retry a broken reply or a model error once.
+    """Send one request, retry a broken reply once; any other model error goes up.
 
     Output: the parsed value, or None, and True when the call failed.
     """

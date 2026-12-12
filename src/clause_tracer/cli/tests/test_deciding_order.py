@@ -6,12 +6,13 @@ Each of the four readers must name the 90 days and clause 2, not the first
 value in the list.
 """
 
+import dataclasses
 from decimal import Decimal
 
 from clause_tracer.checking.panel import TEMPLATES_PATH, build_panel, load_templates
 from clause_tracer.checking.tests.support import one_clause_document
 from clause_tracer.cli.ask_items import ask_items
-from clause_tracer.cli.pipeline import _evidence_quote
+from clause_tracer.cli.pipeline import _evidence_quote, _quote_evidence
 from clause_tracer.core import (
     CheckedValue,
     Clause,
@@ -165,3 +166,20 @@ def test_the_clause_ids_of_the_text_step_put_the_deciding_clause_first() -> None
         ClauseId("c2"),
         ClauseId("c1"),
     )
+
+
+def test_the_quote_and_its_clause_come_from_the_same_evidence() -> None:
+    label = label_position(ITEM, NO_HIDDEN)
+    bare = type(label)(
+        position_id=label.position_id,
+        level=label.level,
+        reasons=label.reasons,
+        evidence=(),
+        written_by=label.written_by,
+    )
+    values = (dataclasses.replace(LATE, evidence=None), SHORT)
+
+    evidence = _quote_evidence(bare, values)
+
+    assert evidence is not None
+    assert evidence.clause_id == ClauseId("c1")

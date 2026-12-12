@@ -200,16 +200,17 @@ def _is_computed_percent(value: CheckedValue, position: Position) -> bool:
     )
 
 
-def _percent_text(value: CheckedValue, limit: Decimal) -> str:
+def _percent_text(value: CheckedValue, limits: tuple[Decimal, ...]) -> str:
     """The computed share with the fewest decimals (0 to 4) that still shows
-    a difference from the limit when the exact share differs from it."""
+    a difference from each limit when the exact share differs from it."""
 
     assert value.amount is not None and value.total is not None
     exact = value.amount * 100 / value.total
     shown = exact
     for decimals in range(5):
         shown = exact.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
-        if (shown == limit) == (exact == limit):
+        keeps_each_difference = all((shown == limit) == (exact == limit) for limit in limits)
+        if keeps_each_difference:
             break
     return _plain(shown)
 
@@ -419,7 +420,7 @@ def law_line(
              clause that gives a place names it. A clause with no number and no
              short heading is "a clause with no number". It never changes a label.
     Raises:  KeyError for a missing template key.
-    Effects: none (T1, S9-M3-T8).
+    Effects: none (T1, S9-M3-T6).
     """
 
     def phrase(clause_id: ClauseId) -> str:
@@ -486,6 +487,7 @@ def build_panel(
     clause_numbers: Mapping[ClauseId, str | None],
     clause_headings: Mapping[ClauseId, str | None],
     ai_parts: Mapping[PanelPart, str] | None = None,
+    first_clause: ClauseId | None = None,
 ) -> PositionPanel:
     """Every sentence of one position's panel, with its author.
 
@@ -498,13 +500,17 @@ def build_panel(
              named by its heading, else "this clause"; a phrase starts with a
              capital when it begins a sentence: at the start of the text, or
              directly after ". ".
+    `first_clause` is the deciding clause of a words position, which has no
+             values; the panel names it first.
     Raises:  KeyError for a template key or a slot with no value. No entry is
              dropped without a trace: a label that code can produce always
              finds the slots of its entries.
     Effects: none (T1).
     """
 
-    clause_ids = clauses_deciding_first(_clause_ids(match), values[0].clause_id if values else None)
+    clause_ids = clauses_deciding_first(
+        _clause_ids(match), values[0].clause_id if values else first_clause
+    )
     slots: dict[str, str] = {
         "topic": position.topic,
         "playbook": "the example playbook" if snapshot_is_starter else "your playbook",
@@ -522,7 +528,8 @@ def build_panel(
             slots["value"] = _plain(value.number)
         elif _is_computed_percent(value, position):
             assert isinstance(position.rule, NumberRule)
-            slots["value"] = _percent_text(value, position.rule.acceptable_limit)
+            limits = (position.rule.preferred_limit, position.rule.acceptable_limit)
+            slots["value"] = _percent_text(value, limits)
             slots["unit"] = Unit.PERCENT.value
         if value.raw_value is not None and value.raw_value.strip():
             slots["quote_word"] = value.raw_value

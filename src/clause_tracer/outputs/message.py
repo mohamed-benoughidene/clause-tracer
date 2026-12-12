@@ -265,7 +265,7 @@ def fill_names(message: Message, to_name: str, from_name: str, tone: Tone) -> Me
 
     Only the greeting (the first block) and the sign-off (the last block) are
     filled. A marker in a topic, a clause or a contract name stays as it is, and
-    `lines` is returned unchanged (S9-M3-T10).
+    `lines` is returned unchanged (S9-M3-T8).
     """
 
     values = {"[TO]": _display_name(to_name, tone), "[FROM]": _display_name(from_name, tone)}

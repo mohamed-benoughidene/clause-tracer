@@ -281,19 +281,31 @@ def combine_rule_4(verdicts: tuple[ValueVerdict, ...]) -> tuple[Level, tuple[Rea
 def _deciding_first[T](
     entries: Sequence[T], verdicts_of: Callable[[T], list[ValueVerdict]]
 ) -> list[tuple[T, list[ValueVerdict]]]:
-    """Each entry with its verdicts, the entries that decide the level first.
+    """Each entry with its verdicts, the entry the panel reads first.
 
-    The level is the one Rule 4 gives for all verdicts. An entry decides when
-    one of its verdicts has that level. The order inside each group is kept.
+    The level and the reasons are the ones Rule 4 gives for all verdicts. An
+    entry decides when one of its verdicts has that level. The deciding entries
+    come first. For an unsure level, the entries that carry the first reason
+    come first, deciding or not, because the panel words name that reason. When
+    no entry carries it, the deciding entries come first. The order inside each
+    group is kept.
     """
 
     pairs = [(entry, verdicts_of(entry)) for entry in entries]
     if not pairs:
         return pairs
-    level, _ = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
-    deciding = [pair for pair in pairs if any(v.level is level for v in pair[1])]
-    others = [pair for pair in pairs if not any(v.level is level for v in pair[1])]
-    return deciding + others
+    level, reasons = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
+    is_deciding = [any(v.level is level for v in verdicts) for _, verdicts in pairs]
+    leads = is_deciding
+    if level is Level.UNSURE and reasons:
+        carries_first_reason = [
+            any(reasons[0] in v.reasons for v in verdicts) for _, verdicts in pairs
+        ]
+        if any(carries_first_reason):
+            leads = carries_first_reason
+    front = [pair for pair, leading in zip(pairs, leads, strict=True) if leading]
+    back = [pair for pair, leading in zip(pairs, leads, strict=True) if not leading]
+    return front + back
 
 
 def _value_verdicts(
@@ -332,6 +344,19 @@ def values_deciding_first(
     if not isinstance(item.match, MatchFound) or not item.values:
         return item.values
     return tuple(value for value, _ in _value_verdicts(item, unreadable))
+
+
+def judged_deciding_first(item: LabelInput, unreadable: UnreadableSpans) -> tuple[JudgedLevel, ...]:
+    """The judged levels of a words position, the deciding one first.
+
+    A found match gives the same order as `values_deciding_first`. Any other
+    match, and a number or yes/no position, keep the order of the input. The
+    panel names the clause of the first one.
+    """
+
+    if not isinstance(item.match, MatchFound) or not item.judged:
+        return item.judged
+    return tuple(judged for judged, _ in _judged_verdicts(item, unreadable))
 
 
 def clauses_deciding_first(

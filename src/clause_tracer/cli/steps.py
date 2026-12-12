@@ -63,7 +63,7 @@ class StepSpec:
     differ from its own name; an empty tuple means `(name,)` (S8-M4-T6).
     `data_files` names the owner files that the step reads (word lists, panel
     sentences). The key holds the hash of each file, so an edit of one makes
-    the step run again (S9-M3-T9).
+    the step run again (S9-M3-T7).
     """
 
     name: str

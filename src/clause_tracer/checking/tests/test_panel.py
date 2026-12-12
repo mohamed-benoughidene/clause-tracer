@@ -1,5 +1,6 @@
 """The panel builder: the owner table and the template rules (S8-M6-T3)."""
 
+import dataclasses
 import itertools
 import string
 import tomllib
@@ -42,6 +43,7 @@ from clause_tracer.core import (
     WordsRule,
     WrittenBy,
     YesNoRule,
+    judged_deciding_first,
     label_position,
     values_deciding_first,
 )
@@ -689,6 +691,151 @@ def test_no_label_that_code_can_produce_loses_a_panel_sentence() -> None:
         )
         built += 1
     assert built > 1000
+
+
+def _pair_value(
+    clause: ClauseId, extra: dict[str, Any], reasons: tuple[ReasonCode, ...] = ()
+) -> CheckedValue:
+    value = _matrix_value(
+        clause=clause,
+        number=extra.get("number"),
+        raw=extra.get("raw"),
+        answer=None,
+        amount=extra.get("amount"),
+        total=extra.get("total"),
+        vague=extra.get("vague", False),
+        unlimited=extra.get("unlimited", False),
+        reasons=reasons,
+    )
+    return dataclasses.replace(value, unit_as_written=extra.get("unit", "days"))
+
+
+_PAIR_KINDS: tuple[dict[str, Any], ...] = (
+    {"number": Decimal(5), "raw": "5"},
+    {"number": Decimal(50), "raw": "50"},
+    {"raw": ""},
+    {"raw": "soon", "vague": True},
+    {"raw": "unlimited", "unlimited": True},
+    {"number": Decimal(5), "raw": "5 business days", "unit": "business days"},
+    {"number": Decimal(5), "raw": "5 bananas", "unit": "bananas"},
+)
+
+
+def _built_panel(position: Position, item: LabelInput) -> tuple[ToolLabel, str]:
+    """The label and the lead of one item, built as the text step builds them."""
+
+    label = label_position(item, _NO_HIDDEN)
+    judged = judged_deciding_first(item, _NO_HIDDEN)
+    panel = build_panel(
+        position=position,
+        label=label,
+        values=values_deciding_first(item, _NO_HIDDEN),
+        first_clause=judged[0].clause_id if judged else None,
+        match=item.match,
+        templates=load_templates(PANEL_TOML),
+        snapshot_is_starter=False,
+        clause_numbers={_C1: "1", _C2: "2"},
+        clause_headings={_C1: None, _C2: None},
+    )
+    return label, panel.parts[0].text
+
+
+def _two_clause_item(
+    position: Position,
+    values: tuple[CheckedValue, ...] = (),
+    judged: tuple[JudgedLevel, ...] = (),
+) -> LabelInput:
+    match = MatchFound(position_id=position.id, clause_ids=(_C1, _C2))
+    return LabelInput(
+        position=position, match=match, values=values, judged=judged, outside_documents=()
+    )
+
+
+def test_no_pair_of_values_that_code_can_produce_breaks_a_panel() -> None:
+    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
+    # Only the unit conversion gives these two reasons, never a value itself.
+    conversion_only = {ReasonCode.BUSINESS_DAYS, ReasonCode.UNIT_UNKNOWN}
+    injected = (code for code in ReasonCode if code not in conversion_only)
+    reason_sets: list[tuple[ReasonCode, ...]] = [(), *((code,) for code in injected)]
+    built = 0
+    for first, second in itertools.permutations(_PAIR_KINDS, 2):
+        for reasons in reason_sets:
+            for first_reasons, second_reasons in ((reasons, ()), ((), reasons)):
+                values = (
+                    _pair_value(_C1, first, first_reasons),
+                    _pair_value(_C2, second, second_reasons),
+                )
+                try:
+                    _built_panel(position, _two_clause_item(position, values=values))
+                except ValueError:
+                    continue
+                built += 1
+    assert built > 1000
+
+
+def test_the_business_days_value_is_read_when_the_first_value_has_no_number() -> None:
+    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
+    values = (_pair_value(_C1, _PAIR_KINDS[2]), _pair_value(_C2, _PAIR_KINDS[5]))
+
+    _, lead = _built_panel(position, _two_clause_item(position, values=values))
+
+    assert "5 business days" in lead
+
+
+def test_the_vague_lead_quotes_the_vague_value() -> None:
+    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
+    values = (_pair_value(_C1, _PAIR_KINDS[5]), _pair_value(_C2, _PAIR_KINDS[3]))
+
+    _, lead = _built_panel(position, _two_clause_item(position, values=values))
+
+    assert "soon" in lead
+    assert "business" not in lead
+
+
+def test_the_lead_of_an_unsure_label_names_the_clause_of_its_first_reason() -> None:
+    position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
+    ranged = dataclasses.replace(
+        _pair_value(_C2, {"number": Decimal(5), "raw": "5 to 9 days"}), range_high=Decimal(9)
+    )
+    values = (_pair_value(_C1, _PAIR_KINDS[2]), ranged)
+
+    label, lead = _built_panel(position, _two_clause_item(position, values=values))
+
+    assert label.reasons[0] is ReasonCode.RANGE
+    assert "clause 2" in lead.lower()
+
+
+def test_a_wording_position_names_the_clause_of_the_deciding_level() -> None:
+    position = _matrix_position(PositionType.WORDS, Unit.DAYS)
+    judged = tuple(
+        JudgedLevel(
+            position_id=position.id,
+            clause_id=clause,
+            evidence=Evidence(
+                clause_id=clause,
+                sentence_ids=(SentenceId(f"{clause}.s1"),),
+                quote=Span(start=0, end=5),
+                placed=True,
+            ),
+            level=level,
+        )
+        for clause, level in ((_C1, Level.PREFERRED), (_C2, Level.WALK_AWAY))
+    )
+
+    label, lead = _built_panel(position, _two_clause_item(position, judged=judged))
+
+    assert label.level is Level.WALK_AWAY
+    assert "clause 2" in lead.lower()
+    assert "clause 1" not in lead.lower()
+
+
+@pytest.mark.parametrize(("amount", "expected"), [("10004", "10.004"), ("10000", "10")])
+def test_a_computed_percentage_keeps_its_difference_from_the_preferred_limit(
+    amount: str, expected: str
+) -> None:
+    value = _percent_value(amount, "100000")
+
+    assert f"{expected} percent" in _percent_panel(value, Level.ACCEPTABLE)
 
 
 def _percent_value(amount: str, total: str) -> CheckedValue:
