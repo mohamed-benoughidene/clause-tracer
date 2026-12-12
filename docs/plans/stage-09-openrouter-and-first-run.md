@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestone 1 built, 12 Dec 2026) |
+| **Status** | In progress (milestones 1 to 3 built, 13 Dec 2026) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -5191,6 +5191,8 @@ index 3e9392d..8a29aad 100644
 - Depends on: S9-M1-T12 and S9-M1-T13 (`cli/rerun.py` gets its party step in T13).
 
 #### S9-M3-T11: fixes from the milestone 3 review
+
+- [x] Done, 13 Dec 2026.
 
 Added 13 Dec 2026, owner approved. A code review of milestone 3 found faults that the plan's own code carries. It is done before S9-M3-T10.
 
@@ -12311,3 +12313,4 @@ Not yet.
 | 13 Dec 2026 | S9-M3-T5 | A second `vague_no_quote` line in `_NAMES` was removed | The plan's diffs added it twice | No |
 | 13 Dec 2026 | S9-M3-T6 | One hunk of the diff was not applied | Its change was already in the file | No |
 | 13 Dec 2026 | S9-M3-T9 | The rename was done by search and replace, not with the plan's diff, and `ruff` sorted the imports of `cli/rerun.py` again | The diff did not apply after milestone 1 | No |
+| 13 Dec 2026 | S9-M3-T7, T9, T10 comments | Comments and the system design named S9-M3-T9, T10 and T8 for the data files, the names and the law line; S9-M3-T11 corrected them to T7, T8 and T6 | The plan's own diffs carried the wrong numbers | No |
