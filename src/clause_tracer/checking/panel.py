@@ -9,7 +9,7 @@ holds text from the AI (Spec 6.1 step 10, ADR 0011).
 import string
 import tomllib
 from collections.abc import Mapping, Sequence
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from types import MappingProxyType
 from typing import Final
@@ -31,6 +31,7 @@ from clause_tracer.core import (
     PositionType,
     ReasonCode,
     ToolLabel,
+    Unit,
     WrittenBy,
     clauses_deciding_first,
 )
@@ -91,6 +92,8 @@ _NAMES: frozenset[str] = frozenset(
         "missing",
         "searched",
         "no_word_list",
+        # The words for a vague value with no quoted word.
+        "vague_no_quote",
         # The law line's keys: one place, two places, no law.
         "found",
         "two",
@@ -103,7 +106,6 @@ _NAMES: frozenset[str] = frozenset(
         "mixed_many",
         "mixed_end_two",
         "mixed_end_many",
-        "vague_no_quote",
     }
 )
 
@@ -185,6 +187,32 @@ def _plain(number: Decimal) -> str:
     return text
 
 
+def _is_computed_percent(value: CheckedValue, position: Position) -> bool:
+    """True for a share worked out from an amount and a total (Spec 5, Rule 1)."""
+
+    return (
+        isinstance(position.rule, NumberRule)
+        and position.rule.unit is Unit.PERCENT
+        and value.amount is not None
+        and value.total is not None
+        and value.total != 0
+    )
+
+
+def _percent_text(value: CheckedValue, limit: Decimal) -> str:
+    """The computed share with the fewest decimals (0 to 4) that still shows
+    a difference from the limit when the exact share differs from it."""
+
+    assert value.amount is not None and value.total is not None
+    exact = value.amount * 100 / value.total
+    shown = exact
+    for decimals in range(5):
+        shown = exact.quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+        if (shown == limit) == (exact == limit):
+            break
+    return _plain(shown)
+
+
 def _first_reason(label: ToolLabel) -> ReasonCode | None:
     return label.reasons[0] if label.reasons else None
 
@@ -259,6 +287,8 @@ def _lead_key(
     position: Position,
     match: MatchResult,
     templates: Templates,
+    *,
+    has_quote_word: bool,
 ) -> str | None:
     first = _first_reason(label)
     if isinstance(match, NothingFound):
@@ -274,6 +304,8 @@ def _lead_key(
     if label.level is Level.UNSURE:
         if first is None:
             raise KeyError(f"{part.value}.<reason>.any")
+        if first is ReasonCode.VAGUE_WORDING and not has_quote_word:
+            return f"{part.value}.vague_no_quote.any"
         return f"{part.value}.{first.value}.any"
     for key in (
         f"{part.value}.{label.level.value}.{position.type.value}",
@@ -284,13 +316,20 @@ def _lead_key(
     raise KeyError(f"{part.value}.{label.level.value}.{position.type.value}")
 
 
-def _other_level_key(label: ToolLabel, position: Position, templates: Templates) -> str | None:
+def _other_level_key(
+    label: ToolLabel, position: Position, templates: Templates, *, has_quote_word: bool
+) -> str | None:
     if position.type is not PositionType.NUMBER or label.level is not Level.UNSURE:
         return None
     first = _first_reason(label)
     if first is None:
         return None
-    key = f"other_level.{first.value}.number"
+    name = (
+        "vague_no_quote"
+        if first is ReasonCode.VAGUE_WORDING and not has_quote_word
+        else first.value
+    )
+    key = f"other_level.{name}.number"
     return key if key in templates else None
 
 
@@ -382,7 +421,9 @@ def build_panel(
              named by its heading, else "this clause"; a phrase starts with a
              capital when it begins a sentence: at the start of the text, or
              directly after ". ".
-    Raises:  KeyError for a template key or a slot with no value.
+    Raises:  KeyError for a template key or a slot with no value. No entry is
+             dropped without a trace: a label that code can produce always
+             finds the slots of its entries.
     Effects: none (T1).
     """
 
@@ -397,13 +438,18 @@ def build_panel(
         slots["limit"] = f"{_plain(position.rule.acceptable_limit)} {position.rule.unit.value}"
     if values:
         value = values[0]
+        slots["unit"] = value.unit_as_written or ""
         if value.unlimited and value.number is None:
             slots["value"] = "unlimited"
         elif value.number is not None:
             slots["value"] = _plain(value.number)
-        slots["unit"] = value.unit_as_written or ""
-        if value.raw_value is not None:
+        elif _is_computed_percent(value, position):
+            assert isinstance(position.rule, NumberRule)
+            slots["value"] = _percent_text(value, position.rule.acceptable_limit)
+            slots["unit"] = Unit.PERCENT.value
+        if value.raw_value is not None and value.raw_value.strip():
             slots["quote_word"] = value.raw_value
+    has_quote_word = "quote_word" in slots
 
     parts: list[PanelText] = []
 
@@ -412,16 +458,23 @@ def build_panel(
             return
         if key not in templates:
             raise KeyError(key)
-        try:
-            text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
-        except KeyError:
-            # The entry is refused: one of its slots has no source here.
-            return
+        text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
         parts.append(PanelText(part=part, text=text, written_by=WrittenBy.CODE))
 
-    add(PanelPart.LEAD, _lead_key(PanelPart.LEAD, label, position, match, templates))
-    add(PanelPart.SOURCE_LINE, _lead_key(PanelPart.SOURCE_LINE, label, position, match, templates))
-    add(PanelPart.OTHER_LEVEL, _other_level_key(label, position, templates))
+    add(
+        PanelPart.LEAD,
+        _lead_key(PanelPart.LEAD, label, position, match, templates, has_quote_word=has_quote_word),
+    )
+    add(
+        PanelPart.SOURCE_LINE,
+        _lead_key(
+            PanelPart.SOURCE_LINE, label, position, match, templates, has_quote_word=has_quote_word
+        ),
+    )
+    add(
+        PanelPart.OTHER_LEVEL,
+        _other_level_key(label, position, templates, has_quote_word=has_quote_word),
+    )
     add(PanelPart.WHAT_TO_CHECK, _what_to_check_key(label, position, match, templates))
     add(PanelPart.MISSING_TEXT, _missing_text_key(match))
     if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
@@ -430,7 +483,11 @@ def build_panel(
         add(PanelPart.NOTE, key)
 
     has_ai_parts = bool(ai_parts)
-    if position.type is PositionType.WORDS and not has_ai_parts:
+    if (
+        position.type is PositionType.WORDS
+        and not has_ai_parts
+        and not isinstance(match, NothingFound)
+    ):
         for key in (
             f"reason.{label.level.value}.words",
             f"question.{label.level.value}.words",
@@ -443,7 +500,10 @@ def build_panel(
         and "question.vague_wording.any" in templates
     )
     if vague_needs_question:
-        add(PanelPart.QUESTION, "question.vague_wording.any")
+        add(
+            PanelPart.QUESTION,
+            "question.vague_wording.any" if has_quote_word else "question.vague_no_quote.any",
+        )
     if ReasonCode.CONDITIONAL_YES in label.reasons:
         add(PanelPart.QUESTION, "question.conditional_yes.any")
 

@@ -210,6 +210,18 @@ def _one_position(
             if unknown:
                 dropped += unknown
                 continue
+            if position.type is PositionType.YES_NO:
+                # A yes/no position has an answer, not a number: any number the
+                # AI read in the quote never makes the label unsure.
+                item = item.model_copy(
+                    update={
+                        "raw_value": None,
+                        "unit_as_written": None,
+                        "start_point_as_written": None,
+                        "amount_text": None,
+                        "total_text": None,
+                    }
+                )
             value, failed = check_value(
                 position_id=position.id,
                 item=item,
