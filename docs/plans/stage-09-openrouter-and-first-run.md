@@ -16,7 +16,7 @@ When the stage is done, the user can correct the name list of a review on the co
 
 **Builds**
 
-- The outline in system design 15.9, in six milestones (accepted by the owner, 11 Dec 2026):
+- The outline in system design 15.9, in six milestones (the outline was accepted by the owner on 11 Dec 2026; the whole plan is accepted only when the header says so):
   1. Your control of the name list: untick, merge, split, replace text, five "check this" marks, typed party details, and the party question of Re-run.
   2. Names the app misses: the four company-name gaps and look-alike letters.
   3. Failures and leftovers.
@@ -37,9 +37,10 @@ When the stage is done, the user can correct the name list of a review on the co
 - [Stage 9 adapter design choices](../../reports/Stage%209%20adapter%20design%20choices.md), section 4 for milestone 1.
 - [`privacy` README](../../src/clause_tracer/privacy/README.md) and [`cli` README](../../src/clause_tracer/cli/README.md).
 - For milestone 5: [Spec](../spec.md) sections 8.1 to 8.3 and 9, [ADR 0015](../adr/0015-provider-ready-seam.md) item 3, and the [`cli` README](../../src/clause_tracer/cli/README.md).
+- For milestone 6: [Spec](../spec.md) section 8.2, [testing strategy](../testing-strategy.md) section 7.5, [ADR 0010](../adr/0010-starting-models.md), [system design](../system-design.md) section 15.9, and the [`cli` README](../../src/clause_tracer/cli/README.md).
 - For milestone 4: [Spec](../spec.md) sections 6.2, 8.1 and 8.2, [ADR 0005](../adr/0005-engine-runner-shapes-and-ports.md), [testing strategy](../testing-strategy.md) sections 6.4 and 6.5, and the [adapter README](../../src/clause_tracer/adapters/openrouter/README.md).
 
-Milestones 1 to 6 are written. The owner is asked before each later milestone is written.
+Milestones 1 to 6 are written. The owner accepts the plan once (question 34). After each merge, the planner applies the diffs of the next milestone again on the merged code and shows the change to the owner.
 
 ### Decisions used by milestone 1
 
@@ -83,7 +84,7 @@ Milestones 1 to 6 are written. The owner is asked before each later milestone is
 | Decision | Who decided | Where it is recorded |
 | --- | --- | --- |
 | A call is at most four requests: the first and three tries, with jitter and `Retry-After` (ADR 0005 says "3 tries" in one place and "after 3 retries" in its amendment; Spec 6.2 and system design 8.2 win) | Spec 6.2 | S9-M4-T5 |
-| The contract part of the position prompt goes first, with a cache marker; the position goes last | Owner, 11 Dec 2026 | Stage 8 gated tasks, question 26 |
+| The contract part of the position prompt goes first, with a cache marker; the position goes last | Owner, 11 Dec 2026 | Stage 9 adapter design choices report, question 26 |
 | Changed expected values: 11 hashes in `replay.json`, one prompt line in `test_pipeline.py` | Owner, 11 Dec 2026 | Part 6, question 23 |
 | No `temperature`, no `reasoning` setting and Response Healing off; a reasoning setting is decided in milestone 6 | Planner, from system design 15.9 | S9-M4-T4 |
 | Private mode off sends `require_parameters` only | Planner, from Spec 8.2 | S9-M4-T4 |
@@ -95,7 +96,8 @@ Milestones 1 to 6 are written. The owner is asked before each later milestone is
 ## 4. Checks before starting
 
 - `scripts/check.sh` exits 0 on `main`.
-- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, milestone 4 needs question 23, and milestone 5 needs questions 25 to 32 and 34 (question 24 was replaced the same day).
+- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, milestone 4 needs question 23, milestone 5 needs questions 25 to 32 and 34 (question 24 was replaced the same day), and milestone 6 needs questions 33 and 35 to 42.
+- Before S9-M4-T1 (the new package `httpx2`, which carries the key and the contract text): the implementing agent opens the project's own repository (`github.com/pydantic/httpx2`) and its install line, and compares the name, the version `2.18.1` and the lock entries (`httpcore2`, `httpx2`, `httpx2-jsfetch`, `truststore`, with their hashes in `uv.lock`) with the task text. If anything differs, it stops and tells the planner. The planner made the same check on 11 Dec 2026 (BSD-3-Clause, released 7 Dec 2026, no attestations); the owner accepts the package with the plan.
 
 ## 5. Milestones and tasks
 
@@ -472,7 +474,7 @@ def find_doubts(
 
 #### S9-M1-T4: the words (Owner)
 
-- Build: add one row to ux-copy 4.19 for each line of the table below (slots in square brackets; the When column goes in the When column), and the same entries to `cli/words.py`, without the backticks. Each refusal passes the values of its slots. In `test_only_named_slots`, add the new slots (`row`, `places`, `placeholder`, `variant`, `first`, `second`, `clause`, `text`, `count`) to `ALLOWED_SLOTS`, and let `name` also be in `ask_which_party` and `party_row`, and `variants` also in `kept_row`.
+- Build: add one row to ux-copy 4.19 for each line of the table below (slots in square brackets; the text of the When column of the table goes in the When column of the row), and the same entries to `cli/words.py`, without the backticks. Each refusal passes the values of its slots. In `test_only_named_slots`, add the new slots (`row`, `places`, `placeholder`, `variant`, `first`, `second`, `clause`, `text`, `count`) to `ALLOWED_SLOTS`, and let `name` also be in `ask_which_party` and `party_row`, and `variants` also in `kept_row`.
 - Files: `docs/ux-copy.md`, `cli/words.py`, `cli/tests/test_words.py`.
 - Tests first: `test_words_match_ux_copy` passes with the new rows.
 - Done when: `scripts/check.sh` exits 0. The owner accepted the table (question 5).
@@ -1622,7 +1624,7 @@ printf 'Services Agreement\n\n1. Parties\nThis agreement is made between Brightl
 
 ### Milestone 3: failures and the stage 8 leftovers
 
-Branch `feat/failures-and-leftovers`. Start it from `main` after milestones 1 and 2 are merged. Each diff in this milestone is against `main` at 22fca74, in the order of the tasks. Milestone 1 also changes some of the same files (`cli/words.py`, `cli/tests/test_words.py`, `cli/commands.py`, `cli/rerun.py`, `cli/pipeline.py`, `cli/README.md`, `docs/ux-copy.md`, `docs/system-design.md`, `core/README.md`, `core/__init__.py`). Before milestone 3 is accepted, the planner applies the diffs to the merged milestones 1 and 2 again. If a change does not apply, the implementing agent stops and reports it, and does not merge it by hand. The scratch run that made these diffs applied them in this order, from `main`, and ran `mypy --strict`, ruff and the tests after each one.
+Branch `feat/failures-and-leftovers`. Start it from `main` after milestones 1 and 2 are merged. The diffs of this milestone were made against `main` at 22fca74 (the tree before milestone 1), in the order of the tasks; the merged tree is the real base (see the next sentences). Milestone 1 also changes some of the same files (`cli/words.py`, `cli/tests/test_words.py`, `cli/commands.py`, `cli/rerun.py`, `cli/pipeline.py`, `cli/README.md`, `docs/ux-copy.md`, `docs/system-design.md`, `core/README.md`, `core/__init__.py`). Before milestone 3 is accepted, the planner applies the diffs to the merged milestones 1 and 2 again. If a change does not apply, the implementing agent stops and reports it, and does not merge it by hand. The scratch run that made these diffs applied them in this order, from `main`, and ran `mypy --strict`, ruff and the tests after each one.
 
 What changes for the user:
 
@@ -5058,7 +5060,7 @@ index 3e9392d..8a29aad 100644
 - Tests first: none (a rename).
 - Done when: `scripts/check.sh` exits 0, and `grep -rn "_LogFaults\|_run_sent" src tests` finds nothing.
 - Rules: none.
-- Depends on: S9-M1-T12 (it adds a use in `cli/rerun.py`).
+- Depends on: S9-M1-T12 and S9-M1-T13 (`cli/rerun.py` gets its party step in T13).
 
 #### S9-M3-T10: the full check
 
@@ -5566,7 +5568,7 @@ index 1ec8901..b7b9235 100644
 
 - Build: `build_body(request)` returns the JSON body of one call: `model`, `max_tokens`, `stream: false`, `provider`, `response_format` and `messages`, and nothing else. It is a pure function. Rules:
   - Private mode on: `provider` is `{"zdr": true, "data_collection": "deny", "require_parameters": true}`. Private mode off: `{"require_parameters": true}` (Spec 8.2).
-  - It never sends `temperature`, `reasoning`, `plugins`, `tools`, `usage` or `transforms`. Response Healing is off unless `plugins` asks for it. (The reasoning setting is held for milestone 6, question 4 of the gated tasks.)
+  - It never sends `temperature`, `reasoning`, `plugins`, `tools`, `usage` or `transforms`. Response Healing is off unless `plugins` asks for it. (The reasoning setting is held for milestone 6, question 4 of the Stage 9 adapter design choices report.)
   - The `response_format` is `json_schema` with `strict: true`. The schema loses `maxItems` and any `minItems` other than 0 or 1, because strict providers refuse them. The step's reply check still enforces the real limits.
   - Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`.
   - `encode_body` gives compact UTF-8 JSON.
@@ -5816,12 +5818,12 @@ index 0000000..3cae7ab
 #### S9-M4-T5: the client, its tries, its failures and the contract suite (`adapters/openrouter`)
 
 - Build: the code in three files and the export, and the contract suite that tests it. One task, because the coverage floor of `scripts/check.sh` for `adapters` (70 percent) needs the tests with the code.
-  - `failures.py` maps an HTTP status to one error of `core` and says if a new try can help. `401`: `InvalidApiKeyError`. `402` with `limit_source` `openrouter_in_flight_budget`: `RateLimitedError`, new try. Other `402`, and `403` with "key limit exceeded": `NoCreditError`. `403` for a content policy: `ModelReplyInvalidError`. Other `403`: `InvalidApiKeyError`. `404` in private mode: `NoPrivateModelError`. `408`: `ModelTimeoutError`, new try. `429`: `RateLimitedError`, new try. `503` in private mode with no `Retry-After`: `NoPrivateModelError`. A `503` with `Retry-After` is a busy service and is tried again. Any other `4xx`: `RequestRefusedError`. Other `5xx`: `NetworkUnavailableError`, new try. Only codes and numbers go into the error: the service's message text is never copied, because it can echo the request.
+  - `failures.py` maps an HTTP status to one error of `core` and says if a new try can help. `401`: `InvalidApiKeyError`. `402` with `limit_source` `openrouter_in_flight_budget`: `RateLimitedError`, new try. Other `402`, and `403` with "key limit exceeded": `NoCreditError`. `403` for a content policy or a guardrail block: `RequestRefusedError`, no new try (question 42). Other `403`: `InvalidApiKeyError`. `404` in private mode: `NoPrivateModelError`. `408`: `ModelTimeoutError`, new try. `429`: `RateLimitedError`, new try. `503` in private mode with no `Retry-After`: `NoPrivateModelError`. A `503` with `Retry-After` is a busy service and is tried again. Any other `4xx`: `RequestRefusedError`. Other `5xx`: `NetworkUnavailableError`, new try. Only codes and numbers go into the error: the service's message text is never copied, because it can echo the request.
   - `reply.py` reads one answer. A `200` whose body has `error` and no `choices` uses the inner `error.code` as the status. A reply with usable choices is returned as it is, even when `finish_reason` is `length`, `content_filter` or `error`, so the exact bytes are kept (D8) and the step's reply check refuses it. Cost is read as a `Decimal`. A missing cost stays `None`. A missing provider is `"unknown"`.
   - `client.py` holds `OpenRouterClient(key, transport, sleep, jitter, now, base_url)`. A call is at most four requests: the first and three tries (Spec 6.2). The pause follows `Retry-After` (seconds or a date) or doubles from one second with jitter. A wait longer than 60 seconds is not slept, because the runner cannot cancel a sleep: the error is raised at once. Timeouts: connect 10, read 120, write 30, pool 10 seconds. The key comes from a function called on every call and is kept nowhere else. The error is raised outside the `except` block, so no transport error, which holds the request and its key, is in the chain. The two transport loggers are set to WARNING. One log line per call holds numbers only.
   - `tests/contract/cases.json` holds 29 cases, one per line. Each names a sample request, the answers of the service in order, and what the client must return or raise, with the number of requests and the pauses. `tests/contract/requests/` holds the two golden request bodies. The handler refuses a request that differs from the saved one and a request with no saved answer, and the test fails when a saved answer is unused. `contract_run.py` takes the transport as a parameter.
   - Every case has a `source`: `recorded` (a real body of the paid probe, here only the 404 of private mode) or `built` (made by hand in the real shape of the probe's replies and the OpenRouter error pages). Real recordings arrive in milestone 6 and replace the built ones only with Spec 14.5 content (testing strategy 6.5).
-  - The cases: five good replies (cache write, cache read, no cost and no provider, a cut reply, a filtered reply); a `200` that holds an error (three cases); a body that is not JSON, with no choices, and with a text that is not a string; `401`; `402` for credit and for a busy budget; `403` three ways; `404` in private mode and not; `400`; `408` four times; `429` once, four times with a wait, with a wait over the limit, and with a date; `502` four times; `503` in private mode and busy; no connection; no reply in time.
+  - The cases: five good replies (cache write, cache read, no cost and no provider, a cut reply, a filtered reply); a `200` that holds an error (two cases); a body that is not JSON, with no choices, and with a text that is not a string; `401`; `402` for credit and for a busy budget; `403` three ways; `404` in private mode and not; `400`; `408` four times; `429` once, four times with a wait, with a wait over the limit, and with a date; `502` four times; `503` in private mode and busy; no connection; no reply in time.
 ```diff
 diff --git a/src/clause_tracer/adapters/openrouter/__init__.py b/src/clause_tracer/adapters/openrouter/__init__.py
 index 75b013f..ebe2949 100644
@@ -6098,7 +6100,7 @@ index 0000000..69c88d7
 +    if is_key_limit:
 +        return NoCreditError(context)
 +    if is_policy_block:
-+        return ModelReplyInvalidError(context)
++        return RequestRefusedError(context)
 +    return InvalidApiKeyError(context)
 +
 +
@@ -6258,7 +6260,7 @@ index 0000000..e4fd7ea
 +  {"id": "err_402_credits", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 402, "headers": {}, "body": {"error": {"code": 402, "message": "built from the OpenRouter error pages", "metadata": {"limit_source": "openrouter_credits"}}}}], "expect": {"error": "no_credit"}, "requests": 1},
 +  {"id": "err_402_busy_then_ok", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 402, "headers": {"Retry-After": "2"}, "body": {"error": {"code": 402, "message": "built from the OpenRouter error pages", "metadata": {"limit_source": "openrouter_in_flight_budget"}}}}, {"status": 200, "headers": {}, "body": {"id": "gen-0000000001-Aa1Bb2Cc3Dd4", "object": "chat.completion", "created": 1794564410, "model": "anthropic/claude-haiku-5.5", "provider": "Google", "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}"}}], "usage": {"prompt_tokens": 23845, "completion_tokens": 61, "total_tokens": 23906, "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0}, "cost": 0.00027237}}}], "expect": {"reply": {"text": "{\"clause_ids\":[\"c1\",\"c2\"],\"note\":[\"x\"]}", "model_used": "anthropic/claude-haiku-5.5", "provider_used": "Google", "generation_id": "gen-0000000001-Aa1Bb2Cc3Dd4", "input_tokens": 23845, "cached_input_tokens": 0, "output_tokens": 61, "cost_usd": "0.00027237"}}, "requests": 2, "sleeps": [2.0]},
 +  {"id": "err_403_key_limit", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "Key limit exceeded. Manage it using https://openrouter.ai/settings/keys"}}}], "expect": {"error": "no_credit"}, "requests": 1},
-+  {"id": "err_403_content_policy", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "built from the OpenRouter error pages", "metadata": {"error_type": "content_policy_violation"}}}}], "expect": {"error": "model_reply_invalid"}, "requests": 1},
++  {"id": "err_403_content_policy", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "built from the OpenRouter error pages", "metadata": {"error_type": "content_policy_violation"}}}}], "expect": {"error": "request_refused"}, "requests": 1},
 +  {"id": "err_403_other", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 403, "headers": {}, "body": {"error": {"code": 403, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "invalid_api_key"}, "requests": 1},
 +  {"id": "err_404_private_mode", "source": "recorded", "why": "The body of a real answer of the paid probe: no endpoint took every parameter of the request.", "request": "cached_private", "exchanges": [{"status": 404, "headers": {}, "body": {"error": {"message": "No endpoints found that can handle the requested parameters. To learn more about provider routing, visit: https://openrouter.ai/docs/guides/routing/provider-selection", "code": 404, "metadata": {"routing_funnel": [{"step": "Initial Endpoints", "endpoint_count": 10}, {"step": "Filter by Regional Surcharge", "endpoint_count": 5}, {"step": "Filter by Data Policy", "endpoint_count": 2}], "failed_routing_step": "Filter by Parameters"}}}}], "expect": {"error": "no_private_model"}, "requests": 1},
 +  {"id": "err_404_private_mode_off", "source": "built", "why": "", "request": "plain_open", "exchanges": [{"status": 404, "headers": {}, "body": {"error": {"code": 404, "message": "built from the OpenRouter error pages"}}}], "expect": {"error": "request_refused"}, "requests": 1},
@@ -6820,7 +6822,7 @@ diff --git a/src/clause_tracer/adapters/openrouter/README.md b/src/clause_tracer
 index dc6d329..6fdc6b4 100644
 --- a/src/clause_tracer/adapters/openrouter/README.md
 +++ b/src/clause_tracer/adapters/openrouter/README.md
-@@ -1,19 +1,46 @@
+@@ -1,19 +1,47 @@
  # adapters/openrouter
  
  ## Purpose
@@ -6860,7 +6862,8 @@ index dc6d329..6fdc6b4 100644
 +| `401`, other `403` | `invalid_api_key` | no |
 +| other `402`, `403` "key limit exceeded" | `no_credit` | no |
 +| `404` or `503` without `Retry-After`, private mode on | `no_private_model` | no |
-+| `403` policy block, a body that is not a reply | `model_reply_invalid` | no |
++| `403` policy block | `request_refused` | no |
++| a body that is not a reply | `model_reply_invalid` | no |
 +| any other `4xx` | `request_refused` | no |
 +
 +A call is at most four requests: the first and three tries more (Spec 6.2). The pause follows `Retry-After` (seconds or a date), or doubles from one second with jitter. A wait longer than 60 seconds is not slept: the error is raised at once. For `429` and a busy `402` it is `rate_limited` with the wait; for `408` and `5xx` it is that answer's own error, without the wait.
@@ -6971,18 +6974,18 @@ index 503d293..14891fb 100644
 
 ### Milestone 5: the link connected to the app
 
-Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below).
+Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below). The docs and the prototype are described in prose only: where the prose and a diff differ for those files, the prose governs; for all other files the diff wins.
 
 What changes for the user:
 
 - `clause-tracer key set` saves the OpenRouter key in the system password store. `clause-tracer key check` asks OpenRouter whether it accepts the key.
 - `clause-tracer privacy --private-mode on|off` sets the Private mode of a review. Off asks one question first (Spec 8.2).
 - The app shows no money figure: no estimate before sending, no cost while running or when done, and no account credit (owner, 11 and 12 Dec 2026).
-- `send` and `resume` still send nothing. They refuse with words, `sending_closed`, until milestone 6 has the spend cap. A review that has no key says so (`no_key`).
+- `send` and `resume` still send nothing. They refuse with words, `sending_closed`, until the owner opens sending. A review that has no key says so (`no_key`).
 
-Left to milestone 6: the spend ledger, the cap, the cache-miss warning and the first real run, and turning on real sending (the line that connects `make_ai_client` in `build_cli_env`).
+Left to milestone 6: the spend ledger, the cap, the cache-miss warning and the first real run. Real sending stays closed until the owner says go after the first real run; the line that connects `make_ai_client` in `build_cli_env`).
 
-Order: S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree without the `cli` code of milestone 1; the planner proves them on the merged code before this milestone is built.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **After milestones 1 to 4 are merged and before milestone 5 is built, the planner applies these diffs again on the merged code, corrects the plan text, and shows the change to the owner** (owner, 12 Dec 2026, question 34). The implementing agent never merges by hand. **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
+Order: S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree without the `cli` code of milestone 1; the planner proves them on the merged code before this milestone is built. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **After milestones 1 to 4 are merged and before milestone 5 is built, the planner applies these diffs again on the merged code, corrects the plan text, and shows the change to the owner** (owner, 12 Dec 2026, question 34). The implementing agent never merges by hand. **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
 
 #### Decisions used by milestone 5
 
@@ -6997,7 +7000,13 @@ Order: S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree witho
 
 #### S9-M5-T1: the owner words (`cli/words.py`, `cli/refusals.py`, `docs/ux-copy.md`, `prototype/`)
 
-Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, the removal of `rerun_calls`, and the screen words that lose a money figure. The owner accepted the sheet on 12 Dec 2026 (question 29). **Do not change a word.** `cli/words.py` has a test that compares its rows with ux-copy 4.19.
+- Files: `docs/ux-copy.md`, `src/clause_tracer/cli/refusals.py`, `src/clause_tracer/cli/tests/test_refusals.py`, `src/clause_tracer/cli/tests/test_words.py`, `src/clause_tracer/cli/words.py`.
+- Tests first: no new test; `test_words_match_ux_copy` and `test_every_model_service_code_has_words` must pass with the new rows.
+- Rules: S3, T11.
+- Depends on: none; apply it first after milestones 1 to 4 are merged.
+
+
+Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, and the screen words that lose a money figure. The owner accepted the sheet on 12 Dec 2026 (question 29). **Do not change a word.** `cli/words.py` has a test that compares its rows with ux-copy 4.19.
 
 - Build: add these rows to ux-copy 4.19, after the row `review_ready`, and the same words to `_WORDS` in `cli/words.py`.
 
@@ -7009,7 +7018,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 | `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | [service] turned down the key. Run `clause-tracer key set` to save a new one. |
 | `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
 | `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
-| `sending_closed` | Exit 2, until the spend cap exists (build stage 9, milestone 6) | Sending to the AI service is not open in this version. Nothing was sent. |
+| `sending_closed` | Exit 2, until the owner opens sending | Sending to the AI service is not open in this version. Nothing was sent. |
 | `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
 | `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
 | `private_is_off` | Output of `privacy --private-mode`, no code | Private mode is off for review [id]. The contract goes to AI models that may keep it. Names and addresses are still replaced. |
@@ -7237,7 +7246,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 +| `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | [service] turned down the key. Run `clause-tracer key set` to save a new one. |
 +| `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
 +| `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
-+| `sending_closed` | Exit 2, until the spend cap exists (build stage 9, milestone 6) | Sending to the AI service is not open in this version. Nothing was sent. |
++| `sending_closed` | Exit 2, until the owner opens sending | Sending to the AI service is not open in this version. Nothing was sent. |
 +| `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
 +| `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
 +| `private_is_off` | Output of `privacy --private-mode`, no code | Private mode is off for review [id]. The contract goes to AI models that may keep it. Names and addresses are still replaced. |
@@ -7267,20 +7276,6 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
      }
  )
  
---- a/src/clause_tracer/cli/tests/tables/exit_codes.toml
-+++ b/src/clause_tracer/cli/tests/tables/exit_codes.toml
-@@ -82,6 +82,11 @@
- exit = 4
- 
- [[case]]
-+id = "request_refused"
-+error = "RequestRefusedError"
-+exit = 4
-+
-+[[case]]
- id = "secret_store_unavailable"
- error = "SecretStoreUnavailableError"
- exit = 5
 --- a/src/clause_tracer/cli/tests/test_refusals.py
 +++ b/src/clause_tracer/cli/tests/test_refusals.py
 @@ -23,6 +23,11 @@
@@ -7394,6 +7389,12 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 ```
 
 #### S9-M5-T2: the estimate leaves `core` and Re-run (`core/cost.py`, `core/checks.py`, `core/__init__.py`, `cli/rerun.py`)
+
+- Files: `docs/ux-copy.md`, `src/clause_tracer/cli/rerun.py`, `src/clause_tracer/cli/tests/test_rerun.py`, `src/clause_tracer/cli/words.py`, `src/clause_tracer/core/README.md`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/checks.py`, `src/clause_tracer/core/cost.py`, `src/clause_tracer/core/tests/test_cost.py`, `src/clause_tracer/core/tests/test_shapes.py`.
+- Tests first: the 1 test functions that the diff adds, written before the code: `test_rerun_prints_the_party_line_and_no_call_count`. Each has its input and expected value in the diff below.
+- Rules: D1, S3, T11.
+- Depends on: S9-M5-T1 (ux-copy rows of the same file; the diffs are in order).
+
 
 The owner dropped the estimate on 11 Dec 2026 (question 25). The cost total stays: milestone 6 needs it for the cap.
 
@@ -8027,6 +8028,12 @@ Delete the owner table `src/clause_tracer/core/tests/tables/cost_estimate.toml` 
 
 #### S9-M5-T3: change the Private mode of a Draft (`core/ports.py`, `core/fakes.py`, `adapters/storage/review_store.py`)
 
+- Files: `src/clause_tracer/adapters/storage/review_store.py`, `src/clause_tracer/core/README.md`, `src/clause_tracer/core/fakes.py`, `src/clause_tracer/core/ports.py`, `src/clause_tracer/core/tests/test_ports.py`, `tests/contracts/test_review_store_contract.py`.
+- Tests first: the 4 test functions that the diff adds, written before the code: `test_private_mode_of_a_draft_can_change`, `test_private_mode_of_a_review_that_has_started_is_refused`, `test_private_mode_of_unknown_review_raises`, `test_clock_behind_never_moves_the_last_change_back`. Each has its input and expected value in the diff below.
+- Rules: D1, S1, T1.
+- Depends on: none.
+
+
 Owner question 27. The method changes only a Draft. It sets `last_change` to the later of its old value and `at`, like `mark_changed`.
 
 - Build: in `core/ports.py`, add to `ReviewStore`, after `mark_changed`, with `PrivacyMode` imported from `core.enums`:
@@ -8294,6 +8301,12 @@ def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> Non
 ```
 
 #### S9-M5-T4: the key check (`adapters/openrouter/key_check.py`)
+
+- Files: `src/clause_tracer/adapters/openrouter/__init__.py`, `src/clause_tracer/adapters/openrouter/key_check.py`, `src/clause_tracer/adapters/openrouter/tests/test_key_check.py`.
+- Tests first: the 5 test functions that the diff adds, written before the code: `test_accepted_key`, `test_rejected_key`, `test_other_status_raises_a_model_service_error`, `test_no_connection_and_timeout`, `test_body_and_key_never_reach_the_log`. Each has its input and expected value in the diff below.
+- Rules: B1, S1, T1.
+- Depends on: none.
+
 
 One GET to `https://openrouter.ai/api/v1/key` with the key in the `Authorization` header. 200 means the key is accepted, 401 means it is not, and any other status raises the error of `failure_for_status`. The body holds the limit and the usage of the account. It is never read, kept or logged, because the app shows no account credit.
 
@@ -8603,6 +8616,12 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
 
 #### S9-M5-T5: the pieces that the commands need (`cli/keys.py`, `cli/env.py`, `cli/engine.py`, `cli/pipeline.py`, `cli/_wiring.py`)
 
+- Files: `src/clause_tracer/cli/_wiring.py`, `src/clause_tracer/cli/engine.py`, `src/clause_tracer/cli/env.py`, `src/clause_tracer/cli/keys.py`, `src/clause_tracer/cli/pipeline.py`, `src/clause_tracer/cli/tests/test_wiring.py`.
+- Tests first: the 2 test functions that the diff adds, written before the code: `test_build_cli_env_registers_every_prompt_step`, `test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending`. Each has its input and expected value in the diff below.
+- Rules: B1, S1, T1.
+- Depends on: S9-M5-T3 (`set_privacy_mode`) and S9-M5-T4 (`check_key`).
+
+
 - Build: `cli/keys.py` gets a yes/no source and the provider id. It reads from the terminal only when both input and output are a terminal, as the passphrase prompt does:
 
 ```python
@@ -8733,7 +8752,7 @@ def test_build_cli_env_registers_every_prompt_step() -> None:
     assert set(env.input_classes) == names
     assert all(env.input_classes[name] is CallInputs for name in names)
 
-def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
+def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending() -> None:
     from clause_tracer.adapters.openrouter import check_key
 
     env = build_cli_env()
@@ -8968,7 +8987,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
 +    assert all(env.input_classes[name] is CallInputs for name in names)
 +
 +
-+def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
++def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending() -> None:
 +    from clause_tracer.adapters.openrouter import check_key
 +
 +    env = build_cli_env()
@@ -8979,6 +8998,12 @@ def test_build_cli_env_keeps_real_sending_closed_until_milestone_6() -> None:
 ```
 
 #### S9-M5-T6: the commands `key` and `privacy --private-mode`, and the guard on sending (`cli/commands.py`, `cli/__main__.py`)
+
+- Files: `src/clause_tracer/cli/__main__.py`, `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_key.py`, `src/clause_tracer/cli/tests/test_command_privacy_mode.py`, `src/clause_tracer/cli/tests/test_command_send.py`.
+- Tests first: the 21 test functions that the diff adds, written before the code: `test_set_key_saves_it_in_the_secret_store`, `test_set_key_prompt_never_holds_the_key`, `test_an_empty_key_is_refused_and_nothing_is_saved`, `test_a_new_key_replaces_the_old_one`, `test_check_key_accepted`, `test_check_key_rejected`, `test_check_key_with_no_answer`, `test_check_key_without_a_saved_key`, `test_send_with_a_stored_key_is_still_refused_in_this_milestone`, `test_a_client_from_the_factory_reads_the_key_at_each_call`, `test_send_with_a_factory_and_no_key_is_refused`, `test_resume_without_a_client_is_refused_in_words`, `test_main_runs_key_set_and_key_check`, `test_main_turns_a_refusal_into_words_and_an_exit_code`, `test_a_new_review_starts_from_the_settings_default`, `test_a_default_of_off_is_kept`, `test_off_asks_once_and_a_yes_turns_it_off`, `test_anything_but_yes_keeps_it_on`, `test_on_asks_nothing`, `test_the_switch_is_for_a_draft_only`, `test_main_passes_the_switch`. Each has its input and expected value in the diff below.
+- Rules: B1, S1, T1.
+- Depends on: S9-M5-T1 (words), T3, T4 and T5.
+
 
 - Build: in `cli/commands.py`:
 
@@ -9367,7 +9392,7 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 ```
 
 - Build (tests): in `cli/tests/test_command_send.py` the test `test_send_without_an_ai_client_keeps_the_status` expected a `ValueError`. It now expects `CommandRefused` with the key `sending_closed`. This is a changed expected value: it is on the list of question 30.
-- Update `cli/README.md`: the command table (eight sub-commands; `key`; `--private-mode`), and one sentence that the commands print no cost and that `send` and `resume` refuse with `sending_closed` until milestone 6.
+- Update `cli/README.md`: the command table (eight sub-commands; `key`; `--private-mode`), and one sentence that the commands print no cost and that `send` and `resume` refuse with `sending_closed` until the owner opens sending.
 - Done when: `pytest src/clause_tracer/cli` and `mypy --strict` pass.
 
 **Diff of S9-M5-T6** (apply in this order):
@@ -9903,6 +9928,12 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 
 #### S9-M5-T7: the proof that the connected app keeps its promises (`tests/test_stage9_m5_connected_app.py`)
 
+- Files: `tests/test_stage9_m5_connected_app.py`.
+- Tests first: the 1 test functions that the diff adds, written before the code: `test_sample_review_through_the_real_client_matches_the_replay`. Each has its input and expected value in the diff below.
+- Rules: T1.
+- Depends on: S9-M5-T6.
+
+
 The Spec 14.5 sample runs twice. Run 1 uses the saved replies and records every request. Run 2 uses `OpenRouterClient` on a fake transport that answers each HTTP body with the reply that run 1 saw for it. The two runs must save the same replies and the same results. The fake transport refuses a body that run 1 never sent and reports a saved reply that run 2 never asked for. No key and no network are used. Run 2 prints no money figure.
 
 - Build: new file `tests/test_stage9_m5_connected_app.py`:
@@ -10252,6 +10283,12 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 
 #### S9-M5-T8: the docs
 
+- Files: `cli/README.md`, `adapters/openrouter/README.md`, `docs/design-system.md`, `docs/system-design.md`, `docs/spec.md`, `docs/testing-strategy.md`, `docs/plans/README.md`.
+- Tests first: none; this task changes docs or is run by hand. `scripts/check.sh` must exit 0, and `scripts/copy_lint.py` must show 0 FAIL.
+- Rules: S3.
+- Depends on: S9-M5-T1 to T7.
+
+
 - Spec: step 7 of 6.1 and 6.3 lose "estimated cost" (the privacy check and Re-run). The Cost bullet of section 9 reads: "recorded per review, for the spend cap. The app shows no money figure: no estimate before sending, no cost while running or when done, and no account credit (owner, 11 and 12 Dec 2026). This replaces the cost range decided on 14 Nov 2026." Section 13 loses "the constants of the cost estimate". The screen table loses "Estimated cost" (step 5) and "Running cost" (step 6), and "Models and cost" is "Models". The first-launch step loses "what a typical review costs".
 - System design: 3.4 loses the rows of `CallPrices`, `CostInputs`, `CostRange` and `estimate_cost`, and the build list of stage 1 says "the cost total". Section 7 loses the estimate block and the formula, and gets one paragraph "No cost shown" (owner, 11 and 12 Dec 2026). The cost per review row of the table in section 2 says the 14 Nov 2026 formula was dropped. The cancel messages answer with no cost.
 - `core/README.md`, `src/clause_tracer/README.md`, `README.md`, `AGENTS.md`, `docs/testing-strategy.md`: "cost estimate" becomes "cost so far" or "cost total", and the README of `core` loses the rows and the known-limit sentence about the estimate and the table `cost_estimate.toml`. The `README.md` step "Check the privacy" loses "You see the estimated cost before you send."
@@ -10262,7 +10299,7 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 
 ### Milestone 6: the first real run
 
-Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs are proven on a tree that holds milestone 5 but not the `cli` code of milestone 1.** After milestones 1 to 5 are merged and before milestone 6 is built, the planner applies the diffs again on the merged code, corrects the plan text, and shows the change to the owner (owner, 12 Dec 2026, question 34).
+Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs are proven on a tree that holds milestone 5 but not the `cli` code of milestone 1. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand. The docs are described in prose only: where the prose and a diff differ for them, the prose governs.** After milestones 1 to 5 are merged and before milestone 6 is built, the planner applies the diffs again on the merged code, corrects the plan text, and shows the change to the owner (owner, 12 Dec 2026, question 34).
 
 **What was replayed.** The code was built in a scratch tree of milestone 5 and checked there: ruff, format, `mypy --strict`, `lint-imports` (5 kept), copy lint (0 FAIL) and the full suite (4,690 passed on the first build of the guard). The guard was then changed to count each try (question 38). After that change the diffs of T1 to T3 were applied one after the other on a tree of milestone 5. At the end of each task, ruff, format, `mypy --strict` and the named tests passed (126, 143 and 156 tests), and the last tree was equal to the finished build. **CI:** the finished build (milestone 5 plus milestone 6) passed the `check` job (`scripts/check.sh`: owner-table guard, ruff, mypy, import rules, copy lint, tests and coverage floors) and the `windows` job on a throwaway draft pull request on 12 Dec 2026. The pull request is closed and its branch is deleted. **Open:** the check on the merged code. The T5 command line was proven only as far as the tree allows: the party-details step (milestone 1) is not in the scratch tree.
 
@@ -10276,12 +10313,18 @@ What changes for the user: nothing. The `clause-tracer` command still refuses `s
 | Two limits: a limit for one run, typed by the person who starts the run (`--run-limit`), and a running total of $4.75 in one file outside the repo. Stage 9 and stage 10 share the file. The $4.75 is a ceiling, not a target. Stage 10 plans its own spending after the first run measures real cost | Owner, 12 Dec 2026 (question 33) |
 | Both limits are checked before each try. One try can pass a limit by at most its own cost | Owner, 12 Dec 2026 (question 35); each try: question 38 |
 | A reply with no cost stops the run. A try with no reply counts as the dearest reply of the run, at least 1 cent. The count can be too high, never too low | Owner, 12 Dec 2026 (question 35) |
-| The cost always comes in the reply: OpenRouter says that full usage details, with `usage.cost`, are included in every response, and the `usage` request setting has no effect | OpenRouter usage accounting page, read through Context7 on 12 Dec 2026 |
+| The cost always comes in the reply: OpenRouter says that full usage details, with `usage.cost`, are included in every response, and the `usage` request setting has no effect | OpenRouter usage accounting page, read through Context7 on 12 Dec 2026 (library `/websites/openrouter_ai`, query "usage accounting: is usage.cost included in every chat completions response without a request setting"). The same page says `usage.cost` is present only when the service reports a cost, which is why a reply with no cost stops the run (question 35) |
 | No reasoning setting is sent in the first real run. The limit of the run protects the budget. After the run, the planner reads the reply sizes and the owner decides | Owner, 12 Dec 2026 (question 36) |
 | The words of the guard show no amount of money | Owner, 11 and 12 Dec 2026 (questions 22, 25, 28) |
 | The log lines `call_finished` and `review_failed` keep the cost numbers. They go to the log, not the screen, and they help find where money went after a paid run | Owner, 12 Dec 2026 (question 40) |
 
 #### S9-M6-T1: the rules, the two errors and their words (`core/spend.py`, `core/errors.py`, `cli/words.py`, exit-code table)
+
+- Files: `docs/ux-copy.md`, `src/clause_tracer/cli/tests/tables/exit_codes.toml`, `src/clause_tracer/cli/words.py`, `src/clause_tracer/core/README.md`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/errors.py`, `src/clause_tracer/core/spend.py`, `src/clause_tracer/core/tests/test_spend.py`.
+- Tests first: the 8 test functions that the diff adds, written before the code: `test_the_budget_is_the_owners_figure`, `test_a_limit_must_be_more_than_zero`, `test_a_failed_call_counts_as_the_dearest_reply_and_one_cent_at_least`, `test_no_limit_is_reached_below_both`, `test_the_run_limit_stops_at_equal`, `test_the_total_limit_wins_when_both_are_reached`, `test_a_cache_key_is_the_first_part_of_two_of_one_role`, `test_a_call_with_no_two_parts_of_one_role_asks_for_no_cache`. Each has its input and expected value in the diff below.
+- Rules: D1, S3, T11.
+- Depends on: milestones 1 to 5 merged.
+
 
 Owner files in this task: the exit-code table `cli/tests/tables/exit_codes.toml` (three new rows) and the new rows in ux-copy 4.19 and `cli/words.py`. **The commit of this task must carry the footer `Owner-Approved-Tables: yes`**, because it changes an owner table and code together (`scripts/check_owner_tables.py`; the guard looks only at `tests/tables/`, not at ux-copy). The owner decides in questions 37 and 39.
 
@@ -10591,6 +10634,12 @@ Diff of S9-M6-T1:
 ```
 
 #### S9-M6-T2: the spend guard, its file and the hook in the client (`cli/spend_guard.py`, `adapters/openrouter/client.py`)
+
+- Files: `src/clause_tracer/adapters/openrouter/README.md`, `src/clause_tracer/adapters/openrouter/client.py`, `src/clause_tracer/cli/spend_guard.py`, `src/clause_tracer/cli/tests/test_spend_guard.py`.
+- Tests first: the 14 test functions that the diff adds, written before the code: `test_a_missing_file_is_a_total_of_zero`, `test_the_total_is_kept_between_ledgers`, `test_a_bad_file_is_refused`, `test_a_priced_reply_replaces_its_hold`, `test_the_hold_is_written_before_the_try_is_made`, `test_the_run_limit_stops_the_next_call_and_the_try_is_not_made`, `test_the_total_limit_counts_earlier_runs`, `test_a_reply_with_no_cost_stops_the_run_and_keeps_its_hold`, `test_a_failed_try_counts_as_the_dearest_reply_so_far`, `test_a_failed_first_try_counts_one_cent`, `test_a_repeated_cache_part_with_no_cached_tokens_is_a_miss`, `test_a_call_with_no_cache_part_is_never_a_miss`, `test_a_timeout_that_is_tried_again_counts_both_tries`, `test_the_retries_stop_at_the_limit`. Each has its input and expected value in the diff below.
+- Rules: B1, D1, S1, T1.
+- Depends on: S9-M6-T1 (the errors and rules).
+
 
 The client retries by itself, up to 3 more times. A guard outside it would see only the last result, so a timed-out try that was billed could be left out of the total. So `OpenRouterClient` gets one new argument, `before_attempt`, a function that runs before each request, and an error it raises stops the call. The guard uses it.
 
@@ -11065,7 +11114,13 @@ Diff of S9-M6-T2:
 
 #### S9-M6-T3: the paid tool and its test on the sample (`cli/paid.py`, `tests/test_stage9_m6_paid_run.py`)
 
-- Build: `python -m clause_tracer.cli.paid --run-limit <number> <any command>`. It builds the normal environment, puts the real `OpenRouterClient` behind the guard, and runs the command. The limit must be more than zero. The file is `paid-run-total.json` in the settings folder, never in the repo. After the run, if any call missed the cache, it prints the words `cache_missed` ("[n] calls asked [service] to reuse a part it had seen, and it did not. Check the result before the next paid run.") to standard error. The tool prints no amount.
+- Files: `docs/ux-copy.md`, `src/clause_tracer/cli/paid.py`, `src/clause_tracer/cli/tests/test_paid.py`, `src/clause_tracer/cli/words.py`, `tests/test_stage9_m6_paid_run.py`.
+- Tests first: the 10 test functions that the diff adds, written before the code: `test_the_ledger_is_outside_the_repo_in_the_settings_folder`, `test_the_guarded_env_builds_a_guarded_client`, `test_the_plain_env_keeps_sending_closed`, `test_a_bad_run_limit_is_refused`, `test_the_run_limit_is_required`, `test_a_paid_run_reaches_ready_and_the_total_is_the_sum_of_the_costs`, `test_a_low_run_limit_interrupts_the_review_with_words_and_no_amount`, `test_the_plain_environment_has_no_ledger_and_no_client`, `test_a_ledger_that_breaks_during_the_run_stops_it_with_words`, `test_the_tool_prints_the_cache_warning_after_a_run`. Each has its input and expected value in the diff below.
+- Rules: B1, S1, T1.
+- Depends on: S9-M6-T2 (the guard).
+
+
+- Build: `python -m clause_tracer.cli.paid --run-limit <number> <any command>`. It is a tool for the owner only: it is not a `clause-tracer` command, no document tells a user about it, and the `cli` README lists it under "Tools for the owner". The normal `clause-tracer send` stays closed (`sending_closed`) until the owner says go. It builds the normal environment, puts the real `OpenRouterClient` behind the guard, and runs the command. The limit must be more than zero. The file is `paid-run-total.json` in the settings folder, never in the repo. After the run, if any call missed the cache, it prints the words `cache_missed` ("[n] calls asked [service] to reuse a part it had seen, and it did not. Check the result before the next paid run.") to standard error. The tool prints no amount.
 - Tests: `cli/tests/test_paid.py` (8 tests), and the end-to-end test `tests/test_stage9_m6_paid_run.py` (5 tests): the Spec 14.5 sample through the guard and the real client on a fake transport reaches "ready to check" and the total equals the sum of the call costs; a run limit that is too low gives exit 4, an Interrupted review, the words of the limit and no `$`; the plain environment keeps `make_ai_client` unset; a ledger that breaks in the middle of the run (the path becomes a folder) stops the review with exit 5, the status `failed`, the words above and no `$`; `paid.main` prints the `cache_missed` line after a run that missed the cache. The test imports `_envelope`, `RecordingClient` and two constants from the M5 test file, which ties the two files together. So `test_send_without_an_ai_client_keeps_the_status` needs no change. `paid.main` takes an environment, a client factory and a ledger path as keyword arguments, for tests only.
 - Rules: B1, S1, T1.
 
@@ -11420,24 +11475,36 @@ Diff of S9-M6-T3:
 
 #### S9-M6-T4: the docs
 
-- `cli/README.md`: rows for `spend_guard.py` and `paid.py`, and the sentence that `send` stays closed for the `clause-tracer` command until the owner says go.
+- Files: `cli/README.md`, `docs/testing-strategy.md`, `docs/system-design.md`, `docs/plans/README.md`.
+- Tests first: none; this task changes docs or is run by hand. `scripts/check.sh` must exit 0, and `scripts/copy_lint.py` must show 0 FAIL.
+- Rules: S3.
+- Depends on: S9-M6-T1 to T3.
+
+
+- `cli/README.md`: rows for `spend_guard.py` and `paid.py` (the second under a heading "Tools for the owner"), and the sentence that `send` stays closed for the `clause-tracer` command until the owner says go.
 - `docs/testing-strategy.md` 7.5: one running total for stages 9 and 10 in a file outside the repo; the first run uses `--run-limit` 0.25.
 - `docs/system-design.md` 15.9: the guard is on for paid runs only, and the app has no cap (question 33).
 - `docs/plans/README.md`: stage 9 row says milestones 1 to 6 are written.
 
 #### S9-M6-T5: the first real run (gated, owner only)
 
+- Files: none (no file changes; the owner's terminal and the notes in `stage-08-gated-tasks.md`).
+- Tests first: none; the pass condition is written in the task.
+- Rules: none; a gated task.
+- Depends on: S9-M6-T1 to T4 merged, and the owner's go.
+
+
 This task is not code. The code tasks T1 to T4 can merge without it. **The agent never types or reads the key. One yes from the owner is one run.**
 
 - Precondition: T1 to T4 merged; the owner says go in chat; the owner has set a $1 credit limit on the key at OpenRouter (adapter report, Q23); the file `paid-run-total.json` does not exist yet or holds less than $4.75.
-- Before the run (G8): read the price and the zero-retention list of the cheap model on OpenRouter's own pages, and check the model id there. Haiku 5.5 is the cheap model. Stop if the model or its zero-retention endpoint is gone.
+- Before the run (check of the prices and the zero-retention list, ADR 0010 item 1 and ADR 0013 item 4): read the price and the zero-retention list of the cheap model on OpenRouter's own pages, and check the model id there. Haiku 5.5 is the cheap model. Stop if the model or its zero-retention endpoint is gone.
 - The model: `default_model` is empty until it is set, and a call with an empty model fails. The owner adds the key `"default_model": "anthropic/claude-haiku-5.5"` to `settings.json` in the settings folder (`~/.config/clause-tracer/settings.json`), and keeps every other key that is already there. The planner checks the id against OpenRouter's page at run time.
 - Commands, typed by the owner in their own terminal: `clause-tracer key set`, then `clause-tracer key check`; then `clause-tracer review --input <the Spec 14.5 sample>`; then `clause-tracer privacy --review <id> --party` (type the party details, as question 2 requires); then `clause-tracer privacy --review <id> --confirm`; then `python -m clause_tracer.cli.paid --run-limit 0.25 send --review <id>`.
 - Send no reasoning setting (question 36).
-- After a limit stop, nobody runs `resume` without a new yes from the owner. Each `paid` command starts its run count from zero, so a resume is a new paid run. Only the total of $4.75 carries over. Hitting the limit of 0.25 on the sample also passes the 5-cent line below, so the planner re-plans first.
-- After the run: compare the providers named in the saved replies with the zero-retention list (Q1; by hand, because the paid runner of stage 10 will do it by code). Look at the reply sizes and the cut replies (Q4). No reply goes into the repo before the redaction check of testing strategy 6.5 (G9).
+- After a limit stop, nobody runs `resume` or any other paid command without a new yes from the owner. This is a rule for the agent and the owner only: the code has no marker and does not enforce it (owner, 12 Dec 2026, question 41). The only code stops are the run limit and the total of $4.75. Each `paid` command starts its run count from zero, so a resume is a new paid run. Only the total of $4.75 carries over. Hitting the limit of 0.25 on the sample also passes the 5-cent line below, so the planner re-plans first.
+- After the run: compare the providers named in the saved replies with the zero-retention list (question 1 of the Stage 9 adapter design choices report; by hand, because the paid runner of stage 10 will do it by code). Look at the reply sizes and the cut replies (question 4 of the same report). No reply goes into the repo before the redaction check of testing strategy 6.5 (G9).
 - Pass condition (D2): the review of the sample reaches "ready to check" on the cheap model, with the run limit at 0.25, and every step is saved.
-- Stop and re-plan: if a review costs more than 5 cents on the cheap model, redo the spending table of testing strategy 7.5 before any other paid run. The line `cache_missed` is a warning, not proof: a part shorter than the provider's smallest cacheable size, or a call that went to another provider, shows as a miss. The planner reads the saved replies before it decides. The owner decides what comes next.
+- Stop and re-plan (testing strategy 7.5): if a review costs more than 5 cents on the cheap model, or if the line `cache_missed` shows that caching missed, redo the spending table of testing strategy 7.5 before any other paid run. Do not start another paid run until the owner has agreed to the new table. The planner reads the saved replies first, because a miss can have a cause that is not a fault: a part shorter than the smallest size the provider can cache, or a call that went to another provider. The owner decides what comes next.
 - Afterwards: write each result in `docs/plans/stage-08-gated-tasks.md` (Result lines) only for a check that was run, and close the stage. The owner then decides whether real sending opens for users.
 
 ## 6. Open questions
@@ -11484,10 +11551,14 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 38 | The client tries up to 4 times. Does the guard count each try, with a hold written before it, and not only the last result? | S9-M6-T2 | Yes. Else a billed timeout that is tried again is left out of the total, and one call can pass a limit by up to 4 times its cost. A call that fails for good still counts as the dearest reply of the run, so the total can be too high, never too low | Yes, count each try (12 Dec 2026) | Owner |
 | 39 | May the exit-code table get three rows (`spend_limit_reached` and `no_cost_reported`, both exit 4, and `spend_ledger_unreadable`, exit 5)? The commit then carries `Owner-Approved-Tables: yes` | S9-M6-T1 | Yes | Yes, add the rows (12 Dec 2026) | Owner |
 | 40 | Do the cost numbers stay in the log lines `call_finished` and `review_failed`? | S9-M6 | Yes. The app shows no cost on screen; the log is for finding where money went | Yes, keep them in the log (12 Dec 2026) | Owner |
+| 41 | Does the rule that a paid command needs a new yes after a limit stop stay a rule in the plan text, with no marker in the code? | S9-M6-T5 | Yes. One run on one sample, started by the owner; the total file already stops at $4.75 | Yes, keep it as a rule (12 Dec 2026) | Owner |
+| 42 | Must a `403` for a content policy or a guardrail block stop the review as a refused request (`RequestRefusedError`), not be asked again as an unreadable reply? | S9-M4-T5 | Yes. A policy block on the same text gives the same block, and a second try costs money | Yes, map it to `RequestRefusedError` (12 Dec 2026) | Owner |
 
 ## 7. Done when
 
+- Each milestone: its branch passes `scripts/check.sh` (exit 0) and the CI jobs `check` and `windows`, its named tests pass, and its README and docs rows are in the same change (Constitution S3). Milestones 1 to 5 are merged in order. Milestone 6 is merged after them.
 - The contract suite passes on saved bodies, and the first real run on the sample contract is made on the cheap model, only after the owner says go (system design 15.9).
+- Rollback: each milestone is one pull request. To undo, revert the merge commits from the last milestone back to the first, never one in the middle while a later one stays merged. The spend total file lies outside the repo, and a revert does not touch it.
 
 ## 8. Change log
 
@@ -11503,7 +11574,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | Milestone 5 written, with a diff for each of T1 to T7. The code was built and checked in a scratch tree. The diffs were replayed task by task on a tree of `main` plus milestones 2 to 4 and the core parts of milestone 1, with the tests of each task. They are not yet proven on the merged milestone 1. No money figure is shown (questions 25 and 28), and the service name is a slot (question 31). The milestone 4 note about the model list and the price list was corrected. The model list is not read in milestone 5: this is a change from system design 15.9, which question 25 started | The owner dropped the estimate and the cost display on 11 and 12 Dec 2026, and chose the slot on 12 Dec 2026 |
 | 12 Dec 2026 | Owner answered questions 24 to 32 | Milestone 5 |
 | 12 Dec 2026 | Owner answered questions 33 to 40 (guard, budget for both stages, plan kept in step, failed calls, reasoning) | Milestone 6 |
-| 12 Dec 2026 | Milestone 6 written, with a diff for each of T1 to T3. Built in a scratch tree of milestone 5; full suite 4,690 passed; diffs replayed task by task | Planning |
+| 12 Dec 2026 | Milestone 6 written, with a diff for each of T1 to T3. Built in a scratch tree of milestone 5; diffs replayed task by task; the finished build passed the CI jobs `check` and `windows` on 12 Dec 2026 | Planning |
 
 ## 9. Notes for the next stage
 
@@ -11512,3 +11583,6 @@ Not yet.
 ## 10. Deviations
 
 None yet.
+| 12 Dec 2026 | Fixes after an outside review: Files, Tests first, Rules and Depends lines for S9-M5-T1 to T8 and S9-M6-T1 to T5; the second `request_refused` row removed from S9-M5-T1; stop rules and the base tree; the `httpx2` check, the milestone 6 reading list and questions 33 to 40 in sections 3 and 4; the owner-only note for the paid tool; per-milestone acceptance and rollback in section 7; unclear references and small slips | Outside reviewer report |
+| 12 Dec 2026 | Owner answered questions 40 and 41; `sending_closed` words and two test names say "until the owner opens sending"; the 7.5 rule on a cache miss is back in S9-M6-T5 | Owner decisions after the outside review |
+| 12 Dec 2026 | Owner answered question 42: a `403` policy or guardrail block maps to `RequestRefusedError`; `failures.py`, the case `err_403_content_policy` and the adapter README changed in S9-M4-T5 | Outside review, item 5 |
