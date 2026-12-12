@@ -368,6 +368,113 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("passphrase_new", None): "Choose a passphrase:",
     ("passphrase_again", None): "Type the passphrase again:",
     ("passphrase_ask", None): "Passphrase for your reviews:",
+    ("ask_add", None): "Text to replace, as the contract writes it:",
+    ("ask_your_name", None): "Name of the {side} in this contract (your side):",
+    ("ask_other_name", None): "Name of another party, or press Enter to finish:",
+    ("ask_address", None): "That party’s address, or press Enter to leave it empty:",
+    ("ask_which_party", None): (
+        "Which party in this contract is the {side}? Type its number, or press Enter to "
+        "keep {name}:"
+    ),
+    ("party_row", None): "{row}. {name}",
+    ("party_saved", None): "Party details saved.",
+    ("party_needs_name", None): (
+        "Your party needs a name, so nothing was saved. Run clause-tracer privacy --review "
+        "{id} --party again and type your name."
+    ),
+    ("bad_party_number", None): (
+        "There is no party {row}, so nothing changed. Run clause-tracer rerun --review {id} "
+        "again and type a number from 1 to {count}."
+    ),
+    ("next_party", None): (
+        "Next, type the party details: run clause-tracer privacy --review {id} --party."
+    ),
+    ("need_party", None): (
+        "Review {id} has no party details, so its list can’t be confirmed. Run clause-tracer "
+        "privacy --review {id} --party."
+    ),
+    ("privacy_added", None): "Replaced in {places} places, as {placeholder}.",
+    ("privacy_added", "one"): "Replaced in 1 place, as {placeholder}.",
+    ("add_not_found", None): (
+        "That text isn’t in the contract, so nothing changed. Run the command again and type "
+        "it as the contract writes it."
+    ),
+    ("add_already", None): (
+        "That text is already replaced, so nothing changed. Run clause-tracer privacy "
+        "--review {id} to see its item."
+    ),
+    ("add_empty", None): (
+        "No text was typed, so nothing changed. Run the command again and type the text."
+    ),
+    ("bad_row", None): (
+        "There is no item {row} in the list. Run clause-tracer privacy --review {id} to see "
+        "the item numbers."
+    ),
+    ("bad_kept_row", None): (
+        "There is no unticked line {row}. Run clause-tracer privacy --review {id} to see the "
+        "unticked lines."
+    ),
+    ("bad_variant", None): (
+        "Item {row} has no name {variant}. Run clause-tracer privacy --review {id} and count "
+        "its names from the left."
+    ),
+    ("split_one", None): (
+        "Item {row} has only one name, so it can’t be split. Pick an item with two names or more."
+    ),
+    ("same_row", None): "Both numbers are the same item. Give two different item numbers.",
+    ("same_kind", None): (
+        "Items {first} and {second} are different kinds, so they can’t be joined. Join two "
+        "items of the same kind."
+    ),
+    ("keep_party", None): (
+        "Item {row} comes from the party details, so it’s always replaced. To change them, run "
+        "clause-tracer privacy --review {id} --party."
+    ),
+    ("change_hint", None): (
+        "To replace something the check missed, run clause-tracer privacy --review {id} --add "
+        "person. To leave an item in the text, run clause-tracer privacy --review {id} "
+        "--untick with its number."
+    ),
+    ("kept_heading", None): "Unticked by you, so not replaced:",
+    ("kept_row", None): "Unticked {row}: {variants}",
+    ("kept_row", "hidden"): "Unticked {row}: hidden",
+    ("doubt_heading", None): "Check these. None of them changes what is replaced.",
+    ("doubt_row", "short_name"): (
+        "Item {row}: the name ends in a word of one or two letters, so part of it may be missing."
+    ),
+    ("doubt_row", "near_duplicate"): (
+        "Item {row}: another item is spelled almost the same. If they’re one name, join them "
+        "with --same."
+    ),
+    ("doubt_row", "two_kinds"): (
+        "Item {row}: the same text is also listed as another kind. Read both items before you "
+        "confirm."
+    ),
+    ("doubt_place", "skipped_common"): (
+        "Clause {clause}: “{text}” is also an ordinary word, so it isn’t replaced here. To "
+        "replace it, use --add."
+    ),
+    ("doubt_place", "no_cue_run"): (
+        "Clause {clause}: “{text}” may be a name, and it isn’t replaced. If it’s a name, use --add."
+    ),
+    ("doubt_place", "hidden"): (
+        "Clause {clause}: some words may need replacing. They’re shown only on the screen."
+    ),
+    ("doubt_place", "skipped_common_top"): (
+        "Outside the clauses: “{text}” is also an ordinary word, so it isn’t replaced here. To "
+        "replace it, use --add."
+    ),
+    ("doubt_place", "no_cue_run_top"): (
+        "Outside the clauses: “{text}” may be a name, and it isn’t replaced. If it’s a name, "
+        "use --add."
+    ),
+    ("doubt_place", "hidden_top"): (
+        "Outside the clauses: some words may need replacing. They’re shown only on the screen."
+    ),
+    ("confirm_stale", None): (
+        "The privacy check of review {id} changed after it was confirmed, so it can’t be sent. "
+        "Run clause-tracer privacy --review {id}, check the list, then confirm it."
+    ),
 }
 
 WORDS: Mapping[tuple[str, str | None], str] = MappingProxyType(_WORDS)

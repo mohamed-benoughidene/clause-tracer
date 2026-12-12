@@ -680,6 +680,44 @@ The command line prints one line per error or warning: these words, then the cod
 | `passphrase_new` | Prompt, no code; a space follows | Choose a passphrase: |
 | `passphrase_again` | Prompt, no code; a space follows | Type the passphrase again: |
 | `passphrase_ask` | Prompt, no code; a space follows | Passphrase for your reviews: |
+| `ask_add` | Prompt, no code | Text to replace, as the contract writes it: |
+| `ask_your_name` | Prompt, no code | Name of the [side] in this contract (your side): |
+| `ask_other_name` | Prompt, no code | Name of another party, or press Enter to finish: |
+| `ask_address` | Prompt, no code | That party’s address, or press Enter to leave it empty: |
+| `ask_which_party` | Prompt, no code | Which party in this contract is the [side]? Type its number, or press Enter to keep [name]: |
+| `party_row` | Output, no code | [row]. [name] |
+| `party_saved` | Output, no code | Party details saved. |
+| `party_needs_name` | Exit 2, your name is empty | Your party needs a name, so nothing was saved. Run `clause-tracer privacy --review [id] --party` again and type your name. |
+| `bad_party_number` | Exit 2, `rerun`, no party has that number | There is no party [row], so nothing changed. Run `clause-tracer rerun --review [id]` again and type a number from 1 to [count]. |
+| `next_party` | Output, no code | Next, type the party details: run `clause-tracer privacy --review [id] --party`. |
+| `need_party` | Exit 2, `--confirm` with no party details | Review [id] has no party details, so its list can’t be confirmed. Run `clause-tracer privacy --review [id] --party`. |
+| `privacy_added` | Output, no code | Replaced in [places] places, as [placeholder]. |
+| `privacy_added` `one` | Output, no code | Replaced in 1 place, as [placeholder]. |
+| `add_not_found` | Exit 2, `--add`, the text isn’t found | That text isn’t in the contract, so nothing changed. Run the command again and type it as the contract writes it. |
+| `add_already` | Exit 2, `--add`, the text is already replaced | That text is already replaced, so nothing changed. Run `clause-tracer privacy --review [id]` to see its item. |
+| `add_empty` | Exit 2, `--add`, nothing typed | No text was typed, so nothing changed. Run the command again and type the text. |
+| `bad_row` | Exit 2, no item has that number | There is no item [row] in the list. Run `clause-tracer privacy --review [id]` to see the item numbers. |
+| `bad_kept_row` | Exit 2, `--tick`, no unticked line has that number | There is no unticked line [row]. Run `clause-tracer privacy --review [id]` to see the unticked lines. |
+| `bad_variant` | Exit 2, `--split`, no name has that number | Item [row] has no name [variant]. Run `clause-tracer privacy --review [id]` and count its names from the left. |
+| `split_one` | Exit 2, `--split`, one name only | Item [row] has only one name, so it can’t be split. Pick an item with two names or more. |
+| `same_row` | Exit 2, `--same`, one item twice | Both numbers are the same item. Give two different item numbers. |
+| `same_kind` | Exit 2, `--same`, two kinds | Items [first] and [second] are different kinds, so they can’t be joined. Join two items of the same kind. |
+| `keep_party` | Exit 2, `--untick` on a party item | Item [row] comes from the party details, so it’s always replaced. To change them, run `clause-tracer privacy --review [id] --party`. |
+| `change_hint` | Output, no code | To replace something the check missed, run `clause-tracer privacy --review [id] --add person`. To leave an item in the text, run `clause-tracer privacy --review [id] --untick` with its number. |
+| `kept_heading` | Output, no code | Unticked by you, so not replaced: |
+| `kept_row` | Output, no code, standard output is a terminal | Unticked [row]: [variants] |
+| `kept_row` `hidden` | Output, no code, standard output isn’t a terminal | Unticked [row]: hidden |
+| `doubt_heading` | Output, no code | Check these. None of them changes what is replaced. |
+| `doubt_row` `short_name` | Output, no code | Item [row]: the name ends in a word of one or two letters, so part of it may be missing. |
+| `doubt_row` `near_duplicate` | Output, no code | Item [row]: another item is spelled almost the same. If they’re one name, join them with `--same`. |
+| `doubt_row` `two_kinds` | Output, no code | Item [row]: the same text is also listed as another kind. Read both items before you confirm. |
+| `doubt_place` `skipped_common` | Output, no code | Clause [clause]: “[text]” is also an ordinary word, so it isn’t replaced here. To replace it, use `--add`. |
+| `doubt_place` `no_cue_run` | Output, no code | Clause [clause]: “[text]” may be a name, and it isn’t replaced. If it’s a name, use `--add`. |
+| `doubt_place` `hidden` | Output, no code, standard output isn’t a terminal | Clause [clause]: some words may need replacing. They’re shown only on the screen. |
+| `doubt_place` `skipped_common_top` | Output, no code, outside the clauses | Outside the clauses: “[text]” is also an ordinary word, so it isn’t replaced here. To replace it, use `--add`. |
+| `doubt_place` `no_cue_run_top` | Output, no code, outside the clauses | Outside the clauses: “[text]” may be a name, and it isn’t replaced. If it’s a name, use `--add`. |
+| `doubt_place` `hidden_top` | Output, no code, outside the clauses, not a terminal | Outside the clauses: some words may need replacing. They’re shown only on the screen. |
+| `confirm_stale` | Exit 2, `send` after the list changed | The privacy check of review [id] changed after it was confirmed, so it can’t be sent. Run `clause-tracer privacy --review [id]`, check the list, then confirm it. |
 
 ## 5. Localisation notes
 

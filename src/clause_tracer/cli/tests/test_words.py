@@ -48,6 +48,11 @@ ALLOWED_SLOTS = frozenset(
         "variants",
         "places",
         "count",
+        "variant",
+        "first",
+        "second",
+        "clause",
+        "text",
         "clauses",
         "items",
         "warnings",
@@ -163,9 +168,14 @@ def test_only_named_slots() -> None:
             if field == "folder":
                 assert (key, variant) == ("storage_corrupt", "unfinished")
             if field == "variants":
-                assert key == "privacy_row"
+                assert key in {"privacy_row", "kept_row"}
             if field == "name":
-                assert (key, variant) in {("list_row", None), ("playbook_imported", None)}
+                assert (key, variant) in {
+                    ("list_row", None),
+                    ("playbook_imported", None),
+                    ("ask_which_party", None),
+                    ("party_row", None),
+                }
 
 
 def test_too_large_variants() -> None:
