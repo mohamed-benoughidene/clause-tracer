@@ -6,6 +6,7 @@ import clause_tracer.core as core
 from clause_tracer.core import (
     Answer,
     CheckDecision,
+    CorrectionAction,
     Direction,
     DoubtCode,
     DrawFailure,
@@ -70,6 +71,7 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
         "CONFIRMED_PLACEHOLDERS",
         "PLAYBOOK_SNAPSHOT",
         "DETECTOR_FINDINGS",
+        "PRIVACY_CORRECTION",
     ),
     CheckDecision: ("LOOKS_RIGHT", "ASK_ABOUT_IT", "CHANGED", "DOES_NOT_MATTER"),
     KeySource: ("SYSTEM_KEY_STORE", "PASSPHRASE"),
@@ -140,6 +142,7 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
         "LEVEL_TEXT_EMPTY",
         "LIMIT_NOT_FINITE",
     ),
+    CorrectionAction: ("ADD", "KEEP", "RESTORE", "MERGE", "SPLIT"),
 }
 
 

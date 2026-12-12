@@ -53,6 +53,7 @@ from clause_tracer.core.enums import (
     UNSURE_REASONS,
     Answer,
     CheckDecision,
+    CorrectionAction,
     Direction,
     DoubtCode,
     DrawFailure,
@@ -169,6 +170,7 @@ from clause_tracer.core.placeholders import (
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderText,
+    PrivacyCorrection,
     Segment,
 )
 from clause_tracer.core.playbook import (
@@ -278,6 +280,7 @@ __all__: list[str] = [
     "Clock",
     "ConfigError",
     "CONTACT_WORDS",
+    "CorrectionAction",
     "CostInputs",
     "CostRange",
     "CostTotal",
@@ -377,6 +380,7 @@ __all__: list[str] = [
     "PositionMatch",
     "PositionPanel",
     "PositionType",
+    "PrivacyCorrection",
     "PrivacyMode",
     "PromptMessage",
     "QuoteFold",

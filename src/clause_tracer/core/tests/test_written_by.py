@@ -91,6 +91,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "Party.name",
         "Party.address",
         "ReviewRow.name",
+        "PrivacyCorrection.texts",
         # The wording itself.
         "Wording.text",
         # A panel sentence, with its written_by field beside it (ADR 0016).

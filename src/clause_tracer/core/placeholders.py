@@ -7,7 +7,13 @@ Segments tile both texts, so a quote maps back exactly (section 4.2).
 import re
 from dataclasses import dataclass
 
-from clause_tracer.core.enums import DoubtCode, PiiSource, PlaceholderKind, SegmentKind
+from clause_tracer.core.enums import (
+    CorrectionAction,
+    DoubtCode,
+    PiiSource,
+    PlaceholderKind,
+    SegmentKind,
+)
 from clause_tracer.core.wording import Span
 
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -57,6 +63,15 @@ class Doubt:
 
     span: Span
     code: DoubtCode
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PrivacyCorrection:
+    """One change to the privacy list, saved as a raw record and never edited."""
+
+    action: CorrectionAction
+    kind: PlaceholderKind
+    texts: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
