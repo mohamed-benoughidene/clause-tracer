@@ -14,9 +14,8 @@ from clause_tracer.core import (
     PiiSuggestion,
     PlaceholderKind,
     Span,
-    fold_for_matching,
 )
-from clause_tracer.privacy._match import find_name_form
+from clause_tracer.privacy._match import find_name_form, match_key
 from clause_tracer.privacy._patterns import (
     ENDING_AFTER_RE,
     HONORIFIC_PERSON_CAPS_RE,
@@ -139,7 +138,7 @@ def find_people(text: str, *, key: MatchKey | None = None) -> tuple[PiiSuggestio
     Effects: none (T1).
     """
 
-    key = fold_for_matching(text) if key is None else key
+    key = match_key(text) if key is None else key
     suggestions: list[PiiSuggestion] = []
     seeds: list[tuple[str, PlaceholderKind]] = []
     seen: set[tuple[str, PlaceholderKind]] = set()

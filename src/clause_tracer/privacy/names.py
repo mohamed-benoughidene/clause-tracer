@@ -9,7 +9,8 @@ from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Final
 
-from clause_tracer.core import PlaceholderKind, fold_for_matching
+from clause_tracer.core import PlaceholderKind
+from clause_tracer.privacy._match import match_key
 
 HONORIFICS: Final[tuple[str, ...]] = ("mr", "mrs", "ms", "miss", "mx", "dr")
 COMPANY_SUFFIXES: Final[frozenset[str]] = frozenset(
@@ -127,7 +128,7 @@ EXTENDED_COMPANY_SUFFIXES: Final[frozenset[str]] = COMPANY_SUFFIXES | frozenset(
 def fold_text(text: str) -> str:
     """Fold a text through the wide match fold."""
 
-    return fold_for_matching(text).text
+    return match_key(text).text
 
 
 def strip_honorific(tokens: Sequence[str]) -> tuple[str, ...]:

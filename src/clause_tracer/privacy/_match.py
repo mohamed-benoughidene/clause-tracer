@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from clause_tracer.core import MatchKey, Span
+from clause_tracer.core import MatchKey, Span, fold_for_matching, plain_letters
 from clause_tracer.privacy._patterns import (
     CLAUSE_NUMBER_RE,
     HEADING_WORD_RE,
@@ -11,6 +11,12 @@ from clause_tracer.privacy._patterns import (
 )
 
 _OPENERS: Final[str] = " \t\"“‘'("
+
+
+def match_key(text: str) -> MatchKey:
+    """The key that `privacy` searches: look-alike letters read as Latin letters."""
+
+    return fold_for_matching(plain_letters(text))
 
 
 def find_word(key: MatchKey, needle: str) -> tuple[Span, ...]:

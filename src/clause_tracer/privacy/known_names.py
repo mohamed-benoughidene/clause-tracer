@@ -12,7 +12,8 @@ so running this on its own output changes nothing.
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from clause_tracer.core import MatchKey, PlaceholderEntity, Span, fold_for_matching
+from clause_tracer.core import MatchKey, PlaceholderEntity, Span
+from clause_tracer.privacy._match import match_key
 from clause_tracer.privacy._tokens import ESCAPES, placeholder_token
 from clause_tracer.privacy.placeholder import TOKEN_RE
 
@@ -71,7 +72,7 @@ def replace_known_names(
             if name:
                 names.setdefault(name, token)
 
-    key = fold_for_matching(text)
+    key = match_key(text)
     tokens = tuple((match.start(), match.end()) for match in TOKEN_RE.finditer(text))
     matches = _find_matches(key, names, tokens)
     chosen = _without_overlaps(matches)
@@ -118,7 +119,7 @@ def _find_matches(
 
     found: list[_Match] = []
     for name, placeholder in names.items():
-        folded = fold_for_matching(name).text
+        folded = match_key(name).text
         if not folded:
             continue
         position = 0

@@ -15,9 +15,8 @@ from clause_tracer.core import (
     PiiSource,
     PiiSuggestion,
     PlaceholderKind,
-    fold_for_matching,
 )
-from clause_tracer.privacy._match import find_name_form
+from clause_tracer.privacy._match import find_name_form, match_key
 from clause_tracer.privacy._spans import unique_sorted
 from clause_tracer.privacy.names import (
     COMMON_WORD_NAMES,
@@ -45,7 +44,7 @@ def find_party_details(
     Effects: none (T1).
     """
 
-    key = fold_for_matching(text) if key is None else key
+    key = match_key(text) if key is None else key
     suggestions: list[PiiSuggestion] = []
     for party in parties:
         if not party.name.strip():
