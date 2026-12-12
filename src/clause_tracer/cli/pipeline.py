@@ -812,7 +812,7 @@ def _findings(value: object) -> tuple[PiiSuggestion, ...]:
 
 
 def ai_input_classes() -> dict[str, type[StepInputs]]:
-    """The input class of every prompt step, taken from the real steps (S9-M5-T6).
+    """The input class of every prompt step, taken from the real steps (S9-M5-T5).
 
     The store needs one for each prompt-step name, or it cannot read a saved AI
     record (StorageCorruptError). The list comes from `sent_steps`, so a new

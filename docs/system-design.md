@@ -304,7 +304,7 @@ The values column gives the exact member names.
 - **The extra shapes** of stage 1 are the table "Shapes for the stage 1 functions" and the enums `TextSlot`, `ScanFinding`, `DrawFailure`, `PlaybookProblemCode`, with the reason codes above.
 - **The last check before drawing.** The text half always runs, with the Spec 2 quote-check fold written in `core` (`QuoteFold`). The page-box half runs only when the document has glyphs.
 - **The output scans** have one length cap per `TextSlot` (Spec 6.2). The word lists and caps are owned by the project owner: their values come from the owner's scan table, and a test checks that the code holds the same values.
-- **The cost so far** is the sum of the prices that come back with the replies. A call with no price is counted apart and never guessed (Spec 9). The app makes no estimate before sending (owner, 11 Dec 2026).
+- **The cost so far** is the sum of the prices that come back with the replies, kept for the spend cap. A call with no price is counted apart and never guessed (Spec 9). The app shows no cost (owner, 12 Dec 2026).
 - **Auto-delete and a clock that jumped backwards.** A review whose last change is later than "now" is not due. Auto-delete never removes a review earlier than the rule allows (Spec 9).
 - **The playbook checks** of Spec 4.1 are pure functions in `core`, built in stage 1 and shared by stage 6 and stage 12.
 - **Who writes a label's words, and five style scans** (owner, 14 Nov 2026, [ADR 0011](adr/0011-who-writes-the-words.md) and [ADR 0012](adr/0012-missing-unsure-and-evidence-failures.md) amendments). Code writes every panel sentence except the reason, readings and question of a words label the AI judged, and the readings and question of a value unsure because of vague wording (Spec 6.1 step 10), so `TextSlot` has five members. Each explanation part is a `Wording`: its `written_by` is AI only for those AI-written blocks, and CODE for everything else, including the fallback template. A label a rule made unsure stays written by code (`ToolLabel.written_by`), even when its readings are AI text. The scans gain `FIRST_PERSON`, `FILLER_PHRASE`, `EVALUATIVE_WORD`, `NO_ANCHOR` and `ADDED_SENTENCE`, built in stage 1, with their word lists in the owner's scan table (Spec 6.2). They count sentences with their own small rule, not with the stage 2 splitter, because `core` imports no other module. The exact functions are in the stage 1 plan, tasks S1-M5-T5 to S1-M5-T7.
@@ -416,7 +416,7 @@ The shell and the engine exchange one JSON object per line. Every message carrie
 | `list_reviews`, `get_review` | Read saved reviews |
 | `create_draft`, `update_draft` | Load a contract, pick a playbook and party, fix clause splits, confirm the privacy check |
 | `start_review`, `resume_review`, `rerun_review` | Run the pipeline |
-| `cancel` | Stop the running review; the engine answers with the cost so far |
+| `cancel` | Stop the running review; the engine answers that the review is stopped |
 | `set_label`, `set_note`, `mark_read` | User state |
 | `rewrite_clause`, `build_message`, `build_report` | Writing and outputs |
 | `delete_review`, `delete_all` | Deletion (idempotent, I8) |
@@ -470,7 +470,7 @@ One base `ClauseTracerError(code, context)` in `core`, with a small tree of expe
 
 **Prompt caching.** Prompts put the byte-stable system text first, the contract block next, and the per-position task last, so the provider can reuse the prefix. The app reads the cached-token count on every call and warns when caching misses, because a miss raises the cost of a 50,000-word review from about $0.75 to about $5.88 on the recommended default model `[Assumption]`, from the prices of ADR 0010.
 
-**No estimate.** The app does not estimate the cost before sending, and Re-run shows no price (owner, 11 Dec 2026). This replaces the range decided on 14 Nov 2026 and the formula that `core` computed. A review of 11 positions over about 50 clauses makes roughly 50 to 55 AI calls `[Assumption]`. The cost is shown while the review runs and is recorded per review, from the `usage.cost` of each reply. A call with no price is counted apart and never guessed.
+**No cost shown.** The app does not estimate the cost before sending, and it shows no cost while running or when done (owner, 11 and 12 Dec 2026). This replaces the range decided on 14 Nov 2026 and the formula that `core` computed. A review of 11 positions over about 50 clauses makes roughly 50 to 55 AI calls `[Assumption]`. The cost is only recorded per review, from the `usage.cost` of each reply, for the spend cap. A call with no price is counted apart and never guessed.
 
 ## 8. Reliability and failure handling
 
@@ -494,7 +494,7 @@ A broken or timed-out reply is **never** treated as "nothing found". The two hav
 
 ### 8.3 Cancel, close and orphans
 
-- **Cancel** is a message. The runner checks a cancel token between steps and between per-clause calls, then reports the cost so far.
+- **Cancel** is a message. The runner checks a cancel token between steps and between per-clause calls, then reports that the review stopped.
 - **Closing the app pauses the review.** The engine exits when its stdin reaches end-of-file, so it cannot outlive the shell. On Windows a Job Object with kill-on-close backs this up.
 - **Retry records are written before the pause**, so Resume knows which calls were already paid for.
 

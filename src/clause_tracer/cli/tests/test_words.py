@@ -39,6 +39,7 @@ ALLOWED_SLOTS = frozenset(
     {
         "id",
         "n",
+        "service",
         "file",
         "setting",
         "status",
@@ -59,8 +60,6 @@ ALLOWED_SLOTS = frozenset(
         "folder",
         "position",
         "retry_after_seconds",
-        "cost",
-        "calls",
     }
 )
 

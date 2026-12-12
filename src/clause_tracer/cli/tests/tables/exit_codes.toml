@@ -87,6 +87,21 @@ error = "RequestRefusedError"
 exit = 4
 
 [[case]]
+id = "spend_limit_reached"
+error = "SpendLimitReachedError"
+exit = 4
+
+[[case]]
+id = "spend_ledger_unreadable"
+error = "SpendLedgerError"
+exit = 5
+
+[[case]]
+id = "no_cost_reported"
+error = "NoCostReportedError"
+exit = 4
+
+[[case]]
 id = "secret_store_unavailable"
 error = "SecretStoreUnavailableError"
 exit = 5

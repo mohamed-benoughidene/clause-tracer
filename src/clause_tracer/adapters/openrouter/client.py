@@ -9,6 +9,9 @@ and is a jittered, growing wait when it does not. A wait longer than
 `LONGEST_WAIT_SECONDS` is not slept: the error is raised at once with the
 wait, because the runner cannot cancel a sleep.
 
+A caller may pass `before_attempt`. It runs before each request, retries included,
+and an error it raises stops the call (the spend guard of S9-M6-T2 uses it).
+
 The key is asked for on every call, so a changed key applies from the next
 call (ADR 0005). It is used for one header and kept nowhere else: not in a
 repr, a log line, an error or an error's chain.
@@ -63,6 +66,7 @@ class OpenRouterClient:
         jitter: Callable[[], float] = random.random,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         base_url: str = BASE_URL,
+        before_attempt: Callable[[], None] | None = None,
     ) -> None:
         quiet_transport_logs()
         self._key = key
@@ -70,6 +74,7 @@ class OpenRouterClient:
         self._jitter = jitter
         self._now = now
         self._url = base_url + CHAT_PATH
+        self._before_attempt = before_attempt
         self._http = httpx2.Client(transport=transport, timeout=TIMEOUT)
 
     def __repr__(self) -> str:
@@ -96,6 +101,8 @@ class OpenRouterClient:
             if attempt > 0:
                 assert failure is not None
                 self._pause(attempt, failure.wait_seconds)
+            if self._before_attempt is not None:
+                self._before_attempt()
             result = self._send(content, request, private=private)
             if isinstance(result, AiReply):
                 _LOG.info(

@@ -1,4 +1,4 @@
-"""The `key` command and the guards of `send` (S9-M5-T4, T5)."""
+"""The `key` command and the guards of `send` (S9-M5-T6)."""
 
 import dataclasses
 import io

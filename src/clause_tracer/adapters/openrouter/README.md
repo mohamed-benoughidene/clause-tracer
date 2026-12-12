@@ -7,10 +7,11 @@ Fit the AI provider (OpenRouter) to the `AiClient` port in `core`. It builds one
 `docs/spec.md` sections 6.2, 8.1 and 8.2. `docs/system-design.md` sections 8.2 and 15.9.
 
 ## Input shape
-`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url)`:
+`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url, before_attempt=None)`:
 
 - `key`: a function that returns the key. It is called on every call, so a changed key applies from the next call. The key is used for one header and kept nowhere else.
 - `transport`, `sleep`, `jitter`, `now`: for tests. The defaults are the real network, `time.sleep`, `random.random` and the clock.
+- `before_attempt`: a function with no arguments, called before each request, retries included. An error it raises stops the call. The spend guard of the paid tool uses it (S9-M6-T2).
 
 `complete(request: AiRequest) -> AiReply` takes the `AiRequest` of `core`.
 

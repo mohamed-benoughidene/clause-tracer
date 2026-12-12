@@ -1,4 +1,4 @@
-"""The key check (S9-M5-T3): status only, no body, no key in any error or log."""
+"""The key check (S9-M5-T4): status only, no body, no key in any error or log."""
 
 import logging
 

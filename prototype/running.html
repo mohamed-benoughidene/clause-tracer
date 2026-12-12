@@ -90,13 +90,13 @@
       <!-- Running (default view) -->
       <div class="stage" id="live-stage"data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit rate-limit-no-wait">
         <div class="stage-head"><svg class="pie pie-stage" id="live-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:20.62"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3" id="live-step" aria-live="polite">Step 1 of 4 · Reading the pages</h2><p class="small muted" id="live-sub">Linking references and defined terms</p></div></div>
-        <p class="small muted" id="live-cost" style="margin-top:10px">Spent so far $0.05 · About 4 min left</p>
+        <p class="small muted" id="live-cost" style="margin-top:10px">About 4 min left</p>
       </div>
 
       <!-- Interrupted: wrong key, at step 2 -->
       <div class="stage" data-state="wrong-key">
         <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:19.24"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 2 of 4 · Matching clauses</h2><p class="small muted">Matching clauses to positions</p></div></div>
-        <p class="small muted" style="margin-top:10px">Spent so far $0.02 · Paused</p>
+        <p class="small muted" style="margin-top:10px">Paused</p>
         <div class="notice warn" role="note" style="margin-top:12px">
           <svg class="icon"><use href="#i-warn"/></svg>
           <div>
@@ -112,7 +112,7 @@
       <!-- Interrupted: internet dropped, at step 2 -->
       <div class="stage" data-state="no-internet">
         <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:19.24"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 2 of 4 · Matching clauses</h2><p class="small muted">Matching clauses to positions</p></div></div>
-        <p class="small muted" style="margin-top:10px">Spent so far $0.03 · Paused</p>
+        <p class="small muted" style="margin-top:10px">Paused</p>
         <div class="notice warn" role="note" style="margin-top:12px">
           <svg class="icon"><use href="#i-cloud-off"/></svg>
           <div>
@@ -127,7 +127,7 @@
       <!-- Interrupted: credit ran out, at step 3 -->
       <div class="stage" data-state="no-credit">
         <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:8.25"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 3 of 4 · Judging the labels</h2><p class="small muted">Judging the wording</p></div></div>
-        <p class="small muted" style="margin-top:10px">Spent so far $0.30 · Paused</p>
+        <p class="small muted" style="margin-top:10px">Paused</p>
         <div class="notice warn" role="note" style="margin-top:12px">
           <svg class="icon"><use href="#i-warn"/></svg>
           <div>
@@ -143,7 +143,7 @@
       <!-- Interrupted: rate limit, with a wait time, at step 2 -->
       <div class="stage" data-state="rate-limit">
         <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:19.24"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 2 of 4 · Matching clauses</h2><p class="small muted">Matching clauses to positions</p></div></div>
-        <p class="small muted" style="margin-top:10px">Spent so far $0.03 · Paused</p>
+        <p class="small muted" style="margin-top:10px">Paused</p>
         <div class="notice warn" role="note" style="margin-top:12px">
           <svg class="icon"><use href="#i-clock"/></svg>
           <div>
@@ -158,7 +158,7 @@
       <!-- Interrupted: rate limit, no wait time given, at step 2 -->
       <div class="stage" data-state="rate-limit-no-wait">
         <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:19.24"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 2 of 4 · Matching clauses</h2><p class="small muted">Matching clauses to positions</p></div></div>
-        <p class="small muted" style="margin-top:10px">Spent so far $0.03 · Paused</p>
+        <p class="small muted" style="margin-top:10px">Paused</p>
         <div class="notice warn" role="note" style="margin-top:12px">
           <svg class="icon"><use href="#i-clock"/></svg>
           <div>
@@ -173,7 +173,7 @@
       <!-- Interrupted: no zero-retention model free, at step 3 -->
       <div class="stage" data-state="no-private-model">
         <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:10.99"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 3 of 4 · Judging the labels</h2><p class="small muted">Judging the wording</p></div></div>
-        <p class="small muted" style="margin-top:10px">Spent so far $0.12 · Paused</p>
+        <p class="small muted" style="margin-top:10px">Paused</p>
         <div class="notice warn" role="note" style="margin-top:12px">
           <svg class="icon"><use href="#i-shield"/></svg>
           <div>
@@ -189,7 +189,7 @@
       <!-- Done -->
       <div class="stage" data-state="done">
         <div class="stage-head"><svg class="pie pie-stage is-full" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:0.0"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Your review is ready</h2></div></div>
-        <p class="small muted" style="margin-top:10px">Cost $0.39 · Took 4 min</p>
+        <p class="small muted" style="margin-top:10px">Took 4 min</p>
       </div>
 
       <section aria-labelledby="log-h">
@@ -272,7 +272,7 @@
   <form method="dialog">
     <div class="dialog-body">
       <h2 class="h2" id="cancel-title">Cancel this review?</h2>
-      <p class="muted">So far it has cost <span id="cancel-cost" data-state-hide="wrong-key no-internet no-credit no-private-model rate-limit rate-limit-no-wait">$0.05</span><span data-state="wrong-key">$0.02</span><span data-state="no-internet rate-limit rate-limit-no-wait">$0.03</span><span data-state="no-credit">$0.30</span><span data-state="no-private-model">$0.12</span>. Finished steps are kept, so you won't pay for them again.</p>
+      <p class="muted">Finished steps are kept, so you won't pay for them again.</p>
     </div>
     <div class="dialog-foot">
       <button class="btn" value="cancel">Keep running</button>
@@ -330,24 +330,23 @@
   (function () {
     if (new URLSearchParams(location.search).has('state')) return;
     var step = document.getElementById('live-step'), pie = document.querySelector('#live-pie .pie-fill'), sub = document.getElementById('live-sub');
-    var cost = document.getElementById('live-cost'), cancelCost = document.getElementById('cancel-cost'), log = document.getElementById('live-log');
+    var cost = document.getElementById('live-cost'), log = document.getElementById('live-log');
     var STAGES = ['Reading the pages', 'Matching clauses', 'Judging the labels', 'Writing the notes'];
     var SUBS = [['Linking references and defined terms'], ['Matching clauses to positions', 'Pulling out the quotes and values', 'Checking each quote against the contract'], ['Picking labels from the numbers', 'Judging the wording'], ['Writing the explanations', 'Sorting the not-covered parts']];
     var BEFORE = [0, 1, 4, 6];   // small steps finished before each stage; the pie counts 8 in all
-    // [step, time, log line, replaces the running line?, spent, time left, small step inside the stage]
+    // [step, time, log line, replaces the running line?, unused, time left, small step inside the stage]
     var FRAMES = [
-      [2, '0:21', 'Matched 12 of 65 clauses to positions.', false, '$0.08', 'About 3 min left', 0],
-      [2, '0:31', 'Matched all 65 clauses to 11 positions.', true, '$0.12', 'About 3 min left', 2],
-      [3, '1:40', 'Judged 6 of 11 positions.', false, '$0.21', 'About 2 min left', 1],
-      [3, '2:40', 'Judged the labels for 11 positions.', true, '$0.30', 'About 1 min left', 1],
-      [4, '3:52', 'Wrote the explanations and sorted the not-covered parts.', false, '$0.39', 'Under a minute left', 1]
+      [2, '0:21', 'Matched 12 of 65 clauses to positions.', false, '', 'About 3 min left', 0],
+      [2, '0:31', 'Matched all 65 clauses to 11 positions.', true, '', 'About 3 min left', 2],
+      [3, '1:40', 'Judged 6 of 11 positions.', false, '', 'About 2 min left', 1],
+      [3, '2:40', 'Judged the labels for 11 positions.', true, '', 'About 1 min left', 1],
+      [4, '3:52', 'Wrote the explanations and sorted the not-covered parts.', false, '', 'Under a minute left', 1]
     ];
     function show(f) {
       step.textContent = 'Step ' + f[0] + ' of 4 \u00b7 ' + STAGES[f[0] - 1];
       sub.textContent = SUBS[f[0] - 1][f[6]];
       pie.style.strokeDashoffset = (21.99 * (1 - (BEFORE[f[0] - 1] + f[6] + 0.5) / 8)).toFixed(2);   // the step that is running counts as half done
-      cancelCost.textContent = f[4];   // the Cancel dialog quotes the live cost
-      cost.textContent = 'Spent so far ' + f[4] + ' \u00b7 ' + f[5];
+      cost.textContent = f[5];
       var last = log.lastElementChild;
       if (f[3]) { last.firstElementChild.textContent = f[1]; last.lastElementChild.textContent = f[2]; return; }
       last.classList.remove('running'); last.removeAttribute('aria-current');   // the finished line is inked

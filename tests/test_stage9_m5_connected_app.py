@@ -161,5 +161,5 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
     with open_engine(second_env) as engine:
         row = engine.store.load_review(second_id)
         assert row is not None and row.privacy_mode is PrivacyMode.ON
-    assert "Cost of review" in _stdout(second_env)
+    assert "$" not in _stdout(second_env)
     assert CANARY_KEY not in _stdout(second_env)

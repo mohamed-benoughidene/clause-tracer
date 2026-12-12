@@ -78,7 +78,10 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `ModelTimeoutError` | Model service | `model_timeout` |
 | `ModelReplyInvalidError` | Model service | `model_reply_invalid` |
 | `RequestRefusedError` | Model service | `request_refused` |
+| `SpendLimitReachedError` | Model service | `spend_limit_reached` |
+| `NoCostReportedError` | Model service | `no_cost_reported` |
 | `SecretStoreUnavailableError` | Local | `secret_store_unavailable` |
+| `SpendLedgerError` | Local | `spend_ledger_unreadable` |
 | `StorageCorruptError` | Local | `storage_corrupt` |
 | `SchemaTooNewError` | Local | `schema_too_new` |
 | `ConfigError` | Local | `config` |
@@ -254,6 +257,13 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are 
 | `request_json_bytes(request: AiRequest) -> bytes` | the exact request bytes | `canonical_json_bytes(request)` |
 | `request_sha256(request: AiRequest) -> str` | the sha256 of the exact request | `hashlib.sha256(request_json_bytes(request)).hexdigest()`. Keys the cache, the resume and the replay fake (system design 7) |
 | `total_cost(records: tuple[AiRecord, ...]) -> CostTotal` | the known cost so far, and the count of calls with no price | A record is priced only when it holds a reply whose usage holds a cost. A failed call counts as unpriced. A missing price is never estimated (N18, Q-B6) |
+| `TOTAL_LIMIT_USD` | `Decimal("4.75")`, the owner's budget for real calls, for stage 9 and stage 10 together (11 Dec 2026) | Only the paid tool uses it |
+| `FAILED_CALL_FLOOR_USD` | `Decimal("0.01")`, the least a failed call counts (owner, 12 Dec 2026) | OpenRouter may charge for a call that gave no reply |
+| `LimitName` | `"run"` or `"total"` | The limit that stopped a call |
+| `SpendLimits(run_usd, total_usd)` | the two limits of a paid run | A limit of zero or less raises `ValueError` |
+| `failed_call_cost(dearest_so_far: Decimal) -> Decimal` | `max(dearest_so_far, FAILED_CALL_FLOOR_USD)` | A failed call never counts too low |
+| `limit_reached(run_spent: Decimal, total_spent: Decimal, limits: SpendLimits) -> LimitName \| None` | the limit that stops the next call, the total first | Checked before a call, so one call can pass a limit by at most its own cost |
+| `cache_key(messages: tuple[PromptMessage, ...]) -> str \| None` | the first part that the adapter marks for the cache, or None | Two messages of one role in a row ask for a cache |
 | `due_at(last_change: datetime, days: int, protected_until: datetime \| None = None) -> datetime` | `last_change + timedelta(days=days)`, or `protected_until` when that is later | Pure; reads no clock. `ValueError("days must be 1 or more")` when `days < 1`; `ValueError("datetime must be timezone-aware")` for a naive datetime (Spec 9) |
 | `is_due(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `now >= due_at(...)` | A clock behind `last_change` is never due, so a jump backwards deletes nothing (Spec 9, decided 14 Nov 2026) |
 | `in_warning_window(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `due_at(...) - WARNING_WINDOW <= now < due_at(...)` | The last three days before the due date; closed at the start, open at the end |

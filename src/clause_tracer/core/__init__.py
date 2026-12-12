@@ -91,6 +91,7 @@ from clause_tracer.core.errors import (
     ModelServiceError,
     ModelTimeoutError,
     NetworkUnavailableError,
+    NoCostReportedError,
     NoCreditError,
     NoPrivateModelError,
     NotTextError,
@@ -104,6 +105,8 @@ from clause_tracer.core.errors import (
     ScannedPdfError,
     SchemaTooNewError,
     SecretStoreUnavailableError,
+    SpendLedgerError,
+    SpendLimitReachedError,
     StarterPlaybookError,
     StorageCorruptError,
     UnreadableFileError,
@@ -244,6 +247,15 @@ from clause_tracer.core.scans import (
     scan_text,
 )
 from clause_tracer.core.settings import Settings
+from clause_tracer.core.spend import (
+    FAILED_CALL_FLOOR_USD,
+    TOTAL_LIMIT_USD,
+    LimitName,
+    SpendLimits,
+    cache_key,
+    failed_call_cost,
+    limit_reached,
+)
 from clause_tracer.core.status_moves import ALLOWED_MOVES, can_move
 from clause_tracer.core.store_records import (
     AutoDeletePolicy,
@@ -467,6 +479,16 @@ __all__: list[str] = [
     "spans_overlap",
     "to_plain",
     "total_cost",
+    "FAILED_CALL_FLOOR_USD",
+    "TOTAL_LIMIT_USD",
+    "LimitName",
+    "SpendLimits",
+    "cache_key",
+    "failed_call_cost",
+    "limit_reached",
+    "NoCostReportedError",
+    "SpendLedgerError",
+    "SpendLimitReachedError",
     "unreadable_spans",
     "values_deciding_first",
     "words_verdict",

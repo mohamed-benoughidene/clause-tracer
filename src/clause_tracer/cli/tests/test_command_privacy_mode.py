@@ -1,4 +1,4 @@
-"""`privacy --private-mode` (S9-M5-T2; Spec 8.2, owner answer Q26)."""
+"""`privacy --private-mode` (S9-M5-T6; Spec 8.2, owner answer Q26)."""
 
 import dataclasses
 import io

@@ -1,4 +1,4 @@
-"""The key check: one GET to OpenRouter's key page (S9-M5-T3).
+"""The key check: one GET to OpenRouter's key page (S9-M5-T4).
 
 The check reads the HTTP status and nothing else. 200 means OpenRouter
 accepts the key, 401 means it does not. The body holds the key's limit and

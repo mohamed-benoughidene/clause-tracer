@@ -40,7 +40,6 @@ from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.words import message_line, plain_words
 from clause_tracer.core import (
     ClauseTracerError,
-    CostTotal,
     Document,
     Doubt,
     InputTooLargeError,
@@ -517,7 +516,6 @@ def run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
         )
     if result.status is ReviewStatus.READY_TO_CHECK:
         _line(env.stdout, plain_words("review_ready", None, {"id": row.review_id}))
-        _print_cost(env, row.review_id, result.cost)
         code = ExitCode.OK
     else:
         error = result.error
@@ -536,20 +534,6 @@ def run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
         )
     run_auto_delete(engine.store, engine.settings, env.clock, engine.logger)
     return code
-
-
-def _print_cost(env: CliEnv, review_id: ReviewId, cost: CostTotal | None) -> None:
-    """Print what the review cost, from the saved replies; print nothing without a price."""
-
-    if cost is None or (cost.known_usd == 0 and cost.unpriced_calls == 0):
-        return
-    values: dict[str, str | int] = {
-        "id": review_id,
-        "cost": f"{cost.known_usd:.4f}",
-        "calls": cost.unpriced_calls,
-    }
-    variant = "unpriced" if cost.unpriced_calls else None
-    _line(env.stdout, plain_words("review_cost", variant, values))
 
 
 def list_reviews(env: CliEnv) -> ExitCode:

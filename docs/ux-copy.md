@@ -121,21 +121,20 @@ Use the left column everywhere: screens, buttons, toasts, Help and the spec. Ter
 
 **Capitals:** sentence case for headings and buttons. Capitalise a label when it's named as a label: on stamps, in the group headings of the Labels list, and in "should be Walk-away, not Preferred". Use lower case when it describes something: "This one is a walk-away."
 
-**Numbers:** digits always ("3 days", "2 rounds"). Money is "$0.42", "about $0.39". Clauses are "§ 5.4" in lists and panels, and "5.4" in sentences.
+**Numbers:** digits always ("3 days", "2 rounds"). Clauses are "§ 5.4" in lists and panels, and "5.4" in sentences.
 
 ## 3. Patterns
 
 | Pattern | Shape | Example |
 | --- | --- | --- |
 | Primary button | Verb + object, says what happens | "Send for review", "Save key", "Delete review" |
-| Cost on a button | Put the cost in the label | "Re-run for about $0.39" |
 | Confirmation title | The action as a question, with the thing named | "Delete “Design retainer”?", "Turn private mode off for this review?" |
 | Confirmation body | What happens, what stays, "This can't be undone." last | "Those reviews keep their own copy and won't change. You can't re-run them. This can't be undone." |
 | Confirmation buttons | Cancel, then the action's own words | "Cancel" / "Delete playbook"; "Keep running" / "Cancel review" |
 | Error | What happened + what to do. Mention what's kept. Every error has a fix. | "This PDF is pictures of pages, so its text can't be read. Upload a Word version, or paste the text." |
 | Banner (top) | What's true + why it matters + one action. Only two banners remain: the practice review and the changed playbook. Never more than one at a time. The other warnings are Read first rows (4.7). | "Your playbook changed after this review ran. The labels use the old limits. [Re-run]" |
 | Small line | One fact, one sentence, as a quiet line (the law line in the review) | "This contract follows England and Wales law." |
-| Empty state | What's missing + what it does + how to start. Don't repeat the button. | "No reviews yet. Check a contract against your playbook. It takes about 3 minutes and costs about $0.39." |
+| Empty state | What's missing + what it does + how to start. Don't repeat the button. | "No reviews yet. Check a contract against your playbook. It takes about 3 minutes." |
 | Toast | Past tense or a fact, 1 to 5 words. Longer news goes in a notice. | "Saved", "Copied", "Review deleted", "Key works. Saved." |
 | Panel lead | The label in one sentence, then the plain why. Name the level, never "good" or "bad". | "This one is a walk-away. You'd wait 60 days to be paid; your limit is 30." |
 | Source line | `[Label] by your playbook: [fact], your limit is [value].` Code writes it, and it sits inside “More” in the detail | "Acceptable by your playbook: the deposit is 25%, a level you accept." |
@@ -158,7 +157,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Secondary button (Welcome) | Check your own contract |
 | Back (Key) | Back |
 | Heading (Key) | Add your OpenRouter key |
-| Intro (Key) | It runs on your computer with your own OpenRouter key, the account that pays for the AI. A typical review costs about $0.30 to $0.60. |
+| Intro (Key) | It runs on your computer with your own OpenRouter key, the account that pays for the AI. |
 | Key field | OpenRouter key · placeholder `sk-or-…` · Show (a button that reveals the key; its label changes while the key is shown) |
 | Spaces trimmed | Spaces removed. (said when a pasted key had spaces or line breaks around it) |
 | Empty key | Paste your key first. It starts with sk-or-. |
@@ -168,8 +167,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Key error | OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-. |
 | Key guide summary | No key yet? Get one in 4 steps |
 | Step 1 | Create an OpenRouter account · openrouter.ai · free to sign up · [Open site (opens in your browser)] |
-| Step 2 | Add credit · A typical review costs about $0.30 to $0.60. |
-| Maintainer note (not on screen) | The "$0.30 to $0.60" figure is an estimate, not a measurement (ADR 0010, action 6). Replace it with the measured cost after the first paid run (Spec 13). It is in the Key intro and in step 2. |
+| Step 2 | Add credit |
 | Step 3 | Turn off Safety Retention · In OpenRouter: Settings › Privacy. Then providers don't keep your contract, except for legally required safety screening. · [Open privacy settings (opens in your browser)] to `https://openrouter.ai/settings/privacy` |
 | Maintainer note (not on screen) | The privacy settings address is an assumption. Check it against OpenRouter before release (Spec 13). |
 | Step 4 | Create a key and paste it above · It starts with sk-or-. |
@@ -194,7 +192,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Keep it toast | Kept for another 30 days |
 | Row menu | More for [review name] (icon label) · Open · Rename · Delete… |
 | Auto-delete notice (new) | 2 reviews were deleted because they hadn't changed in 30 days. · [Change in Settings] · Dismiss (icon label) |
-| Empty state | No reviews yet · Check a contract against your playbook. It takes about 3 minutes and costs about $0.39. · [Start your first review] [Try a sample contract] |
+| Empty state | No reviews yet · Check a contract against your playbook. It takes about 3 minutes. · [Start your first review] [Try a sample contract] |
 | Rename dialog | Rename review · Name · Cancel / Save · toast: Saved |
 | Delete dialog | Delete “[name]”? · This removes the review, its labels and your notes from this computer. This can't be undone. · Running: This review is running. It will be stopped first. · Cancel / Delete review · toast: Review deleted |
 
@@ -273,7 +271,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Kept note | Kept: amounts, dates, durations, roles like “the Developer”, and England and Wales in the governing-law clause. |
 | Private mode | The switch, labelled Private mode for this review · Only providers that don't keep your contract. · the knob shows a bar when on and a ring when off · toasts: Private mode on · Private mode off |
 | Private off warning | Private mode is off. The contract goes to AI models that may keep it. Names and addresses are still replaced. Turn it back on unless you're sure. |
-| Summary | 929 words go to OpenRouter, with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
+| Summary | 929 words go to [service], with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
 | Caution | The check can miss things. Look over the marked words. |
 | Time | About 3 minutes |
 | Offline (new) | Sending for review needs the internet. Your draft is saved. |
@@ -284,21 +282,21 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Element | Copy |
 | --- | --- |
 | Stages | 1 Reading the pages · 2 Matching clauses · 3 Judging the labels · 4 Writing the notes. A status pie beside the title fills as the review runs. Under the title, the small step that is running: Reading the pages: Linking references and defined terms · Matching clauses: Matching clauses to positions, Pulling out the quotes and values, Checking each quote against the contract · Judging the labels: Picking labels from the numbers, Judging the wording · Writing the notes: Writing the explanations, Sorting the not-covered parts. (The stepper in the bar shows Contract, Contract check and Privacy check done, and Review current.) |
-| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 · About 4 min left |
-| Progress, later steps | Step [n] of 4 · [stage] · Spent so far [amount] · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
+| Progress | Step 1 of 4 · Reading the pages · About 4 min left |
+| Progress, later steps | Step [n] of 4 · [stage] · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
 | Log lines | Read 5 pages. · Found 65 clauses. · Matched all 65 clauses to 11 positions. · Judged the labels for 11 positions. · Wrote the explanations and sorted the not-covered parts. · Finished. |
 | Private mode (footer) | There is no switch on this screen (owner, 15 Nov 2026). Footer, on: Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening. Footer, off: Private mode is off. The contract goes to AI models that may keep it. · [Turn private mode off…] in the No private model state · Change models in Settings |
 | Reading log | Reading log · Hide finished lines · Show finished lines · other stop lines: Matched 12 of 65 clauses to positions. · Judged 6 of 11 positions. · Stopped at step 3. Credit ran out. · Stopped at step 3. No private-mode model was available. |
 | Leave note | You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step. There is no “Run in background” button: Home and the window tabs already leave the screen. |
-| Wrong key | Interrupted at step 2 of 4 · Matching clauses · OpenRouter turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
-| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 · Paused · footer: Paused |
+| Wrong key | Interrupted at step 2 of 4 · Matching clauses · [service] turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
+| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Paused · footer: Paused |
 | No internet | The internet dropped at step 2. Resume picks up from the first unfinished step. · log: Stopped at step 2. The internet dropped. |
-| No credit | Your OpenRouter credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
+| No credit | Your [service] credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
 | Rate limit, with a wait time | Interrupted at step 2 of 4 · Matching clauses · The AI service is busy, or your key's limit is reached. It asked for a wait of 30 seconds. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service asked for a wait of 30 seconds. |
 | Rate limit, no wait time | The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service is busy. |
 | No private model | No private-mode model is available for step 3 right now. Wait and resume, or turn private mode off for this review. · [Turn private mode off…] |
-| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] (the cost is shown once, above) |
-| Cancel dialog | Cancel this review? · So far it has cost $0.05. Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
+| Done | Your review is ready · Took 4 min · [Open the review] |
+| Cancel dialog | Cancel this review? · Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
 | Private off dialog | Turn private mode off for this review? · The contract goes to AI models that may keep it. Names and addresses are still replaced. · Cancel / Turn off. Turning private mode on again is one click and asks nothing. One toast follows the switch: Private mode on · Private mode off. The dialog is on the Privacy check, and on the running screen after “Turn private mode off…”. |
 
 ### 4.7 Review (`review.html`)
@@ -308,7 +306,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Element | Copy |
 | --- | --- |
 | Title | [review name] · [playbook] · playbook as of 5 Nov, 10:31 |
-| Actions | Back to reviews (icon label) · More actions (icon label), a menu: Search commands · Ctrl+K · Suggestions · Models and cost · $0.39 · Re-run… · Start over…. Output is a button beside the menu, not in it. Rewrite is in the detail, as “Rewrite this clause”. The bar has no status text: “Ready to check” and “Done” belong to Home (4.2). |
+| Actions | Back to reviews (icon label) · More actions (icon label), a menu: Search commands · Ctrl+K · Suggestions · Models · Re-run… · Start over…. Output is a button beside the menu, not in it. Rewrite is in the detail, as “Rewrite this clause”. The bar has no status text: “Ready to check” and “Done” belong to Home (4.2). |
 | Practice banner | Practice review · One label here is wrong on purpose. Find it, open it and fix it. Real reviews work the same way. [Start a real review] |
 | Playbook changed | Your playbook changed after this review ran. The labels use the old limits. [Re-run] · The review never shows more than one banner: this one and the practice banner are the only two. |
 | Read first: unedited starter | Row: Example playbook, unedited. It opens in the column: Example playbook, unedited · This review uses the example playbook, unedited. Its limits are examples, not yours. · [Make the limits yours] [Got it] · [All labels] |
@@ -403,10 +401,10 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Suggestions | Suggestions · [n] · One per clause. The original file is never changed. Suggestions go in the message you send. · Written with AI · label is information only · Written by you · label is information only · [Edit] [Remove] | code; each suggestion: AI or user, as its line says |
 | Remove suggestion | Remove this suggestion? · It won't go in the message. The clause in the contract is unchanged. · Cancel / Remove · toast: Suggestion removed | code |
 | Link warning | Open a link from the contract? · This link comes from the contract, so it may not be safe. It opens in your browser, outside Clause Tracer. · [address] · Cancel / Open link · toast: Opened in your browser | code |
-| Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run for about $0.39 | code |
+| Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run | code |
 | Start over | Start over with this contract? · Makes a new review from the same file. This review stays in your list, so nothing is lost. · Cancel / Start over | code |
 | Unloaded document | “Master Agreement” isn't loaded · This contract refers to it, and it can change any result here, such as the liability cap. Ask the other side for it and read it before you sign. · Got it | code |
-| Models and cost | Models and cost · Step / Model · Match · Extract · Judge words positions · Explain (the same step names as Settings) · This review cost $0.39 so far. · [Change in Settings] · Close | code |
+| Models | Models · Step / Model · Match · Extract · Judge words positions · Explain (the same step names as Settings) · [Change in Settings] · Close | code |
 | Practice answer | Practice review · Position 10 · My liability is capped · You found it. This label was wrong: § 11.1 says your liability is unlimited, so it should be Walk-away, not Preferred. With no cap you could owe far more than the whole fee. · Real reviews can be wrong too, so always read the clause. · Your position: your liability is capped at the fees paid · Tool label / It should be · [Change it to Walk-away] [Back to the practice review] · toast: Changed to Walk-away. (“You found it.” is a fact, so it stays; the toast has no praise.) | code |
 
 ### 4.8 Output (`output.html`)
@@ -510,9 +508,9 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Element | Copy |
 | --- | --- |
 | Groups (owner, 15 Nov 2026) | A list on the left opens one group at a time, so the page never shows every setting at once: General (Colours, Text size, Notify when a review finishes) · AI and key (OpenRouter key, Model choice) · Privacy · Storage and data (auto-delete, where files are kept, Delete) · About. Each group opens with one line: General “How the app looks and when it speaks up.” · AI and key “The OpenRouter key, and which model does each step.” · Privacy “What may leave this computer.” · Storage and data “12 reviews on this computer. Nothing is removed without asking first.” · About “Clause Tracer 1.0.0 · Functional Source License · Not legal advice.” Storage rows: Delete reviews after no changes for · Where files are kept · ~/.local/share/clause-tracer; then “Delete”: All reviews (Playbooks, customers and the key stay.) and Everything. Each setting is a row: its name and one line on the left, its control on the right. Old links such as `#ai-key`, `#advanced` and `#storage` open the group that holds them. |
-| Key | OpenRouter key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
-| Change key | Change the OpenRouter key · New key · It's checked with OpenRouter, then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
-| Remove key | Remove the OpenRouter key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
+| Key | [service] key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
+| Change key | Change the [service] key · New key · It's checked with [service], then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
+| Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
 | Privacy | Private mode for new reviews · Only providers that don't keep your contract. Reviews you've already started keep their own setting. |
 | Notes toggle | Send “why this matters” notes to the AI · Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes. · [What gets sent] |
 | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |
@@ -535,7 +533,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Words used in this app | There are four labels, plus grey for parts no position covers. Each is shown as a stamp. · Preferred, Acceptable, Walk-away, Unsure: the same definitions as the review's “?” ·  Not covered: No position covers this part. |
 | Legal terms in plain English | Indemnity, Limitation of liability, Governing law, Termination, Confidential information, Intellectual property (IP), Work made for hire, Non-compete, Warranty, Force majeure (definitions as in the prototype) |
 | Key guide | Get an OpenRouter key · Create an account, add credit, turn off Safety Retention, create a key. · [Open the key guide] [Key settings] |
-| What gets sent | Only your positions and the contract go to OpenRouter, with names swapped for placeholders like “Person 1”. That includes a name typed into a position or a rewrite instruction. Never playbook names, customers, your notes, or To and From names. No telemetry. · [Change what gets sent in Settings] |
+| What gets sent | Only your positions and the contract go to [service], with names swapped for placeholders like “Person 1”. That includes a name typed into a position or a rewrite instruction. Never playbook names, customers, your notes, or To and From names. No telemetry. · [Change what gets sent in Settings] |
 | What's protected | Your reviews, playbooks and key are encrypted on this computer. That protects them from other people who use the computer, and from someone who takes the disk. · It doesn't protect them from harmful software running in your own account. Keep your system up to date, and keep its disk encryption on. · Deleting a review destroys its key, so it can't be read again. A backup of this computer made earlier may still hold it. |
 | Shortcuts | Ctrl+K Commands · J Next unchecked · ] / [ Next / previous label · 1 / 2 / 3 Decide on a walk-away or unsure label · Ctrl+F Find in contract · [See all shortcuts] · Ctrl+/ opens the full list. The card shows the five above. The full list opens in a “Keyboard shortcuts” dialog with a Close button and holds every shortcut: those five, then M Merge a box with the next one (Contract check) · S Split a box (Contract check) · Esc Close a dialog or menu · Ctrl+/ Open this list. |
 | Legal | Not legal advice · Clause Tracer isn't a lawyer, and this isn't legal advice. · Free to use, including for paid work. Source available under the Functional Source License, with no warranty. Each version becomes Apache 2.0 two years after its release. Sample contract: Dominic Fallows, CC BY-SA 4.0. · [Read the licence (opens in your browser)] |
@@ -555,7 +553,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Element | Copy |
 | --- | --- |
 | Command palette | Search commands · Ctrl+K |
-| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
+| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · [service] key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
 | Window tabs | Home (icon label) · the review's name on its tab · Close tab, [review name] (icon label) · New review (icon label, the “+”) · the strip is labelled Open reviews |
 | Toasts | Saved · Copied · Private mode on · Private mode off |
 | Close buttons | Close (icon label) |
@@ -595,13 +593,16 @@ The command line prints one line per error or warning: these words, then the cod
 | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
 | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
 | `network_unavailable` | Exit 4 | The internet dropped at step [n]. Nothing done so far is lost. Check your connection, then run `clause-tracer resume --review [id]` to carry on. |
-| `invalid_api_key` | Exit 4 | OpenRouter turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
-| `no_credit` | Exit 4 | Your OpenRouter credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+| `invalid_api_key` | Exit 4 | [service] turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
+| `no_credit` | Exit 4 | Your [service] credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
 | `rate_limited` `wait` | Exit 4, the service gave a wait time | The AI service is busy, or your key’s limit is reached. It asked for a wait of [retry_after_seconds] seconds. Run `clause-tracer resume --review [id]` after that wait. Finished steps aren’t paid for again. |
 | `rate_limited` | Exit 4 | The AI service is busy, or your key’s limit is reached. It gave no wait time, so try again in a minute with `clause-tracer resume --review [id]`. Finished steps aren’t paid for again. |
 | `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
 | `model_timeout` | Exit 4 | The AI service didn’t answer at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `request_refused` | Exit 4 | The AI service turned down the app’s request at step [n]. Nothing done so far is lost. Check that the app is up to date, then run `clause-tracer resume --review [id]`. |
+| `spend_limit_reached` | Exit 4, paid tool only | A limit of paid runs is reached at step [n]. Nothing done so far is lost. |
+| `no_cost_reported` | Exit 4, paid tool only | [service] sent a reply with no cost at step [n], so the paid run stopped. Nothing done so far is lost. |
+| `spend_ledger_unreadable` | Exit 5, paid tool only | The file that keeps the total of paid runs cannot be read or written, so the paid run stopped. Nothing done so far is lost. |
 | `model_reply_invalid` | Exit 4 | The AI service sent a reply that the app couldn’t read, at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `review_cancelled` | Exit 6, a sent review stopped | Review [id] stopped at step [n]. Finished steps are kept. Run `clause-tracer resume --review [id]` to carry on. |
 | `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. Run `clause-tracer privacy --review [id]` to carry on. |
@@ -670,15 +671,14 @@ The command line prints one line per error or warning: these words, then the cod
 | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
 | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
 | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
-| `review_cost` | Output of `send` and `resume` after `review_ready`, no code, only when a price is known | Cost of review [id]: $[cost]. |
-| `review_cost` `unpriced` | Same, when some calls came back with no price | Cost of review [id]: $[cost], not counting [calls] calls with no price. |
+| `cache_missed` | Output of the paid tool, no code | [n] calls asked [service] to reuse a part it had seen, and it did not. Check the result before the next paid run. |
 | `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
-| `key_saved` | Output of `key set`, no code | The OpenRouter key is saved. Check it with `clause-tracer key check`. |
+| `key_saved` | Output of `key set`, no code | The [service] key is saved. Check it with `clause-tracer key check`. |
 | `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
-| `key_ok` | Output of `key check`, no code | OpenRouter accepts the key. |
-| `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | OpenRouter turned down the key. Run `clause-tracer key set` to save a new one. |
-| `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach OpenRouter to check the key. Check your connection, then run `clause-tracer key check` again. |
-| `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No OpenRouter key is saved yet. Run `clause-tracer key set`, then run this command again. |
+| `key_ok` | Output of `key check`, no code | [service] accepts the key. |
+| `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | [service] turned down the key. Run `clause-tracer key set` to save a new one. |
+| `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
+| `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
 | `sending_closed` | Exit 2, until the spend cap exists (build stage 9, milestone 6) | Sending to the AI service is not open in this version. Nothing was sent. |
 | `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
 | `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
@@ -712,7 +712,7 @@ Version 1 is English only (Spec 9). Write now so translation later is cheap:
 
 - Build sentences from whole strings with placeholders (`[n] positions aren't checked yet`), never by joining fragments. Arabic and French change word order.
 - Give every count its own singular and plural string ("1 playbook" / "2 playbooks"). Arabic has more plural forms.
-- Leave room: French runs about 20% longer than English. Buttons with costs ("Re-run for about $0.39") are the tightest.
+- Leave room: French runs about 20% longer than English. Long button labels are the tightest.
 - Keep label names (Preferred, Acceptable, Walk-away, Unsure) as single terms in a glossary file, so they translate once.
 - "Walk-away" and "pencilled in" are idioms. Translators need the glossary meaning, not the words.
 

@@ -133,4 +133,4 @@ Action item 3: the app records the provider of each call, and only the paid test
 
 ## Amendment, 11 Dec 2026: no cost estimate in the app
 
-The app makes no estimate of the cost of a review before it sends, and Re-run shows no price (owner, 11 Dec 2026). The cost estimate and its figures above stay as the history of the model choice. The cost of a review is the sum of the prices that come back with the replies.
+The app makes no estimate of the cost of a review before it sends, and it shows no cost at all, not while running and not when done (owner, 11 and 12 Dec 2026). The cost estimate and its figures above stay as the history of the model choice. The cost of a review is the sum of the prices that come back with the replies.
