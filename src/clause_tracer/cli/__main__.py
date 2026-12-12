@@ -31,7 +31,12 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
         if args.command == "review":
             code = review(chosen, input_path=args.input, playbook_path=args.playbook)
         elif args.command == "privacy":
-            code = privacy(chosen, review_id=review_id, confirm=args.confirm)
+            code = privacy(
+                chosen,
+                review_id=review_id,
+                confirm=args.confirm,
+                party=args.party,
+            )
         elif args.command == "send":
             code = send(chosen, review_id=review_id)
         elif args.command == "resume":
@@ -103,7 +108,9 @@ def _parser() -> argparse.ArgumentParser:
     review_command.add_argument("--playbook", type=Path, default=None)
     privacy_command = commands.add_parser("privacy")
     privacy_command.add_argument("--review", required=True)
-    privacy_command.add_argument("--confirm", action="store_true")
+    privacy_choice = privacy_command.add_mutually_exclusive_group()
+    privacy_choice.add_argument("--confirm", action="store_true")
+    privacy_choice.add_argument("--party", action="store_true")
     send_command = commands.add_parser("send")
     send_command.add_argument("--review", required=True)
     resume_command = commands.add_parser("resume")

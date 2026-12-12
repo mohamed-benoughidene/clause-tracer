@@ -1,7 +1,7 @@
 """The steps of a review (S6-M5-T6; O-46, O-87, O-88, O-90, Q-B8).
 
-The `find` step is version 2 (stage 7: its input now includes what the
-detector found), `sent_text` is version 2 (stage 8: it keeps both maps of
+The `find` step is version 3 (stage 9: its input now includes the typed
+party details), `sent_text` is version 2 (stage 8: it keeps both maps of
 the sent text), and `read` is version 2 (stage 8: its output can hold the
 look-alike warning). The other steps are version 1. A Draft runs read, split,
 links, find and group; a sent review adds anonymise, which reads the
@@ -45,6 +45,7 @@ from clause_tracer.core import (
     MatchResult,
     MatchUnconfirmed,
     NumberRule,
+    Party,
     PiiDetector,
     PiiSuggestion,
     PlaceholderEntity,
@@ -167,21 +168,25 @@ def find_step(*, detector: PiiDetector) -> StepSpec:
     """Find personal data with the code finders and the detector."""
 
     def run(call: StepCall) -> tuple[PiiSuggestion, ...]:
+        payloads = call.raw[RawKind.PARTY_DETAILS]
+        parties: tuple[Party, ...] = ()
+        if payloads:
+            parties = decode(payloads[-1], tuple[Party, ...], part="party_details")
         case = PrivacyInput(
             document=_document(call.outputs["read"]),
             clauses=_clauses(call.outputs["split"]),
-            parties=(),
+            parties=parties,
             terms=_links(call.outputs["links"]).terms,
         )
         return find_personal_data(case, detector)
 
     return StepSpec(
         name="find",
-        version=2,
+        version=3,
         output_shape=PiiSuggestion,
         output_many=True,
         prompt_hash=None,
-        raw_inputs=(),
+        raw_inputs=(RawKind.PARTY_DETAILS,),
         step_inputs=("read", "split", "links"),
         run=run,
     )

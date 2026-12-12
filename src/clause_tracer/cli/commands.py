@@ -17,7 +17,7 @@ from types import TracebackType
 from typing import TextIO, cast
 
 from clause_tracer import __version__
-from clause_tracer.adapters.storage.codec import encode
+from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
 from clause_tracer.cli.env import CliEnv
@@ -36,6 +36,7 @@ from clause_tracer.core import (
     Document,
     Doubt,
     InputTooLargeError,
+    Party,
     PiiDetector,
     PlaceholderEntity,
     Playbook,
@@ -266,8 +267,8 @@ def privacy_items(
     return tuple(items)
 
 
-def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
-    """Show the privacy list of a Draft, or confirm it."""
+def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool, party: bool = False) -> ExitCode:
+    """Show the privacy list of a Draft, or confirm it, or type its parties."""
 
     with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
         faults.review_id = review_id
@@ -282,6 +283,24 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
                     "status": plain_words("status", row.status.value, {}),
                 },
             )
+        if party:
+            playbook = engine.store.load_playbook(row.playbook_id)
+            if playbook is None:
+                raise CommandRefused("pick_playbook", {"id": review_id})
+            parties = _ask_parties(env, playbook.side, review_id)
+            if _latest_parties(engine.store, review_id) != parties:
+                engine.store.save_raw(
+                    RawRecord(
+                        record_id=new_record_id(),
+                        schema_version=1,
+                        review_id=review_id,
+                        kind=RawKind.PARTY_DETAILS,
+                        payload=encode(parties),
+                        saved_at=env.clock.now(),
+                    )
+                )
+                engine.store.mark_changed(review_id, env.clock.now())
+            _line(env.stdout, plain_words("party_saved", None, {}))
         flag = env.new_cancel_flag()
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(
@@ -317,6 +336,51 @@ def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
         _line(env.stdout, plain_words("privacy_caution", None, {}))
         _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
     return ExitCode.OK
+
+
+def _ask_line(env: CliEnv, key: str, values: dict[str, str | int]) -> str:
+    """Ask one question with the words of `key`, and give an empty line at the end."""
+
+    line = env.read_line(plain_words(key, None, values))
+    return "" if line is None else line
+
+
+def _ask_parties(env: CliEnv, side: str, review_id: ReviewId) -> tuple[Party, ...]:
+    """Ask the user's party first, then the other parties until a name is empty."""
+
+    your_name = _ask_line(env, "ask_your_name", {"side": side})
+    if not your_name.strip():
+        raise CommandRefused("party_needs_name", {"id": review_id})
+    your_address = _ask_line(env, "ask_address", {})
+    parties = [
+        Party(
+            name=your_name,
+            address=your_address if your_address.strip() else None,
+            yours=True,
+        )
+    ]
+    while True:
+        name = _ask_line(env, "ask_other_name", {})
+        if not name.strip():
+            break
+        address = _ask_line(env, "ask_address", {})
+        parties.append(
+            Party(
+                name=name,
+                address=address if address.strip() else None,
+                yours=False,
+            )
+        )
+    return tuple(parties)
+
+
+def _latest_parties(store: ReviewStore, review_id: ReviewId) -> tuple[Party, ...]:
+    """The newest saved party details, or none."""
+
+    records = store.load_raw(review_id, RawKind.PARTY_DETAILS)
+    if not records:
+        return ()
+    return decode(records[-1].payload, tuple[Party, ...], part="party_details")
 
 
 def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:

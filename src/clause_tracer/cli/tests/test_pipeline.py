@@ -248,14 +248,14 @@ def test_entities_are_the_group_output() -> None:
     assert all(isinstance(entity, PlaceholderEntity) for entity in entities)
 
 
-def test_find_step_is_version_2() -> None:
+def test_find_step_is_version_3() -> None:
     steps = draft_steps(
         source_name="developer-agreement.txt",
         reader=read_file,
         detector=NoDetector(),
     )
     versions = {spec.name: spec.version for spec in steps}
-    assert versions["find"] == 2
+    assert versions["find"] == 3
 
 
 def test_other_steps_stay_version_1() -> None:
@@ -269,7 +269,7 @@ def test_other_steps_stay_version_1() -> None:
         "read": 2,
         "split": 1,
         "links": 1,
-        "find": 2,
+        "find": 3,
         "group": 1,
         "anonymise": 1,
         "sent_text": 2,
