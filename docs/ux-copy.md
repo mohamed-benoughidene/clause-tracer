@@ -318,6 +318,10 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Law line, one | This contract follows England and Wales law. If there's a dispute, England and Wales law settles it. (A small faint line at the end of the Labels list.) |
 | Law line, two | This contract names two places' law: England and Wales in clause 14.6, and Algeria in clause 2.1. Ask which one applies before you sign. |
 | Law line, none | This contract doesn't say which place's law applies. If there's a dispute, the two sides could argue over it. Ask for a governing-law clause. |
+| Law line, three or more places | This contract names several places' law: England and Wales in clause 14.6, Algeria in clause 2.1, and France in clause 18.2. Ask which one applies before you sign. (Every place that is named, with the first clause of each. The same place in two clauses counts once.) |
+| Law line, one clause not confirmed | Clause 14.6 appears to say which place's law applies, but the app couldn't confirm the place. Read that clause before you sign. (This replaces the "none" line when a clause is found but its place is not confirmed.) |
+| Law line, several clauses not confirmed | Clause 14.6 and clause 18.2 appear to say which place's law applies, but the app couldn't confirm the place. Read each of those clauses before you sign. |
+| Law line, one confirmed, one not | Clause 14.6 names England and Wales law. Clause 18.2 also appears to say which place's law applies, but the app couldn't confirm the place. Read both clauses before you sign. (With more clauses: "Read each of those clauses before you sign." A clause with no number is "a clause with no number".) |
 | Private mode | The review has no switch (owner, 15 Nov 2026); the switch is only on the privacy check (see 4.6 for the dialog and toasts). When steps ran with different settings (`?state=mixed`), a banner says: Mixed: steps 1 and 2 ran in private mode, steps 3 and 4 didn't. |
 
 **Labels list and checking card**
@@ -590,6 +594,15 @@ The command line prints one line per error or warning: these words, then the cod
 | `schema_too_new` | Exit 5 | These reviews were saved by a newer version of Clause Tracer. Install that version to open them. Nothing was changed. |
 | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
 | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
+| `network_unavailable` | Exit 4 | The internet dropped at step [n]. Nothing done so far is lost. Check your connection, then run `clause-tracer resume --review [id]` to carry on. |
+| `invalid_api_key` | Exit 4 | OpenRouter turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
+| `no_credit` | Exit 4 | Your OpenRouter credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+| `rate_limited` `wait` | Exit 4, the service gave a wait time | The AI service is busy, or your key’s limit is reached. It asked for a wait of [retry_after_seconds] seconds. Run `clause-tracer resume --review [id]` after that wait. Finished steps aren’t paid for again. |
+| `rate_limited` | Exit 4 | The AI service is busy, or your key’s limit is reached. It gave no wait time, so try again in a minute with `clause-tracer resume --review [id]`. Finished steps aren’t paid for again. |
+| `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
+| `model_timeout` | Exit 4 | The AI service didn’t answer at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
+| `request_refused` | Exit 4 | The AI service turned down the app’s request at step [n]. Nothing done so far is lost. Check that the app is up to date, then run `clause-tracer resume --review [id]`. |
+| `model_reply_invalid` | Exit 4 | The AI service sent a reply that the app couldn’t read, at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `review_cancelled` | Exit 6, a sent review stopped | Review [id] stopped at step [n]. Finished steps are kept. Run `clause-tracer resume --review [id]` to carry on. |
 | `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. Run `clause-tracer privacy --review [id]` to carry on. |
 | `not_interrupted` | `resume` on a review that isn’t interrupted | Review [id] isn’t interrupted, so there’s nothing to resume. Its status is [status]. |
