@@ -77,3 +77,76 @@ def test_a_comma_at_the_end_of_a_typed_name_is_ignored(name: str) -> None:
 # S9-M2-T4: the short name of a found company.
 def test_a_found_company_loses_all_its_endings() -> None:
     assert "Acme" not in sent("Acme GmbH & Co. KG signs. Acme delivers.")
+
+
+# S9-M2-T5: the company rule.
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        pytest.param(
+            "Acme Widgets, INC. signs. Acme Widgets delivers.",
+            "⟦Company 1⟧. signs. ⟦Company 1⟧ delivers.",
+            id="capital_inc",
+        ),
+        pytest.param(
+            "ACME WIDGETS, LTD signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="capital_ltd",
+        ),
+        pytest.param(
+            "ACME WIDGETS CORPORATION signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="capital_corporation",
+        ),
+        pytest.param(
+            "ACME WIDGETS LIMITED signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="capital_limited",
+        ),
+        pytest.param(
+            "BY AND BETWEEN ACME WIDGETS, INC. Acme Widgets delivers.",
+            "BY AND BETWEEN ⟦Company 1⟧. ⟦Company 1⟧ delivers.",
+            id="capital_lead_words",
+        ),
+        pytest.param(
+            "Acme Widgets (UK) Ltd signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="bracket_ltd",
+        ),
+        pytest.param(
+            "Acme Widgets (Holdings) Limited signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="bracket_limited",
+        ),
+        pytest.param(
+            "Acme Widgets (Shanghai) Co., Ltd. signs. Acme Widgets delivers.",
+            "⟦Company 1⟧. signs. ⟦Company 1⟧ delivers.",
+            id="bracket_co_ltd",
+        ),
+        pytest.param(
+            "Acme Widgets Co Ltd signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="co_ltd",
+        ),
+        pytest.param(
+            "Acme Widgets， Ltd signs. Acme Widgets delivers.",
+            "⟦Company 1⟧ signs. ⟦Company 1⟧ delivers.",
+            id="full_width_comma",
+        ),
+    ],
+)
+def test_the_rule_hides_the_company_and_its_short_name(text: str, expected: str) -> None:
+    assert sent(text) == expected
+
+
+# Guards: these pass before and after S9-M2-T5.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "IN NO EVENT SHALL LIABILITY BE LIMITED.",
+        "THE SERVICES ARE LIMITED TO THE FEES.",
+        "THE TERMS ARE INCORPORATED HEREIN.",
+    ],
+)
+def test_capital_clause_words_are_not_a_company(text: str) -> None:
+    assert sent(text) == text
