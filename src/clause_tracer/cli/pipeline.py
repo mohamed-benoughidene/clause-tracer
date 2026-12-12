@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from clause_tracer.adapters.storage.codec import decode
-from clause_tracer.checking.ai_text import TEXT_PROMPT_HASH, write_ai_text
+from clause_tracer.checking.ai_text import SAMPLE_LINES_PATH, TEXT_PROMPT_HASH, write_ai_text
 from clause_tracer.checking.clause_types import CLAUSE_TYPE_PROMPT_HASH, sort_not_covered
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
 from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
@@ -374,6 +374,7 @@ def match_step() -> StepSpec:
         step_inputs=("read", "split", "links", "anonymise", "sent_text"),
         run=run,
         prompt_steps=("match_position", "match_clause", "match_pair"),
+        data_files=(STARTER_KEYWORDS,),
     )
 
 
@@ -698,6 +699,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         ),
         run=run,
         prompt_steps=("words_text", "vague_text"),
+        data_files=(TEMPLATES_PATH, SAMPLE_LINES_PATH),
     )
 
 
@@ -747,6 +749,7 @@ def types_step() -> StepSpec:
         raw_inputs=(),
         step_inputs=("match", "extract", "sent_text", "split", "read", "anonymise"),
         run=run,
+        data_files=(CLAUSE_TYPES,),
         prompt_steps=("clause_type",),
     )
 

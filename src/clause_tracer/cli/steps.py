@@ -9,6 +9,7 @@ import dataclasses
 import hashlib
 import re
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Protocol
 
 import clause_tracer.core
@@ -60,6 +61,9 @@ class StepSpec:
 
     `prompt_steps` names the prompt steps that this step sends, when they
     differ from its own name; an empty tuple means `(name,)` (S8-M4-T6).
+    `data_files` names the owner files that the step reads (word lists, panel
+    sentences). The key holds the hash of each file, so an edit of one makes
+    the step run again (S9-M3-T9).
     """
 
     name: str
@@ -71,6 +75,7 @@ class StepSpec:
     step_inputs: tuple[str, ...]
     run: Callable[[StepCall], object]
     prompt_steps: tuple[str, ...] = ()
+    data_files: tuple[Path, ...] = ()
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", self.name):
@@ -119,18 +124,19 @@ def cache_key(
 ) -> str:
     """The key a finished step is found by (Q-F1, open question 6)."""
 
-    return hashlib.sha256(
-        canonical_json_bytes(
-            {
-                "step": spec.name,
-                "version": spec.version,
-                "prompt_hash": spec.prompt_hash,
-                "model": model,
-                "privacy_mode": privacy_mode,
-                "inputs": dict(inputs),
-            }
-        )
-    ).hexdigest()
+    parts: dict[str, object] = {
+        "step": spec.name,
+        "version": spec.version,
+        "prompt_hash": spec.prompt_hash,
+        "model": model,
+        "privacy_mode": privacy_mode,
+        "inputs": dict(inputs),
+    }
+    if spec.data_files:
+        parts["data_files"] = [
+            hashlib.sha256(path.read_bytes()).hexdigest() for path in spec.data_files
+        ]
+    return hashlib.sha256(canonical_json_bytes(parts)).hexdigest()
 
 
 def input_key(spec: StepSpec, inputs: Mapping[str, str | tuple[str, ...]]) -> str:
