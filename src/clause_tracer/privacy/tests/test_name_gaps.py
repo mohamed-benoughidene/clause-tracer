@@ -72,3 +72,8 @@ def test_a_typed_company_is_hidden_by_its_bare_name(name: str) -> None:
 @pytest.mark.parametrize("name", ["Sarah Jones,", "Sarah Jones，"])
 def test_a_comma_at_the_end_of_a_typed_name_is_ignored(name: str) -> None:
     assert sent("Sarah Jones signs.", name) == "⟦Person 1⟧ signs."
+
+
+# S9-M2-T4: the short name of a found company.
+def test_a_found_company_loses_all_its_endings() -> None:
+    assert "Acme" not in sent("Acme GmbH & Co. KG signs. Acme delivers.")
