@@ -32,6 +32,7 @@ from clause_tracer.core import (
     ReasonCode,
     ToolLabel,
     WrittenBy,
+    clauses_deciding_first,
 )
 
 type Templates = Mapping[str, str]
@@ -385,7 +386,7 @@ def build_panel(
     Effects: none (T1).
     """
 
-    clause_ids = _clause_ids(match)
+    clause_ids = clauses_deciding_first(_clause_ids(match), values[0].clause_id if values else None)
     slots: dict[str, str] = {
         "topic": position.topic,
         "playbook": "the example playbook" if snapshot_is_starter else "your playbook",

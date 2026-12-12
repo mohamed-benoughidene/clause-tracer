@@ -7,6 +7,7 @@ unsure reason never counts as readable for Rule 4.
 """
 
 import math
+from collections.abc import Callable, Sequence
 from decimal import Decimal
 from fractions import Fraction
 
@@ -277,6 +278,72 @@ def combine_rule_4(verdicts: tuple[ValueVerdict, ...]) -> tuple[Level, tuple[Rea
     return level, sort_reasons(reasons)
 
 
+def _deciding_first[T](
+    entries: Sequence[T], verdicts_of: Callable[[T], list[ValueVerdict]]
+) -> list[tuple[T, list[ValueVerdict]]]:
+    """Each entry with its verdicts, the entries that decide the level first.
+
+    The level is the one Rule 4 gives for all verdicts. An entry decides when
+    one of its verdicts has that level. The order inside each group is kept.
+    """
+
+    pairs = [(entry, verdicts_of(entry)) for entry in entries]
+    if not pairs:
+        return pairs
+    level, _ = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
+    deciding = [pair for pair in pairs if any(v.level is level for v in pair[1])]
+    others = [pair for pair in pairs if not any(v.level is level for v in pair[1])]
+    return deciding + others
+
+
+def _value_verdicts(
+    item: LabelInput, unreadable: UnreadableSpans
+) -> list[tuple[CheckedValue, list[ValueVerdict]]]:
+    """The verdicts of a number or yes/no position, grouped by value, deciding value first."""
+
+    rule = item.position.rule
+    if isinstance(rule, NumberRule):
+        return _deciding_first(
+            item.values, lambda value: list(number_verdicts(rule, value, unreadable))
+        )
+    if isinstance(rule, YesNoRule):
+        return _deciding_first(item.values, lambda value: [yes_no_verdict(rule, value, unreadable)])
+    return []
+
+
+def _judged_verdicts(
+    item: LabelInput, unreadable: UnreadableSpans
+) -> list[tuple[JudgedLevel, list[ValueVerdict]]]:
+    """The verdicts of a words position, grouped by judged level, deciding level first."""
+
+    return _deciding_first(item.judged, lambda judged: [words_verdict(judged, unreadable)])
+
+
+def values_deciding_first(
+    item: LabelInput, unreadable: UnreadableSpans
+) -> tuple[CheckedValue, ...]:
+    """The checked values of a number or yes/no position, the deciding value first.
+
+    A found match gives the order Rule 4 uses. Any other match, and a words
+    position, keep the order of the input. The panel and the AI text read the
+    first value, so they show the value and the clause that gave the label.
+    """
+
+    if not isinstance(item.match, MatchFound) or not item.values:
+        return item.values
+    return tuple(value for value, _ in _value_verdicts(item, unreadable))
+
+
+def clauses_deciding_first(
+    clause_ids: tuple[ClauseId, ...], first: ClauseId | None
+) -> tuple[ClauseId, ...]:
+    """The clause ids with `first` moved to the front, when it is among them."""
+
+    if first is None or first not in clause_ids:
+        return clause_ids
+    return (first, *(clause_id for clause_id in clause_ids if clause_id != first))
+
+
 def _check_references(item: LabelInput) -> None:
     """Raise ValueError when a part of the input does not belong to its position."""
 
@@ -300,12 +367,10 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
 
     _check_references(item)
     position = item.position
-    number_rule: NumberRule | None = None
     yes_no_rule: YesNoRule | None = None
     if position.type is PositionType.NUMBER:
         if not isinstance(position.rule, NumberRule):
             raise ValueError(f"position {position.id} is a number with another kind of rule")
-        number_rule = position.rule
     elif position.type is PositionType.YES_NO:
         if not isinstance(position.rule, YesNoRule):
             raise ValueError(f"position {position.id} is a yes/no with another kind of rule")
@@ -327,16 +392,10 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
         level = Level.UNSURE
         reasons = [ReasonCode.MATCH_UNCONFIRMED]
     else:
-        verdicts: list[ValueVerdict] = []
-        if number_rule is not None:
-            for value in item.values:
-                verdicts.extend(number_verdicts(number_rule, value, unreadable))
-        elif yes_no_rule is not None:
-            for value in item.values:
-                verdicts.append(yes_no_verdict(yes_no_rule, value, unreadable))
+        if item.position.type is PositionType.WORDS:
+            verdicts = [v for _, group in _judged_verdicts(item, unreadable) for v in group]
         else:
-            for judged in item.judged:
-                verdicts.append(words_verdict(judged, unreadable))
+            verdicts = [v for _, group in _value_verdicts(item, unreadable) for v in group]
         if not verdicts:
             # A found clause with no value and no answer (question 16c).
             level = Level.UNSURE

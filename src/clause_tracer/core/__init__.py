@@ -137,12 +137,14 @@ from clause_tracer.core.key_records import (
     key_source_to_bytes,
 )
 from clause_tracer.core.labels import (
+    clauses_deciding_first,
     combine_rule_4,
     evidence_reasons,
     label_all,
     label_position,
     level_for_limits,
     number_verdicts,
+    values_deciding_first,
     words_verdict,
     yes_no_verdict,
 )
@@ -439,6 +441,7 @@ __all__: list[str] = [
     "assert_all_used",
     "check_playbook",
     "positions_same_levels",
+    "clauses_deciding_first",
     "combine_rule_4",
     "contains_phrase",
     "count_sentences",
@@ -473,6 +476,7 @@ __all__: list[str] = [
     "to_plain",
     "total_cost",
     "unreadable_spans",
+    "values_deciding_first",
     "words_verdict",
     "worst_level",
     "yes_no_verdict",

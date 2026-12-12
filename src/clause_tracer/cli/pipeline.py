@@ -67,9 +67,11 @@ from clause_tracer.core import (
     ToolLabel,
     UnreadableFileError,
     WrittenBy,
+    clauses_deciding_first,
     label_all,
     original_to_sent_span,
     unreadable_spans,
+    values_deciding_first,
 )
 from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
 from clause_tracer.ingest import split_clauses
@@ -617,7 +619,8 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
             link_map=link_map,
             clauses=clauses,
         )
-        labels = label_all(playbook, inputs, unreadable_spans(document))
+        unreadable = unreadable_spans(document)
+        labels = label_all(playbook, inputs, unreadable)
         clause_numbers = {clause.id: clause.number for clause in clauses}
         clause_headings = {clause.id: clause.heading for clause in clauses}
         ai = CallerAiClient(call.ai)
@@ -628,14 +631,17 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         panels: list[PositionPanel] = []
         for position, item, label in zip(playbook.positions, inputs, labels, strict=True):
             ai_parts = None
-            if _needs_ai_text(position, label, item.values):
+            values = values_deciding_first(item, unreadable)
+            if _needs_ai_text(position, label, values):
                 kind: Literal["words", "vague"] = (
                     "words" if position.type is PositionType.WORDS else "vague"
                 )
-                raw_quote = _evidence_quote(document, label, item.values)
+                raw_quote = _evidence_quote(document, label, values)
                 if raw_quote:
                     quote = hide(raw_quote)
-                    clause_ids = _match_clause_ids(item.match)
+                    clause_ids = clauses_deciding_first(
+                        _match_clause_ids(item.match), values[0].clause_id if values else None
+                    )
                     clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
                     ai_parts = write_ai_text(
                         kind=kind,
@@ -662,7 +668,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                 build_panel(
                     position=position,
                     label=label,
-                    values=item.values,
+                    values=values,
                     match=item.match,
                     templates=templates,
                     snapshot_is_starter=playbook.starter,
@@ -675,7 +681,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
 
     return StepSpec(
         name="text",
-        version=1,
+        version=2,
         output_shape=PositionPanel,
         output_many=True,
         prompt_hash=TEXT_PROMPT_HASH,
@@ -734,7 +740,7 @@ def types_step() -> StepSpec:
 
     return StepSpec(
         name="types",
-        version=1,
+        version=2,
         output_shape=ClauseTypes,
         output_many=False,
         prompt_hash=CLAUSE_TYPE_PROMPT_HASH,

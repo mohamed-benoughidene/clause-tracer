@@ -276,8 +276,8 @@ def test_other_steps_stay_version_1() -> None:
         "match": 1,
         "extract": 1,
         "judge": 1,
-        "text": 1,
-        "types": 1,
+        "text": 2,
+        "types": 2,
     }
 
 

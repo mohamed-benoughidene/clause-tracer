@@ -86,8 +86,23 @@ def test_the_governing_law_clause_is_never_typed() -> None:
 
 def test_a_type_outside_the_list_is_dropped_and_counted() -> None:
     outcome, _ = _run({"clause_type": [_reply(("c1", "Banana"))]})
-    assert outcome.items == ()
+    assert outcome.items == (
+        NotCoveredClause(clause_id=ClauseId("c1"), clause_type="Something else"),
+    )
     assert outcome.dropped_ids == 1
+
+
+def test_a_clause_the_reply_leaves_out_gets_something_else_in_batch_order() -> None:
+    outcome, _ = _run(
+        {"clause_type": [_reply(("c2", "Fees"))]},
+        clauses=(_clause("c1"), _clause("c2"), _clause("c3")),
+    )
+    assert outcome.items == (
+        NotCoveredClause(clause_id=ClauseId("c1"), clause_type="Something else"),
+        NotCoveredClause(clause_id=ClauseId("c2"), clause_type="Fees"),
+        NotCoveredClause(clause_id=ClauseId("c3"), clause_type="Something else"),
+    )
+    assert outcome.dropped_ids == 0
 
 
 def test_a_failed_batch_gives_something_else_for_each_clause_in_it() -> None:

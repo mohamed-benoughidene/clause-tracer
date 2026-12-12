@@ -37,10 +37,12 @@ from clause_tracer.core import (
     WordsRule,
     WrittenBy,
     YesNoRule,
+    clauses_deciding_first,
     combine_rule_4,
     label_all,
     label_position,
     number_verdicts,
+    values_deciding_first,
     words_verdict,
     yes_no_verdict,
 )
@@ -621,3 +623,74 @@ def test_amount_with_range_adds_range() -> None:
     assert verdicts[1].level is Level.PREFERRED
     assert verdicts[1].readable_value == "60"
     assert all(verdict.reasons == (ReasonCode.RANGE,) for verdict in verdicts)
+
+
+def _two_clause_item() -> tuple[LabelInput, CheckedValue, CheckedValue]:
+    """A short value in clause c1 and a walk-away value in clause c2, in that order."""
+
+    short = value(raw_value="10 days", number=Decimal(10))
+    late = value(
+        clause_id=ClauseId("c2"),
+        raw_value="90 days",
+        number=Decimal(90),
+        evidence=Evidence(
+            clause_id=ClauseId("c2"),
+            sentence_ids=(SentenceId("c2.s1"),),
+            quote=Span(start=20, end=30),
+            placed=True,
+        ),
+    )
+    item = _input(
+        DAYS_POSITION,
+        MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"), ClauseId("c2"))),
+        values=(short, late),
+    )
+    return item, short, late
+
+
+def test_the_deciding_evidence_comes_first() -> None:
+    item, _, late = _two_clause_item()
+    label = label_position(item, NO_HIDDEN)
+    assert label.level is Level.WALK_AWAY
+    assert label.evidence[0] == late.evidence
+
+
+def test_the_deciding_value_comes_first() -> None:
+    item, short, late = _two_clause_item()
+    assert values_deciding_first(item, NO_HIDDEN) == (late, short)
+
+
+def test_a_first_value_that_already_decides_stays_first() -> None:
+    item, short, _ = _two_clause_item()
+    other = value(clause_id=ClauseId("c3"), raw_value="95 days", number=Decimal(95))
+    kept = _input(item.position, item.match, values=(other, short))
+    assert values_deciding_first(kept, NO_HIDDEN) == (other, short)
+
+
+def test_an_unsure_value_comes_before_a_clean_one() -> None:
+    clean = value(raw_value="10 days", number=Decimal(10))
+    vague = value(clause_id=ClauseId("c2"), raw_value="soon", number=None, vague=True)
+    item = _input(
+        DAYS_POSITION,
+        MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"), ClauseId("c2"))),
+        values=(clean, vague),
+    )
+    assert values_deciding_first(item, NO_HIDDEN)[0] == vague
+
+
+def test_a_match_that_is_not_found_keeps_the_input_order() -> None:
+    item, short, late = _two_clause_item()
+    nothing = NothingFound(position_id=PositionId("1"), searches=())
+    kept = _input(item.position, nothing, values=(short, late))
+    assert values_deciding_first(kept, NO_HIDDEN) == (short, late)
+
+
+def test_clause_ids_put_the_deciding_clause_first() -> None:
+    ids = (ClauseId("c1"), ClauseId("c2"), ClauseId("c3"))
+    assert clauses_deciding_first(ids, ClauseId("c2")) == (
+        ClauseId("c2"),
+        ClauseId("c1"),
+        ClauseId("c3"),
+    )
+    assert clauses_deciding_first(ids, None) == ids
+    assert clauses_deciding_first(ids, ClauseId("c9")) == ids
