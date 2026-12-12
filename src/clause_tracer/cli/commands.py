@@ -513,7 +513,7 @@ def _latest_parties(store: ReviewStore, review_id: ReviewId) -> tuple[Party, ...
 def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:
     payload = encode(group)
     saved = store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
-    if any(record.payload == payload for record in saved):
+    if saved and saved[-1].payload == payload:
         store.mark_changed(review_id, now)
         return
     store.save_raw(
@@ -774,6 +774,17 @@ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             )
         if not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS):
             raise CommandRefused("not_confirmed", {"id": review_id})
+        flag = env.new_cancel_flag()
+        steps = draft_steps(
+            source_name=row.name,
+            reader=env.reader,
+            detector=_detector_for(env, engine, review_id),
+        )
+        with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+            outputs = run_steps(review_id, steps, engine.deps, flag)
+        latest = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)[-1]
+        if encode(outputs["group"]) != latest.payload:
+            raise CommandRefused("confirm_stale", {"id": review_id})
         playbook = engine.store.load_playbook(row.playbook_id)
         if playbook is None:
             raise CommandRefused("pick_playbook", {"id": review_id})
