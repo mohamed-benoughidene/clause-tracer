@@ -127,13 +127,15 @@ class GoverningLaw:
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExtractionOutcome:
     """The extraction step's output: the checked values, the positions whose
-    call failed twice, the count of unknown ids dropped from the replies, and
-    the law line when one was confirmed."""
+    call failed twice, the count of unknown ids dropped from the replies, the
+    governing laws that were confirmed (one for each clause, in clause order),
+    and the governing-law clauses whose place was not confirmed."""
 
     values: tuple[CheckedValue, ...]
     failed_positions: tuple[PositionId, ...]
     dropped_ids: int
-    governing_law: GoverningLaw | None
+    governing_laws: tuple[GoverningLaw, ...]
+    unconfirmed_law_clauses: tuple[ClauseId, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

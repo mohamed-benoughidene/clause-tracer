@@ -145,7 +145,7 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `PositionMatch` | `position_id: PositionId, result: MatchResult` | One position's match result, in the match step's output (S8-M4-T3) |
 | `MatchOutcome` | `matches: tuple[PositionMatch, ...], governing_law: tuple[ClauseId, ...], dropped_ids: int` | The stored output of the `match` step: one result for each position, the clauses that name the governing law, and the count of unknown ids dropped from the replies (S8-M4-T3) |
 | `GoverningLaw` | `clause_id: ClauseId, place: str, evidence: Evidence` | The place the governing-law clause names, with its confirmed quote (S8-M5-T3) |
-| `ExtractionOutcome` | `values: tuple[CheckedValue, ...], failed_positions: tuple[PositionId, ...], dropped_ids: int, governing_law: GoverningLaw \| None` | The stored output of the `extract` step: the checked values, the positions whose call failed twice, the count of unknown ids dropped from the replies, and the law line when one was confirmed (S8-M5-T3) |
+| `ExtractionOutcome` | `values: tuple[CheckedValue, ...], failed_positions: tuple[PositionId, ...], dropped_ids: int, governing_laws: tuple[GoverningLaw, ...], unconfirmed_law_clauses: tuple[ClauseId, ...]` | The stored output of the `extract` step: the checked values, the positions whose call failed twice, the count of unknown ids dropped from the replies, the governing laws that were confirmed (one for each clause) and the governing-law clauses whose place was not confirmed (S8-M5-T3, S9-M3-T8) |
 | `JudgeOutcome` | `judged: tuple[JudgedLevel, ...], failed_positions: tuple[PositionId, ...], dropped_ids: int` | The stored output of the `judge` step: the levels judged, the positions whose call failed twice, and the count of unknown ids dropped from the replies (S8-M6-T4) |
 | `ToolLabel` | `position_id: PositionId, level: Level, reasons: tuple[ReasonCode, ...], evidence: tuple[Evidence, ...], written_by: WrittenBy` | The label code picked; `written_by` is AI only for words positions, which are drawn in pencil (ADR 0002) |
 | `NotCoveredClause` | `clause_id: ClauseId, clause_type: str` | A type from the closed list, plus the clause's own first line (ADR 0011) |
@@ -272,6 +272,7 @@ Two folds: `fold_for_quote_check` is the narrow Spec 2 fold that confirms a quot
 
 ## Known limits
 
+- The cost estimate (`estimate_cost` in `core/cost.py`) counts no governing-law call, and one call is made for each governing-law clause. With several such clauses the estimate is a little lower than the real cost.
 - The look-alike check flags a word only when it holds both alphabets. A word made fully of look-alike letters from one other alphabet (for example a whole word in Cyrillic that reads as Latin) is not flagged.
 
 ## Owner tables

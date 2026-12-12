@@ -330,13 +330,14 @@ def test_governing_law_needs_the_place_in_the_quote_and_the_list() -> None:
         matches=matches,
         find_places=_place_spans("England and Wales"),
     )
-    assert listed.governing_law is not None
-    assert listed.governing_law.place == "England and Wales"
+    assert [law.place for law in listed.governing_laws] == ["England and Wales"]
+    assert listed.unconfirmed_law_clauses == ()
 
     not_listed, _ = _run(
         {"governing_law": [reply]}, text=text, matches=matches, find_places=lambda _text: ()
     )
-    assert not_listed.governing_law is None
+    assert not_listed.governing_laws == ()
+    assert not_listed.unconfirmed_law_clauses == (ClauseId("c1"),)
 
     not_in_quote = json.dumps({"place": "France", "quote": quote, "clause_id": "c1"})
     outside, _ = _run(
@@ -345,7 +346,96 @@ def test_governing_law_needs_the_place_in_the_quote_and_the_list() -> None:
         matches=matches,
         find_places=_place_spans("England and Wales"),
     )
-    assert outside.governing_law is None
+    assert outside.governing_laws == ()
+    assert outside.unconfirmed_law_clauses == (ClauseId("c1"),)
+
+
+LAW_TEXT = "Ruled by the laws of England and Wales. Ruled by the laws of Algeria."
+LAW_QUOTES = ("laws of England and Wales", "laws of Algeria")
+
+
+def _run_two_law_clauses(replies: Sequence[str]) -> tuple[ExtractionOutcome, ScriptedAi]:
+    document, _ = one_clause_document(LAW_TEXT)
+    split = LAW_TEXT.index(". ") + 2
+    first = Span(start=0, end=split - 1)
+    second = Span(start=split, end=len(LAW_TEXT))
+    clauses = tuple(
+        Clause(
+            id=ClauseId(clause_id),
+            number=str(index),
+            heading=None,
+            level=1,
+            parent_id=None,
+            span=span,
+            numbering_source="test",
+            sentences=(Sentence(id=SentenceId(f"{clause_id}.s1"), span=span),),
+        )
+        for index, (clause_id, span) in enumerate((("c1", first), ("c2", second)), start=1)
+    )
+    client = ScriptedAi({"governing_law": list(replies)})
+    outcome = extract_values(
+        positions=(),
+        matches=_law_matches("c1", "c2"),
+        clause_texts=tuple(
+            ClauseText(clause_id=clause.id, number=clause.number or "", heading="", text="")
+            for clause in clauses
+        ),
+        clause_records=clauses,
+        sent=_identity_sent(LAW_TEXT),
+        sentence_spans={clause.sentences[0].id: clause.span for clause in clauses},
+        map_to_original=lambda span: span,
+        document=document,
+        find_places=lambda text: tuple(
+            Span(start=text.index(place), end=text.index(place) + len(place))
+            for place in ("England and Wales", "Algeria")
+            if place in text
+        ),
+        hide_names=lambda value: value,
+        ai=client,
+        settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
+        cancel=NO_CANCEL,
+    )
+    return outcome, client
+
+
+def _law_reply(place: str, quote: str, clause_id: str) -> str:
+    return json.dumps({"place": place, "quote": quote, "clause_id": clause_id})
+
+
+def test_every_governing_law_clause_gets_its_own_call_and_place() -> None:
+    outcome, client = _run_two_law_clauses(
+        [
+            _law_reply("England and Wales", LAW_QUOTES[0], "c1"),
+            _law_reply("Algeria", LAW_QUOTES[1], "c2"),
+        ]
+    )
+    assert [(law.clause_id, law.place) for law in outcome.governing_laws] == [
+        (ClauseId("c1"), "England and Wales"),
+        (ClauseId("c2"), "Algeria"),
+    ]
+    assert outcome.unconfirmed_law_clauses == ()
+    assert len(client.requests) == 2
+    assert request_sha256(client.requests[0]) != request_sha256(client.requests[1])
+
+
+def test_a_clause_with_no_confirmed_place_is_listed_as_unconfirmed() -> None:
+    no_place = json.dumps({"place": None, "quote": None, "clause_id": "c2"})
+    outcome, _ = _run_two_law_clauses(
+        [_law_reply("England and Wales", LAW_QUOTES[0], "c1"), no_place]
+    )
+    assert [law.clause_id for law in outcome.governing_laws] == [ClauseId("c1")]
+    assert outcome.unconfirmed_law_clauses == (ClauseId("c2"),)
+
+
+def test_a_reply_that_names_another_clause_is_not_confirmed() -> None:
+    outcome, _ = _run_two_law_clauses(
+        [
+            _law_reply("England and Wales", LAW_QUOTES[0], "c2"),
+            _law_reply("Algeria", LAW_QUOTES[1], "c2"),
+        ]
+    )
+    assert [law.clause_id for law in outcome.governing_laws] == [ClauseId("c2")]
+    assert outcome.unconfirmed_law_clauses == (ClauseId("c1"),)
 
 
 def test_unmatched_positions_make_no_call() -> None:

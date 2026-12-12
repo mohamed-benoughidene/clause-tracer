@@ -455,7 +455,7 @@ def extract_step() -> StepSpec:
 
     return StepSpec(
         name="extract",
-        version=1,
+        version=2,
         output_shape=ExtractionOutcome,
         output_many=False,
         prompt_hash=EXTRACT_PROMPT_HASH,

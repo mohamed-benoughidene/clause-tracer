@@ -29,7 +29,6 @@ from clause_tracer.core import (
     NumberRule,
     OutsideDocument,
     PanelPart,
-    PanelText,
     Position,
     PositionId,
     PositionPanel,
@@ -292,43 +291,127 @@ def test_load_templates_accepts_the_law_part(tmp_path: Path) -> None:
         load_templates(refused)
 
 
-def _law(place: str = "England and Wales") -> GoverningLaw:
+def _law(place: str = "England and Wales", clause_id: str = "c1") -> GoverningLaw:
     return GoverningLaw(
-        clause_id=ClauseId("c1"),
+        clause_id=ClauseId(clause_id),
         place=place,
         evidence=Evidence(
-            clause_id=ClauseId("c1"),
-            sentence_ids=(SentenceId("c1.s1"),),
+            clause_id=ClauseId(clause_id),
+            sentence_ids=(SentenceId(f"{clause_id}.s1"),),
             quote=Span(start=0, end=5),
             placed=True,
         ),
     )
 
 
+LAW_NUMBERS: dict[ClauseId, str | None] = {
+    ClauseId("c1"): "14.6",
+    ClauseId("c2"): "2.1",
+    ClauseId("c3"): "18.2",
+    ClauseId("c4"): "19.1",
+    ClauseId("c5"): None,
+}
+LAW_HEADINGS: dict[ClauseId, str | None] = {clause_id: None for clause_id in LAW_NUMBERS}
+
+
+def _law_text(laws: tuple[GoverningLaw, ...], unconfirmed: tuple[str, ...] = ()) -> str:
+    line = law_line(
+        laws,
+        tuple(ClauseId(clause_id) for clause_id in unconfirmed),
+        _templates(),
+        LAW_NUMBERS,
+        LAW_HEADINGS,
+    )
+    assert line.part is PanelPart.LAW
+    assert line.written_by is WrittenBy.CODE
+    return line.text
+
+
 def test_law_line_names_the_place() -> None:
-    line = law_line(_law(), _templates())
-    assert line == PanelText(
-        part=PanelPart.LAW,
-        text=(
-            "This contract follows England and Wales law. "
-            "If there's a dispute, England and Wales law settles it."
-        ),
-        written_by=WrittenBy.CODE,
+    assert _law_text((_law(),)) == (
+        "This contract follows England and Wales law. "
+        "If there's a dispute, England and Wales law settles it."
     )
 
 
 def test_no_law_gives_the_none_line() -> None:
-    line = law_line(None, _templates())
-    assert line.text == (
+    assert _law_text(()) == (
         "This contract doesn't say which place's law applies. "
         "If there's a dispute, the two sides could argue over it. "
         "Ask for a governing-law clause."
     )
 
 
-def test_law_line_is_written_by_code() -> None:
-    assert law_line(_law(), _templates()).written_by is WrittenBy.CODE
-    assert law_line(None, _templates()).written_by is WrittenBy.CODE
+def test_the_same_place_in_two_clauses_gives_one_follows_line() -> None:
+    laws = (_law("England and Wales", "c1"), _law("england and wales", "c3"))
+    assert _law_text(laws) == (
+        "This contract follows England and Wales law. "
+        "If there's a dispute, England and Wales law settles it."
+    )
+
+
+def test_two_places_name_the_first_clause_of_each() -> None:
+    laws = (_law("England and Wales", "c1"), _law("Algeria", "c2"), _law("England and Wales", "c3"))
+    assert _law_text(laws) == (
+        "This contract names two places' law: England and Wales in clause 14.6, "
+        "and Algeria in clause 2.1. Ask which one applies before you sign."
+    )
+
+
+def test_three_places_give_the_several_line() -> None:
+    laws = (_law("England and Wales", "c1"), _law("Algeria", "c2"), _law("France", "c3"))
+    assert _law_text(laws) == (
+        "This contract names several places' law: England and Wales in clause 14.6, "
+        "Algeria in clause 2.1, and France in clause 18.2. "
+        "Ask which one applies before you sign."
+    )
+
+
+def test_one_clause_that_is_not_confirmed() -> None:
+    assert _law_text((), ("c1",)) == (
+        "Clause 14.6 appears to say which place's law applies, "
+        "but the app couldn't confirm the place. Read that clause before you sign."
+    )
+
+
+def test_two_clauses_that_are_not_confirmed() -> None:
+    assert _law_text((), ("c1", "c3")) == (
+        "Clause 14.6 and clause 18.2 appear to say which place's law applies, "
+        "but the app couldn't confirm the place. Read each of those clauses before you sign."
+    )
+
+
+def test_a_confirmed_clause_beside_one_that_is_not() -> None:
+    assert _law_text((_law(),), ("c3",)) == (
+        "Clause 14.6 names England and Wales law. "
+        "Clause 18.2 also appears to say which place's law applies, "
+        "but the app couldn't confirm the place. Read both clauses before you sign."
+    )
+
+
+def test_a_confirmed_clause_beside_two_that_are_not() -> None:
+    assert _law_text((_law(),), ("c3", "c4")) == (
+        "Clause 14.6 names England and Wales law. "
+        "Clause 18.2 and clause 19.1 also appear to say which place's law applies, "
+        "but the app couldn't confirm the place. Read each of those clauses before you sign."
+    )
+
+
+def test_a_clause_with_no_number_is_named_as_such() -> None:
+    assert _law_text((), ("c5", "c1")).startswith(
+        "A clause with no number and clause 14.6 appear to say"
+    )
+
+
+def test_a_heading_names_a_clause_with_no_number() -> None:
+    line = law_line(
+        (),
+        (ClauseId("c5"),),
+        _templates(),
+        LAW_NUMBERS,
+        {**LAW_HEADINGS, ClauseId("c5"): "Governing law"},
+    )
+    assert line.text.startswith("The clause headed ‘Governing law’ appears to say")
 
 
 def test_the_law_part_is_loaded_from_the_real_file() -> None:

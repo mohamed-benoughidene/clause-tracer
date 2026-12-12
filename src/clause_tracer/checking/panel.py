@@ -98,6 +98,7 @@ _NAMES: frozenset[str] = frozenset(
         "found",
         "two",
         "none",
+        # The law line when there are more places or clauses that are not confirmed.
         "several",
         "unconfirmed",
         "unconfirmed_many",
@@ -229,12 +230,17 @@ _CLAUSE_SLOT_INDEX: Final[Mapping[str, int]] = MappingProxyType({"clause": 0, "o
 _HEADING_MAX_LENGTH: Final = 60
 
 
+_THIS_CLAUSE: Final = "this clause"
+_NO_NUMBER_CLAUSE: Final = "a clause with no number"
+
+
 def _clause_phrase(
     clause_id: ClauseId,
     clause_numbers: Mapping[ClauseId, str | None],
     clause_headings: Mapping[ClauseId, str | None],
+    no_number: str = _THIS_CLAUSE,
 ) -> str:
-    """The words for one clause: its number, else its heading, else 'this clause'."""
+    """The words for one clause: its number, else its heading, else `no_number`."""
 
     number = clause_numbers.get(clause_id)
     if number:
@@ -243,7 +249,7 @@ def _clause_phrase(
     stripped = heading.strip() if heading is not None else ""
     if 1 <= len(stripped) <= _HEADING_MAX_LENGTH:
         return f"the clause headed ‘{stripped}’"
-    return "this clause"
+    return no_number
 
 
 def _fill(
@@ -252,6 +258,7 @@ def _fill(
     clause_ids: tuple[ClauseId, ...],
     clause_numbers: Mapping[ClauseId, str | None],
     clause_headings: Mapping[ClauseId, str | None],
+    no_number: str = _THIS_CLAUSE,
 ) -> str:
     """Fill one template; an empty unit drops the space after it.
 
@@ -268,14 +275,18 @@ def _fill(
         if field is None:
             continue
         index = _CLAUSE_SLOT_INDEX.get(field)
+        text_so_far = "".join(pieces)
+        starts_sentence = text_so_far == "" or text_so_far.endswith(". ")
         if index is None:
-            pieces.append(filled[field])
+            word = filled[field]
+            if field == "clauses" and starts_sentence:
+                word = word[0].upper() + word[1:]
+            pieces.append(word)
             continue
         if index >= len(clause_ids):
             raise KeyError(field)
-        phrase = _clause_phrase(clause_ids[index], clause_numbers, clause_headings)
-        text_so_far = "".join(pieces)
-        if text_so_far == "" or text_so_far.endswith(". "):
+        phrase = _clause_phrase(clause_ids[index], clause_numbers, clause_headings, no_number)
+        if starts_sentence:
             phrase = phrase[0].upper() + phrase[1:]
         pieces.append(phrase)
     return "".join(pieces)
@@ -375,27 +386,93 @@ def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
     return tuple(keys)
 
 
-def law_line(law: GoverningLaw | None, templates: Templates) -> PanelText:
+def _join(items: Sequence[str]) -> str:
+    """ "a", "a and b", "a, b, and c"."""
+
+    if len(items) <= 2:
+        return " and ".join(items)
+    return ", ".join(items[:-1]) + ", and " + items[-1]
+
+
+def law_line(
+    laws: Sequence[GoverningLaw],
+    unconfirmed: Sequence[ClauseId],
+    templates: Templates,
+    clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
+) -> PanelText:
     """The law line of the panel, written by code.
 
-    Input:   the confirmed governing law, or None; the panel templates.
-    Output:  PanelText with part LAW and written_by CODE: the entry
-             `law.none.any` when there is no law, else `law.found.any` with
-             the place filled. It never changes a label.
+    Input:   the confirmed governing laws, one for each clause; the governing-law
+             clauses whose place was not confirmed; the panel templates; the
+             printed number and the heading of each clause.
+    Output:  PanelText with part LAW and written_by CODE. The rule is that the
+             line says one law governs only when every law clause is confirmed:
+             no law clause gives `law.none.any`; confirmed clauses that name one
+             place (spelling compared without case) give `law.found.any`, two
+             places `law.two.any`, three or more `law.several.any`. When some
+             clause is not confirmed, a confirmed clause gets `law.mixed_named.any`
+             and each unconfirmed one is told apart: `law.unconfirmed.any` or
+             `law.unconfirmed_many.any` when none is confirmed, else
+             `law.mixed_one.any` or `law.mixed_many.any` and then
+             `law.mixed_end_two.any` or `law.mixed_end_many.any`. The first
+             clause that gives a place names it. A clause with no number and no
+             short heading is "a clause with no number". It never changes a label.
     Raises:  KeyError for a missing template key.
-    Effects: none (T1).
+    Effects: none (T1, S9-M3-T8).
     """
 
-    if law is None:
-        key = "law.none.any"
-        slots: Mapping[str, str] = {}
+    def phrase(clause_id: ClauseId) -> str:
+        return _clause_phrase(clause_id, clause_numbers, clause_headings, _NO_NUMBER_CLAUSE)
+
+    def fill(key: str, slots: Mapping[str, str] = {}, clause_ids: tuple[ClauseId, ...] = ()) -> str:
+        if key not in templates:
+            raise KeyError(key)
+        return _fill(
+            templates[key], slots, clause_ids, clause_numbers, clause_headings, _NO_NUMBER_CLAUSE
+        )
+
+    first_of_place: dict[str, GoverningLaw] = {}
+    for law in laws:
+        first_of_place.setdefault(law.place.casefold(), law)
+    named = tuple(first_of_place.values())
+    sentences: list[str] = []
+    if not laws and not unconfirmed:
+        sentences.append(fill("law.none.any"))
+    elif not unconfirmed and len(named) == 1:
+        sentences.append(fill("law.found.any", {"place": named[0].place}))
+    elif not unconfirmed and len(named) == 2:
+        sentences.append(
+            fill(
+                "law.two.any",
+                {"place": named[0].place, "subject": named[1].place},
+                (named[0].clause_id, named[1].clause_id),
+            )
+        )
+    elif not unconfirmed:
+        places = _join([f"{law.place} in {phrase(law.clause_id)}" for law in named])
+        sentences.append(fill("law.several.any", {"places": places}))
+    elif not laws:
+        if len(unconfirmed) == 1:
+            sentences.append(fill("law.unconfirmed.any", {}, (unconfirmed[0],)))
+        else:
+            sentences.append(
+                fill(
+                    "law.unconfirmed_many.any", {"clauses": _join([phrase(c) for c in unconfirmed])}
+                )
+            )
     else:
-        key = "law.found.any"
-        slots = {"place": law.place}
-    if key not in templates:
-        raise KeyError(key)
-    text = _fill(templates[key], slots, (), {}, {})
-    return PanelText(part=PanelPart.LAW, text=text, written_by=WrittenBy.CODE)
+        for law in laws:
+            sentences.append(fill("law.mixed_named.any", {"place": law.place}, (law.clause_id,)))
+        if len(unconfirmed) == 1:
+            sentences.append(fill("law.mixed_one.any", {}, (unconfirmed[0],)))
+        else:
+            sentences.append(
+                fill("law.mixed_many.any", {"clauses": _join([phrase(c) for c in unconfirmed])})
+            )
+        both = len(laws) + len(unconfirmed) == 2
+        sentences.append(fill("law.mixed_end_two.any" if both else "law.mixed_end_many.any"))
+    return PanelText(part=PanelPart.LAW, text=" ".join(sentences), written_by=WrittenBy.CODE)
 
 
 def build_panel(
