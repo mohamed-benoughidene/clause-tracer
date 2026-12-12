@@ -5,6 +5,8 @@ the match key. The lists are code constants; the owner reads them with the
 plan (question 16, Constitution T11).
 """
 
+import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import Final
@@ -33,6 +35,11 @@ COMPANY_SUFFIXES: Final[frozenset[str]] = frozenset(
     }
 )
 SUFFIX_SWAPS: Final[Mapping[str, str]] = MappingProxyType({"ltd": "limited", "limited": "ltd"})
+DOTTED_ENDINGS: Final[frozenset[str]] = frozenset({"llc", "llp", "plc", "sa", "sarl", "bv", "nv"})
+_JOINERS: Final[frozenset[str]] = frozenset({"and", "&", "AND"})
+_NEVER_A_CORE: Final[frozenset[str]] = frozenset({"", "a", "an", "the"})
+_COMMA_RE: Final[re.Pattern[str]] = re.compile(r"\s*,\s*")
+_BRACKETED_RE: Final[re.Pattern[str]] = re.compile(r"\([^()]*\)")
 # A one-word form in this set is never searched for (question 17, layer 2).
 NAME_STOP_WORDS: Final[frozenset[str]] = frozenset(
     {
@@ -148,13 +155,43 @@ def _last_token(name: str) -> str | None:
     return tokens[-1].rstrip(".,").casefold()
 
 
-def company_suffix(name: str) -> str | None:
-    """The company suffix that ends `name`, or `None`."""
+def typed_name(name: str) -> str:
+    """A typed name with plain commas, one space after each, and none at its end."""
 
-    last = _last_token(name)
-    if last is not None and last in COMPANY_SUFFIXES:
-        return last
-    return None
+    plain = unicodedata.normalize("NFKC", name)
+    return " ".join(_COMMA_RE.sub(", ", plain).split()).rstrip(" ,")
+
+
+def _ending(token: str) -> str | None:
+    """The company ending that a word is, or `None`. `L.L.C.` reads as `llc`."""
+
+    word = token.rstrip(".,").casefold()
+    if "." in word:
+        undotted = word.replace(".", "")
+        return undotted if undotted in DOTTED_ENDINGS else None
+    return word if word in EXTENDED_COMPANY_SUFFIXES else None
+
+
+def company_suffix(name: str) -> str | None:
+    """The company ending that ends `name`, or `None`."""
+
+    tokens = typed_name(name).split()
+    return _ending(tokens[-1]) if tokens else None
+
+
+def company_cores(name: str) -> tuple[str, ...]:
+    """The name without its endings, then also without a bracketed part."""
+
+    cores: list[str] = []
+    for candidate in (name, _BRACKETED_RE.sub(" ", name)):
+        tokens = typed_name(candidate).split()
+        while tokens and (_ending(tokens[-1]) is not None or tokens[-1] in _JOINERS):
+            tokens.pop()
+        core = " ".join(tokens).rstrip(" ,")
+        is_a_name = core.casefold() not in _NEVER_A_CORE
+        if is_a_name and core not in cores:
+            cores.append(core)
+    return tuple(cores)
 
 
 def is_company_name(name: str) -> bool:
@@ -184,7 +221,7 @@ def name_forms(name: str, kind: PlaceholderKind) -> tuple[str, ...]:
 
     raw: list[str] = []
     if kind is PlaceholderKind.PERSON:
-        person_tokens = strip_honorific(name.split())
+        person_tokens = strip_honorific(typed_name(name).split())
         if person_tokens:
             last = person_tokens[-1]
             raw.append(" ".join(person_tokens))
@@ -198,11 +235,12 @@ def name_forms(name: str, kind: PlaceholderKind) -> tuple[str, ...]:
                 raw.append(f"{honorific} {last}")
                 raw.append(f"{honorific}. {last}")
     else:
-        company_tokens = name.split()
+        company_tokens = typed_name(name).split()
         suffix = company_suffix(name)
         if company_tokens and suffix is None:
             raw.append(" ".join(company_tokens))
         elif company_tokens and suffix is not None:
+            raw.extend(company_cores(name))
             joined = " ".join(company_tokens[:-1])
             short_core = joined.rstrip(", ")
             core_is_left = bool(short_core)

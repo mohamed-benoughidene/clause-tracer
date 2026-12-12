@@ -44,3 +44,31 @@ def sent(text: str, name: str | None = None) -> str:
 )
 def test_lookalike_letters_are_hidden(text: str, name: str | None, expected: str) -> None:
     assert sent(text, name) == expected
+
+
+# S9-M2-T3: typed party names.
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Beta Gadgets Corporation",
+        "Beta Gadgets Incorporated",
+        "Beta Gadgets LP",
+        "Beta Gadgets SRL",
+        "Beta Gadgets L.L.C.",
+        "Beta Gadgets S.A.",
+        "Beta Gadgets GmbH & Co. KG",
+        "Beta Gadgets， Ltd",
+    ],
+)
+def test_a_typed_company_is_hidden_without_its_ending(name: str) -> None:
+    assert sent("Beta Gadgets delivers.", name) == "⟦Company 1⟧ delivers."
+
+
+@pytest.mark.parametrize("name", ["Beta (UK) Ltd", "Beta Co., Ltd."])
+def test_a_typed_company_is_hidden_by_its_bare_name(name: str) -> None:
+    assert sent("Beta delivers.", name) == "⟦Company 1⟧ delivers."
+
+
+@pytest.mark.parametrize("name", ["Sarah Jones,", "Sarah Jones，"])
+def test_a_comma_at_the_end_of_a_typed_name_is_ignored(name: str) -> None:
+    assert sent("Sarah Jones signs.", name) == "⟦Person 1⟧ signs."
