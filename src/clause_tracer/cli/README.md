@@ -45,7 +45,7 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 ## The recorded detector
 
-`RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1). `_detector_for` in `commands.py` builds it for `review`, `privacy` and `_run_sent`, and `CliEnv.detector_name` gives the name in the record.
+`RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1). `_detector_for` in `commands.py` builds it for `review`, `privacy` and `run_sent`, and `CliEnv.detector_name` gives the name in the record.
 
 ## Start-up
 
