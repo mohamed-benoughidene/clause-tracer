@@ -45,6 +45,20 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
                     rows=(),
                     name=None,
                 )
+            elif args.untick is not None:
+                change = ListChange(
+                    action=CorrectionAction.KEEP,
+                    kind=None,
+                    rows=(args.untick,),
+                    name=None,
+                )
+            elif args.tick is not None:
+                change = ListChange(
+                    action=CorrectionAction.RESTORE,
+                    kind=None,
+                    rows=(args.tick,),
+                    name=None,
+                )
             code = privacy(
                 chosen,
                 review_id=review_id,
@@ -127,6 +141,8 @@ def _parser() -> argparse.ArgumentParser:
     privacy_choice.add_argument("--confirm", action="store_true")
     privacy_choice.add_argument("--party", action="store_true")
     privacy_choice.add_argument("--add", choices=[kind.value for kind in PlaceholderKind])
+    privacy_choice.add_argument("--untick", type=int, metavar="ITEM")
+    privacy_choice.add_argument("--tick", type=int, metavar="LINE")
     send_command = commands.add_parser("send")
     send_command.add_argument("--review", required=True)
     resume_command = commands.add_parser("resume")

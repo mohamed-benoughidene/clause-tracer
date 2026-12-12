@@ -39,6 +39,8 @@ from clause_tracer.core import (
     InputTooLargeError,
     Party,
     PiiDetector,
+    PiiSource,
+    PiiSuggestion,
     PlaceholderEntity,
     PlaceholderKind,
     Playbook,
@@ -58,7 +60,7 @@ from clause_tracer.core import (
     UnreadableFileError,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
-from clause_tracer.privacy import find_typed
+from clause_tracer.privacy import find_typed, kept_rows
 
 HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
 
@@ -335,7 +337,8 @@ def privacy(
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(review_id, steps, engine.deps, flag)
             if change is not None:
-                correction, hits = _make_correction(env, review_id, change, outputs)
+                corrections = _saved_corrections(engine.store, review_id)
+                correction, hits = _make_correction(env, review_id, change, outputs, corrections)
                 _save_correction(engine.store, review_id, correction, env.clock.now())
                 added_places = len(hits)
                 added_first = hits[0] if hits else None
@@ -442,11 +445,29 @@ def _make_correction(
     review_id: ReviewId,
     change: ListChange,
     outputs: Mapping[str, object],
+    corrections: tuple[PrivacyCorrection, ...],
 ) -> tuple[PrivacyCorrection, tuple[Span, ...]]:
     """One change as its record, and the places it adds to the list."""
 
-    if change.action is not CorrectionAction.ADD or change.kind is None:
-        raise ValueError("only an add change is built yet")
+    if change.action is CorrectionAction.ADD:
+        return _add_correction(env, review_id, change, outputs)
+    if change.action is CorrectionAction.KEEP:
+        return _keep_correction(review_id, change, outputs), ()
+    if change.action is CorrectionAction.RESTORE:
+        return _restore_correction(review_id, change, corrections), ()
+    raise ValueError("this change is not built yet")
+
+
+def _add_correction(
+    env: CliEnv,
+    review_id: ReviewId,
+    change: ListChange,
+    outputs: Mapping[str, object],
+) -> tuple[PrivacyCorrection, tuple[Span, ...]]:
+    """Add a typed text that no finder marked, and give the places it hit."""
+
+    if change.kind is None:
+        raise ValueError("an add change names its kind")
     document = cast(Document, outputs["read"])
     entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
     typed = _ask_line(env, "ask_add", {})
@@ -469,6 +490,56 @@ def _make_correction(
     return (
         PrivacyCorrection(action=CorrectionAction.ADD, kind=change.kind, texts=(typed,)),
         hits,
+    )
+
+
+def _keep_correction(
+    review_id: ReviewId, change: ListChange, outputs: Mapping[str, object]
+) -> PrivacyCorrection:
+    """Leave one row of the list in the text."""
+
+    document = cast(Document, outputs["read"])
+    entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
+    findings = cast(tuple[PiiSuggestion, ...], outputs["find"])
+    items = privacy_items(document, entities)
+    row = change.rows[0]
+    if row < 1 or row > len(items):
+        raise CommandRefused("bad_row", {"id": review_id, "row": row})
+    entity = entities[row - 1]
+    party_spans = [item.span for item in findings if item.source is PiiSource.PARTY_DETAILS]
+    touches_a_party = any(
+        span.start < party.end and party.start < span.end
+        for span in entity.spans
+        for party in party_spans
+    )
+    if touches_a_party:
+        raise CommandRefused("keep_party", {"id": review_id, "row": row})
+    return PrivacyCorrection(
+        action=CorrectionAction.KEEP,
+        kind=entity.kind,
+        texts=items[row - 1].variants,
+    )
+
+
+def _restore_correction(
+    review_id: ReviewId, change: ListChange, corrections: tuple[PrivacyCorrection, ...]
+) -> PrivacyCorrection:
+    """Replace the names of one unticked line again."""
+
+    lines = kept_rows(corrections)
+    line = change.rows[0]
+    if line < 1 or line > len(lines):
+        raise CommandRefused("bad_kept_row", {"id": review_id, "row": line})
+    kind, texts = lines[line - 1]
+    return PrivacyCorrection(action=CorrectionAction.RESTORE, kind=kind, texts=texts)
+
+
+def _saved_corrections(store: ReviewStore, review_id: ReviewId) -> tuple[PrivacyCorrection, ...]:
+    """Every saved change of a review, in order."""
+
+    return tuple(
+        decode(record.payload, PrivacyCorrection, part="privacy_correction")
+        for record in store.load_raw(review_id, RawKind.PRIVACY_CORRECTION)
     )
 
 
