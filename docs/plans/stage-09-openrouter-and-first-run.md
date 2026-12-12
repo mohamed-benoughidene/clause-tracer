@@ -3,9 +3,9 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | Draft |
+| **Status** | Accepted |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
-| **Accepted on** | Not yet |
+| **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
 
 ## 1. Goal
@@ -11586,3 +11586,4 @@ None yet.
 | 12 Dec 2026 | Fixes after an outside review: Files, Tests first, Rules and Depends lines for S9-M5-T1 to T8 and S9-M6-T1 to T5; the second `request_refused` row removed from S9-M5-T1; stop rules and the base tree; the `httpx2` check, the milestone 6 reading list and questions 33 to 40 in sections 3 and 4; the owner-only note for the paid tool; per-milestone acceptance and rollback in section 7; unclear references and small slips | Outside reviewer report |
 | 12 Dec 2026 | Owner answered questions 40 and 41; `sending_closed` words and two test names say "until the owner opens sending"; the 7.5 rule on a cache miss is back in S9-M6-T5 | Owner decisions after the outside review |
 | 12 Dec 2026 | Owner answered question 42: a `403` policy or guardrail block maps to `RequestRefusedError`; `failures.py`, the case `err_403_content_policy` and the adapter README changed in S9-M4-T5 | Outside review, item 5 |
+| 12 Dec 2026 | The owner accepted the whole plan. Status set to Accepted. The diffs of milestones 5 and 6 still need their replay on merged code before those milestones are built (question 34) | Owner decision |
