@@ -3,6 +3,12 @@
 Implements Spec section 6.1 steps 3-4; 8.
 """
 
+from clause_tracer.privacy.corrections import (
+    apply_corrections,
+    find_typed,
+    kept_rows,
+    regroup_entities,
+)
 from clause_tracer.privacy.entities import group_entities
 from clause_tracer.privacy.finding import find_personal_data
 from clause_tracer.privacy.known_names import (
@@ -29,12 +35,16 @@ __all__: list[str] = [
     "NamesReplaced",
     "PrivacyInput",
     "anonymise",
+    "apply_corrections",
     "dump_privacy_fixture",
     "find_personal_data",
+    "find_typed",
     "governing_law_places",
     "group_entities",
+    "kept_rows",
     "load_privacy_fixture",
     "map_to_original",
+    "regroup_entities",
     "render_privacy_report",
     "replace_known_names",
     "restore_reply",
