@@ -66,6 +66,11 @@ nothing.
   `ValueError` with `privacy sample: text documents only`, `privacy sample:
   kind <kind> is not a text kind`, or a structure message from the input check
   (see the Sample fixture section). Effects: none.
+- `find_doubts(document, entities, terms)`: Input: the contract, the final
+  entities and the defined terms. Output: the doubts, in text order, each a
+  `Doubt` with a span and a `DoubtCode`, sorted by place and then by code, with
+  no duplicate. A doubt never changes what is replaced. Raises: nothing.
+  Effects: none.
 - `find_personal_data(case, detector)`: Input: a `PrivacyInput` and a detector.
   Output: the kept suggestions, sorted and with no overlap. Raises:
   `ValueError` from a finder or a later step, and any error from the detector,

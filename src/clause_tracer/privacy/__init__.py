@@ -9,6 +9,7 @@ from clause_tracer.privacy.corrections import (
     kept_rows,
     regroup_entities,
 )
+from clause_tracer.privacy.doubts import find_doubts
 from clause_tracer.privacy.entities import group_entities
 from clause_tracer.privacy.finding import find_personal_data
 from clause_tracer.privacy.known_names import (
@@ -37,6 +38,7 @@ __all__: list[str] = [
     "anonymise",
     "apply_corrections",
     "dump_privacy_fixture",
+    "find_doubts",
     "find_personal_data",
     "find_typed",
     "governing_law_places",
