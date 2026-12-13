@@ -204,7 +204,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **Rules that protect the budget.**
 
-- **A spend ledger comes first.** The paid runner sums the cost each reply reports and stops at a cap per run. A running total across runs stops at $4.75. Build and test this with the replay client before any key is used.
+- **A spend ledger comes first.** The paid runner sums the cost each reply reports and stops at a cap per run. A running total across runs stops at $4.75. The running total is one file outside the repo, `paid-run-total.json` in the settings folder, shared by stage 9 and stage 10. The first run uses `--run-limit` 0.25. Build and test this with the replay client before any key is used.
 - **Free tests do the daily work.** Prompt changes are tested on saved replies first. A paid run happens only when a change cannot be judged without the model.
 - **Every paid reply is saved** and becomes a free replay fixture, so no call is paid for twice.
 - **Three runs only where a hard gate needs them.** Other cases run once.
