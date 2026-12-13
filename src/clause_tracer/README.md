@@ -4,7 +4,7 @@ Each module has one purpose, a README with its input and output shapes, its own 
 
 | Module | Purpose |
 | --- | --- |
-| `core` | Pure rules and shapes: every shape, port, error and fake; label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost estimate (Spec 4.1, 5, 6.1 step 8, 6.2, 9). |
+| `core` | Pure rules and shapes: every shape, port, error and fake; label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost total (Spec 4.1, 5, 6.1 step 8, 6.2, 9). |
 | `ingest` | Read text, Markdown, pasted text, Word files and PDFs; flag hidden text; split into clauses and sentences (6.1 steps 1-2). |
 | `privacy` | Find personal data, make placeholders (steps 3-4). |
 | `links` | Cross-references, defined terms, override clauses and documents that are not loaded, as one link map (step 5). |

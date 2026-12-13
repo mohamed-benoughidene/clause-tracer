@@ -37,6 +37,16 @@ Errors, all `ModelServiceError`, with codes and numbers only in their context (n
 
 A call is at most four requests: the first and three tries more (Spec 6.2). The pause follows `Retry-After` (seconds or a date), or doubles from one second with jitter. A wait longer than 60 seconds is not slept: the error is raised at once. For `429` and a busy `402` it is `rate_limited` with the wait; for `408` and `5xx` it is that answer's own error, without the wait.
 
+## Key check
+
+`check_key(key, *, transport=None, base_url=BASE_URL) -> bool` sends one GET to OpenRouter's key page and reads the HTTP status only. The body holds the account's limit and usage, and it is never read, kept or logged.
+
+| Outcome | When |
+| --- | --- |
+| Accepted: `True` | The status is 200 |
+| Rejected: `False` | The status is 401, or the key is not printable ASCII, and then nothing is sent |
+| Not checked: an error | `NetworkUnavailableError` with no connection or a reply that cannot be read, `ModelTimeoutError` on a timeout, and the error of `failure_for_status` for any other status |
+
 ## Depends on
 core only. `httpx2` (pinned) is the HTTP library.
 

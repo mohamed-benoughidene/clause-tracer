@@ -130,3 +130,7 @@ The owner has $4.75 left for paid testing. It replaces the total of about $10.76
 ## Amendment, 11 Dec 2026: the provider comparison
 
 Action item 3: the app records the provider of each call, and only the paid test tool compares it with the zero-retention list. The app makes no ZDR-list request, so Spec 8.1 does not change.
+
+## Amendment, 13 Dec 2026: no cost shown
+
+The app shows no money figure and makes no estimate (owner, 11 and 12 Dec 2026). The estimate built in stage 1 is removed. The cost of each reply is still recorded, for the spend cap ([system design 7](../system-design.md#7-caching-resume-and-cost)).

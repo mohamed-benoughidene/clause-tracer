@@ -268,7 +268,6 @@ Two folds: `fold_for_quote_check` is the narrow Spec 2 fold that confirms a quot
 
 ## Known limits
 
-- The cost estimate (`estimate_cost` in `core/cost.py`) counts no governing-law call, and one call is made for each governing-law clause. With several such clauses the estimate is a little lower than the real cost.
 - The look-alike check flags a word only when it holds both alphabets. A word made fully of look-alike letters from one other alphabet (for example a whole word in Cyrillic that reads as Latin) is not flagged.
 
 ## Owner tables

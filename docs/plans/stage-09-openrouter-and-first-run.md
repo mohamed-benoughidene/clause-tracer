@@ -12743,3 +12743,6 @@ Not yet.
 | 13 Dec 2026 | S9-M3-T7, T9, T10 comments | Comments and the system design named S9-M3-T9, T10 and T8 for the data files, the names and the law line; S9-M3-T11 corrected them to T7, T8 and T6 | The plan's own diffs carried the wrong numbers | No |
 | 13 Dec 2026 | S9-M4-T2, T6 | One of the tests of T2 and all the tests of T6 passed before their code | The order of the tasks | No |
 | 13 Dec 2026 | S9-M4-T8 | The full check ran as the checks of the draft pull request, not on a temporary branch | The same two systems, and no second branch | No |
+| 13 Dec 2026 | S9-M5-T1 to T7, T9 | Built in the box from diffs that the planner made again. The code is the same as the plan's diffs, byte for byte | The first diffs did not apply after milestone 1 | No |
+| 13 Dec 2026 | S9-M5-T2 | The done-when search still matched one sentence in the `core` README; T8 removed it | The plan gives that sentence to T8 | No |
+| 13 Dec 2026 | S9-M5-T8 | Written by the planner, not by the box | The task edits `docs/spec.md` and `docs/plans/`, which the box does not edit | No |

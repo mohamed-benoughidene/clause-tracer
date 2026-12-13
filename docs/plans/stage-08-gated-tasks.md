@@ -21,7 +21,7 @@ Each check also has a **Result** line. It stays "Not run" until the owner's run 
 
 Every check below waits for all of these:
 
-1. The spend ledger of stage 9 exists (the cost estimate and cap of [system design section 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run)).
+1. The spend ledger of stage 9 exists (the cost cap of [system design section 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run)).
 2. The owner says yes in chat for that run. A yes for one run does not cover the next run.
 
 The owner's budget and the rules for paid runs are in [testing strategy section 7.5](../testing-strategy.md#75-budget).
