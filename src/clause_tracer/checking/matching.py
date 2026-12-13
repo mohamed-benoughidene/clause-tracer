@@ -59,7 +59,7 @@ PAIR_RETRY_NOTE: Final[str] = "The first answer was no. Answer the question agai
 BROKEN_REPLY_CODE: Final[str] = "model_reply_invalid"
 
 MATCH_PROMPTS: Final[tuple[Prompt, ...]] = (
-    load_prompt("match_position", 1),
+    load_prompt("match_position", 2),
     load_prompt("match_clause", 1),
     load_prompt("match_pair", 1),
     load_prompt("match_pair", 2),

@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 3 built, 13 Dec 2026) |
+| **Status** | In progress (milestones 1 to 4 built, 13 Dec 2026) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -5904,6 +5904,8 @@ index 3e7a75b..9409509 100644
 - Rules: none.
 - Depends on: none.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T2: a prompt can have a task part (`checking`)
 
 - Build: `load_prompt` splits the user text at a line that is exactly `=== task ===`. The text before it stays `user_template`. The text after it is the new field `task_template` (`None` when there is no such line). `render_messages` returns the system message, the user message, and, when there is a task part, a second user message. The reason is cost: the first two messages can then be the same for every position, and the adapter marks the first for caching (S9-M4-T4). Update the `checking` README.
@@ -6077,6 +6079,8 @@ index 74d49be..90d54cc 100644
 - Done when: `scripts/check.sh` exits 0. No saved prompt changes, so no hash changes.
 - Rules: S3.
 - Depends on: none.
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T3: the position prompt, version 2, and the new saved hashes (`checking`, tests)
 
@@ -6268,6 +6272,8 @@ index 1ec8901..b7b9235 100644
 - Done when: `scripts/check.sh` exits 0, with `test_replay_json_is_what_the_recorder_writes` and the stage 8 end-to-end test passing.
 - Rules: T11, D8.
 - Depends on: S9-M4-T2.
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T4: the request builder (`adapters/openrouter`)
 
@@ -6519,6 +6525,8 @@ index 0000000..3cae7ab
 - Done when: `scripts/check.sh` exits 0.
 - Rules: B1, T1, S3.
 - Depends on: none.
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T5: the client, its tries, its failures and the contract suite (`adapters/openrouter`)
 
@@ -7305,6 +7313,8 @@ index 0000000..73dfb47
 - Rules: B1, D8, I16, T3.
 - Depends on: S9-M4-T1, S9-M4-T4.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T6: the promise tests on the Spec 14.5 replay (`tests`)
 
 - Build: `tests/test_private_mode_requests.py` runs every request of the stage 8 replay of the sample through `build_body` and checks the promises. It also sends a canary key and canary contract text through the real client and watches the log, the error, its `repr`, its `args` and its chain, for a `401` that echoes both and for a connection error and a timeout that hold both.
@@ -7493,6 +7503,8 @@ index 0000000..8745824
 - Rules: T3.
 - Depends on: S9-M4-T3, S9-M4-T5.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T7: run alone, README and docs (`adapters/openrouter`, docs)
 
 - Build: `python -m clause_tracer.adapters.openrouter` builds one invented request, sends it to a fake service that returns one saved body, and prints the body sent and the reply. The README of the adapter gets its input and output shapes, the error table and the test description (S3). The `src/clause_tracer/README.md` row says that the client and its tests exist and no real call is made. System design 15.9 says that the tries are three after the first, four requests at most, and that the position prompt puts the contract part first.
@@ -7668,6 +7680,146 @@ index 503d293..14891fb 100644
 - Rules: S1, S3.
 - Depends on: S9-M4-T5.
 
+- [x] Done, 13 Dec 2026.
+
+#### S9-M4-T9: fixes from the milestone 4 review
+
+Added 13 Dec 2026, owner approved. A code review of milestone 4 found two faults that the plan's own code carries. It is done before S9-M4-T8.
+
+- Build: apply the diff below with `git apply`. Change nothing else. It does this:
+  - `client.py`: a key that is not printable ASCII is refused with `InvalidApiKeyError` and nothing is sent. Without this, the library raises an error that holds the whole header.
+  - `client.py`: any `httpx2.RequestError` is a network error and is tried again, so a reply body that cannot be decoded no longer comes out as the library's error, which holds the request and its key.
+  - The adapter README and the "Where the project stands" text of `AGENTS.md`.
+- Tests first: the diff adds them, in `tests/test_private_mode_requests.py` (three cases, all fail before the fix).
+- Done when: `scripts/check.sh` exits 0. `cases.json` stays as it is.
+- Depends on: S9-M4-T1 to S9-M4-T7.
+
+~~~diff
+diff --git a/AGENTS.md b/AGENTS.md
+index eb7d38e..00bd727 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -19,7 +19,7 @@ Run `scripts/check.sh` before you call a code change done. It must pass with no
+ 
+ ## Where the project stands
+ 
+-The design is done. Build stage 1 is done: `core` holds the shapes, ports, fakes and pure rules (label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost estimate), and `python -m clause_tracer.core` labels the Spec 14.5 sample. Build stage 2 is done: `ingest` reads text, Markdown and pasted text, splits it into clauses and sentences with ids, and warns when it does not look English, and `python -m clause_tracer.ingest` prints the outline of the Spec 14.5 sample. Build stage 3 is done: `links` finds cross-references, defined terms, overrides and documents that are not loaded, and returns them as one link map with the span of each link, and `python -m clause_tracer.links` prints the link map of the Spec 14.5 sample. Build stage 4 is done: `privacy` finds personal data with code finders and the detector port, groups the variants of one name into numbered placeholders, turns the contract into placeholder text with an escape for marker characters, and restores a text, an AI reply or a span, and `python -m clause_tracer.privacy` prints the entities and placeholder text of the Spec 14.5 sample. Build stage 5 is done: `ingest` also reads Word files and PDFs with real text, flags hidden text, comments, tracked changes and furniture, and `cli` can read a file in a child process with a time and a memory limit. Build stage 6 is done: `adapters` holds the encrypted store (`sqlcipher3`, with a key for each review) and the system password store (`keyring`, with a passphrase where there is none), and `cli` holds the runner and the commands `review`, `privacy`, `send`, `resume` and `list`, which read a contract, show and confirm the privacy list, save each step encrypted, and resume after an interruption. Build stage 7 is done: `adapters/presidio` holds the pinned Presidio detector (windows, no download, `DetectorError`), and `cli` stores the detector's findings as a raw record. Build stage 8 is done: `checking` holds the quote check, the number reader, the start-point list, the reply shapes and parser, the prompt files, the matching, extraction, judging, panel text and clause-type steps; `core` holds the look-alike finder and the vendored Unicode 18.0.0 data; `ingest` warns about look-alike letters; `outputs` builds the message by code (`message.py`); `cli` holds Re-run and the sent-review steps. The tests run the sent review and the Spec 14.5 replay over a scripted AI fake. `writing` is still an empty skeleton. The `openrouter` adapter is not built yet, and the app has no AI client yet, so no real AI call is made. Stage 9, the OpenRouter adapter and the first real run, is next. Its plan is not written yet. The paid checks that stage 9 runs are in [docs/plans/stage-08-gated-tasks.md](docs/plans/stage-08-gated-tasks.md). The repo holds:
++The design is done. Build stage 1 is done: `core` holds the shapes, ports, fakes and pure rules (label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost estimate), and `python -m clause_tracer.core` labels the Spec 14.5 sample. Build stage 2 is done: `ingest` reads text, Markdown and pasted text, splits it into clauses and sentences with ids, and warns when it does not look English, and `python -m clause_tracer.ingest` prints the outline of the Spec 14.5 sample. Build stage 3 is done: `links` finds cross-references, defined terms, overrides and documents that are not loaded, and returns them as one link map with the span of each link, and `python -m clause_tracer.links` prints the link map of the Spec 14.5 sample. Build stage 4 is done: `privacy` finds personal data with code finders and the detector port, groups the variants of one name into numbered placeholders, turns the contract into placeholder text with an escape for marker characters, and restores a text, an AI reply or a span, and `python -m clause_tracer.privacy` prints the entities and placeholder text of the Spec 14.5 sample. Build stage 5 is done: `ingest` also reads Word files and PDFs with real text, flags hidden text, comments, tracked changes and furniture, and `cli` can read a file in a child process with a time and a memory limit. Build stage 6 is done: `adapters` holds the encrypted store (`sqlcipher3`, with a key for each review) and the system password store (`keyring`, with a passphrase where there is none), and `cli` holds the runner and the commands `review`, `privacy`, `send`, `resume` and `list`, which read a contract, show and confirm the privacy list, save each step encrypted, and resume after an interruption. Build stage 7 is done: `adapters/presidio` holds the pinned Presidio detector (windows, no download, `DetectorError`), and `cli` stores the detector's findings as a raw record. Build stage 8 is done: `checking` holds the quote check, the number reader, the start-point list, the reply shapes and parser, the prompt files, the matching, extraction, judging, panel text and clause-type steps; `core` holds the look-alike finder and the vendored Unicode 18.0.0 data; `ingest` warns about look-alike letters; `outputs` builds the message by code (`message.py`); `cli` holds Re-run and the sent-review steps. The tests run the sent review and the Spec 14.5 replay over a scripted AI fake. `writing` is still an empty skeleton. Stage 9, the OpenRouter adapter and the first real run, is being built from [its plan](docs/plans/stage-09-openrouter-and-first-run.md). Its milestones 1 to 4 are done, and the `openrouter` adapter has its client and its tests with no network. The app has no AI client yet, so no real AI call is made. The paid checks that stage 9 runs are in [docs/plans/stage-08-gated-tasks.md](docs/plans/stage-08-gated-tasks.md). The repo holds:
+ 
+ - `src/clause_tracer/`: the Python package. [Its README](src/clause_tracer/README.md) maps the modules. [ADR 0004](docs/adr/0004-code-layout.md) explains the layout.
+ - `tests/`: integration and end-to-end tests only. Unit tests live beside each module, in `src/clause_tracer/<module>/tests/`.
+diff --git a/src/clause_tracer/adapters/openrouter/README.md b/src/clause_tracer/adapters/openrouter/README.md
+index 782925e..bda539f 100644
+--- a/src/clause_tracer/adapters/openrouter/README.md
++++ b/src/clause_tracer/adapters/openrouter/README.md
+@@ -25,10 +25,10 @@ Errors, all `ModelServiceError`, with codes and numbers only in their context (n
+ 
+ | Answer | Error | New try |
+ |---|---|---|
+-| no connection, `502`, other `5xx` | `network_unavailable` | yes |
++| no connection, a body that cannot be decoded, `502`, other `5xx` | `network_unavailable` | yes |
+ | no reply in time, `408` | `model_timeout` | yes |
+ | `429`, `402` with `limit_source` `openrouter_in_flight_budget` | `rate_limited` (with the wait) | yes |
+-| `401`, other `403` | `invalid_api_key` | no |
++| `401`, other `403`, a key that is not printable ASCII (nothing is sent) | `invalid_api_key` | no |
+ | other `402`, `403` "key limit exceeded" | `no_credit` | no |
+ | `404` or `503` without `Retry-After`, private mode on | `no_private_model` | no |
+ | `403` policy block | `request_refused` | no |
+diff --git a/src/clause_tracer/adapters/openrouter/client.py b/src/clause_tracer/adapters/openrouter/client.py
+index 3a8b838..2cd81fc 100644
+--- a/src/clause_tracer/adapters/openrouter/client.py
++++ b/src/clause_tracer/adapters/openrouter/client.py
+@@ -29,6 +29,7 @@ from clause_tracer.adapters.openrouter.request import build_body, encode_body
+ from clause_tracer.core import (
+     AiReply,
+     AiRequest,
++    InvalidApiKeyError,
+     ModelTimeoutError,
+     NetworkUnavailableError,
+     PrivacyMode,
+@@ -118,13 +119,20 @@ class OpenRouterClient:
+         raise failure.error
+ 
+     def _send(self, content: bytes, request: AiRequest, *, private: bool) -> AiReply | Failure:
+-        headers = {"Authorization": f"Bearer {self._key()}", "Content-Type": "application/json"}
+         context = {"step": request.step}
++        key = self._key()
++        # A header takes printable ASCII only. The library's error for anything
++        # else holds the whole header, so such a key is refused here.
++        is_sendable = key.isascii() and key.isprintable()
++        if not is_sendable:
++            return Failure(InvalidApiKeyError(context), retry=False)
++        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+         try:
+             response = self._http.post(self._url, content=content, headers=headers)
+         except httpx2.TimeoutException:
+             return Failure(ModelTimeoutError(context), retry=True)
+-        except httpx2.TransportError:
++        except httpx2.RequestError:
++            # A lost connection, or a body the library cannot decode.
+             return Failure(NetworkUnavailableError(context), retry=True)
+         return read_answer(
+             response.status_code,
+diff --git a/tests/test_private_mode_requests.py b/tests/test_private_mode_requests.py
+index 15efde4..fd7307d 100644
+--- a/tests/test_private_mode_requests.py
++++ b/tests/test_private_mode_requests.py
+@@ -17,7 +17,14 @@ import pytest
+ from clause_tracer.adapters.openrouter import OpenRouterClient
+ from clause_tracer.adapters.openrouter.request import build_body
+ from clause_tracer.adapters.openrouter.tests.samples import sample_request
+-from clause_tracer.core import AiRecord, AiRequest, ModelServiceError, PrivacyMode, PromptMessage
++from clause_tracer.core import (
++    AiRecord,
++    AiRequest,
++    InvalidApiKeyError,
++    ModelServiceError,
++    PrivacyMode,
++    PromptMessage,
++)
+ from tests.test_stage8_end_to_end import SampleRun, sample_run  # noqa: F401
+ 
+ FORBIDDEN_KEYS = ("temperature", "reasoning", "plugins", "tools", "usage", "transforms")
+@@ -146,9 +153,9 @@ def test_the_transport_loggers_stay_quiet() -> None:
+     assert logging.getLogger("httpcore2").level == logging.WARNING
+ 
+ 
+-@pytest.mark.parametrize("raised", [httpx2.ConnectError, httpx2.ReadTimeout])
++@pytest.mark.parametrize("raised", [httpx2.ConnectError, httpx2.ReadTimeout, httpx2.DecodingError])
+ def test_a_transport_error_that_holds_the_key_never_reaches_the_user(
+-    raised: type[httpx2.TransportError], caplog: pytest.LogCaptureFixture
++    raised: type[httpx2.RequestError], caplog: pytest.LogCaptureFixture
+ ) -> None:
+     caplog.set_level(logging.DEBUG)
+ 
+@@ -168,3 +175,23 @@ def test_a_transport_error_that_holds_the_key_never_reaches_the_user(
+     for text in (caplog.text, str(error), repr(error), repr(error.args), repr(error.__dict__)):
+         assert CANARY_KEY not in text
+         assert CANARY_TEXT not in text
++
++
++@pytest.mark.parametrize("key", [f"{CANARY_KEY}\u200b", f"{CANARY_KEY}\u00e9"])
++def test_a_key_that_cannot_be_sent_is_refused_and_stays_out_of_the_error(key: str) -> None:
++    sent: list[httpx2.Request] = []
++
++    def count(request: httpx2.Request) -> httpx2.Response:
++        sent.append(request)
++        return _answer_ok(request)
++
++    client = OpenRouterClient(key=lambda: key, transport=httpx2.MockTransport(count))
++    with pytest.raises(InvalidApiKeyError) as caught:
++        client.complete(_canary_request())
++    client.close()
++    error = caught.value
++    assert not sent
++    assert error.__cause__ is None
++    assert error.__context__ is None
++    for text in (str(error), repr(error), repr(error.args), repr(error.__dict__)):
++        assert CANARY_KEY not in text
+~~~
+
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T8: the full check
 
 - Build: run `scripts/check.sh` and `.venv/bin/lint-imports` on the finished branch. Do not regenerate any saved expected output other than the one in S9-M4-T3. Because the full run is long, run it on a temporary CI branch of GitHub. The planner asks the owner before the push, and deletes the branch after the result.
@@ -7675,9 +7827,13 @@ index 503d293..14891fb 100644
 - Tests first: none.
 - Done when: both commands exit 0 and the CI run passes on Linux and Windows.
 - Rules: none.
-- Depends on: S9-M4-T1 to S9-M4-T7.
+- Depends on: S9-M4-T1 to S9-M4-T7, and S9-M4-T9.
 
 ### Milestone 5: the link connected to the app
+
+**Open problem from the milestone 4 review (13 Dec 2026). It needs a decision before this milestone starts.**
+
+- Ctrl+C during a call does not stop the client. It can send its remaining tries, and each may cost money. Check how the cancel flag reaches `OpenRouterClient`.
 
 Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below). The docs and the prototype are described in prose only: where the prose and a diff differ for those files, the prose governs; for all other files the diff wins.
 
@@ -11004,6 +11160,11 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 
 ### Milestone 6: the first real run
 
+**Open problems from the milestone 4 review (13 Dec 2026). Each needs a decision before this milestone starts.**
+
+- A `200` reply that the app cannot use (for example a null text) is billed, and its cost is not kept. The same may be true of a reply body that cannot be decoded. The spend guard must count this money.
+- A null `cached_tokens` would refuse a good reply. No saved body shows one. Check the real recordings.
+
 Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs are proven on a tree that holds milestone 5 but not the `cli` code of milestone 1. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand. The docs are described in prose only: where the prose and a diff differ for them, the prose governs.** After milestones 1 to 5 are merged and before milestone 6 is built, the planner applies the diffs again on the merged code, corrects the plan text, and shows the change to the owner (owner, 12 Dec 2026, question 34).
 
 **What was replayed.** The code was built in a scratch tree of milestone 5 and checked there: ruff, format, `mypy --strict`, `lint-imports` (5 kept), copy lint (0 FAIL) and the full suite (4,690 passed on the first build of the guard). The guard was then changed to count each try (question 38). After that change the diffs of T1 to T3 were applied one after the other on a tree of milestone 5. At the end of each task, ruff, format, `mypy --strict` and the named tests passed (126, 143 and 156 tests), and the last tree was equal to the finished build. **CI:** the finished build (milestone 5 plus milestone 6) passed the `check` job (`scripts/check.sh`: owner-table guard, ruff, mypy, import rules, copy lint, tests and coverage floors) and the `windows` job on a throwaway draft pull request on 12 Dec 2026. The pull request is closed and its branch is deleted. **Open:** the check on the merged code. The T5 command line was proven only as far as the tree allows: the party-details step (milestone 1) is not in the scratch tree.
@@ -12291,6 +12452,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | Owner answered question 42: a `403` policy or guardrail block maps to `RequestRefusedError`; `failures.py`, the case `err_403_content_policy` and the adapter README changed in S9-M4-T5 | Outside review, item 5 |
 | 12 Dec 2026 | The owner accepted the whole plan. Status set to Accepted. The diffs of milestones 5 and 6 still need their replay on merged code before those milestones are built (question 34) | Owner decision |
 | 13 Dec 2026 | New task S9-M3-T11, run before S9-M3-T10. A code review of milestone 3 found that the panel step could stop on a two-clause number position, that the panel could name the wrong clause or quote the wrong words, and that a computed percentage could round onto the preferred limit. The task also corrects docstrings and task numbers | Owner approved |
+| 13 Dec 2026 | New task S9-M4-T9, run before S9-M4-T8, from the review of milestone 4. Noted and not changed. For milestone 5: Ctrl+C during a call does not stop the client's tries. For milestone 6: a `200` reply that the app cannot use (for example a null text) is billed and its cost is not kept, and so may be a reply whose body cannot be decoded; a null `cached_tokens` would refuse a good reply, so check the real recordings | Owner approved |
 
 ## 9. Notes for the next stage
 
@@ -12314,3 +12476,5 @@ Not yet.
 | 13 Dec 2026 | S9-M3-T6 | One hunk of the diff was not applied | Its change was already in the file | No |
 | 13 Dec 2026 | S9-M3-T9 | The rename was done by search and replace, not with the plan's diff, and `ruff` sorted the imports of `cli/rerun.py` again | The diff did not apply after milestone 1 | No |
 | 13 Dec 2026 | S9-M3-T7, T9, T10 comments | Comments and the system design named S9-M3-T9, T10 and T8 for the data files, the names and the law line; S9-M3-T11 corrected them to T7, T8 and T6 | The plan's own diffs carried the wrong numbers | No |
+| 13 Dec 2026 | S9-M4-T2, T6 | One of the tests of T2 and all the tests of T6 passed before their code | The order of the tasks | No |
+| 13 Dec 2026 | S9-M4-T8 | The full check ran as the checks of the draft pull request, not on a temporary branch | The same two systems, and no second branch | No |
