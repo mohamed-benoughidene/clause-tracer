@@ -600,6 +600,9 @@ The command line prints one line per error or warning: these words, then the cod
 | `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
 | `model_timeout` | Exit 4 | The AI service didn’t answer at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `request_refused` | Exit 4 | The AI service turned down the app’s request at step [n]. Nothing done so far is lost. Check that the app is up to date, then run `clause-tracer resume --review [id]`. |
+| `spend_limit_reached` | Exit 4, paid tool only | A limit of paid runs is reached at step [n]. Nothing done so far is lost. |
+| `no_cost_reported` | Exit 4, paid tool only | [service] sent a reply with no cost at step [n], so the paid run stopped. Nothing done so far is lost. |
+| `spend_ledger_unreadable` | Exit 5, paid tool only | The file that keeps the total of paid runs cannot be read or written, so the paid run stopped. Nothing done so far is lost. |
 | `model_reply_invalid` | Exit 4 | The AI service sent a reply that the app couldn’t read, at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `review_cancelled` | Exit 6, a sent review stopped | Review [id] stopped at step [n]. Finished steps are kept. Run `clause-tracer resume --review [id]` to carry on. |
 | `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. Run `clause-tracer privacy --review [id]` to carry on. |
@@ -668,6 +671,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
 | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
 | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
+| `cache_missed` | Output of the paid tool, no code | [n] calls asked [service] to reuse a part it had seen, and it did not. Check the result before the next paid run. |
 | `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
 | `key_saved` | Output of `key set`, no code | The [service] key is saved. Check it with `clause-tracer key check`. |
 | `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |

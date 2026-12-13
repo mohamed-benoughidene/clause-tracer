@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 4 built, 13 Dec 2026) |
+| **Status** | In progress (milestones 1 to 6 built, 13 Dec 2026; the first real run, S9-M6-T5, is not done) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -96,7 +96,7 @@ Milestones 1 to 6 are written. The owner accepts the plan once (question 34). Af
 ## 4. Checks before starting
 
 - `scripts/check.sh` exits 0 on `main`.
-- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, milestone 4 needs question 23, milestone 5 needs questions 25 to 32 and 34 (question 24 was replaced the same day), and milestone 6 needs questions 33 and 35 to 42.
+- Questions 1 to 6 in part 6 have an answer. Milestone 2 also needs questions 7 to 11, milestone 3 needs questions 12 to 22, milestone 4 needs question 23, milestone 5 needs questions 25 to 32 and 34 (question 24 was replaced the same day), and milestone 6 needs questions 33 and 35 to 44.
 - Before S9-M4-T1 (the new package `httpx2`, which carries the key and the contract text): the implementing agent opens the project's own repository (`github.com/pydantic/httpx2`) and its install line, and compares the name, the version `2.18.1` and the lock entries (`httpcore2`, `httpx2`, `httpx2-jsfetch`, `truststore`, with their hashes in `uv.lock`) with the task text. If anything differs, it stops and tells the planner. The planner made the same check on 11 Dec 2026 (BSD-3-Clause, released 7 Dec 2026, no attestations); the owner accepts the package with the plan.
 
 ## 5. Milestones and tasks
@@ -11421,15 +11421,11 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 
 ### Milestone 6: the first real run
 
-**Open problems from the milestone 4 review (13 Dec 2026). Each needs a decision before this milestone starts.**
+**The problems that the milestone 4 review left for this milestone are solved in it (13 Dec 2026).** A `200` reply that the app cannot use counts its reported cost, and a null `cached_tokens` counts as 0 (questions 43 and 44, task S9-M6-T2). The four paid-run tests type a party before they confirm (task S9-M6-T3). One limit stays: a reply with no readable cost, for example a body that cannot be decoded, counts only the hold, which can be too low. The $1 credit limit on the key limits the loss to $1, and task S9-M6-T5 compares the key's usage with the total file after the run.
 
-- A `200` reply that the app cannot use (for example a null text) is billed, and its cost is not kept. The same may be true of a reply body that cannot be decoded. The spend guard must count this money.
-- A null `cached_tokens` would refuse a good reply. No saved body shows one. Check the real recordings.
-- On the new milestone 5 (13 Dec 2026), the diffs of S9-M6-T1 to T3 still apply, but 4 tests of `tests/test_stage9_m6_paid_run.py` stop at `need_party`: each must type a party (`type_one_party`) before it confirms. With that line added, its 5 tests passed.
+Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs of T1 to T3 are applied again on the merged `main` (milestones 1 to 5, 13 Dec 2026) and proven there. Stop rule: if a diff does not apply, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand. The docs are described in prose only: where the prose and a diff differ for them, the prose governs.**
 
-Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs are proven on a tree that holds milestone 5 but not the `cli` code of milestone 1. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand. The docs are described in prose only: where the prose and a diff differ for them, the prose governs.** After milestones 1 to 5 are merged and before milestone 6 is built, the planner applies the diffs again on the merged code, corrects the plan text, and shows the change to the owner (owner, 12 Dec 2026, question 34).
-
-**What was replayed.** The code was built in a scratch tree of milestone 5 and checked there: ruff, format, `mypy --strict`, `lint-imports` (5 kept), copy lint (0 FAIL) and the full suite (4,690 passed on the first build of the guard). The guard was then changed to count each try (question 38). After that change the diffs of T1 to T3 were applied one after the other on a tree of milestone 5. At the end of each task, ruff, format, `mypy --strict` and the named tests passed (126, 143 and 156 tests), and the last tree was equal to the finished build. **CI:** the finished build (milestone 5 plus milestone 6) passed the `check` job (`scripts/check.sh`: owner-table guard, ruff, mypy, import rules, copy lint, tests and coverage floors) and the `windows` job on a throwaway draft pull request on 12 Dec 2026. The pull request is closed and its branch is deleted. **Open:** the check on the merged code. The T5 command line was proven only as far as the tree allows: the party-details step (milestone 1) is not in the scratch tree.
+**What was replayed.** 13 Dec 2026, on `main` with milestones 1 to 5 merged: the diffs of T1 to T3 were applied one after the other with plain `git apply`. After each task, ruff, format, `mypy --strict` and the named tests passed (1,561, 719 and 1,021 tests), and the last tree was equal to the tree of the finished build. On that build, `lint-imports` (5 kept), copy lint (0 FAIL) and the tests of `cli`, `core`, `adapters` and `tests/` (2,326 passed) also passed. **Open:** the full `scripts/check.sh` with coverage, and Windows, run as the checks of the pull request.
 
 What changes for the user: nothing. The `clause-tracer` command still refuses `send` and `resume` with `sending_closed`. The app has no cap and shows no money figure (owner, question 33). What changes is for the owner: `python -m clause_tracer.cli.paid` can run one command against the real AI service, behind a spend guard.
 
@@ -11440,6 +11436,8 @@ What changes for the user: nothing. The `clause-tracer` command still refuses `s
 | The guard wraps the AI client and is on for paid runs only. The `clause-tracer` command keeps `make_ai_client=None`, so real sending stays closed for users until the owner says go after the first real run | Owner, 12 Dec 2026 (question 33) |
 | Two limits: a limit for one run, typed by the person who starts the run (`--run-limit`), and a running total of $4.75 in one file outside the repo. Stage 9 and stage 10 share the file. The $4.75 is a ceiling, not a target. Stage 10 plans its own spending after the first run measures real cost | Owner, 12 Dec 2026 (question 33) |
 | Both limits are checked before each try. One try can pass a limit by at most its own cost | Owner, 12 Dec 2026 (question 35); each try: question 38 |
+| A failed reply that names its cost counts that cost, not the hold | Owner, 13 Dec 2026 (question 43) |
+| A missing or null `cached_tokens` counts as 0 | Owner, 13 Dec 2026 (question 44) |
 | A reply with no cost stops the run. A try with no reply counts as the dearest reply of the run, at least 1 cent. The count can be too high, never too low | Owner, 12 Dec 2026 (question 35) |
 | The cost always comes in the reply: OpenRouter says that full usage details, with `usage.cost`, are included in every response, and the `usage` request setting has no effect | OpenRouter usage accounting page, read through Context7 on 12 Dec 2026 (library `/websites/openrouter_ai`, query "usage accounting: is usage.cost included in every chat completions response without a request setting"). The same page says `usage.cost` is present only when the service reports a cost, which is why a reply with no cost stops the run (question 35) |
 | No reasoning setting is sent in the first real run. The limit of the run protects the budget. After the run, the planner reads the reply sizes and the owner decides | Owner, 12 Dec 2026 (question 36) |
@@ -11763,65 +11761,93 @@ Diff of S9-M6-T1:
 
 #### S9-M6-T2: the spend guard, its file and the hook in the client (`cli/spend_guard.py`, `adapters/openrouter/client.py`)
 
-- Files: `src/clause_tracer/adapters/openrouter/README.md`, `src/clause_tracer/adapters/openrouter/client.py`, `src/clause_tracer/cli/spend_guard.py`, `src/clause_tracer/cli/tests/test_spend_guard.py`.
-- Tests first: the 14 test functions that the diff adds, written before the code: `test_a_missing_file_is_a_total_of_zero`, `test_the_total_is_kept_between_ledgers`, `test_a_bad_file_is_refused`, `test_a_priced_reply_replaces_its_hold`, `test_the_hold_is_written_before_the_try_is_made`, `test_the_run_limit_stops_the_next_call_and_the_try_is_not_made`, `test_the_total_limit_counts_earlier_runs`, `test_a_reply_with_no_cost_stops_the_run_and_keeps_its_hold`, `test_a_failed_try_counts_as_the_dearest_reply_so_far`, `test_a_failed_first_try_counts_one_cent`, `test_a_repeated_cache_part_with_no_cached_tokens_is_a_miss`, `test_a_call_with_no_cache_part_is_never_a_miss`, `test_a_timeout_that_is_tried_again_counts_both_tries`, `test_the_retries_stop_at_the_limit`. Each has its input and expected value in the diff below.
+- Files: `src/clause_tracer/adapters/openrouter/README.md`, `client.py`, `failures.py`, `reply.py` and `tests/test_reply.py` in the same folder, `src/clause_tracer/cli/spend_guard.py`, `src/clause_tracer/cli/tests/test_spend_guard.py`.
+- Tests first: the 20 test functions that the diff adds, written before the code: `test_a_missing_file_is_a_total_of_zero`, `test_the_total_is_kept_between_ledgers`, `test_a_bad_file_is_refused`, `test_a_priced_reply_replaces_its_hold`, `test_the_hold_is_written_before_the_try_is_made`, `test_the_run_limit_stops_the_next_call_and_the_try_is_not_made`, `test_the_total_limit_counts_earlier_runs`, `test_a_reply_with_no_cost_stops_the_run_and_keeps_its_hold`, `test_a_failed_try_counts_as_the_dearest_reply_so_far`, `test_a_failed_first_try_counts_one_cent`, `test_a_repeated_cache_part_with_no_cached_tokens_is_a_miss`, `test_a_call_with_no_cache_part_is_never_a_miss`, `test_a_timeout_that_is_tried_again_counts_both_tries`, `test_the_retries_stop_at_the_limit`, `test_a_reply_the_app_cannot_use_counts_its_reported_cost`, `test_a_reply_the_app_cannot_use_with_no_cost_keeps_its_hold`, and in `test_reply.py` `test_a_null_cached_tokens_counts_as_zero`, `test_a_cached_tokens_that_is_not_a_count_is_still_refused`, `test_a_reply_that_cannot_be_used_keeps_its_reported_cost`, `test_a_reply_that_cannot_be_used_and_names_no_cost_has_none`. Each has its input and expected value in the diff below.
 - Rules: B1, D1, S1, T1.
 - Depends on: S9-M6-T1 (the errors and rules).
 
 
 The client retries by itself, up to 3 more times. A guard outside it would see only the last result, so a timed-out try that was billed could be left out of the total. So `OpenRouterClient` gets one new argument, `before_attempt`, a function that runs before each request, and an error it raises stops the call. The guard uses it.
 
-- Build: `SpendLedger` (one small file; a missing file is zero; a broken file raises `SpendLedgerError` from `core`). `SpendGuard` is an `AiClient`. Before each try it checks both limits, then writes a hold to the file: the dearest reply of the run, 1 cent at least. When a reply comes, the guard replaces the hold of its last try with the reported cost. A try that failed keeps its hold. The hold is written before the request, so a process that stops during a call has already counted it. The guard also counts the calls that asked for a cache of a part seen before and got no cached tokens (`cache_misses`). A reply with no cost raises `NoCostReportedError` and keeps its hold.
-- Tests: `cli/tests/test_spend_guard.py` (17 tests). They cover: a missing file, the total kept, four bad files, a priced reply, the hold written before the try, the run limit, the total limit from an earlier run, a reply with no cost, a failed try as the dearest reply, a failed first try as one cent, two cache cases, **and two tests that drive the real `OpenRouterClient` over `httpx2.MockTransport`**: a timeout followed by a good reply counts both tries, and a timeout that repeats stops at the run limit after two requests.
+The service also charges for a reply that the app cannot use. So `read_answer` keeps the cost that any failed answer names (`Failure.cost_usd`), and the client gives it to a second new argument, `on_failed_cost`. The guard then replaces the hold of that try with the real cost. A missing or null `cached_tokens` counts as 0, so it does not refuse a good reply.
+
+- Build: `SpendLedger` (one small file; a missing file is zero; a broken file raises `SpendLedgerError` from `core`). `SpendGuard` is an `AiClient`. Before each try it checks both limits, then writes a hold to the file: the dearest reply of the run, 1 cent at least. When a reply comes, the guard replaces the hold of its last try with the reported cost. A try that failed with no named cost keeps its hold; one that names a cost counts that cost. The hold is written before the request, so a process that stops during a call has already counted it. The guard also counts the calls that asked for a cache of a part seen before and got no cached tokens (`cache_misses`). A reply with no cost raises `NoCostReportedError` and keeps its hold.
+- Tests: `cli/tests/test_spend_guard.py` (19 tests) and `adapters/openrouter/tests/test_reply.py` (4 tests). They cover: a missing file, the total kept, four bad files, a priced reply, the hold written before the try, the run limit, the total limit from an earlier run, a reply with no cost, a failed try as the dearest reply, a failed first try as one cent, two cache cases, **and two tests that drive the real `OpenRouterClient` over `httpx2.MockTransport`**: a timeout followed by a good reply counts both tries, and a timeout that repeats stops at the run limit after two requests. Two more drive it with a reply that the app cannot use, with and without a cost.
 - Rules: B1, D1, S1, T1.
 
 Diff of S9-M6-T2:
 
 ```diff
+diff --git a/src/clause_tracer/adapters/openrouter/README.md b/src/clause_tracer/adapters/openrouter/README.md
+index 1908aa7..95ee919 100644
 --- a/src/clause_tracer/adapters/openrouter/README.md
 +++ b/src/clause_tracer/adapters/openrouter/README.md
-@@ -7,10 +7,11 @@
+@@ -7,10 +7,12 @@ Fit the AI provider (OpenRouter) to the `AiClient` port in `core`. It builds one
  `docs/spec.md` sections 6.2, 8.1 and 8.2. `docs/system-design.md` sections 8.2 and 15.9.
  
  ## Input shape
 -`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url)`:
-+`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url, before_attempt=None)`:
++`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url, before_attempt=None, on_failed_cost=None)`:
  
  - `key`: a function that returns the key. It is called on every call, so a changed key applies from the next call. The key is used for one header and kept nowhere else.
  - `transport`, `sleep`, `jitter`, `now`: for tests. The defaults are the real network, `time.sleep`, `random.random` and the clock.
 +- `before_attempt`: a function with no arguments, called before each request, retries included. An error it raises stops the call. The spend guard of the paid tool uses it (S9-M6-T2).
++- `on_failed_cost`: a function that takes a `Decimal`, called after a try that failed when the body of the answer names a cost. The spend guard uses it to count the real cost of a reply that the app cannot use.
  
  `complete(request: AiRequest) -> AiReply` takes the `AiRequest` of `core`.
  
+@@ -19,7 +21,7 @@ The body holds `model`, `max_tokens`, `stream: false`, `provider` and a strict `
+ Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`. The schema loses `maxItems` and any `minItems` other than 0 or 1; the step still checks the real limits.
+ 
+ ## Output shape
+-An `AiReply`: the raw body bytes (D8), the text of the first choice, the model and provider used (`"unknown"` when none is named), the generation id and the usage with the cost as a `Decimal` (`None` when absent). A reply with `finish_reason` `length`, `content_filter` or `error` is returned as it is. The step's reply check refuses it.
++An `AiReply`: the raw body bytes (D8), the text of the first choice, the model and provider used (`"unknown"` when none is named), the generation id and the usage with the cost as a `Decimal` (`None` when absent). A missing or null `cached_tokens` counts as 0. A reply with `finish_reason` `length`, `content_filter` or `error` is returned as it is. The step's reply check refuses it.
+ 
+ Errors, all `ModelServiceError`, with codes and numbers only in their context (never the service's message text, which can echo the request):
+ 
+diff --git a/src/clause_tracer/adapters/openrouter/client.py b/src/clause_tracer/adapters/openrouter/client.py
+index 2cd81fc..4ed08b1 100644
 --- a/src/clause_tracer/adapters/openrouter/client.py
 +++ b/src/clause_tracer/adapters/openrouter/client.py
-@@ -8,6 +8,9 @@
- and is a jittered, growing wait when it does not. A wait longer than
+@@ -9,6 +9,11 @@ and is a jittered, growing wait when it does not. A wait longer than
  `LONGEST_WAIT_SECONDS` is not slept: the error is raised at once with the
  wait, because the runner cannot cancel a sleep.
-+
-+A caller may pass `before_attempt`. It runs before each request, retries included,
-+and an error it raises stops the call (the spend guard of S9-M6-T2 uses it).
  
++A caller may pass `before_attempt`. It runs before each request, retries included,
++and an error it raises stops the call (the spend guard of S9-M6-T2 uses it). A
++caller may also pass `on_failed_cost`. It gets the cost of a try that failed
++when the answer names one.
++
  The key is asked for on every call, so a changed key applies from the next
  call (ADR 0005). It is used for one header and kept nowhere else: not in a
-@@ -63,6 +66,7 @@
+ repr, a log line, an error or an error's chain.
+@@ -19,6 +24,7 @@ import random
+ import time
+ from collections.abc import Callable
+ from datetime import UTC, datetime
++from decimal import Decimal
+ from email.utils import parsedate_to_datetime
+ 
+ import httpx2
+@@ -64,6 +70,8 @@ class OpenRouterClient:
          jitter: Callable[[], float] = random.random,
          now: Callable[[], datetime] = lambda: datetime.now(UTC),
          base_url: str = BASE_URL,
 +        before_attempt: Callable[[], None] | None = None,
++        on_failed_cost: Callable[[Decimal], None] | None = None,
      ) -> None:
          quiet_transport_logs()
          self._key = key
-@@ -70,6 +74,7 @@
+@@ -71,6 +79,8 @@ class OpenRouterClient:
          self._jitter = jitter
          self._now = now
          self._url = base_url + CHAT_PATH
 +        self._before_attempt = before_attempt
++        self._on_failed_cost = on_failed_cost
          self._http = httpx2.Client(transport=transport, timeout=TIMEOUT)
  
      def __repr__(self) -> str:
-@@ -96,6 +101,8 @@
+@@ -97,6 +107,8 @@ class OpenRouterClient:
              if attempt > 0:
                  assert failure is not None
                  self._pause(attempt, failure.wait_seconds)
@@ -11830,9 +11856,174 @@ Diff of S9-M6-T2:
              result = self._send(content, request, private=private)
              if isinstance(result, AiReply):
                  _LOG.info(
+@@ -111,6 +123,9 @@ class OpenRouterClient:
+                 )
+                 return result
+             failure = result
++            cost = failure.cost_usd
++            if cost is not None and self._on_failed_cost is not None:
++                self._on_failed_cost(cost)
+             wait = failure.wait_seconds
+             too_long = wait is not None and wait > LONGEST_WAIT_SECONDS
+             if not failure.retry or too_long:
+diff --git a/src/clause_tracer/adapters/openrouter/failures.py b/src/clause_tracer/adapters/openrouter/failures.py
+index e33c81c..ed74a05 100644
+--- a/src/clause_tracer/adapters/openrouter/failures.py
++++ b/src/clause_tracer/adapters/openrouter/failures.py
+@@ -8,6 +8,7 @@ the request, so it is read and never copied.
+ 
+ from collections.abc import Mapping
+ from dataclasses import dataclass
++from decimal import Decimal
+ 
+ from clause_tracer.core import (
+     InvalidApiKeyError,
+@@ -28,11 +29,12 @@ POLICY_BLOCKS = frozenset({"content_policy_violation", "refusal"})
+ 
+ @dataclass(frozen=True, slots=True)
+ class Failure:
+-    """A failed call: the error to raise, whether a new try may help, and the wait."""
++    """A failed call: the error to raise, whether a new try may help, the wait and the cost."""
+ 
+     error: ModelServiceError
+     retry: bool
+     wait_seconds: int | None = None
++    cost_usd: Decimal | None = None
+ 
+ 
+ def failure_for_status(
+diff --git a/src/clause_tracer/adapters/openrouter/reply.py b/src/clause_tracer/adapters/openrouter/reply.py
+index b3cd504..5c1a9bc 100644
+--- a/src/clause_tracer/adapters/openrouter/reply.py
++++ b/src/clause_tracer/adapters/openrouter/reply.py
+@@ -5,9 +5,11 @@ bytes go into `AiReply.raw_body` before anything else is read (D8). Money is
+ read as `Decimal`, never as a float. A reply that stopped early (`length`,
+ `content_filter`, `error`) is returned as it is: its text is cut or empty, so
+ the step's reply check refuses it and asks once more, and the exact bytes are
+-saved by the runner.
++saved by the runner. An answer that cannot be used still keeps the cost its
++body names, because the service charges for it (S9-M6-T2).
+ """
+ 
++import dataclasses
+ import json
+ from collections.abc import Mapping
+ from decimal import Decimal
+@@ -29,6 +31,28 @@ def read_answer(
+     """One reply, or the failure that the status and the body mean."""
+ 
+     data = _read_json(raw)
++    answer = _answer(
++        data,
++        status,
++        raw,
++        retry_after_seconds=retry_after_seconds,
++        private=private,
++        step=step,
++    )
++    if isinstance(answer, AiReply):
++        return answer
++    return dataclasses.replace(answer, cost_usd=_reported_cost(data))
++
++
++def _answer(
++    data: object,
++    status: int,
++    raw: bytes,
++    *,
++    retry_after_seconds: int | None,
++    private: bool,
++    step: str,
++) -> AiReply | Failure:
+     error = _error_object(data)
+     if status != 200:
+         return failure_for_status(
+@@ -82,7 +106,9 @@ def _usage(value: object) -> Usage | None:
+     prompt_tokens = _count(value.get("prompt_tokens"))
+     completion_tokens = _count(value.get("completion_tokens"))
+     details = value.get("prompt_tokens_details")
+-    cached = _count(details.get("cached_tokens", 0)) if isinstance(details, Mapping) else 0
++    cached_value = details.get("cached_tokens") if isinstance(details, Mapping) else None
++    # A missing or null count means that nothing was read from a cache.
++    cached = 0 if cached_value is None else _count(cached_value)
+     if prompt_tokens is None or completion_tokens is None or cached is None:
+         return None
+     return Usage(
+@@ -93,6 +119,11 @@ def _usage(value: object) -> Usage | None:
+     )
+ 
+ 
++def _reported_cost(data: object) -> Decimal | None:
++    usage = data.get("usage") if isinstance(data, Mapping) else None
++    return _money(usage.get("cost")) if isinstance(usage, Mapping) else None
++
++
+ def _count(value: object) -> int | None:
+     if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+         return value
+diff --git a/src/clause_tracer/adapters/openrouter/tests/test_reply.py b/src/clause_tracer/adapters/openrouter/tests/test_reply.py
+new file mode 100644
+index 0000000..caca9d2
+--- /dev/null
++++ b/src/clause_tracer/adapters/openrouter/tests/test_reply.py
+@@ -0,0 +1,51 @@
++"""Reading a reply that has a gap (S9-M6-T2)."""
++
++import json
++from decimal import Decimal
++
++from clause_tracer.adapters.openrouter.failures import Failure
++from clause_tracer.adapters.openrouter.reply import read_answer
++from clause_tracer.core import AiReply
++
++
++def _read(usage: object, content: object = "{}") -> AiReply | Failure:
++    body = {
++        "id": "gen-1",
++        "model": "m",
++        "provider": "p",
++        "choices": [{"message": {"content": content}}],
++        "usage": usage,
++    }
++    raw = json.dumps(body).encode()
++    return read_answer(200, raw, retry_after_seconds=None, private=True, step="probe")
++
++
++def _usage(cached: object) -> dict[str, object]:
++    return {
++        "prompt_tokens": 100,
++        "completion_tokens": 10,
++        "prompt_tokens_details": {"cached_tokens": cached},
++        "cost": 0.003,
++    }
++
++
++def test_a_null_cached_tokens_counts_as_zero() -> None:
++    reply = _read(_usage(None))
++    assert isinstance(reply, AiReply)
++    assert reply.usage.cached_input_tokens == 0
++
++
++def test_a_cached_tokens_that_is_not_a_count_is_still_refused() -> None:
++    assert isinstance(_read(_usage("7")), Failure)
++
++
++def test_a_reply_that_cannot_be_used_keeps_its_reported_cost() -> None:
++    failure = _read(_usage(0), content=None)
++    assert isinstance(failure, Failure)
++    assert failure.cost_usd == Decimal("0.003")
++
++
++def test_a_reply_that_cannot_be_used_and_names_no_cost_has_none() -> None:
++    failure = _read({}, content=None)
++    assert isinstance(failure, Failure)
++    assert failure.cost_usd is None
+diff --git a/src/clause_tracer/cli/spend_guard.py b/src/clause_tracer/cli/spend_guard.py
+new file mode 100644
+index 0000000..45ab319
 --- /dev/null
 +++ b/src/clause_tracer/cli/spend_guard.py
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,139 @@
 +"""The spend guard of a paid run (S9-M6-T2).
 +
 +It wraps an `AiClient`. Before each try of each call it checks the two limits
@@ -11906,14 +12097,15 @@ Diff of S9-M6-T2:
 +    The client inside it calls `before_attempt` before every request, retries
 +    included. At that moment the guard checks both limits and writes a hold to
 +    the file: the dearest reply of the run, and 1 cent at least. When a reply
-+    comes, the hold of its last try is replaced by the reported cost. A try that
-+    failed keeps its hold, so a billed timeout is never left out, and a process
++    comes, the hold of its last try is replaced by the reported cost. The same is
++    done for a failed try whose answer names a cost. A failed try with no named
++    cost keeps its hold, so a billed timeout is never left out, and a process
 +    that stops during a call has already written its hold.
 +    """
 +
 +    def __init__(
 +        self,
-+        make_inner: Callable[[Callable[[], None]], AiClient],
++        make_inner: Callable[[Callable[[], None], Callable[[Decimal], None]], AiClient],
 +        ledger: SpendLedger,
 +        limits: SpendLimits,
 +    ) -> None:
@@ -11924,7 +12116,7 @@ Diff of S9-M6-T2:
 +        self._held = Decimal("0")
 +        self._seen_keys: set[str] = set()
 +        self._cache_misses = 0
-+        self._inner = make_inner(self._before_attempt)
++        self._inner = make_inner(self._before_attempt, self._count_failed_cost)
 +
 +    @property
 +    def cache_misses(self) -> int:
@@ -11963,12 +12155,20 @@ Diff of S9-M6-T2:
 +        self._held = failed_call_cost(self._dearest)
 +        self._count(self._held)
 +
++    def _count_failed_cost(self, cost: Decimal) -> None:
++        self._count(cost - self._held)
++        self._held = Decimal("0")
++        self._dearest = max(self._dearest, cost)
++
 +    def _count(self, amount: Decimal) -> None:
 +        self._run_spent += amount
 +        self._ledger.add(amount)
+diff --git a/src/clause_tracer/cli/tests/test_spend_guard.py b/src/clause_tracer/cli/tests/test_spend_guard.py
+new file mode 100644
+index 0000000..7e9c60f
 --- /dev/null
 +++ b/src/clause_tracer/cli/tests/test_spend_guard.py
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,311 @@
 +"""The spend guard and its running-total file (S9-M6-T2)."""
 +
 +import dataclasses
@@ -11988,6 +12188,7 @@ Diff of S9-M6-T2:
 +    AiReply,
 +    AiRequest,
 +    ClauseId,
++    ModelReplyInvalidError,
 +    NetworkUnavailableError,
 +    NoCostReportedError,
 +    PrivacyMode,
@@ -12047,7 +12248,7 @@ Diff of S9-M6-T2:
 +    ledger = SpendLedger(tmp_path / "spend.json")
 +    made: list[ScriptedClient] = []
 +
-+    def make(hook: Callable[[], None]) -> AiClient:
++    def make(hook: Callable[[], None], on_cost: Callable[[Decimal], None]) -> AiClient:
 +        made.append(ScriptedClient(hook, *outcomes))
 +        return made[0]
 +
@@ -12083,7 +12284,7 @@ Diff of S9-M6-T2:
 +    ledger = SpendLedger(tmp_path / "spend.json")
 +
 +    class Watching:
-+        def __init__(self, hook: Callable[[], None]) -> None:
++        def __init__(self, hook: Callable[[], None], on_cost: Callable[[Decimal], None]) -> None:
 +            self._hook = hook
 +
 +        def complete(self, request: AiRequest) -> AiReply:
@@ -12202,11 +12403,12 @@ Diff of S9-M6-T2:
 +
 +    ledger = SpendLedger(tmp_path / "spend.json")
 +    guard = SpendGuard(
-+        lambda hook: OpenRouterClient(
++        lambda hook, on_cost: OpenRouterClient(
 +            key=lambda: "sk-or-canary",
 +            transport=httpx2.MockTransport(handler),
 +            sleep=lambda _seconds: None,
 +            before_attempt=hook,
++            on_failed_cost=on_cost,
 +        ),
 +        ledger,
 +        LIMITS,
@@ -12225,11 +12427,12 @@ Diff of S9-M6-T2:
 +
 +    ledger = SpendLedger(tmp_path / "spend.json")
 +    guard = SpendGuard(
-+        lambda hook: OpenRouterClient(
++        lambda hook, on_cost: OpenRouterClient(
 +            key=lambda: "sk-or-canary",
 +            transport=httpx2.MockTransport(handler),
 +            sleep=lambda _seconds: None,
 +            before_attempt=hook,
++            on_failed_cost=on_cost,
 +        ),
 +        ledger,
 +        SpendLimits(run_usd=Decimal("0.02"), total_usd=Decimal("4.75")),
@@ -12238,6 +12441,45 @@ Diff of S9-M6-T2:
 +        guard.complete(sample_request("plain_open"))
 +    assert len(sent) == 2
 +    assert ledger.total() == Decimal("0.02")
++
++
++def _real_guard(tmp_path: Path, body: dict[str, object]) -> tuple[SpendGuard, SpendLedger]:
++    def handler(request: httpx2.Request) -> httpx2.Response:
++        return httpx2.Response(200, content=json.dumps(body).encode())
++
++    ledger = SpendLedger(tmp_path / "spend.json")
++    guard = SpendGuard(
++        lambda hook, on_cost: OpenRouterClient(
++            key=lambda: "sk-or-canary",
++            transport=httpx2.MockTransport(handler),
++            sleep=lambda _seconds: None,
++            before_attempt=hook,
++            on_failed_cost=on_cost,
++        ),
++        ledger,
++        LIMITS,
++    )
++    return guard, ledger
++
++
++def test_a_reply_the_app_cannot_use_counts_its_reported_cost(tmp_path: Path) -> None:
++    body = _reply_body(0.03)
++    body["choices"] = [{"index": 0, "message": {"role": "assistant", "content": None}}]
++    guard, ledger = _real_guard(tmp_path, body)
++    with pytest.raises(ModelReplyInvalidError):
++        guard.complete(sample_request("plain_open"))
++    assert guard.run_spent == Decimal("0.03")
++    assert ledger.total() == Decimal("0.03")
++
++
++def test_a_reply_the_app_cannot_use_with_no_cost_keeps_its_hold(tmp_path: Path) -> None:
++    body = _reply_body(0.03)
++    body["choices"] = []
++    del body["usage"]
++    guard, ledger = _real_guard(tmp_path, body)
++    with pytest.raises(ModelReplyInvalidError):
++        guard.complete(sample_request("plain_open"))
++    assert ledger.total() == Decimal("0.01")
 ```
 
 #### S9-M6-T3: the paid tool and its test on the sample (`cli/paid.py`, `tests/test_stage9_m6_paid_run.py`)
@@ -12249,15 +12491,17 @@ Diff of S9-M6-T2:
 
 
 - Build: `python -m clause_tracer.cli.paid --run-limit <number> <any command>`. It is a tool for the owner only: it is not a `clause-tracer` command, no document tells a user about it, and the `cli` README lists it under "Tools for the owner". The normal `clause-tracer send` stays closed (`sending_closed`) until the owner says go. It builds the normal environment, puts the real `OpenRouterClient` behind the guard, and runs the command. The limit must be more than zero. The file is `paid-run-total.json` in the settings folder, never in the repo. After the run, if any call missed the cache, it prints the words `cache_missed` ("[n] calls asked [service] to reuse a part it had seen, and it did not. Check the result before the next paid run.") to standard error. The tool prints no amount.
-- Tests: `cli/tests/test_paid.py` (8 tests), and the end-to-end test `tests/test_stage9_m6_paid_run.py` (5 tests): the Spec 14.5 sample through the guard and the real client on a fake transport reaches "ready to check" and the total equals the sum of the call costs; a run limit that is too low gives exit 4, an Interrupted review, the words of the limit and no `$`; the plain environment keeps `make_ai_client` unset; a ledger that breaks in the middle of the run (the path becomes a folder) stops the review with exit 5, the status `failed`, the words above and no `$`; `paid.main` prints the `cache_missed` line after a run that missed the cache. The test imports `_envelope`, `RecordingClient` and two constants from the M5 test file, which ties the two files together. So `test_send_without_an_ai_client_keeps_the_status` needs no change. `paid.main` takes an environment, a client factory and a ledger path as keyword arguments, for tests only.
+- Tests: `cli/tests/test_paid.py` (8 tests), and the end-to-end test `tests/test_stage9_m6_paid_run.py` (5 tests): the Spec 14.5 sample through the guard and the real client on a fake transport reaches "ready to check" and the total equals the sum of the call costs; a run limit that is too low gives exit 4, an Interrupted review, the words of the limit and no `$`; the plain environment keeps `make_ai_client` unset; a ledger that breaks in the middle of the run (the path becomes a folder) stops the review with exit 5, the status `failed`, the words above and no `$`; `paid.main` prints the `cache_missed` line after a run that missed the cache. The test imports `_envelope`, `RecordingClient` and two constants from the M5 test file, which ties the two files together. So `test_send_without_an_ai_client_keeps_the_status` needs no change. Each place that confirms the privacy list types a party first (`type_one_party`), as milestone 1 requires. `paid.main` takes an environment, a client factory and a ledger path as keyword arguments, for tests only.
 - Rules: B1, S1, T1.
 
 Diff of S9-M6-T3:
 
 ```diff
+diff --git a/docs/ux-copy.md b/docs/ux-copy.md
+index e95699f..9e5f939 100644
 --- a/docs/ux-copy.md
 +++ b/docs/ux-copy.md
-@@ -671,6 +671,7 @@
+@@ -671,6 +671,7 @@ The command line prints one line per error or warning: these words, then the cod
  | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
  | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
  | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
@@ -12265,9 +12509,12 @@ Diff of S9-M6-T3:
  | `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
  | `key_saved` | Output of `key set`, no code | The [service] key is saved. Check it with `clause-tracer key check`. |
  | `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
+diff --git a/src/clause_tracer/cli/paid.py b/src/clause_tracer/cli/paid.py
+new file mode 100644
+index 0000000..f559680
 --- /dev/null
 +++ b/src/clause_tracer/cli/paid.py
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,110 @@
 +"""The paid tool: the one way to send a review to the real AI service (S9-M6-T3).
 +
 +`python -m clause_tracer.cli.paid --run-limit 0.25 send --review <id>` runs a
@@ -12297,7 +12544,9 @@ Diff of S9-M6-T3:
 +
 +LEDGER_FILE_NAME = "paid-run-total.json"
 +
-+ClientFactory = Callable[[Callable[[], str], Callable[[], None]], AiClient]
++ClientFactory = Callable[
++    [Callable[[], str], Callable[[], None], Callable[[Decimal], None]], AiClient
++]
 +"""Builds the client from the key reader and the guard's hook; tests pass a fake transport."""
 +
 +
@@ -12318,14 +12567,20 @@ Diff of S9-M6-T3:
 +
 +    from clause_tracer.adapters.openrouter import OpenRouterClient
 +
-+    def real_client(key: Callable[[], str], hook: Callable[[], None]) -> AiClient:
-+        return OpenRouterClient(key=key, sleep=cancellable_sleep, before_attempt=hook)
++    def real_client(
++        key: Callable[[], str],
++        hook: Callable[[], None],
++        on_cost: Callable[[Decimal], None],
++    ) -> AiClient:
++        return OpenRouterClient(
++            key=key, sleep=cancellable_sleep, before_attempt=hook, on_failed_cost=on_cost
++        )
 +
 +    build = client_factory or real_client
 +    limits = SpendLimits(run_usd=run_limit, total_usd=TOTAL_LIMIT_USD)
 +
 +    def make(key: Callable[[], str]) -> AiClient:
-+        guard = SpendGuard(lambda hook: build(key, hook), ledger, limits)
++        guard = SpendGuard(lambda hook, on_cost: build(key, hook, on_cost), ledger, limits)
 +        if guards is not None:
 +            guards.append(guard)
 +        return guard
@@ -12370,6 +12625,9 @@ Diff of S9-M6-T3:
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
+diff --git a/src/clause_tracer/cli/tests/test_paid.py b/src/clause_tracer/cli/tests/test_paid.py
+new file mode 100644
+index 0000000..3932bac
 --- /dev/null
 +++ b/src/clause_tracer/cli/tests/test_paid.py
 @@ -0,0 +1,36 @@
@@ -12409,9 +12667,11 @@ Diff of S9-M6-T3:
 +def test_the_run_limit_is_required() -> None:
 +    with pytest.raises(SystemExit):
 +        paid.main(["list"])
+diff --git a/src/clause_tracer/cli/words.py b/src/clause_tracer/cli/words.py
+index 1607a7c..ba7fdac 100644
 --- a/src/clause_tracer/cli/words.py
 +++ b/src/clause_tracer/cli/words.py
-@@ -398,6 +398,10 @@
+@@ -398,6 +398,10 @@ _WORDS: dict[tuple[str, str | None], str] = {
          "clause-tracer send --review {id}."
      ),
      ("review_ready", None): ("Review {id} ran every step and is ready to check."),
@@ -12422,9 +12682,12 @@ Diff of S9-M6-T3:
      ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
      ("key_saved", None): ("The {service} key is saved. Check it with clause-tracer key check."),
      ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),
+diff --git a/tests/test_stage9_m6_paid_run.py b/tests/test_stage9_m6_paid_run.py
+new file mode 100644
+index 0000000..939ce25
 --- /dev/null
 +++ b/tests/test_stage9_m6_paid_run.py
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,186 @@
 +"""Stage 9, milestone 6: the paid tool on the Spec 14.5 sample, with no network (S9-M6-T3).
 +
 +Run 1 replays the saved stage 8 replies. Run 2 sends the same review through the paid tool's
@@ -12451,7 +12714,7 @@ Diff of S9-M6-T3:
 +from clause_tracer.cli.exit_codes import ExitCode
 +from clause_tracer.cli.pipeline import ai_input_classes
 +from clause_tracer.cli.spend_guard import SpendLedger
-+from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 +from clause_tracer.core import AiClient, ReviewId, ReviewStatus
 +from tests.test_stage9_m5_connected_app import (
 +    CANARY_KEY,
@@ -12464,9 +12727,17 @@ Diff of S9-M6-T3:
 +
 +
 +def _factory(transport: httpx2.BaseTransport) -> paid.ClientFactory:
-+    def build(key: Callable[[], str], hook: Callable[[], None]) -> AiClient:
++    def build(
++        key: Callable[[], str],
++        hook: Callable[[], None],
++        on_cost: Callable[[Decimal], None],
++    ) -> AiClient:
 +        return OpenRouterClient(
-+            key=key, transport=transport, sleep=lambda seconds: None, before_attempt=hook
++            key=key,
++            transport=transport,
++            sleep=lambda seconds: None,
++            before_attempt=hook,
++            on_failed_cost=on_cost,
 +        )
 +
 +    return build
@@ -12478,6 +12749,7 @@ Diff of S9-M6-T3:
 +    assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
 +    with open_engine(env) as engine:
 +        review_id = engine.store.list_reviews()[-1]
++    type_one_party(env, review_id)
 +    assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
 +    assert send(env, review_id=review_id) is ExitCode.OK
 +    return {
@@ -12513,6 +12785,7 @@ Diff of S9-M6-T3:
 +    assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
 +    with open_engine(env) as engine:
 +        review_id = engine.store.list_reviews()[-1]
++    type_one_party(env, review_id)
 +    assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
 +    return env, ledger
 +
@@ -12589,6 +12862,7 @@ Diff of S9-M6-T3:
 +    assert set_key(base) is ExitCode.OK
 +    assert review(base, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
 +    review_id = _latest(base)
++    type_one_party(base, review_id)
 +    assert privacy(base, review_id=review_id, confirm=True) is ExitCode.OK
 +    code = paid.main(
 +        ["--run-limit", "5", "send", "--review", review_id],
@@ -12612,8 +12886,8 @@ Diff of S9-M6-T3:
 
 - `cli/README.md`: rows for `spend_guard.py` and `paid.py` (the second under a heading "Tools for the owner"), and the sentence that `send` stays closed for the `clause-tracer` command until the owner says go.
 - `docs/testing-strategy.md` 7.5: one running total for stages 9 and 10 in a file outside the repo; the first run uses `--run-limit` 0.25.
-- `docs/system-design.md` 15.9: the guard is on for paid runs only, and the app has no cap (question 33).
-- `docs/plans/README.md`: stage 9 row says milestones 1 to 6 are written.
+- `docs/system-design.md` 15.9: the guard is on for paid runs only, and the app has no cap (question 33). The same section says how the guard counts: a failed reply that names its cost counts that cost, a failed try with none counts the hold, and a missing or null `cached_tokens` counts as 0 (questions 43 and 44).
+- `docs/plans/README.md`: stage 9 row says milestones 1 to 6 are written. The planner makes this change, not the box.
 
 #### S9-M6-T5: the first real run (gated, owner only)
 
@@ -12631,6 +12905,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 - Commands, typed by the owner in their own terminal: `clause-tracer key set`, then `clause-tracer key check`; then `clause-tracer review --input <the Spec 14.5 sample>`; then `clause-tracer privacy --review <id> --party` (type the party details, as question 2 requires); then `clause-tracer privacy --review <id> --confirm`; then `python -m clause_tracer.cli.paid --run-limit 0.25 send --review <id>`.
 - Send no reasoning setting (question 36).
 - After a limit stop, nobody runs `resume` or any other paid command without a new yes from the owner. This is a rule for the agent and the owner only: the code has no marker and does not enforce it (owner, 12 Dec 2026, question 41). The only code stops are the run limit and the total of $4.75. Each `paid` command starts its run count from zero, so a resume is a new paid run. Only the total of $4.75 carries over. Hitting the limit of 0.25 on the sample also passes the 5-cent line below, so the planner re-plans first.
+- After the run: the owner reads the key's usage on OpenRouter's own keys page (the app never reads it). The planner compares it with `paid-run-total.json`. If OpenRouter shows more, stop and re-plan, because the file is shared with stage 10.
 - After the run: compare the providers named in the saved replies with the zero-retention list (question 1 of the Stage 9 adapter design choices report; by hand, because the paid runner of stage 10 will do it by code). Look at the reply sizes and the cut replies (question 4 of the same report). No reply goes into the repo before the redaction check of testing strategy 6.5 (G9).
 - Pass condition (D2): the review of the sample reaches "ready to check" on the cheap model, with the run limit at 0.25, and every step is saved.
 - Stop and re-plan (testing strategy 7.5): if a review costs more than 5 cents on the cheap model, or if the line `cache_missed` shows that caching missed, redo the spending table of testing strategy 7.5 before any other paid run. Do not start another paid run until the owner has agreed to the new table. The planner reads the saved replies first, because a miss can have a cause that is not a fault: a part shorter than the smallest size the provider can cache, or a call that went to another provider. The owner decides what comes next.
@@ -12682,6 +12957,8 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 40 | Do the cost numbers stay in the log lines `call_finished` and `review_failed`? | S9-M6 | Yes. The app shows no cost on screen; the log is for finding where money went | Yes, keep them in the log (12 Dec 2026) | Owner |
 | 41 | Does the rule that a paid command needs a new yes after a limit stop stay a rule in the plan text, with no marker in the code? | S9-M6-T5 | Yes. One run on one sample, started by the owner; the total file already stops at $4.75 | Yes, keep it as a rule (12 Dec 2026) | Owner |
 | 42 | Must a `403` for a content policy or a guardrail block stop the review as a refused request (`RequestRefusedError`), not be asked again as an unreadable reply? | S9-M4-T5 | Yes. A policy block on the same text gives the same block, and a second try costs money | Yes, map it to `RequestRefusedError` (12 Dec 2026) | Owner |
+| 43 | The service charges for a reply that the app cannot use. Does the guard count the cost that such a reply names? | S9-M6-T2 | Yes. Else the count can be too low. A reply with no readable cost keeps the hold | Yes (13 Dec 2026) | Owner |
+| 44 | A reply holds no count of reused text (`cached_tokens` is null). Is it read as 0, and the reply used? | S9-M6-T2 | Yes. The count changes no cost; the only effect is a possible false cache warning | Yes (13 Dec 2026) | Owner |
 
 ## 7. Done when
 
@@ -12718,6 +12995,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 13 Dec 2026 | New task S9-M4-T9, run before S9-M4-T8, from the review of milestone 4. Noted and not changed. For milestone 5: Ctrl+C during a call does not stop the client's tries. For milestone 6: a `200` reply that the app cannot use (for example a null text) is billed and its cost is not kept, and so may be a reply whose body cannot be decoded; a null `cached_tokens` would refuse a good reply, so check the real recordings | Owner approved |
 | 13 Dec 2026 | New task S9-M5-T9, run first in milestone 5: Ctrl+C sends no new try. The diffs of S9-M5-T1, T2, T5 and T6 do not apply to the merged code and are to be made again | Owner approved |
 | 13 Dec 2026 | The diffs of S9-M5-T1 to T7 are made again on the merged code. Two changes of behaviour: the key check (S9-M5-T4) answers False for a key that is not printable ASCII and sends nothing, and reports a body it cannot decode as no network, as S9-M4-T9 does; `--private-mode` (S9-M5-T6) cannot be given with `--confirm` or another option of the privacy list. Also: the tests of S9-M5-T6 and T7 type a party before they confirm The owner approved the two changes of behaviour (13 Dec 2026) | The old diffs did not apply after milestone 1 |
+| 13 Dec 2026 | The diffs of S9-M6-T2 and T3 are made again on the merged code. S9-M6-T2 also counts the cost of a failed reply that names one, and reads a null `cached_tokens` as 0. The paid-run tests of S9-M6-T3 type a party before they confirm. The owner approved the two changes of behaviour (questions 43 and 44) | Problems left by the milestone 4 review |
 
 ## 9. Notes for the next stage
 
@@ -12746,3 +13024,6 @@ Not yet.
 | 13 Dec 2026 | S9-M5-T1 to T7, T9 | Built in the box from diffs that the planner made again. The code is the same as the plan's diffs, byte for byte | The first diffs did not apply after milestone 1 | No |
 | 13 Dec 2026 | S9-M5-T2 | The done-when search still matched one sentence in the `core` README; T8 removed it | The plan gives that sentence to T8 | No |
 | 13 Dec 2026 | S9-M5-T8 | Written by the planner, not by the box | The task edits `docs/spec.md` and `docs/plans/`, which the box does not edit | No |
+| 13 Dec 2026 | S9-M6-T1 to T4 | Built in the box. The code is the same as the plan's diffs, byte for byte | As planned | No |
+| 13 Dec 2026 | S9-M6-T1 | The full check ran after the commit, not before it | The owner-table guard refuses an uncommitted change that edits code and an owner table together | No |
+| 13 Dec 2026 | S9-M6-T4 | The planner made the `docs/plans/README.md` row and the status lines, merged two sentences of the `cli` README that said the same thing, and updated the `adapters` row of the package README | The box does not edit `docs/plans/` | No |

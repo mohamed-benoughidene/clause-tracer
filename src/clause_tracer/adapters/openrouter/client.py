@@ -9,6 +9,11 @@ and is a jittered, growing wait when it does not. A wait longer than
 `LONGEST_WAIT_SECONDS` is not slept: the error is raised at once with the
 wait, because the runner cannot cancel a sleep.
 
+A caller may pass `before_attempt`. It runs before each request, retries included,
+and an error it raises stops the call (the spend guard of S9-M6-T2 uses it). A
+caller may also pass `on_failed_cost`. It gets the cost of a try that failed
+when the answer names one.
+
 The key is asked for on every call, so a changed key applies from the next
 call (ADR 0005). It is used for one header and kept nowhere else: not in a
 repr, a log line, an error or an error's chain.
@@ -19,6 +24,7 @@ import random
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
+from decimal import Decimal
 from email.utils import parsedate_to_datetime
 
 import httpx2
@@ -64,6 +70,8 @@ class OpenRouterClient:
         jitter: Callable[[], float] = random.random,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         base_url: str = BASE_URL,
+        before_attempt: Callable[[], None] | None = None,
+        on_failed_cost: Callable[[Decimal], None] | None = None,
     ) -> None:
         quiet_transport_logs()
         self._key = key
@@ -71,6 +79,8 @@ class OpenRouterClient:
         self._jitter = jitter
         self._now = now
         self._url = base_url + CHAT_PATH
+        self._before_attempt = before_attempt
+        self._on_failed_cost = on_failed_cost
         self._http = httpx2.Client(transport=transport, timeout=TIMEOUT)
 
     def __repr__(self) -> str:
@@ -97,6 +107,8 @@ class OpenRouterClient:
             if attempt > 0:
                 assert failure is not None
                 self._pause(attempt, failure.wait_seconds)
+            if self._before_attempt is not None:
+                self._before_attempt()
             result = self._send(content, request, private=private)
             if isinstance(result, AiReply):
                 _LOG.info(
@@ -111,6 +123,9 @@ class OpenRouterClient:
                 )
                 return result
             failure = result
+            cost = failure.cost_usd
+            if cost is not None and self._on_failed_cost is not None:
+                self._on_failed_cost(cost)
             wait = failure.wait_seconds
             too_long = wait is not None and wait > LONGEST_WAIT_SECONDS
             if not failure.retry or too_long:

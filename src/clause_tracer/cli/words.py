@@ -68,6 +68,17 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "The AI service turned down the app’s request at step {n}. Nothing done so far is "
         "lost. Check that the app is up to date, then run clause-tracer resume --review {id}."
     ),
+    ("spend_limit_reached", None): (
+        "A limit of paid runs is reached at step {n}. Nothing done so far is lost."
+    ),
+    ("no_cost_reported", None): (
+        "{service} sent a reply with no cost at step {n}, so the paid run stopped. Nothing "
+        "done so far is lost."
+    ),
+    ("spend_ledger_unreadable", None): (
+        "The file that keeps the total of paid runs cannot be read or written, so the paid "
+        "run stopped. Nothing done so far is lost."
+    ),
     ("model_reply_invalid", None): (
         "The AI service sent a reply that the app couldn’t read, at step {n}. Nothing done so "
         "far is lost. Run clause-tracer resume --review {id} to try again."
@@ -387,6 +398,10 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "clause-tracer send --review {id}."
     ),
     ("review_ready", None): ("Review {id} ran every step and is ready to check."),
+    ("cache_missed", None): (
+        "{n} calls asked {service} to reuse a part it had seen, and it did not. Check the "
+        "result before the next paid run."
+    ),
     ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
     ("key_saved", None): ("The {service} key is saved. Check it with clause-tracer key check."),
     ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),

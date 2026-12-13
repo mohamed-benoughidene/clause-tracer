@@ -16,7 +16,17 @@ Wires the modules together and is the only place that reads files, prints and st
 | `list` | none | Prints one line per review, sorted by id, and changes nothing. The name appears only on a terminal. |
 | `key` | `set` or `check` | `set` asks for the OpenRouter key and saves it in the system password store. `check` asks OpenRouter whether it accepts the saved key, and reads the HTTP status only: no account detail is shown. |
 
-The commands print no cost. `send` and `resume` refuse with `sending_closed` until the owner opens sending.
+The commands print no cost. In the `clause-tracer` command, `send` and `resume` refuse with `sending_closed` until the owner says go; the owner's paid tool, below, sends behind the spend guard.
+
+| File | What it does |
+| --- | --- |
+| `spend_guard.py` | The spend guard of a paid run. `SpendGuard` is an `AiClient` that checks the run limit and the $4.75 total before each try, writes a hold to the ledger, and replaces it with the cost the reply reports. `SpendLedger` reads and writes the running total in `paid-run-total.json`, outside the repo. |
+
+### Tools for the owner
+
+| File | What it does |
+| --- | --- |
+| `paid.py` | `python -m clause_tracer.cli.paid --run-limit <number> <command>` runs a normal command with the real OpenRouter client behind the spend guard. The run limit is required. It prints no amount, and prints `cache_missed` after a run that missed the cache. |
 
 The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `pick_playbook`, `not_interrupted`, `not_ready_to_rerun` and `playbook_deleted`. `no_key` and `sending_closed` give exit 2 too, `key_rejected` and `key_not_checked` give exit 4, and `key_empty` gives exit 5. The passphrase refusals `passphrase_mismatch`, `passphrase_empty`, `passphrase_unreadable` and `no_terminal` give exit 5. Ctrl+C outside a run gives exit 6 with `stopped_by_user`. A closed output, such as a pipe whose reader has gone, stops the command with exit 5 and no words (`is_closed_output`). `review` reads at most one byte over each size limit, prints the playbook line before it reads the contract, and deletes the new review if its source file is not saved. An empty privacy list still shows the caution and the confirm command. The words of a refusal and its exit code are in `REFUSAL_EXIT`; `error_values` fills the words of a fault; `plain_words` gives a row with no code; `privacy_items` builds one `PrivacyItem` per placeholder; `ctrl_c_cancels` turns Ctrl+C into a cancel during a run.
 

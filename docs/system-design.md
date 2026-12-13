@@ -807,7 +807,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Requests:** the request builder with a strict `response_format` schema, `require_parameters`, and zero-retention routing in private mode. It never sends `temperature`, and Response Healing stays off.
   - **Calls:** `httpx2` with timeouts and three tries more after the first (four requests at most, Spec 6.2) with jitter and `Retry-After`, and no body or header ever logged. The position prompt puts the contract part first and the position last, and the adapter marks the first part for caching (`match_position_v2`).
   - **Other calls:** the cached-token count on every call, with a warning when caching misses; the key check and model list (Spec 8.1).
-  - **Spend ledger:** a cap per run and a $4.75 total, built and tested with the replay client before any key is used.
+  - **Spend ledger:** a cap per run and a $4.75 total, built and tested with the replay client before any key is used. The guard is on for paid runs only, and the app has no cap (owner, 12 Dec 2026, question 33). A failed reply that names its cost counts that cost; a failed try with none counts the hold; a missing or null `cached_tokens` counts as 0 (questions 43 and 44).
   - **First milestone, before anything is sent** (owner, 3 Dec 2026, N10 and N20; 4 Dec 2026, open question 9): the four privacy fixes (untick, merge, split, replace text), computing the doubt marks, and typed party details on the command line.
 - **Governed by.** ADR 0005 and its amendment, ADR 0010 and its amendments, ADR 0013 and its amendment, ADR 0015.
 - **Changed from the report.** No local stub server. The adapter is tested against saved bodies through `httpx2.MockTransport`, not `respx` (ADR 0005 and ADR 0013 amendments).
