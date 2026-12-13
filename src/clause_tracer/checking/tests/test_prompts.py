@@ -110,3 +110,16 @@ def test_a_slot_of_the_task_part_must_be_given() -> None:
         render_messages(prompt, {"contract": "C", "retry_note": ""})
     with pytest.raises(ValueError):
         render_messages(prompt, {"contract": "C", "task": "T", "retry_note": "", "extra": "x"})
+
+
+def test_the_position_prompt_v2_puts_the_contract_first_and_the_task_last() -> None:
+    v1 = load_prompt("match_position", 1)
+    v2 = load_prompt("match_position", 2)
+    assert v1.system == v2.system
+    assert "{clauses}" in v2.user_template
+    assert "{placeholder_rule}" in v2.user_template
+    assert v2.task_template is not None
+    for slot in ("{topic}", "{level_sentences}", "{retry_note}"):
+        assert slot in v2.task_template
+        assert slot not in v2.user_template
+    assert "{clauses}" not in v2.task_template
