@@ -73,7 +73,7 @@ def test_pdf_without_the_white_line_has_no_hidden_finding(tmp_path: Path) -> Non
     document = read_file_in_child(out.read_bytes(), name=out.name)
 
     assert document.hidden == ()
-    assert WHITE_LINE not in document.text
+    assert WHITE_LINE not in " ".join(document.text.split())  # the PDF wraps the line
 
 
 def test_pdf_sample_keeps_the_white_line(tmp_path: Path) -> None:
@@ -85,3 +85,4 @@ def test_pdf_sample_keeps_the_white_line(tmp_path: Path) -> None:
         finding for finding in document.hidden if finding.reason is HiddenReason.LOW_CONTRAST
     ]
     assert len(findings) == 1
+    assert WHITE_LINE in " ".join(document.text.split())
