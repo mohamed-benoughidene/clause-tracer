@@ -605,3 +605,20 @@ def test_a_broken_retry_keeps_the_good_first_values() -> None:
         assert values["c1"].number == Decimal(30)
         assert values["c2"].evidence is None
         assert len(client.requests) == 2
+
+
+def test_a_clause_id_in_brackets_is_read() -> None:
+    outcome, client = _run({"extract": [_reply(clause_id="[c1]")]})
+    assert [value.clause_id for value in outcome.values] == [ClauseId("c1")]
+    assert outcome.dropped_ids == 0
+    assert len(client.requests) == 1
+
+
+def test_a_governing_law_reply_with_its_clause_id_in_brackets_is_confirmed() -> None:
+    outcome, _ = _run_two_law_clauses(
+        [
+            _law_reply("England and Wales", LAW_QUOTES[0], "[c1]"),
+            _law_reply("Algeria", LAW_QUOTES[1], "[c2]"),
+        ]
+    )
+    assert [law.clause_id for law in outcome.governing_laws] == [ClauseId("c1"), ClauseId("c2")]

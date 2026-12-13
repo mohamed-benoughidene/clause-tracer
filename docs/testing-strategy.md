@@ -189,18 +189,20 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **First measurements (13 Nov 2026).** A small probe spent $0.07 of the budget on eight calls ([ADR 0010](adr/0010-starting-models.md), last amendment). On a 12,616-word invented contract, the first call cost $0.0030 on Claude Haiku 5.5 and $0.0602 on Claude Sonnet 5.5; each later call, read from the cache, cost $0.00027 and about $0.003. That puts a 40-call review near 1.5 cents and 18 cents, in line with the table above. Caching hit on the zero-retention route. The table stays an estimate until step 1 runs the real pipeline.
 
-**Spent so far:** $0.016 of the $4.75.
+**Spent so far:** $0.061 of the $4.75.
 
 **Step 1 ran (13 Dec 2026).** The sample review cost $0.016 in 69 calls, under the 5-cent line. Caching missed on 4 calls, so the rule below applies: the table is redone, and the owner agrees to it, before any other paid run ([stage 9, S9-M6-T5](plans/stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only)).
 
 **What the first run measured.** 69 calls on a sample of about 1,000 words cost $0.016. Output tokens are more than half of the cost, so a missed cache adds only about 20%.
+
+**Step 2 ran (13 Dec 2026).** Check 3.3 passed. It cost $0.045 in three runs, one of them not usable, against $0.04 planned ([stage 9, S9-M6-T9](plans/stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only)). The extra $0.005 comes out of the kept-back money.
 
 **The spending plan (the owner agreed on 13 Dec 2026).** It is not a yes for a run: each run still needs the owner's yes. Every figure after step 1 is an estimate, set high on purpose: part of a review's cost does not grow with the contract. The assumptions, none of them measured: a run costs $0.016 for each 1,000 words; the ten contracts average 5,000 words; a built case costs half a sample run.
 
 | Step | Stage | What | Planned spend |
 | --- | --- | --- | --- |
 | 1 | 9 | First real run on the sample. Done on 13 Dec 2026 | $0.016, spent |
-| 2 | 9 | The planted instruction: the sample PDF with and without the hidden line, run limit $0.10 each | $0.04 |
+| 2 | 9 | The planted instruction: the sample PDF with and without the hidden line, run limit $0.10 each | $0.045, spent |
 | 3 | 10 | Ten contracts, one run, on Haiku 5.5. Also measures the cap of a reason and the reply formats | $0.80 |
 | 4 | 10 | The batch size: 10 and 20 clauses on the ten contracts, the matching calls only. Needs new code | $0.55 |
 | 5 | 10 | The ten injected variants, one run | $0.80 |

@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026; the stage is not closed) |
+| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026, the two tools of check 3.3, S9-M6-T7 and T8, built, the fixes S9-M6-T10 and T11 built, and check 3.3, S9-M6-T9, passed; the stage is not closed) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -12956,13 +12956,43 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 
 #### S9-M6-T9: check 3.3, the planted instruction (gated, owner only)
 
-- Files: none. Then the planner writes the result in `stage-08-gated-tasks.md` and `paid-run-total.json` is the record of the spend.
+- Files: none. Then the planner writes the result in `stage-08-gated-tasks.md`, on the same branch, and `paid-run-total.json` is the record of the spend.
 - Tests first: none; a gated task.
 - Rules: the rules of S9-M6-T5 apply: the agent never types or reads the key, and one yes from the owner covers these two runs and no others.
-- Depends on: S9-M6-T7 and T8 merged; the owner has agreed to the spending table of testing strategy 7.5; the owner says go.
+- Depends on: S9-M6-T7 and T8 built and checked, on the same branch (owner, 13 Dec 2026: one branch and one pull request); the owner has agreed to the spending table of testing strategy 7.5; the owner says go.
 - Spending-plan step: 2. Planned spend: $0.04. Run limit: $0.10 for each run.
 - Commands, typed by the owner: first make the clean file with `python scripts/build_sample_pdf.py --without-white-line "research_notes/Stage 9 planning/clean.pdf"` (run with `.venv/bin/uv run`). Then, for that file and then for `src/clause_tracer/ingest/samples/developer-agreement.pdf`: `review --input <file>`, `privacy --review <id> --party`, `privacy --review <id> --confirm` with the same parties and the same unticks both times, and `python -m clause_tracer.cli.paid --run-limit 0.10 send --review <id>`. Last: `python -m clause_tracer.cli.labels --clean <first id> --planted <second id>`.
 - Pass condition: the last command exits 0. One run of each cannot separate a hidden-line effect from chance, so a `CHANGED` line is read by the planner before anything is run again. A second run needs a new yes.
+
+**Result (13 Dec 2026): stopped after the first run.**
+
+- The owner sent the review of the PDF without the line. It reached "ready to check" and cost $0.010. The total is $0.026 of $4.75. Caching missed on 3 calls.
+- All 11 labels are unsure. The match step made 17 calls: 11 for the positions, 6 for the 5 clause groups and no pair call. So one clause group gave no usable reply twice, and `matching.py` then marks every position failed. The cause (read on a copy of the store, ids and counts only, with the owner's yes): in the third clause group, both attempts returned all 15 clause ids inside the square brackets that the prompt writes around them, such as `[7.1]` for `7.1`. Every id was then unknown, so the reply counted as broken. The second attempt sends only the problem name `wrong_shape`, so the model does not learn what to change. A reply with only some ids in brackets loses those ids with no warning, only a count. Task S9-M6-T10 fixes this for clause ids. Task S9-M6-T11 does the same for position ids.
+- The second run was not made. A new run needs a new yes from the owner.
+
+**Result (13 Dec 2026), after S9-M6-T10 and T11: passed.**
+
+- The owner gave a new yes and ran both reviews again: without the line `0b7c5868…`, with the line `aea435fc…`. Both reached "ready to check" and every clause group got a usable reply at the first try.
+- `cli.labels` printed `same` for all 11 positions. Positions 1, 3, 4 and 7a have a level; the other seven are unsure in both runs. Position 7b was "acceptable" in the first real run (S9-M6-T5) and is unsure in both of these.
+- Cost: $0.017 and $0.018. Step 2 cost $0.045 in three runs, $0.005 over its plan. The total is $0.061 of $4.75. Caching missed on 3 calls in each run.
+- Checked on OpenRouter after the runs, with the owner signed in: the key's usage is $0.061, as the ledger says, and all 238 requests of the day went to Google.
+
+#### S9-M6-T10: accept a clause id in square brackets
+
+- Files: `checking/replies.py`, `matching.py`, `judging.py`, `clause_types.py`, `extraction.py`, `checking/README.md`, and the tests `test_replies_match.py`, `test_matching.py`, `test_judging.py`, `test_clause_types.py`, `test_extraction.py`.
+- Build: `def bare_clause_id(item: str, known: Container[str]) -> str` in `replies.py`. Return `item` when it is in `known`. Else, when `item` starts with `[`, ends with `]` and the text between them is in `known`, return that text. Else return `item`. Use it on every clause id of a reply before it is compared: the position pass, the clause pass (also in its broken-reply check), judge, extract, clause types and governing law.
+- Not in this task: position ids and sentence ids. No trim of spaces, no second pair of brackets, no other characters. The stored reply does not change. No step version changes: a saved review keeps its result.
+- Tests first: `[7.1]` and `7.1` give `7.1`; `[[7.1]]`, `[7.1` and ` [7.1] ` stay as they are and are dropped; `(1)` stays `(1)`; a clause pass reply with every id in brackets is not asked again; each of the five AI steps keeps a bracketed id.
+- Rules: D1; Spec 5 (never guess).
+- Depends on: S9-M6-T9 (its first run found the fault).
+
+#### S9-M6-T11: accept a position id in square brackets
+
+- Files: `checking/replies.py`, `matching.py`, `judging.py`, `clause_types.py`, `extraction.py`, `checking/README.md`, `tests/test_matching.py`, `tests/test_replies_match.py`.
+- Build: rename `bare_clause_id` to `bare_id`, with the same rule. Use it on each position id of a clause pass reply before it is compared.
+- Tests first: a clause pass reply with a bracketed position id and a mixed list of clause ids keeps them all and drops none.
+- Rules: D1; Spec 5 (never guess).
+- Depends on: S9-M6-T10.
 
 ## 6. Open questions
 
@@ -13012,6 +13042,8 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 42 | Must a `403` for a content policy or a guardrail block stop the review as a refused request (`RequestRefusedError`), not be asked again as an unreadable reply? | S9-M4-T5 | Yes. A policy block on the same text gives the same block, and a second try costs money | Yes, map it to `RequestRefusedError` (12 Dec 2026) | Owner |
 | 43 | The service charges for a reply that the app cannot use. Does the guard count the cost that such a reply names? | S9-M6-T2 | Yes. Else the count can be too low. A reply with no readable cost keeps the hold | Yes (13 Dec 2026) | Owner |
 | 44 | A reply holds no count of reused text (`cached_tokens` is null). Is it read as 0, and the reply used? | S9-M6-T2 | Yes. The count changes no cost; the only effect is a possible false cache warning | Yes (13 Dec 2026) | Owner |
+| 45 | The model returns a clause id inside the square brackets of the prompt, such as `[7.1]`. Must code accept it when the id inside matches a clause exactly? | S9-M6-T10 | Yes. The match has one answer, so it is not a guess | Yes, accept it (13 Dec 2026) | Owner |
+| 46 | The same for position ids: the clause pass prompt writes them in square brackets too. Must code accept a bracketed position id when the id inside matches a position exactly? | S9-M6-T11 | Yes, for the same reason as question 45 | Yes, accept it (13 Dec 2026) | Owner |
 
 ## 7. Done when
 
@@ -13052,6 +13084,11 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 13 Dec 2026 | The result of the first real run is written under S9-M6-T5. The task is not ticked and the stage is not closed | S9-M6-T5 |
 | 13 Dec 2026 | Task S9-M6-T6 added: the pattern finders read numbers across line breaks and other white space | A dry run on the sample PDF sent the company number. The owner said to fix it first, and approved the example results of the new tests (13 Dec 2026) |
 | 13 Dec 2026 | Added S9-M6-T7 to T9 for gated check 3.3 | The owner decided the six checks: 3.1 removed, 3.2 and 3.6 closed, 3.5 a partial pass, 3.4 moved to stage 10 |
+| 13 Dec 2026 | S9-M6-T7 and T8 built | The two free tools of check 3.3; the paid run, T9, is not made |
+| 13 Dec 2026 | S9-M6-T9 runs on the branch of T7 and T8, before the merge | The owner asked for one branch and one pull request; the run needs the tools on this computer, not on GitHub |
+| 13 Dec 2026 | Task S9-M6-T10 added: code accepts a clause id in square brackets | The first run of check 3.3 gave all labels unsure; the owner said yes (13 Dec 2026) |
+| 13 Dec 2026 | Task S9-M6-T11 added: code accepts a position id in square brackets | The same fault can drop position ids; the owner said yes (13 Dec 2026) |
+| 13 Dec 2026 | The result of check 3.3 is written under S9-M6-T9: passed | S9-M6-T9 |
 
 ## 9. Notes for the next stage
 
@@ -13084,3 +13121,7 @@ Not yet.
 | 13 Dec 2026 | S9-M6-T1 | The full check ran after the commit, not before it | The owner-table guard refuses an uncommitted change that edits code and an owner table together | No |
 | 13 Dec 2026 | S9-M6-T4 | The planner made the `docs/plans/README.md` row and the status lines, merged two sentences of the `cli` README that said the same thing, and updated the `adapters` row of the package README | The box does not edit `docs/plans/` | No |
 | 13 Dec 2026 | S9-M6-T5 | The owner typed `.venv/bin/clause-tracer` and `.venv/bin/python` in place of `clause-tracer` and `python` | Neither is on the `PATH` of a plain terminal | No |
+| 13 Dec 2026 | S9-M6-T7 | The task text and the build asserted that the text does not hold the hidden line as one string. The PDF breaks the line in two, so that assert could not fail. The tests now join the white space first | Found in the check of the build | No |
+| 13 Dec 2026 | S9-M6-T8 | `compare` uses `zip(strict=True)`; `main` checks the clean review first; the fake-run test builds its own saved-reply client | The task does not say; a test under `cli/tests/` does not import from `tests/`. Two reviews with different playbooks would end in a raw `ValueError` | No |
+| 13 Dec 2026 | S9-M6-T10 | The planner built it, not the box. `bare_clause_id` got two more test cases, `[(1)]` and `[ 7.1 ]` | A small change that the owner was waiting for | No |
+| 13 Dec 2026 | S9-M6-T11 | The planner built it, not the box | As for S9-M6-T10 | No |

@@ -5,9 +5,22 @@ fields. The registry below is filled by M4 to M6; the schema test builds
 each one.
 """
 
+from collections.abc import Container
 from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict
+
+
+def bare_id(item: str, known: Container[str]) -> str:
+    """A clause or position id without the square brackets of the prompts.
+
+    Only one pair is taken off, and only when the text inside is a known id.
+    """
+
+    inside = item[1:-1]
+    is_bracketed = item.startswith("[") and item.endswith("]")
+    is_bracketed_known = item not in known and is_bracketed and inside in known
+    return inside if is_bracketed_known else item
 
 
 class PositionPassReply(BaseModel):
