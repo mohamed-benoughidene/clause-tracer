@@ -137,7 +137,6 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "The playbook of review {id} was deleted, so the review can't be re-run. Its results "
         "are kept. Start a new review with another playbook to check the contract again."
     ),
-    ("rerun_calls", None): ("This re-run will make about {n} AI calls."),
     ("rerun_party_kept", None): ("Your party details were kept."),
     ("rerun_reset", None): (
         "{position} changed in the playbook, so its decision and your label were cleared. "

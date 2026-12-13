@@ -11,7 +11,7 @@ choice. The names and addresses never change there (Spec 4.2).
 import dataclasses
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, TextIO
+from typing import TextIO
 
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
@@ -29,7 +29,6 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.runner import check_steps
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
-    Clause,
     Party,
     Playbook,
     PositionCheck,
@@ -40,8 +39,6 @@ from clause_tracer.core import (
     ReviewNotFoundError,
     ReviewStatus,
     ReviewStore,
-    WordsRule,
-    estimate_calls,
     positions_same_levels,
 )
 
@@ -219,8 +216,6 @@ def _print_plan(
     *,
     party_kept: bool,
 ) -> None:
-    calls = _call_estimate(store, review_id, current)
-    _line(stream, plain_words("rerun_calls", None, {"n": calls}))
     if party_kept:
         _line(stream, plain_words("rerun_party_kept", None, {}))
     for check in carried.reset:
@@ -229,16 +224,6 @@ def _print_plan(
     for check in carried.orphaned:
         topic = _topic(previous, check.position_id)
         _line(stream, plain_words("rerun_orphan", None, {"position": screen_text(topic)}))
-
-
-def _call_estimate(store: ReviewStore, review_id: ReviewId, playbook: Playbook) -> int:
-    record = store.load_latest_derived(review_id, "split")
-    clauses = 0
-    if record is not None:
-        shape: Any = tuple[Clause, ...]
-        clauses = len(decode(record.output, shape, part="derived"))
-    words = sum(isinstance(position.rule, WordsRule) for position in playbook.positions)
-    return estimate_calls(len(playbook.positions), words, clauses)
 
 
 def _topic(playbook: Playbook, position_id: PositionId) -> str:

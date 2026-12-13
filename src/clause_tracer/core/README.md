@@ -1,7 +1,7 @@
 # core
 
 ## Purpose
-Pure rules and shapes: every shape, port, error and fake; label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost estimate. No files, network, clock or AI: only `__main__` reads a file (Constitution S1, S2).
+Pure rules and shapes: every shape, port, error and fake; label picking, playbook checks, output scans, the last check before drawing, auto-delete dates and the cost so far. No files, network, clock or AI: only `__main__` reads a file (Constitution S1, S2).
 
 ## Spec
 `docs/spec.md` sections 4.1 (playbook checks), 5 (labelling rules), 6.1 step 8 (pick labels), 6.2 (rules for every AI step) and 9 (cost and auto-delete).
@@ -169,9 +169,6 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `QuoteFold` | `text: str, to_original: tuple[int, ...]` | The Spec 2 quote-check fold, with its index map; one entry per folded character plus a last entry equal to the original length |
 | `DrawAllowed` | `evidence: Evidence` | The last check before drawing approved this evidence |
 | `DrawRefused` | `failure: DrawFailure` | The last check refused; a separate type, so a refusal cannot pass as an approval (I4) |
-| `CallPrices` | `input_per_million: Decimal, cached_input_per_million: Decimal, output_per_million: Decimal` | US dollars per million tokens, passed in by the caller (ADR 0015) |
-| `CostInputs` | `positions: int, words_positions: int, clauses: int, contract_tokens: int, prices: CallPrices` | The input of the pre-run estimate (section 7) |
-| `CostRange` | `calls: int, low_usd: Decimal, high_usd: Decimal` | The estimate: the call count, and the cost from "cache hits on every call" (low) to "never hits" (high) |
 | `CostTotal` | `known_usd: Decimal, unpriced_calls: int` | A review's cost: the sum of known prices, and the number of AI calls with no price (N18) |
 | `ReviewRow` | `review_id: ReviewId, schema_version: int, name: str, status: ReviewStatus, playbook_id: PlaybookId, privacy_mode: PrivacyMode, created_at: datetime, last_change: datetime` | A review's own row: its status, playbook, privacy mode and real last change (Spec 6.3, 9) |
 | `RawRecord` | `record_id: RecordId, schema_version: int, review_id: ReviewId, kind: RawKind, payload: bytes, saved_at: datetime` | Raw data other than AI records, append-only (section 5.1, D1) |
@@ -259,8 +256,6 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are 
 | `request_sha256(request: AiRequest) -> str` | the sha256 of the exact request | `hashlib.sha256(request_json_bytes(request)).hexdigest()`. Keys the cache, the resume and the replay fake (system design 7) |
 | `total_cost(records: tuple[AiRecord, ...]) -> CostTotal` | the known cost so far, and the count of calls with no price | A record is priced only when it holds a reply whose usage holds a cost. A failed call counts as unpriced. A missing price is never estimated (N18, Q-B6) |
 | `due_at(last_change: datetime, days: int, protected_until: datetime \| None = None) -> datetime` | `last_change + timedelta(days=days)`, or `protected_until` when that is later | Pure; reads no clock. `ValueError("days must be 1 or more")` when `days < 1`; `ValueError("datetime must be timezone-aware")` for a naive datetime (Spec 9) |
-| `estimate_calls(positions: int, words_positions: int, clauses: int) -> int` | the AI calls of a review, from the table in system design 7 | Forward match per position, reverse-match batches and sort calls per 25 clauses, pair checks per 4 positions, one extraction per number/yes-no position, a judge and an explain call per words position (explain counts for words positions only, per system design 7). `TASK_TOKENS_PER_CALL = 1000`, `OUTPUT_TOKENS_PER_CALL = 400`. Raises `ValueError` on a negative count or `words_positions > positions` |
-| `estimate_cost(inputs: CostInputs) -> CostRange` | the call count, and the cost from "cache hits on every call" (low) to "never hits" (high) | Prices come from the caller (ADR 0015); both ends rounded half up to $0.0001. Raises `ValueError` on a negative count, `words_positions > positions`, or a negative price (Spec 9, system design 7) |
 | `is_due(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `now >= due_at(...)` | A clock behind `last_change` is never due, so a jump backwards deletes nothing (Spec 9, decided 14 Nov 2026) |
 | `in_warning_window(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `due_at(...) - WARNING_WINDOW <= now < due_at(...)` | The last three days before the due date; closed at the start, open at the end |
 | `protected_until_after_lowering(lowered_at: datetime) -> datetime` | `lowered_at + LOWERING_GRACE` | The end of the three-day grace held after the setting was lowered. `WARNING_WINDOW` and `LOWERING_GRACE` are both `timedelta(days=3)` |
@@ -287,7 +282,6 @@ The expected answers of the acceptance tests live in `tests/tables/`. Only the o
 | `playbook_checks.toml` | `id`, `positions` (position tables in the sample format), `problems` (`{ position, code }` tables, empty when the playbook passes) | S1-M3-T9 |
 | `auto_delete.toml` | `id`, `last_change`, `now`, `days`, `protected_until` (optional), then the expected `due_at`, `due`, `warning` | S1-M4-T5 |
 | `scans.toml` | `[lists]` (the eight word lists), `[caps]` (one length cap per `TextSlot`), and `[[case]]` rows: `id`, `text`, `slot`, `label`, `allowed_numbers`, `acceptable_limits`, `known_placeholders`, `defined_roles`, `personal_data`, `clause_numbers`, `quote`, `source_text`, `instruction_given`, then the expected `findings` | S1-M5-T1 |
-| `cost_estimate.toml` | `id`, `positions`, `words_positions`, `clauses`, `contract_tokens`, `input_per_million`, `cached_input_per_million`, `output_per_million`, then the expected `calls`, `low_usd`, `high_usd` | S1-M5-T9 |
 | `match_fold.toml` | `id`, `text`, `expected` (the folded text) | S2-M5-T1 |
 | `auto_delete_policy.toml` | `id`, `setting`, `now`, `later`, `before_days`, `after_days` (and the optional `*_previous_days` and `*_lowered_at` keys), then the expected `in_force` and `in_force_later` | S6-M1-T7 |
 | `lookalike.toml` | `id`, `text`, `flagged` (the flagged words, empty when none) | S8-M8-T1 |

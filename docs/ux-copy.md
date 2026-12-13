@@ -652,7 +652,6 @@ The command line prints one line per error or warning: these words, then the cod
 | `stopped_by_user` | Exit 6, Ctrl+C outside a run | Clause Tracer stopped because you pressed Ctrl+C. |
 | `not_ready_to_rerun` | Exit 2, `rerun` on a review that is not ready to check or done | Review [id] can't be re-run yet. Its status is [status]. A review can be re-run only when it is ready to check or done. Finish or resume it first. |
 | `playbook_deleted` | Exit 2, `rerun` on a review whose playbook was deleted | The playbook of review [id] was deleted, so the review can't be re-run. Its results are kept. Start a new review with another playbook to check the contract again. |
-| `rerun_calls` | Printed before a re-run starts | This re-run will make about [n] AI calls. |
 | `rerun_party_kept` | Printed before a re-run starts | Your party details were kept. |
 | `rerun_reset` | One line for each position whose rule changed | [position] changed in the playbook, so its decision and your label were cleared. Your note was kept. |
 | `rerun_orphan` | One line for each check whose position is no longer in the playbook | [position] is no longer in the playbook. Its decision and note are kept. |
