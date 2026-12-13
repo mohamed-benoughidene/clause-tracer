@@ -24,6 +24,7 @@ from clause_tracer.core import (
     Level,
     MatchFound,
     MatchOutcome,
+    ModelReplyInvalidError,
     ModelTimeoutError,
     NumberRule,
     Position,
@@ -191,9 +192,14 @@ def test_number_positions_are_not_judged() -> None:
 
 
 def test_failed_call_goes_to_failed_positions() -> None:
-    outcome, _, _ = _run({"judge": [ModelTimeoutError, ModelTimeoutError]})
+    outcome, _, _ = _run({"judge": [ModelReplyInvalidError, ModelReplyInvalidError]})
     assert outcome.judged == ()
     assert outcome.failed_positions == (PositionId("1"),)
+
+
+def test_a_service_error_goes_up_to_the_caller() -> None:
+    with pytest.raises(ModelTimeoutError):
+        _run({"judge": [ModelTimeoutError]})
 
 
 def test_the_prompt_holds_the_level_sentences_after_name_replacement() -> None:

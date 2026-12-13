@@ -11,6 +11,7 @@ from clause_tracer.core import (
     ClauseTracerError,
     DuplicateRecordError,
     InputTooLargeError,
+    RateLimitedError,
     ReviewCancelled,
     StarterPlaybookError,
 )
@@ -26,6 +27,44 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("config", "unreadable"): (
         "{file} isn’t a settings file Clause Tracer can read. Fix it or remove it, then run "
         "the command again."
+    ),
+    ("network_unavailable", None): (
+        "The internet dropped at step {n}. Nothing done so far is lost. Check your "
+        "connection, then run clause-tracer resume --review {id} to carry on."
+    ),
+    ("invalid_api_key", None): (
+        "OpenRouter turned down your key at step {n}. Nothing done so far is lost. Check your "
+        "key, then run clause-tracer resume --review {id} to carry on."
+    ),
+    ("no_credit", None): (
+        "Your OpenRouter credit ran out at step {n}. Add credit, then run clause-tracer "
+        "resume --review {id}. Nothing done so far is lost."
+    ),
+    ("rate_limited", "wait"): (
+        "The AI service is busy, or your key’s limit is reached. It asked for a wait of "
+        "{retry_after_seconds} seconds. Run clause-tracer resume --review {id} after that "
+        "wait. Finished steps aren’t paid for again."
+    ),
+    ("rate_limited", None): (
+        "The AI service is busy, or your key’s limit is reached. It gave no wait time, so try "
+        "again in a minute with clause-tracer resume --review {id}. Finished steps aren’t "
+        "paid for again."
+    ),
+    ("no_private_model", None): (
+        "No private-mode model is available for step {n} right now. Wait, then run "
+        "clause-tracer resume --review {id}. Nothing done so far is lost."
+    ),
+    ("model_timeout", None): (
+        "The AI service didn’t answer at step {n}. Nothing done so far is lost. Run "
+        "clause-tracer resume --review {id} to try again."
+    ),
+    ("request_refused", None): (
+        "The AI service turned down the app’s request at step {n}. Nothing done so far is "
+        "lost. Check that the app is up to date, then run clause-tracer resume --review {id}."
+    ),
+    ("model_reply_invalid", None): (
+        "The AI service sent a reply that the app couldn’t read, at step {n}. Nothing done so "
+        "far is lost. Run clause-tracer resume --review {id} to try again."
     ),
     ("secret_store_unavailable", None): (
         "The system’s password store didn’t answer, so the key that unlocks your reviews "
@@ -491,6 +530,8 @@ def variant_of(error: ClauseTracerError) -> str | None:
         if names_a_part:
             return "part"
         return "size"
+    if isinstance(error, RateLimitedError):
+        return None if error.retry_after_seconds is None else "wait"
     reason = error.context.get("reason")
     return reason if isinstance(reason, str) else None
 

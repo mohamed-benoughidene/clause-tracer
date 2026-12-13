@@ -22,7 +22,7 @@ def test_the_step_is_in_the_sent_steps_after_match() -> None:
 
 def test_the_step_names_its_prompts_and_inputs() -> None:
     spec = {spec.name: spec for spec in _steps()}["extract"]
-    assert spec.version == 1
+    assert spec.version == 2
     assert spec.prompt_hash == EXTRACT_PROMPT_HASH
     assert spec.prompt_steps == ("extract", "governing_law")
     assert spec.raw_inputs == (RawKind.PLAYBOOK_SNAPSHOT,)

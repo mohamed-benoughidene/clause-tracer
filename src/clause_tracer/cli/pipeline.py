@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from clause_tracer.adapters.storage.codec import decode
-from clause_tracer.checking.ai_text import TEXT_PROMPT_HASH, write_ai_text
+from clause_tracer.checking.ai_text import SAMPLE_LINES_PATH, TEXT_PROMPT_HASH, write_ai_text
 from clause_tracer.checking.clause_types import CLAUSE_TYPE_PROMPT_HASH, sort_not_covered
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
 from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
@@ -37,6 +37,7 @@ from clause_tracer.core import (
     ClauseId,
     ClauseTypes,
     Document,
+    Evidence,
     ExtractionOutcome,
     JudgeOutcome,
     Level,
@@ -67,9 +68,12 @@ from clause_tracer.core import (
     ToolLabel,
     UnreadableFileError,
     WrittenBy,
+    clauses_deciding_first,
+    judged_deciding_first,
     label_all,
     original_to_sent_span,
     unreadable_spans,
+    values_deciding_first,
 )
 from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
 from clause_tracer.ingest import split_clauses
@@ -372,6 +376,7 @@ def match_step() -> StepSpec:
         step_inputs=("read", "split", "links", "anonymise", "sent_text"),
         run=run,
         prompt_steps=("match_position", "match_clause", "match_pair"),
+        data_files=(STARTER_KEYWORDS,),
     )
 
 
@@ -453,7 +458,7 @@ def extract_step() -> StepSpec:
 
     return StepSpec(
         name="extract",
-        version=1,
+        version=2,
         output_shape=ExtractionOutcome,
         output_many=False,
         prompt_hash=EXTRACT_PROMPT_HASH,
@@ -540,16 +545,22 @@ def _needs_ai_text(position: Position, label: ToolLabel, values: Sequence[Checke
     return judged_words or vague_value
 
 
+def _quote_evidence(label: ToolLabel, values: Sequence[CheckedValue]) -> Evidence | None:
+    """The first confirmed evidence of the label, or of its values."""
+
+    found = list(label.evidence)
+    if not found:
+        found = [value.evidence for value in values if value.evidence is not None]
+    return found[0] if found else None
+
+
 def _evidence_quote(document: Document, label: ToolLabel, values: Sequence[CheckedValue]) -> str:
     """The first confirmed quote of the label, or of its values, as text."""
 
-    spans = [evidence.quote for evidence in label.evidence]
-    if not spans:
-        spans = [value.evidence.quote for value in values if value.evidence is not None]
-    if not spans:
+    evidence = _quote_evidence(label, values)
+    if evidence is None:
         return ""
-    span = spans[0]
-    return document.text[span.start : span.end]
+    return document.text[evidence.quote.start : evidence.quote.end]
 
 
 def _text_scan_context(
@@ -617,7 +628,8 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
             link_map=link_map,
             clauses=clauses,
         )
-        labels = label_all(playbook, inputs, unreadable_spans(document))
+        unreadable = unreadable_spans(document)
+        labels = label_all(playbook, inputs, unreadable)
         clause_numbers = {clause.id: clause.number for clause in clauses}
         clause_headings = {clause.id: clause.heading for clause in clauses}
         ai = CallerAiClient(call.ai)
@@ -628,14 +640,20 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         panels: list[PositionPanel] = []
         for position, item, label in zip(playbook.positions, inputs, labels, strict=True):
             ai_parts = None
-            if _needs_ai_text(position, label, item.values):
+            values = values_deciding_first(item, unreadable)
+            judged_levels = judged_deciding_first(item, unreadable)
+            if _needs_ai_text(position, label, values):
                 kind: Literal["words", "vague"] = (
                     "words" if position.type is PositionType.WORDS else "vague"
                 )
-                raw_quote = _evidence_quote(document, label, item.values)
-                if raw_quote:
+                raw_quote = _evidence_quote(document, label, values)
+                evidence = _quote_evidence(label, values)
+                if raw_quote and evidence is not None:
                     quote = hide(raw_quote)
-                    clause_ids = _match_clause_ids(item.match)
+                    # The AI names the clause that the quote comes from.
+                    clause_ids = clauses_deciding_first(
+                        _match_clause_ids(item.match), evidence.clause_id
+                    )
                     clause_number = clause_numbers.get(clause_ids[0]) if clause_ids else None
                     ai_parts = write_ai_text(
                         kind=kind,
@@ -662,7 +680,8 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                 build_panel(
                     position=position,
                     label=label,
-                    values=item.values,
+                    values=values,
+                    first_clause=judged_levels[0].clause_id if judged_levels else None,
                     match=item.match,
                     templates=templates,
                     snapshot_is_starter=playbook.starter,
@@ -675,7 +694,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
 
     return StepSpec(
         name="text",
-        version=1,
+        version=2,
         output_shape=PositionPanel,
         output_many=True,
         prompt_hash=TEXT_PROMPT_HASH,
@@ -692,6 +711,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         ),
         run=run,
         prompt_steps=("words_text", "vague_text"),
+        data_files=(TEMPLATES_PATH, SAMPLE_LINES_PATH),
     )
 
 
@@ -734,13 +754,14 @@ def types_step() -> StepSpec:
 
     return StepSpec(
         name="types",
-        version=1,
+        version=2,
         output_shape=ClauseTypes,
         output_many=False,
         prompt_hash=CLAUSE_TYPE_PROMPT_HASH,
         raw_inputs=(),
         step_inputs=("match", "extract", "sent_text", "split", "read", "anonymise"),
         run=run,
+        data_files=(CLAUSE_TYPES,),
         prompt_steps=("clause_type",),
     )
 

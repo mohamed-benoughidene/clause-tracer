@@ -234,7 +234,7 @@ the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the place finder; the known-name
 callable; the AI client; the call settings; the cancel check.
 
-Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)`.
+Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws, unconfirmed_law_clauses)`.
 
 - One extraction call runs for each `MatchFound` number or yes/no position,
   over its matched clauses, each clause shown with its sentences as
@@ -249,10 +249,15 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_law)
   fails the position.
 - Unknown clause or sentence ids are dropped from the reply and counted in
   `dropped_ids`.
-- The governing-law call runs for the first clause of `matches.governing_law`.
-  The law line `GoverningLaw(clause_id, place, evidence)` is kept only when
-  the place stands in the confirmed quote and is the text of one span that
-  `find_places` returns for it.
+- One governing-law call runs for each clause of `matches.governing_law`
+  (call keys `law`, `law2`, `law3` and so on). A law
+  `GoverningLaw(clause_id, place, evidence)` is kept only when the place
+  stands in the confirmed quote, the reply names the same clause, and the place
+  is the text of one span that `find_places` returns for it. Any other clause
+  goes to `unconfirmed_law_clauses`, in clause order (S9-M3-T8).
+- A number that the reply gives for a yes/no position is not kept: the raw
+  value, unit, start point, amount and total of that item are cleared, so a
+  yes/no value has no reasons (S9-M3-T7).
 
 Raises `ReviewCancelled` when `cancel()` is true before a call. It makes AI
 calls through `ai`.
@@ -339,7 +344,7 @@ key outside that grammar, a slot outside the closed list, or the slot
 `heading`, which has no source in stage 8.
 
 `build_panel(*, position, label, values, match, templates, snapshot_is_starter,
-clause_numbers, clause_headings, ai_parts=None) -> PositionPanel` picks the
+clause_numbers, clause_headings, ai_parts=None, first_clause=None) -> PositionPanel` picks the
 code-written sentences of one position's panel and fills their slots from
 checked values only: the number and unit as written, the limit of the
 snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
@@ -371,6 +376,7 @@ loads and passes in. `checking` reads only its own prompt files, in
 Matched clauses, checked quotes and values, evidence trails, labels, levels, panels of code and AI words, and not-covered clauses with their types.
 
 ## Known limits
+- Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of
   them can be refused. The caller asks again once.
@@ -392,8 +398,6 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 - A zero-width or bidi character removed from a quote that holds no marker
   still gives an unsure label (`quote_not_confirmed`), because that quote is
   checked once, against the original, and the check refuses it.
-- `build_panel` leaves out a panel part when a slot of its template has no source. It records nothing and shows no warning.
-- `sort_not_covered` gives no type to a clause when the reply names a type that is not on the list. The count is kept in `dropped_ids`, and no code in `cli` or `outputs` reads it.
 - The panel has no sentence for `lookalike_text` unless it is the first reason of an unsure label. Behind another reason, or on a walk-away from a clean quote, only the warning for the whole contract tells the user. `hidden_text` and `undecodable_text` behave the same way.
 
 ## Depends on

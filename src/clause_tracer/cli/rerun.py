@@ -16,9 +16,9 @@ from typing import Any, TextIO
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.commands import (
+    LogFaults,
     _latest_parties,
-    _LogFaults,
-    _run_sent,
+    run_sent,
     screen_text,
     sent_steps_for,
 )
@@ -95,7 +95,7 @@ def carry_checks(
 def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Run a sent review again on the playbook as it is now."""
 
-    with open_engine(env) as engine, _LogFaults(engine.logger) as faults:
+    with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
         row = engine.store.load_review(review_id)
         if row is None:
@@ -129,7 +129,7 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             carried,
             party_kept=not party_changed,
         )
-        return _run_sent(env, engine, row)
+        return run_sent(env, engine, row)
 
 
 def _ask_party(

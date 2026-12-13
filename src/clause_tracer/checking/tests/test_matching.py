@@ -17,6 +17,7 @@ from clause_tracer.core import (
     MatchFound,
     MatchOutcome,
     MatchUnconfirmed,
+    ModelReplyInvalidError,
     NetworkUnavailableError,
     NothingFound,
     Position,
@@ -248,10 +249,10 @@ def test_broken_reply_retries_once_with_a_note_then_fails_the_position() -> None
     assert "not_json" in requests[1].messages[-1].text
 
 
-def test_model_error_twice_is_call_failed() -> None:
+def test_a_reply_error_twice_is_call_failed() -> None:
     outcome, _ = _run(
         {
-            "match_position": [NetworkUnavailableError, NetworkUnavailableError],
+            "match_position": [ModelReplyInvalidError, ModelReplyInvalidError],
             "match_clause": ['{"clauses": []}'],
         },
         positions=(_words_position(),),
@@ -259,7 +260,19 @@ def test_model_error_twice_is_call_failed() -> None:
     )
     result = _result(outcome)
     assert isinstance(result, CallFailed)
-    assert result.code == "network_unavailable"
+    assert result.code == "model_reply_invalid"
+
+
+def test_a_service_error_goes_up_to_the_caller() -> None:
+    with pytest.raises(NetworkUnavailableError):
+        _run(
+            {
+                "match_position": [NetworkUnavailableError],
+                "match_clause": ['{"clauses": []}'],
+            },
+            positions=(_words_position(),),
+            clauses=_clauses("Payment is due in 30 days."),
+        )
 
 
 def test_governing_law_needs_cue_and_ai() -> None:

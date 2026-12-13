@@ -21,7 +21,7 @@ def test_the_step_is_in_the_sent_steps_after_text() -> None:
 
 def test_the_step_names_its_prompts_and_inputs() -> None:
     spec = {spec.name: spec for spec in _steps()}["types"]
-    assert spec.version == 1
+    assert spec.version == 2
     assert spec.prompt_hash == CLAUSE_TYPE_PROMPT_HASH
     assert spec.prompt_steps == ("clause_type",)
     assert spec.raw_inputs == ()

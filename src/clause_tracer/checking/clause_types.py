@@ -26,7 +26,7 @@ from clause_tracer.core import (
     CancelCheck,
     ClauseId,
     ClauseTypes,
-    ModelServiceError,
+    ModelReplyInvalidError,
     NotCoveredClause,
     ReviewCancelled,
 )
@@ -74,7 +74,7 @@ def _ask[M: BaseModel](
             raise ReviewCancelled({"step": "types"})
         try:
             reply = ai.complete(build(note))
-        except ModelServiceError:
+        except ModelReplyInvalidError:
             if attempt == 2:
                 return None
             continue
@@ -162,8 +162,9 @@ def sort_not_covered(
              known-name callable; the cancel check.
     Output:  ClauseTypes: one NotCoveredClause for each typed clause, in batch
              order, and the count of clause ids and type names dropped from
-             the replies. A batch that fails twice gives "Something else" for
-             each of its clauses.
+             the replies. A clause that the reply leaves out, or types
+             with a name outside the list, gets "Something else". A batch that
+             fails twice gives "Something else" for each of its clauses.
     Raises:  ReviewCancelled when cancel() is true before a call.
     Effects: AI calls through `ai` (T2).
     """
@@ -196,6 +197,11 @@ def sort_not_covered(
             )
             continue
         typed, dropped = _typed(reply, batch, known_types)
-        items.extend(typed)
+        by_clause = {item.clause_id: item for item in typed}
+        items.extend(
+            by_clause.get(clause.clause_id)
+            or NotCoveredClause(clause_id=clause.clause_id, clause_type=SOMETHING_ELSE)
+            for clause in batch
+        )
         dropped_total += dropped
     return ClauseTypes(items=tuple(items), dropped_ids=dropped_total)

@@ -45,7 +45,7 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 ## The recorded detector
 
-`RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1). `_detector_for` in `commands.py` builds it for `review`, `privacy` and `_run_sent`, and `CliEnv.detector_name` gives the name in the record.
+`RecordedDetector` in `recorded_detector.py` wraps a `PiiDetector` for one review. It hashes the text and reads the newest `DETECTOR_FINDINGS` raw record with that hash; when there is none, it asks the inner detector once and saves the hash, the detector's name and the spans. It never stores the text. A resume therefore never asks a newer model, so the list the user confirmed cannot drift (S7-M4-T1). `_detector_for` in `commands.py` builds it for `review`, `privacy` and `run_sent`, and `CliEnv.detector_name` gives the name in the record.
 
 ## Start-up
 
@@ -145,7 +145,7 @@ The reply is JSON and the codec validates it in strict mode, with no extra key a
 
 ## The runner
 
-`StepSpec` says what one step needs and what it returns: `name`, `version`, `output_shape`, `output_many`, `prompt_hash`, `raw_inputs`, `step_inputs`, `run` and `prompt_steps`. `prompt_steps` names the prompt steps that the step sends when they differ from its own name; an empty tuple means the step's name. A step's output is a shape exported from `core`, or a tuple of that shape when `output_many` is true. `StepCall` holds the review id, the raw records, the earlier outputs, the AI caller, the cancel check and the call settings, which the runner fills for a step that has a prompt hash. `run_steps` runs the steps in order, saves each output under its cache key and returns the outputs by step name. The runner changes no status while the steps run (N8).
+`StepSpec` says what one step needs and what it returns: `name`, `version`, `output_shape`, `output_many`, `prompt_hash`, `raw_inputs`, `step_inputs`, `run`, `prompt_steps` and `data_files`. `data_files` names the owner files that the step reads (word lists, panel sentences); the key holds the SHA-256 of each file, so an edit of one makes the step run again (S9-M3-T9). `prompt_steps` names the prompt steps that the step sends when they differ from its own name; an empty tuple means the step's name. A step's output is a shape exported from `core`, or a tuple of that shape when `output_many` is true. `StepCall` holds the review id, the raw records, the earlier outputs, the AI caller, the cancel check and the call settings, which the runner fills for a step that has a prompt hash. `run_steps` runs the steps in order, saves each output under its cache key and returns the outputs by step name. The runner changes no status while the steps run (N8).
 
 `run_sent_review` runs a review that is Running, moves it to Ready to check, Interrupted or Failed, sends one `ReviewInterrupted` or `ReviewFailed` event with the cost so far, and returns a `RunResult`. Once the run has started it returns the error in `RunResult.error` and does not raise it, so the command line maps it to its exit code and words. When the status cannot be written, the result's status is Running, which the next start-up sweep moves to Interrupted, and that store error replaces the run's error. When the AI records cannot be read, `cost` and the event's cost fields are null. A last event the sink cannot take is dropped. `RunResult` holds `status`, `error`, `step`, `index` and `cost`.
 
@@ -153,7 +153,7 @@ The reply is JSON and the codec validates it in strict mode, with no extra key a
 
 ## The cache key
 
-The key of a finished step is the SHA-256 of the canonical JSON of six named fields: `step`, `version`, `prompt_hash`, `model`, `privacy_mode` and `inputs`. A field that a step does not use is `null` (Q-F1, open question 6). `inputs` holds the SHA-256 of every raw record the step reads, under `raw:<kind>`, and of every step output it reads, under `step:<name>`, in save order.
+The key of a finished step is the SHA-256 of the canonical JSON of six named fields: `step`, `version`, `prompt_hash`, `model`, `privacy_mode` and `inputs`. A field that a step does not use is `null` (Q-F1, open question 6). A step with `data_files` adds a seventh field, `data_files`, the list of the SHA-256 of each file; a step with none keeps the six fields, so its key does not change. A changed owner file changes the key of the AI output as well, so the step runs again, but the AI calls are found by their request hash and are not paid for again when the request is the same (S9-M3-T9). `inputs` holds the SHA-256 of every raw record the step reads, under `raw:<kind>`, and of every step output it reads, under `step:<name>`, in save order.
 
 A finished AI step is kept while its inputs are unchanged, whatever the current model or privacy mode, so Resume never pays again for a finished step after a model change (N5). Its output is saved twice: under its full key, and under its input key, which is the same six fields with `model` and `privacy_mode` null (`input_key`). A run tries the full key first, then the input key. A changed input, step version or prompt hash runs the step again. This closes ADR 0005 action item 3.
 
@@ -210,6 +210,6 @@ A log line and a details text hold codes, class names, ids, counts and costs. Th
 - On Windows, an `OSError` with `EINVAL` that reaches `main` is treated as a closed output: exit 5, with no words and no log line.
 - A `logs` folder that exists but is read-only does not stop a command. Python prints "--- Logging error ---" and a traceback.
 - On Windows, a command started just after an engine crashed can get `engine_busy` for a short time.
+- In the words of a model-service failure, `[n]` is the number of the step in the runner (about 12 steps), not the "step 2 of 4" of the screens. The rows `invalid_api_key` and `no_private_model` are for the command line only. Stage 9, milestone 5, changes both.
 - The process that reads a file has a time limit and a memory limit, but it is not a security sandbox ([Not a sandbox](#not-a-sandbox)).
 - A Draft made before stage 7 has a `find` record of version 1, made with no detector. When it is sent, `find` runs again as version 2 and the detector's findings are saved, but the user is not shown them, because the confirmed list is a separate record (stage 7 question 8).
-- The step cache key does not hold the owner's data files: `checking/templates/panel.toml`, `starters/starter_keywords.toml`, `starters/clause_types.toml` and `checking/prompt_files/sample_lines.toml`. After a change to one of them, a saved result can be used again.
