@@ -7833,9 +7833,7 @@ index 15efde4..fd7307d 100644
 
 **Ctrl+C during a call (decided by the owner, 13 Dec 2026).** Ctrl+C sends no new try and ends the wait between tries. The try already sent finishes, and a good reply is saved. S9-M5-T9 builds the pause that does this. Every place that builds the real client for a run passes `sleep=cancellable_sleep`: the line in `build_cli_env` that opens sending, and the paid tool of milestone 6.
 
-**Before this milestone is built (found 13 Dec 2026).** On `main` with milestones 1 to 4, the diffs of S9-M5-T1, T2, T5 and T6 do not apply (rejected hunks in `docs/ux-copy.md`, `cli/refusals.py` and its test, `cli/rerun.py`, `core/__init__.py`, `cli/_wiring.py`, `cli/env.py`, `cli/__main__.py` and `cli/commands.py`). The planner makes these diffs again, on top of S9-M5-T9.
-
-Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below). The docs and the prototype are described in prose only: where the prose and a diff differ for those files, the prose governs; for all other files the diff wins.
+Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. The docs and the prototype are described in prose only: where the prose and a diff differ for those files, the prose governs; for all other files the diff wins.
 
 What changes for the user:
 
@@ -7846,7 +7844,7 @@ What changes for the user:
 
 Left to milestone 6: the spend ledger, the cap, the cache-miss warning and the first real run. Real sending stays closed until the owner says go after the first real run; the line that connects `make_ai_client` in `build_cli_env`).
 
-Order: S9-M5-T9 first, then S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree without the `cli` code of milestone 1; the planner proves them on the merged code before this milestone is built. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **After milestones 1 to 4 are merged and before milestone 5 is built, the planner applies these diffs again on the merged code, corrects the plan text, and shows the change to the owner** (owner, 12 Dec 2026, question 34). The implementing agent never merges by hand. **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
+Order: S9-M5-T9 first, then S9-M5-T1 to T8 as written. **STATUS: on 13 Dec 2026 the planner made the diffs again on `main` with milestones 1 to 4. They were applied from this file with `git apply`, in order, starting with S9-M5-T9, and ruff, mypy, the import rules, the copy lint and the tests passed. The changes to the docs and the prototype that are in prose only are not proven. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **After milestones 1 to 4 are merged and before milestone 5 is built, the planner applies these diffs again on the merged code, corrects the plan text, and shows the change to the owner** (owner, 12 Dec 2026, question 34). The implementing agent never merges by hand. **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
 
 #### Decisions used by milestone 5
 
@@ -8165,7 +8163,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 ```diff
 --- a/docs/ux-copy.md
 +++ b/docs/ux-copy.md
-@@ -121,21 +121,20 @@
+@@ -121,21 +121,20 @@ Use the left column everywhere: screens, buttons, toasts, Help and the spec. Ter
  
  **Capitals:** sentence case for headings and buttons. Capitalise a label when it's named as a label: on stamps, in the group headings of the Labels list, and in "should be Walk-away, not Preferred". Use lower case when it describes something: "This one is a walk-away."
  
@@ -8189,7 +8187,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Toast | Past tense or a fact, 1 to 5 words. Longer news goes in a notice. | "Saved", "Copied", "Review deleted", "Key works. Saved." |
  | Panel lead | The label in one sentence, then the plain why. Name the level, never "good" or "bad". | "This one is a walk-away. You'd wait 60 days to be paid; your limit is 30." |
  | Source line | `[Label] by your playbook: [fact], your limit is [value].` Code writes it, and it sits inside “More” in the detail | "Acceptable by your playbook: the deposit is 25%, a level you accept." |
-@@ -158,18 +157,17 @@
+@@ -158,7 +157,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Secondary button (Welcome) | Check your own contract |
  | Back (Key) | Back |
  | Heading (Key) | Add your OpenRouter key |
@@ -8198,10 +8196,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Key field | OpenRouter key · placeholder `sk-or-…` · Show (a button that reveals the key; its label changes while the key is shown) |
  | Spaces trimmed | Spaces removed. (said when a pasted key had spaces or line breaks around it) |
  | Empty key | Paste your key first. It starts with sk-or-. |
- | Buttons (Key) | Save key (the primary button of this view) · Skip for now |
- | Checking state (new) | Checking key… |
--| Key works | Key works. Credit left: $3.10. Opening your reviews… |
-+| Key works | Key works. Opening your reviews… |
+@@ -168,8 +167,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Key error | OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-. |
  | Key guide summary | No key yet? Get one in 4 steps |
  | Step 1 | Create an OpenRouter account · openrouter.ai · free to sign up · [Open site (opens in your browser)] |
@@ -8211,7 +8206,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Step 3 | Turn off Safety Retention · In OpenRouter: Settings › Privacy. Then providers don't keep your contract, except for legally required safety screening. · [Open privacy settings (opens in your browser)] to `https://openrouter.ai/settings/privacy` |
  | Maintainer note (not on screen) | The privacy settings address is an assumption. Check it against OpenRouter before release (Spec 13). |
  | Step 4 | Create a key and paste it above · It starts with sk-or-. |
-@@ -194,7 +192,7 @@
+@@ -194,7 +192,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Keep it toast | Kept for another 30 days |
  | Row menu | More for [review name] (icon label) · Open · Rename · Delete… |
  | Auto-delete notice (new) | 2 reviews were deleted because they hadn't changed in 30 days. · [Change in Settings] · Dismiss (icon label) |
@@ -8220,24 +8215,23 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Rename dialog | Rename review · Name · Cancel / Save · toast: Saved |
  | Delete dialog | Delete “[name]”? · This removes the review, its labels and your notes from this computer. This can't be undone. · Running: This review is running. It will be stopped first. · Cancel / Delete review · toast: Review deleted |
  
-@@ -273,10 +271,9 @@
+@@ -273,9 +271,9 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Kept note | Kept: amounts, dates, durations, roles like “the Developer”, and England and Wales in the governing-law clause. |
  | Private mode | The switch, labelled Private mode for this review · Only providers that don't keep your contract. · the knob shows a bar when on and a ring when off · toasts: Private mode on · Private mode off |
  | Private off warning | Private mode is off. The contract goes to AI models that may keep it. Names and addresses are still replaced. Turn it back on unless you're sure. |
 -| Summary | 929 words go to OpenRouter, with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
 +| Summary | 929 words go to [service], with 7 details replaced: 2 people, 1 company, 2 addresses, 1 email and 1 ID number. |
  | Caution | The check can miss things. Look over the marked words. |
--| Cost | About $0.42 and 3 minutes · credit left: $3.10 |
--| Over credit | This review costs about $0.42. You have $0.30 left. If the credit runs out, the review stops. You can resume it once you add credit. · [Add credit (opens in your browser)] [Send anyway] |
+-| Cost | About $0.42 and 3 minutes |
 +| Time | About 3 minutes |
  | Offline (new) | Sending for review needs the internet. Your draft is saved. |
  | Footer | [Back to party details] [Send for review] |
  
-@@ -285,21 +282,21 @@
+@@ -284,21 +282,21 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Element | Copy |
  | --- | --- |
  | Stages | 1 Reading the pages · 2 Matching clauses · 3 Judging the labels · 4 Writing the notes. A status pie beside the title fills as the review runs. Under the title, the small step that is running: Reading the pages: Linking references and defined terms · Matching clauses: Matching clauses to positions, Pulling out the quotes and values, Checking each quote against the contract · Judging the labels: Picking labels from the numbers, Judging the wording · Writing the notes: Writing the explanations, Sorting the not-covered parts. (The stepper in the bar shows Contract, Contract check and Privacy check done, and Review current.) |
--| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 of about $0.42 · About 4 min left · footer: Credit left: $3.10 |
+-| Progress | Step 1 of 4 · Reading the pages · Spent so far $0.05 of about $0.42 · About 4 min left |
 -| Progress, later steps | Step [n] of 4 · [stage] · Spent so far [amount] of about $0.42 · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
 +| Progress | Step 1 of 4 · Reading the pages · About 4 min left |
 +| Progress, later steps | Step [n] of 4 · [stage] · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
@@ -8246,7 +8240,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Reading log | Reading log · Hide finished lines · Show finished lines · other stop lines: Matched 12 of 65 clauses to positions. · Judged 6 of 11 positions. · Stopped at step 3. Credit ran out. · Stopped at step 3. No private-mode model was available. |
  | Leave note | You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step. There is no “Run in background” button: Home and the window tabs already leave the screen. |
 -| Wrong key | Interrupted at step 2 of 4 · Matching clauses · OpenRouter turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
--| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 of about $0.42 · Paused · footer: Paused · credit left: $3.10 (no credit: Credit left: $0.00 · paused) |
+-| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Spent so far $0.02 of about $0.42 · Paused · footer: Paused |
 +| Wrong key | Interrupted at step 2 of 4 · Matching clauses · [service] turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
 +| Interrupted progress | Interrupted at step [n] of 4 · [stage] · Paused · footer: Paused |
  | No internet | The internet dropped at step 2. Resume picks up from the first unfinished step. · log: Stopped at step 2. The internet dropped. |
@@ -8255,14 +8249,14 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Rate limit, with a wait time | Interrupted at step 2 of 4 · Matching clauses · The AI service is busy, or your key's limit is reached. It asked for a wait of 30 seconds. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service asked for a wait of 30 seconds. |
  | Rate limit, no wait time | The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service is busy. |
  | No private model | No private-mode model is available for step 3 right now. Wait and resume, or turn private mode off for this review. · [Turn private mode off…] |
--| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] · footer: Credit left: $2.71 (the cost is shown once, above) |
+-| Done | Your review is ready · Cost $0.39 · Took 4 min · [Open the review] (the cost is shown once, above) |
 -| Cancel dialog | Cancel this review? · So far it has cost $0.05 of about $0.42. Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
 +| Done | Your review is ready · Took 4 min · [Open the review] |
 +| Cancel dialog | Cancel this review? · Finished steps are kept, so you won't pay for them again. · Keep running / Cancel review |
  | Private off dialog | Turn private mode off for this review? · The contract goes to AI models that may keep it. Names and addresses are still replaced. · Cancel / Turn off. Turning private mode on again is one click and asks nothing. One toast follows the switch: Private mode on · Private mode off. The dialog is on the Privacy check, and on the running screen after “Turn private mode off…”. |
  
  ### 4.7 Review (`review.html`)
-@@ -309,7 +306,7 @@
+@@ -308,7 +306,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Element | Copy |
  | --- | --- |
  | Title | [review name] · [playbook] · playbook as of 5 Nov, 10:31 |
@@ -8271,7 +8265,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Practice banner | Practice review · One label here is wrong on purpose. Find it, open it and fix it. Real reviews work the same way. [Start a real review] |
  | Playbook changed | Your playbook changed after this review ran. The labels use the old limits. [Re-run] · The review never shows more than one banner: this one and the practice banner are the only two. |
  | Read first: unedited starter | Row: Example playbook, unedited. It opens in the column: Example playbook, unedited · This review uses the example playbook, unedited. Its limits are examples, not yours. · [Make the limits yours] [Got it] · [All labels] |
-@@ -404,10 +401,10 @@
+@@ -403,10 +401,10 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
  | Suggestions | Suggestions · [n] · One per clause. The original file is never changed. Suggestions go in the message you send. · Written with AI · label is information only · Written by you · label is information only · [Edit] [Remove] | code; each suggestion: AI or user, as its line says |
  | Remove suggestion | Remove this suggestion? · It won't go in the message. The clause in the contract is unchanged. · Cancel / Remove · toast: Suggestion removed | code |
  | Link warning | Open a link from the contract? · This link comes from the contract, so it may not be safe. It opens in your browser, outside Clause Tracer. · [address] · Cancel / Open link · toast: Opened in your browser | code |
@@ -8284,7 +8278,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Practice answer | Practice review · Position 10 · My liability is capped · You found it. This label was wrong: § 11.1 says your liability is unlimited, so it should be Walk-away, not Preferred. With no cap you could owe far more than the whole fee. · Real reviews can be wrong too, so always read the clause. · Your position: your liability is capped at the fees paid · Tool label / It should be · [Change it to Walk-away] [Back to the practice review] · toast: Changed to Walk-away. (“You found it.” is a fact, so it stays; the toast has no praise.) | code |
  
  ### 4.8 Output (`output.html`)
-@@ -511,9 +508,9 @@
+@@ -510,9 +508,9 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
  | Element | Copy |
  | --- | --- |
  | Groups (owner, 15 Nov 2026) | A list on the left opens one group at a time, so the page never shows every setting at once: General (Colours, Text size, Notify when a review finishes) · AI and key (OpenRouter key, Model choice) · Privacy · Storage and data (auto-delete, where files are kept, Delete) · About. Each group opens with one line: General “How the app looks and when it speaks up.” · AI and key “The OpenRouter key, and which model does each step.” · Privacy “What may leave this computer.” · Storage and data “12 reviews on this computer. Nothing is removed without asking first.” · About “Clause Tracer 1.0.0 · Functional Source License · Not legal advice.” Storage rows: Delete reviews after no changes for · Where files are kept · ~/.local/share/clause-tracer; then “Delete”: All reviews (Playbooks, customers and the key stay.) and Everything. Each setting is a row: its name and one line on the left, its control on the right. Old links such as `#ai-key`, `#advanced` and `#storage` open the group that holds them. |
@@ -8297,7 +8291,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | Privacy | Private mode for new reviews · Only providers that don't keep your contract. Reviews you've already started keep their own setting. |
  | Notes toggle | Send “why this matters” notes to the AI · Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes. · [What gets sent] |
  | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |
-@@ -536,7 +533,7 @@
+@@ -535,7 +533,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
  | Words used in this app | There are four labels, plus grey for parts no position covers. Each is shown as a stamp. · Preferred, Acceptable, Walk-away, Unsure: the same definitions as the review's “?” ·  Not covered: No position covers this part. |
  | Legal terms in plain English | Indemnity, Limitation of liability, Governing law, Termination, Confidential information, Intellectual property (IP), Work made for hire, Non-compete, Warranty, Force majeure (definitions as in the prototype) |
  | Key guide | Get an OpenRouter key · Create an account, add credit, turn off Safety Retention, create a key. · [Open the key guide] [Key settings] |
@@ -8306,16 +8300,16 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | What's protected | Your reviews, playbooks and key are encrypted on this computer. That protects them from other people who use the computer, and from someone who takes the disk. · It doesn't protect them from harmful software running in your own account. Keep your system up to date, and keep its disk encryption on. · Deleting a review destroys its key, so it can't be read again. A backup of this computer made earlier may still hold it. |
  | Shortcuts | Ctrl+K Commands · J Next unchecked · ] / [ Next / previous label · 1 / 2 / 3 Decide on a walk-away or unsure label · Ctrl+F Find in contract · [See all shortcuts] · Ctrl+/ opens the full list. The card shows the five above. The full list opens in a “Keyboard shortcuts” dialog with a Close button and holds every shortcut: those five, then M Merge a box with the next one (Contract check) · S Split a box (Contract check) · Esc Close a dialog or menu · Ctrl+/ Open this list. |
  | Legal | Not legal advice · Clause Tracer isn't a lawyer, and this isn't legal advice. · Free to use, including for paid work. Source available under the Functional Source License, with no warranty. Each version becomes Apache 2.0 two years after its release. Sample contract: Dominic Fallows, CC BY-SA 4.0. · [Read the licence (opens in your browser)] |
-@@ -556,7 +553,7 @@
+@@ -555,7 +553,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
  | Element | Copy |
  | --- | --- |
  | Command palette | Search commands · Ctrl+K |
--| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Credit left: $3.10 · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
+-| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · OpenRouter key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
 +| Sidebar | New review · Reviews · Playbooks · Customers · Settings · Help · [service] key saved · Private mode: On · Collapse menu (Expand menu when folded; Ctrl+B does the same). Folded, each item shows its words as a tooltip, and the logo is the symbol alone, “Clause Tracer”. |
  | Window tabs | Home (icon label) · the review's name on its tab · Close tab, [review name] (icon label) · New review (icon label, the “+”) · the strip is labelled Open reviews |
  | Toasts | Saved · Copied · Private mode on · Private mode off |
  | Close buttons | Close (icon label) |
-@@ -596,8 +593,8 @@
+@@ -595,8 +593,8 @@ The command line prints one line per error or warning: these words, then the cod
  | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
  | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
  | `network_unavailable` | Exit 4 | The internet dropped at step [n]. Nothing done so far is lost. Check your connection, then run `clause-tracer resume --review [id]` to carry on. |
@@ -8326,7 +8320,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | `rate_limited` `wait` | Exit 4, the service gave a wait time | The AI service is busy, or your key’s limit is reached. It asked for a wait of [retry_after_seconds] seconds. Run `clause-tracer resume --review [id]` after that wait. Finished steps aren’t paid for again. |
  | `rate_limited` | Exit 4 | The AI service is busy, or your key’s limit is reached. It gave no wait time, so try again in a minute with `clause-tracer resume --review [id]`. Finished steps aren’t paid for again. |
  | `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
-@@ -672,6 +669,17 @@
+@@ -671,6 +669,17 @@ The command line prints one line per error or warning: these words, then the cod
  | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
  | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
  | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
@@ -8344,7 +8338,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  | `list_row` | Output of `list`, no code, standard output is a terminal | Review [id]: [name], [status], last changed [date] |
  | `list_row` `hidden` | Output of `list`, no code, standard output isn’t a terminal | Review [id]: [status], last changed [date] |
  | `list_row` `damaged` | Output of `list`, no code | Review [id]: this review is damaged, so it can’t be shown. |
-@@ -701,7 +709,7 @@
+@@ -738,7 +747,7 @@ Version 1 is English only (Spec 9). Write now so translation later is cheap:
  
  - Build sentences from whole strings with placeholders (`[n] positions aren't checked yet`), never by joining fragments. Arabic and French change word order.
  - Give every count its own singular and plural string ("1 playbook" / "2 playbooks"). Arabic has more plural forms.
@@ -8355,7 +8349,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  
 --- a/src/clause_tracer/cli/refusals.py
 +++ b/src/clause_tracer/cli/refusals.py
-@@ -18,6 +18,11 @@
+@@ -18,6 +18,11 @@ REFUSAL_EXIT: Mapping[str, ExitCode] = MappingProxyType(
          "passphrase_unreadable": ExitCode.LOCAL,
          "no_terminal": ExitCode.LOCAL,
          "stopped_by_user": ExitCode.INTERRUPTED,
@@ -8364,12 +8358,12 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 +        "key_not_checked": ExitCode.MODEL_SERVICE,
 +        "no_key": ExitCode.USAGE,
 +        "sending_closed": ExitCode.USAGE,
-     }
- )
- 
+         "party_needs_name": ExitCode.USAGE,
+         "bad_party_number": ExitCode.USAGE,
+         "need_party": ExitCode.USAGE,
 --- a/src/clause_tracer/cli/tests/test_refusals.py
 +++ b/src/clause_tracer/cli/tests/test_refusals.py
-@@ -23,6 +23,11 @@
+@@ -23,6 +23,11 @@ def test_refusal_exit_codes() -> None:
          "passphrase_unreadable": ExitCode.LOCAL,
          "no_terminal": ExitCode.LOCAL,
          "stopped_by_user": ExitCode.INTERRUPTED,
@@ -8378,12 +8372,12 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 +        "key_not_checked": ExitCode.MODEL_SERVICE,
 +        "no_key": ExitCode.USAGE,
 +        "sending_closed": ExitCode.USAGE,
-     }
-     assert dict(REFUSAL_EXIT) == expected
- 
+         "party_needs_name": ExitCode.USAGE,
+         "bad_party_number": ExitCode.USAGE,
+         "need_party": ExitCode.USAGE,
 --- a/src/clause_tracer/cli/tests/test_words.py
 +++ b/src/clause_tracer/cli/tests/test_words.py
-@@ -39,6 +39,7 @@
+@@ -39,6 +39,7 @@ ALLOWED_SLOTS = frozenset(
      {
          "id",
          "n",
@@ -8393,7 +8387,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
          "status",
 --- a/src/clause_tracer/cli/words.py
 +++ b/src/clause_tracer/cli/words.py
-@@ -16,6 +16,12 @@
+@@ -16,6 +16,12 @@ from clause_tracer.core import (
      StarterPlaybookError,
  )
  
@@ -8406,7 +8400,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  _WORDS: dict[tuple[str, str | None], str] = {
      ("internal", None): (
          "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. "
-@@ -33,11 +39,11 @@
+@@ -33,11 +39,11 @@ _WORDS: dict[tuple[str, str | None], str] = {
          "connection, then run clause-tracer resume --review {id} to carry on."
      ),
      ("invalid_api_key", None): (
@@ -8420,7 +8414,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
          "resume --review {id}. Nothing done so far is lost."
      ),
      ("rate_limited", "wait"): (
-@@ -382,6 +388,32 @@
+@@ -382,6 +388,32 @@ _WORDS: dict[tuple[str, str | None], str] = {
          "clause-tracer send --review {id}."
      ),
      ("review_ready", None): ("Review {id} ran every step and is ready to check."),
@@ -8453,7 +8447,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
      ("list_row", None): ("Review {id}: {name}, {status}, last changed {date}"),
      ("list_row", "hidden"): ("Review {id}: {status}, last changed {date}"),
      ("list_row", "damaged"): ("Review {id}: this review is damaged, so it can’t be shown."),
-@@ -445,7 +477,7 @@
+@@ -552,7 +584,7 @@ def words_key(error: BaseException, *, draft: bool = False) -> tuple[str, str |
  def words_for(key: str, variant: str | None, values: Mapping[str, str | int]) -> str:
      """Fill one row's text. A missing row for a named variant falls back to the general one."""
  
@@ -8462,7 +8456,7 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
  
  
  def plain_words(key: str, variant: str | None, values: Mapping[str, str | int]) -> str:
-@@ -465,10 +497,12 @@
+@@ -572,10 +604,12 @@ def message_line(key: str, variant: str | None, values: Mapping[str, str | int])
  
      text = _text_for(key, variant)
      if "{code}" in text:
@@ -8534,7 +8528,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
 ```diff
 --- a/docs/ux-copy.md
 +++ b/docs/ux-copy.md
-@@ -652,7 +652,6 @@
+@@ -652,7 +652,6 @@ The command line prints one line per error or warning: these words, then the cod
  | `stopped_by_user` | Exit 6, Ctrl+C outside a run | Clause Tracer stopped because you pressed Ctrl+C. |
  | `not_ready_to_rerun` | Exit 2, `rerun` on a review that is not ready to check or done | Review [id] can't be re-run yet. Its status is [status]. A review can be re-run only when it is ready to check or done. Finish or resume it first. |
  | `playbook_deleted` | Exit 2, `rerun` on a review whose playbook was deleted | The playbook of review [id] was deleted, so the review can't be re-run. Its results are kept. Start a new review with another playbook to check the contract again. |
@@ -8544,7 +8538,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  | `rerun_orphan` | One line for each check whose position is no longer in the playbook | [position] is no longer in the playbook. Its decision and note are kept. |
 --- a/src/clause_tracer/cli/rerun.py
 +++ b/src/clause_tracer/cli/rerun.py
-@@ -9,7 +9,7 @@
+@@ -11,7 +11,7 @@ choice. The names and addresses never change there (Spec 4.2).
  import dataclasses
  from collections.abc import Sequence
  from datetime import datetime
@@ -8553,15 +8547,15 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  
  from clause_tracer.adapters.storage.codec import decode, encode
  from clause_tracer.cli._wiring import new_record_id
-@@ -21,7 +21,6 @@
+@@ -29,7 +29,6 @@ from clause_tracer.cli.refusals import CommandRefused
  from clause_tracer.cli.runner import check_steps
  from clause_tracer.cli.words import plain_words
  from clause_tracer.core import (
 -    Clause,
+     Party,
      Playbook,
      PositionCheck,
-     PositionId,
-@@ -31,8 +30,6 @@
+@@ -40,8 +39,6 @@ from clause_tracer.core import (
      ReviewNotFoundError,
      ReviewStatus,
      ReviewStore,
@@ -8570,21 +8564,19 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
      positions_same_levels,
  )
  
-@@ -143,8 +140,6 @@
-     previous: Playbook,
-     carried: CarryResult,
+@@ -219,8 +216,6 @@ def _print_plan(
+     *,
+     party_kept: bool,
  ) -> None:
 -    calls = _call_estimate(store, review_id, current)
 -    _line(stream, plain_words("rerun_calls", None, {"n": calls}))
-     _line(stream, plain_words("rerun_party_kept", None, {}))
+     if party_kept:
+         _line(stream, plain_words("rerun_party_kept", None, {}))
      for check in carried.reset:
-         topic = _topic(current, check.position_id)
-@@ -152,16 +147,6 @@
-     for check in carried.orphaned:
-         topic = _topic(previous, check.position_id)
+@@ -231,16 +226,6 @@ def _print_plan(
          _line(stream, plain_words("rerun_orphan", None, {"position": screen_text(topic)}))
--
--
+ 
+ 
 -def _call_estimate(store: ReviewStore, review_id: ReviewId, playbook: Playbook) -> int:
 -    record = store.load_latest_derived(review_id, "split")
 -    clauses = 0
@@ -8593,12 +8585,14 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
 -        clauses = len(decode(record.output, shape, part="derived"))
 -    words = sum(isinstance(position.rule, WordsRule) for position in playbook.positions)
 -    return estimate_calls(len(playbook.positions), words, clauses)
- 
- 
+-
+-
  def _topic(playbook: Playbook, position_id: PositionId) -> str:
+     for position in playbook.positions:
+         if position.id == position_id:
 --- a/src/clause_tracer/cli/tests/test_rerun.py
 +++ b/src/clause_tracer/cli/tests/test_rerun.py
-@@ -5,13 +5,13 @@
+@@ -5,7 +5,7 @@ import io
  from datetime import datetime
  from decimal import Decimal
  from pathlib import Path
@@ -8607,14 +8601,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  
  import pytest
  
- import clause_tracer.ingest
- from clause_tracer.adapters.keyring import InMemoryPasswordBackend
--from clause_tracer.adapters.storage.codec import decode, encode
-+from clause_tracer.adapters.storage.codec import encode
- from clause_tracer.cli._wiring import CancelFlag
- from clause_tracer.cli.commands import privacy, resume, review, send
- from clause_tracer.cli.engine import Engine, open_engine
-@@ -24,7 +24,6 @@
+@@ -24,7 +24,6 @@ from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient
  from clause_tracer.cli.words import plain_words
  from clause_tracer.core import (
      CheckDecision,
@@ -8622,7 +8609,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
      Direction,
      Level,
      NumberRule,
-@@ -40,9 +39,7 @@
+@@ -41,9 +40,7 @@ from clause_tracer.core import (
      ReviewStatus,
      Unit,
      Wording,
@@ -8632,7 +8619,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  )
  
  SAMPLE_CONTRACT = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
-@@ -226,22 +223,13 @@
+@@ -229,22 +226,13 @@ def test_rerun_keeps_the_privacy_check(tmp_path: Path) -> None:
      assert after == before
  
  
@@ -8659,7 +8646,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  def test_steps_before_the_snapshot_hit_the_cache(tmp_path: Path) -> None:
 --- a/src/clause_tracer/cli/words.py
 +++ b/src/clause_tracer/cli/words.py
-@@ -137,7 +137,6 @@
+@@ -137,7 +137,6 @@ _WORDS: dict[tuple[str, str | None], str] = {
          "The playbook of review {id} was deleted, so the review can't be re-run. Its results "
          "are kept. Start a new review with another playbook to check the contract again."
      ),
@@ -8678,7 +8665,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  
  ## Spec
  `docs/spec.md` sections 4.1 (playbook checks), 5 (labelling rules), 6.1 step 8 (pick labels), 6.2 (rules for every AI step) and 9 (cost and auto-delete).
-@@ -169,9 +169,6 @@
+@@ -169,9 +169,6 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
  | `QuoteFold` | `text: str, to_original: tuple[int, ...]` | The Spec 2 quote-check fold, with its index map; one entry per folded character plus a last entry equal to the original length |
  | `DrawAllowed` | `evidence: Evidence` | The last check before drawing approved this evidence |
  | `DrawRefused` | `failure: DrawFailure` | The last check refused; a separate type, so a refusal cannot pass as an approval (I4) |
@@ -8688,7 +8675,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  | `CostTotal` | `known_usd: Decimal, unpriced_calls: int` | A review's cost: the sum of known prices, and the number of AI calls with no price (N18) |
  | `ReviewRow` | `review_id: ReviewId, schema_version: int, name: str, status: ReviewStatus, playbook_id: PlaybookId, privacy_mode: PrivacyMode, created_at: datetime, last_change: datetime` | A review's own row: its status, playbook, privacy mode and real last change (Spec 6.3, 9) |
  | `RawRecord` | `record_id: RecordId, schema_version: int, review_id: ReviewId, kind: RawKind, payload: bytes, saved_at: datetime` | Raw data other than AI records, append-only (section 5.1, D1) |
-@@ -258,8 +255,6 @@
+@@ -259,8 +256,6 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are
  | `request_sha256(request: AiRequest) -> str` | the sha256 of the exact request | `hashlib.sha256(request_json_bytes(request)).hexdigest()`. Keys the cache, the resume and the replay fake (system design 7) |
  | `total_cost(records: tuple[AiRecord, ...]) -> CostTotal` | the known cost so far, and the count of calls with no price | A record is priced only when it holds a reply whose usage holds a cost. A failed call counts as unpriced. A missing price is never estimated (N18, Q-B6) |
  | `due_at(last_change: datetime, days: int, protected_until: datetime \| None = None) -> datetime` | `last_change + timedelta(days=days)`, or `protected_until` when that is later | Pure; reads no clock. `ValueError("days must be 1 or more")` when `days < 1`; `ValueError("datetime must be timezone-aware")` for a naive datetime (Spec 9) |
@@ -8697,7 +8684,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  | `is_due(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `now >= due_at(...)` | A clock behind `last_change` is never due, so a jump backwards deletes nothing (Spec 9, decided 14 Nov 2026) |
  | `in_warning_window(last_change: datetime, days: int, now: datetime, protected_until: datetime \| None = None) -> bool` | `due_at(...) - WARNING_WINDOW <= now < due_at(...)` | The last three days before the due date; closed at the start, open at the end |
  | `protected_until_after_lowering(lowered_at: datetime) -> datetime` | `lowered_at + LOWERING_GRACE` | The end of the three-day grace held after the setting was lowered. `WARNING_WINDOW` and `LOWERING_GRACE` are both `timedelta(days=3)` |
-@@ -285,7 +280,6 @@
+@@ -287,7 +282,6 @@ The expected answers of the acceptance tests live in `tests/tables/`. Only the o
  | `playbook_checks.toml` | `id`, `positions` (position tables in the sample format), `problems` (`{ position, code }` tables, empty when the playbook passes) | S1-M3-T9 |
  | `auto_delete.toml` | `id`, `last_change`, `now`, `days`, `protected_until` (optional), then the expected `due_at`, `due`, `warning` | S1-M4-T5 |
  | `scans.toml` | `[lists]` (the eight word lists), `[caps]` (one length cap per `TextSlot`), and `[[case]]` rows: `id`, `text`, `slot`, `label`, `allowed_numbers`, `acceptable_limits`, `known_placeholders`, `defined_roles`, `personal_data`, `clause_numbers`, `quote`, `source_text`, `instruction_given`, then the expected `findings` | S1-M5-T1 |
@@ -8707,7 +8694,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  | `lookalike.toml` | `id`, `text`, `flagged` (the flagged words, empty when none) | S8-M8-T1 |
 --- a/src/clause_tracer/core/__init__.py
 +++ b/src/clause_tracer/core/__init__.py
-@@ -21,9 +21,6 @@
+@@ -21,9 +21,6 @@ from clause_tracer.core.auto_delete import (
      protected_until_after_lowering,
  )
  from clause_tracer.core.checks import (
@@ -8717,7 +8704,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
      CostTotal,
      DrawAllowed,
      DrawRefused,
-@@ -31,7 +28,7 @@
+@@ -31,7 +28,7 @@ from clause_tracer.core.checks import (
      QuoteFold,
      ScanContext,
  )
@@ -8726,7 +8713,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  from clause_tracer.core.document import (
      Clause,
      Document,
-@@ -270,7 +267,6 @@
+@@ -271,7 +268,6 @@ __all__: list[str] = [
      "AutoDeletePolicy",
      "CallFailed",
      "CallInputs",
@@ -8734,24 +8721,24 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
      "CancelCheck",
      "can_move",
      "check_before_drawing",
-@@ -284,8 +280,6 @@
-     "Clock",
+@@ -285,8 +281,6 @@ __all__: list[str] = [
      "ConfigError",
      "CONTACT_WORDS",
+     "CorrectionAction",
 -    "CostInputs",
 -    "CostRange",
      "CostTotal",
      "CrossReference",
      "CustomerId",
-@@ -448,8 +442,6 @@
+@@ -449,8 +443,6 @@ __all__: list[str] = [
      "convert_to_unit",
      "days_in_force",
      "due_at",
 -    "estimate_calls",
 -    "estimate_cost",
      "evidence_reasons",
+     "judged_deciding_first",
      "find_lookalikes",
-     "plain_letters",
 --- a/src/clause_tracer/core/checks.py
 +++ b/src/clause_tracer/core/checks.py
 @@ -1,7 +1,7 @@
@@ -8763,10 +8750,11 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  """
  
  from dataclasses import dataclass
-@@ -54,35 +54,6 @@
+@@ -53,35 +53,6 @@ class DrawRefused:
+     failure: DrawFailure
  
  
- @dataclass(frozen=True, slots=True, kw_only=True)
+-@dataclass(frozen=True, slots=True, kw_only=True)
 -class CallPrices:
 -    """US dollars per million tokens, passed in by the caller (ADR 0015)."""
 -
@@ -8795,10 +8783,9 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
 -    high_usd: Decimal
 -
 -
--@dataclass(frozen=True, slots=True, kw_only=True)
+ @dataclass(frozen=True, slots=True, kw_only=True)
  class PlaybookProblem:
      """One failed playbook check (Spec 4.1); position_id is None for a whole-playbook problem."""
- 
 --- a/src/clause_tracer/core/cost.py
 +++ b/src/clause_tracer/core/cost.py
 @@ -1,86 +1,13 @@
@@ -8895,7 +8882,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
 --- a/src/clause_tracer/core/tests/test_cost.py
 +++ b/src/clause_tracer/core/tests/test_cost.py
-@@ -1,141 +1,13 @@
+@@ -1,142 +1,14 @@
 -"""The pre-run cost estimate (S1-M5-T10, system design 7, Spec 9)."""
 +"""The cost so far of a review (S1-M5-T10, system design 7, Spec 9)."""
  
@@ -8927,7 +8914,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
  from clause_tracer.core.tests.shapes_for_tests import make_record, make_reply
  
  NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
--
+ 
 -TABLE = TABLES_DIR / "cost_estimate.toml"
 -CASE_KEYS: frozenset[str] = frozenset(
 -    {
@@ -9036,10 +9023,11 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
 -    )
 -    estimate = estimate_cost(inputs)
 -    assert 0 <= estimate.low_usd <= estimate.high_usd
- 
+-
  
  def _record_with_cost(record_id: str, cost: Decimal | None) -> AiRecord:
-@@ -188,37 +60,3 @@
+     return dataclasses.replace(
+@@ -188,37 +60,3 @@ def test_failed_call_is_counted_as_unpriced() -> None:
      total = total_cost((failed,))
      assert total.known_usd == Decimal("0")
      assert total.unpriced_calls == 1
@@ -9079,7 +9067,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
 -        )
 --- a/src/clause_tracer/core/tests/test_shapes.py
 +++ b/src/clause_tracer/core/tests/test_shapes.py
-@@ -13,13 +13,10 @@
+@@ -13,13 +13,10 @@ from clause_tracer.core import (
      AiRequest,
      AutoDeletePolicy,
      CallFailed,
@@ -9093,7 +9081,7 @@ def total_cost(records: tuple[AiRecord, ...]) -> CostTotal:
      CostTotal,
      CrossReference,
      DefinedTerm,
-@@ -178,19 +175,6 @@
+@@ -179,19 +176,6 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
      QuoteFold: ("text", "to_original"),
      DrawAllowed: ("evidence",),
      DrawRefused: ("failure",),
@@ -9394,12 +9382,12 @@ def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> Non
 #### S9-M5-T4: the key check (`adapters/openrouter/key_check.py`)
 
 - Files: `src/clause_tracer/adapters/openrouter/__init__.py`, `src/clause_tracer/adapters/openrouter/key_check.py`, `src/clause_tracer/adapters/openrouter/tests/test_key_check.py`.
-- Tests first: the 5 test functions that the diff adds, written before the code: `test_accepted_key`, `test_rejected_key`, `test_other_status_raises_a_model_service_error`, `test_no_connection_and_timeout`, `test_body_and_key_never_reach_the_log`. Each has its input and expected value in the diff below.
+- Tests first: the 7 test functions that the diff adds, written before the code: `test_accepted_key`, `test_rejected_key`, `test_other_status_raises_a_model_service_error`, `test_no_connection_and_timeout`, `test_body_and_key_never_reach_the_log`, `test_a_key_that_cannot_be_sent_is_rejected_and_nothing_is_sent`, `test_a_body_that_cannot_be_decoded_is_a_network_error`. Each has its input and expected value in the diff below.
 - Rules: B1, S1, T1.
 - Depends on: none.
 
 
-One GET to `https://openrouter.ai/api/v1/key` with the key in the `Authorization` header. 200 means the key is accepted, 401 means it is not, and any other status raises the error of `failure_for_status`. The body holds the limit and the usage of the account. It is never read, kept or logged, because the app shows no account credit.
+One GET to `https://openrouter.ai/api/v1/key` with the key in the `Authorization` header. 200 means the key is accepted, 401 means it is not, and any other status raises the error of `failure_for_status`. The body holds the limit and the usage of the account. It is never read, kept or logged, because the app shows no account credit. A key that is not printable ASCII gives `False` and nothing is sent, and every request error of the library that is not a timeout becomes `NetworkUnavailableError`, as in S9-M4-T9.
 
 - Build: new file `adapters/openrouter/key_check.py`:
 
@@ -9429,18 +9417,24 @@ def check_key(
 ) -> bool:
     """True when OpenRouter accepts the key, False when it answers 401.
 
+    A key that is not printable ASCII is False, and nothing is sent: the
+    library's error for it holds the whole header.
+
     Raises NetworkUnavailableError when there is no connection, ModelTimeoutError
     on a timeout, and the error of `failure_for_status` for any other status.
     """
 
     quiet_transport_logs()
+    is_sendable = key.isascii() and key.isprintable()
+    if not is_sendable:
+        return False
     headers = {"Authorization": f"Bearer {key}"}
     try:
         with httpx2.Client(transport=transport, timeout=TIMEOUT) as http:
             response = http.get(base_url + KEY_PATH, headers=headers)
     except httpx2.TimeoutException:
         raise ModelTimeoutError({"step": "key_check"}) from None
-    except httpx2.TransportError:
+    except httpx2.RequestError:
         raise NetworkUnavailableError({"step": "key_check"}) from None
     if response.status_code == 200:
         return True
@@ -9545,6 +9539,23 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
     assert CANARY_KEY not in text
     for fragment in ("canary label", "limit_remaining", "12.5", "3.25"):
         assert fragment not in text
+
+
+@pytest.mark.parametrize("key", [f"{CANARY_KEY}\u200b", f"{CANARY_KEY}\u00e9"])
+def test_a_key_that_cannot_be_sent_is_rejected_and_nothing_is_sent(key: str) -> None:
+    transport, seen = _transport(200)
+    assert check_key(key, transport=transport) is False
+    assert not seen
+
+
+def test_a_body_that_cannot_be_decoded_is_a_network_error() -> None:
+    def broken(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.DecodingError(f"broken {CANARY_KEY}", request=request)
+
+    with pytest.raises(NetworkUnavailableError) as raised:
+        check_key(CANARY_KEY, transport=httpx2.MockTransport(broken))
+    assert CANARY_KEY not in str(raised.value)
+    assert raised.value.__suppress_context__
 ```
 
 - Done when: `pytest src/clause_tracer/adapters/openrouter`, `mypy --strict` and `lint-imports` pass. The paid test tool is not used: the check makes no live call, not even to the free page.
@@ -9554,7 +9565,7 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
 ```diff
 --- a/src/clause_tracer/adapters/openrouter/__init__.py
 +++ b/src/clause_tracer/adapters/openrouter/__init__.py
-@@ -4,5 +4,6 @@
+@@ -4,5 +4,6 @@ Implements the `AiClient` port defined in core (Spec section 8).
  """
  
  from clause_tracer.adapters.openrouter.client import OpenRouterClient
@@ -9564,7 +9575,7 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
 +__all__ = ["OpenRouterClient", "check_key"]
 --- /dev/null
 +++ b/src/clause_tracer/adapters/openrouter/key_check.py
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,56 @@
 +"""The key check: one GET to OpenRouter's key page (S9-M5-T4).
 +
 +The check reads the HTTP status and nothing else. 200 means OpenRouter
@@ -9590,18 +9601,24 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
 +) -> bool:
 +    """True when OpenRouter accepts the key, False when it answers 401.
 +
++    A key that is not printable ASCII is False, and nothing is sent: the
++    library's error for it holds the whole header.
++
 +    Raises NetworkUnavailableError when there is no connection, ModelTimeoutError
 +    on a timeout, and the error of `failure_for_status` for any other status.
 +    """
 +
 +    quiet_transport_logs()
++    is_sendable = key.isascii() and key.isprintable()
++    if not is_sendable:
++        return False
 +    headers = {"Authorization": f"Bearer {key}"}
 +    try:
 +        with httpx2.Client(transport=transport, timeout=TIMEOUT) as http:
 +            response = http.get(base_url + KEY_PATH, headers=headers)
 +    except httpx2.TimeoutException:
 +        raise ModelTimeoutError({"step": "key_check"}) from None
-+    except httpx2.TransportError:
++    except httpx2.RequestError:
 +        raise NetworkUnavailableError({"step": "key_check"}) from None
 +    if response.status_code == 200:
 +        return True
@@ -9617,7 +9634,7 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
 +    raise failure.error
 --- /dev/null
 +++ b/src/clause_tracer/adapters/openrouter/tests/test_key_check.py
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,102 @@
 +"""The key check (S9-M5-T4): status only, no body, no key in any error or log."""
 +
 +import logging
@@ -9703,6 +9720,23 @@ def test_body_and_key_never_reach_the_log(caplog: pytest.LogCaptureFixture) -> N
 +    assert CANARY_KEY not in text
 +    for fragment in ("canary label", "limit_remaining", "12.5", "3.25"):
 +        assert fragment not in text
++
++
++@pytest.mark.parametrize("key", [f"{CANARY_KEY}\u200b", f"{CANARY_KEY}\u00e9"])
++def test_a_key_that_cannot_be_sent_is_rejected_and_nothing_is_sent(key: str) -> None:
++    transport, seen = _transport(200)
++    assert check_key(key, transport=transport) is False
++    assert not seen
++
++
++def test_a_body_that_cannot_be_decoded_is_a_network_error() -> None:
++    def broken(request: httpx2.Request) -> httpx2.Response:
++        raise httpx2.DecodingError(f"broken {CANARY_KEY}", request=request)
++
++    with pytest.raises(NetworkUnavailableError) as raised:
++        check_key(CANARY_KEY, transport=httpx2.MockTransport(broken))
++    assert CANARY_KEY not in str(raised.value)
++    assert raised.value.__suppress_context__
 ```
 
 #### S9-M5-T5: the pieces that the commands need (`cli/keys.py`, `cli/env.py`, `cli/engine.py`, `cli/pipeline.py`, `cli/_wiring.py`)
@@ -9860,7 +9894,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
 ```diff
 --- a/src/clause_tracer/cli/_wiring.py
 +++ b/src/clause_tracer/cli/_wiring.py
-@@ -14,7 +14,8 @@
+@@ -14,7 +14,8 @@ from typing import TextIO
  from clause_tracer.cli.child_runner import read_file_in_child
  from clause_tracer.cli.env import CliEnv
  from clause_tracer.cli.events import EventSink
@@ -9870,7 +9904,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
  from clause_tracer.cli.runner import RunDeps
  from clause_tracer.cli.settings_file import fixed_settings, settings_path
  from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
-@@ -79,6 +80,7 @@
+@@ -96,6 +97,7 @@ def build_cli_env() -> CliEnv:
      start-up loads no model. The detector loads the model at its first use.
      """
  
@@ -9878,7 +9912,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
      from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
  
      _reconfigure(sys.stdout)
-@@ -96,7 +98,11 @@
+@@ -114,7 +116,11 @@ def build_cli_env() -> CliEnv:
          detector_name=IDENTITY,
          extra_steps=(),
          ai_client=None,
@@ -9890,10 +9924,10 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
 +        input_classes=ai_input_classes(),
          new_cancel_flag=CancelFlag,
          catch_ctrl_c=True,
-     )
+         read_line=read_line,
 --- a/src/clause_tracer/cli/engine.py
 +++ b/src/clause_tracer/cli/engine.py
-@@ -17,14 +17,16 @@
+@@ -19,15 +19,17 @@ from clause_tracer.cli._wiring import build_run_deps
  from clause_tracer.cli.engine_lock import EngineLock
  from clause_tracer.cli.env import CancelSwitch, CliEnv
  from clause_tracer.cli.events import Event, EventSink, stream_sink
@@ -9905,13 +9939,14 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
  from clause_tracer.cli.starter import load_starter
  from clause_tracer.core import (
 +    AiClient,
+     CancelCheck,
      Clock,
      ConfigError,
 +    InvalidApiKeyError,
+     ReviewCancelled,
      ReviewId,
      ReviewStore,
-     Settings,
-@@ -81,7 +83,7 @@
+@@ -109,7 +111,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
                  store=opened.store,
                  settings=settings,
                  events=_events_to(env, logger),
@@ -9920,7 +9955,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
                  clock=env.clock,
              )
              yield Engine(
-@@ -112,6 +114,27 @@
+@@ -140,6 +142,27 @@ def _locked(data_dir: Path) -> Iterator[EngineLock]:
          lock.__exit__()
  
  
@@ -9950,7 +9985,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
          env.stderr.write(text + "\n")
 --- a/src/clause_tracer/cli/env.py
 +++ b/src/clause_tracer/cli/env.py
-@@ -10,7 +10,12 @@
+@@ -10,7 +10,12 @@ from pathlib import Path
  from typing import Protocol, TextIO
  
  from clause_tracer.adapters.keyring import PasswordBackend
@@ -9964,17 +9999,17 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
  from clause_tracer.cli.pipeline import Reader
  from clause_tracer.cli.steps import StepSpec
  from clause_tracer.core import AiClient, Clock, PiiDetector, StepInputs
-@@ -43,3 +48,7 @@
-     new_cancel_flag: Callable[[], CancelSwitch]
+@@ -50,3 +55,7 @@ class CliEnv:
      catch_ctrl_c: bool
      detector_name: str = "none"
+     read_line: Callable[[str], str | None] = no_read_line
 +    ask_key: PassphraseSource = terminal_passphrase
 +    ask_yes_no: YesNoSource = terminal_yes_no
 +    check_key: Callable[[str], bool] | None = None
 +    make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None
 --- a/src/clause_tracer/cli/keys.py
 +++ b/src/clause_tracer/cli/keys.py
-@@ -45,6 +45,9 @@
+@@ -45,6 +45,9 @@ from clause_tracer.core import (
  )
  
  PassphraseSource = Callable[[str], str]
@@ -9984,12 +10019,10 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
  
  
  @dataclass(frozen=True, slots=True, kw_only=True)
-@@ -70,6 +73,18 @@
-         raise CommandRefused("passphrase_empty", {}) from None
-     except getpass.GetPassWarning:
+@@ -72,6 +75,18 @@ def terminal_passphrase(prompt: str) -> str:
          raise CommandRefused("no_terminal", {}) from None
-+
-+
+ 
+ 
 +def terminal_yes_no(prompt: str) -> bool:
 +    """Ask one yes or no question in a terminal; only "yes" or "y" says yes."""
 +
@@ -10000,12 +10033,14 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
 +    except EOFError:
 +        return False
 +    return answer.strip().casefold() in {"y", "yes"}
- 
- 
++
++
  def secret_store_for(
+     key_source: KeySourceRecord,
+     *,
 --- a/src/clause_tracer/cli/pipeline.py
 +++ b/src/clause_tracer/cli/pipeline.py
-@@ -31,6 +31,7 @@
+@@ -32,6 +32,7 @@ from clause_tracer.cli.names import hide_names
  from clause_tracer.cli.starter import load_starter
  from clause_tracer.cli.steps import StepCall, StepSpec
  from clause_tracer.core import (
@@ -10013,7 +10048,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
      CheckedValue,
      Clause,
      ClauseId,
-@@ -61,6 +62,7 @@
+@@ -65,6 +66,7 @@ from clause_tracer.core import (
      SentenceId,
      SentTextRecord,
      Span,
@@ -10021,7 +10056,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
      ToolLabel,
      UnreadableFileError,
      WrittenBy,
-@@ -71,7 +73,7 @@
+@@ -76,7 +78,7 @@ from clause_tracer.core import (
      values_deciding_first,
  )
  from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
@@ -10030,7 +10065,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
  from clause_tracer.links import map_links
  from clause_tracer.privacy import (
      PrivacyInput,
-@@ -807,3 +809,21 @@
+@@ -835,3 +837,21 @@ def _findings(value: object) -> tuple[PiiSuggestion, ...]:
      if not isinstance(value, tuple) or not all(isinstance(item, PiiSuggestion) for item in value):
          raise TypeError("the find step did not return suggestions")
      return value
@@ -10054,7 +10089,7 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
 +    return classes
 --- a/src/clause_tracer/cli/tests/test_wiring.py
 +++ b/src/clause_tracer/cli/tests/test_wiring.py
-@@ -95,3 +95,31 @@
+@@ -95,3 +95,31 @@ def test_build_cli_env_holds_the_presidio_detector() -> None:
  
      assert type(env.detector).__name__ == "PresidioDetector"
      assert env.detector_name == IDENTITY
@@ -10149,8 +10184,8 @@ def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -
         raise CommandRefused("no_key", {})
 ```
 
-  `privacy` gets a keyword `private_mode: PrivacyMode | None = None`. When it is given, `privacy` calls `_set_private_mode` before the draft steps run. `run_sent` calls `_require_ai_client(env, engine, steps)` before `check_steps`. `_print_cost` and the call that printed the cost do not exist: the commands print no cost.
-- Build: in `cli/__main__.py` add the sub-command `key` with the action `set` or `check`, and `--private-mode` with the choices `on` and `off` (default none) on `privacy`. `main` calls `set_key` or `check_saved_key`, and passes `PrivacyMode(args.private_mode)` or `None` to `privacy`.
+  `privacy` gets a keyword `private_mode: PrivacyMode | None = None`, after `change`. When it is given, `privacy` calls `_set_private_mode` right after the `not_a_draft` refusal and returns, so no draft step runs. `run_sent` calls `_require_ai_client(env, engine, steps)` before `check_steps`. `_print_cost` and the call that printed the cost do not exist: the commands print no cost.
+- Build: in `cli/__main__.py` add the sub-command `key` with the action `set` or `check`, and `--private-mode` with the choices `on` and `off` (default none) on `privacy`. `--private-mode` joins the group of `--confirm`, `--party`, `--add` and the other options of the list, so only one of them can be given. `main` calls `set_key` or `check_saved_key`, and passes `PrivacyMode(args.private_mode)` or `None` to `privacy`.
 - Build (tests): new file `cli/tests/test_command_key.py`:
 
 ```python
@@ -10172,7 +10207,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.keys import OPENROUTER_KEY_ID
 from clause_tracer.cli.refusals import CommandRefused
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import CountingClient
 from clause_tracer.core import (
     AiClient,
@@ -10301,6 +10336,7 @@ def _prepared(
     review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     privacy(env, review_id=review_id, confirm=True)
     return env, review_id
 
@@ -10491,12 +10527,13 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 ```diff
 --- a/src/clause_tracer/cli/__main__.py
 +++ b/src/clause_tracer/cli/__main__.py
-@@ -9,14 +9,22 @@
+@@ -9,7 +9,16 @@ from typing import TextIO
  
  from clause_tracer import __version__
  from clause_tracer.cli._wiring import build_cli_env
--from clause_tracer.cli.commands import list_reviews, privacy, resume, review, send
+-from clause_tracer.cli.commands import ListChange, list_reviews, privacy, resume, review, send
 +from clause_tracer.cli.commands import (
++    ListChange,
 +    check_saved_key,
 +    list_reviews,
 +    privacy,
@@ -10508,35 +10545,30 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
  from clause_tracer.cli.env import CliEnv
  from clause_tracer.cli.exit_codes import ExitCode
  from clause_tracer.cli.logs import is_closed_output, report_error
- from clause_tracer.cli.refusals import CommandRefused
- from clause_tracer.cli.rerun import rerun
- from clause_tracer.cli.words import message_line
--from clause_tracer.core import ClauseTracerError, ReviewCancelled, ReviewId
-+from clause_tracer.core import ClauseTracerError, PrivacyMode, ReviewCancelled, ReviewId
- 
- 
- def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int:
-@@ -31,7 +39,14 @@
-         if args.command == "review":
-             code = review(chosen, input_path=args.input, playbook_path=args.playbook)
-         elif args.command == "privacy":
--            code = privacy(chosen, review_id=review_id, confirm=args.confirm)
-+            code = privacy(
-+                chosen,
-+                review_id=review_id,
-+                confirm=args.confirm,
+@@ -20,6 +29,7 @@ from clause_tracer.core import (
+     ClauseTracerError,
+     CorrectionAction,
+     PlaceholderKind,
++    PrivacyMode,
+     ReviewCancelled,
+     ReviewId,
+ )
+@@ -79,7 +89,10 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
+                 confirm=args.confirm,
+                 party=args.party,
+                 change=change,
 +                private_mode=PrivacyMode(args.private_mode) if args.private_mode else None,
-+            )
+             )
 +        elif args.command == "key":
 +            code = set_key(chosen) if args.action == "set" else check_saved_key(chosen)
          elif args.command == "send":
              code = send(chosen, review_id=review_id)
          elif args.command == "resume":
-@@ -104,6 +119,9 @@
-     privacy_command = commands.add_parser("privacy")
-     privacy_command.add_argument("--review", required=True)
-     privacy_command.add_argument("--confirm", action="store_true")
-+    privacy_command.add_argument("--private-mode", choices=("on", "off"), default=None)
+@@ -159,6 +172,9 @@ def _parser() -> argparse.ArgumentParser:
+     privacy_choice.add_argument("--tick", type=int, metavar="LINE")
+     privacy_choice.add_argument("--same", nargs=2, type=int, metavar=("ROW", "ROW"))
+     privacy_choice.add_argument("--split", nargs=2, type=int, metavar=("ROW", "NAME"))
++    privacy_choice.add_argument("--private-mode", choices=("on", "off"), default=None)
 +    key_command = commands.add_parser("key")
 +    key_command.add_argument("action", choices=("set", "check"))
      send_command = commands.add_parser("send")
@@ -10544,9 +10576,9 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
      resume_command = commands.add_parser("resume")
 --- a/src/clause_tracer/cli/commands.py
 +++ b/src/clause_tracer/cli/commands.py
-@@ -19,9 +19,16 @@
+@@ -19,9 +19,16 @@ from typing import TextIO, cast
  from clause_tracer import __version__
- from clause_tracer.adapters.storage.codec import encode
+ from clause_tracer.adapters.storage.codec import decode, encode
  from clause_tracer.cli._wiring import new_record_id
 -from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
 +from clause_tracer.cli.engine import (
@@ -10562,47 +10594,42 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
  from clause_tracer.cli.logs import is_closed_output, log_error, report_error
  from clause_tracer.cli.pipeline import NoDetector, draft_steps, sent_steps
  from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
-@@ -36,6 +43,7 @@
-     Document,
-     Doubt,
+@@ -40,6 +47,7 @@ from clause_tracer.core import (
+     DoubtCode,
      InputTooLargeError,
+     LinkMap,
 +    ModelServiceError,
+     Party,
      PiiDetector,
-     PlaceholderEntity,
-     Playbook,
-@@ -267,8 +275,14 @@
-     return tuple(items)
- 
- 
--def privacy(env: CliEnv, *, review_id: ReviewId, confirm: bool) -> ExitCode:
--    """Show the privacy list of a Draft, or confirm it."""
-+def privacy(
-+    env: CliEnv,
-+    *,
-+    review_id: ReviewId,
-+    confirm: bool,
+     PiiSource,
+@@ -361,8 +369,12 @@ def privacy(
+     confirm: bool,
+     party: bool = False,
+     change: ListChange | None = None,
 +    private_mode: PrivacyMode | None = None,
-+) -> ExitCode:
-+    """Show the privacy list of a Draft, confirm it, or set its private mode (Spec 8.2)."""
+ ) -> ExitCode:
+-    """Show the privacy list of a Draft, or confirm it, or type its parties, or change it."""
++    """Show the privacy list of a Draft, or confirm it, or type its parties, or change it.
++
++    With `private_mode`, it only sets the private mode of the Draft (Spec 8.2).
++    """
  
      with open_engine(env) as engine, LogFaults(engine.logger) as faults:
          faults.review_id = review_id
-@@ -283,6 +297,9 @@
+@@ -377,6 +389,9 @@ def privacy(
                      "status": plain_words("status", row.status.value, {}),
                  },
              )
 +        if private_mode is not None:
 +            _set_private_mode(env, engine, review_id, private_mode)
 +            return ExitCode.OK
-         flag = env.new_cancel_flag()
-         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
-             outputs = run_steps(
-@@ -318,6 +335,18 @@
-         _line(env.stdout, plain_words("privacy_caution", None, {}))
-         _line(env.stdout, plain_words("next_confirm", None, {"id": review_id}))
+         if party:
+             playbook = engine.store.load_playbook(row.playbook_id)
+             if playbook is None:
+@@ -467,6 +482,18 @@ def privacy(
      return ExitCode.OK
-+
-+
+ 
+ 
 +def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
 +    """Turn private mode on at once, or off after one question that asks for "yes"."""
 +
@@ -10613,15 +10640,15 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 +    engine.store.set_privacy_mode(review_id, mode, env.clock.now())
 +    key = "private_is_on" if mode is PrivacyMode.ON else "private_is_off"
 +    _line(env.stdout, plain_words(key, None, {"id": review_id}))
++
++
+ def _ask_line(env: CliEnv, key: str, values: dict[str, str | int]) -> str:
+     """Ask one question with the words of `key`, and give an empty line at the end."""
  
- 
- def _confirm_privacy(store: ReviewStore, review_id: ReviewId, group: object, now: datetime) -> None:
-@@ -365,6 +394,35 @@
-             },
-         )
+@@ -758,6 +785,35 @@ def _print_item(env: CliEnv, item: PrivacyItem) -> None:
      _line(env.stdout, text)
-+
-+
+ 
+ 
 +def set_key(env: CliEnv) -> ExitCode:
 +    """Ask for the OpenRouter key and save it in the secret store (Spec 8.3)."""
 +
@@ -10649,10 +10676,12 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 +        raise CommandRefused("key_rejected", {})
 +    _line(env.stdout, plain_words("key_ok", None, {}))
 +    return ExitCode.OK
- 
- 
++
++
  def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
-@@ -431,8 +489,21 @@
+     """Run a confirmed Draft and report its result."""
+ 
+@@ -833,8 +889,21 @@ def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[Step
      )
  
  
@@ -10676,7 +10705,7 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
      flag = env.new_cancel_flag()
 --- /dev/null
 +++ b/src/clause_tracer/cli/tests/test_command_key.py
-@@ -0,0 +1,221 @@
+@@ -0,0 +1,222 @@
 +"""The `key` command and the guards of `send` (S9-M5-T6)."""
 +
 +import dataclasses
@@ -10695,7 +10724,7 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 +from clause_tracer.cli.exit_codes import ExitCode
 +from clause_tracer.cli.keys import OPENROUTER_KEY_ID
 +from clause_tracer.cli.refusals import CommandRefused
-+from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 +from clause_tracer.cli.tests.steps_for_tests import CountingClient
 +from clause_tracer.core import (
 +    AiClient,
@@ -10824,6 +10853,7 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 +    review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
 +    with open_engine(env) as engine:
 +        review_id = engine.store.list_reviews()[-1]
++    type_one_party(env, review_id)
 +    privacy(env, review_id=review_id, confirm=True)
 +    return env, review_id
 +
@@ -11003,14 +11033,13 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 +    assert len(asked) == 1
 --- a/src/clause_tracer/cli/tests/test_command_send.py
 +++ b/src/clause_tracer/cli/tests/test_command_send.py
-@@ -141,8 +141,9 @@
+@@ -142,8 +142,9 @@ def test_send_with_a_deleted_playbook_is_refused(tmp_path: Path) -> None:
  
  def test_send_without_an_ai_client_keeps_the_status(tmp_path: Path) -> None:
      env, review_id = _prepared(tmp_path, ai_client=None)
 -    with pytest.raises(ValueError):
--        send(env, review_id=review_id)
 +    with pytest.raises(CommandRefused) as raised:
-+        send(env, review_id=review_id)
+         send(env, review_id=review_id)
 +    assert raised.value.key == "sending_closed"
      with open_engine(env) as engine:
          row = engine.store.load_review(review_id)
@@ -11055,7 +11084,7 @@ from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.pipeline import ai_input_classes
-from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.core import (
     AiReply,
     AiRequest,
@@ -11122,6 +11151,7 @@ def _run(env: CliEnv) -> ReviewId:
     assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
     with open_engine(env) as engine:
         review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
     assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
     assert send(env, review_id=review_id) is ExitCode.OK
     return review_id
@@ -11204,7 +11234,7 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 ```diff
 --- /dev/null
 +++ b/tests/test_stage9_m5_connected_app.py
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,166 @@
 +"""Stage 9, milestone 5: the Spec 14.5 sample through the real client, with no network (S9-M5-T7).
 +
 +Run 1 replays the saved stage 8 replies and records every request. Run 2 sends the same
@@ -11230,7 +11260,7 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 +from clause_tracer.cli.env import CliEnv
 +from clause_tracer.cli.exit_codes import ExitCode
 +from clause_tracer.cli.pipeline import ai_input_classes
-+from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 +from clause_tracer.core import (
 +    AiReply,
 +    AiRequest,
@@ -11297,6 +11327,7 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 +    assert review(env, input_path=SAMPLE_CONTRACT, playbook_path=None) is ExitCode.OK
 +    with open_engine(env) as engine:
 +        review_id = engine.store.list_reviews()[-1]
++    type_one_party(env, review_id)
 +    assert privacy(env, review_id=review_id, confirm=True) is ExitCode.OK
 +    assert send(env, review_id=review_id) is ExitCode.OK
 +    return review_id
@@ -12685,6 +12716,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 13 Dec 2026 | New task S9-M3-T11, run before S9-M3-T10. A code review of milestone 3 found that the panel step could stop on a two-clause number position, that the panel could name the wrong clause or quote the wrong words, and that a computed percentage could round onto the preferred limit. The task also corrects docstrings and task numbers | Owner approved |
 | 13 Dec 2026 | New task S9-M4-T9, run before S9-M4-T8, from the review of milestone 4. Noted and not changed. For milestone 5: Ctrl+C during a call does not stop the client's tries. For milestone 6: a `200` reply that the app cannot use (for example a null text) is billed and its cost is not kept, and so may be a reply whose body cannot be decoded; a null `cached_tokens` would refuse a good reply, so check the real recordings | Owner approved |
 | 13 Dec 2026 | New task S9-M5-T9, run first in milestone 5: Ctrl+C sends no new try. The diffs of S9-M5-T1, T2, T5 and T6 do not apply to the merged code and are to be made again | Owner approved |
+| 13 Dec 2026 | The diffs of S9-M5-T1 to T7 are made again on the merged code. Two changes of behaviour: the key check (S9-M5-T4) answers False for a key that is not printable ASCII and sends nothing, and reports a body it cannot decode as no network, as S9-M4-T9 does; `--private-mode` (S9-M5-T6) cannot be given with `--confirm` or another option of the privacy list. Also: the tests of S9-M5-T6 and T7 type a party before they confirm The two changes of behaviour wait for the owner's yes | The old diffs did not apply after milestone 1 |
 
 ## 9. Notes for the next stage
 
