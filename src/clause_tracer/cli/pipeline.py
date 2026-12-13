@@ -32,6 +32,7 @@ from clause_tracer.cli.names import hide_names
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.core import (
+    CallInputs,
     CheckedValue,
     Clause,
     ClauseId,
@@ -65,6 +66,7 @@ from clause_tracer.core import (
     SentenceId,
     SentTextRecord,
     Span,
+    StepInputs,
     ToolLabel,
     UnreadableFileError,
     WrittenBy,
@@ -76,7 +78,7 @@ from clause_tracer.core import (
     values_deciding_first,
 )
 from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
-from clause_tracer.ingest import split_clauses
+from clause_tracer.ingest import read_file, split_clauses
 from clause_tracer.links import map_links
 from clause_tracer.privacy import (
     PrivacyInput,
@@ -835,3 +837,21 @@ def _findings(value: object) -> tuple[PiiSuggestion, ...]:
     if not isinstance(value, tuple) or not all(isinstance(item, PiiSuggestion) for item in value):
         raise TypeError("the find step did not return suggestions")
     return value
+
+
+def ai_input_classes() -> dict[str, type[StepInputs]]:
+    """The input class of every prompt step, taken from the real steps (S9-M5-T5).
+
+    The store needs one for each prompt-step name, or it cannot read a saved AI
+    record (StorageCorruptError). The list comes from `sent_steps`, so a new
+    prompt step is registered by adding it there.
+    """
+
+    classes: dict[str, type[StepInputs]] = {}
+    steps = sent_steps(source_name="", reader=read_file, detector=NoDetector())
+    for step in steps:
+        if step.prompt_hash is None:
+            continue
+        for name in step.prompt_steps or (step.name,):
+            classes[name] = CallInputs
+    return classes
