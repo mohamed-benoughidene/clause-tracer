@@ -12,6 +12,7 @@ license = {file = "LICENSE"}
 dependencies = [
     "cryptography==50.0.2",
     "en-core-web-md==3.8.0",
+    "httpx2==2.18.1",
     "keyring==25.7.0",
     "lingua-language-detector==2.2.0",
     "lxml==6.2.1",
