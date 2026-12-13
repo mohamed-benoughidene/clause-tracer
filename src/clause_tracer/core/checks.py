@@ -1,7 +1,7 @@
 """Shapes for the stage 1 functions (system design 3.4, 14 Nov 2026).
 
 What the playbook checks, the output scans, the quote-check fold, the
-cost estimate and the last check before drawing take and return.
+cost total and the last check before drawing take and return.
 """
 
 from dataclasses import dataclass
@@ -51,35 +51,6 @@ class DrawRefused:
     """The last check before drawing refused; nothing is drawn (section 4.2)."""
 
     failure: DrawFailure
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CallPrices:
-    """US dollars per million tokens, passed in by the caller (ADR 0015)."""
-
-    input_per_million: Decimal
-    cached_input_per_million: Decimal
-    output_per_million: Decimal
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CostInputs:
-    """The input of the pre-run estimate (section 7)."""
-
-    positions: int
-    words_positions: int
-    clauses: int
-    contract_tokens: int
-    prices: CallPrices
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class CostRange:
-    """The estimate: the call count, and the cost from cache hit to no hit."""
-
-    calls: int
-    low_usd: Decimal
-    high_usd: Decimal
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

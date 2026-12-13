@@ -36,7 +36,7 @@ AI contract review tools are quick, but they can be wrong, and they rarely show 
 1. **Load the contract.** Load a PDF, a Word file (.docx), a text or Markdown file, or paste the text.
 2. **Pick a playbook and your side.** For example, you're the "service provider".
 3. **Check the clauses.** See how the contract was split into clauses. Hidden text is found and shown.
-4. **Check the privacy.** Personal data is highlighted and replaced with placeholders such as `Person 1` and `Company 1`. You see the estimated cost before you send.
+4. **Check the privacy.** Personal data is highlighted and replaced with placeholders such as `Person 1` and `Company 1`.
 5. **Read the review.** The contract appears as its own pages, with a label on every clause a position covers:
 
    | Label | Meaning |
@@ -75,7 +75,7 @@ Then open http://localhost:8767. Start at First launch, or go to `states.html` f
 | --- | --- |
 | **Platforms** | Linux and Windows desktop. Mac comes later. |
 | **Contracts** | English. PDF with real text, .docx, .txt, .md, or pasted text. |
-| **AI** | Models on OpenRouter, using your own key (bring your own key). You pay OpenRouter directly, and the cost is shown before and during each review. |
+| **AI** | Models on OpenRouter, using your own key (bring your own key). You pay OpenRouter directly. |
 | **Privacy** | Personal data is replaced on your computer. Private mode is on by default. Data is encrypted at rest. Reviews are deleted automatically after 7, 30 or 90 days. |
 | **Security** | The AI has no tools and can't run code. Contract text is always shown as plain text, and links in the contract open only after a warning. |
 | **Not in version 1** | Scanned PDFs, other languages (Arabic and French are planned next), legal opinions, and accounts or cloud sync. |

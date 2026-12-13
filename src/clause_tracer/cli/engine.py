@@ -7,8 +7,10 @@ log, the store, the starter, the sweep, then auto-delete.
 import dataclasses
 import logging
 import signal
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from types import FrameType
 
@@ -17,20 +19,48 @@ from clause_tracer.cli._wiring import build_run_deps
 from clause_tracer.cli.engine_lock import EngineLock
 from clause_tracer.cli.env import CancelSwitch, CliEnv
 from clause_tracer.cli.events import Event, EventSink, stream_sink
-from clause_tracer.cli.keys import OpenedStore, open_or_create_store
+from clause_tracer.cli.keys import OPENROUTER_KEY_ID, OpenedStore, open_or_create_store
 from clause_tracer.cli.logs import LOG_DIR_NAME, close_log, log_event, open_log
 from clause_tracer.cli.runner import RunDeps, sweep_running
 from clause_tracer.cli.settings_file import load_settings
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
+    AiClient,
+    CancelCheck,
     Clock,
     ConfigError,
+    InvalidApiKeyError,
+    ReviewCancelled,
     ReviewId,
     ReviewStore,
     Settings,
     apply_auto_delete_setting,
     days_in_force,
 )
+
+SLEEP_SLICE_SECONDS = 0.1
+
+# The cancel check of the run in progress, set by `ctrl_c_cancels`.
+_RUN_CANCEL: ContextVar[CancelCheck | None] = ContextVar("run_cancel", default=None)
+
+
+def cancellable_sleep(seconds: float) -> None:
+    """The AI client's pause between two tries, which a cancel of the run ends.
+
+    Every new try comes after a pause, so this stops all new tries. The try
+    already sent is not stopped. Raises `ReviewCancelled`.
+    """
+
+    cancel = _RUN_CANCEL.get()
+    left = seconds
+    while True:
+        if cancel is not None and cancel():
+            raise ReviewCancelled({})
+        if left <= 0:
+            return
+        nap = min(left, SLEEP_SLICE_SECONDS)
+        time.sleep(nap)
+        left -= nap
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -81,7 +111,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
                 store=opened.store,
                 settings=settings,
                 events=_events_to(env, logger),
-                ai_client=env.ai_client,
+                ai_client=_ai_client_for(env, opened),
                 clock=env.clock,
             )
             yield Engine(
@@ -110,6 +140,27 @@ def _locked(data_dir: Path) -> Iterator[EngineLock]:
         yield lock
     finally:
         lock.__exit__()
+
+
+def stored_key(opened: OpenedStore) -> str | None:
+    """The OpenRouter key in the secret store, or None when none is saved."""
+
+    return opened.secrets.get_secret(OPENROUTER_KEY_ID)
+
+
+def _ai_client_for(env: CliEnv, opened: OpenedStore) -> AiClient | None:
+    """The env's own client, else one built with a key read at each call (ADR 0005)."""
+
+    if env.ai_client is not None or env.make_ai_client is None:
+        return env.ai_client
+
+    def key() -> str:
+        found = stored_key(opened)
+        if found is None:
+            raise InvalidApiKeyError({"step": "key_missing"})
+        return found
+
+    return env.make_ai_client(key)
 
 
 def _say_to(env: CliEnv) -> Callable[[str], None]:
@@ -165,18 +216,25 @@ def delete_all_reviews(store: ReviewStore, data_dir: Path, logger: logging.Logge
 
 @contextmanager
 def ctrl_c_cancels(flag: CancelSwitch, *, enabled: bool) -> Iterator[None]:
-    """Turn Ctrl+C into a cancel of this run, and restore the old handler."""
+    """Turn Ctrl+C into a cancel of this run, and restore the old handler.
 
-    if not enabled:
-        yield
-        return
-    previous = signal.getsignal(signal.SIGINT)
+    For the length of the run, `cancellable_sleep` reads the same flag.
+    """
 
-    def handler(signum: int, frame: FrameType | None) -> None:
-        flag.set()
-
-    signal.signal(signal.SIGINT, handler)
+    token = _RUN_CANCEL.set(flag)
     try:
-        yield
+        if not enabled:
+            yield
+            return
+        previous = signal.getsignal(signal.SIGINT)
+
+        def handler(signum: int, frame: FrameType | None) -> None:
+            flag.set()
+
+        signal.signal(signal.SIGINT, handler)
+        try:
+            yield
+        finally:
+            signal.signal(signal.SIGINT, previous)
     finally:
-        signal.signal(signal.SIGINT, previous)
+        _RUN_CANCEL.reset(token)

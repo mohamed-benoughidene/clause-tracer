@@ -21,6 +21,7 @@ from clause_tracer.core import (
     KeySourceRecord,
     Level,
     PlaybookId,
+    PrivacyMode,
     RawKind,
     ReviewId,
     ReviewNotFoundError,
@@ -242,6 +243,31 @@ def test_mark_changed_restarts_the_clock(review_store: ReviewStore) -> None:
     assert row is not None and row.last_change == NOW + timedelta(days=3)
 
 
+def test_private_mode_of_a_draft_can_change(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW + timedelta(days=1))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None
+    assert row.privacy_mode is PrivacyMode.OFF
+    assert row.last_change == NOW + timedelta(days=1)
+
+
+def test_private_mode_of_a_review_that_has_started_is_refused(
+    review_store: ReviewStore,
+) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+    with pytest.raises(ValueError, match="only a Draft"):
+        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.privacy_mode is PrivacyMode.ON
+
+
+def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
+
+
 def test_clock_behind_never_moves_the_last_change_back(
     review_store: ReviewStore,
 ) -> None:
@@ -266,6 +292,8 @@ def test_naive_time_raises(review_store: ReviewStore) -> None:
         review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, naive)
     with pytest.raises(ValueError, match="datetime must be timezone-aware"):
         review_store.mark_changed(ReviewId("review-1"), naive)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, naive)
 
 
 def test_purge_skips_a_running_review(review_store: ReviewStore) -> None:

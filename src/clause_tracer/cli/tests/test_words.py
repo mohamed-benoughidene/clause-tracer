@@ -39,6 +39,7 @@ ALLOWED_SLOTS = frozenset(
     {
         "id",
         "n",
+        "service",
         "file",
         "setting",
         "status",

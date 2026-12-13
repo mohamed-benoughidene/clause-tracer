@@ -21,9 +21,6 @@ from clause_tracer.core.auto_delete import (
     protected_until_after_lowering,
 )
 from clause_tracer.core.checks import (
-    CallPrices,
-    CostInputs,
-    CostRange,
     CostTotal,
     DrawAllowed,
     DrawRefused,
@@ -31,7 +28,7 @@ from clause_tracer.core.checks import (
     QuoteFold,
     ScanContext,
 )
-from clause_tracer.core.cost import estimate_calls, estimate_cost, total_cost
+from clause_tracer.core.cost import total_cost
 from clause_tracer.core.document import (
     Clause,
     Document,
@@ -271,7 +268,6 @@ __all__: list[str] = [
     "AutoDeletePolicy",
     "CallFailed",
     "CallInputs",
-    "CallPrices",
     "CancelCheck",
     "can_move",
     "check_before_drawing",
@@ -285,8 +281,6 @@ __all__: list[str] = [
     "ConfigError",
     "CONTACT_WORDS",
     "CorrectionAction",
-    "CostInputs",
-    "CostRange",
     "CostTotal",
     "CrossReference",
     "CustomerId",
@@ -449,8 +443,6 @@ __all__: list[str] = [
     "convert_to_unit",
     "days_in_force",
     "due_at",
-    "estimate_calls",
-    "estimate_cost",
     "evidence_reasons",
     "judged_deciding_first",
     "find_lookalikes",
