@@ -11425,6 +11425,7 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 
 - A `200` reply that the app cannot use (for example a null text) is billed, and its cost is not kept. The same may be true of a reply body that cannot be decoded. The spend guard must count this money.
 - A null `cached_tokens` would refuse a good reply. No saved body shows one. Check the real recordings.
+- On the new milestone 5 (13 Dec 2026), the diffs of S9-M6-T1 to T3 still apply, but 4 tests of `tests/test_stage9_m6_paid_run.py` stop at `need_party`: each must type a party (`type_one_party`) before it confirms. With that line added, its 5 tests passed.
 
 Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs are proven on a tree that holds milestone 5 but not the `cli` code of milestone 1. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand. The docs are described in prose only: where the prose and a diff differ for them, the prose governs.** After milestones 1 to 5 are merged and before milestone 6 is built, the planner applies the diffs again on the merged code, corrects the plan text, and shows the change to the owner (owner, 12 Dec 2026, question 34).
 
