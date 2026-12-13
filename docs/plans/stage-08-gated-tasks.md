@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 8, `checking`. The checks are written down here and run later, in stage 9 or after it |
-| Status | Written on 10 Dec 2026. None is run. No paid AI call was made in stage 8 |
+| Status | Written on 10 Dec 2026. None is run. No paid AI call was made in stage 8. 13 Dec 2026: the first real run made the spend ledger; none of the six checks has run |
 | Source | [Stage 8 plan](stage-08-checking.md), task S8-M8-T5 |
 | Rules | [AGENTS.md](../../AGENTS.md), "Paid AI runs have a hard budget"; [testing strategy](../testing-strategy.md) section 7.5 |
 

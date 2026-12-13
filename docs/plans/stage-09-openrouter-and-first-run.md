@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 6 built, 13 Dec 2026; the first real run, S9-M6-T5, is not done) |
+| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026; the stage is not closed) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -12911,6 +12911,18 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 - Stop and re-plan (testing strategy 7.5): if a review costs more than 5 cents on the cheap model, or if the line `cache_missed` shows that caching missed, redo the spending table of testing strategy 7.5 before any other paid run. Do not start another paid run until the owner has agreed to the new table. The planner reads the saved replies first, because a miss can have a cause that is not a fault: a part shorter than the smallest size the provider can cache, or a call that went to another provider. The owner decides what comes next.
 - Afterwards: write each result in `docs/plans/stage-08-gated-tasks.md` (Result lines) only for a check that was run, and close the stage. The owner then decides whether real sending opens for users.
 
+**Result (13 Dec 2026).** The owner ran the commands above on the Spec 14.5 sample. Reply text was not opened, and none is in the repo.
+
+- **Pass condition met.** The review reached "ready to check" after 69 calls at run limit 0.25. No call needed a second try by the client.
+- **Spend.** `paid-run-total.json` holds 0.015996575. The key's usage on OpenRouter's page is $0.0160. They agree. The cost is under the 5-cent line.
+- **Providers.** All 69 replies name Google, which is on the zero-retention list.
+- **Reply sizes.** The largest reply used 1746 of the 2000 `max_tokens`, in the clause-type step. No reasoning setting was sent (question 36), and the model reasons by default.
+- **The cache.** The billed cost of each call shows 5 cache writes (`match_position` calls 1, 2, 3, 7 and 8) and 6 reads (calls 4 to 6 and 9 to 11) of 3335 tokens each. The first write is expected. The other 4 raised `cache_missed`. The app sent the same marked text each time (checked on a run with a fake service). The likely cause is that the provider spreads calls over separate caches. This is not proven.
+- **So the stop rule above applies.** No other paid run until the owner agrees to a new spending table in testing strategy 7.5.
+- **The privacy list.** The sample gave 14 items. 7 are not personal details (the agreement's title, "Time", "VAT", "Schedule" and three table headings). The owner unticked those 7 before the confirm (owner, 13 Dec 2026), so they were sent in the clear. Before the run, a run with a fake service, with the same parties and unticks, found no party name, address or number in any request. The real requests were not searched.
+- **A fault seen in the run.** The command line showed the `call_finished` lines, with `cost_usd`, on screen (question 40 keeps them in the log). The owner chose to run first and fix it before sending opens.
+- **The six gated checks.** None was run as written, so their Result lines stay "Not run".
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
@@ -12996,6 +13008,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 13 Dec 2026 | New task S9-M5-T9, run first in milestone 5: Ctrl+C sends no new try. The diffs of S9-M5-T1, T2, T5 and T6 do not apply to the merged code and are to be made again | Owner approved |
 | 13 Dec 2026 | The diffs of S9-M5-T1 to T7 are made again on the merged code. Two changes of behaviour: the key check (S9-M5-T4) answers False for a key that is not printable ASCII and sends nothing, and reports a body it cannot decode as no network, as S9-M4-T9 does; `--private-mode` (S9-M5-T6) cannot be given with `--confirm` or another option of the privacy list. Also: the tests of S9-M5-T6 and T7 type a party before they confirm The owner approved the two changes of behaviour (13 Dec 2026) | The old diffs did not apply after milestone 1 |
 | 13 Dec 2026 | The diffs of S9-M6-T2 and T3 are made again on the merged code. S9-M6-T2 also counts the cost of a failed reply that names one, and reads a null `cached_tokens` as 0. The paid-run tests of S9-M6-T3 type a party before they confirm. The owner approved the two changes of behaviour (questions 43 and 44) | Problems left by the milestone 4 review |
+| 13 Dec 2026 | The result of the first real run is written under S9-M6-T5. The task is not ticked and the stage is not closed | S9-M6-T5 |
 
 ## 9. Notes for the next stage
 
@@ -13027,3 +13040,4 @@ Not yet.
 | 13 Dec 2026 | S9-M6-T1 to T4 | Built in the box. The code is the same as the plan's diffs, byte for byte | As planned | No |
 | 13 Dec 2026 | S9-M6-T1 | The full check ran after the commit, not before it | The owner-table guard refuses an uncommitted change that edits code and an owner table together | No |
 | 13 Dec 2026 | S9-M6-T4 | The planner made the `docs/plans/README.md` row and the status lines, merged two sentences of the `cli` README that said the same thing, and updated the `adapters` row of the package README | The box does not edit `docs/plans/` | No |
+| 13 Dec 2026 | S9-M6-T5 | The owner typed `.venv/bin/clause-tracer` and `.venv/bin/python` in place of `clause-tracer` and `python` | Neither is on the `PATH` of a plain terminal | No |
