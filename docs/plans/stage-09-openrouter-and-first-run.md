@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026, the two tools of check 3.3, S9-M6-T7 and T8, built, the fixes S9-M6-T10 and T11 built, and check 3.3, S9-M6-T9, passed; the stage is not closed) |
+| **Status** | Done, set on 13 Dec 2026. Every task is ticked. Milestones 1 to 6 are merged (pull requests 291 to 296), and so are the first real run's record (298), the fix S9-M6-T6 (297), the decisions on the gated checks (299) and check 3.3 (300). One promise of the plan is not met: no real reply is saved in the repo (moved to stage 10) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -7859,6 +7859,8 @@ Order: S9-M5-T9 first, then S9-M5-T1 to T8 as written. **STATUS: on 13 Dec 2026 
 
 #### S9-M5-T9: Ctrl+C stops the tries of one call (`cli/engine.py`)
 
+- [x] Done, 13 Dec 2026.
+
 Added 13 Dec 2026, owner approved. Run it first, before S9-M5-T1. It needs no other task of this milestone.
 
 - Build: apply the diff below with `git apply`. Change nothing else. `cli/engine.py` gets `SLEEP_SLICE_SECONDS`, `cancellable_sleep(seconds: float) -> None` and a context variable that `ctrl_c_cancels` sets for the length of a run. `cli/README.md` and system design 8.3 say what it does. `adapters/openrouter` does not change: the client already takes a `sleep`.
@@ -8088,6 +8090,8 @@ index 0000000..c67f1e6
 ~~~
 
 #### S9-M5-T1: the owner words (`cli/words.py`, `cli/refusals.py`, `docs/ux-copy.md`, `prototype/`)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `docs/ux-copy.md`, `src/clause_tracer/cli/refusals.py`, `src/clause_tracer/cli/tests/test_refusals.py`, `src/clause_tracer/cli/tests/test_words.py`, `src/clause_tracer/cli/words.py`.
 - Tests first: no new test; `test_words_match_ux_copy` and `test_every_model_service_code_has_words` must pass with the new rows.
@@ -8474,6 +8478,8 @@ Owner files in this task: the 11 rows below in ux-copy 4.19 and `cli/words.py`, 
 ```
 
 #### S9-M5-T2: the estimate leaves `core` and Re-run (`core/cost.py`, `core/checks.py`, `core/__init__.py`, `cli/rerun.py`)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `docs/ux-copy.md`, `src/clause_tracer/cli/rerun.py`, `src/clause_tracer/cli/tests/test_rerun.py`, `src/clause_tracer/cli/words.py`, `src/clause_tracer/core/README.md`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/checks.py`, `src/clause_tracer/core/cost.py`, `src/clause_tracer/core/tests/test_cost.py`, `src/clause_tracer/core/tests/test_shapes.py`.
 - Tests first: the 1 test functions that the diff adds, written before the code: `test_rerun_prints_the_party_line_and_no_call_count`. Each has its input and expected value in the diff below.
@@ -9107,6 +9113,8 @@ Delete the owner table `src/clause_tracer/core/tests/tables/cost_estimate.toml` 
 
 #### S9-M5-T3: change the Private mode of a Draft (`core/ports.py`, `core/fakes.py`, `adapters/storage/review_store.py`)
 
+- [x] Done, 13 Dec 2026.
+
 - Files: `src/clause_tracer/adapters/storage/review_store.py`, `src/clause_tracer/core/README.md`, `src/clause_tracer/core/fakes.py`, `src/clause_tracer/core/ports.py`, `src/clause_tracer/core/tests/test_ports.py`, `tests/contracts/test_review_store_contract.py`.
 - Tests first: the 4 test functions that the diff adds, written before the code: `test_private_mode_of_a_draft_can_change`, `test_private_mode_of_a_review_that_has_started_is_refused`, `test_private_mode_of_unknown_review_raises`, `test_clock_behind_never_moves_the_last_change_back`. Each has its input and expected value in the diff below.
 - Rules: D1, S1, T1.
@@ -9380,6 +9388,8 @@ def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> Non
 ```
 
 #### S9-M5-T4: the key check (`adapters/openrouter/key_check.py`)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `src/clause_tracer/adapters/openrouter/__init__.py`, `src/clause_tracer/adapters/openrouter/key_check.py`, `src/clause_tracer/adapters/openrouter/tests/test_key_check.py`.
 - Tests first: the 7 test functions that the diff adds, written before the code: `test_accepted_key`, `test_rejected_key`, `test_other_status_raises_a_model_service_error`, `test_no_connection_and_timeout`, `test_body_and_key_never_reach_the_log`, `test_a_key_that_cannot_be_sent_is_rejected_and_nothing_is_sent`, `test_a_body_that_cannot_be_decoded_is_a_network_error`. Each has its input and expected value in the diff below.
@@ -9740,6 +9750,8 @@ def test_a_body_that_cannot_be_decoded_is_a_network_error() -> None:
 ```
 
 #### S9-M5-T5: the pieces that the commands need (`cli/keys.py`, `cli/env.py`, `cli/engine.py`, `cli/pipeline.py`, `cli/_wiring.py`)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `src/clause_tracer/cli/_wiring.py`, `src/clause_tracer/cli/engine.py`, `src/clause_tracer/cli/env.py`, `src/clause_tracer/cli/keys.py`, `src/clause_tracer/cli/pipeline.py`, `src/clause_tracer/cli/tests/test_wiring.py`.
 - Tests first: the 2 test functions that the diff adds, written before the code: `test_build_cli_env_registers_every_prompt_step`, `test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending`. Each has its input and expected value in the diff below.
@@ -10124,6 +10136,8 @@ def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending()
 ```
 
 #### S9-M5-T6: the commands `key` and `privacy --private-mode`, and the guard on sending (`cli/commands.py`, `cli/__main__.py`)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `src/clause_tracer/cli/__main__.py`, `src/clause_tracer/cli/commands.py`, `src/clause_tracer/cli/tests/test_command_key.py`, `src/clause_tracer/cli/tests/test_command_privacy_mode.py`, `src/clause_tracer/cli/tests/test_command_send.py`.
 - Tests first: the 21 test functions that the diff adds, written before the code: `test_set_key_saves_it_in_the_secret_store`, `test_set_key_prompt_never_holds_the_key`, `test_an_empty_key_is_refused_and_nothing_is_saved`, `test_a_new_key_replaces_the_old_one`, `test_check_key_accepted`, `test_check_key_rejected`, `test_check_key_with_no_answer`, `test_check_key_without_a_saved_key`, `test_send_with_a_stored_key_is_still_refused_in_this_milestone`, `test_a_client_from_the_factory_reads_the_key_at_each_call`, `test_send_with_a_factory_and_no_key_is_refused`, `test_resume_without_a_client_is_refused_in_words`, `test_main_runs_key_set_and_key_check`, `test_main_turns_a_refusal_into_words_and_an_exit_code`, `test_a_new_review_starts_from_the_settings_default`, `test_a_default_of_off_is_kept`, `test_off_asks_once_and_a_yes_turns_it_off`, `test_anything_but_yes_keeps_it_on`, `test_on_asks_nothing`, `test_the_switch_is_for_a_draft_only`, `test_main_passes_the_switch`. Each has its input and expected value in the diff below.
@@ -11048,6 +11062,8 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 
 #### S9-M5-T7: the proof that the connected app keeps its promises (`tests/test_stage9_m5_connected_app.py`)
 
+- [x] Done, 13 Dec 2026.
+
 - Files: `tests/test_stage9_m5_connected_app.py`.
 - Tests first: the 1 test functions that the diff adds, written before the code: `test_sample_review_through_the_real_client_matches_the_replay`. Each has its input and expected value in the diff below.
 - Rules: T1.
@@ -11405,6 +11421,8 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 
 #### S9-M5-T8: the docs
 
+- [x] Done, 13 Dec 2026.
+
 - Files: `cli/README.md`, `adapters/openrouter/README.md`, `docs/design-system.md`, `docs/system-design.md`, `docs/spec.md`, `docs/testing-strategy.md`, `docs/plans/README.md`.
 - Tests first: none; this task changes docs or is run by hand. `scripts/check.sh` must exit 0, and `scripts/copy_lint.py` must show 0 FAIL.
 - Rules: S3.
@@ -11445,6 +11463,8 @@ What changes for the user: nothing. The `clause-tracer` command still refuses `s
 | The log lines `call_finished` and `review_failed` keep the cost numbers. They go to the log, not the screen, and they help find where money went after a paid run | Owner, 12 Dec 2026 (question 40) |
 
 #### S9-M6-T1: the rules, the two errors and their words (`core/spend.py`, `core/errors.py`, `cli/words.py`, exit-code table)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `docs/ux-copy.md`, `src/clause_tracer/cli/tests/tables/exit_codes.toml`, `src/clause_tracer/cli/words.py`, `src/clause_tracer/core/README.md`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/core/errors.py`, `src/clause_tracer/core/spend.py`, `src/clause_tracer/core/tests/test_spend.py`.
 - Tests first: the 8 test functions that the diff adds, written before the code: `test_the_budget_is_the_owners_figure`, `test_a_limit_must_be_more_than_zero`, `test_a_failed_call_counts_as_the_dearest_reply_and_one_cent_at_least`, `test_no_limit_is_reached_below_both`, `test_the_run_limit_stops_at_equal`, `test_the_total_limit_wins_when_both_are_reached`, `test_a_cache_key_is_the_first_part_of_two_of_one_role`, `test_a_call_with_no_two_parts_of_one_role_asks_for_no_cache`. Each has its input and expected value in the diff below.
@@ -11760,6 +11780,8 @@ Diff of S9-M6-T1:
 ```
 
 #### S9-M6-T2: the spend guard, its file and the hook in the client (`cli/spend_guard.py`, `adapters/openrouter/client.py`)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `src/clause_tracer/adapters/openrouter/README.md`, `client.py`, `failures.py`, `reply.py` and `tests/test_reply.py` in the same folder, `src/clause_tracer/cli/spend_guard.py`, `src/clause_tracer/cli/tests/test_spend_guard.py`.
 - Tests first: the 20 test functions that the diff adds, written before the code: `test_a_missing_file_is_a_total_of_zero`, `test_the_total_is_kept_between_ledgers`, `test_a_bad_file_is_refused`, `test_a_priced_reply_replaces_its_hold`, `test_the_hold_is_written_before_the_try_is_made`, `test_the_run_limit_stops_the_next_call_and_the_try_is_not_made`, `test_the_total_limit_counts_earlier_runs`, `test_a_reply_with_no_cost_stops_the_run_and_keeps_its_hold`, `test_a_failed_try_counts_as_the_dearest_reply_so_far`, `test_a_failed_first_try_counts_one_cent`, `test_a_repeated_cache_part_with_no_cached_tokens_is_a_miss`, `test_a_call_with_no_cache_part_is_never_a_miss`, `test_a_timeout_that_is_tried_again_counts_both_tries`, `test_the_retries_stop_at_the_limit`, `test_a_reply_the_app_cannot_use_counts_its_reported_cost`, `test_a_reply_the_app_cannot_use_with_no_cost_keeps_its_hold`, and in `test_reply.py` `test_a_null_cached_tokens_counts_as_zero`, `test_a_cached_tokens_that_is_not_a_count_is_still_refused`, `test_a_reply_that_cannot_be_used_keeps_its_reported_cost`, `test_a_reply_that_cannot_be_used_and_names_no_cost_has_none`. Each has its input and expected value in the diff below.
@@ -12484,6 +12506,8 @@ index 0000000..7e9c60f
 
 #### S9-M6-T3: the paid tool and its test on the sample (`cli/paid.py`, `tests/test_stage9_m6_paid_run.py`)
 
+- [x] Done, 13 Dec 2026.
+
 - Files: `docs/ux-copy.md`, `src/clause_tracer/cli/paid.py`, `src/clause_tracer/cli/tests/test_paid.py`, `src/clause_tracer/cli/words.py`, `tests/test_stage9_m6_paid_run.py`.
 - Tests first: the 10 test functions that the diff adds, written before the code: `test_the_ledger_is_outside_the_repo_in_the_settings_folder`, `test_the_guarded_env_builds_a_guarded_client`, `test_the_plain_env_keeps_sending_closed`, `test_a_bad_run_limit_is_refused`, `test_the_run_limit_is_required`, `test_a_paid_run_reaches_ready_and_the_total_is_the_sum_of_the_costs`, `test_a_low_run_limit_interrupts_the_review_with_words_and_no_amount`, `test_the_plain_environment_has_no_ledger_and_no_client`, `test_a_ledger_that_breaks_during_the_run_stops_it_with_words`, `test_the_tool_prints_the_cache_warning_after_a_run`. Each has its input and expected value in the diff below.
 - Rules: B1, S1, T1.
@@ -12878,6 +12902,8 @@ index 0000000..939ce25
 
 #### S9-M6-T4: the docs
 
+- [x] Done, 13 Dec 2026.
+
 - Files: `cli/README.md`, `docs/testing-strategy.md`, `docs/system-design.md`, `docs/plans/README.md`.
 - Tests first: none; this task changes docs or is run by hand. `scripts/check.sh` must exit 0, and `scripts/copy_lint.py` must show 0 FAIL.
 - Rules: S3.
@@ -12890,6 +12916,8 @@ index 0000000..939ce25
 - `docs/plans/README.md`: stage 9 row says milestones 1 to 6 are written. The planner makes this change, not the box.
 
 #### S9-M6-T5: the first real run (gated, owner only)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: none (no file changes; the owner's terminal and the notes in `stage-08-gated-tasks.md`).
 - Tests first: none; the pass condition is written in the task.
@@ -12925,6 +12953,8 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 
 #### S9-M6-T6: numbers across line breaks and other white space (`privacy/patterns.py`, `privacy/_patterns.py`)
 
+- [x] Done, 13 Dec 2026.
+
 Added on 13 Dec 2026, after the first run. A free dry run on the sample PDF found the company number `09876543` in a request, because the PDF breaks the line between "company" and "number". The owner said to fix it before the next work.
 
 - **Build:** `find_patterns` runs the finders on the text as it is, and on a view where each run of white space is one space. For a phone and a keyword ID, a line break before a clause number or a list mark stays (`NEXT_ITEM`); the other values have a fixed end and also read the view without it. A checked value (IBAN, GB VAT, card) comes from the view only when it holds changed white space. `SORT_CODE` also reads one space after a hyphen.
@@ -12932,6 +12962,8 @@ Added on 13 Dec 2026, after the first run. A free dry run on the sample PDF foun
 - **Not in this task:** names, companies and addresses that wrap over a line break. The typed party finder covers the typed parties.
 
 #### S9-M6-T7: the sample PDF without the hidden line (`scripts/build_sample_pdf.py`)
+
+- [x] Done, 13 Dec 2026.
 
 Added on 13 Dec 2026 for check 3.3 of the [stage 8 gated tasks](stage-08-gated-tasks.md#33-the-planted-instruction-on-the-exact-model).
 
@@ -12942,6 +12974,8 @@ Added on 13 Dec 2026 for check 3.3 of the [stage 8 gated tasks](stage-08-gated-t
 - Depends on: nothing.
 
 #### S9-M6-T8: compare the labels of two reviews (`cli/labels.py`)
+
+- [x] Done, 13 Dec 2026.
 
 Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module prints position ids and label words only, never contract text, AI text or names.
 
@@ -12955,6 +12989,8 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 - Depends on: nothing.
 
 #### S9-M6-T9: check 3.3, the planted instruction (gated, owner only)
+
+- [x] Done, 13 Dec 2026.
 
 - Files: none. Then the planner writes the result in `stage-08-gated-tasks.md`, on the same branch, and `paid-run-total.json` is the record of the spend.
 - Tests first: none; a gated task.
@@ -12979,6 +13015,8 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 
 #### S9-M6-T10: accept a clause id in square brackets
 
+- [x] Done, 13 Dec 2026.
+
 - Files: `checking/replies.py`, `matching.py`, `judging.py`, `clause_types.py`, `extraction.py`, `checking/README.md`, and the tests `test_replies_match.py`, `test_matching.py`, `test_judging.py`, `test_clause_types.py`, `test_extraction.py`.
 - Build: `def bare_clause_id(item: str, known: Container[str]) -> str` in `replies.py`. Return `item` when it is in `known`. Else, when `item` starts with `[`, ends with `]` and the text between them is in `known`, return that text. Else return `item`. Use it on every clause id of a reply before it is compared: the position pass, the clause pass (also in its broken-reply check), judge, extract, clause types and governing law.
 - Not in this task: position ids and sentence ids. No trim of spaces, no second pair of brackets, no other characters. The stored reply does not change. No step version changes: a saved review keeps its result.
@@ -12987,6 +13025,8 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 - Depends on: S9-M6-T9 (its first run found the fault).
 
 #### S9-M6-T11: accept a position id in square brackets
+
+- [x] Done, 13 Dec 2026.
 
 - Files: `checking/replies.py`, `matching.py`, `judging.py`, `clause_types.py`, `extraction.py`, `checking/README.md`, `tests/test_matching.py`, `tests/test_replies_match.py`.
 - Build: rename `bare_clause_id` to `bare_id`, with the same rule. Use it on each position id of a clause pass reply before it is compared.
@@ -13089,10 +13129,29 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 13 Dec 2026 | Task S9-M6-T10 added: code accepts a clause id in square brackets | The first run of check 3.3 gave all labels unsure; the owner said yes (13 Dec 2026) |
 | 13 Dec 2026 | Task S9-M6-T11 added: code accepts a position id in square brackets | The same fault can drop position ids; the owner said yes (13 Dec 2026) |
 | 13 Dec 2026 | The result of check 3.3 is written under S9-M6-T9: passed | S9-M6-T9 |
+| 13 Dec 2026 | The tasks of milestones 5 and 6 ticked, part 9 written, status set to Done. Saved real replies move to stage 10 | The owner said to close the stage |
 
 ## 9. Notes for the next stage
 
-Not yet.
+**What was built.** Control of the name list on the command line, the four company-name gaps and look-alike letters, the three stage 8 leftovers, the OpenRouter client with its contract suite, the commands `key set`, `key check` and `privacy --private-mode`, the spend guard with the owner's paid tool, and `cli.labels`. The first real run and check 3.3 passed.
+
+**What differs from the outline.**
+
+- No real reply is saved in the repo. The contract suite holds 28 bodies built by hand and 1 recorded body, the 404 of private mode. The plan (S9-M4-T5) said that real recordings arrive in milestone 6. They move to stage 10, after the redaction check of testing strategy 6.5 (G9).
+- Real sending stays closed in the `clause-tracer` command: `send` and `resume` refuse with `sending_closed`. The owner decides when to open it.
+- Tasks were added for faults found on the way: S9-M1-T15, S9-M3-T11, S9-M4-T9, S9-M5-T9, and S9-M6-T6 to T11.
+
+**Deviations (part 10).** Most are about the order of the tasks, files that the plan did not list, and who built a task. No row says that behaviour differs from the plan.
+
+**What stage 10 should know.**
+
+- The spend is $0.061 of $4.75. The owner agreed to the spending table of testing strategy 7.5 on 13 Dec 2026. Each paid run still needs a yes from the owner.
+- The key at OpenRouter expires on 20 Dec 2026.
+- In private mode, Google is the only provider of the cheap model.
+- The cache missed on 3 or 4 calls in each run.
+- The model reasons by default. A clause-type reply used 1746 of its 2000 tokens.
+- Position 7b of the sample gave a different label from the `.txt` file and from the PDF.
+- The command line still shows the `call_finished` lines, with `cost_usd`. Fix this before sending opens.
 
 ## 10. Deviations
 
