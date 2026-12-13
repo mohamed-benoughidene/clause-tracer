@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 3 built, 13 Dec 2026) |
+| **Status** | In progress (milestones 1 to 4 built, 13 Dec 2026) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -5904,6 +5904,8 @@ index 3e7a75b..9409509 100644
 - Rules: none.
 - Depends on: none.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T2: a prompt can have a task part (`checking`)
 
 - Build: `load_prompt` splits the user text at a line that is exactly `=== task ===`. The text before it stays `user_template`. The text after it is the new field `task_template` (`None` when there is no such line). `render_messages` returns the system message, the user message, and, when there is a task part, a second user message. The reason is cost: the first two messages can then be the same for every position, and the adapter marks the first for caching (S9-M4-T4). Update the `checking` README.
@@ -6077,6 +6079,8 @@ index 74d49be..90d54cc 100644
 - Done when: `scripts/check.sh` exits 0. No saved prompt changes, so no hash changes.
 - Rules: S3.
 - Depends on: none.
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T3: the position prompt, version 2, and the new saved hashes (`checking`, tests)
 
@@ -6268,6 +6272,8 @@ index 1ec8901..b7b9235 100644
 - Done when: `scripts/check.sh` exits 0, with `test_replay_json_is_what_the_recorder_writes` and the stage 8 end-to-end test passing.
 - Rules: T11, D8.
 - Depends on: S9-M4-T2.
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T4: the request builder (`adapters/openrouter`)
 
@@ -6519,6 +6525,8 @@ index 0000000..3cae7ab
 - Done when: `scripts/check.sh` exits 0.
 - Rules: B1, T1, S3.
 - Depends on: none.
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T5: the client, its tries, its failures and the contract suite (`adapters/openrouter`)
 
@@ -7305,6 +7313,8 @@ index 0000000..73dfb47
 - Rules: B1, D8, I16, T3.
 - Depends on: S9-M4-T1, S9-M4-T4.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T6: the promise tests on the Spec 14.5 replay (`tests`)
 
 - Build: `tests/test_private_mode_requests.py` runs every request of the stage 8 replay of the sample through `build_body` and checks the promises. It also sends a canary key and canary contract text through the real client and watches the log, the error, its `repr`, its `args` and its chain, for a `401` that echoes both and for a connection error and a timeout that hold both.
@@ -7493,6 +7503,8 @@ index 0000000..8745824
 - Rules: T3.
 - Depends on: S9-M4-T3, S9-M4-T5.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T7: run alone, README and docs (`adapters/openrouter`, docs)
 
 - Build: `python -m clause_tracer.adapters.openrouter` builds one invented request, sends it to a fake service that returns one saved body, and prints the body sent and the reply. The README of the adapter gets its input and output shapes, the error table and the test description (S3). The `src/clause_tracer/README.md` row says that the client and its tests exist and no real call is made. System design 15.9 says that the tries are three after the first, four requests at most, and that the position prompt puts the contract part first.
@@ -7668,6 +7680,8 @@ index 503d293..14891fb 100644
 - Rules: S1, S3.
 - Depends on: S9-M4-T5.
 
+- [x] Done, 13 Dec 2026.
+
 #### S9-M4-T9: fixes from the milestone 4 review
 
 Added 13 Dec 2026, owner approved. A code review of milestone 4 found two faults that the plan's own code carries. It is done before S9-M4-T8.
@@ -7803,6 +7817,8 @@ index 15efde4..fd7307d 100644
 +    for text in (str(error), repr(error), repr(error.args), repr(error.__dict__)):
 +        assert CANARY_KEY not in text
 ~~~
+
+- [x] Done, 13 Dec 2026.
 
 #### S9-M4-T8: the full check
 
@@ -12460,3 +12476,5 @@ Not yet.
 | 13 Dec 2026 | S9-M3-T6 | One hunk of the diff was not applied | Its change was already in the file | No |
 | 13 Dec 2026 | S9-M3-T9 | The rename was done by search and replace, not with the plan's diff, and `ruff` sorted the imports of `cli/rerun.py` again | The diff did not apply after milestone 1 | No |
 | 13 Dec 2026 | S9-M3-T7, T9, T10 comments | Comments and the system design named S9-M3-T9, T10 and T8 for the data files, the names and the law line; S9-M3-T11 corrected them to T7, T8 and T6 | The plan's own diffs carried the wrong numbers | No |
+| 13 Dec 2026 | S9-M4-T2, T6 | One of the tests of T2 and all the tests of T6 passed before their code | The order of the tasks | No |
+| 13 Dec 2026 | S9-M4-T8 | The full check ran as the checks of the draft pull request, not on a temporary branch | The same two systems, and no second branch | No |
