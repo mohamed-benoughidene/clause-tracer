@@ -13123,3 +13123,4 @@ Not yet.
 | 13 Dec 2026 | S9-M6-T7 | The task text and the build asserted that the text does not hold the hidden line as one string. The PDF breaks the line in two, so that assert could not fail. The tests now join the white space first | Found in the check of the build | No |
 | 13 Dec 2026 | S9-M6-T8 | `compare` uses `zip(strict=True)`; `main` checks the clean review first; the fake-run test builds its own saved-reply client | The task does not say; a test under `cli/tests/` does not import from `tests/`. Two reviews with different playbooks would end in a raw `ValueError` | No |
 | 13 Dec 2026 | S9-M6-T10 | The planner built it, not the box. `bare_clause_id` got two more test cases, `[(1)]` and `[ 7.1 ]` | A small change that the owner was waiting for | No |
+| 13 Dec 2026 | S9-M6-T11 | The planner built it, not the box | As for S9-M6-T10 | No |
