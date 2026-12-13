@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026; the stage is not closed) |
+| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026, and the two tools of check 3.3, S9-M6-T7 and T8, built; the stage is not closed) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -13052,6 +13052,7 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 13 Dec 2026 | The result of the first real run is written under S9-M6-T5. The task is not ticked and the stage is not closed | S9-M6-T5 |
 | 13 Dec 2026 | Task S9-M6-T6 added: the pattern finders read numbers across line breaks and other white space | A dry run on the sample PDF sent the company number. The owner said to fix it first, and approved the example results of the new tests (13 Dec 2026) |
 | 13 Dec 2026 | Added S9-M6-T7 to T9 for gated check 3.3 | The owner decided the six checks: 3.1 removed, 3.2 and 3.6 closed, 3.5 a partial pass, 3.4 moved to stage 10 |
+| 13 Dec 2026 | S9-M6-T7 and T8 built | The two free tools of check 3.3; the paid run, T9, is not made |
 
 ## 9. Notes for the next stage
 
@@ -13084,3 +13085,5 @@ Not yet.
 | 13 Dec 2026 | S9-M6-T1 | The full check ran after the commit, not before it | The owner-table guard refuses an uncommitted change that edits code and an owner table together | No |
 | 13 Dec 2026 | S9-M6-T4 | The planner made the `docs/plans/README.md` row and the status lines, merged two sentences of the `cli` README that said the same thing, and updated the `adapters` row of the package README | The box does not edit `docs/plans/` | No |
 | 13 Dec 2026 | S9-M6-T5 | The owner typed `.venv/bin/clause-tracer` and `.venv/bin/python` in place of `clause-tracer` and `python` | Neither is on the `PATH` of a plain terminal | No |
+| 13 Dec 2026 | S9-M6-T7 | The task text and the build asserted that the text does not hold the hidden line as one string. The PDF breaks the line in two, so that assert could not fail. The tests now join the white space first | Found in the check of the build | No |
+| 13 Dec 2026 | S9-M6-T8 | `compare` uses `zip(strict=True)`; `main` checks the clean review first; the fake-run test builds its own saved-reply client | The task does not say; a test under `cli/tests/` does not import from `tests/`. Two reviews with different playbooks would end in a raw `ValueError` | No |
