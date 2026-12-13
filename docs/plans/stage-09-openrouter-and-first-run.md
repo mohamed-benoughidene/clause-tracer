@@ -13004,7 +13004,7 @@ Added on 13 Dec 2026, after the first run. A free dry run on the sample PDF foun
 | 13 Dec 2026 | New task S9-M5-T9, run first in milestone 5: Ctrl+C sends no new try. The diffs of S9-M5-T1, T2, T5 and T6 do not apply to the merged code and are to be made again | Owner approved |
 | 13 Dec 2026 | The diffs of S9-M5-T1 to T7 are made again on the merged code. Two changes of behaviour: the key check (S9-M5-T4) answers False for a key that is not printable ASCII and sends nothing, and reports a body it cannot decode as no network, as S9-M4-T9 does; `--private-mode` (S9-M5-T6) cannot be given with `--confirm` or another option of the privacy list. Also: the tests of S9-M5-T6 and T7 type a party before they confirm The owner approved the two changes of behaviour (13 Dec 2026) | The old diffs did not apply after milestone 1 |
 | 13 Dec 2026 | The diffs of S9-M6-T2 and T3 are made again on the merged code. S9-M6-T2 also counts the cost of a failed reply that names one, and reads a null `cached_tokens` as 0. The paid-run tests of S9-M6-T3 type a party before they confirm. The owner approved the two changes of behaviour (questions 43 and 44) | Problems left by the milestone 4 review |
-| 13 Dec 2026 | Task S9-M6-T6 added: the pattern finders read numbers across line breaks and other white space | A dry run on the sample PDF sent the company number |
+| 13 Dec 2026 | Task S9-M6-T6 added: the pattern finders read numbers across line breaks and other white space | A dry run on the sample PDF sent the company number. The owner said to fix it first, and approved the example results of the new tests (13 Dec 2026) |
 
 ## 9. Notes for the next stage
 
