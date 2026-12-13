@@ -286,3 +286,10 @@ def test_extraction_tests_still_pass_after_the_move() -> None:
     )
     assert asked_again is True
     assert bad.evidence is None
+
+
+def test_a_clause_id_in_brackets_is_read() -> None:
+    outcome, client, _ = _run({"judge": [_reply(clause_id="[c1]")]})
+    assert [item.clause_id for item in outcome.judged] == [ClauseId("c1")]
+    assert outcome.dropped_ids == 0
+    assert len(client.requests) == 1

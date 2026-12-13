@@ -19,7 +19,11 @@ from clause_tracer.checking.evidence import build_evidence
 from clause_tracer.checking.matching import ClauseText
 from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
 from clause_tracer.checking.prompts import Prompt, load_prompt
-from clause_tracer.checking.replies import JudgeItem, JudgeReply
+from clause_tracer.checking.replies import (
+    JudgeItem,
+    JudgeReply,
+    bare_clause_id,
+)
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.sent_text import SentText
@@ -183,7 +187,7 @@ def _one_position(
         retry: set[ClauseId] = set()
         dropped = 0
         for item in reply.items:
-            clause_id = ClauseId(item.clause_id)
+            clause_id = ClauseId(bare_clause_id(item.clause_id, by_id))
             clause = by_id.get(clause_id)
             if clause is None or (wanted is not None and clause_id not in wanted):
                 dropped += 1

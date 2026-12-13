@@ -24,6 +24,7 @@ from clause_tracer.checking.replies import (
     ExtractedValue,
     ExtractReply,
     GoverningLawReply,
+    bare_clause_id,
 )
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
@@ -201,7 +202,7 @@ def _one_position(
         retry: set[ClauseId] = set()
         dropped = 0
         for item in reply.values:
-            clause_id = ClauseId(item.clause_id)
+            clause_id = ClauseId(bare_clause_id(item.clause_id, by_id))
             clause = by_id.get(clause_id)
             if clause is None or (wanted is not None and clause_id not in wanted):
                 dropped += 1
@@ -304,7 +305,8 @@ def _one_governing_law(
     reply, _ = _ask(ai=ai, cancel=cancel, model=GoverningLawReply, build=build)
     if reply is None or reply.quote is None or reply.place is None:
         return None
-    if reply.clause_id is not None and reply.clause_id != clause_id:
+    named = None if reply.clause_id is None else bare_clause_id(reply.clause_id, {clause_id})
+    if named is not None and named != clause_id:
         return None
     found = check_quote(sent.text, region, reply.quote)
     if not isinstance(found, QuoteFound):

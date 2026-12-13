@@ -157,3 +157,9 @@ def test_the_type_comes_from_the_owner_file() -> None:
     )
     assert outcome.items == (NotCoveredClause(clause_id=ClauseId("c1"), clause_type="Only"),)
     assert "Only: Its hint." in client.requests[0].messages[-1].text
+
+
+def test_a_clause_id_in_brackets_is_typed() -> None:
+    outcome, _ = _run({"clause_type": [_reply(("[c1]", "Fees"))]})
+    assert outcome.items == (NotCoveredClause(clause_id=ClauseId("c1"), clause_type="Fees"),)
+    assert outcome.dropped_ids == 0
