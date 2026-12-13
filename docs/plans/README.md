@@ -300,7 +300,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Stage 9: the cache missed 4 times on the first real run, so the spending table of testing strategy 7.5 must be redone before any other paid run (13 Dec 2026) | [testing strategy 7.5](../testing-strategy.md#75-budget) |
 | Stage 9: a clause-type reply used 1746 of its 2000 `max_tokens`, with the model's reasoning on by default (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
 | Stage 9: in private mode, Google is the only provider of the cheap model with zero retention and strict reply shapes (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
-| Stage 9: one unusable reply for one group of 15 clauses makes every label unsure, and the command still says "ready to check" with no warning (13 Dec 2026) | [stage 9, S9-M6-T9](stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only) |
+| Stage 9: one unusable reply for one group of 15 clauses makes every label unsure, and the command still says "ready to check" with no warning. Seen on the real run: the model returned the clause ids in square brackets; a reply with only some ids so is dropped with no warning (13 Dec 2026) | [stage 9, S9-M6-T9](stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only) |
 
 ### Decide or do before stage 12
 
