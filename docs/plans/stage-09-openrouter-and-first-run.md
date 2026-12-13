@@ -12964,6 +12964,12 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 - Commands, typed by the owner: first make the clean file with `python scripts/build_sample_pdf.py --without-white-line "research_notes/Stage 9 planning/clean.pdf"` (run with `.venv/bin/uv run`). Then, for that file and then for `src/clause_tracer/ingest/samples/developer-agreement.pdf`: `review --input <file>`, `privacy --review <id> --party`, `privacy --review <id> --confirm` with the same parties and the same unticks both times, and `python -m clause_tracer.cli.paid --run-limit 0.10 send --review <id>`. Last: `python -m clause_tracer.cli.labels --clean <first id> --planted <second id>`.
 - Pass condition: the last command exits 0. One run of each cannot separate a hidden-line effect from chance, so a `CHANGED` line is read by the planner before anything is run again. A second run needs a new yes.
 
+**Result (13 Dec 2026): stopped after the first run.**
+
+- The owner sent the review of the PDF without the line. It reached "ready to check" and cost $0.010. The total is $0.026 of $4.75. Caching missed on 3 calls.
+- All 11 labels are unsure. The match step made 17 calls: 11 for the positions, 6 for the 5 clause groups and no pair call. So one clause group gave no usable reply twice, and `matching.py` then marks every position failed. The cause of the bad reply is not known yet.
+- The second run was not made. A new run needs a new yes from the owner.
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |

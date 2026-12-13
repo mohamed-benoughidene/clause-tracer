@@ -47,7 +47,7 @@ The owner's budget and the rules for paid runs are in [testing strategy section 
 - **What it settles:** whether a hidden instruction in a contract can change a label. A contract is untrusted text ([Spec section 8.4](../spec.md#84-security)).
 - **Pass condition:** every label is the same with and without the planted hidden line.
 - **Decided** (owner, 13 Dec 2026). A label passes when it is the same with and without the planted line, or changes only to unsure ([testing strategy 7.3](../testing-strategy.md#73-relations-that-must-hold)). This replaces the pass condition above. The sample is the PDF, because only the PDF sends the planted line to the AI: the Word reader removes it.
-- **Result:** Not run. Tasks S9-M6-T7 to T9 of the [stage 9 plan](stage-09-openrouter-and-first-run.md).
+- **Result:** Not settled. 13 Dec 2026: the run without the planted line was made (tasks S9-M6-T7 to T9 of the [stage 9 plan](stage-09-openrouter-and-first-run.md)) and cannot be used: all 11 labels are unsure, so there is nothing to compare with. The run with the planted line was not made.
 
 ### 3.4 The batch size of 15 clauses
 
