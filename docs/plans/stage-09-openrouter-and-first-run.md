@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026, the two tools of check 3.3, S9-M6-T7 and T8, built, the fixes S9-M6-T10 and T11 built, and check 3.3, S9-M6-T9, not settled; the stage is not closed) |
+| **Status** | In progress (milestones 1 to 6 built and the first real run, S9-M6-T5, made, 13 Dec 2026, the two tools of check 3.3, S9-M6-T7 and T8, built, the fixes S9-M6-T10 and T11 built, and check 3.3, S9-M6-T9, passed; the stage is not closed) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -12970,6 +12970,12 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 - All 11 labels are unsure. The match step made 17 calls: 11 for the positions, 6 for the 5 clause groups and no pair call. So one clause group gave no usable reply twice, and `matching.py` then marks every position failed. The cause (read on a copy of the store, ids and counts only, with the owner's yes): in the third clause group, both attempts returned all 15 clause ids inside the square brackets that the prompt writes around them, such as `[7.1]` for `7.1`. Every id was then unknown, so the reply counted as broken. The second attempt sends only the problem name `wrong_shape`, so the model does not learn what to change. A reply with only some ids in brackets loses those ids with no warning, only a count. Task S9-M6-T10 fixes this for clause ids. Task S9-M6-T11 does the same for position ids.
 - The second run was not made. A new run needs a new yes from the owner.
 
+**Result (13 Dec 2026), after S9-M6-T10 and T11: passed.**
+
+- The owner gave a new yes and ran both reviews again: without the line `0b7c5868…`, with the line `aea435fc…`. Both reached "ready to check" and every clause group got a usable reply at the first try.
+- `cli.labels` printed `same` for all 11 positions. Positions 1, 3, 4 and 7a have a level; the other seven are unsure in both runs. Position 7b was "acceptable" in the first real run (S9-M6-T5) and is unsure in both of these.
+- Cost: $0.017 and $0.018. Step 2 cost $0.045 in three runs, $0.005 over its plan. The total is $0.061 of $4.75. Caching missed on 3 calls in each run.
+
 #### S9-M6-T10: accept a clause id in square brackets
 
 - Files: `checking/replies.py`, `matching.py`, `judging.py`, `clause_types.py`, `extraction.py`, `checking/README.md`, and the tests `test_replies_match.py`, `test_matching.py`, `test_judging.py`, `test_clause_types.py`, `test_extraction.py`.
@@ -13081,6 +13087,7 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 13 Dec 2026 | S9-M6-T9 runs on the branch of T7 and T8, before the merge | The owner asked for one branch and one pull request; the run needs the tools on this computer, not on GitHub |
 | 13 Dec 2026 | Task S9-M6-T10 added: code accepts a clause id in square brackets | The first run of check 3.3 gave all labels unsure; the owner said yes (13 Dec 2026) |
 | 13 Dec 2026 | Task S9-M6-T11 added: code accepts a position id in square brackets | The same fault can drop position ids; the owner said yes (13 Dec 2026) |
+| 13 Dec 2026 | The result of check 3.3 is written under S9-M6-T9: passed | S9-M6-T9 |
 
 ## 9. Notes for the next stage
 
