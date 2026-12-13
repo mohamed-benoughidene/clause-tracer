@@ -7869,6 +7869,8 @@ Added 13 Dec 2026, owner approved. Run it first, before S9-M5-T1. It needs no ot
 - Rules: B1, I6.
 - Depends on: milestone 4.
 
+Checked 13 Dec 2026: the steps of `checking` and `cli/pipeline.py` catch only `ModelReplyInvalidError`, `ValueError` and `UnreadableFileError` around their work, so `ReviewCancelled` from inside a call reaches the runner as it is.
+
 ~~~diff
 diff --git a/docs/system-design.md b/docs/system-design.md
 index 5fe8ec4..743e87a 100644
@@ -12233,7 +12235,7 @@ Diff of S9-M6-T3:
  | `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
 --- /dev/null
 +++ b/src/clause_tracer/cli/paid.py
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,102 @@
 +"""The paid tool: the one way to send a review to the real AI service (S9-M6-T3).
 +
 +`python -m clause_tracer.cli.paid --run-limit 0.25 send --review <id>` runs a
@@ -12254,6 +12256,7 @@ Diff of S9-M6-T3:
 +
 +from clause_tracer.cli.__main__ import main as run_command
 +from clause_tracer.cli._wiring import build_cli_env
++from clause_tracer.cli.engine import cancellable_sleep
 +from clause_tracer.cli.env import CliEnv
 +from clause_tracer.cli.settings_file import config_dir
 +from clause_tracer.cli.spend_guard import SpendGuard, SpendLedger
@@ -12284,7 +12287,7 @@ Diff of S9-M6-T3:
 +    from clause_tracer.adapters.openrouter import OpenRouterClient
 +
 +    def real_client(key: Callable[[], str], hook: Callable[[], None]) -> AiClient:
-+        return OpenRouterClient(key=key, before_attempt=hook)
++        return OpenRouterClient(key=key, sleep=cancellable_sleep, before_attempt=hook)
 +
 +    build = client_factory or real_client
 +    limits = SpendLimits(run_usd=run_limit, total_usd=TOTAL_LIMIT_USD)
@@ -12590,7 +12593,7 @@ Diff of S9-M6-T3:
 
 This task is not code. The code tasks T1 to T4 can merge without it. **The agent never types or reads the key. One yes from the owner is one run.**
 
-- Precondition: T1 to T4 merged; the owner says go in chat; the owner has set a $1 credit limit on the key at OpenRouter (adapter report, Q23); the file `paid-run-total.json` does not exist yet or holds less than $4.75.
+- Precondition: T1 to T4 merged; a line that opens sending in `build_cli_env`, when one is written, passes `sleep=cancellable_sleep` to the client (S9-M5-T9); the owner says go in chat; the owner has set a $1 credit limit on the key at OpenRouter (adapter report, Q23); the file `paid-run-total.json` does not exist yet or holds less than $4.75.
 - Before the run (check of the prices and the zero-retention list, ADR 0010 item 1 and ADR 0013 item 4): read the price and the zero-retention list of the cheap model on OpenRouter's own pages, and check the model id there. Haiku 5.5 is the cheap model. Stop if the model or its zero-retention endpoint is gone.
 - The model: `default_model` is empty until it is set, and a call with an empty model fails. The owner adds the key `"default_model": "anthropic/claude-haiku-5.5"` to `settings.json` in the settings folder (`~/.config/clause-tracer/settings.json`), and keeps every other key that is already there. The planner checks the id against OpenRouter's page at run time.
 - Commands, typed by the owner in their own terminal: `clause-tracer key set`, then `clause-tracer key check`; then `clause-tracer review --input <the Spec 14.5 sample>`; then `clause-tracer privacy --review <id> --party` (type the party details, as question 2 requires); then `clause-tracer privacy --review <id> --confirm`; then `python -m clause_tracer.cli.paid --run-limit 0.25 send --review <id>`.
