@@ -105,7 +105,7 @@ Everything around the model: parsing, validation, the one retry, the fallbacks a
 
 A fast test renders every prompt version with sample inputs and asserts the Spec 6.2 rules: no playbook names, no To or From names, no notes, and no acceptable limits in steps 10 and 13. A released prompt file is never edited; a change adds a new version. A second test checks that each reply schema uses only keywords that both the provider's strict mode and Pydantic enforce.
 
-The keyword test and the 400-clause-id size test run free in stage 8 (`checking/tests/test_schema.py`). The per-endpoint schema test is a gated paid task (stage 8 plan, section 5, M8, "Gated tasks").
+The keyword test and the 400-clause-id size test run free in stage 8 (`checking/tests/test_schema.py`). The app sends no enum of clause ids, so the size test guards the builder only. The schema test on the path the app uses was closed on the first real run (13 Dec 2026, [stage 8 gated tasks](plans/stage-08-gated-tasks.md#32-the-schema-test-for-every-reply-model)).
 
 ### 6.4 The real adapter, without a key
 
@@ -174,7 +174,7 @@ These thresholds are the project's own. No regulator or bar has published an acc
 
 The owner set the budget on 11 Dec 2026: **$4.75 left to spend**. It replaces the total of about $10.76 of 12 Nov 2026. The $0.07 spent on 13 Nov 2026 is not part of the $4.75.
 
-**What a run costs.** Prices were fetched on 11 Nov 2026 and change weekly. All figures are estimates until the first paid run measures them. The first row comes from the stage 1 cost formula of 16 Nov 2026 (since dropped); the rows below it assume the cache hits, and a run where it misses costs about four and a half times as much for 10,000 words, and about eight times for 50,000.
+**What a run costs: the estimates made before the first run.** The measurement below replaces the Claude Haiku 5.5 figures of this table, which are about ten times too low. The Sonnet-class figures were not measured. Prices were fetched on 11 Nov 2026 and change weekly. All figures are estimates until the first paid run measures them. The first row comes from the stage 1 cost formula of 16 Nov 2026 (since dropped); the rows below it assume the cache hits, and a run where it misses costs about four and a half times as much for 10,000 words, and about eight times for 50,000.
 
 | Run | Cheap model (Claude Haiku 5.5) | Sonnet-class model |
 | --- | --- | --- |
@@ -193,16 +193,22 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **Step 1 ran (13 Dec 2026).** The sample review cost $0.016 in 69 calls, under the 5-cent line. Caching missed on 4 calls, so the rule below applies: the table is redone, and the owner agrees to it, before any other paid run ([stage 9, S9-M6-T5](plans/stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only)).
 
-**The spending plan.** This table was made for the total of about $10.76 and does not fit $4.75. It is redone after step 1 measures the real cost. Until then, only step 1 may run.
+**What the first run measured.** 69 calls on a sample of about 1,000 words cost $0.016. Output tokens are more than half of the cost, so a missed cache adds only about 20%.
 
-| Step | What | Planned spend |
-| --- | --- | --- |
-| 1 | First real run on the sample contract, cheap model. It measures real cost per review and whether caching hits | under $0.25 |
-| 2 | Ten contracts, one run, on Haiku 5.5 and one other cheap model, chosen at run time. Picks the model to carry forward | about $0.50 |
-| 3 | The 100-case set, three runs, on the chosen cheap model. The first full baseline | about $2 |
-| 4 | Two more 100-case runs after prompt fixes | about $4 |
-| 5 | One pass of the ten contracts, one run, on the default Sonnet-class model | about $2.80 |
-| Kept back | For price changes and mistakes | about $0.35 |
+**The spending plan (Draft, 13 Dec 2026: the owner has not agreed to it).** Until the owner agrees, no paid run is made. Every figure after step 1 is an estimate, set high on purpose: part of a review's cost does not grow with the contract. The assumptions, none of them measured: a run costs $0.016 for each 1,000 words; the ten contracts average 5,000 words; a built case costs half a sample run.
+
+| Step | Stage | What | Planned spend |
+| --- | --- | --- | --- |
+| 1 | 9 | First real run on the sample. Done on 13 Dec 2026 | $0.016, spent |
+| 2 | 9 | The planted instruction: the sample PDF with and without the hidden line, run limit $0.10 each | $0.04 |
+| 3 | 10 | Ten contracts, one run, on Haiku 5.5. Also measures the cap of a reason and the reply formats | $0.80 |
+| 4 | 10 | The batch size: 10 and 20 clauses on the ten contracts, the matching calls only. Needs new code | $0.55 |
+| 5 | 10 | The ten injected variants, one run | $0.80 |
+| 6 | 10 | The 100 built cases, one run | $0.80 |
+| 7 | 10 | Two more runs of the planted walk-away cases only, for the gate that needs three runs | $0.40 |
+| Kept back | | For prompt fixes, re-runs and price changes | about $1.34 |
+
+**What the table of 11 Dec 2026 had and this one does not.** A second cheap model on the ten contracts, two full 100-case runs after prompt fixes (now paid from the kept-back money, if it is enough), three runs of the whole 100-case set, and one pass of the ten contracts on a Sonnet-class model (about $16 at the measured use, more than the budget). The hard gates of section 7.4 that say "all three runs" are met only for the walk-away cases in step 7.
 
 **Rules that protect the budget.**
 
@@ -320,7 +326,7 @@ From build stage 6, a marked step runs the real-password-store tests: on Linux u
 | No hostile-file fixtures or test PDFs | 5 (`ingest`): closed 28 Nov 2026 |
 | No planted-entity set | 7 (Presidio adapter): closed 7 Dec 2026 |
 | No saved AI replies. Stage 8 uses scripted fake replies, which are not real replies | 9 |
-| Six checks that need a real endpoint, real replies or a real sample file (schema on each endpoint, planted instruction, batch size, length caps, hidden-text precision). Written down, not run | 9, with the owner's yes for each run: [stage 8 gated tasks](plans/stage-08-gated-tasks.md) |
+| Checks that need a real endpoint, real replies or a sample file. The planted instruction runs in stage 9; the batch size and the cap of a reason move to stage 10; the others are closed or removed (owner, 13 Dec 2026) | 9 and 10: [stage 8 gated tasks](plans/stage-08-gated-tasks.md) |
 | No test set or answer keys | 10. Start writing the ten contracts during stage 1, because they take the longest |
 | No interface, protocol or installer tests | 12 |
 | CI runs on Linux only | 5: closed 28 Nov 2026, the Windows job runs from stage 5 |

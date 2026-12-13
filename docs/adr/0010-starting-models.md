@@ -131,6 +131,10 @@ The owner has $4.75 left for paid testing. It replaces the total of about $10.76
 
 Action item 3: the app records the provider of each call, and only the paid test tool compares it with the zero-retention list. The app makes no ZDR-list request, so Spec 8.1 does not change.
 
+## Amendment, 13 Dec 2026: action item 2
+
+The test covers only the path the app uses, OpenRouter to Google (owner). The first real run had no schema error. No test of a schema break was made, so item 2 stays open for the stage 10 runs. The 400-value enum test is removed: the app sends no enum of clause ids ([stage 8 gated tasks](../plans/stage-08-gated-tasks.md#3-the-six-checks)).
+
 ## Amendment, 13 Dec 2026: no cost shown
 
 The app shows no money figure and makes no estimate (owner, 11 and 12 Dec 2026). The estimate built in stage 1 is removed. The cost of each reply is still recorded, for the spend cap ([system design 7](../system-design.md#7-caching-resume-and-cost)).

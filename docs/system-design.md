@@ -818,6 +818,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 ### 15.10 Stage 10: the paid test set
 
 - **Builds.** The ten contracts and answer keys in a private repository; injected variants; built absence cases; the planted-entity set; the paid runner with the `paid` marker and a report script; the hard gates and reported rates.
+- **Also checks** (moved here by the owner, 13 Dec 2026): the clause batch size (10, 15 and 20), which needs a setting in the code, and the length cap of a reason ([stage 8 gated tasks](plans/stage-08-gated-tasks.md)).
 - **Governed by.** ADR 0013 and its amendments, ADR 0010, [ADR 0014](adr/0014-protection-and-release-integrity.md).
 - **Changed from the report.** The budget sets the model plan: paid testing runs on Claude Haiku 5.5, and the default Sonnet-class model gets one pass of the ten contracts at most ([`testing-strategy.md`](testing-strategy.md) section 7.5). Comparisons run only where the budget allows.
 - **Done when** a first baseline is recorded and the results are brought to the owner: real cost per review, input limits (Spec 13), the unsure share, the undecodable-character level, clause-type accuracy and the disagreement rate.
