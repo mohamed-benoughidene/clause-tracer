@@ -31,7 +31,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-07-presidio-adapter.md](stage-07-presidio-adapter.md) | The plan for build stage 7: the Presidio adapter, the stored detector findings and the planted-entity set. Milestone 1 changes `core` (the detector error, the port docstring, the `DetectorFindings` shape) and also `cli/words.py` (the words of the error); milestone 4 changes `cli` |
 | [stage-08-checking.md](stage-08-checking.md) | The plan for build stage 8: `checking` and the message templates, with changes to `core`, `ingest`, `cli`, `outputs` and the docs. It has eight milestones, not the two to six this README asks for; the owner chose eight on 7 Dec 2026 |
 | [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, written down and not run. Each waits for the stage 9 spend ledger and the owner's yes for the run |
-| [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status In progress (accepted 12 Dec 2026; milestones 1 to 6 built; the first real run, S9-M6-T5, is not done): the OpenRouter adapter and the first real run. Six milestones, all written (name list control, names the app misses, failures and leftovers, the AI client tested with no network, the client connected to the app, the spend guard and the first real run) |
+| [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status In progress (accepted 12 Dec 2026; milestones 1 to 6 built; the first real run, S9-M6-T5, made 13 Dec 2026; the stage is not closed): the OpenRouter adapter and the first real run. Six milestones, all written (name list control, names the app misses, failures and leftovers, the AI client tested with no network, the client connected to the app, the spend guard and the first real run) |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -280,9 +280,9 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | The closed list of clause types is drafted and the owner approved it (9 Dec 2026), but it is not yet measured on the golden set | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
 | How the list of terms used but never defined is used. Stage 8 does not use it; `links` only shows it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage), [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
 | Which rule on capital letters wins when known names are replaced in typed text. The stage 8 plan records no decision on it | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
-| Does the app record the provider of each call and check it against the zero-retention list? (stage 9) | [system design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
-| Final input limits, real cost per review and length caps of AI text (first paid run) | [Spec 13](../spec.md#13-open-decisions-before-coding), [stage 8 gated tasks, 3.5](stage-08-gated-tasks.md#35-the-length-caps-against-real-replies) |
-| Re-check prices and the zero-retention list, and build the spend cap, before any paid run | [ADR 0010 action item 1](../adr/0010-starting-models.md#action-items), [ADR 0013 action item 4](../adr/0013-test-layers-and-release-gates.md#action-items) |
+| Does the app record the provider of each call and check it against the zero-retention list? (stage 9) Checked by hand for the first run: all Google (13 Dec 2026). | [system design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
+| Final input limits, real cost per review and length caps of AI text (first paid run). The first run cost $0.016 on the sample (13 Dec 2026). | [Spec 13](../spec.md#13-open-decisions-before-coding), [stage 8 gated tasks, 3.5](stage-08-gated-tasks.md#35-the-length-caps-against-real-replies) |
+| Re-check prices and the zero-retention list, and build the spend cap, before any paid run. Done by hand for the first run (13 Dec 2026). | [ADR 0010 action item 1](../adr/0010-starting-models.md#action-items), [ADR 0013 action item 4](../adr/0013-test-layers-and-release-gates.md#action-items) |
 | Test that each chosen endpoint enforces the strict reply shape (stage 9) | [ADR 0010 action item 2](../adr/0010-starting-models.md#action-items), [stage 8 gated tasks, 3.1 and 3.2](stage-08-gated-tasks.md#31-the-400-value-enum-on-the-anthropic-endpoint) |
 | Measure how often two samples disagree, before deciding on repeated sampling (stage 10) | [ADR 0010 action item 4](../adr/0010-starting-models.md#action-items) |
 | Tune the warning for a page with more than 1 in 20 undecodable characters on the test set (stage 10) | [ADR 0012 action item 2](../adr/0012-missing-unsure-and-evidence-failures.md#action-items) |
@@ -294,7 +294,12 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Count how often real PDF contracts show the clause faults (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Look again at how Word footnotes are handled, with real contracts | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
 | Does Jev beat an AI model on steps 6a and 9? | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| No saved real AI replies yet, and no test-set answer keys (stages 9 to 10) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| No saved real AI replies yet, and no test-set answer keys (stages 9 to 10). The replies of the first run are only in the owner's store; none is a test file in the repo (G9, 13 Dec 2026) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
+| Stage 9: the command line shows the `call_finished` lines, with `cost_usd`, on standard error as well as in the log, against question 40. Fix it before sending opens (owner, 13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
+| Stage 9: the detector took 7 ordinary words and headings of the sample contract as names (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
+| Stage 9: the cache missed 4 times on the first real run, so the spending table of testing strategy 7.5 must be redone before any other paid run (13 Dec 2026) | [testing strategy 7.5](../testing-strategy.md#75-budget) |
+| Stage 9: a clause-type reply used 1746 of its 2000 `max_tokens`, with the model's reasoning on by default (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
+| Stage 9: in private mode, Google is the only provider of the cheap model with zero retention and strict reply shapes (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
 
 ### Decide or do before stage 12
 
