@@ -195,7 +195,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **What the first run measured.** 69 calls on a sample of about 1,000 words cost $0.016. Output tokens are more than half of the cost, so a missed cache adds only about 20%.
 
-**The spending plan (Draft, 13 Dec 2026: the owner has not agreed to it).** Until the owner agrees, no paid run is made. Every figure after step 1 is an estimate, set high on purpose: part of a review's cost does not grow with the contract. The assumptions, none of them measured: a run costs $0.016 for each 1,000 words; the ten contracts average 5,000 words; a built case costs half a sample run.
+**The spending plan (the owner agreed on 13 Dec 2026).** It is not a yes for a run: each run still needs the owner's yes. Every figure after step 1 is an estimate, set high on purpose: part of a review's cost does not grow with the contract. The assumptions, none of them measured: a run costs $0.016 for each 1,000 words; the ten contracts average 5,000 words; a built case costs half a sample run.
 
 | Step | Stage | What | Planned spend |
 | --- | --- | --- | --- |
