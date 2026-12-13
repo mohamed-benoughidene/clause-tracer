@@ -4,8 +4,8 @@ import re
 from typing import Final
 
 # A run of white space that `patterns` reads as one space. The second part
-# names the line starts that a value must not run into: a clause number
-# (`3.`, `3.1`, `3 The`) or a list mark (`(2)`, `2)`).
+# names the line starts that a phone or a keyword ID must not run into: a clause
+# number (`3.`, `3.1`, `3 The`) or a list mark (`(2)`, `2)`).
 GAP: Final[str] = r"\s+"
 GAP_RE: Final[re.Pattern[str]] = re.compile(GAP)
 NEXT_ITEM: Final[str] = (

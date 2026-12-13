@@ -46,6 +46,11 @@ _PATTERNS: Final[tuple[tuple[re.Pattern[str], PlaceholderKind], ...]] = (
 )
 
 
+# A phone or a keyword ID has no fixed end, so it can take in the clause number
+# of the next line. Every other value ends by its shape or its check.
+_OPEN_ENDED: Final[tuple[re.Pattern[str], ...]] = (PHONE_RE, ID_KEYWORD_RE)
+
+
 def _suggestion(start: int, end: int, kind: PlaceholderKind) -> PiiSuggestion:
     return PiiSuggestion(span=Span(start=start, end=end), kind=kind, source=PiiSource.PATTERN)
 
@@ -126,11 +131,11 @@ _CHECKED: Final[
 )
 
 
-def _spaced_view(text: str) -> tuple[str, tuple[int, ...]]:
+def _spaced_view(text: str, *, keeps_items: bool) -> tuple[str, tuple[int, ...]]:
     """Make each run of white space one space, with the index of each character.
 
-    A line break before a clause number or a list mark stays a line break, so
-    no value runs into it.
+    With `keeps_items`, a line break before a clause number or a list mark
+    stays a line break, so no value runs into it.
     """
 
     pieces: list[str] = []
@@ -139,7 +144,9 @@ def _spaced_view(text: str) -> tuple[str, tuple[int, ...]]:
     for gap in GAP_RE.finditer(text):
         pieces.append(text[written : gap.start()])
         indexes.extend(range(written, gap.start()))
-        starts_an_item = "\n" in gap.group() and NEXT_ITEM_RE.match(text, gap.end()) is not None
+        starts_an_item = (
+            keeps_items and "\n" in gap.group() and NEXT_ITEM_RE.match(text, gap.end()) is not None
+        )
         pieces.append("\n" if starts_an_item else " ")
         indexes.append(gap.start())
         written = gap.end()
@@ -148,11 +155,13 @@ def _spaced_view(text: str) -> tuple[str, tuple[int, ...]]:
     return "".join(pieces), tuple(indexes)
 
 
-def _shaped_values(text: str) -> list[PiiSuggestion]:
-    """Every value found by its shape or its keyword."""
+def _shaped_values(text: str, *, skip: tuple[re.Pattern[str], ...] = ()) -> list[PiiSuggestion]:
+    """Every value found by its shape or its keyword, without the `skip` patterns."""
 
     suggestions: list[PiiSuggestion] = []
     for pattern, kind in _PATTERNS:
+        if pattern in skip:
+            continue
         for match in pattern.finditer(text):
             start, end = match.span("v") if "v" in pattern.groupindex else match.span()
             suggestions.append(_suggestion(start, end, kind))
@@ -177,6 +186,32 @@ def _is_part_of(inner: PiiSuggestion, outer: PiiSuggestion) -> bool:
     return inner.kind == outer.kind and inner.span != outer.span and is_around
 
 
+def _view_values(
+    text: str, *, keeps_items: bool
+) -> tuple[list[PiiSuggestion], list[PiiSuggestion]]:
+    """Find the values of one spaced view, as spans of `text`.
+
+    Output: the values with changed white space inside, then the others. A
+    phone or keyword ID has no fixed end, so only the view that keeps the
+    clause numbers reads it. A checked value with no gap inside is left out:
+    it was judged on the text, and the view must not bring a card cue closer.
+    """
+
+    view, indexes = _spaced_view(text, keeps_items=keeps_items)
+    shaped = _shaped_values(view, skip=() if keeps_items else _OPEN_ENDED)
+    across_gaps: list[PiiSuggestion] = []
+    others: list[PiiSuggestion] = []
+    for number, hit in enumerate((*shaped, *_checked_values(view))):
+        start = indexes[hit.span.start]
+        end = indexes[hit.span.end - 1] + 1
+        moved = _suggestion(start, end, hit.kind)
+        if text[start:end] != view[hit.span.start : hit.span.end]:
+            across_gaps.append(moved)
+        elif number < len(shaped):
+            others.append(moved)
+    return across_gaps, others
+
+
 def find_patterns(text: str) -> tuple[PiiSuggestion, ...]:
     """Find emails, phones and keyword-gated ID and bank values.
 
@@ -187,25 +222,17 @@ def find_patterns(text: str) -> tuple[PiiSuggestion, ...]:
     Effects: none (T1).
     """
 
-    view, indexes = _spaced_view(text)
     as_written = [*_shaped_values(text), *_checked_values(text)]
-    shaped = _shaped_values(view)
-    across_gaps: list[PiiSuggestion] = []
-    from_view: list[PiiSuggestion] = []
-    for number, hit in enumerate((*shaped, *_checked_values(view))):
-        start = indexes[hit.span.start]
-        end = indexes[hit.span.end - 1] + 1
-        moved = _suggestion(start, end, hit.kind)
-        crosses_a_gap = text[start:end] != view[hit.span.start : hit.span.end]
-        if crosses_a_gap:
-            across_gaps.append(moved)
-        elif number < len(shaped):
-            # A checked value with no gap in it was judged above: the view
-            # must not bring a card cue closer to it.
-            from_view.append(moved)
+    across_gaps, others = _view_values(text, keeps_items=True)
+    across_all, more = _view_values(text, keeps_items=False)
+    across_gaps += across_all
+    others += more
     kept = [
         item
-        for item in (*as_written, *from_view)
+        for item in (*as_written, *others)
         if not any(_is_part_of(item, longer) for longer in across_gaps)
     ]
-    return unique_sorted((*kept, *across_gaps))
+    longest = [
+        item for item in across_gaps if not any(_is_part_of(item, longer) for longer in across_gaps)
+    ]
+    return unique_sorted((*kept, *longest))

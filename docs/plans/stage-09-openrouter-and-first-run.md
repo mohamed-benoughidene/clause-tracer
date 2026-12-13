@@ -12915,7 +12915,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 
 Added on 13 Dec 2026, after the first run. A free dry run on the sample PDF found the company number `09876543` in a request, because the PDF breaks the line between "company" and "number". The owner said to fix it before the next work.
 
-- **Build:** `find_patterns` runs the finders on the text as it is, and on a view where each run of white space is one space. A line break before a clause number or a list mark stays (`NEXT_ITEM`). A checked value (IBAN, GB VAT, card) comes from the view only when it holds changed white space. `SORT_CODE` also reads one space after a hyphen.
+- **Build:** `find_patterns` runs the finders on the text as it is, and on a view where each run of white space is one space. For a phone and a keyword ID, a line break before a clause number or a list mark stays (`NEXT_ITEM`); the other values have a fixed end and also read the view without it. A checked value (IBAN, GB VAT, card) comes from the view only when it holds changed white space. `SORT_CODE` also reads one space after a hyphen.
 - **Tests:** `privacy/tests/test_pattern_gaps.py` (the `patterns` rows of `finders.toml` with other white space, the wrapped values, and the clause numbers that a value must not take) and `tests/test_sample_formats.py` (the Word and PDF copies of the sample hide what the text file hides).
 - **Not in this task:** names, companies and addresses that wrap over a line break. The typed party finder covers the typed parties.
 

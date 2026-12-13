@@ -56,6 +56,11 @@ def test_the_table_values_survive_other_white_space(gap: str) -> None:
         ("sort code 12-\n34-56", "12-\n34-56"),
         ("Call +44 113 496\n0000 now.", "+44 113 496\n0000"),
         ("Pay GB29 NWBK 6016\n1331 9268 19 today.", "GB29 NWBK 6016\n1331 9268 19"),
+        ("Pay GB29 NWBK 6016 1331 9268\n19.", "GB29 NWBK 6016 1331 9268\n19"),
+        ("Pay GB29 NWBK 6016 1331 9268\n19 The fee", "GB29 NWBK 6016 1331 9268\n19"),
+        ("sort code 12-34-\n56.", "12-34-\n56"),
+        ("NINO AB 12 34\n56 C", "AB 12 34\n56 C"),
+        ("IBAN GB29 NWBK 6016\n1331 9268 19\n3. Fees", "GB29 NWBK 6016\n1331 9268 19"),
     ],
 )
 def test_finds_a_value_across_a_line_break(text: str, value: str) -> None:
