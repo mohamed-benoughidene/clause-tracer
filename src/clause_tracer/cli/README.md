@@ -16,7 +16,7 @@ Wires the modules together and is the only place that reads files, prints and st
 | `list` | none | Prints one line per review, sorted by id, and changes nothing. The name appears only on a terminal. |
 | `key` | `set` or `check` | `set` asks for the OpenRouter key and saves it in the system password store. `check` asks OpenRouter whether it accepts the saved key, and reads the HTTP status only: no account detail is shown. |
 
-The commands print no cost. `send` and `resume` refuse with `sending_closed` until the owner opens sending. `send` stays closed for the `clause-tracer` command until the owner says go.
+The commands print no cost. In the `clause-tracer` command, `send` and `resume` refuse with `sending_closed` until the owner says go; the owner's paid tool, below, sends behind the spend guard.
 
 | File | What it does |
 | --- | --- |

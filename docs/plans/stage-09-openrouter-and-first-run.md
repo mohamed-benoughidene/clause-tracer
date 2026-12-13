@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Stage** | 9 |
-| **Status** | In progress (milestones 1 to 4 built, 13 Dec 2026) |
+| **Status** | In progress (milestones 1 to 6 built, 13 Dec 2026; the first real run, S9-M6-T5, is not done) |
 | **Branch** | One branch for each milestone. Milestone 1: `feat/privacy-m1-name-list`. Milestone 2: `feat/privacy-m2-missed-names`. Milestone 3: `feat/failures-and-leftovers`. Milestone 4: `feat/openrouter-adapter`. Milestone 5: `feat/openrouter-wiring`. Milestone 6: `feat/spend-guard-first-run` |
 | **Accepted on** | 12 Dec 2026, by the owner, for the whole plan |
 | **Stage outline** | [System design 15.9](../system-design.md#159-stage-9-the-openrouter-adapter-and-the-first-real-run) |
@@ -13024,3 +13024,6 @@ Not yet.
 | 13 Dec 2026 | S9-M5-T1 to T7, T9 | Built in the box from diffs that the planner made again. The code is the same as the plan's diffs, byte for byte | The first diffs did not apply after milestone 1 | No |
 | 13 Dec 2026 | S9-M5-T2 | The done-when search still matched one sentence in the `core` README; T8 removed it | The plan gives that sentence to T8 | No |
 | 13 Dec 2026 | S9-M5-T8 | Written by the planner, not by the box | The task edits `docs/spec.md` and `docs/plans/`, which the box does not edit | No |
+| 13 Dec 2026 | S9-M6-T1 to T4 | Built in the box. The code is the same as the plan's diffs, byte for byte | As planned | No |
+| 13 Dec 2026 | S9-M6-T1 | The full check ran after the commit, not before it | The owner-table guard refuses an uncommitted change that edits code and an owner table together | No |
+| 13 Dec 2026 | S9-M6-T4 | The planner made the `docs/plans/README.md` row and the status lines, merged two sentences of the `cli` README that said the same thing, and updated the `adapters` row of the package README | The box does not edit `docs/plans/` | No |
