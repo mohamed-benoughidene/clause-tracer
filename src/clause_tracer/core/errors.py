@@ -130,8 +130,26 @@ class ModelReplyInvalidError(ModelServiceError):
     code: ClassVar[str] = "model_reply_invalid"
 
 
+class SpendLimitReachedError(ModelServiceError):
+    """The spend guard stopped the next call. Context: `reason` is "run" or "total"."""
+
+    code: ClassVar[str] = "spend_limit_reached"
+
+
+class NoCostReportedError(ModelServiceError):
+    """A reply came with no cost, so the spend guard cannot keep its total."""
+
+    code: ClassVar[str] = "no_cost_reported"
+
+
 class SecretStoreUnavailableError(LocalError):
     code: ClassVar[str] = "secret_store_unavailable"
+
+
+class SpendLedgerError(LocalError):
+    """The file with the running total of paid runs cannot be read or written."""
+
+    code: ClassVar[str] = "spend_ledger_unreadable"
 
 
 class StorageCorruptError(LocalError):

@@ -68,6 +68,17 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "The AI service turned down the app’s request at step {n}. Nothing done so far is "
         "lost. Check that the app is up to date, then run clause-tracer resume --review {id}."
     ),
+    ("spend_limit_reached", None): (
+        "A limit of paid runs is reached at step {n}. Nothing done so far is lost."
+    ),
+    ("no_cost_reported", None): (
+        "{service} sent a reply with no cost at step {n}, so the paid run stopped. Nothing "
+        "done so far is lost."
+    ),
+    ("spend_ledger_unreadable", None): (
+        "The file that keeps the total of paid runs cannot be read or written, so the paid "
+        "run stopped. Nothing done so far is lost."
+    ),
     ("model_reply_invalid", None): (
         "The AI service sent a reply that the app couldn’t read, at step {n}. Nothing done so "
         "far is lost. Run clause-tracer resume --review {id} to try again."

@@ -600,6 +600,9 @@ The command line prints one line per error or warning: these words, then the cod
 | `no_private_model` | Exit 4 | No private-mode model is available for step [n] right now. Wait, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
 | `model_timeout` | Exit 4 | The AI service didn’t answer at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `request_refused` | Exit 4 | The AI service turned down the app’s request at step [n]. Nothing done so far is lost. Check that the app is up to date, then run `clause-tracer resume --review [id]`. |
+| `spend_limit_reached` | Exit 4, paid tool only | A limit of paid runs is reached at step [n]. Nothing done so far is lost. |
+| `no_cost_reported` | Exit 4, paid tool only | [service] sent a reply with no cost at step [n], so the paid run stopped. Nothing done so far is lost. |
+| `spend_ledger_unreadable` | Exit 5, paid tool only | The file that keeps the total of paid runs cannot be read or written, so the paid run stopped. Nothing done so far is lost. |
 | `model_reply_invalid` | Exit 4 | The AI service sent a reply that the app couldn’t read, at step [n]. Nothing done so far is lost. Run `clause-tracer resume --review [id]` to try again. |
 | `review_cancelled` | Exit 6, a sent review stopped | Review [id] stopped at step [n]. Finished steps are kept. Run `clause-tracer resume --review [id]` to carry on. |
 | `review_cancelled` `draft` | Exit 6, a draft stopped before its privacy check | Review [id] stopped before its privacy check. Finished steps are kept. Run `clause-tracer privacy --review [id]` to carry on. |
