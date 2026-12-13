@@ -438,3 +438,24 @@ def test_a_reply_with_every_clause_id_in_brackets_is_kept_and_not_asked_again() 
     assert result.clause_ids == (ClauseId("c1"),)
     assert outcome.dropped_ids == 0
     assert [request.step for request in client.requests] == ["match_position", "match_clause"]
+
+
+def test_a_position_id_in_brackets_is_kept_and_none_is_dropped() -> None:
+    outcome, client = _run(
+        {
+            "match_position": ['{"clause_ids": []}'],
+            "match_clause": [
+                '{"clauses": [{"clause_id": "c1", "position_ids": ["[1]"], '
+                '"names_governing_law": false}, {"clause_id": "[c2]", "position_ids": ["1"], '
+                '"names_governing_law": false}]}'
+            ],
+            "match_pair": ['{"answer": true}', '{"answer": true}'],
+        },
+        positions=(_words_position(),),
+        clauses=_clauses("Payment is due in 30 days.", "Late fees apply."),
+    )
+    result = _result(outcome)
+    assert isinstance(result, MatchFound)
+    assert result.clause_ids == (ClauseId("c1"), ClauseId("c2"))
+    assert outcome.dropped_ids == 0
+    assert len(_pair_requests(client)) == 2

@@ -166,9 +166,10 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
   order.
 - `dropped_ids`: the count of unknown ids dropped from the replies.
 - A clause id that comes back inside the square brackets of the prompt, such
-  as `[7.1]`, is read as `7.1` when `7.1` is a clause (`bare_clause_id`). The
-  match, extract, judge, clause-type and governing-law steps all do this. A
-  position id or a sentence id in brackets is still unknown.
+  as `[7.1]`, is read as `7.1` when `7.1` is a clause (`bare_id`). The
+  match, extract, judge, clause-type and governing-law steps all do this. The
+  match step does the same for a position id. A sentence id in brackets is
+  still unknown; the prompts write sentence ids with no brackets.
 
 `result` is one of these cases:
 

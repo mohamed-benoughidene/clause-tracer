@@ -18,7 +18,7 @@ from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
 from clause_tracer.checking.prompts import Prompt, load_prompt
 from clause_tracer.checking.replies import (
     ClauseTypeReply,
-    bare_clause_id,
+    bare_id,
 )
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
@@ -134,7 +134,7 @@ def _typed(
     items: list[NotCoveredClause] = []
     dropped = 0
     for item in reply.items:
-        clause_id = ClauseId(bare_clause_id(item.clause_id, in_batch))
+        clause_id = ClauseId(bare_id(item.clause_id, in_batch))
         if clause_id not in in_batch or clause_id in typed:
             dropped += 1
             continue

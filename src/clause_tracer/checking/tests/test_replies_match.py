@@ -19,7 +19,7 @@ from clause_tracer.checking.replies import (
     PositionPassReply,
     VagueTextReply,
     WordsTextReply,
-    bare_clause_id,
+    bare_id,
 )
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.schema import build_schema
@@ -113,5 +113,5 @@ def test_each_prompt_has_the_placeholder_rule_and_retry_slots() -> None:
         ("", ""),
     ],
 )
-def test_a_clause_id_loses_only_the_brackets_of_the_prompt(item: str, expected: str) -> None:
-    assert bare_clause_id(item, frozenset({"7.1", "(1)"})) == expected
+def test_an_id_loses_only_the_brackets_of_the_prompt(item: str, expected: str) -> None:
+    assert bare_id(item, frozenset({"7.1", "(1)"})) == expected
