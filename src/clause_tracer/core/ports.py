@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Protocol
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
-from clause_tracer.core.enums import RawKind, ReviewStatus
+from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
 from clause_tracer.core.ids import PlaybookId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
@@ -117,6 +117,18 @@ class ReviewStore(Protocol):
         Side effects: stores the new status. A move into Running sets last_change
             to the later of its old value and `at`; the same status changes
             nothing (I8).
+        """
+        ...
+
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+        """Change the private mode of a Draft review (Spec 8.2).
+
+        Input: the review id, the new mode, and the time of the change.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row; ValueError for a
+            naive `at`, or when the review is not a Draft.
+        Side effects: stores the new mode and restarts the auto-delete clock, as
+            mark_changed does. The same mode changes nothing but the clock.
         """
         ...
 

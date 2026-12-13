@@ -29,6 +29,7 @@ from clause_tracer.core import (
     Playbook,
     PlaybookId,
     PositionCheck,
+    PrivacyMode,
     RawKind,
     RawRecord,
     ReviewId,
@@ -164,6 +165,19 @@ class SqlCipherReviewStore:
             if status is ReviewStatus.RUNNING:
                 last_change = max(last_change, at)
             new_row = dataclasses.replace(row, status=status, last_change=last_change)
+            self._write_row(self._require_key(review_id), new_row)
+
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+        """Change the private mode of a Draft, and restart the clock."""
+
+        self._check_aware(at)
+        with self._database.transaction():
+            row = self._require_row(review_id)
+            if row.status is not ReviewStatus.DRAFT:
+                raise ValueError("only a Draft can change its private mode")
+            new_row = dataclasses.replace(
+                row, privacy_mode=mode, last_change=max(row.last_change, at)
+            )
             self._write_row(self._require_key(review_id), new_row)
 
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:

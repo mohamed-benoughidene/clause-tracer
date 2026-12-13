@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
 from clause_tracer.core.auto_delete import is_due
-from clause_tracer.core.enums import RawKind, ReviewStatus
+from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
 from clause_tracer.core.errors import (
     DuplicateRecordError,
     ModelServiceError,
@@ -186,6 +186,17 @@ class InMemoryReviewStore:
         if status is ReviewStatus.RUNNING:
             last_change = max(last_change, at)
         self._rows[review_id] = dataclasses.replace(row, status=status, last_change=last_change)
+
+    def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
+        """Change the private mode of a Draft, and restart the clock."""
+
+        self._check_aware(at)
+        row = self._require_review(review_id)
+        if row.status is not ReviewStatus.DRAFT:
+            raise ValueError("only a Draft can change its private mode")
+        self._rows[review_id] = dataclasses.replace(
+            row, privacy_mode=mode, last_change=max(row.last_change, at)
+        )
 
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart the auto-delete clock, never moving it backwards."""
