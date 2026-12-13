@@ -1,6 +1,8 @@
 """Adapter for the AI provider (OpenRouter).
 
-Implements a port defined in core (Spec section 8).
+Implements the `AiClient` port defined in core (Spec section 8).
 """
 
-__all__: list[str] = []
+from clause_tracer.adapters.openrouter.client import OpenRouterClient
+
+__all__ = ["OpenRouterClient"]

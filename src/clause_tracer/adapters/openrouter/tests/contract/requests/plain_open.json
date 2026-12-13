@@ -1,0 +1,48 @@
+{
+  "model": "anthropic/claude-haiku-5.5",
+  "max_tokens": 2000,
+  "stream": false,
+  "provider": {
+    "require_parameters": true
+  },
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "position_pass_reply_v1",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "clause_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "clause_ids",
+          "note"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "You fill in a form."
+    },
+    {
+      "role": "user",
+      "content": "Position: Payment terms"
+    }
+  ]
+}
