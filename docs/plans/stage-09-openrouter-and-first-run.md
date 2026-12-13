@@ -7815,6 +7815,10 @@ index 15efde4..fd7307d 100644
 
 ### Milestone 5: the link connected to the app
 
+**Open problem from the milestone 4 review (13 Dec 2026). It needs a decision before this milestone starts.**
+
+- Ctrl+C during a call does not stop the client. It can send its remaining tries, and each may cost money. Check how the cancel flag reaches `OpenRouterClient`.
+
 Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below). The docs and the prototype are described in prose only: where the prose and a diff differ for those files, the prose governs; for all other files the diff wins.
 
 What changes for the user:
@@ -11139,6 +11143,11 @@ def test_sample_review_through_the_real_client_matches_the_replay(tmp_path: Path
 - Done when: `grep -rn -i "estimated cost\|Spent so far\|about \$0\." docs/spec.md docs/ux-copy.md docs/system-design.md prototype src README.md AGENTS.md` finds only history rows, and `scripts/check.sh` passes.
 
 ### Milestone 6: the first real run
+
+**Open problems from the milestone 4 review (13 Dec 2026). Each needs a decision before this milestone starts.**
+
+- A `200` reply that the app cannot use (for example a null text) is billed, and its cost is not kept. The same may be true of a reply body that cannot be decoded. The spend guard must count this money.
+- A null `cached_tokens` would refuse a good reply. No saved body shows one. Check the real recordings.
 
 Branch `feat/spend-guard-first-run`. Start it from `main` after milestones 1 to 5 are merged. The diffs of this milestone are meant against the tree of milestones 1 to 5, in the order of the tasks. **STATUS: the diffs are proven on a tree that holds milestone 5 but not the `cli` code of milestone 1. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand. The docs are described in prose only: where the prose and a diff differ for them, the prose governs.** After milestones 1 to 5 are merged and before milestone 6 is built, the planner applies the diffs again on the merged code, corrects the plan text, and shows the change to the owner (owner, 12 Dec 2026, question 34).
 
