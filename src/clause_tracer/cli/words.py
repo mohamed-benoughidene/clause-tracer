@@ -398,6 +398,10 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "clause-tracer send --review {id}."
     ),
     ("review_ready", None): ("Review {id} ran every step and is ready to check."),
+    ("cache_missed", None): (
+        "{n} calls asked {service} to reuse a part it had seen, and it did not. Check the "
+        "result before the next paid run."
+    ),
     ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
     ("key_saved", None): ("The {service} key is saved. Check it with clause-tracer key check."),
     ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),

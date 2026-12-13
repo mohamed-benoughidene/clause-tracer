@@ -671,6 +671,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `next_confirm` | Output, no code | If the list is right, confirm it: run `clause-tracer privacy --review [id] --confirm`. |
 | `privacy_confirmed` | Output, no code | The privacy check of review [id] is confirmed. Next, send it: run `clause-tracer send --review [id]`. |
 | `review_ready` | Output of `send` and `resume`, no code | Review [id] ran every step and is ready to check. |
+| `cache_missed` | Output of the paid tool, no code | [n] calls asked [service] to reuse a part it had seen, and it did not. Check the result before the next paid run. |
 | `key_prompt` | Prompt of `clause-tracer key set`; the typed key is not shown | OpenRouter key (the typed key is not shown):  |
 | `key_saved` | Output of `key set`, no code | The [service] key is saved. Check it with `clause-tracer key check`. |
 | `key_empty` | Exit 5 | No key was typed. Run `clause-tracer key set` and type the key. |
