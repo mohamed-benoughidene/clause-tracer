@@ -12911,6 +12911,14 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 - Stop and re-plan (testing strategy 7.5): if a review costs more than 5 cents on the cheap model, or if the line `cache_missed` shows that caching missed, redo the spending table of testing strategy 7.5 before any other paid run. Do not start another paid run until the owner has agreed to the new table. The planner reads the saved replies first, because a miss can have a cause that is not a fault: a part shorter than the smallest size the provider can cache, or a call that went to another provider. The owner decides what comes next.
 - Afterwards: write each result in `docs/plans/stage-08-gated-tasks.md` (Result lines) only for a check that was run, and close the stage. The owner then decides whether real sending opens for users.
 
+#### S9-M6-T6: numbers across line breaks and other white space (`privacy/patterns.py`, `privacy/_patterns.py`)
+
+Added on 13 Dec 2026, after the first run. A free dry run on the sample PDF found the company number `09876543` in a request, because the PDF breaks the line between "company" and "number". The owner said to fix it before the next work.
+
+- **Build:** `find_patterns` runs the finders on the text as it is, and on a view where each run of white space is one space. A line break before a clause number or a list mark stays (`NEXT_ITEM`). A checked value (IBAN, GB VAT, card) comes from the view only when it holds changed white space. `SORT_CODE` also reads one space after a hyphen.
+- **Tests:** `privacy/tests/test_pattern_gaps.py` (the `patterns` rows of `finders.toml` with other white space, the wrapped values, and the clause numbers that a value must not take) and `tests/test_sample_formats.py` (the Word and PDF copies of the sample hide what the text file hides).
+- **Not in this task:** names, companies and addresses that wrap over a line break. The typed party finder covers the typed parties.
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
@@ -12996,6 +13004,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 13 Dec 2026 | New task S9-M5-T9, run first in milestone 5: Ctrl+C sends no new try. The diffs of S9-M5-T1, T2, T5 and T6 do not apply to the merged code and are to be made again | Owner approved |
 | 13 Dec 2026 | The diffs of S9-M5-T1 to T7 are made again on the merged code. Two changes of behaviour: the key check (S9-M5-T4) answers False for a key that is not printable ASCII and sends nothing, and reports a body it cannot decode as no network, as S9-M4-T9 does; `--private-mode` (S9-M5-T6) cannot be given with `--confirm` or another option of the privacy list. Also: the tests of S9-M5-T6 and T7 type a party before they confirm The owner approved the two changes of behaviour (13 Dec 2026) | The old diffs did not apply after milestone 1 |
 | 13 Dec 2026 | The diffs of S9-M6-T2 and T3 are made again on the merged code. S9-M6-T2 also counts the cost of a failed reply that names one, and reads a null `cached_tokens` as 0. The paid-run tests of S9-M6-T3 type a party before they confirm. The owner approved the two changes of behaviour (questions 43 and 44) | Problems left by the milestone 4 review |
+| 13 Dec 2026 | Task S9-M6-T6 added: the pattern finders read numbers across line breaks and other white space | A dry run on the sample PDF sent the company number |
 
 ## 9. Notes for the next stage
 

@@ -3,6 +3,16 @@
 import re
 from typing import Final
 
+# A run of white space that `patterns` reads as one space. The second part
+# names the line starts that a value must not run into: a clause number
+# (`3.`, `3.1`, `3 The`) or a list mark (`(2)`, `2)`).
+GAP: Final[str] = r"\s+"
+GAP_RE: Final[re.Pattern[str]] = re.compile(GAP)
+NEXT_ITEM: Final[str] = (
+    r"(?:\d{1,3}(?:\.\d{1,3})+|\d{1,3}[.)]|\([1-9]\d?\))(?=\s|$)"
+    r"|\d{1,2}(?=[ \t]+[A-Z])"
+)
+NEXT_ITEM_RE: Final[re.Pattern[str]] = re.compile(NEXT_ITEM)
 HONORIFIC_BEFORE: Final[str] = r"\b(?:Mr|Mrs|Ms|Miss|Mx|Dr)\.?[ \t]+$"
 HONORIFIC_BEFORE_RE: Final[re.Pattern[str]] = re.compile(HONORIFIC_BEFORE)
 CLAUSE_NUMBER: Final[str] = r"^[ \t]*(?:\(?[0-9A-Za-z]{1,3}[.)]|\d+(?:\.\d+)*\.?)[ \t]+$"
@@ -28,7 +38,7 @@ ID_KEYWORD: Final[str] = (
     r"(?P<v>(?:GB[ ]?)?[A-Z]{0,2}\d[\d ]{3,12}\d)"
 )
 ID_KEYWORD_RE: Final[re.Pattern[str]] = re.compile(ID_KEYWORD)
-SORT_CODE: Final[str] = r"(?i:sort[ ]code)[ \t]*:?[ \t]*(?P<v>\d{2}-?\d{2}-?\d{2})(?!\d)"
+SORT_CODE: Final[str] = r"(?i:sort[ ]code)[ \t]*:?[ \t]*(?P<v>\d{2}-? ?\d{2}-? ?\d{2})(?!\d)"
 SORT_CODE_RE: Final[re.Pattern[str]] = re.compile(SORT_CODE)
 ACCOUNT_NUMBER: Final[str] = r"(?i:account[ ](?:number|no\.?))[ \t]*:?[ \t]*(?P<v>\d{8})(?!\d)"
 ACCOUNT_NUMBER_RE: Final[re.Pattern[str]] = re.compile(ACCOUNT_NUMBER)

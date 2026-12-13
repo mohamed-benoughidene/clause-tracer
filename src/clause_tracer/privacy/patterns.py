@@ -3,6 +3,11 @@
 Each match covers the value only, never its keyword (question 5, the
 owner's decision of 21 Nov 2026). A finder never removes an overlap: that
 is the job of `resolve_overlaps` (S4-M3-T4).
+
+The finders run twice: on the text as it is, and on a view where each run of
+white space, a line break too, is one space. A PDF line break or a
+non-breaking space so hides no number, and the first run keeps every value
+that the text shows as it is.
 """
 
 import re
@@ -18,10 +23,12 @@ from clause_tracer.privacy._patterns import (
     CARD_RE,
     COMPANY_PREFIX_RE,
     EMAIL_RE,
+    GAP_RE,
     GB_VAT_RE,
     GB_VAT_WEIGHTS,
     IBAN_RE,
     ID_KEYWORD_RE,
+    NEXT_ITEM_RE,
     NINO_RE,
     PHONE_RE,
     SORT_CODE_RE,
@@ -119,22 +126,86 @@ _CHECKED: Final[
 )
 
 
-def find_patterns(text: str) -> tuple[PiiSuggestion, ...]:
-    """Find emails, phones and keyword-gated ID and bank values.
+def _spaced_view(text: str) -> tuple[str, tuple[int, ...]]:
+    """Make each run of white space one space, with the index of each character.
 
-    Input:   the contract text.
-    Output:  one suggestion for each value, sorted, with no duplicate.
-    Raises:  nothing.
-    Effects: none (T1).
+    A line break before a clause number or a list mark stays a line break, so
+    no value runs into it.
     """
+
+    pieces: list[str] = []
+    indexes: list[int] = []
+    written = 0
+    for gap in GAP_RE.finditer(text):
+        pieces.append(text[written : gap.start()])
+        indexes.extend(range(written, gap.start()))
+        starts_an_item = "\n" in gap.group() and NEXT_ITEM_RE.match(text, gap.end()) is not None
+        pieces.append("\n" if starts_an_item else " ")
+        indexes.append(gap.start())
+        written = gap.end()
+    pieces.append(text[written:])
+    indexes.extend(range(written, len(text)))
+    return "".join(pieces), tuple(indexes)
+
+
+def _shaped_values(text: str) -> list[PiiSuggestion]:
+    """Every value found by its shape or its keyword."""
 
     suggestions: list[PiiSuggestion] = []
     for pattern, kind in _PATTERNS:
         for match in pattern.finditer(text):
             start, end = match.span("v") if "v" in pattern.groupindex else match.span()
             suggestions.append(_suggestion(start, end, kind))
+    return suggestions
+
+
+def _checked_values(text: str) -> list[PiiSuggestion]:
+    """Every value that also passes its own check."""
+
+    suggestions: list[PiiSuggestion] = []
     for pattern, kind, is_valid in _CHECKED:
         for match in pattern.finditer(text):
             if is_valid(text, match):
                 suggestions.append(_suggestion(match.start(), match.end(), kind))
-    return unique_sorted(suggestions)
+    return suggestions
+
+
+def _is_part_of(inner: PiiSuggestion, outer: PiiSuggestion) -> bool:
+    """Say whether `outer` is a longer hit of the same kind around `inner`."""
+
+    is_around = outer.span.start <= inner.span.start and inner.span.end <= outer.span.end
+    return inner.kind == outer.kind and inner.span != outer.span and is_around
+
+
+def find_patterns(text: str) -> tuple[PiiSuggestion, ...]:
+    """Find emails, phones and keyword-gated ID and bank values.
+
+    Input:   the contract text.
+    Output:  one suggestion for each value, sorted, with no duplicate. A value
+             may hold a line break or other white space.
+    Raises:  nothing.
+    Effects: none (T1).
+    """
+
+    view, indexes = _spaced_view(text)
+    as_written = [*_shaped_values(text), *_checked_values(text)]
+    shaped = _shaped_values(view)
+    across_gaps: list[PiiSuggestion] = []
+    from_view: list[PiiSuggestion] = []
+    for number, hit in enumerate((*shaped, *_checked_values(view))):
+        start = indexes[hit.span.start]
+        end = indexes[hit.span.end - 1] + 1
+        moved = _suggestion(start, end, hit.kind)
+        crosses_a_gap = text[start:end] != view[hit.span.start : hit.span.end]
+        if crosses_a_gap:
+            across_gaps.append(moved)
+        elif number < len(shaped):
+            # A checked value with no gap in it was judged above: the view
+            # must not bring a card cue closer to it.
+            from_view.append(moved)
+    kept = [
+        item
+        for item in (*as_written, *from_view)
+        if not any(_is_part_of(item, longer) for longer in across_gaps)
+    ]
+    return unique_sorted((*kept, *across_gaps))
