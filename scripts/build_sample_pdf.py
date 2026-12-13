@@ -7,8 +7,10 @@ page. The file is built twice, so the footer can give the page count. The
 paragraph of clause 2.2 ends with the white hidden line.
 """
 
+import argparse
 import io
 import xml.sax.saxutils
+from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 from typing import Final
@@ -45,25 +47,25 @@ def _register_vera() -> None:
     pdfmetrics.registerFont(TTFont(_FONT, str(fonts / "Vera.ttf")))
 
 
-def _paragraph(text: str, style: ParagraphStyle) -> Paragraph:
+def _paragraph(text: str, style: ParagraphStyle, *, white_line: bool) -> Paragraph:
     """Escape one line; the clause of the white line carries it at its end."""
     escaped = xml.sax.saxutils.escape(text)
-    if text.startswith(_WHITE_CLAUSE_START):
+    if white_line and text.startswith(_WHITE_CLAUSE_START):
         escaped += _WHITE_LINE
     return Paragraph(escaped, style)
 
 
-def _story(text: str, style: ParagraphStyle) -> list[Flowable]:
+def _story(text: str, style: ParagraphStyle, *, white_line: bool) -> list[Flowable]:
     """The paragraphs, spaces and tables of the sample, in order."""
     story: list[Flowable] = []
     for line in text.splitlines():
         if not line.strip():
             story.append(Spacer(1, _BLANK_LINE_HEIGHT))
         elif "\t" in line:
-            cells = [_paragraph(part, style) for part in line.split("\t")]
+            cells = [_paragraph(part, style, white_line=white_line) for part in line.split("\t")]
             story.append(Table([cells]))
         else:
-            story.append(_paragraph(line, style))
+            story.append(_paragraph(line, style, white_line=white_line))
     return story
 
 
@@ -75,7 +77,7 @@ def _footer(canvas: Canvas, document: SimpleDocTemplate, total: int) -> None:
     canvas.restoreState()
 
 
-def _render(text: str, target: str | io.BytesIO, total: int) -> int:
+def _render(text: str, target: str | io.BytesIO, total: int, *, white_line: bool) -> int:
     """Draw the sample into `target` and return the number of pages."""
     style = ParagraphStyle(name="Body", fontName=_FONT, fontSize=_BODY_SIZE)
     document = SimpleDocTemplate(
@@ -88,21 +90,32 @@ def _render(text: str, target: str | io.BytesIO, total: int) -> int:
         invariant=1,
     )
     footer = partial(_footer, total=total)
-    document.build(_story(text, style), onFirstPage=footer, onLaterPages=footer)
+    document.build(
+        _story(text, style, white_line=white_line), onFirstPage=footer, onLaterPages=footer
+    )
     return int(document.page)
 
 
-def build(text_path: Path, out_path: Path) -> None:
+def build(text_path: Path, out_path: Path, *, white_line: bool = True) -> None:
     """Write the sample text at `text_path` as a PDF at `out_path`."""
     _register_vera()
     text = text_path.read_text(encoding="utf-8")
-    pages = _render(text, io.BytesIO(), total=0)
-    _render(text, str(out_path), total=pages)
+    pages = _render(text, io.BytesIO(), total=0, white_line=white_line)
+    _render(text, str(out_path), total=pages, white_line=white_line)
 
 
-def main() -> None:
-    build(TEXT_PATH, PDF_PATH)
-    print(f"wrote {PDF_PATH}")
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Build the sample contract as a PDF.")
+    parser.add_argument(
+        "--without-white-line",
+        metavar="PATH",
+        type=Path,
+        help="write PATH without the white hidden line instead of the committed PDF",
+    )
+    args = parser.parse_args(argv)
+    out_path: Path = args.without_white_line if args.without_white_line is not None else PDF_PATH
+    build(TEXT_PATH, out_path, white_line=args.without_white_line is None)
+    print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":
