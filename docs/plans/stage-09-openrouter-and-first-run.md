@@ -10519,7 +10519,7 @@ def test_main_passes_the_switch(tmp_path: Path) -> None:
 ```
 
 - Build (tests): in `cli/tests/test_command_send.py` the test `test_send_without_an_ai_client_keeps_the_status` expected a `ValueError`. It now expects `CommandRefused` with the key `sending_closed`. This is a changed expected value: it is on the list of question 30.
-- Update `cli/README.md`: the command table (eight sub-commands; `key`; `--private-mode`), and one sentence that the commands print no cost and that `send` and `resume` refuse with `sending_closed` until the owner opens sending.
+- Update `cli/README.md`: the command table (seven sub-commands; `key`; `--private-mode`), the sentence "parses six subcommands" (now seven), and one sentence that the commands print no cost and that `send` and `resume` refuse with `sending_closed` until the owner opens sending.
 - Done when: `pytest src/clause_tracer/cli` and `mypy --strict` pass.
 
 **Diff of S9-M5-T6** (apply in this order):
