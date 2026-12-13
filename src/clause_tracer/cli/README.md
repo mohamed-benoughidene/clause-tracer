@@ -21,6 +21,7 @@ The commands print no cost. In the `clause-tracer` command, `send` and `resume` 
 | File | What it does |
 | --- | --- |
 | `spend_guard.py` | The spend guard of a paid run. `SpendGuard` is an `AiClient` that checks the run limit and the $4.75 total before each try, writes a hold to the ledger, and replaces it with the cost the reply reports. `SpendLedger` reads and writes the running total in `paid-run-total.json`, outside the repo. |
+| `labels.py` | `python -m clause_tracer.cli.labels --clean <id> --planted <id>` compares the labels of two reviews. `stored_labels` reads the playbook snapshot and the `match`, `extract`, `judge`, `links`, `split` and `read` records, and labels every position again with `core.label_all`. `compare` gives one row for each position of the clean review; a row passes when the two levels are equal or the planted level is unsure. `main` prints `<position id> <clean level> <planted level> same`, `unsure` or `CHANGED`, and never contract text, AI text or names. It exits 0 when every row passes, 1 when a row fails, and 2 with `not ready <id>` when a review has no labels. No command shows labels yet. |
 
 ### Tools for the owner
 
