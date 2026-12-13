@@ -5,9 +5,11 @@ bytes go into `AiReply.raw_body` before anything else is read (D8). Money is
 read as `Decimal`, never as a float. A reply that stopped early (`length`,
 `content_filter`, `error`) is returned as it is: its text is cut or empty, so
 the step's reply check refuses it and asks once more, and the exact bytes are
-saved by the runner.
+saved by the runner. An answer that cannot be used still keeps the cost its
+body names, because the service charges for it (S9-M6-T2).
 """
 
+import dataclasses
 import json
 from collections.abc import Mapping
 from decimal import Decimal
@@ -29,6 +31,28 @@ def read_answer(
     """One reply, or the failure that the status and the body mean."""
 
     data = _read_json(raw)
+    answer = _answer(
+        data,
+        status,
+        raw,
+        retry_after_seconds=retry_after_seconds,
+        private=private,
+        step=step,
+    )
+    if isinstance(answer, AiReply):
+        return answer
+    return dataclasses.replace(answer, cost_usd=_reported_cost(data))
+
+
+def _answer(
+    data: object,
+    status: int,
+    raw: bytes,
+    *,
+    retry_after_seconds: int | None,
+    private: bool,
+    step: str,
+) -> AiReply | Failure:
     error = _error_object(data)
     if status != 200:
         return failure_for_status(
@@ -82,7 +106,9 @@ def _usage(value: object) -> Usage | None:
     prompt_tokens = _count(value.get("prompt_tokens"))
     completion_tokens = _count(value.get("completion_tokens"))
     details = value.get("prompt_tokens_details")
-    cached = _count(details.get("cached_tokens", 0)) if isinstance(details, Mapping) else 0
+    cached_value = details.get("cached_tokens") if isinstance(details, Mapping) else None
+    # A missing or null count means that nothing was read from a cache.
+    cached = 0 if cached_value is None else _count(cached_value)
     if prompt_tokens is None or completion_tokens is None or cached is None:
         return None
     return Usage(
@@ -91,6 +117,11 @@ def _usage(value: object) -> Usage | None:
         output_tokens=completion_tokens,
         cost_usd=_money(value.get("cost")),
     )
+
+
+def _reported_cost(data: object) -> Decimal | None:
+    usage = data.get("usage") if isinstance(data, Mapping) else None
+    return _money(usage.get("cost")) if isinstance(usage, Mapping) else None
 
 
 def _count(value: object) -> int | None:

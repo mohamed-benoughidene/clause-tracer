@@ -7,10 +7,12 @@ Fit the AI provider (OpenRouter) to the `AiClient` port in `core`. It builds one
 `docs/spec.md` sections 6.2, 8.1 and 8.2. `docs/system-design.md` sections 8.2 and 15.9.
 
 ## Input shape
-`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url)`:
+`OpenRouterClient(key, transport=None, sleep, jitter, now, base_url, before_attempt=None, on_failed_cost=None)`:
 
 - `key`: a function that returns the key. It is called on every call, so a changed key applies from the next call. The key is used for one header and kept nowhere else.
 - `transport`, `sleep`, `jitter`, `now`: for tests. The defaults are the real network, `time.sleep`, `random.random` and the clock.
+- `before_attempt`: a function with no arguments, called before each request, retries included. An error it raises stops the call. The spend guard of the paid tool uses it (S9-M6-T2).
+- `on_failed_cost`: a function that takes a `Decimal`, called after a try that failed when the body of the answer names a cost. The spend guard uses it to count the real cost of a reply that the app cannot use.
 
 `complete(request: AiRequest) -> AiReply` takes the `AiRequest` of `core`.
 
@@ -19,7 +21,7 @@ The body holds `model`, `max_tokens`, `stream: false`, `provider` and a strict `
 Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`. The schema loses `maxItems` and any `minItems` other than 0 or 1; the step still checks the real limits.
 
 ## Output shape
-An `AiReply`: the raw body bytes (D8), the text of the first choice, the model and provider used (`"unknown"` when none is named), the generation id and the usage with the cost as a `Decimal` (`None` when absent). A reply with `finish_reason` `length`, `content_filter` or `error` is returned as it is. The step's reply check refuses it.
+An `AiReply`: the raw body bytes (D8), the text of the first choice, the model and provider used (`"unknown"` when none is named), the generation id and the usage with the cost as a `Decimal` (`None` when absent). A missing or null `cached_tokens` counts as 0. A reply with `finish_reason` `length`, `content_filter` or `error` is returned as it is. The step's reply check refuses it.
 
 Errors, all `ModelServiceError`, with codes and numbers only in their context (never the service's message text, which can echo the request):
 

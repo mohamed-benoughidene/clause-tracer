@@ -8,6 +8,7 @@ the request, so it is read and never copied.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 
 from clause_tracer.core import (
     InvalidApiKeyError,
@@ -28,11 +29,12 @@ POLICY_BLOCKS = frozenset({"content_policy_violation", "refusal"})
 
 @dataclass(frozen=True, slots=True)
 class Failure:
-    """A failed call: the error to raise, whether a new try may help, and the wait."""
+    """A failed call: the error to raise, whether a new try may help, the wait and the cost."""
 
     error: ModelServiceError
     retry: bool
     wait_seconds: int | None = None
+    cost_usd: Decimal | None = None
 
 
 def failure_for_status(
