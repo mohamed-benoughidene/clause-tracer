@@ -7,8 +7,10 @@ log, the store, the starter, the sweep, then auto-delete.
 import dataclasses
 import logging
 import signal
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from types import FrameType
 
@@ -23,14 +25,40 @@ from clause_tracer.cli.runner import RunDeps, sweep_running
 from clause_tracer.cli.settings_file import load_settings
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
+    CancelCheck,
     Clock,
     ConfigError,
+    ReviewCancelled,
     ReviewId,
     ReviewStore,
     Settings,
     apply_auto_delete_setting,
     days_in_force,
 )
+
+SLEEP_SLICE_SECONDS = 0.1
+
+# The cancel check of the run in progress, set by `ctrl_c_cancels`.
+_RUN_CANCEL: ContextVar[CancelCheck | None] = ContextVar("run_cancel", default=None)
+
+
+def cancellable_sleep(seconds: float) -> None:
+    """The AI client's pause between two tries, which a cancel of the run ends.
+
+    Every new try comes after a pause, so this stops all new tries. The try
+    already sent is not stopped. Raises `ReviewCancelled`.
+    """
+
+    cancel = _RUN_CANCEL.get()
+    left = seconds
+    while True:
+        if cancel is not None and cancel():
+            raise ReviewCancelled({})
+        if left <= 0:
+            return
+        nap = min(left, SLEEP_SLICE_SECONDS)
+        time.sleep(nap)
+        left -= nap
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -165,18 +193,25 @@ def delete_all_reviews(store: ReviewStore, data_dir: Path, logger: logging.Logge
 
 @contextmanager
 def ctrl_c_cancels(flag: CancelSwitch, *, enabled: bool) -> Iterator[None]:
-    """Turn Ctrl+C into a cancel of this run, and restore the old handler."""
+    """Turn Ctrl+C into a cancel of this run, and restore the old handler.
 
-    if not enabled:
-        yield
-        return
-    previous = signal.getsignal(signal.SIGINT)
+    For the length of the run, `cancellable_sleep` reads the same flag.
+    """
 
-    def handler(signum: int, frame: FrameType | None) -> None:
-        flag.set()
-
-    signal.signal(signal.SIGINT, handler)
+    token = _RUN_CANCEL.set(flag)
     try:
-        yield
+        if not enabled:
+            yield
+            return
+        previous = signal.getsignal(signal.SIGINT)
+
+        def handler(signum: int, frame: FrameType | None) -> None:
+            flag.set()
+
+        signal.signal(signal.SIGINT, handler)
+        try:
+            yield
+        finally:
+            signal.signal(signal.SIGINT, previous)
     finally:
-        signal.signal(signal.SIGINT, previous)
+        _RUN_CANCEL.reset(token)

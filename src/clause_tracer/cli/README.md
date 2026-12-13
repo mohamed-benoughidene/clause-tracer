@@ -149,6 +149,8 @@ The reply is JSON and the codec validates it in strict mode, with no extra key a
 
 `run_sent_review` runs a review that is Running, moves it to Ready to check, Interrupted or Failed, sends one `ReviewInterrupted` or `ReviewFailed` event with the cost so far, and returns a `RunResult`. Once the run has started it returns the error in `RunResult.error` and does not raise it, so the command line maps it to its exit code and words. When the status cannot be written, the result's status is Running, which the next start-up sweep moves to Interrupted, and that store error replaces the run's error. When the AI records cannot be read, `cost` and the event's cost fields are null. A last event the sink cannot take is dropped. `RunResult` holds `status`, `error`, `step`, `index` and `cost`.
 
+`cancellable_sleep` (`engine.py`) is the pause that the AI client takes between the tries of one call. While `ctrl_c_cancels` holds a run, a cancel ends the pause with `ReviewCancelled`, so no new try is sent. A client that is built for a run takes it as its `sleep`.
+
 `sweep_running` moves every Running review to Interrupted at start-up. It needs the engine lock, and it opens no review itself, so a damaged review does not stop the start (Q-A1). `RunDeps` holds what a run needs from its caller: the store, the clock, the event sink, the settings getter, the AI client and the record-id maker.
 
 ## The cache key

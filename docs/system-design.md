@@ -514,7 +514,7 @@ A broken or timed-out reply is **never** treated as "nothing found". The two hav
 
 ### 8.3 Cancel, close and orphans
 
-- **Cancel** is a message. The runner checks a cancel token between steps and between per-clause calls, then reports the cost so far.
+- **Cancel** is a message. The runner checks a cancel token between steps and between per-clause calls, then reports the cost so far. Between the tries of one call, the AI client's pause checks it too: no new try is sent, and the try already sent finishes (owner, 13 Dec 2026).
 - **Closing the app pauses the review.** The engine exits when its stdin reaches end-of-file, so it cannot outlive the shell. On Windows a Job Object with kill-on-close backs this up.
 - **Retry records are written before the pause**, so Resume knows which calls were already paid for.
 
