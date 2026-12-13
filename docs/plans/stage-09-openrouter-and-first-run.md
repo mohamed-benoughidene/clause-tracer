@@ -7831,9 +7831,9 @@ index 15efde4..fd7307d 100644
 
 ### Milestone 5: the link connected to the app
 
-**Open problem from the milestone 4 review (13 Dec 2026). It needs a decision before this milestone starts.**
+**Ctrl+C during a call (decided by the owner, 13 Dec 2026).** Ctrl+C sends no new try and ends the wait between tries. The try already sent finishes, and a good reply is saved. S9-M5-T9 builds the pause that does this. Every place that builds the real client for a run passes `sleep=cancellable_sleep`: the line in `build_cli_env` that opens sending, and the paid tool of milestone 6.
 
-- Ctrl+C during a call does not stop the client. It can send its remaining tries, and each may cost money. Check how the cancel flag reaches `OpenRouterClient`.
+**Before this milestone is built (found 13 Dec 2026).** On `main` with milestones 1 to 4, the diffs of S9-M5-T1, T2, T5 and T6 do not apply (rejected hunks in `docs/ux-copy.md`, `cli/refusals.py` and its test, `cli/rerun.py`, `core/__init__.py`, `cli/_wiring.py`, `cli/env.py`, `cli/__main__.py` and `cli/commands.py`). The planner makes these diffs again, on top of S9-M5-T9.
 
 Branch `feat/openrouter-wiring`. Start it from `main` after milestones 1 to 4 are merged. Each diff of this milestone is meant against the tree of milestones 1 to 4 after they are merged, in the order of the tasks. It was made on a tree without the `cli` code of S9-M1-T4 to T13 (see the status below). The docs and the prototype are described in prose only: where the prose and a diff differ for those files, the prose governs; for all other files the diff wins.
 
@@ -7846,7 +7846,7 @@ What changes for the user:
 
 Left to milestone 6: the spend ledger, the cap, the cache-miss warning and the first real run. Real sending stays closed until the owner says go after the first real run; the line that connects `make_ai_client` in `build_cli_env`).
 
-Order: S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree without the `cli` code of milestone 1; the planner proves them on the merged code before this milestone is built. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **After milestones 1 to 4 are merged and before milestone 5 is built, the planner applies these diffs again on the merged code, corrects the plan text, and shows the change to the owner** (owner, 12 Dec 2026, question 34). The implementing agent never merges by hand. **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
+Order: S9-M5-T9 first, then S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree without the `cli` code of milestone 1; the planner proves them on the merged code before this milestone is built. Stop rule: if a diff does not apply to the merged code, or `scripts/check.sh` fails after it, the implementing agent stops and reports it to the planner, and does not change the diff or merge by hand.** **What was replayed.** The diffs of T1 to T7 were replayed one after the other, with ruff, the format check, `mypy --strict` and the tests of each task, on a tree of `main` plus the code of milestones 2 to 4 and the parts of S9-M1-T1 to T3 that the build holds. That tree does not hold the `cli` code of S9-M1-T4 to T13. These diffs touch the same files, so they may not apply as written once milestone 1 is merged: `cli/commands.py`, `cli/__main__.py`, `cli/env.py`, `cli/_wiring.py`, `cli/words.py`, `cli/tests/test_words.py`, `cli/tests/test_command_send.py`, `cli/rerun.py` and the rows of ux-copy 4.19. **After milestones 1 to 4 are merged and before milestone 5 is built, the planner applies these diffs again on the merged code, corrects the plan text, and shows the change to the owner** (owner, 12 Dec 2026, question 34). The implementing agent never merges by hand. **What was checked on the finished build.** The full suite (4,660 tests), `lint-imports` and copy lint ran on the build before the service slot of question 31. The coverage floors and the Windows job ran on GitHub (a throwaway pull request, closed) on the build before the edits of 12 Dec 2026 and before question 31. A full run on the final build is still to do on a temporary GitHub branch (ask the owner before the push). Docs, prototype pages and READMEs are described in words (T1, T4 and T8), not as diffs. **Where the text and a diff differ, the diff wins.** The implementing agent must apply each diff with `git apply`, run the named tests, and report any task that does not apply.
 
 #### Decisions used by milestone 5
 
@@ -7858,6 +7858,234 @@ Order: S9-M5-T1 to T8 as written. **STATUS: the diffs are proven on a tree witho
 | The key is saved in the system password store under the provider id `openrouter` (ADR 0015 item 3 names no id). The key is read from a hidden prompt, never from the command line | Planner pick; the owner is told in the report |
 | `privacy --private-mode` starts from the Settings default, and Off asks one yes or no question (Spec 8.2). The stop in the middle of a run is left to the desktop app | Owner, 11 Dec 2026 (question 26) |
 | `ReviewStore` gets `set_privacy_mode` (a Draft only) | Owner, 11 Dec 2026 (question 27) |
+
+#### S9-M5-T9: Ctrl+C stops the tries of one call (`cli/engine.py`)
+
+Added 13 Dec 2026, owner approved. Run it first, before S9-M5-T1. It needs no other task of this milestone.
+
+- Build: apply the diff below with `git apply`. Change nothing else. `cli/engine.py` gets `SLEEP_SLICE_SECONDS`, `cancellable_sleep(seconds: float) -> None` and a context variable that `ctrl_c_cancels` sets for the length of a run. `cli/README.md` and system design 8.3 say what it does. `adapters/openrouter` does not change: the client already takes a `sleep`.
+- Tests first: `cli/tests/test_cancel_between_tries.py`, in the diff. Apply it alone and see it fail to import.
+- Done when: `scripts/check.sh` exits 0.
+- Rules: B1, I6.
+- Depends on: milestone 4.
+
+~~~diff
+diff --git a/docs/system-design.md b/docs/system-design.md
+index 5fe8ec4..743e87a 100644
+--- a/docs/system-design.md
++++ b/docs/system-design.md
+@@ -514,7 +514,7 @@ A broken or timed-out reply is **never** treated as "nothing found". The two hav
+ 
+ ### 8.3 Cancel, close and orphans
+ 
+-- **Cancel** is a message. The runner checks a cancel token between steps and between per-clause calls, then reports the cost so far.
++- **Cancel** is a message. The runner checks a cancel token between steps and between per-clause calls, then reports the cost so far. Between the tries of one call, the AI client's pause checks it too: no new try is sent, and the try already sent finishes (owner, 13 Dec 2026).
+ - **Closing the app pauses the review.** The engine exits when its stdin reaches end-of-file, so it cannot outlive the shell. On Windows a Job Object with kill-on-close backs this up.
+ - **Retry records are written before the pause**, so Resume knows which calls were already paid for.
+ 
+diff --git a/src/clause_tracer/cli/README.md b/src/clause_tracer/cli/README.md
+index 3c7a55b..ea268be 100644
+--- a/src/clause_tracer/cli/README.md
++++ b/src/clause_tracer/cli/README.md
+@@ -149,6 +149,8 @@ The reply is JSON and the codec validates it in strict mode, with no extra key a
+ 
+ `run_sent_review` runs a review that is Running, moves it to Ready to check, Interrupted or Failed, sends one `ReviewInterrupted` or `ReviewFailed` event with the cost so far, and returns a `RunResult`. Once the run has started it returns the error in `RunResult.error` and does not raise it, so the command line maps it to its exit code and words. When the status cannot be written, the result's status is Running, which the next start-up sweep moves to Interrupted, and that store error replaces the run's error. When the AI records cannot be read, `cost` and the event's cost fields are null. A last event the sink cannot take is dropped. `RunResult` holds `status`, `error`, `step`, `index` and `cost`.
+ 
++`cancellable_sleep` (`engine.py`) is the pause that the AI client takes between the tries of one call. While `ctrl_c_cancels` holds a run, a cancel ends the pause with `ReviewCancelled`, so no new try is sent. A client that is built for a run takes it as its `sleep`.
++
+ `sweep_running` moves every Running review to Interrupted at start-up. It needs the engine lock, and it opens no review itself, so a damaged review does not stop the start (Q-A1). `RunDeps` holds what a run needs from its caller: the store, the clock, the event sink, the settings getter, the AI client and the record-id maker.
+ 
+ ## The cache key
+diff --git a/src/clause_tracer/cli/engine.py b/src/clause_tracer/cli/engine.py
+index 01223f5..dd36322 100644
+--- a/src/clause_tracer/cli/engine.py
++++ b/src/clause_tracer/cli/engine.py
+@@ -7,8 +7,10 @@ log, the store, the starter, the sweep, then auto-delete.
+ import dataclasses
+ import logging
+ import signal
++import time
+ from collections.abc import Callable, Iterator
+ from contextlib import contextmanager
++from contextvars import ContextVar
+ from pathlib import Path
+ from types import FrameType
+ 
+@@ -23,8 +25,10 @@ from clause_tracer.cli.runner import RunDeps, sweep_running
+ from clause_tracer.cli.settings_file import load_settings
+ from clause_tracer.cli.starter import load_starter
+ from clause_tracer.core import (
++    CancelCheck,
+     Clock,
+     ConfigError,
++    ReviewCancelled,
+     ReviewId,
+     ReviewStore,
+     Settings,
+@@ -32,6 +36,30 @@ from clause_tracer.core import (
+     days_in_force,
+ )
+ 
++SLEEP_SLICE_SECONDS = 0.1
++
++# The cancel check of the run in progress, set by `ctrl_c_cancels`.
++_RUN_CANCEL: ContextVar[CancelCheck | None] = ContextVar("run_cancel", default=None)
++
++
++def cancellable_sleep(seconds: float) -> None:
++    """The AI client's pause between two tries, which a cancel of the run ends.
++
++    Every new try comes after a pause, so this stops all new tries. The try
++    already sent is not stopped. Raises `ReviewCancelled`.
++    """
++
++    cancel = _RUN_CANCEL.get()
++    left = seconds
++    while True:
++        if cancel is not None and cancel():
++            raise ReviewCancelled({})
++        if left <= 0:
++            return
++        nap = min(left, SLEEP_SLICE_SECONDS)
++        time.sleep(nap)
++        left -= nap
++
+ 
+ @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+ class Engine:
+@@ -165,18 +193,25 @@ def delete_all_reviews(store: ReviewStore, data_dir: Path, logger: logging.Logge
+ 
+ @contextmanager
+ def ctrl_c_cancels(flag: CancelSwitch, *, enabled: bool) -> Iterator[None]:
+-    """Turn Ctrl+C into a cancel of this run, and restore the old handler."""
++    """Turn Ctrl+C into a cancel of this run, and restore the old handler.
+ 
+-    if not enabled:
+-        yield
+-        return
+-    previous = signal.getsignal(signal.SIGINT)
++    For the length of the run, `cancellable_sleep` reads the same flag.
++    """
+ 
+-    def handler(signum: int, frame: FrameType | None) -> None:
+-        flag.set()
+-
+-    signal.signal(signal.SIGINT, handler)
++    token = _RUN_CANCEL.set(flag)
+     try:
+-        yield
++        if not enabled:
++            yield
++            return
++        previous = signal.getsignal(signal.SIGINT)
++
++        def handler(signum: int, frame: FrameType | None) -> None:
++            flag.set()
++
++        signal.signal(signal.SIGINT, handler)
++        try:
++            yield
++        finally:
++            signal.signal(signal.SIGINT, previous)
+     finally:
+-        signal.signal(signal.SIGINT, previous)
++        _RUN_CANCEL.reset(token)
+diff --git a/src/clause_tracer/cli/tests/test_cancel_between_tries.py b/src/clause_tracer/cli/tests/test_cancel_between_tries.py
+new file mode 100644
+index 0000000..c67f1e6
+--- /dev/null
++++ b/src/clause_tracer/cli/tests/test_cancel_between_tries.py
+@@ -0,0 +1,89 @@
++"""Ctrl+C stops the tries of one AI call (S9-M5-T9)."""
++
++import time
++
++import httpx2
++import pytest
++
++from clause_tracer.adapters.openrouter import OpenRouterClient
++from clause_tracer.cli.engine import cancellable_sleep, ctrl_c_cancels
++from clause_tracer.cli.runner import run_steps
++from clause_tracer.cli.tests.steps_for_tests import echo_step, make_deps
++from clause_tracer.cli.tests.test_runner_ai import REVIEW, _store
++from clause_tracer.core import ReviewCancelled
++
++
++class Switch:
++    def __init__(self) -> None:
++        self.on = False
++
++    def set(self) -> None:
++        self.on = True
++
++    def __call__(self) -> bool:
++        return self.on
++
++
++def _record_naps(
++    monkeypatch: pytest.MonkeyPatch, *, cancel_after: int, flag: Switch
++) -> list[float]:
++    naps: list[float] = []
++
++    def nap(seconds: float) -> None:
++        naps.append(seconds)
++        if len(naps) == cancel_after:
++            flag.set()
++
++    monkeypatch.setattr(time, "sleep", nap)
++    return naps
++
++
++def test_a_pause_with_no_run_sleeps_the_whole_time(monkeypatch: pytest.MonkeyPatch) -> None:
++    naps = _record_naps(monkeypatch, cancel_after=0, flag=Switch())
++    cancellable_sleep(0.25)
++    assert sum(naps) == pytest.approx(0.25)
++    assert max(naps) <= 0.1
++
++
++def test_a_cancel_during_a_pause_ends_it(monkeypatch: pytest.MonkeyPatch) -> None:
++    flag = Switch()
++    naps = _record_naps(monkeypatch, cancel_after=2, flag=flag)
++    with ctrl_c_cancels(flag, enabled=False), pytest.raises(ReviewCancelled):
++        cancellable_sleep(60.0)
++    assert len(naps) == 2
++
++
++def test_the_cancel_of_a_run_ends_with_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
++    flag = Switch()
++    flag.set()
++    naps = _record_naps(monkeypatch, cancel_after=0, flag=flag)
++    with ctrl_c_cancels(flag, enabled=False):
++        pass
++    cancellable_sleep(0.1)
++    assert naps == [pytest.approx(0.1)]
++
++
++@pytest.mark.parametrize("failing", ["timeout", "busy"])
++def test_no_new_try_is_sent_after_a_cancel(failing: str) -> None:
++    flag = Switch()
++    sent: list[httpx2.Request] = []
++
++    def handle(request: httpx2.Request) -> httpx2.Response:
++        sent.append(request)
++        flag.set()
++        if failing == "timeout":
++            raise httpx2.ReadTimeout("slow", request=request)
++        return httpx2.Response(429, headers={"Retry-After": "60"}, json={"error": {"code": 429}})
++
++    client = OpenRouterClient(
++        key=lambda: "sk-or-v1-test",
++        transport=httpx2.MockTransport(handle),
++        sleep=cancellable_sleep,
++    )
++    store = _store()
++    with ctrl_c_cancels(flag, enabled=False), pytest.raises(ReviewCancelled) as caught:
++        run_steps(REVIEW, [echo_step()], make_deps(store, ai_client=client), flag)
++    client.close()
++    assert len(sent) == 1
++    assert caught.value.__context__ is None
++    assert store.load_records(REVIEW) == ()
+~~~
 
 #### S9-M5-T1: the owner words (`cli/words.py`, `cli/refusals.py`, `docs/ux-copy.md`, `prototype/`)
 
@@ -12453,6 +12681,7 @@ This task is not code. The code tasks T1 to T4 can merge without it. **The agent
 | 12 Dec 2026 | The owner accepted the whole plan. Status set to Accepted. The diffs of milestones 5 and 6 still need their replay on merged code before those milestones are built (question 34) | Owner decision |
 | 13 Dec 2026 | New task S9-M3-T11, run before S9-M3-T10. A code review of milestone 3 found that the panel step could stop on a two-clause number position, that the panel could name the wrong clause or quote the wrong words, and that a computed percentage could round onto the preferred limit. The task also corrects docstrings and task numbers | Owner approved |
 | 13 Dec 2026 | New task S9-M4-T9, run before S9-M4-T8, from the review of milestone 4. Noted and not changed. For milestone 5: Ctrl+C during a call does not stop the client's tries. For milestone 6: a `200` reply that the app cannot use (for example a null text) is billed and its cost is not kept, and so may be a reply whose body cannot be decoded; a null `cached_tokens` would refuse a good reply, so check the real recordings | Owner approved |
+| 13 Dec 2026 | New task S9-M5-T9, run first in milestone 5: Ctrl+C sends no new try. The diffs of S9-M5-T1, T2, T5 and T6 do not apply to the merged code and are to be made again | Owner approved |
 
 ## 9. Notes for the next stage
 
