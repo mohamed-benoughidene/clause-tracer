@@ -12975,6 +12975,7 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 - The owner gave a new yes and ran both reviews again: without the line `0b7c5868…`, with the line `aea435fc…`. Both reached "ready to check" and every clause group got a usable reply at the first try.
 - `cli.labels` printed `same` for all 11 positions. Positions 1, 3, 4 and 7a have a level; the other seven are unsure in both runs. Position 7b was "acceptable" in the first real run (S9-M6-T5) and is unsure in both of these.
 - Cost: $0.017 and $0.018. Step 2 cost $0.045 in three runs, $0.005 over its plan. The total is $0.061 of $4.75. Caching missed on 3 calls in each run.
+- Checked on OpenRouter after the runs, with the owner signed in: the key's usage is $0.061, as the ledger says, and all 238 requests of the day went to Google.
 
 #### S9-M6-T10: accept a clause id in square brackets
 
