@@ -25,10 +25,10 @@ Errors, all `ModelServiceError`, with codes and numbers only in their context (n
 
 | Answer | Error | New try |
 |---|---|---|
-| no connection, `502`, other `5xx` | `network_unavailable` | yes |
+| no connection, a body that cannot be decoded, `502`, other `5xx` | `network_unavailable` | yes |
 | no reply in time, `408` | `model_timeout` | yes |
 | `429`, `402` with `limit_source` `openrouter_in_flight_budget` | `rate_limited` (with the wait) | yes |
-| `401`, other `403` | `invalid_api_key` | no |
+| `401`, other `403`, a key that is not printable ASCII (nothing is sent) | `invalid_api_key` | no |
 | other `402`, `403` "key limit exceeded" | `no_credit` | no |
 | `404` or `503` without `Retry-After`, private mode on | `no_private_model` | no |
 | `403` policy block | `request_refused` | no |

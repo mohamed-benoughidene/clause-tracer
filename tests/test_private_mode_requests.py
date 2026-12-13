@@ -17,7 +17,14 @@ import pytest
 from clause_tracer.adapters.openrouter import OpenRouterClient
 from clause_tracer.adapters.openrouter.request import build_body
 from clause_tracer.adapters.openrouter.tests.samples import sample_request
-from clause_tracer.core import AiRecord, AiRequest, ModelServiceError, PrivacyMode, PromptMessage
+from clause_tracer.core import (
+    AiRecord,
+    AiRequest,
+    InvalidApiKeyError,
+    ModelServiceError,
+    PrivacyMode,
+    PromptMessage,
+)
 from tests.test_stage8_end_to_end import SampleRun, sample_run  # noqa: F401
 
 FORBIDDEN_KEYS = ("temperature", "reasoning", "plugins", "tools", "usage", "transforms")
@@ -146,9 +153,9 @@ def test_the_transport_loggers_stay_quiet() -> None:
     assert logging.getLogger("httpcore2").level == logging.WARNING
 
 
-@pytest.mark.parametrize("raised", [httpx2.ConnectError, httpx2.ReadTimeout])
+@pytest.mark.parametrize("raised", [httpx2.ConnectError, httpx2.ReadTimeout, httpx2.DecodingError])
 def test_a_transport_error_that_holds_the_key_never_reaches_the_user(
-    raised: type[httpx2.TransportError], caplog: pytest.LogCaptureFixture
+    raised: type[httpx2.RequestError], caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
 
@@ -168,3 +175,23 @@ def test_a_transport_error_that_holds_the_key_never_reaches_the_user(
     for text in (caplog.text, str(error), repr(error), repr(error.args), repr(error.__dict__)):
         assert CANARY_KEY not in text
         assert CANARY_TEXT not in text
+
+
+@pytest.mark.parametrize("key", [f"{CANARY_KEY}\u200b", f"{CANARY_KEY}\u00e9"])
+def test_a_key_that_cannot_be_sent_is_refused_and_stays_out_of_the_error(key: str) -> None:
+    sent: list[httpx2.Request] = []
+
+    def count(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return _answer_ok(request)
+
+    client = OpenRouterClient(key=lambda: key, transport=httpx2.MockTransport(count))
+    with pytest.raises(InvalidApiKeyError) as caught:
+        client.complete(_canary_request())
+    client.close()
+    error = caught.value
+    assert not sent
+    assert error.__cause__ is None
+    assert error.__context__ is None
+    for text in (str(error), repr(error), repr(error.args), repr(error.__dict__)):
+        assert CANARY_KEY not in text

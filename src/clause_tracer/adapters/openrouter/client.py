@@ -29,6 +29,7 @@ from clause_tracer.adapters.openrouter.request import build_body, encode_body
 from clause_tracer.core import (
     AiReply,
     AiRequest,
+    InvalidApiKeyError,
     ModelTimeoutError,
     NetworkUnavailableError,
     PrivacyMode,
@@ -118,13 +119,20 @@ class OpenRouterClient:
         raise failure.error
 
     def _send(self, content: bytes, request: AiRequest, *, private: bool) -> AiReply | Failure:
-        headers = {"Authorization": f"Bearer {self._key()}", "Content-Type": "application/json"}
         context = {"step": request.step}
+        key = self._key()
+        # A header takes printable ASCII only. The library's error for anything
+        # else holds the whole header, so such a key is refused here.
+        is_sendable = key.isascii() and key.isprintable()
+        if not is_sendable:
+            return Failure(InvalidApiKeyError(context), retry=False)
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         try:
             response = self._http.post(self._url, content=content, headers=headers)
         except httpx2.TimeoutException:
             return Failure(ModelTimeoutError(context), retry=True)
-        except httpx2.TransportError:
+        except httpx2.RequestError:
+            # A lost connection, or a body the library cannot decode.
             return Failure(NetworkUnavailableError(context), retry=True)
         return read_answer(
             response.status_code,
