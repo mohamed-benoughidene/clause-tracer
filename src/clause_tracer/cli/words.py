@@ -16,6 +16,12 @@ from clause_tracer.core import (
     StarterPlaybookError,
 )
 
+SERVICE_NAME = "OpenRouter"
+"""The one service that the app sends to today (owner, 12 Dec 2026).
+
+The words that name it take the name from here, as the slot `service`.
+"""
+
 _WORDS: dict[tuple[str, str | None], str] = {
     ("internal", None): (
         "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. "
@@ -33,11 +39,11 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "connection, then run clause-tracer resume --review {id} to carry on."
     ),
     ("invalid_api_key", None): (
-        "OpenRouter turned down your key at step {n}. Nothing done so far is lost. Check your "
+        "{service} turned down your key at step {n}. Nothing done so far is lost. Check your "
         "key, then run clause-tracer resume --review {id} to carry on."
     ),
     ("no_credit", None): (
-        "Your OpenRouter credit ran out at step {n}. Add credit, then run clause-tracer "
+        "Your {service} credit ran out at step {n}. Add credit, then run clause-tracer "
         "resume --review {id}. Nothing done so far is lost."
     ),
     ("rate_limited", "wait"): (
@@ -382,6 +388,32 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "clause-tracer send --review {id}."
     ),
     ("review_ready", None): ("Review {id} ran every step and is ready to check."),
+    ("key_prompt", None): ("OpenRouter key (the typed key is not shown):"),
+    ("key_saved", None): ("The {service} key is saved. Check it with clause-tracer key check."),
+    ("key_empty", None): ("No key was typed. Run clause-tracer key set and type the key."),
+    ("key_ok", None): ("{service} accepts the key."),
+    ("key_rejected", None): (
+        "{service} turned down the key. Run clause-tracer key set to save a new one."
+    ),
+    ("key_not_checked", None): (
+        "Clause Tracer could not reach {service} to check the key. Check your connection, "
+        "then run clause-tracer key check again."
+    ),
+    ("no_key", None): (
+        "No {service} key is saved yet. Run clause-tracer key set, then run this command again."
+    ),
+    ("sending_closed", None): (
+        "Sending to the AI service is not open in this version. Nothing was sent."
+    ),
+    ("private_off_ask", None): (
+        "Turn private mode off for this review? The contract goes to AI models that may keep "
+        "it. Names and addresses are still replaced. Type yes to turn it off:"
+    ),
+    ("private_is_on", None): ("Private mode is on for review {id}."),
+    ("private_is_off", None): (
+        "Private mode is off for review {id}. The contract goes to AI models that may keep it. "
+        "Names and addresses are still replaced."
+    ),
     ("list_row", None): ("Review {id}: {name}, {status}, last changed {date}"),
     ("list_row", "hidden"): ("Review {id}: {status}, last changed {date}"),
     ("list_row", "damaged"): ("Review {id}: this review is damaged, so it can’t be shown."),
@@ -552,7 +584,7 @@ def words_key(error: BaseException, *, draft: bool = False) -> tuple[str, str | 
 def words_for(key: str, variant: str | None, values: Mapping[str, str | int]) -> str:
     """Fill one row's text. A missing row for a named variant falls back to the general one."""
 
-    return _text_for(key, variant).format_map(values)
+    return _text_for(key, variant).format_map({"service": SERVICE_NAME, **values})
 
 
 def plain_words(key: str, variant: str | None, values: Mapping[str, str | int]) -> str:
@@ -572,10 +604,12 @@ def message_line(key: str, variant: str | None, values: Mapping[str, str | int])
 
     text = _text_for(key, variant)
     if "{code}" in text:
-        filled = dict(values)
+        filled = {"service": SERVICE_NAME, **values}
         filled["code"] = shown_code(key, variant)
         return text.format_map(filled)
-    return text.format_map(values) + " Code: " + shown_code(key, variant)
+    return (
+        text.format_map({"service": SERVICE_NAME, **values}) + " Code: " + shown_code(key, variant)
+    )
 
 
 def _text_for(key: str, variant: str | None) -> str:
