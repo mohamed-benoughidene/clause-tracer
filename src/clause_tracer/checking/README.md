@@ -123,13 +123,13 @@ case, then `_v` and its `SCHEMA_VERSION`, such as `extract_reply_v1`.
 `load_prompt(step: str, version: int, *, folder: Path | None = None) -> Prompt`
 reads `<step>_v<version>.txt` from `folder` (or `prompt_files/`). The file holds
 the system text, a line that is exactly `=== user ===`, then the user template.
-`Prompt` holds `step`, `version`, `system`, `user_template` and `sha256` (the
-hash of the file's bytes). A missing file or a missing separator line raises
+A file may add a line that is exactly `=== task ===` and a second template after it.
+`Prompt` holds `step`, `version`, `system`, `user_template`, `sha256` (the
+hash of the file's bytes) and `task_template` (`None` when there is no task part). A missing file or a missing separator line raises
 `ValueError`.
 
 `render_messages(prompt: Prompt, slots: Mapping[str, str]) -> tuple[PromptMessage, ...]`
-fills the `{name}` slots of the user template and returns one `system` and one
-`user` message. A missing slot raises `KeyError`; a slot the template does not
+fills the `{name}` slots of the user template (and of the task template, if there is one) and returns one `system` and one `user` message, plus a second `user` message for the task part. The OpenRouter adapter joins the two `user` messages and marks the first for caching, so the part that repeats across calls goes first (`match_position_v2`: clauses first, position last). A missing slot raises `KeyError`; a slot the template does not
 use raises `ValueError`.
 
 `prompt_rules.py` holds the fixed rules: `PLACEHOLDER_RULE` (the exact sentence

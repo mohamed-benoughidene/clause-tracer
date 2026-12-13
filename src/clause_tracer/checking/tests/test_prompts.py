@@ -81,3 +81,32 @@ def test_every_sample_line_passes_the_scans() -> None:
 
 def test_rules_name_the_six_signs() -> None:
     assert len(SIX_SIGNS_RULES.splitlines()) == 6
+
+
+def test_a_task_separator_makes_two_user_messages() -> None:
+    prompt = load_prompt("demo_task", 1, folder=TEST_PROMPTS)
+    assert prompt.user_template == "Contract: {contract}"
+    assert prompt.task_template == "Task: {task}\nRetry: {retry_note}"
+    messages = render_messages(prompt, {"contract": "C", "task": "T", "retry_note": ""})
+    assert [(message.role, message.text) for message in messages] == [
+        ("system", "You are a demo system."),
+        ("user", "Contract: C"),
+        ("user", "Task: T\nRetry: "),
+    ]
+
+
+def test_a_prompt_without_a_task_separator_keeps_one_user_message() -> None:
+    prompt = load_prompt("demo", 1, folder=TEST_PROMPTS)
+    assert prompt.task_template is None
+    assert [m.role for m in render_messages(prompt, {"clause": "5.4", "retry_note": ""})] == [
+        "system",
+        "user",
+    ]
+
+
+def test_a_slot_of_the_task_part_must_be_given() -> None:
+    prompt = load_prompt("demo_task", 1, folder=TEST_PROMPTS)
+    with pytest.raises(KeyError):
+        render_messages(prompt, {"contract": "C", "retry_note": ""})
+    with pytest.raises(ValueError):
+        render_messages(prompt, {"contract": "C", "task": "T", "retry_note": "", "extra": "x"})
