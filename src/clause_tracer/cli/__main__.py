@@ -9,7 +9,16 @@ from typing import TextIO
 
 from clause_tracer import __version__
 from clause_tracer.cli._wiring import build_cli_env
-from clause_tracer.cli.commands import ListChange, list_reviews, privacy, resume, review, send
+from clause_tracer.cli.commands import (
+    ListChange,
+    check_saved_key,
+    list_reviews,
+    privacy,
+    resume,
+    review,
+    send,
+    set_key,
+)
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.logs import is_closed_output, report_error
@@ -20,6 +29,7 @@ from clause_tracer.core import (
     ClauseTracerError,
     CorrectionAction,
     PlaceholderKind,
+    PrivacyMode,
     ReviewCancelled,
     ReviewId,
 )
@@ -79,7 +89,10 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
                 confirm=args.confirm,
                 party=args.party,
                 change=change,
+                private_mode=PrivacyMode(args.private_mode) if args.private_mode else None,
             )
+        elif args.command == "key":
+            code = set_key(chosen) if args.action == "set" else check_saved_key(chosen)
         elif args.command == "send":
             code = send(chosen, review_id=review_id)
         elif args.command == "resume":
@@ -159,6 +172,9 @@ def _parser() -> argparse.ArgumentParser:
     privacy_choice.add_argument("--tick", type=int, metavar="LINE")
     privacy_choice.add_argument("--same", nargs=2, type=int, metavar=("ROW", "ROW"))
     privacy_choice.add_argument("--split", nargs=2, type=int, metavar=("ROW", "NAME"))
+    privacy_choice.add_argument("--private-mode", choices=("on", "off"), default=None)
+    key_command = commands.add_parser("key")
+    key_command.add_argument("action", choices=("set", "check"))
     send_command = commands.add_parser("send")
     send_command.add_argument("--review", required=True)
     resume_command = commands.add_parser("resume")

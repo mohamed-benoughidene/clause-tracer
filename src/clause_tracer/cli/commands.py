@@ -19,9 +19,16 @@ from typing import TextIO, cast
 from clause_tracer import __version__
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
-from clause_tracer.cli.engine import Engine, ctrl_c_cancels, open_engine, run_auto_delete
+from clause_tracer.cli.engine import (
+    Engine,
+    ctrl_c_cancels,
+    open_engine,
+    run_auto_delete,
+    stored_key,
+)
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
+from clause_tracer.cli.keys import OPENROUTER_KEY_ID
 from clause_tracer.cli.logs import is_closed_output, log_error, report_error
 from clause_tracer.cli.pipeline import NoDetector, draft_steps, sent_steps
 from clause_tracer.cli.playbook_file import MAX_PLAYBOOK_BYTES, read_playbook_file
@@ -40,6 +47,7 @@ from clause_tracer.core import (
     DoubtCode,
     InputTooLargeError,
     LinkMap,
+    ModelServiceError,
     Party,
     PiiDetector,
     PiiSource,
@@ -361,8 +369,12 @@ def privacy(
     confirm: bool,
     party: bool = False,
     change: ListChange | None = None,
+    private_mode: PrivacyMode | None = None,
 ) -> ExitCode:
-    """Show the privacy list of a Draft, or confirm it, or type its parties, or change it."""
+    """Show the privacy list of a Draft, or confirm it, or type its parties, or change it.
+
+    With `private_mode`, it only sets the private mode of the Draft (Spec 8.2).
+    """
 
     with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
@@ -377,6 +389,9 @@ def privacy(
                     "status": plain_words("status", row.status.value, {}),
                 },
             )
+        if private_mode is not None:
+            _set_private_mode(env, engine, review_id, private_mode)
+            return ExitCode.OK
         if party:
             playbook = engine.store.load_playbook(row.playbook_id)
             if playbook is None:
@@ -465,6 +480,18 @@ def privacy(
         else:
             _line(env.stdout, plain_words("next_party", None, {"id": review_id}))
     return ExitCode.OK
+
+
+def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
+    """Turn private mode on at once, or off after one question that asks for "yes"."""
+
+    if mode is PrivacyMode.OFF:
+        asked = env.ask_yes_no(plain_words("private_off_ask", None, {}) + " ")
+        if not asked:
+            mode = PrivacyMode.ON
+    engine.store.set_privacy_mode(review_id, mode, env.clock.now())
+    key = "private_is_on" if mode is PrivacyMode.ON else "private_is_off"
+    _line(env.stdout, plain_words(key, None, {"id": review_id}))
 
 
 def _ask_line(env: CliEnv, key: str, values: dict[str, str | int]) -> str:
@@ -758,6 +785,35 @@ def _print_item(env: CliEnv, item: PrivacyItem) -> None:
     _line(env.stdout, text)
 
 
+def set_key(env: CliEnv) -> ExitCode:
+    """Ask for the OpenRouter key and save it in the secret store (Spec 8.3)."""
+
+    typed = env.ask_key(plain_words("key_prompt", None, {}) + " ").strip()
+    if not typed:
+        raise CommandRefused("key_empty", {})
+    with open_engine(env) as engine, LogFaults(engine.logger):
+        engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, typed)
+    _line(env.stdout, plain_words("key_saved", None, {}))
+    return ExitCode.OK
+
+
+def check_saved_key(env: CliEnv) -> ExitCode:
+    """Ask OpenRouter whether it accepts the saved key; print no account detail."""
+
+    with open_engine(env) as engine, LogFaults(engine.logger):
+        key = stored_key(engine.opened)
+    if key is None or env.check_key is None:
+        raise CommandRefused("no_key", {})
+    try:
+        accepted = env.check_key(key)
+    except ModelServiceError:
+        raise CommandRefused("key_not_checked", {}) from None
+    if not accepted:
+        raise CommandRefused("key_rejected", {})
+    _line(env.stdout, plain_words("key_ok", None, {}))
+    return ExitCode.OK
+
+
 def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
     """Run a confirmed Draft and report its result."""
 
@@ -833,8 +889,21 @@ def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[Step
     )
 
 
+def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
+    """Refuse, in words, when a step needs the AI service and none can be used."""
+
+    needs_ai = any(step.prompt_hash is not None for step in steps)
+    if not needs_ai:
+        return
+    if engine.deps.ai_client is None:
+        raise CommandRefused("sending_closed", {})
+    if env.ai_client is None and stored_key(engine.opened) is None:
+        raise CommandRefused("no_key", {})
+
+
 def run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:
     steps = sent_steps_for(env, engine, row)
+    _require_ai_client(env, engine, steps)
     check_steps(steps, engine.deps)
     engine.store.set_status(row.review_id, ReviewStatus.RUNNING, env.clock.now())
     flag = env.new_cancel_flag()
