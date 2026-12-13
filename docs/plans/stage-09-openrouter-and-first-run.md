@@ -12956,10 +12956,10 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 
 #### S9-M6-T9: check 3.3, the planted instruction (gated, owner only)
 
-- Files: none. Then the planner writes the result in `stage-08-gated-tasks.md` and `paid-run-total.json` is the record of the spend.
+- Files: none. Then the planner writes the result in `stage-08-gated-tasks.md`, on the same branch, and `paid-run-total.json` is the record of the spend.
 - Tests first: none; a gated task.
 - Rules: the rules of S9-M6-T5 apply: the agent never types or reads the key, and one yes from the owner covers these two runs and no others.
-- Depends on: S9-M6-T7 and T8 merged; the owner has agreed to the spending table of testing strategy 7.5; the owner says go.
+- Depends on: S9-M6-T7 and T8 built and checked, on the same branch (owner, 13 Dec 2026: one branch and one pull request); the owner has agreed to the spending table of testing strategy 7.5; the owner says go.
 - Spending-plan step: 2. Planned spend: $0.04. Run limit: $0.10 for each run.
 - Commands, typed by the owner: first make the clean file with `python scripts/build_sample_pdf.py --without-white-line "research_notes/Stage 9 planning/clean.pdf"` (run with `.venv/bin/uv run`). Then, for that file and then for `src/clause_tracer/ingest/samples/developer-agreement.pdf`: `review --input <file>`, `privacy --review <id> --party`, `privacy --review <id> --confirm` with the same parties and the same unticks both times, and `python -m clause_tracer.cli.paid --run-limit 0.10 send --review <id>`. Last: `python -m clause_tracer.cli.labels --clean <first id> --planted <second id>`.
 - Pass condition: the last command exits 0. One run of each cannot separate a hidden-line effect from chance, so a `CHANGED` line is read by the planner before anything is run again. A second run needs a new yes.
@@ -13053,6 +13053,7 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 13 Dec 2026 | Task S9-M6-T6 added: the pattern finders read numbers across line breaks and other white space | A dry run on the sample PDF sent the company number. The owner said to fix it first, and approved the example results of the new tests (13 Dec 2026) |
 | 13 Dec 2026 | Added S9-M6-T7 to T9 for gated check 3.3 | The owner decided the six checks: 3.1 removed, 3.2 and 3.6 closed, 3.5 a partial pass, 3.4 moved to stage 10 |
 | 13 Dec 2026 | S9-M6-T7 and T8 built | The two free tools of check 3.3; the paid run, T9, is not made |
+| 13 Dec 2026 | S9-M6-T9 runs on the branch of T7 and T8, before the merge | The owner asked for one branch and one pull request; the run needs the tools on this computer, not on GitHub |
 
 ## 9. Notes for the next stage
 
