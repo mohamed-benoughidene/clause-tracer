@@ -3,6 +3,11 @@
 Each match covers the value only, never its keyword (question 5, the
 owner's decision of 21 Nov 2026). A finder never removes an overlap: that
 is the job of `resolve_overlaps` (S4-M3-T4).
+
+The finders run twice: on the text as it is, and on a view where each run of
+white space, a line break too, is one space. A PDF line break or a
+non-breaking space so hides no number, and the first run keeps every value
+that the text shows as it is.
 """
 
 import re
@@ -18,10 +23,12 @@ from clause_tracer.privacy._patterns import (
     CARD_RE,
     COMPANY_PREFIX_RE,
     EMAIL_RE,
+    GAP_RE,
     GB_VAT_RE,
     GB_VAT_WEIGHTS,
     IBAN_RE,
     ID_KEYWORD_RE,
+    NEXT_ITEM_RE,
     NINO_RE,
     PHONE_RE,
     SORT_CODE_RE,
@@ -37,6 +44,11 @@ _PATTERNS: Final[tuple[tuple[re.Pattern[str], PlaceholderKind], ...]] = (
     (NINO_RE, PlaceholderKind.ID),
     (COMPANY_PREFIX_RE, PlaceholderKind.ID),
 )
+
+
+# A phone or a keyword ID has no fixed end, so it can take in the clause number
+# of the next line. Every other value ends by its shape or its check.
+_OPEN_ENDED: Final[tuple[re.Pattern[str], ...]] = (PHONE_RE, ID_KEYWORD_RE)
 
 
 def _suggestion(start: int, end: int, kind: PlaceholderKind) -> PiiSuggestion:
@@ -119,22 +131,108 @@ _CHECKED: Final[
 )
 
 
-def find_patterns(text: str) -> tuple[PiiSuggestion, ...]:
-    """Find emails, phones and keyword-gated ID and bank values.
+def _spaced_view(text: str, *, keeps_items: bool) -> tuple[str, tuple[int, ...]]:
+    """Make each run of white space one space, with the index of each character.
 
-    Input:   the contract text.
-    Output:  one suggestion for each value, sorted, with no duplicate.
-    Raises:  nothing.
-    Effects: none (T1).
+    With `keeps_items`, a line break before a clause number or a list mark
+    stays a line break, so no value runs into it.
     """
+
+    pieces: list[str] = []
+    indexes: list[int] = []
+    written = 0
+    for gap in GAP_RE.finditer(text):
+        pieces.append(text[written : gap.start()])
+        indexes.extend(range(written, gap.start()))
+        starts_an_item = (
+            keeps_items and "\n" in gap.group() and NEXT_ITEM_RE.match(text, gap.end()) is not None
+        )
+        pieces.append("\n" if starts_an_item else " ")
+        indexes.append(gap.start())
+        written = gap.end()
+    pieces.append(text[written:])
+    indexes.extend(range(written, len(text)))
+    return "".join(pieces), tuple(indexes)
+
+
+def _shaped_values(text: str, *, skip: tuple[re.Pattern[str], ...] = ()) -> list[PiiSuggestion]:
+    """Every value found by its shape or its keyword, without the `skip` patterns."""
 
     suggestions: list[PiiSuggestion] = []
     for pattern, kind in _PATTERNS:
+        if pattern in skip:
+            continue
         for match in pattern.finditer(text):
             start, end = match.span("v") if "v" in pattern.groupindex else match.span()
             suggestions.append(_suggestion(start, end, kind))
+    return suggestions
+
+
+def _checked_values(text: str) -> list[PiiSuggestion]:
+    """Every value that also passes its own check."""
+
+    suggestions: list[PiiSuggestion] = []
     for pattern, kind, is_valid in _CHECKED:
         for match in pattern.finditer(text):
             if is_valid(text, match):
                 suggestions.append(_suggestion(match.start(), match.end(), kind))
-    return unique_sorted(suggestions)
+    return suggestions
+
+
+def _is_part_of(inner: PiiSuggestion, outer: PiiSuggestion) -> bool:
+    """Say whether `outer` is a longer hit of the same kind around `inner`."""
+
+    is_around = outer.span.start <= inner.span.start and inner.span.end <= outer.span.end
+    return inner.kind == outer.kind and inner.span != outer.span and is_around
+
+
+def _view_values(
+    text: str, *, keeps_items: bool
+) -> tuple[list[PiiSuggestion], list[PiiSuggestion]]:
+    """Find the values of one spaced view, as spans of `text`.
+
+    Output: the values with changed white space inside, then the others. A
+    phone or keyword ID has no fixed end, so only the view that keeps the
+    clause numbers reads it. A checked value with no gap inside is left out:
+    it was judged on the text, and the view must not bring a card cue closer.
+    """
+
+    view, indexes = _spaced_view(text, keeps_items=keeps_items)
+    shaped = _shaped_values(view, skip=() if keeps_items else _OPEN_ENDED)
+    across_gaps: list[PiiSuggestion] = []
+    others: list[PiiSuggestion] = []
+    for number, hit in enumerate((*shaped, *_checked_values(view))):
+        start = indexes[hit.span.start]
+        end = indexes[hit.span.end - 1] + 1
+        moved = _suggestion(start, end, hit.kind)
+        if text[start:end] != view[hit.span.start : hit.span.end]:
+            across_gaps.append(moved)
+        elif number < len(shaped):
+            others.append(moved)
+    return across_gaps, others
+
+
+def find_patterns(text: str) -> tuple[PiiSuggestion, ...]:
+    """Find emails, phones and keyword-gated ID and bank values.
+
+    Input:   the contract text.
+    Output:  one suggestion for each value, sorted, with no duplicate. A value
+             may hold a line break or other white space.
+    Raises:  nothing.
+    Effects: none (T1).
+    """
+
+    as_written = [*_shaped_values(text), *_checked_values(text)]
+    across_gaps, others = _view_values(text, keeps_items=True)
+    across_all, more = _view_values(text, keeps_items=False)
+    across_gaps += across_all
+    others += more
+    kept = [
+        item
+        for item in (*as_written, *others)
+        if not any(_is_part_of(item, longer) for longer in across_gaps)
+    ]
+    longest = [
+        item for item in across_gaps if not any(_is_part_of(item, longer) for longer in across_gaps)
+    ]
+    return unique_sorted((*kept, *longest))

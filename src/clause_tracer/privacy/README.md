@@ -256,7 +256,14 @@ The caller reads and writes the fixture. `privacy` code reads no file (T1).
 - A person who is not a typed party and has no honorific, signature or job title
   is found only by the detector.
 - A name or an address that wraps over a line break is found by the typed party
-  finder only.
+  finder only. A PDF breaks its lines often, so this shows more there.
+- The pattern finders (email, phone, ID and bank values) read each run of white
+  space, a line break too, as one space. A phone or keyword ID value does not
+  run into a line that starts like a clause number (`3.`, `3.1`, `3 The`) or a
+  list mark (`(2)`), so the rest of such a value stays readable there. An email
+  address that wraps over a line break is not found.
+- A number at the start of the next line can be taken into a phone or ID value
+  when it does not look like a clause number. This hides more, not less.
 - A lower-priority suggestion is cut, so the part outside a kept span may be a
   fragment; punctuation-only fragments are dropped.
 - A company ending left over after a space, not a comma, is not joined: with the
