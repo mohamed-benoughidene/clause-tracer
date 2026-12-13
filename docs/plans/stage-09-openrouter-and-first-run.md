@@ -12970,6 +12970,15 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 - All 11 labels are unsure. The match step made 17 calls: 11 for the positions, 6 for the 5 clause groups and no pair call. So one clause group gave no usable reply twice, and `matching.py` then marks every position failed. The cause (read on a copy of the store, ids and counts only, with the owner's yes): in the third clause group, both attempts returned all 15 clause ids inside the square brackets that the prompt writes around them, such as `[7.1]` for `7.1`. Every id was then unknown, so the reply counted as broken. The second attempt sends only the problem name `wrong_shape`, so the model does not learn what to change. A reply with only some ids in brackets loses those ids with no warning, only a count.
 - The second run was not made. A new run needs a new yes from the owner.
 
+#### S9-M6-T10: accept a clause id in square brackets
+
+- Files: `checking/replies.py`, `matching.py`, `judging.py`, `clause_types.py`, `extraction.py`, `checking/README.md`, and the tests `test_replies_match.py`, `test_matching.py`, `test_judging.py`, `test_clause_types.py`, `test_extraction.py`.
+- Build: `def bare_clause_id(item: str, known: Container[str]) -> str` in `replies.py`. Return `item` when it is in `known`. Else, when `item` starts with `[`, ends with `]` and the text between them is in `known`, return that text. Else return `item`. Use it on every clause id of a reply before it is compared: the position pass, the clause pass (also in its broken-reply check), judge, extract, clause types and governing law.
+- Not in this task: position ids and sentence ids. No trim of spaces, no second pair of brackets, no other characters. The stored reply does not change. No step version changes: a saved review keeps its result.
+- Tests first: `[7.1]` and `7.1` give `7.1`; `[[7.1]]`, `[7.1` and ` [7.1] ` stay as they are and are dropped; `(1)` stays `(1)`; a clause pass reply with every id in brackets is not asked again; each of the five AI steps keeps a bracketed id.
+- Rules: D1; Spec 5 (never guess).
+- Depends on: S9-M6-T9 (its first run found the fault).
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
@@ -13018,6 +13027,7 @@ Added on 13 Dec 2026 for check 3.3. No command shows labels yet. This module pri
 | 42 | Must a `403` for a content policy or a guardrail block stop the review as a refused request (`RequestRefusedError`), not be asked again as an unreadable reply? | S9-M4-T5 | Yes. A policy block on the same text gives the same block, and a second try costs money | Yes, map it to `RequestRefusedError` (12 Dec 2026) | Owner |
 | 43 | The service charges for a reply that the app cannot use. Does the guard count the cost that such a reply names? | S9-M6-T2 | Yes. Else the count can be too low. A reply with no readable cost keeps the hold | Yes (13 Dec 2026) | Owner |
 | 44 | A reply holds no count of reused text (`cached_tokens` is null). Is it read as 0, and the reply used? | S9-M6-T2 | Yes. The count changes no cost; the only effect is a possible false cache warning | Yes (13 Dec 2026) | Owner |
+| 45 | The model returns a clause id inside the square brackets of the prompt, such as `[7.1]`. Must code accept it when the id inside matches a clause exactly? | S9-M6-T10 | Yes. The match has one answer, so it is not a guess | Yes, accept it (13 Dec 2026) | Owner |
 
 ## 7. Done when
 
@@ -13094,3 +13104,4 @@ Not yet.
 | 13 Dec 2026 | S9-M6-T5 | The owner typed `.venv/bin/clause-tracer` and `.venv/bin/python` in place of `clause-tracer` and `python` | Neither is on the `PATH` of a plain terminal | No |
 | 13 Dec 2026 | S9-M6-T7 | The task text and the build asserted that the text does not hold the hidden line as one string. The PDF breaks the line in two, so that assert could not fail. The tests now join the white space first | Found in the check of the build | No |
 | 13 Dec 2026 | S9-M6-T8 | `compare` uses `zip(strict=True)`; `main` checks the clean review first; the fake-run test builds its own saved-reply client | The task does not say; a test under `cli/tests/` does not import from `tests/`. Two reviews with different playbooks would end in a raw `ValueError` | No |
+| 13 Dec 2026 | Task S9-M6-T10 added: code accepts a clause id in square brackets | The first run of check 3.3 gave all labels unsure; the owner said yes (13 Dec 2026) |
