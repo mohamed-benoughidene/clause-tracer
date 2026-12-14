@@ -32,6 +32,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-08-checking.md](stage-08-checking.md) | The plan for build stage 8: `checking` and the message templates, with changes to `core`, `ingest`, `cli`, `outputs` and the docs. It has eight milestones, not the two to six this README asks for; the owner chose eight on 7 Dec 2026 |
 | [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, with the owner's decision on each (13 Dec 2026). Only the planted-instruction check still waits for a paid run |
 | [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Done, 13 Dec 2026 (accepted 12 Dec 2026). No real reply is saved in the repo yet; that moved to stage 10 |
+| [stage-10-test-set.md](stage-10-test-set.md) | The plan for build stage 10, the paid test set, status Accepted, 14 Dec 2026 |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -281,22 +282,15 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Re-check prices and the zero-retention list, and build the spend cap, before any paid run. Done by hand for the first run (13 Dec 2026). | [ADR 0010 action item 1](../adr/0010-starting-models.md#action-items), [ADR 0013 action item 4](../adr/0013-test-layers-and-release-gates.md#action-items) |
 | Test that the chosen endpoint enforces the strict reply shape against a prompt that invites a break (stage 10) | [ADR 0010 action item 2](../adr/0010-starting-models.md#action-items), [stage 8 gated tasks, 3.2](stage-08-gated-tasks.md#32-the-schema-test-for-every-reply-model) |
 | Measure how often two samples disagree, before deciding on repeated sampling (stage 10) | [ADR 0010 action item 4](../adr/0010-starting-models.md#action-items) |
-| Tune the warning for a page with more than 1 in 20 undecodable characters on the test set (stage 10) | [ADR 0012 action item 2](../adr/0012-missing-unsure-and-evidence-failures.md#action-items) |
 | Write the ten test contracts: they take the longest, so start early (stage 10) | [stage 1, section 9](stage-01-core.md#9-notes-for-the-next-stage) |
 | The scan word `"legal"` also matches "legal fees" (stage 10) | [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
-| Check the reading order of two-column PDFs (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
-| 26 of 510 real PDF contracts gave low-contrast warnings that nobody inspected (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
-| Very pale grey text on white is not flagged down to level `#E7`; `#E8` and lighter are flagged (measured 1 Dec 2026, stage 10) | [`ingest` README](../../src/clause_tracer/ingest/README.md#read_pdf_file) |
-| Count how often real PDF contracts show the clause faults (stage 10) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
-| Look again at how Word footnotes are handled, with real contracts | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
 | Does Jev beat an AI model on steps 6a and 9? | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No saved real AI replies yet, and no test-set answer keys (stage 10). The replies of the first run are only in the owner's store; none is a test file in the repo (G9, 13 Dec 2026) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 | Stage 9: the command line shows the `call_finished` lines, with `cost_usd`, on standard error as well as in the log, against question 40. Fix it before sending opens (owner, 13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
 | Stage 9: the detector took 7 ordinary words and headings of the sample contract as names (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
 | Stage 9: a clause-type reply used 1746 of its 2000 `max_tokens`, with the model's reasoning on by default (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
 | Stage 9: in private mode, Google is the only provider of the cheap model with zero retention and strict reply shapes (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
-| Stage 9: one unusable reply for one group of 15 clauses makes every label unsure, and the command still says "ready to check" with no warning. Seen on the real run: the model returned the clause ids in square brackets; clause ids and position ids in brackets are now accepted (S9-M6-T10, T11) (13 Dec 2026) | [stage 9, S9-M6-T9](stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only) |
-| Stage 10: position 7b of the sample was "acceptable" from the `.txt` file and "unsure" twice from the PDF, which splits the schedule differently (13 Dec 2026) | [stage 9, S9-M6-T9](stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only) |
+| Stage 9: one unusable reply for one group of 15 clauses makes every label unsure, and the command still says "ready to check" with no warning. Seen on the real run: the model returned the clause ids in square brackets; clause ids and position ids in brackets are now accepted (S9-M6-T10, T11) (13 Dec 2026). The last line stays as it is (owner, 13 Dec 2026); decide again if stage 10 runs show failed groups. | [stage 9, S9-M6-T9](stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only), [`cli` README](../../src/clause_tracer/cli/README.md#known-limits) |
 | Stage 10: the model's hidden reasoning probably counts in the output tokens: a reply of about 1,000 characters used 1,252 tokens, near the 2,000 limit for longer replies (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
 | Stage 9: `cli.labels` stops with a raw `ValueError` when the two reviews used different playbooks (13 Dec 2026) | [stage 9, section 10](stage-09-openrouter-and-first-run.md#10-deviations) |
 
@@ -346,6 +340,14 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 
 | Point | Full text |
 | --- | --- |
+| Two relations of the testing strategy are not run: a harmless edit changes nothing, and worse never looks better. Stage 10 runs the injected one only (owner, 13 Dec 2026) | [testing strategy 7.3](../testing-strategy.md#73-relations-that-must-hold) |
+| Tune the warning for a page with more than 1 in 20 undecodable characters on the test set (after stage 10; owner, 14 Dec 2026) | [ADR 0012 action item 2](../adr/0012-missing-unsure-and-evidence-failures.md#action-items) |
+| Check the reading order of two-column PDFs (after stage 10; owner, 14 Dec 2026) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
+| 26 of 510 real PDF contracts gave low-contrast warnings that nobody inspected (after stage 10; owner, 14 Dec 2026) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
+| Very pale grey text on white is not flagged down to level `#E7`; `#E8` and lighter are flagged (measured 1 Dec 2026; after stage 10; owner, 14 Dec 2026) | [`ingest` README](../../src/clause_tracer/ingest/README.md#read_pdf_file) |
+| Count how often real PDF contracts show the clause faults (after stage 10; owner, 14 Dec 2026) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
+| Look again at how Word footnotes are handled, with real contracts (after stage 10; owner, 14 Dec 2026) | [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions) |
+| After stage 10 (owner, 14 Dec 2026): position 7b of the sample was "acceptable" from the `.txt` file and "unsure" twice from the PDF, which splits the schedule differently (13 Dec 2026) | [stage 9, S9-M6-T9](stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only) |
 | Move the repo to a GitHub organisation before the landing page goes live | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Whether to register a trade mark | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Not verified: automated accessibility checks, a vulnerability scan command, screen readers, the licences of public hostile-file collections | [testing strategy 15](../testing-strategy.md#15-open-points) |

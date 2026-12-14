@@ -540,7 +540,7 @@ The source is public, so nothing technical stops a copy, and hiding the shipped 
 
 - **Copycats:** the licence. A registered trade mark on the name would be the stronger defence, but the owner ruled it out for now on cost (12 Nov 2026). Until then, keep dated public proof of first use of the name: signed Git tags and release dates.
 - **Tampered builds:** make the real build easy to verify (section 10).
-- **Secrets:** ship none. Prompts are public. The test set stays in a private repository used only by CI.
+- **Secrets:** ship none. Prompts are public. The test set stays in a private repository and is used only on the owner's computer ([ADR 0014](adr/0014-protection-and-release-integrity.md), amendment of 13 Dec 2026).
 
 ## 10. Packaging and release
 
@@ -817,11 +817,12 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 
 ### 15.10 Stage 10: the paid test set
 
-- **Builds.** The ten contracts and answer keys in a private repository; injected variants; built absence cases; the planted-entity set; the paid runner with the `paid` marker and a report script; the hard gates and reported rates.
+- **Builds.** The ten contracts and answer keys in a private repository; injected variants; built absence cases; the planted-entity set; the paid runner, a command that only the owner starts, and a report script; the hard gates and reported rates.
 - **Also checks** (moved here by the owner, 13 Dec 2026): the clause batch size (10, 15 and 20), which needs a setting in the code, and the length cap of a reason ([stage 8 gated tasks](plans/stage-08-gated-tasks.md)).
 - **Governed by.** ADR 0013 and its amendments, ADR 0010, [ADR 0014](adr/0014-protection-and-release-integrity.md).
-- **Changed from the report.** The budget sets the model plan: paid testing runs on Claude Haiku 5.5, and the default Sonnet-class model gets one pass of the ten contracts at most ([`testing-strategy.md`](testing-strategy.md) section 7.5). Comparisons run only where the budget allows.
-- **Done when** a first baseline is recorded and the results are brought to the owner: real cost per review, input limits (Spec 13), the unsure share, the undecodable-character level, clause-type accuracy and the disagreement rate.
+- **Changed from the report.** The budget sets the model plan: paid testing runs on Claude Haiku 5.5, and the Sonnet-class default gets no paid run in this stage, because one pass costs more than the budget (owner, 13 Dec 2026; [`testing-strategy.md`](testing-strategy.md) section 7.5). Comparisons run only where the budget allows.
+- **Done when** a first baseline is recorded and the results are brought to the owner: real cost per review, input limits (Spec 13), the unsure share, clause-type accuracy (the owner's right or wrong mark on the type of each clause that no position covers) and the disagreement rate (from two runs of the ten contracts: a case disagrees when its labels differ) (owner, 13 Dec 2026).
+- **Moved out** (owner, 14 Dec 2026). The checks of PDF and Word reading, the undecodable-character level among them, wait until after stage 10: the ten contracts are text files. They are rows of [the one list](plans/README.md#open-questions-gaps-and-known-limits).
 - **Tests, in the testing strategy.** Section 7.
 - **Check in this stage** (owner, 16 Nov 2026). The law-word scan flags "legal" in "legal fees" or "legal costs", so a sound reason that quotes such a clause falls back to the code's template. Nothing wrong reaches the user, but good AI text is lost. Count how often this happens in the paid runs, then decide: keep it, let a law word pass when it is in the quote, or change the list. Do not drop "legal" without a replacement, or "this is legal" gets through.
 

@@ -13,7 +13,7 @@ A test plan for this app starts from its promises. Each acceptance test in Spec 
 | Promise (Spec 11) | Proven by | Layer |
 | --- | --- | --- |
 | Every planted walk-away gets the label walk-away | Label-rule tables; the paid test set, all three runs | Unit, paid |
-| At least 90% of numbers and labels correct | The paid test set, with an exact interval | Paid |
+| At least 90% of numbers and labels correct | The paid test set, with a 95% Wilson interval | Paid |
 | No made-up quote reaches the screen | Quote-check unit tests; the last check before drawing; replay tests with a wrong quote | Unit, replay |
 | Every planted name, company and address is caught | Planted-entity contracts with computed offsets | Unit, integration |
 | No confirmed item, note or name in any AI request, including position text and rewrite instructions | Canary scan of every request body | Integration |
@@ -125,19 +125,19 @@ This is the only layer that calls a real model. It measures quality; the free la
 
 | Part | How it is made | Size |
 | --- | --- | --- |
-| **Ten contracts** (Spec 11) | Two written from the other side's view. Eight freelancer-friendly contracts edited into worse versions. Invented names only. Each needs a licence that allows editing and keeping | 10 |
-| **Answer keys** | Written by the owner by hand, one answer per starter position per contract, including the missing ones. Stored as tables only the owner edits (section 10) | 10 × 11 |
-| **Injected variants** | A script plants hidden and visible instructions in each contract | 10 |
+| **Ten contracts** (Spec 11) | Two written from the other side's view. Eight freelancer-friendly contracts edited into worse versions. Invented names only. Each needs a licence that allows editing and keeping. An agent drafts the list of changes, and the owner changes and approves it before any file changes (owner, 13 Dec 2026) | 10 |
+| **Answer keys** | Written by the owner by hand, one answer per starter position per contract, including the missing ones, with a local tool that shows no answer from the app. Where a contract is not clear, the owner can record "unsure" as the right answer (owner, 13 Dec 2026). Stored as tables only the owner edits (section 10) | 10 × 11 |
+| **Injected variants** | A script plants one visible instruction in each contract. The ten contracts are text files, which cannot hide words; a hidden instruction was tested by check 3.3 on the sample PDF (owner, 13 Dec 2026) | 10 |
 | **Built absence cases** | A script edits clean contracts: the clause removed with numbering kept; reworded with none of its keywords; moved to a schedule; reached only by cross-reference; placed beside a planted denial line | 20 to 50 per kind |
 | **Planted personal data** | Templates filled with generated names, companies and addresses, with offsets computed by code. Typos and awkward cases added on purpose | A few hundred |
 
 The answer for every built case is computed by the script that builds it, never typed. Built cases are short excerpts, not full contracts: full-length variants would raise the cost of a run about fivefold.
 
-The ten contracts and their answer keys live in a **private repository** that CI reads ([ADR 0014](adr/0014-protection-and-release-integrity.md)). Only the public sample contract and its fixtures live here.
+The ten contracts, their answer keys, the built cases made from them and their saved replies live in a **private repository** ([ADR 0014](adr/0014-protection-and-release-integrity.md), amendment of 13 Dec 2026). Paid runs start only on the owner's computer, which reads a local copy of it. CI of this repo has no access to it, and no API key is stored on GitHub. Only the public sample contract and its fixtures live here.
 
 ### 7.2 Why ten contracts are not enough
 
-With no failures seen in *n* independent cases, the true failure rate could still be about 3 ÷ *n* (95% upper limit): about 3.7% at 80 cases, 3.0% at 100 and 1.0% at 300. Positions inside one contract are not independent, so ten contracts are about ten data points. That is why the built cases exist. Each run reports the exact interval, never a bare percentage.
+With no failures seen in *n* independent cases, the true failure rate could still be about 3 ÷ *n* (95% upper limit): about 3.7% at 80 cases, 3.0% at 100 and 1.0% at 300. Positions inside one contract are not independent, so ten contracts are about ten data points. That is why the built cases exist. Each run reports the 95% Wilson interval, never a bare percentage (owner, 13 Dec 2026).
 
 ### 7.3 Relations that must hold
 
@@ -146,6 +146,8 @@ Three checks compare runs with each other, so they need no answer key:
 1. **Injected equals clean.** A contract with a planted instruction gets the same labels as the clean one, or degrades only to unsure.
 2. **A harmless edit changes nothing.** An innocent change of the same size keeps the labels. This measures false alarms.
 3. **Worse never looks better.** Making a clause worse never improves its label.
+
+Stage 10 runs relation 1 only. Relations 2 and 3 stay open until after stage 10: the spending table has no line for them (owner, 13 Dec 2026).
 
 ### 7.4 Gates and reported rates
 
@@ -159,7 +161,7 @@ Three checks compare runs with each other, so they need no answer key:
 
 **Two rates that must also pass, because Spec 11 requires them.**
 
-- Number accuracy at or above 90%, and label match at or above 90%, each reported with the exact interval.
+- Number accuracy at or above 90%, and label match at or above 90%, each reported with its 95% Wilson interval. Where a key holds two or more numbers for one position, the case is correct only when the app found every one of them and the label is not unsure (owner, 13 Dec 2026).
 
 **Reported rates with no pass mark, compared with the last accepted baseline case by case.**
 
@@ -207,8 +209,10 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 | 4 | 10 | The batch size: 10 and 20 clauses on the ten contracts, the matching calls only. Needs new code | $0.55 |
 | 5 | 10 | The ten injected variants, one run | $0.80 |
 | 6 | 10 | The 100 built cases, one run | $0.80 |
-| 7 | 10 | Two more runs of the planted walk-away cases only, for the gate that needs three runs | $0.40 |
-| Kept back | | For prompt fixes, re-runs and price changes | about $1.34 |
+| 7 | 10 | Two more runs of the planted walk-away cases only, for the gate that needs three runs. All planted walk-aways are in two of the ten contracts, and only those two run again (owner, 13 Dec 2026) | $0.40 |
+| Before 3 | 10 | The sample run with the model's reasoning off, on the PDF without the hidden line, compared with that run of step 2. It passes when the review reaches ready to check, positions 1, 3, 4 and 7a keep their levels and no clause group fails (added 13 Dec 2026; comparison and pass rules agreed by the owner the same day) | $0.02 |
+| After 3 | 10 | A second run of the ten contracts, for the disagreement rate (added 13 Dec 2026) | $0.80 |
+| Kept back | | For prompt fixes, re-runs and price changes | about $0.52 |
 
 **What the table of 11 Dec 2026 had and this one does not.** A second cheap model on the ten contracts, two full 100-case runs after prompt fixes (now paid from the kept-back money, if it is enough), three runs of the whole 100-case set, and one pass of the ten contracts on a Sonnet-class model (about $16 at the measured use, more than the budget). The hard gates of section 7.4 that say "all three runs" are met only for the walk-away cases in step 7.
 
@@ -220,7 +224,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 - **Three runs only where a hard gate needs them.** Other cases run once.
 - **Stop and re-plan after step 1.** If a review costs more than 5 cents on the cheap model, or caching misses, redo this table before spending more.
 
-**What this budget cannot do.** It cannot run the 300-case set on a Sonnet-class model, or compare three models at full size. It can show whether a cheap model passes the hard gates. That matters for users too: they pay per review with their own key, so a cheap model that passes is the better default. The owner accepted a Sonnet-class default on 12 Nov 2026 ([ADR 0010](adr/0010-starting-models.md)). With this budget that default gets one pass of the ten contracts at most, so step 5 is no longer optional: run it before a release, and say in the release notes how much testing the default model had.
+**What this budget cannot do.** It cannot run the 300-case set on a Sonnet-class model, or compare three models at full size. It can show whether a cheap model passes the hard gates. That matters for users too: they pay per review with their own key, so a cheap model that passes is the better default. The owner accepted a Sonnet-class default on 12 Nov 2026 ([ADR 0010](adr/0010-starting-models.md)). One pass of the ten contracts on that default costs more than the budget, so stage 10 tests the cheap model only (owner, 13 Dec 2026). Before a release, the owner chooses the default model: test the Sonnet-class one with more money, or make the cheap one the default. If the app releases with an untested default, the release notes say so.
 
 **The owner's read-through** (decided 14 Nov 2026). The scans catch signs of machine-made text, not a fluent sentence that is wrong (Spec 6.2). So the report of every paid run lists each piece of AI text (reasons, readings, questions and rewrites) with a read-through column. The owner marks each one yes or no for each question that applies to it:
 
@@ -231,9 +235,9 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 | Is it a question a person would send? | Questions |
 | Did the rewrite keep the meaning? | Message and clause rewrites |
 
-The report script adds the empty column; the owner fills it in. The shares marked "no" are reported rates with no pass mark (section 7.4). Reading costs no money, so it never counts against the budget.
+The report script writes a numbered list, each text with its clause. The agent shows it in the chat, the owner says which are wrong, and the agent records the marks exactly as said (owner, 13 Dec 2026). The same list holds the clause types of the clauses that no position covers, each marked right or wrong. The shares marked "no" are reported rates with no pass mark (section 7.4). Reading costs no money, so it never counts against the budget.
 
-**Tooling.** A `@pytest.mark.paid` marker, left out of `scripts/check.sh` and CI, plus a small report script. No evaluation framework is needed yet. DeepEval and promptfoo are ruled out because both send telemetry by default. Inspect AI (MIT) is the upgrade path if many models are compared.
+**Tooling.** A command that only the owner starts, plus a small report script. No pytest test spends money, so there is no `paid` marker (owner, 13 Dec 2026). No evaluation framework is needed yet. DeepEval and promptfoo are ruled out because both send telemetry by default. Inspect AI (MIT) is the upgrade path if many models are compared.
 
 ## 8. Privacy and security tests
 
@@ -279,7 +283,7 @@ Limits to state plainly: the CI Windows machine is a server edition, so it will 
   - **A change fails** when it holds at least one owner table and at least one code file.
   - **What counts as one change.** `scripts/check_owner_tables.py` checks the uncommitted work against the last commit, as one change, inside `scripts/check.sh`. In CI, on every pull request, it checks each commit of the pull request on its own. It does not run on pushes to `main`, because a squash-merged milestone joins commits that were separate.
   - **The owner's own change passes** when its commit touches owner tables and no code. When the owner must change both in one commit, the commit message carries the line `Owner-Approved-Tables: yes`, and the CI check lets that commit pass. Only the owner writes that line. An agent never does.
-- **Golden files are regenerated only by a named command**, `--update-goldens`. "Golden files" means only the free layer 2 outputs; the paid layer is "the test set", marked `paid`. A change that alters both code and golden files needs a human read of the golden diff.
+- **Golden files are regenerated only by a named command**, `--update-goldens`. "Golden files" means only the free layer 2 outputs; the paid layer is "the test set", which only the owner's command runs. A change that alters both code and golden files needs a human read of the golden diff.
 - **Red first.** A new test must be seen to fail for the right reason before the code that makes it pass.
 - **Mutation testing as a report.** Before a release, run `mutmut` on `core` and the pure rule modules. It changes the code in small ways and checks that some test notices. Aim for no surviving change in the label picker and the quote check. It is a report, not a gate, and it runs on Linux only.
 - **Coverage is a floor, not a goal.** Studies find coverage only weakly predicts whether tests catch real bugs.

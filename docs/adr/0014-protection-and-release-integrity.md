@@ -100,3 +100,7 @@ The research notes hold precise questions for a lawyer on each point. They are k
 ## Amendment (13 Nov 2026): the licence-enforcement working position is accepted
 
 [ADR 0016](0016-legal-positions-without-a-lawyer.md) was accepted on 13 Nov 2026. It sets the working position on enforcing this project's own licence: a polite message, then a GitHub DMCA notice for a plain copy only, never for a "competing use" dispute, then stop. No court has ruled on the FSL, and a lawsuit is out of reach for one person.
+
+## Amendment, 13 Dec 2026: where the test set is used
+
+The private repository holds the ten contracts, the answer keys, the built cases made from them and their saved replies. Paid runs start only on the owner's computer, which reads a local copy of the repository. CI of this repo has no access to it, and no API key is stored on GitHub (owner). This replaces "used only in CI" in the decision, "CI access" in the consequences, and "give CI read access only" in action item 4. The reason: a paid run in CI would need the key on GitHub, and a job would start the spend, but each paid run needs the owner's yes ([testing strategy 7.5](../testing-strategy.md#75-budget)).

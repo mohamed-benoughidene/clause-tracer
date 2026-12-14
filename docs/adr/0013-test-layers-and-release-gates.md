@@ -107,3 +107,15 @@ The project owner decided on 14 Nov 2026, from the stage 1 task plan:
 ## Amendment, 11 Dec 2026: the budget
 
 The owner has $4.75 left for paid testing. It replaces the total of about $10.76, and the spend ledger stops at $4.75 in place of $10. The spending plan is redone after the first paid run ([testing strategy 7.5](../testing-strategy.md#75-budget)).
+
+## Amendment, 13 Dec 2026: a paid run is by hand only
+
+A paid run starts only by hand, on the owner's computer. No label on a change starts it, and CI never runs it (owner). This replaces "or on a labelled change" in the decision. The test set is private and CI has no access to it ([ADR 0014](0014-protection-and-release-integrity.md), amendment of 13 Dec 2026).
+
+## Amendment, 13 Dec 2026: the interval is a Wilson interval
+
+The owner accepted a 95% Wilson score interval for each rate of the paid runs. It replaces "an exact interval" in the Gates line above. The gates and their pass marks do not change.
+
+## Amendment, 13 Dec 2026: the paid run is a command
+
+The paid run is a command that only the owner starts, `python -m clause_tracer.cli.set_run`. There is no `paid` pytest marker, so no test run can spend money. This replaces the marker named in the Paid run line above and in the amendment of 13 Nov 2026.
