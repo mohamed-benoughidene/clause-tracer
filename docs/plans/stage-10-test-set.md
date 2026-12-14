@@ -242,7 +242,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** ADR 0014.
   - **Depends on:** S10-M1-T1, S10-M1-T8
 
-- [ ] **S10-M1-T11: the changes to the contracts (Owner)**
+- [x] **S10-M1-T11: the changes to the contracts (Owner)**
   - **Build:** The list of changes holds a value for each blank, invented names in place of real ones, the added sentence about revision rounds, and the changes that make the eight freelancer contracts worse. Each line names the contract id, the position id that it targets and the new words, and says whether it is a planted walk-away. All planted walk-aways are in two of the ten contracts, so that runs 2 and 3 of step 7 send only those two. The lead agent drafts the list, a stronger model reads it, and the owner changes and approves it. Only then the agent applies it, exactly, to the files in `contracts/` and saves it as `changes.md`. From the approved list it also writes `parties/{id}.toml` for each contract and `planted.toml`, in the formats of milestone 2. No key is written before this task is ticked. The expected label comes from the owner's key, never from `changes.md`.
   - **Files:** private repository: `contracts/`, `changes.md`, `parties/`, `planted.toml`.
   - **Tests first:** None.
