@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 10, the paid test set |
-| Status | Accepted |
+| Status | In progress |
 | Branch | `feat/test-set-mN-short-name`, one branch for each milestone. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 14 Dec 2026 |
 | Stage outline | [System design section 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
@@ -101,7 +101,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
 - Contract text is untrusted (Spec 8.4).
 - The code is in `cli`. It adds no dependency. The built package already holds every file under `src/clause_tracer/`, so `pyproject.toml` does not change.
 
-- [ ] **S10-M1-T1: create the private repository (Owner)**
+- [x] **S10-M1-T1: create the private repository (Owner)**
   - **Build:** After the owner's yes, the agent runs `gh repo create clause-tracer-test-set --private` and clones it to `../clause-tracer-test-set`, beside this repository. It adds `README.md` and the folders `contracts/`, `originals/`, `keys/tables/`, `parties/` and `runs/`, each with a `.gitkeep`. The README says what the folders hold, that the repository stays private, and: "Only the owner writes files under `keys/`. An agent never creates, edits or deletes one." It pushes after a second yes.
   - **Files:** in the private repository: `README.md` and the five `.gitkeep` files.
   - **Tests first:** None.
