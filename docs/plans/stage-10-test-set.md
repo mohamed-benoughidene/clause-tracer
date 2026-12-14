@@ -211,13 +211,28 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Spec 8.4; ADR 0003.
   - **Depends on:** S10-M1-T7
 
+- [ ] **S10-M1-T13: the page saves one answer at a time**
+  - **Build:** in `page.js`. Found on 14 Dec 2026 in a browser try: a second save started before the first one ended and replaced it, so a typed number was lost, and a new number box disappeared.
+    - `let pending = Promise.resolve();` and `function inTurn(step)`, which does `pending = pending.then(step).catch(() => {});`.
+    - `save(positionId, build)`: `build` takes the current answer (or `null`) and returns the whole answer object. `save` calls `inTurn`, and inside that step it calls `build(currentAnswer(positionId))`, posts the result and reloads, with the same messages and error handling as before. No control builds its answer from the `answer` that was drawn on the screen.
+    - `saveNumbers`, `selectionQuote`, the block's `data-start` and `data-end`, the list value and `positionId` are still read at the time of the event. `toggleQuote` and `addQuote` work out the quotes and `kind` inside `build`.
+    - `Add another number` calls `inTurn`; the step finds `.answer[data-position="..."]` of the position in the document (and does nothing when there is none), adds the empty box before the button and gives it the focus.
+    - `All contracts` calls `inTurn(showList)`.
+    - `reloadContract` no longer keeps and restores `state.openId`, so a position opened while a save runs stays open.
+    - A save must not redraw the page while the main mouse button is down, or the click that started during the typing is lost. A `mousedown` listener on `document`, in the capture phase, for `event.button === 0` and a target outside a `select`, sets `released` to a promise that resolves by `setTimeout` of 0 after the next `mouseup`. `released` starts resolved. `reloadContract` does `await released` after the request and before `render()`.
+  - **Files:** `src/clause_tracer/cli/answers_page/page.js`.
+  - **Tests first:** none: the repo has no JavaScript test tool. The lead agent checks it in the browser.
+  - **Done when:** on the public sample, with no pause between the two actions: a number then `Come back to this later` keeps both; a number then a click on a clause keeps both; a number then `Add another number` leaves the new box; two clicks on two clauses keep two quotes; with the mouse held down on a clause the page is not redrawn until release. `scripts/copy_lint.py` passes.
+  - **Rules:** T11.
+  - **Depends on:** S10-M1-T8.
+
 - [ ] **S10-M1-T9: try the page on the public sample**
   - **Build:** The lead agent copies `ingest/samples/developer-agreement.txt` to `contracts/sample.txt` of a temporary folder outside both repositories, with an empty `keys/tables/`, and starts the server on that folder. In the browser pane it gives one answer of each kind, adds a quote by click and one by selection, reloads, and sees the same answers. It shows the owner a screenshot.
   - **Files:** None.
   - **Tests first:** None. This task is the check.
   - **Done when:** the owner says the page is good.
   - **Rules:** Constitution T11.
-  - **Depends on:** S10-M1-T8
+  - **Depends on:** S10-M1-T8, S10-M1-T13
 
 - [ ] **S10-M1-T10: the ten contracts as files (Owner)**
   - **Build:** The agent names each file, its source address and its size, and downloads only after the owner's yes. The sources and licences are in `research_notes/test-contract-sources.md`, section "Final set of 10". It puts each download in `originals/` unchanged, and makes `contracts/contract-01.md` to `contracts/contract-10.md` in the order of that section, with the same words, without headers, menus or instructions to the reader. It adds `originals/LICENCES.md`: for each id the name, the source, the licence and the credit.
