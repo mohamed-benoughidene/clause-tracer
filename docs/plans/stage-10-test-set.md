@@ -754,7 +754,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
 
 ## 8. Change log
 
-None. The plan is a Draft.
+- 14 Dec 2026: added task S10-M1-T13, and S10-M1-T9 now depends on it. A browser try showed that the answer page could lose a typed number.
 
 ## 9. Notes for the next stage
 
