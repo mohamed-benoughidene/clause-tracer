@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | Stage | 10, the paid test set |
-| Status | Draft |
+| Status | Accepted |
 | Branch | `feat/test-set-mN-short-name`, one branch for each milestone. See [the README](README.md), "Branches and pull requests" |
-| Accepted on | Not yet |
+| Accepted on | 14 Dec 2026 |
 | Stage outline | [System design section 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
 
 Milestones 1 to 5 are written.
