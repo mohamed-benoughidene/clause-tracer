@@ -4,9 +4,14 @@ import dataclasses
 import hashlib
 import json
 import shutil
+import socket
+import threading
 from decimal import Decimal
+from http.client import HTTPConnection
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from clause_tracer.cli.answer_keys import (
     AnswerKey,
@@ -17,7 +22,7 @@ from clause_tracer.cli.answer_keys import (
     load_key,
     rule_sha256,
 )
-from clause_tracer.cli.answers import AnswersApp, Request, handle
+from clause_tracer.cli.answers import AnswersApp, Request, build_server, handle, main
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import Document, FileKind
 from clause_tracer.ingest import read_text_file
@@ -326,3 +331,41 @@ def test_rules_lines_of_positions_1_2_3_and_10(tmp_path: Path) -> None:
         "Walk-away: Above 2x fees, a fixed sum, or uncapped",
         "Not in the contract: walk-away",
     ]
+
+
+# --- S10-M1-T6: the server and the command ---
+
+
+@pytest.mark.enable_socket
+def test_server_binds_loopback_and_sends_the_headers(tmp_path: Path) -> None:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    app = dataclasses.replace(_app(tmp_path), port=port)
+    server = build_server(app)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        connection = HTTPConnection("127.0.0.1", port, timeout=5)
+        connection.request("GET", "/")
+        response = connection.getresponse()
+        body = response.read()
+        assert response.status == 200
+        assert response.getheader("Content-Security-Policy") == (
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'"
+        )
+        assert response.getheader("Cache-Control") == "no-store"
+        assert response.getheader("X-Content-Type-Options") == "nosniff"
+        assert app.token.encode("utf-8") in body
+        connection.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_main_without_a_test_set_returns_2(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--folder", str(tmp_path)]) == 2
+    assert capsys.readouterr().err == f"No test set in: {tmp_path}\n"

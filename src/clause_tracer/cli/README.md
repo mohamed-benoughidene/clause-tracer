@@ -109,6 +109,12 @@ A contract is read once and kept in `cache` under its id, with the SHA-256 of it
 | 413 | The body is over 65,536 bytes |
 | 422 | The contract cannot be read, with the reader's code |
 
+### The server and the command
+
+`build_server(app)` builds a `ThreadingHTTPServer` bound to `127.0.0.1` and `app.port`, with one lock around `handle`. The token comes from the `X-Answers-Token` header. Every reply carries `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and the server writes no request log.
+
+`python -m clause_tracer.cli.answers --folder <folder> [--port 8768]` starts the page. A folder without a `contracts` folder prints `No test set in: {folder}` to standard error and returns 2. Else it loads the starter playbook, makes a token with `secrets.token_urlsafe(32)`, prints `Answer page: http://127.0.0.1:{port}/`, serves until Ctrl+C and returns 0.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).

@@ -6,15 +6,21 @@ the app or a model produced, and it never calls a model (Constitution
 T11, Spec 8.4).
 """
 
+import argparse
 import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
-from collections.abc import Callable, Iterable
+import sys
+import threading
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 from clause_tracer.cli.answer_keys import (
     AnswerKey,
@@ -31,6 +37,7 @@ from clause_tracer.cli.answer_keys import (
     load_key,
     rule_sha256,
 )
+from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.contract_set import (
     ContractFile,
     ContractText,
@@ -39,6 +46,7 @@ from clause_tracer.cli.contract_set import (
     read_contract,
 )
 from clause_tracer.cli.playbook_file import LIMIT_PATTERN
+from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
     ClauseTracerError,
     Document,
@@ -112,7 +120,7 @@ class _Body:
 def handle(request: Request, app: AnswersApp) -> Response:
     """Answer one request, or give the status and code that refuse it."""
 
-    if request.host not in (f"127.0.0.1:{app.port}", f"localhost:{app.port}"):
+    if request.host not in (_loopback_host(app), f"localhost:{app.port}"):
         return _error(403, "forbidden")
     if request.path.startswith("/api/") and request.token != app.token:
         return _error(403, "forbidden")
@@ -137,6 +145,10 @@ def handle(request: Request, app: AnswersApp) -> Response:
         if request.method == "POST" and len(parts) == 2 and parts[1] == "rematch":
             return _rematch(app, parts[0])
     return _error(404, "not_found")
+
+
+def _loopback_host(app: AnswersApp) -> str:
+    return f"127.0.0.1:{app.port}"
 
 
 def _page_response(name: str, app: AnswersApp) -> Response:
@@ -555,3 +567,90 @@ def _rematch(app: AnswersApp, contract_id: str) -> Response:
     new_key = replace(key, text_sha256=contract.sha256, answers=tuple(answers))
     _write_key(app, new_key)
     return _json_response(200, _status_payload(app, contract, new_key))
+
+
+_CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'"
+)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    app_ref: AnswersApp
+    lock: Any
+
+    def do_GET(self) -> None:
+        self._respond()
+
+    def do_POST(self) -> None:
+        self._respond()
+
+    def _respond(self) -> None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        body = self.rfile.read(length) if length > 0 else b""
+        request = Request(
+            method=self.command,
+            path=self.path,
+            host=self.headers.get("Host", ""),
+            token=self.headers.get("X-Answers-Token"),
+            body=body,
+        )
+        with self.lock:
+            response = handle(request, self.app_ref)
+        self.send_response(response.status)
+        self.send_header("Content-Type", response.content_type)
+        self.send_header("Content-Security-Policy", _CONTENT_SECURITY_POLICY)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(response.body)))
+        self.end_headers()
+        self.wfile.write(response.body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+def build_server(app: AnswersApp) -> ThreadingHTTPServer:
+    """Build the server of one answer page, bound to loopback only."""
+
+    class _AppHandler(_Handler):
+        app_ref = app
+        lock = threading.Lock()
+
+    return ThreadingHTTPServer(("127.0.0.1", app.port), _AppHandler)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the answer page on a folder of the test set."""
+
+    parser = argparse.ArgumentParser(prog="clause_tracer.cli.answers")
+    parser.add_argument("--folder", required=True)
+    parser.add_argument("--port", type=int, default=8768)
+    args = parser.parse_args(argv)
+    folder = Path(args.folder)
+    if not (folder / "contracts").is_dir():
+        print(f"No test set in: {folder}", file=sys.stderr)
+        return 2
+    app = AnswersApp(
+        folder=folder,
+        playbook=load_starter(),
+        port=args.port,
+        token=secrets.token_urlsafe(32),
+        read=read_file_in_child,
+    )
+    server = build_server(app)
+    host = f"127.0.0.1:{args.port}"
+    print(f"Answer page: http://{host}/")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
