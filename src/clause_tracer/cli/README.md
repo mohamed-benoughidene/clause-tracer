@@ -41,6 +41,94 @@ A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `ver
 
 The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer-v1.ctplaybook` and `STARTER_ID` is `starter-freelancer-v1`. `load_starter()` reads it with `starter=True` and `allow_why_notes=True`. Each start saves it through the store, which refuses any change to a stored starter.
 
+## The answer keys
+
+`answer_keys.py` holds the owner's answers for one contract of the test set (stage 10, milestone 1). The answer page and the measuring code read and write these shapes; no code fills an answer in (Constitution T11).
+
+| Shape | Fields |
+| --- | --- |
+| `AnswerKind` | `numbers`, `yes`, `no`, `level`, `missing`, `unclear` |
+| `KeyStatus` | `not_started`, `partly`, `done`, `stale` |
+| `Quote` | `start`, `end` and `text`: one half-open span of the contract text |
+| `KeyAnswer` | `position_id`, `rule_sha256`, `kind`, `numbers`, `no_limit`, `level`, `quotes`, `later` |
+| `AnswerKey` | `contract_id`, `text_sha256`, `answers` |
+
+`rule_sha256(position)` hashes the id, the type, the missing level and the rule of a position. The topic and the "why this matters" note stay out, so a change of them keeps an answer. `check_answer(position, answer, text)` raises `AnswerKeyError` with the first reason: `wrong_position`, `wrong_kind`, `bad_numbers`, `bad_level`, `bad_quote` or `quote_with_missing`; the message holds no contract text. `is_answered` is true when the rule still matches, the kind is set, `later` is false, and the answer is `missing` or holds a quote. `derive_level` gives the label of an answer by code, as `core` does: `missing` gives the position's missing level, `unclear` gives unsure, `numbers` use the limits, and an unlimited number is walk-away when lower is better and unsure when higher is better. `key_status(key, playbook, *, text_sha256)` gives `not_started`, `stale`, `done` or `partly`.
+
+### The key file
+
+`dump_key` writes one key as TOML: the lines `version = 1`, `contract_id` and `text_sha256`, then one `[[answer]]` table for each answer, with `position_id`, `rule_sha256`, `kind` (left out when none), `numbers` (an array of strings), `no_limit`, `level` (left out when none) and `later`, then one `[[answer.quote]]` table for each quote, with `start`, `end` and `text`. Each quote table follows its own answer, because TOML gives a sub-table to the last table above it. Every string is JSON text, so quotes and newlines stay safe.
+
+`load_key(data)` reads that file with `tomllib`. `load_complete_key(data, playbook, *, text)` also checks the reasons in this order: `stale_text`, `unknown_position`, `stale_rule`, the reasons of `check_answer`, and `not_complete`. A file that `load_key` refuses gives `AnswerKeyError` with reason `bad_file`, and never holds contract text.
+
+## The contract set
+
+`contract_set.py` reads the contracts of the test set (stage 10, milestone 1).
+
+| Shape | Fields |
+| --- | --- |
+| `ContractFile` | `id` and `path` |
+| `ContractText` | `id`, `text`, `sha256` and `clauses` |
+| `Block` | `clause_id`, `number`, `heading`, `start` and `end` |
+
+`list_contracts(folder)` reads `folder / "contracts"` and returns the files with suffix `.md`, `.txt`, `.docx` or `.pdf` whose stem matches `^[a-z0-9-]{1,60}$`, sorted by id. Two files with one id raise `ValueError("two files for one contract id")`. The id of a contract is its file stem, so a request never reaches the file system with a path.
+
+`read_contract(file, *, read=read_file_in_child)` reads the bytes, calls `read(data, name=...)` and then `split_clauses`. `sha256` is of `document.text` as UTF-8. The input errors of the reader pass through.
+
+`blocks(text, clauses)` gives one block for each clause, and one block with `clause_id=None` for each gap before, between or after the clauses that holds a character other than white space. Every offset that is not white space is in exactly one block.
+
+## The answer page
+
+`answers.py` answers the requests of the local page where the owner writes the answers (stage 10, milestone 1). The page shows the contract text, the positions and the owner's own answers. It never shows a label or a text that the app or a model produced, and it never calls a model (Constitution T11, Spec 8.4).
+
+| Shape | Fields |
+| --- | --- |
+| `Request` | `method`, `path`, `host`, `token` and `body` |
+| `Response` | `status`, `content_type` and `body` |
+| `AnswersApp` | `folder`, `playbook`, `port`, `token`, `read` and `cache` |
+
+`handle(request, app)` refuses a host other than `127.0.0.1:{port}` or `localhost:{port}` with 403, an `/api/` path without the token with 403, and a body over 65,536 bytes with 413.
+
+| Request | What it does |
+| --- | --- |
+| `GET /` | `answers_page/page.html`, with `__TOKEN__` replaced by the token |
+| `GET /page.js`, `GET /page.css` | Those files |
+| `GET /api/contracts` | One row for each contract: `id`, `status`, `answered`, `total`. `status` is a `KeyStatus` value, or `error` when the contract or its key cannot be read |
+| `GET /api/contracts/{id}` | `id`, `status`, `blocks`, `positions` and `answers`. `blocks` hold `clause_id`, `number`, `heading`, `start`, `end` and `text`; `positions` hold `id`, `topic`, `type`, `unit`, `rules` and `why_note`; `answers` hold the key's answers with their `label` and `rule_changed`. A stale key gives `stale` and no answers |
+| `POST /api/contracts/{id}/answers/{position_id}` | Saves one answer and gives `label`, `status`, `answered` and `total` |
+| `POST /api/contracts/{id}/rematch` | Moves each quote of a stale key to the new text, drops a quote that is missing or found twice, and copies the old file to `{id}.toml.old` |
+
+A contract is read once and kept in `cache` under its id, with the SHA-256 of its file bytes; a changed file is read again. A key is written to `keys/tables/{id}.toml` through `{id}.toml.tmp` and `os.replace`. The server takes each quote's text from the contract text, so an offset outside the text gives `bad_quote`.
+
+| Status | When |
+| --- | --- |
+| 400 | The body is not the answer object (`bad_body`), or `check_answer` refuses it with its reason |
+| 403 | The host or the token is wrong |
+| 404 | The path, the contract or the position is unknown |
+| 409 | The key file is refused (`bad_file`), the key is stale (`stale`), or a rematch is not stale (`not_stale`) |
+| 413 | The body is over 65,536 bytes |
+| 422 | The contract cannot be read, with the reader's code |
+
+### The server and the command
+
+`build_server(app)` builds a `ThreadingHTTPServer` bound to `127.0.0.1` and `app.port`, with one lock around `handle`. The token comes from the `X-Answers-Token` header. Every reply carries `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and the server writes no request log.
+
+`python -m clause_tracer.cli.answers --folder <folder> [--port 8768]` starts the page. A folder without a `contracts` folder prints `No test set in: {folder}` to standard error and returns 2. Else it loads the starter playbook, makes a token with `secrets.token_urlsafe(32)`, prints `Answer page: http://{host}/`, serves until Ctrl+C and returns 0.
+
+### The page
+
+The page is plain HTML, CSS and script: no library, no web font and no address outside the server. It keeps every text from the server in `textContent` and never writes HTML with `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval`. Its words are a tool for the owner and stay out of [ux-copy.md](../../../docs/ux-copy.md); they follow design system 4.1.
+
+The page starts on the list: `Your contracts`, with one button for each contract and one of `Not started`, `Partly done, {answered} of {total}`, `Done`, `Changed since you answered` or `Cannot be read`. A click opens the contract: `All contracts` goes back; `section#text` holds the blocks with `white-space: pre-wrap`; `section#positions` holds one `article.position` for each position, with `{id}. {topic}` and the word `done` or `later`. A click on a position head opens its rules and `Why: {why_note}` and closes the others.
+
+An open position also holds its answer controls. A number position has one or more `input.number` boxes labelled with the unit, `Add another number` and a `No limit` tick box; a yes/no position has `Yes` and `No`; a words position has `select.level` with `Choose one`, `Preferred`, `Acceptable`, `Walk-away` and `Unsure`. Every position has `Not in the contract`; a number and a yes/no position also have `The contract is not clear`; all have `Come back to this later`, `Clear answer` and `Use the selected words`. Each control posts the whole answer, and each quote goes as `{start, end}` only.
+
+With a position open, a click on a block adds the whole block as a quote or removes the same quote, and a click after a selection leaves the quotes alone. `Use the selected words` takes a selection in one block and counts code points from the block start. A block that holds a quote of the open position has `data-quoted="true"` and a solid outline. `p.label` reads `Your playbook says: {level}` from the answer's `label`, with a ✕ in `#A91207` before `Walk-away`; a words position has no label line. `p.saved` reads `Saved`, `Not saved: {error}`, `Saved. Click the clause that says it.` when a set answer that is not `missing` has no quote, or `The rule changed. Answer again.`
+
+A stale contract shows `The contract text changed after you answered.`, `Keep my answers`, which posts `rematch`, and `A clause that changed must be clicked again.`
+
+To open the page, run the command above on a test set, or use the `answers` configuration in `.claude/launch.json`, which points at `../clause-tracer-test-set` on port 8768.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).

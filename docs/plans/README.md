@@ -32,7 +32,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-08-checking.md](stage-08-checking.md) | The plan for build stage 8: `checking` and the message templates, with changes to `core`, `ingest`, `cli`, `outputs` and the docs. It has eight milestones, not the two to six this README asks for; the owner chose eight on 7 Dec 2026 |
 | [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, with the owner's decision on each (13 Dec 2026). Only the planted-instruction check still waits for a paid run |
 | [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Done, 13 Dec 2026 (accepted 12 Dec 2026). No real reply is saved in the repo yet; that moved to stage 10 |
-| [stage-10-test-set.md](stage-10-test-set.md) | The plan for build stage 10, the paid test set, status Accepted, 14 Dec 2026 |
+| [stage-10-test-set.md](stage-10-test-set.md) | The plan for build stage 10, the paid test set, status In progress (accepted 14 Dec 2026) |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 

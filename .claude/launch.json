@@ -8,6 +8,19 @@
         "prototype/serve.py"
       ],
       "port": 8767
+    },
+    {
+      "name": "answers",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "clause_tracer.cli.answers",
+        "--folder",
+        "../clause-tracer-test-set",
+        "--port",
+        "8768"
+      ],
+      "port": 8768
     }
   ]
 }
