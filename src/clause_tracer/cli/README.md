@@ -77,6 +77,38 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `blocks(text, clauses)` gives one block for each clause, and one block with `clause_id=None` for each gap before, between or after the clauses that holds a character other than white space. Every offset that is not white space is in exactly one block.
 
+## The answer page
+
+`answers.py` answers the requests of the local page where the owner writes the answers (stage 10, milestone 1). The page shows the contract text, the positions and the owner's own answers. It never shows a label or a text that the app or a model produced, and it never calls a model (Constitution T11, Spec 8.4).
+
+| Shape | Fields |
+| --- | --- |
+| `Request` | `method`, `path`, `host`, `token` and `body` |
+| `Response` | `status`, `content_type` and `body` |
+| `AnswersApp` | `folder`, `playbook`, `port`, `token`, `read` and `cache` |
+
+`handle(request, app)` refuses a host other than `127.0.0.1:{port}` or `localhost:{port}` with 403, an `/api/` path without the token with 403, and a body over 65,536 bytes with 413.
+
+| Request | What it does |
+| --- | --- |
+| `GET /` | `answers_page/page.html`, with `__TOKEN__` replaced by the token |
+| `GET /page.js`, `GET /page.css` | Those files |
+| `GET /api/contracts` | One row for each contract: `id`, `status`, `answered`, `total`. `status` is a `KeyStatus` value, or `error` when the contract or its key cannot be read |
+| `GET /api/contracts/{id}` | `id`, `status`, `blocks`, `positions` and `answers`. `blocks` hold `clause_id`, `number`, `heading`, `start`, `end` and `text`; `positions` hold `id`, `topic`, `type`, `unit`, `rules` and `why_note`; `answers` hold the key's answers with their `label` and `rule_changed`. A stale key gives `stale` and no answers |
+| `POST /api/contracts/{id}/answers/{position_id}` | Saves one answer and gives `label`, `status`, `answered` and `total` |
+| `POST /api/contracts/{id}/rematch` | Moves each quote of a stale key to the new text, drops a quote that is missing or found twice, and copies the old file to `{id}.toml.old` |
+
+A contract is read once and kept in `cache` under its id, with the SHA-256 of its file bytes; a changed file is read again. A key is written to `keys/tables/{id}.toml` through `{id}.toml.tmp` and `os.replace`. The server takes each quote's text from the contract text, so an offset outside the text gives `bad_quote`.
+
+| Status | When |
+| --- | --- |
+| 400 | The body is not the answer object (`bad_body`), or `check_answer` refuses it with its reason |
+| 403 | The host or the token is wrong |
+| 404 | The path, the contract or the position is unknown |
+| 409 | The key file is refused (`bad_file`), the key is stale (`stale`), or a rematch is not stale (`not_stale`) |
+| 413 | The body is over 65,536 bytes |
+| 422 | The contract cannot be read, with the reader's code |
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
