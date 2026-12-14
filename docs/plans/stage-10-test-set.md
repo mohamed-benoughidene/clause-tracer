@@ -109,7 +109,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** ADR 0014, amendment of 13 Dec 2026.
   - **Depends on:** None
 
-- [ ] **S10-M1-T2: the answer key shapes and rules (`cli/answer_keys.py`)**
+- [x] **S10-M1-T2: the answer key shapes and rules (`cli/answer_keys.py`)**
   - **Build:** In `src/clause_tracer/cli/answer_keys.py`:
     - `class AnswerKind(StrEnum)`: `NUMBERS = "numbers"`, `YES = "yes"`, `NO = "no"`, `LEVEL = "level"`, `MISSING = "missing"`, `UNCLEAR = "unclear"`.
     - `class KeyStatus(StrEnum)`: `NOT_STARTED = "not_started"`, `PARTLY = "partly"`, `DONE = "done"`, `STALE = "stale"`.
@@ -132,7 +132,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Constitution T1, D4, T11; Spec 5.
   - **Depends on:** None
 
-- [ ] **S10-M1-T3: write and read a key file**
+- [x] **S10-M1-T3: write and read a key file**
   - **Build:** In `cli/answer_keys.py`:
     - `dump_key(key: AnswerKey) -> str`. TOML: the lines `version = 1`, `contract_id`, `text_sha256`; then, for each answer in the order of `key.answers`, one `[[answer]]` table with `position_id`, `rule_sha256`, `kind` (left out when `None`), `numbers` (an array of strings), `no_limit`, `level` (left out when `None`), `later`, followed at once by one `[[answer.quote]]` table for each quote of that answer, with `start`, `end`, `text`. The next `[[answer]]` comes only after the last quote of the answer before it, because TOML gives an `[[answer.quote]]` table to the last `[[answer]]` above it. Each string is written as `json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")`.
     - `load_key(data: str) -> AnswerKey`. It reads with `tomllib`. It raises `AnswerKeyError("bad_file")` for bad TOML, a version other than 1, an unknown or absent field, a wrong type, a number that does not match `LIMIT_PATTERN` of `cli/playbook_file.py`, or two answers with one position id.
@@ -143,7 +143,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Constitution D4, S3.
   - **Depends on:** S10-M1-T2
 
-- [ ] **S10-M1-T4: read the contracts of the test set (`cli/contract_set.py`)**
+- [x] **S10-M1-T4: read the contracts of the test set (`cli/contract_set.py`)**
   - **Build:** In `src/clause_tracer/cli/contract_set.py`, three frozen keyword-only dataclasses: `ContractFile`: `id: str`, `path: Path`. `ContractText`: `id: str`, `text: str`, `sha256: str`, `clauses: tuple[Clause, ...]`. `Block`: `clause_id: ClauseId | None`, `number: str | None`, `heading: str | None`, `start: int`, `end: int`. Functions:
     - `list_contracts(folder: Path) -> tuple[ContractFile, ...]`: the files of `folder / "contracts"` with suffix `.md`, `.txt`, `.docx` or `.pdf` and a stem that matches `^[a-z0-9-]{1,60}$`, sorted by id. It raises `ValueError("two files for one contract id")`.
     - `read_contract(file: ContractFile, *, read: Callable[..., Document] = read_file_in_child) -> ContractText`: it reads the bytes, calls `read(data, name=file.path.name)`, then `split_clauses`. `sha256` is of `document.text` as UTF-8. Input errors of the reader pass through.
@@ -154,7 +154,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Constitution T1, E1.
   - **Depends on:** None
 
-- [ ] **S10-M1-T5: the requests of the answer page (`cli/answers.py`)**
+- [x] **S10-M1-T5: the requests of the answer page (`cli/answers.py`)**
   - **Build:** In `src/clause_tracer/cli/answers.py`:
     - Frozen keyword-only dataclasses `Request`: `method: str`, `path: str`, `host: str`, `token: str | None`, `body: bytes`. `Response`: `status: int`, `content_type: str`, `body: bytes`. `AnswersApp`: `folder: Path`, `playbook: Playbook`, `port: int`, `token: str`, `read: Callable[..., Document]`, and `cache: dict[str, tuple[str, ContractText]]` with `field(default_factory=dict)` as its default.
     - The server reads a contract only through the cache: the key is the contract id, and the value holds the SHA-256 of the file bytes and the `ContractText`. `read_contract` runs when there is no entry or the SHA-256 of the file differs.
@@ -173,7 +173,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Spec 8.4; Constitution E1, D4, T1.
   - **Depends on:** S10-M1-T3, S10-M1-T4
 
-- [ ] **S10-M1-T6: the server and the command**
+- [x] **S10-M1-T6: the server and the command**
   - **Build:** In `cli/answers.py`:
     - `build_server(app: AnswersApp) -> ThreadingHTTPServer`, bound to `127.0.0.1` and `app.port`, with one lock around `handle`. The token comes from the request header `X-Answers-Token`. Every response carries `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. `log_message` writes nothing.
     - `main(argv: Sequence[str] | None = None) -> int` with `--folder` (required) and `--port` (default 8768). A folder with no `contracts` folder prints `No test set in: {folder}` to standard error and returns 2. Else it builds the app with `load_starter()`, `secrets.token_urlsafe(32)` and `read_file_in_child`, prints `Answer page: http://127.0.0.1:{port}/`, serves until Ctrl+C and returns 0. The module ends with `raise SystemExit(main())` under `if __name__ == "__main__":`.
@@ -183,7 +183,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Spec 8.4; Constitution E1.
   - **Depends on:** S10-M1-T5
 
-- [ ] **S10-M1-T7: the page shows the contracts**
+- [x] **S10-M1-T7: the page shows the contracts**
   - **Build:** In `cli/answers_page/`, plain HTML, CSS and script: no library, no web font, no address outside the server. The script puts every text from the server into the page with `textContent`, and never uses `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval`.
     - This page is a tool for the owner and not part of the app. Its words stay out of [ux-copy.md](../ux-copy.md). They follow [design system 4.1](../design-system.md#41-never).
     - `page.html`: `<meta name="answers-token" content="__TOKEN__">`, `<link rel="stylesheet" href="/page.css">`, `<h1 id="title">`, `<p id="message" role="status">`, `<main id="view">`, `<script src="/page.js" defer>`.
@@ -196,7 +196,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Spec 8.4.
   - **Depends on:** S10-M1-T6
 
-- [ ] **S10-M1-T8: the owner answers on the page**
+- [x] **S10-M1-T8: the owner answers on the page**
   - **Build:** In the open position body, under the rules:
     - Number: one or more `input.number` (`type="text"`, `inputmode="decimal"`), labelled with the unit; `button[data-act=add-number]` `Add another number`; a tick box `[data-act=no-limit]` `No limit`. Yes/no: buttons `[data-act=yes]` `Yes`, `[data-act=no]` `No`. Words: `select.level` with `Choose one`, `Preferred`, `Acceptable`, `Walk-away`, `Unsure`.
     - All types: `[data-act=missing]` `Not in the contract`; number and yes/no also `[data-act=unclear]` `The contract is not clear`; `[data-act=later]` `Come back to this later`; `[data-act=clear]` `Clear answer`; `[data-act=use-selection]` `Use the selected words`.
@@ -211,7 +211,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Spec 8.4; ADR 0003.
   - **Depends on:** S10-M1-T7
 
-- [ ] **S10-M1-T13: the page saves one answer at a time**
+- [x] **S10-M1-T13: the page saves one answer at a time**
   - **Build:** in `page.js`. Found on 14 Dec 2026 in a browser try: a second save started before the first one ended and replaced it, so a typed number was lost, and a new number box disappeared.
     - `let pending = Promise.resolve();` and `function inTurn(step)`, which does `pending = pending.then(step).catch(() => {});`.
     - `save(positionId, build)`: `build` takes the current answer (or `null`) and returns the whole answer object. `save` calls `inTurn`, and inside that step it calls `build(currentAnswer(positionId))`, posts the result and reloads, with the same messages and error handling as before. No control builds its answer from the `answer` that was drawn on the screen.
