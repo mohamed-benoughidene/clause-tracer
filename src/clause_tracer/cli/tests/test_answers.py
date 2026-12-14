@@ -369,3 +369,27 @@ def test_main_without_a_test_set_returns_2(
 ) -> None:
     assert main(["--folder", str(tmp_path)]) == 2
     assert capsys.readouterr().err == f"No test set in: {tmp_path}\n"
+
+
+# --- S10-M1-T7: the page shows the contracts ---
+
+PAGE_DIR = Path(__file__).parents[1] / "answers_page"
+
+
+def test_page_script_uses_no_html_writing() -> None:
+    script = (PAGE_DIR / "page.js").read_text(encoding="utf-8")
+    for name in (
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        "document.write",
+        "eval",
+    ):
+        assert name not in script
+
+
+def test_page_files_have_no_outside_address() -> None:
+    for name in ("page.html", "page.js", "page.css"):
+        text = (PAGE_DIR / name).read_text(encoding="utf-8")
+        assert "http://" not in text
+        assert "https://" not in text

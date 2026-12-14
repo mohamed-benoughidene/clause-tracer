@@ -113,7 +113,15 @@ A contract is read once and kept in `cache` under its id, with the SHA-256 of it
 
 `build_server(app)` builds a `ThreadingHTTPServer` bound to `127.0.0.1` and `app.port`, with one lock around `handle`. The token comes from the `X-Answers-Token` header. Every reply carries `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and the server writes no request log.
 
-`python -m clause_tracer.cli.answers --folder <folder> [--port 8768]` starts the page. A folder without a `contracts` folder prints `No test set in: {folder}` to standard error and returns 2. Else it loads the starter playbook, makes a token with `secrets.token_urlsafe(32)`, prints `Answer page: http://127.0.0.1:{port}/`, serves until Ctrl+C and returns 0.
+`python -m clause_tracer.cli.answers --folder <folder> [--port 8768]` starts the page. A folder without a `contracts` folder prints `No test set in: {folder}` to standard error and returns 2. Else it loads the starter playbook, makes a token with `secrets.token_urlsafe(32)`, prints `Answer page: http://{host}/`, serves until Ctrl+C and returns 0.
+
+### The page
+
+The page is plain HTML, CSS and script: no library, no web font and no address outside the server. It keeps every text from the server in `textContent` and never writes HTML with `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` or `eval`. Its words are a tool for the owner and stay out of [ux-copy.md](../../../docs/ux-copy.md); they follow design system 4.1.
+
+The page starts on the list: `Your contracts`, with one button for each contract and one of `Not started`, `Partly done, {answered} of {total}`, `Done`, `Changed since you answered` or `Cannot be read`. A click opens the contract: `All contracts` goes back; `section#text` holds the blocks with `white-space: pre-wrap`; `section#positions` holds one `article.position` for each position, with `{id}. {topic}` and the word `done` or `later`. A click on a position head opens its rules and `Why: {why_note}` and closes the others.
+
+To open the page, run the command above on a test set, or use the `answers` configuration in `.claude/launch.json`, which points at `../clause-tracer-test-set` on port 8768.
 
 ## Keys and the passphrase
 
