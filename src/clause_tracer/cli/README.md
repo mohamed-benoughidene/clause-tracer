@@ -121,6 +121,12 @@ The page is plain HTML, CSS and script: no library, no web font and no address o
 
 The page starts on the list: `Your contracts`, with one button for each contract and one of `Not started`, `Partly done, {answered} of {total}`, `Done`, `Changed since you answered` or `Cannot be read`. A click opens the contract: `All contracts` goes back; `section#text` holds the blocks with `white-space: pre-wrap`; `section#positions` holds one `article.position` for each position, with `{id}. {topic}` and the word `done` or `later`. A click on a position head opens its rules and `Why: {why_note}` and closes the others.
 
+An open position also holds its answer controls. A number position has one or more `input.number` boxes labelled with the unit, `Add another number` and a `No limit` tick box; a yes/no position has `Yes` and `No`; a words position has `select.level` with `Choose one`, `Preferred`, `Acceptable`, `Walk-away` and `Unsure`. Every position has `Not in the contract`; a number and a yes/no position also have `The contract is not clear`; all have `Come back to this later`, `Clear answer` and `Use the selected words`. Each control posts the whole answer, and each quote goes as `{start, end}` only.
+
+With a position open, a click on a block adds the whole block as a quote or removes the same quote, and a click after a selection leaves the quotes alone. `Use the selected words` takes a selection in one block and counts code points from the block start. A block that holds a quote of the open position has `data-quoted="true"` and a solid outline. `p.label` reads `Your playbook says: {level}` from the answer's `label`, with a ✕ in `#A91207` before `Walk-away`; a words position has no label line. `p.saved` reads `Saved`, `Not saved: {error}`, `Saved. Click the clause that says it.` when a set answer that is not `missing` has no quote, or `The rule changed. Answer again.`
+
+A stale contract shows `The contract text changed after you answered.`, `Keep my answers`, which posts `rematch`, and `A clause that changed must be clicked again.`
+
 To open the page, run the command above on a test set, or use the `answers` configuration in `.claude/launch.json`, which points at `../clause-tracer-test-set` on port 8768.
 
 ## Keys and the passphrase
