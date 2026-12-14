@@ -55,6 +55,12 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `rule_sha256(position)` hashes the id, the type, the missing level and the rule of a position. The topic and the "why this matters" note stay out, so a change of them keeps an answer. `check_answer(position, answer, text)` raises `AnswerKeyError` with the first reason: `wrong_position`, `wrong_kind`, `bad_numbers`, `bad_level`, `bad_quote` or `quote_with_missing`; the message holds no contract text. `is_answered` is true when the rule still matches, the kind is set, `later` is false, and the answer is `missing` or holds a quote. `derive_level` gives the label of an answer by code, as `core` does: `missing` gives the position's missing level, `unclear` gives unsure, `numbers` use the limits, and an unlimited number is walk-away when lower is better and unsure when higher is better. `key_status(key, playbook, *, text_sha256)` gives `not_started`, `stale`, `done` or `partly`.
 
+### The key file
+
+`dump_key` writes one key as TOML: the lines `version = 1`, `contract_id` and `text_sha256`, then one `[[answer]]` table for each answer, with `position_id`, `rule_sha256`, `kind` (left out when none), `numbers` (an array of strings), `no_limit`, `level` (left out when none) and `later`, then one `[[answer.quote]]` table for each quote, with `start`, `end` and `text`. Each quote table follows its own answer, because TOML gives a sub-table to the last table above it. Every string is JSON text, so quotes and newlines stay safe.
+
+`load_key(data)` reads that file with `tomllib`. `load_complete_key(data, playbook, *, text)` also checks the reasons in this order: `stale_text`, `unknown_position`, `stale_rule`, the reasons of `check_answer`, and `not_complete`. A file that `load_key` refuses gives `AnswerKeyError` with reason `bad_file`, and never holds contract text.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).

@@ -1,10 +1,13 @@
 """The answer key shapes and rules (S10-M1-T2)."""
 
 import dataclasses
+import hashlib
 from decimal import Decimal
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from clause_tracer.cli.answer_keys import (
     AnswerKey,
@@ -15,10 +18,14 @@ from clause_tracer.cli.answer_keys import (
     Quote,
     check_answer,
     derive_level,
+    dump_key,
     is_answered,
     key_status,
+    load_complete_key,
+    load_key,
     rule_sha256,
 )
+from clause_tracer.cli.playbook_file import LIMIT_PATTERN
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
     CheckedValue,
@@ -218,3 +225,186 @@ def test_error_message_holds_no_text() -> None:
     assert error.reason == "wrong_position"
     assert str(error) == "answer key: wrong_position"
     assert TEXT not in str(error)
+
+
+# --- S10-M1-T3: write and read a key file ---
+
+
+def _one_number_key(number: str = "60") -> AnswerKey:
+    position = _position("1")
+    return AnswerKey(
+        contract_id="sample",
+        text_sha256="abc",
+        answers=(
+            _answer(
+                position,
+                kind=AnswerKind.NUMBERS,
+                numbers=(Decimal(number),),
+                quotes=(Quote(start=0, end=2, text="60"),),
+            ),
+        ),
+    )
+
+
+def _dump_lines() -> list[str]:
+    return dump_key(_one_number_key()).splitlines()
+
+
+@st.composite
+def _keys(draw: st.DrawFn) -> AnswerKey:
+    answers = []
+    for index in range(draw(st.integers(min_value=0, max_value=3))):
+        answers.append(
+            KeyAnswer(
+                position_id=PositionId(f"p{index}"),
+                rule_sha256=draw(st.text()),
+                kind=draw(st.none() | st.sampled_from(AnswerKind)),
+                numbers=tuple(
+                    Decimal(number)
+                    for number in draw(
+                        st.lists(st.from_regex(LIMIT_PATTERN, fullmatch=True), max_size=3)
+                    )
+                ),
+                no_limit=draw(st.booleans()),
+                level=draw(st.none() | st.sampled_from(Level)),
+                quotes=tuple(
+                    Quote(start=start, end=end, text=text)
+                    for start, end, text in draw(
+                        st.lists(st.tuples(st.integers(), st.integers(), st.text()), max_size=3)
+                    )
+                ),
+                later=draw(st.booleans()),
+            )
+        )
+    return AnswerKey(
+        contract_id=draw(st.text()),
+        text_sha256=draw(st.text()),
+        answers=tuple(answers),
+    )
+
+
+@given(_keys())
+def test_dump_then_load_is_equal(key: AnswerKey) -> None:
+    assert load_key(dump_key(key)) == key
+
+
+def test_quote_with_quote_marks_and_newlines_round_trips() -> None:
+    key = _one_number_key()
+    answer = dataclasses.replace(
+        key.answers[0],
+        quotes=(Quote(start=0, end=5, text='a "b"\n\tc'),),
+    )
+    key = dataclasses.replace(key, answers=(answer,))
+    assert load_key(dump_key(key)) == key
+
+
+def test_each_quote_stays_with_its_answer() -> None:
+    first = _position("1")
+    second = _position("2")
+    key = AnswerKey(
+        contract_id="sample",
+        text_sha256="abc",
+        answers=(
+            _answer(
+                first,
+                kind=AnswerKind.NUMBERS,
+                numbers=(Decimal("60"),),
+                quotes=(Quote(start=0, end=2, text="first"),),
+            ),
+            _answer(
+                second,
+                kind=AnswerKind.NUMBERS,
+                numbers=(Decimal("50"),),
+                quotes=(Quote(start=3, end=5, text="second"),),
+            ),
+        ),
+    )
+    loaded = load_key(dump_key(key))
+    assert [answer.quotes[0].text for answer in loaded.answers] == ["first", "second"]
+
+
+def test_bad_file_cases() -> None:
+    lines = _dump_lines()
+    good = "\n".join(lines)
+    bad_version = good.replace("version = 1", "version = 2", 1)
+    unknown_field = good.replace("version = 1", "version = 1\nextra = 1", 1)
+    absent_field = good.replace('text_sha256 = "abc"\n', "", 1)
+    wrong_type = good.replace("no_limit = false", 'no_limit = "no"', 1)
+    bad_number = good.replace('numbers = ["60"]', 'numbers = ["01"]', 1)
+    duplicate = good.replace(
+        "[[answer]]\n",
+        f'[[answer]]\nposition_id = "1"\nrule_sha256 = "{rule_sha256(_position("1"))}"\n'
+        'kind = "missing"\nnumbers = []\nno_limit = false\nlater = false\n[[answer]]\n',
+        1,
+    )
+    for data in (
+        "version = ",
+        bad_version,
+        unknown_field,
+        absent_field,
+        wrong_type,
+        bad_number,
+        duplicate,
+    ):
+        with pytest.raises(AnswerKeyError) as raised:
+            load_key(data)
+        assert raised.value.reason == "bad_file"
+
+
+def _full_key_text(text: str) -> AnswerKey:
+    playbook = load_starter()
+    first = _position("1")
+    start = text.index("60")
+    answers = tuple(
+        _answer(
+            first,
+            kind=AnswerKind.NUMBERS,
+            numbers=(Decimal("60"),),
+            quotes=(Quote(start=start, end=start + 2, text="60"),),
+        )
+        if position.id == first.id
+        else _answer(position, kind=AnswerKind.MISSING)
+        for position in playbook.positions
+    )
+    return AnswerKey(
+        contract_id="sample",
+        text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        answers=answers,
+    )
+
+
+def test_load_complete_reasons() -> None:
+    text = "Paid in 60 days."
+    playbook = load_starter()
+    key = _full_key_text(text)
+    data = dump_key(key)
+
+    stale_text = dump_key(dataclasses.replace(key, text_sha256="other"))
+    unknown = dataclasses.replace(
+        key, answers=(dataclasses.replace(key.answers[0], position_id=PositionId("zzz")),)
+    )
+    stale_rule = dataclasses.replace(
+        key,
+        answers=(dataclasses.replace(key.answers[0], rule_sha256="0" * 64),),
+    )
+    not_complete = dataclasses.replace(key, answers=key.answers[:1])
+
+    for bad_data, reason in (
+        (stale_text, "stale_text"),
+        (dump_key(unknown), "unknown_position"),
+        (dump_key(stale_rule), "stale_rule"),
+        (dump_key(not_complete), "not_complete"),
+    ):
+        with pytest.raises(AnswerKeyError) as raised:
+            load_complete_key(bad_data, playbook, text=text)
+        assert raised.value.reason == reason
+
+    assert load_complete_key(data, playbook, text=text) == key
+
+
+def test_load_complete_accepts_a_full_key() -> None:
+    text = "Paid in 60 days."
+    key = _full_key_text(text)
+    playbook = load_starter()
+    loaded = load_complete_key(dump_key(key), playbook, text=text)
+    assert loaded == key
