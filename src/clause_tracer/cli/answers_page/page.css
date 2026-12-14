@@ -52,6 +52,58 @@ h1 {
   outline: 2px solid #1d1d1f;
 }
 
+/* The find bar stays in view while the contract scrolls. */
+.find {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  background: #ffffff;
+}
+
+.find input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid #8a8a8a;
+  border-radius: 2px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.find-count {
+  color: #555555;
+  font-size: 0.9rem;
+}
+
+#text .block[data-found="true"] {
+  border-left-color: #1d1d1f;
+  background: #d8d8d8;
+}
+
+#text .block strong {
+  font-weight: 700;
+}
+
+/* Heading marks and "**" marks are hidden; the text between a "**" pair is bold. */
+.mark {
+  display: none;
+}
+
+.progress {
+  margin: 0 0 0.5rem;
+  color: #555555;
+}
+
+.next-rule {
+  margin-top: 0.75rem;
+}
+
 .position {
   padding: 0.5rem 0;
   border-top: 1px solid #d8d8d8;

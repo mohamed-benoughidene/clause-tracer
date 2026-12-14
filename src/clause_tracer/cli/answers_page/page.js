@@ -1,4 +1,10 @@
-const state = {contract: null, openId: null};
+const state = {
+  contract: null,
+  openId: null,
+  search: {text: "", hit: null},
+  quoteTurn: null,
+};
+let contractOrder = [];
 const messages = new Map();
 let pending = Promise.resolve();
 let released = Promise.resolve();
@@ -79,6 +85,7 @@ async function showList() {
     setMessage(`Not loaded: ${error.message}`);
     return;
   }
+  contractOrder = data.contracts.map((contract) => contract.id);
   document.getElementById("title").textContent = "Your contracts";
   const view = document.getElementById("view");
   view.replaceChildren();
@@ -106,8 +113,15 @@ async function showContract(id) {
     setMessage(`Not loaded: ${error.message}`);
     return;
   }
+  const oldList = document.getElementById("positions");
+  const isOtherContract = state.contract !== null && state.contract.id !== data.id;
+  if (oldList !== null && isOtherContract) {
+    oldList.scrollTop = 0;
+  }
   state.contract = data;
   state.openId = null;
+  state.search = {text: "", hit: null};
+  state.quoteTurn = null;
   render();
 }
 
@@ -455,19 +469,174 @@ function savedText(position, answer) {
   return "";
 }
 
+// Splits a block into parts, line by line. Joining the parts gives back the text exactly.
+// A heading line starts with one or more "#" and one space. Those marks are "mark" parts, and the
+// rest of that line is "heading" parts (bold). A "**" pair on a line wraps "bold" parts; an
+// unpaired "**" stays plain. Pairs do not cross a line break.
+function markdownSegments(text) {
+  const segments = [];
+  const lines = text.split("\n");
+  lines.forEach((line, index) => {
+    if (index > 0) {
+      pushSegment(segments, "plain", "\n");
+    }
+    lineSegments(line, segments);
+  });
+  return segments;
+}
+
+function pushSegment(segments, kind, value) {
+  if (value !== "") {
+    segments.push({kind, text: value});
+  }
+}
+
+function lineSegments(line, segments) {
+  const headingMatch = /^#+ /.exec(line);
+  const prefixLength = headingMatch === null ? 0 : headingMatch[0].length;
+  const plainKind = headingMatch === null ? "plain" : "heading";
+  pushSegment(segments, "mark", line.slice(0, prefixLength));
+  const stars = [];
+  let at = line.indexOf("**", prefixLength);
+  while (at !== -1) {
+    stars.push(at);
+    at = line.indexOf("**", at + 2);
+  }
+  let cursor = prefixLength;
+  for (let k = 0; k + 1 < stars.length; k += 2) {
+    const open = stars[k];
+    const close = stars[k + 1];
+    pushSegment(segments, plainKind, line.slice(cursor, open));
+    pushSegment(segments, "mark", line.slice(open, open + 2));
+    pushSegment(segments, "bold", line.slice(open + 2, close));
+    pushSegment(segments, "mark", line.slice(close, close + 2));
+    cursor = close + 2;
+  }
+  pushSegment(segments, plainKind, line.slice(cursor));
+}
+
+// Fills one .block with text nodes and elements. Its textContent equals text.
+function fillBlock(element, text) {
+  for (const segment of markdownSegments(text)) {
+    if (segment.kind === "plain") {
+      element.append(document.createTextNode(segment.text));
+      continue;
+    }
+    const isMark = segment.kind === "mark";
+    const part = document.createElement(isMark ? "span" : "strong");
+    if (isMark) {
+      part.className = "mark";
+    }
+    part.append(document.createTextNode(segment.text));
+    element.append(part);
+  }
+}
+
+function matchingStarts(blocks, query) {
+  const needle = query.toLowerCase();
+  return blocks
+    .filter((block) => block.text.toLowerCase().includes(needle))
+    .map((block) => block.start);
+}
+
+function countLabel(contract) {
+  const hit = state.search.hit;
+  if (hit === null || state.search.text === "") {
+    return "";
+  }
+  const starts = matchingStarts(contract.blocks, state.search.text);
+  const current = starts.indexOf(hit);
+  return current === -1 ? "" : `${current + 1} of ${starts.length}`;
+}
+
+function blockElementFor(start) {
+  return (
+    Array.from(document.querySelectorAll("#text .block")).find(
+      (element) => Number(element.dataset.start) === start,
+    ) || null
+  );
+}
+
+function setFoundBlock(element) {
+  for (const old of document.querySelectorAll('#text .block[data-found="true"]')) {
+    old.removeAttribute("data-found");
+  }
+  if (element !== null) {
+    element.dataset.found = "true";
+  }
+}
+
+function findNext() {
+  const query = state.search.text;
+  if (query === "" || state.contract === null) {
+    return;
+  }
+  const starts = matchingStarts(state.contract.blocks, query);
+  const count = document.getElementById("find-count");
+  if (starts.length === 0) {
+    state.search.hit = null;
+    setFoundBlock(null);
+    count.textContent = "Not found";
+    return;
+  }
+  const current = starts.indexOf(state.search.hit);
+  const nextIndex = (current + 1) % starts.length;
+  state.search.hit = starts[nextIndex];
+  const element = blockElementFor(state.search.hit);
+  setFoundBlock(element);
+  count.textContent = `${nextIndex + 1} of ${starts.length}`;
+  if (element !== null) {
+    element.scrollIntoView({block: "center"});
+  }
+}
+
+function renderFind(contract) {
+  const bar = document.createElement("div");
+  bar.className = "find";
+  const input = document.createElement("input");
+  input.id = "find-text";
+  input.type = "text";
+  input.placeholder = "Find in the contract";
+  input.setAttribute("aria-label", "Find in the contract");
+  input.value = state.search.text;
+  input.addEventListener("input", () => {
+    state.search = {text: input.value, hit: null};
+    setFoundBlock(null);
+    document.getElementById("find-count").textContent = "";
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      findNext();
+    }
+  });
+  const next = actionButton("Next match", "find-next");
+  next.addEventListener("click", () => findNext());
+  const count = document.createElement("span");
+  count.id = "find-count";
+  count.className = "find-count";
+  count.textContent = countLabel(contract);
+  bar.append(input, next, count);
+  return bar;
+}
+
 function renderText(contract) {
   const section = document.createElement("section");
   section.id = "text";
   const head = document.createElement("h2");
   head.textContent = "Contract text. Click a clause.";
   section.append(head);
+  section.append(renderFind(contract));
   const openAnswer = state.openId === null ? null : answerFor(contract, state.openId);
   for (const block of contract.blocks) {
     const element = document.createElement("div");
     element.className = "block";
     element.dataset.start = block.start;
     element.dataset.end = block.end;
-    element.textContent = block.text;
+    fillBlock(element, block.text);
+    if (block.start === state.search.hit) {
+      element.dataset.found = "true";
+    }
     if (
       openAnswer !== null &&
       openAnswer.quotes.some(
@@ -491,6 +660,53 @@ function renderText(contract) {
   return section;
 }
 
+// Moves the cycle to the next quote of the answer and scrolls its clause into the middle.
+// It saves nothing.
+function showChosenClause(positionId) {
+  const answer = currentAnswer(positionId);
+  if (answer === null || answer.quotes.length === 0) {
+    return;
+  }
+  const previous =
+    state.quoteTurn !== null && state.quoteTurn.positionId === positionId
+      ? state.quoteTurn.index
+      : -1;
+  const index = (previous + 1) % answer.quotes.length;
+  state.quoteTurn = {positionId, index};
+  const start = answer.quotes[index].start;
+  const block = Array.from(document.querySelectorAll("#text .block")).find(
+    (element) => start >= Number(element.dataset.start) && start < Number(element.dataset.end),
+  );
+  if (block !== undefined) {
+    block.scrollIntoView({block: "center"});
+  }
+}
+
+// The next position after the open one that is not done, wrapping. The open one is skipped.
+function nextUndonePosition(contract, openId) {
+  const positions = contract.positions;
+  const openIndex = positions.findIndex((position) => position.id === openId);
+  for (let step = 1; step < positions.length; step += 1) {
+    const position = positions[(openIndex + step) % positions.length];
+    if (!isDone(answerFor(contract, position.id))) {
+      return position;
+    }
+  }
+  return null;
+}
+
+function openNextRule(positionId) {
+  state.openId = positionId;
+  render();
+  const list = document.getElementById("positions");
+  const article = Array.from(list.querySelectorAll("article.position")).find(
+    (item) => item.dataset.position === positionId,
+  );
+  if (article !== undefined) {
+    article.scrollIntoView({block: "nearest"});
+  }
+}
+
 function renderPositionBody(position, contract) {
   const body = document.createElement("div");
   body.className = "position-body";
@@ -512,12 +728,25 @@ function renderPositionBody(position, contract) {
   if (label !== null) {
     body.append(label);
   }
+  const hasQuotes = answer !== null && answer.quotes.length > 0;
+  if (hasQuotes) {
+    const show = actionButton("Show the chosen clause", "show-clause");
+    show.addEventListener("click", () => showChosenClause(position.id));
+    body.append(show);
+  }
   const saved = savedText(position, answer);
   if (saved !== "") {
     const line = document.createElement("p");
     line.className = "saved";
     line.textContent = saved;
     body.append(line);
+  }
+  const nextRule = nextUndonePosition(contract, position.id);
+  if (nextRule !== null) {
+    const next = actionButton("Next rule", "next-rule");
+    next.className = "next-rule";
+    next.addEventListener("click", () => openNextRule(nextRule.id));
+    body.append(next);
   }
   return body;
 }
@@ -528,6 +757,13 @@ function renderPositions(contract) {
   const head = document.createElement("h2");
   head.textContent = `What you look for: ${contract.positions.length} positions`;
   section.append(head);
+  const doneCount = contract.positions.filter((position) =>
+    isDone(answerFor(contract, position.id)),
+  ).length;
+  const progress = document.createElement("p");
+  progress.className = "progress";
+  progress.textContent = `${doneCount} of ${contract.positions.length} done`;
+  section.append(progress);
   for (const position of contract.positions) {
     const article = document.createElement("article");
     article.className = "position";
@@ -597,12 +833,23 @@ function render() {
   const view = document.getElementById("view");
   const oldList = document.getElementById("positions");
   const listTop = oldList === null ? 0 : oldList.scrollTop;
+  const findInput = document.getElementById("find-text");
+  const findHadFocus = findInput !== null && document.activeElement === findInput;
+  const findCaret = findHadFocus ? findInput.selectionStart : 0;
   view.replaceChildren();
   const back = document.createElement("button");
   back.id = "back";
   back.textContent = "All contracts";
   back.addEventListener("click", () => inTurn(showList));
   view.append(back);
+  const nextId = nextContractId(contract.id);
+  if (nextId !== null) {
+    const next = document.createElement("button");
+    next.id = "next-contract";
+    next.textContent = "Next contract";
+    next.addEventListener("click", () => inTurn(() => showContract(nextId)));
+    view.append(next);
+  }
   if (contract.status === "stale") {
     view.append(renderStale(contract));
   }
@@ -612,6 +859,20 @@ function render() {
   columns.append(renderPositions(contract));
   view.append(columns);
   document.getElementById("positions").scrollTop = listTop;
+  if (findHadFocus) {
+    const restored = document.getElementById("find-text");
+    restored.focus();
+    restored.setSelectionRange(findCaret, findCaret);
+  }
+}
+
+// The id after this one in the list of contracts, or null for the last one or an unknown id.
+function nextContractId(id) {
+  const index = contractOrder.indexOf(id);
+  if (index === -1 || index === contractOrder.length - 1) {
+    return null;
+  }
+  return contractOrder[index + 1];
 }
 
 showList();
