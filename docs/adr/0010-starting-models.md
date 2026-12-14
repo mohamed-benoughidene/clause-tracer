@@ -138,3 +138,7 @@ The test covers only the path the app uses, OpenRouter to Google (owner). The fi
 ## Amendment, 13 Dec 2026: no cost shown
 
 The app shows no money figure and makes no estimate (owner, 11 and 12 Dec 2026). The estimate built in stage 1 is removed. The cost of each reply is still recorded, for the spend cap ([system design 7](../system-design.md#7-caching-resume-and-cost)).
+
+## Amendment, 13 Dec 2026: the default model gets no paid run in stage 10
+
+This replaces the known limit of 12 Nov 2026 that the Sonnet default gets one pass of the ten test contracts at most. One pass costs more than the budget, so stage 10 runs the cheap model only. Before a release, the owner chooses the default model: test the Sonnet-class one with more money, or make the cheap one the default. If the app releases with an untested default, the release notes say so.
