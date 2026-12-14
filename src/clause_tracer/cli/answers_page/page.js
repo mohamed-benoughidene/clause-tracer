@@ -1,5 +1,25 @@
 const state = {contract: null, openId: null};
 const messages = new Map();
+let pending = Promise.resolve();
+let released = Promise.resolve();
+
+function inTurn(step) {
+  pending = pending.then(step).catch(() => {});
+}
+
+document.addEventListener(
+  "mousedown",
+  (event) => {
+    const onSelect = event.target instanceof Element && event.target.closest("select") !== null;
+    if (event.button !== 0 || onSelect) {
+      return;
+    }
+    released = new Promise((resolve) => {
+      document.addEventListener("mouseup", () => setTimeout(resolve, 0), {once: true});
+    });
+  },
+  true,
+);
 
 const levelWords = {
   preferred: "Preferred",
@@ -93,10 +113,9 @@ async function showContract(id) {
 
 async function reloadContract() {
   const id = state.contract.id;
-  const openId = state.openId;
   const data = await api("GET", `/api/contracts/${encodeURIComponent(id)}`);
+  await released;
   state.contract = data;
-  state.openId = openId;
   render();
 }
 
@@ -133,19 +152,22 @@ function answerObject(answer, changes) {
   return Object.assign(base, changes);
 }
 
-async function save(positionId, answer) {
-  try {
-    await api(
-      "POST",
-      `/api/contracts/${encodeURIComponent(state.contract.id)}/answers/${encodeURIComponent(positionId)}`,
-      answer,
-    );
-    messages.set(positionId, "Saved");
-    await reloadContract();
-  } catch (error) {
-    messages.set(positionId, `Not saved: ${error.message}`);
-    render();
-  }
+function save(positionId, build) {
+  inTurn(async () => {
+    try {
+      const answer = build(currentAnswer(positionId));
+      await api(
+        "POST",
+        `/api/contracts/${encodeURIComponent(state.contract.id)}/answers/${encodeURIComponent(positionId)}`,
+        answer,
+      );
+      messages.set(positionId, "Saved");
+      await reloadContract();
+    } catch (error) {
+      messages.set(positionId, `Not saved: ${error.message}`);
+      render();
+    }
+  });
 }
 
 function actionButton(label, act) {
@@ -179,7 +201,7 @@ function saveNumbers(editor) {
   const noLimit = box !== null && box.checked;
   const numbers = noLimit ? [] : values;
   const kind = numbers.length > 0 || noLimit ? "numbers" : null;
-  save(positionId, answerObject(currentAnswer(positionId), {kind, numbers, no_limit: noLimit}));
+  save(positionId, (answer) => answerObject(answer, {kind, numbers, no_limit: noLimit}));
 }
 
 function selectionQuote() {
@@ -215,32 +237,34 @@ function offsetIn(block, node, offset) {
 }
 
 function toggleQuote(positionId, start, end) {
-  const answer = currentAnswer(positionId);
-  const quotes =
-    answer === null
-      ? []
-      : answer.quotes.map((quote) => ({start: quote.start, end: quote.end}));
-  const index = quotes.findIndex((quote) => quote.start === start && quote.end === end);
-  if (index === -1) {
-    quotes.push({start, end});
-  } else {
-    quotes.splice(index, 1);
-  }
-  const kind = answer !== null && answer.kind === "missing" ? null : answer === null ? null : answer.kind;
-  save(positionId, answerObject(answer, {kind, quotes}));
+  save(positionId, (answer) => {
+    const quotes =
+      answer === null
+        ? []
+        : answer.quotes.map((quote) => ({start: quote.start, end: quote.end}));
+    const index = quotes.findIndex((quote) => quote.start === start && quote.end === end);
+    if (index === -1) {
+      quotes.push({start, end});
+    } else {
+      quotes.splice(index, 1);
+    }
+    const kind = answer !== null && answer.kind === "missing" ? null : answer === null ? null : answer.kind;
+    return answerObject(answer, {kind, quotes});
+  });
 }
 
 function addQuote(positionId, quote) {
-  const answer = currentAnswer(positionId);
-  const quotes =
-    answer === null
-      ? []
-      : answer.quotes.map((item) => ({start: item.start, end: item.end}));
-  if (!quotes.some((item) => item.start === quote.start && item.end === quote.end)) {
-    quotes.push(quote);
-  }
-  const kind = answer !== null && answer.kind === "missing" ? null : answer === null ? null : answer.kind;
-  save(positionId, answerObject(answer, {kind, quotes}));
+  save(positionId, (answer) => {
+    const quotes =
+      answer === null
+        ? []
+        : answer.quotes.map((item) => ({start: item.start, end: item.end}));
+    if (!quotes.some((item) => item.start === quote.start && item.end === quote.end)) {
+      quotes.push(quote);
+    }
+    const kind = answer !== null && answer.kind === "missing" ? null : answer === null ? null : answer.kind;
+    return answerObject(answer, {kind, quotes});
+  });
 }
 
 function renderEditor(position, answer) {
@@ -254,11 +278,18 @@ function renderEditor(position, answer) {
       editor.append(numberLine(position.unit, value, editor));
     }
     const add = actionButton("Add another number", "add-number");
-    add.addEventListener("click", () => {
-      const line = numberLine(position.unit, "", editor);
-      editor.insertBefore(line, add);
-      line.querySelector("input").focus();
-    });
+    add.addEventListener("click", () =>
+      inTurn(() => {
+        const current = document.querySelector(`.answer[data-position="${position.id}"]`);
+        if (current === null) {
+          return;
+        }
+        const button = current.querySelector('[data-act="add-number"]');
+        const line = numberLine(position.unit, "", current);
+        current.insertBefore(line, button);
+        line.querySelector("input").focus();
+      }),
+    );
     editor.append(add);
     const tick = document.createElement("label");
     tick.className = "tick";
@@ -274,16 +305,14 @@ function renderEditor(position, answer) {
   if (position.type === "yes_no") {
     const yes = actionButton("Yes", "yes");
     yes.addEventListener("click", () =>
-      save(
-        position.id,
-        answerObject(answer, {kind: "yes", numbers: [], no_limit: false, level: null}),
+      save(position.id, (current) =>
+        answerObject(current, {kind: "yes", numbers: [], no_limit: false, level: null}),
       ),
     );
     const no = actionButton("No", "no");
     no.addEventListener("click", () =>
-      save(
-        position.id,
-        answerObject(answer, {kind: "no", numbers: [], no_limit: false, level: null}),
+      save(position.id, (current) =>
+        answerObject(current, {kind: "no", numbers: [], no_limit: false, level: null}),
       ),
     );
     editor.append(yes, no);
@@ -307,19 +336,18 @@ function renderEditor(position, answer) {
     }
     select.value = answer !== null && answer.level !== null ? answer.level : "";
     select.addEventListener("change", () => {
-      if (select.value === "") {
-        save(
-          position.id,
-          answerObject(answer, {kind: null, numbers: [], no_limit: false, level: null}),
+      const level = select.value;
+      if (level === "") {
+        save(position.id, (current) =>
+          answerObject(current, {kind: null, numbers: [], no_limit: false, level: null}),
         );
       } else {
-        save(
-          position.id,
-          answerObject(answer, {
+        save(position.id, (current) =>
+          answerObject(current, {
             kind: "level",
             numbers: [],
             no_limit: false,
-            level: select.value,
+            level,
           }),
         );
       }
@@ -329,9 +357,8 @@ function renderEditor(position, answer) {
 
   const missing = actionButton("Not in the contract", "missing");
   missing.addEventListener("click", () =>
-    save(
-      position.id,
-      answerObject(answer, {
+    save(position.id, (current) =>
+      answerObject(current, {
         kind: "missing",
         numbers: [],
         no_limit: false,
@@ -345,9 +372,8 @@ function renderEditor(position, answer) {
   if (position.type === "number" || position.type === "yes_no") {
     const unclear = actionButton("The contract is not clear", "unclear");
     unclear.addEventListener("click", () =>
-      save(
-        position.id,
-        answerObject(answer, {kind: "unclear", numbers: [], no_limit: false, level: null}),
+      save(position.id, (current) =>
+        answerObject(current, {kind: "unclear", numbers: [], no_limit: false, level: null}),
       ),
     );
     editor.append(unclear);
@@ -355,12 +381,14 @@ function renderEditor(position, answer) {
 
   const later = actionButton("Come back to this later", "later");
   later.addEventListener("click", () =>
-    save(position.id, answerObject(answer, {later: answer === null ? true : !answer.later})),
+    save(position.id, (current) =>
+      answerObject(current, {later: current === null ? true : !current.later}),
+    ),
   );
   editor.append(later);
 
   const clear = actionButton("Clear answer", "clear");
-  clear.addEventListener("click", () => save(position.id, answerObject(null, {})));
+  clear.addEventListener("click", () => save(position.id, () => answerObject(null, {})));
   editor.append(clear);
 
   const use = actionButton("Use the selected words", "use-selection");
@@ -563,7 +591,7 @@ function render() {
   const back = document.createElement("button");
   back.id = "back";
   back.textContent = "All contracts";
-  back.addEventListener("click", () => showList());
+  back.addEventListener("click", () => inTurn(showList));
   view.append(back);
   if (contract.status === "stale") {
     view.append(renderStale(contract));
