@@ -379,6 +379,14 @@ function renderEditor(position, answer) {
     editor.append(unclear);
   }
 
+  const answerButtons = ["yes", "no", "missing", "unclear"];
+  for (const button of editor.querySelectorAll("button")) {
+    if (answerButtons.includes(button.dataset.act)) {
+      const chosen = answer !== null && answer.kind === button.dataset.act;
+      button.setAttribute("aria-pressed", String(chosen));
+    }
+  }
+
   const later = actionButton("Come back to this later", "later");
   later.addEventListener("click", () =>
     save(position.id, (current) =>

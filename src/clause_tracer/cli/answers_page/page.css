@@ -90,6 +90,13 @@ h1 {
   font: inherit;
 }
 
+.answer button[aria-pressed="true"] {
+  border: 1px solid #1d1d1f;
+  border-radius: 2px;
+  background: #1d1d1f;
+  color: #ffffff;
+}
+
 .number-line,
 .tick {
   display: inline-flex;
