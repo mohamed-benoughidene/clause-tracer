@@ -61,6 +61,22 @@ The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer
 
 `load_key(data)` reads that file with `tomllib`. `load_complete_key(data, playbook, *, text)` also checks the reasons in this order: `stale_text`, `unknown_position`, `stale_rule`, the reasons of `check_answer`, and `not_complete`. A file that `load_key` refuses gives `AnswerKeyError` with reason `bad_file`, and never holds contract text.
 
+## The contract set
+
+`contract_set.py` reads the contracts of the test set (stage 10, milestone 1).
+
+| Shape | Fields |
+| --- | --- |
+| `ContractFile` | `id` and `path` |
+| `ContractText` | `id`, `text`, `sha256` and `clauses` |
+| `Block` | `clause_id`, `number`, `heading`, `start` and `end` |
+
+`list_contracts(folder)` reads `folder / "contracts"` and returns the files with suffix `.md`, `.txt`, `.docx` or `.pdf` whose stem matches `^[a-z0-9-]{1,60}$`, sorted by id. Two files with one id raise `ValueError("two files for one contract id")`. The id of a contract is its file stem, so a request never reaches the file system with a path.
+
+`read_contract(file, *, read=read_file_in_child)` reads the bytes, calls `read(data, name=...)` and then `split_clauses`. `sha256` is of `document.text` as UTF-8. The input errors of the reader pass through.
+
+`blocks(text, clauses)` gives one block for each clause, and one block with `clause_id=None` for each gap before, between or after the clauses that holds a character other than white space. Every offset that is not white space is in exactly one block.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
