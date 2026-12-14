@@ -226,7 +226,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** T11.
   - **Depends on:** S10-M1-T8.
 
-- [ ] **S10-M1-T9: try the page on the public sample**
+- [x] **S10-M1-T9: try the page on the public sample**
   - **Build:** The lead agent copies `ingest/samples/developer-agreement.txt` to `contracts/sample.txt` of a temporary folder outside both repositories, with an empty `keys/tables/`, and starts the server on that folder. In the browser pane it gives one answer of each kind, adds a quote by click and one by selection, reloads, and sees the same answers. It shows the owner a screenshot.
   - **Files:** None.
   - **Tests first:** None. This task is the check.
@@ -234,7 +234,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Constitution T11.
   - **Depends on:** S10-M1-T8, S10-M1-T13
 
-- [ ] **S10-M1-T10: the ten contracts as files (Owner)**
+- [x] **S10-M1-T10: the ten contracts as files (Owner)**
   - **Build:** The agent names each file, its source address and its size, and downloads only after the owner's yes. The sources and licences are in `research_notes/test-contract-sources.md`, section "Final set of 10". It puts each download in `originals/` unchanged, and makes `contracts/contract-01.md` to `contracts/contract-10.md` in the order of that section, with the same words, without headers, menus or instructions to the reader. It adds `originals/LICENCES.md`: for each id the name, the source, the licence and the credit.
   - **Files:** private repository: `originals/`, `contracts/`.
   - **Tests first:** None.
