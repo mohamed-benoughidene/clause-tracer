@@ -41,6 +41,20 @@ A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `ver
 
 The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer-v1.ctplaybook` and `STARTER_ID` is `starter-freelancer-v1`. `load_starter()` reads it with `starter=True` and `allow_why_notes=True`. Each start saves it through the store, which refuses any change to a stored starter.
 
+## The answer keys
+
+`answer_keys.py` holds the owner's answers for one contract of the test set (stage 10, milestone 1). The answer page and the measuring code read and write these shapes; no code fills an answer in (Constitution T11).
+
+| Shape | Fields |
+| --- | --- |
+| `AnswerKind` | `numbers`, `yes`, `no`, `level`, `missing`, `unclear` |
+| `KeyStatus` | `not_started`, `partly`, `done`, `stale` |
+| `Quote` | `start`, `end` and `text`: one half-open span of the contract text |
+| `KeyAnswer` | `position_id`, `rule_sha256`, `kind`, `numbers`, `no_limit`, `level`, `quotes`, `later` |
+| `AnswerKey` | `contract_id`, `text_sha256`, `answers` |
+
+`rule_sha256(position)` hashes the id, the type, the missing level and the rule of a position. The topic and the "why this matters" note stay out, so a change of them keeps an answer. `check_answer(position, answer, text)` raises `AnswerKeyError` with the first reason: `wrong_position`, `wrong_kind`, `bad_numbers`, `bad_level`, `bad_quote` or `quote_with_missing`; the message holds no contract text. `is_answered` is true when the rule still matches, the kind is set, `later` is false, and the answer is `missing` or holds a quote. `derive_level` gives the label of an answer by code, as `core` does: `missing` gives the position's missing level, `unclear` gives unsure, `numbers` use the limits, and an unlimited number is walk-away when lower is better and unsure when higher is better. `key_status(key, playbook, *, text_sha256)` gives `not_started`, `stale`, `done` or `partly`.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
