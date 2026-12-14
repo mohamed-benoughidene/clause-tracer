@@ -595,6 +595,8 @@ function render() {
   }
   document.getElementById("title").textContent = contract.id;
   const view = document.getElementById("view");
+  const oldList = document.getElementById("positions");
+  const listTop = oldList === null ? 0 : oldList.scrollTop;
   view.replaceChildren();
   const back = document.createElement("button");
   back.id = "back";
@@ -609,6 +611,7 @@ function render() {
   columns.append(renderText(contract));
   columns.append(renderPositions(contract));
   view.append(columns);
+  document.getElementById("positions").scrollTop = listTop;
 }
 
 showList();

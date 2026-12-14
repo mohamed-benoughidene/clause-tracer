@@ -27,6 +27,17 @@ h1 {
   gap: 2rem;
 }
 
+/* The list stays in view while the contract scrolls. */
+#positions {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding-bottom: 2rem;
+}
+
 #text .block {
   padding: 0.25rem 0.5rem;
   border-left: 3px solid transparent;
