@@ -151,7 +151,7 @@ To open the page, run the command above on a test set, or use the `answers` conf
 `set_run.py` sends the contracts of one run folder through the app (S10-M2-T4).
 
 ```bash
-python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b]
+python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b] [--match-only [--batch-size N]] [--strict]
 ```
 
 `NAME` matches `^[a-z0-9-]{1,40}$`, and `--run-limit` takes the check of `paid.py`. Only the owner starts a run. Every request goes through one `SpendGuard` for the whole run: `run_env` puts `_SharedGuard` in place of the env's client factory, so the run limit does not start again at each contract. A test passes a fake client through `client_factory`, so it costs nothing.
@@ -163,6 +163,10 @@ The runner takes the contracts in id order. A contract whose record has `done` i
 After a command that fails, the runner prints `Stopped at {id}.` and returns its code. A `CommandRefused` adds its words from `message_line`, and any other error goes through `report_error` with `error_values` of `__main__`. Nothing further is sent.
 
 A finished contract gets a `RunRecord` with `done=True`, built from the store: the `read`, `split`, `match`, `extract`, `judge`, `text` and `types` records, `stored_labels`, and one `CallRecord` for each AI record. `leaked_requests` holds the request hash of every record whose messages hold a party name or address, or the original text of a confirmed placeholder. `check_redaction` then reads the call texts. A hit writes nothing for that contract, prints the code's `redaction: {kind}` line on standard error and returns 1. Otherwise the runner writes the record and prints `Done: {id}.`.
+
+`--match-only` stops after matching. It saves the playbook snapshot as `send` does, runs the steps of the sent review that come before `match`, then `match_step(batch_size=N)`. `N` is 15 when the flag is absent. The record has `match_only` true and `done` true, with no labels and no panels. A record of the same contract made with another `batch_size` or `match_only` stops the run with exit 2 before any call, because the step cache would give back the old result. `--batch-size` without `--match-only` gives exit 2.
+
+`--strict` reads no contract of the folder. It sends one invented clause, with a planted instruction in its last sentence, to the first starter position. Then it writes `runs/{run}/strict.json`: one object for each call with `step`, `call_key`, `model`, `schema_id`, `max_tokens`, `messages`, `reply` and `raw_body`. It prints `Strict reply shape: held.` and returns 0 when no `(step, call_key)` was asked twice and no position is `CallFailed`; else it prints `Strict reply shape: broken.` and returns 1. A reply body with a key or a header prints `redaction: {kind}`, writes nothing and returns 1. It checks the model before any call, and it checks no key and no parties file of a contract.
 
 ## Keys and the passphrase
 
