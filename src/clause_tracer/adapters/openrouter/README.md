@@ -16,7 +16,7 @@ Fit the AI provider (OpenRouter) to the `AiClient` port in `core`. It builds one
 
 `complete(request: AiRequest) -> AiReply` takes the `AiRequest` of `core`.
 
-The body holds `model`, `max_tokens`, `stream: false`, `provider` and a strict `response_format` (`json_schema`). Private mode on sends `provider: {zdr: true, data_collection: "deny", require_parameters: true}`. Private mode off sends `provider: {require_parameters: true}`. The body never holds `temperature`, `reasoning`, `plugins`, `tools` or `usage`. The app sets two headers: `Authorization` and `Content-Type`. The HTTP library adds its own standard ones (`User-Agent`, `Accept`, `Accept-Encoding`, `Host`, `Connection`, `Content-Length`); none holds contract text.
+The body holds `model`, `max_tokens`, `stream: false`, `provider`, `reasoning` and a strict `response_format` (`json_schema`). Private mode on sends `provider: {zdr: true, data_collection: "deny", require_parameters: true}`. Private mode off sends `provider: {require_parameters: true}`. The body sends `reasoning: {effort: "none"}`, so the model does not reason (owner, 13 Dec 2026). The body never holds `temperature`, `plugins`, `tools` or `usage`. The app sets two headers: `Authorization` and `Content-Type`. The HTTP library adds its own standard ones (`User-Agent`, `Accept`, `Accept-Encoding`, `Host`, `Connection`, `Content-Length`); none holds contract text.
 
 Consecutive messages of one role become one message of text blocks. Every block except the last carries `cache_control: {"type": "ephemeral"}`. The schema loses `maxItems` and any `minItems` other than 0 or 1; the step still checks the real limits.
 

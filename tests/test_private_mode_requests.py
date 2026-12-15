@@ -27,7 +27,7 @@ from clause_tracer.core import (
 )
 from tests.test_stage8_end_to_end import SampleRun, sample_run  # noqa: F401
 
-FORBIDDEN_KEYS = ("temperature", "reasoning", "plugins", "tools", "usage", "transforms")
+FORBIDDEN_KEYS = ("temperature", "plugins", "tools", "usage", "transforms")
 CANARY_KEY = "sk-or-v1-canary-key-never-logged"
 CANARY_TEXT = "Brightline Studio Ltd canary clause"
 

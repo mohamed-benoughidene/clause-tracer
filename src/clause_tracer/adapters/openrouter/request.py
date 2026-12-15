@@ -2,7 +2,8 @@
 
 A pure function: no network, no key, no clock. Spec 6.2 and 8.2 set what the
 body asks for. What it never holds is as important: no `temperature`, no
-`reasoning`, no `plugins`, no `tools`, no `usage` setting. The caller chooses
+`plugins`, no `tools`, no `usage` setting. The body sends `reasoning` with
+effort `none`, so the model does not reason (owner, 13 Dec 2026). The caller chooses
 the cache markers through the prompt, not the adapter: consecutive messages of
 one role become one message of several text blocks, and every block except the
 last carries a cache marker (the shape of the paid probe).
@@ -10,11 +11,13 @@ last carries a cache marker (the shape of the paid probe).
 
 import json
 from collections.abc import Mapping, Sequence
+from typing import Final
 
 from clause_tracer.core import AiRequest, PrivacyMode, PromptMessage
 
 CACHE_MARKER: dict[str, str] = {"type": "ephemeral"}
 KEPT_MIN_ITEMS: frozenset[int] = frozenset({0, 1})
+REASONING_OFF: Final[dict[str, str]] = {"effort": "none"}
 
 
 def build_body(request: AiRequest) -> dict[str, object]:
@@ -26,6 +29,7 @@ def build_body(request: AiRequest) -> dict[str, object]:
         "max_tokens": request.max_tokens,
         "stream": False,
         "provider": provider_settings(request.privacy_mode),
+        "reasoning": dict(REASONING_OFF),
         "response_format": {
             "type": "json_schema",
             "json_schema": {"name": request.schema_id, "strict": True, "schema": schema},
