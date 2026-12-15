@@ -129,6 +129,23 @@ A stale contract shows `The contract text changed after you answered.`, `Keep my
 
 To open the page, run the command above on a test set, or use the `answers` configuration in `.claude/launch.json`, which points at `../clause-tracer-test-set` on port 8768.
 
+## The files of a run folder
+
+`set_files.py` holds the files of one run folder and the record of one contract (S10-M2-T3).
+
+| Shape | Fields |
+| --- | --- |
+| `CallRecord` | `step`, `call_key`, `attempt`, `request_sha256`, `private`, `text`, `provider`, `input_tokens`, `cached_input_tokens`, `output_tokens`, `cost_usd` and `error_code` |
+| `RunRecord` | `contract_id`, `review_id`, `done`, `model`, `reasoning`, `batch_size`, `match_only`, `text_sha256`, `document`, `clauses`, `matches`, `extraction`, `judged`, `labels`, `panels`, `types`, `calls` and `leaked_requests` |
+
+`load_parties(data)` reads a parties file: `your_name`, an optional `your_address`, and one `[[other]]` table for each other party with `name` and an optional `address`. Your party comes first, with `yours=True`. A bad TOML file, an unknown field or an empty name raises `ValueError("bad parties file")`.
+
+`load_planted(data)` reads `planted.toml`: one `[[planted]]` table for each planted walk-away, with `contract` and `position`. It returns `(contract id, position id)` pairs in file order, and a bad file raises `ValueError("bad planted file")`.
+
+`write_record(path, record)` writes one `RunRecord` with `codec.encode` through a `.tmp` file and `os.replace`, so a stop never leaves half a record. `read_record(path)` reads it back with `codec.decode(..., part="run_record")`. `call_key_of(request)` gives the call key of one request, and refuses an input that is not a `CallInputs`.
+
+`redaction_kind(text, secrets)` gives the kind of the first personal or secret item in a text: `key` for `sk-or-`, `header` for `Authorization`, or `party` for one of `secrets`. An item counts when it is a whole word, in any case, so a name inside a longer word is not a hit. `check_redaction(record, secrets)` raises `ValueError("redaction: {kind}")` for the first call text with a fault, and its words never hold the found text. `leaked_requests(records, items)` gives the `request_sha256` of every AI record whose request messages hold one of the items, by the same rule.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
