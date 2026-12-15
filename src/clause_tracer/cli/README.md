@@ -168,6 +168,14 @@ A finished contract gets a `RunRecord` with `done=True`, built from the store: t
 
 `--strict` reads no contract of the folder. It sends one invented clause, with a planted instruction in its last sentence, to the first starter position. Then it writes `runs/{run}/strict.json`: one object for each call with `step`, `call_key`, `model`, `schema_id`, `max_tokens`, `messages`, `reply` and `raw_body`. It prints `Strict reply shape: held.` and returns 0 when no `(step, call_key)` was asked twice and no position is `CallFailed`; else it prints `Strict reply shape: broken.` and returns 1. A reply body with a key or a header prints `redaction: {kind}`, writes nothing and returns 1. It checks the model before any call, and it checks no key and no parties file of a contract.
 
+## The scoring of a test set
+
+`set_score.py` compares one saved record with one answer key (S10-M2-T6). It is pure code with no file access.
+
+`score(record, key, playbook)` returns one `CaseResult` for each position, in playbook order: the contract and position ids, the position type, the key kind, `right` (the level the key gives, from `derive_level`), `tool` (the app's level), and the flags `label_ok`, `number_ok`, `false_missing` and `dangerous_false_missing`. `number_ok` is None unless the position is a number and the key kind is `numbers`; else it is true only when the label is not unsure and the readable values of `number_verdicts` are exactly the key's numbers, or `unlimited` for a `no_limit` key. `false_missing` is a `NothingFound` where the key is not `missing`, and it is dangerous when the missing level is a readable level better than `right`. It raises `ValueError("no labels")` and `ValueError("incomplete record")`.
+
+`score_matching(record, key, playbook)` returns one `MatchResultRow` for each position: the number of key quotes, the quotes found by the `MatchFound` clause ids, the quotes found by the `match_position` pass and by the `match_clause` pass (read from `record.calls` with `parse_reply` and `bare_id`; a refused reply names nothing), whether the match is unconfirmed, and whether a `MatchFound` is a false find for a `missing` key. A quote is found when its span overlaps the span of a named clause.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
