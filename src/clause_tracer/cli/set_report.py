@@ -10,6 +10,7 @@ import argparse
 import math
 import re
 import sys
+import tomllib
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -26,11 +27,15 @@ from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import (
     LENGTH_CAPS,
     CallFailed,
+    ClauseId,
+    Evidence,
     Level,
+    PanelPart,
     PositionType,
     ScanFinding,
     TextSlot,
     ToolLabel,
+    WrittenBy,
     scan_text,
 )
 
@@ -65,6 +70,24 @@ class _Run:
     name: str
     records: dict[str, RunRecord]
     keys: dict[str, AnswerKey]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _MarkItem:
+    """One numbered line of the owner's list: its text, its lines, its questions."""
+
+    number: int
+    lines: tuple[str, ...]
+    questions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _OwnerMark:
+    """One mark the owner gave: the number, the question and yes or no."""
+
+    number: int
+    question: str
+    ok: bool
 
 
 def interval(passed: int, total: int) -> tuple[float, float]:
@@ -503,6 +526,150 @@ def _marks(cases: dict[str, tuple[CaseResult, ...]]) -> list[str]:
     ]
 
 
+def _questions(part: PanelPart) -> tuple[str, ...]:
+    """The owner's questions for one part of a panel."""
+
+    questions = ["True to the clause?"]
+    if part in (PanelPart.READING_1, PanelPart.READING_2):
+        questions.append("Are the two readings really different?")
+    if part is PanelPart.QUESTION:
+        questions.append("Is it a question a person would send?")
+    return tuple(questions)
+
+
+def _clause_text(record: RunRecord, evidence: Sequence[Evidence]) -> str:
+    """The text of the clauses named by some evidence, each once, in document order."""
+
+    spans = {clause.id: clause.span for clause in record.clauses}
+    seen: list[ClauseId] = []
+    for item in evidence:
+        if item.clause_id not in seen:
+            seen.append(item.clause_id)
+    known = [clause_id for clause_id in seen if clause_id in spans]
+    known.sort(key=lambda clause_id: spans[clause_id].start)
+    if not known:
+        return "No clause"
+    text = record.document.text if record.document is not None else ""
+    return " ".join(text[spans[clause_id].start : spans[clause_id].end] for clause_id in known)
+
+
+def _clause_by_id(record: RunRecord, clause_id: ClauseId) -> str:
+    """The text of one clause, or No clause when the record does not hold it."""
+
+    for clause in record.clauses:
+        if clause.id == clause_id:
+            text = record.document.text if record.document is not None else ""
+            return text[clause.span.start : clause.span.end]
+    return "No clause"
+
+
+def _mark_items(records: dict[str, RunRecord]) -> tuple[_MarkItem, ...]:
+    """The numbered list: every AI panel text, then every clause type."""
+
+    playbook = load_starter()
+    items: list[_MarkItem] = []
+    number = 0
+    for contract_id in sorted(records):
+        record = records[contract_id]
+        panels = {panel.position_id: panel for panel in record.panels}
+        labels = {label.position_id: label for label in record.labels}
+        for position in playbook.positions:
+            label = labels.get(position.id)
+            panel = panels.get(position.id)
+            if label is None or panel is None:
+                continue
+            clause = _clause_text(record, label.evidence)
+            for part in panel.parts:
+                if part.written_by is not WrittenBy.AI:
+                    continue
+                number += 1
+                items.append(
+                    _MarkItem(
+                        number=number,
+                        lines=(part.text, f"Clause: {clause}"),
+                        questions=_questions(part.part),
+                    )
+                )
+        if record.types is not None:
+            for not_covered in record.types.items:
+                number += 1
+                items.append(
+                    _MarkItem(
+                        number=number,
+                        lines=(
+                            _clause_by_id(record, not_covered.clause_id),
+                            f"Type: {not_covered.clause_type}",
+                        ),
+                        questions=("Is this type right?",),
+                    )
+                )
+    return tuple(items)
+
+
+def _marks_text(run: str, items: Sequence[_MarkItem]) -> str:
+    """The marks list as Markdown, with one number for each item."""
+
+    lines = [f"# Marks of {run}", ""]
+    for item in items:
+        first, *more = item.lines
+        lines.append(f"{item.number}. {first}")
+        lines.extend(f"   {line}" for line in more)
+        lines.extend(f"   - {question}" for question in item.questions)
+    return "\n".join(lines) + "\n"
+
+
+def _load_marks(path: Path) -> tuple[_OwnerMark, ...]:
+    """Read marks.toml, or _Missing when it is not the shape the plan gives."""
+
+    try:
+        plain = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        raise _Missing(f"bad marks file: {path.name}") from None
+    tables = plain.get("mark", [])
+    if not isinstance(tables, list):
+        raise _Missing(f"bad marks file: {path.name}")
+    marks: list[_OwnerMark] = []
+    for table in tables:
+        if not isinstance(table, dict) or set(table) != {"number", "question", "ok"}:
+            raise _Missing(f"bad marks file: {path.name}")
+        number = table["number"]
+        question = table["question"]
+        ok = table["ok"]
+        is_number = isinstance(number, int) and not isinstance(number, bool)
+        if not is_number or not isinstance(question, str) or not isinstance(ok, bool):
+            raise _Missing(f"bad marks file: {path.name}")
+        marks.append(_OwnerMark(number=number, question=question, ok=ok))
+    return tuple(marks)
+
+
+def _check_marks(marks: Sequence[_OwnerMark], items: Sequence[_MarkItem]) -> None:
+    """Every mark names a number and a question that the list holds."""
+
+    by_number = {item.number: item for item in items}
+    for mark in marks:
+        item = by_number.get(mark.number)
+        if item is None or mark.question not in item.questions:
+            raise _Missing(f"unknown mark: {mark.number} {mark.question}")
+
+
+def _mark_share_lines(marks: Sequence[_OwnerMark]) -> list[str]:
+    """The share of no answers for each question, and the clause type accuracy."""
+
+    lines = ["", "## Owner's marks", ""]
+    by_question: dict[str, list[_OwnerMark]] = defaultdict(list)
+    for mark in marks:
+        by_question[mark.question].append(mark)
+    for question in sorted(by_question):
+        group = by_question[question]
+        no = sum(1 for mark in group if not mark.ok)
+        lines.append(f"- {question}: {no} of {len(group)}")
+    type_marks = by_question.get("Is this type right?", [])
+    if type_marks:
+        passed = sum(1 for mark in type_marks if mark.ok)
+        lines.append(f"- clause type accuracy: {_rate(passed, len(type_marks))}")
+    return lines
+
+
 def _report(
     folder: Path,
     run: str,
@@ -510,7 +677,7 @@ def _report(
     compare: str | None,
     also: Sequence[str],
     clean: bool,
-) -> str:
+) -> tuple[str, str]:
     main = _load_run(folder, run)
     also_runs = tuple(_load_run(folder, name) for name in also)
     compare_run = _load_run(folder, compare) if compare is not None else None
@@ -526,16 +693,22 @@ def _report(
     ]
     if _is_match_only(main):
         lines.extend(_matches_only_lines(main))
-        return "\n".join(lines) + "\n"
-    cases = _cases(main)
-    lines.extend(_gates(folder, main, also_runs, cases))
-    built = (folder / "built.toml").exists()
-    if not clean and not built:
-        lines.extend(_marks(cases))
-    lines.extend(_rates(main, cases))
-    if compare_run is not None:
-        lines.extend(_compare_lines(main, compare_run, cases))
-    return "\n".join(lines) + "\n"
+    else:
+        cases = _cases(main)
+        lines.extend(_gates(folder, main, also_runs, cases))
+        built = (folder / "built.toml").exists()
+        if not clean and not built:
+            lines.extend(_marks(cases))
+        lines.extend(_rates(main, cases))
+        if compare_run is not None:
+            lines.extend(_compare_lines(main, compare_run, cases))
+    items = _mark_items(main.records)
+    marks_path = folder / "runs" / run / "marks.toml"
+    if marks_path.exists():
+        marks = _load_marks(marks_path)
+        _check_marks(marks, items)
+        lines.extend(_mark_share_lines(marks))
+    return "\n".join(lines) + "\n", _marks_text(run, items)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -543,7 +716,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = _parser().parse_args(argv)
     try:
-        text = _report(
+        text, marks_text = _report(
             args.folder,
             args.run,
             compare=args.compare,
@@ -553,8 +726,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except _Missing as missing:
         sys.stderr.write(f"{missing}\n")
         return 2
-    path = args.folder / "runs" / args.run / "report.md"
-    path.write_text(text, encoding="utf-8")
+    directory = args.folder / "runs" / args.run
+    (directory / "report.md").write_text(text, encoding="utf-8")
+    (directory / "marks.md").write_text(marks_text, encoding="utf-8")
     return 0
 
 

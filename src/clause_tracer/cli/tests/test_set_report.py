@@ -28,9 +28,13 @@ from clause_tracer.core import (
     Level,
     MatchFound,
     MatchOutcome,
+    NotCoveredClause,
+    PanelPart,
+    PanelText,
     Position,
     PositionId,
     PositionMatch,
+    PositionPanel,
     PositionType,
     ReviewId,
     SourceFile,
@@ -172,6 +176,8 @@ def _record(
     calls: tuple[CallRecord, ...] = (),
     leaked: tuple[str, ...] = (),
     match_only: bool = False,
+    panels: tuple[PositionPanel, ...] = (),
+    types: ClauseTypes | None = None,
 ) -> RunRecord:
     key = key or _key()
     values = tuple(
@@ -209,8 +215,8 @@ def _record(
         ),
         judged=None,
         labels=() if match_only else (labels if labels is not None else _labels(key)),
-        panels=(),
-        types=ClauseTypes(items=(), dropped_ids=0),
+        panels=panels,
+        types=types if types is not None else ClauseTypes(items=(), dropped_ids=0),
         calls=calls,
         leaked_requests=leaked,
     )
@@ -389,4 +395,92 @@ def test_match_only_report_has_no_label_rates(tmp_path: Path) -> None:
 
 def test_missing_key_returns_2(tmp_path: Path) -> None:
     folder = _folder(tmp_path, records={"sample": _record()})
+    assert main(["--folder", str(folder), "--run", "r1"]) == 2
+
+
+def _with_clause(labels: tuple[ToolLabel, ...]) -> tuple[ToolLabel, ...]:
+    evidence = Evidence(clause_id=ClauseId("1"), sentence_ids=(), quote=CLAUSE, placed=True)
+    return tuple(
+        dataclasses.replace(label, evidence=(evidence,))
+        if label.position_id == PositionId("1")
+        else label
+        for label in labels
+    )
+
+
+def _marked_record() -> RunRecord:
+    key = _key()
+    return _record(
+        key,
+        labels=_with_clause(_labels(key)),
+        panels=(
+            PositionPanel(
+                position_id=PositionId("1"),
+                parts=(
+                    PanelText(part=PanelPart.REASON, text="A reason.", written_by=WrittenBy.AI),
+                    PanelText(part=PanelPart.LEAD, text="Code text.", written_by=WrittenBy.CODE),
+                    PanelText(
+                        part=PanelPart.READING_1,
+                        text="A reading.",
+                        written_by=WrittenBy.AI,
+                    ),
+                ),
+            ),
+        ),
+        types=ClauseTypes(
+            items=(NotCoveredClause(clause_id=ClauseId("1"), clause_type="Payment"),),
+            dropped_ids=0,
+        ),
+    )
+
+
+def test_marks_list_is_numbered_and_stable(tmp_path: Path) -> None:
+    folder = _folder(
+        tmp_path,
+        records={"sample": _marked_record()},
+        keys={"sample": _key()},
+    )
+    _report(folder)
+    first = (folder / "runs" / "r1" / "marks.md").read_text(encoding="utf-8")
+    _report(folder)
+    second = (folder / "runs" / "r1" / "marks.md").read_text(encoding="utf-8")
+    assert first == second
+    assert "1. A reason." in first
+    assert "Clause: Invoices are paid within 15 days." in first
+    assert "2. A reading." in first
+    assert "Are the two readings really different?" in first
+    assert "Code text." not in first
+    assert "3. Invoices are paid within 15 days." in first
+    assert "Type: Payment" in first
+    assert "Is this type right?" in first
+
+
+def test_marks_give_the_shares(tmp_path: Path) -> None:
+    folder = _folder(
+        tmp_path,
+        records={"sample": _marked_record()},
+        keys={"sample": _key()},
+    )
+    (folder / "runs" / "r1" / "marks.toml").write_text(
+        '[[mark]]\nnumber = 1\nquestion = "True to the clause?"\nok = false\n\n'
+        '[[mark]]\nnumber = 1\nquestion = "True to the clause?"\nok = true\n\n'
+        '[[mark]]\nnumber = 3\nquestion = "Is this type right?"\nok = true\n',
+        encoding="utf-8",
+    )
+    text = _report(folder)
+    assert "- True to the clause?: 1 of 2" in text
+    assert "- Is this type right?: 0 of 1" in text
+    assert "- clause type accuracy: 1 of 1, 1.0000, " in text
+
+
+def test_unknown_mark_returns_2(tmp_path: Path) -> None:
+    folder = _folder(
+        tmp_path,
+        records={"sample": _marked_record()},
+        keys={"sample": _key()},
+    )
+    (folder / "runs" / "r1" / "marks.toml").write_text(
+        '[[mark]]\nnumber = 99\nquestion = "True to the clause?"\nok = true\n',
+        encoding="utf-8",
+    )
     assert main(["--folder", str(folder), "--run", "r1"]) == 2
