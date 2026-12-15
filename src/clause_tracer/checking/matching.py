@@ -318,18 +318,24 @@ def match_positions(
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
+    batch_size: int = CLAUSE_BATCH_SIZE,
 ) -> MatchOutcome:
     """Match every position against the clauses, with the three searches and the pair check.
 
     Input:   the playbook positions, the clauses of the sent text, the word
              list of each position that has one, the known-name callable, the
-             AI client, the call settings and the cancel check.
+             AI client, the call settings, the cancel check and the number of
+             clauses that one clause-pass call holds.
     Output:  MatchOutcome: one result for each position in playbook order, the
              governing-law clauses in document order, and the count of unknown
              ids dropped from the replies.
-    Raises:  ReviewCancelled when cancel() is true before a call.
+    Raises:  ReviewCancelled when cancel() is true before a call; ValueError
+             when batch_size is below 1.
     Effects: AI calls through `ai` (T2).
     """
+
+    if batch_size < 1:
+        raise ValueError("batch_size must be 1 or more")
 
     order = tuple(clause.clause_id for clause in clauses)
     known_clauses = frozenset(order)
@@ -362,10 +368,7 @@ def match_positions(
         position.id: set() for position in positions
     }
     law_by_ai: set[ClauseId] = set()
-    batches = [
-        clauses[start : start + CLAUSE_BATCH_SIZE]
-        for start in range(0, len(clauses), CLAUSE_BATCH_SIZE)
-    ]
+    batches = [clauses[start : start + batch_size] for start in range(0, len(clauses), batch_size)]
     for batch_number, batch in enumerate(batches, start=1):
         items, dropped, failed = _clause_pass(
             batch,

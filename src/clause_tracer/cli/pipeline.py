@@ -21,7 +21,12 @@ from clause_tracer.checking.ai_text import SAMPLE_LINES_PATH, TEXT_PROMPT_HASH, 
 from clause_tracer.checking.clause_types import CLAUSE_TYPE_PROMPT_HASH, sort_not_covered
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
 from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
-from clause_tracer.checking.matching import MATCH_PROMPT_HASH, ClauseText, match_positions
+from clause_tracer.checking.matching import (
+    CLAUSE_BATCH_SIZE,
+    MATCH_PROMPT_HASH,
+    ClauseText,
+    match_positions,
+)
 from clause_tracer.checking.panel import TEMPLATES_PATH, build_panel, load_templates
 from clause_tracer.checking.requests import CallSettings as CheckingCallSettings
 from clause_tracer.checking.sent_text import SentText, build_sent_text, sent_span_of
@@ -342,7 +347,7 @@ def _clause_texts(call: StepCall) -> tuple[ClauseText, ...]:
     return tuple(texts)
 
 
-def match_step() -> StepSpec:
+def match_step(batch_size: int = CLAUSE_BATCH_SIZE) -> StepSpec:
     """Match the playbook positions against the sent clauses."""
 
     def run(call: StepCall) -> MatchOutcome:
@@ -366,6 +371,7 @@ def match_step() -> StepSpec:
                 privacy_mode=settings.privacy_mode,
             ),
             cancel=call.cancel,
+            batch_size=batch_size,
         )
 
     return StepSpec(
