@@ -146,6 +146,24 @@ To open the page, run the command above on a test set, or use the `answers` conf
 
 `redaction_kind(text, secrets)` gives the kind of the first personal or secret item in a text: `key` for `sk-or-`, `header` for `Authorization`, or `party` for one of `secrets`. An item counts when it is a whole word, in any case, so a name inside a longer word is not a hit. `check_redaction(record, secrets)` raises `ValueError("redaction: {kind}")` for the first call text with a fault, and its words never hold the found text. `leaked_requests(records, items)` gives the `request_sha256` of every AI record whose request messages hold one of the items, by the same rule.
 
+## The runner of a test set
+
+`set_run.py` sends the contracts of one run folder through the app (S10-M2-T4).
+
+```bash
+python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b]
+```
+
+`NAME` matches `^[a-z0-9-]{1,40}$`, and `--run-limit` takes the check of `paid.py`. Only the owner starts a run. Every request goes through one `SpendGuard` for the whole run: `run_env` puts `_SharedGuard` in place of the env's client factory, so the run limit does not start again at each contract. A test passes a fake client through `client_factory`, so it costs nothing.
+
+Before any call, the runner checks the model and the files of every chosen contract. The settings' `default_model` must be `anthropic/claude-haiku-5.5`, and `step_models` must be empty. Each contract needs a key that `load_complete_key` accepts and a parties file. One failed check prints one line on standard error, returns 2 and sends nothing.
+
+The runner takes the contracts in id order. A contract whose record has `done` is skipped. Otherwise it makes the review with `commands.review` and writes a record with `done=False`, so a resume finds the same review. A Draft gets, in order, Private mode on, the party details of its parties file, and `commands.send`. An Interrupted or Failed review gets `commands.resume`. The commands' standard output goes to a buffer, so the terminal shows only the runner's own lines.
+
+After a command that fails, the runner prints `Stopped at {id}.` and returns its code. A `CommandRefused` adds its words from `message_line`, and any other error goes through `report_error` with `error_values` of `__main__`. Nothing further is sent.
+
+A finished contract gets a `RunRecord` with `done=True`, built from the store: the `read`, `split`, `match`, `extract`, `judge`, `text` and `types` records, `stored_labels`, and one `CallRecord` for each AI record. `leaked_requests` holds the request hash of every record whose messages hold a party name or address, or the original text of a confirmed placeholder. `check_redaction` then reads the call texts. A hit writes nothing for that contract, prints the code's `redaction: {kind}` line on standard error and returns 1. Otherwise the runner writes the record and prints `Done: {id}.`.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
