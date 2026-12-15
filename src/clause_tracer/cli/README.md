@@ -176,6 +176,16 @@ A finished contract gets a `RunRecord` with `done=True`, built from the store: t
 
 `score_matching(record, key, playbook)` returns one `MatchResultRow` for each position: the number of key quotes, the quotes found by the `MatchFound` clause ids, the quotes found by the `match_position` pass and by the `match_clause` pass (read from `record.calls` with `parse_reply` and `bare_id`; a refused reply names nothing), whether the match is unconfirmed, and whether a `MatchFound` is a false find for a `missing` key. A quote is found when its span overlaps the span of a named clause.
 
+## The report of a test set
+
+`set_report.py` reads the saved records of one run and writes `runs/{run}/report.md` (S10-M2-T7). It calls no AI service.
+
+```bash
+python -m clause_tracer.cli.set_report --folder F --run NAME [--compare OTHER] [--also RUN]... [--clean]
+```
+
+It reads each `*.json` record of `runs/{run}` (except `strict.json`) and the key of `keys/tables/{id}.toml`; a missing record or key returns 2. The report holds the run facts (model, reasoning, batch size, contracts, date), then the gates, then the two marks of Spec 11 (left out when the folder has `built.toml` or `--clean` is given), then the rates. The gates are the planted walk-aways (from `planted.toml`, checked in this run and in every `--also` run; a pair whose key is not walk-away is a key problem, and a run without the contract is not run), the made-up quote (each evidence quote is not empty and lies inside its clause), the personal item (no leaked request), Private mode, and the dangerous false-Missing. A mark passes when `passed * 10 >= total * 9`, and a mark with no case is not run. The rates give `passed of total, rate, low to high` with the Wilson interval of `interval(passed, total)`, then the unsure share, the first-try replies of each step, the tokens, the cost and failures. For a match-only run it holds the run facts, the `MatchResultRow` totals and the cost, and no label rates. `--compare OTHER` adds the cases whose level differs between the two runs, with the disagreement rate.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
