@@ -250,7 +250,7 @@ The owner opens one page, sees the ten contracts, and writes each answer.
   - **Rules:** Constitution T11; [testing strategy 7.1](../testing-strategy.md#71-building-it-nothing-exists-yet).
   - **Depends on:** S10-M1-T10
 
-- [ ] **S10-M1-T12: the ten answer keys (Owner)**
+- [x] **S10-M1-T12: the ten answer keys (Owner)**
   - **Build:** The owner alone answers every position of the ten contracts on the page. Then, on the owner's word, the agent commits `keys/tables/` unchanged.
   - **Files:** private repository: `keys/tables/`.
   - **Tests first:** None. The owner's values are the expected answers.
