@@ -138,6 +138,8 @@ To open the page, run the command above on a test set, or use the `answers` conf
 | `CallRecord` | `step`, `call_key`, `attempt`, `request_sha256`, `private`, `text`, `provider`, `input_tokens`, `cached_input_tokens`, `output_tokens`, `cost_usd` and `error_code` |
 | `RunRecord` | `contract_id`, `review_id`, `done`, `model`, `reasoning`, `batch_size`, `match_only`, `text_sha256`, `document`, `clauses`, `matches`, `extraction`, `judged`, `labels`, `panels`, `types`, `calls` and `leaked_requests` |
 
+The `reasoning` field of a `RunRecord` holds `default`: the request body has no `reasoning` key (the owner tried `none` on 16 Dec 2026 and reverted it; the reason is in [the OpenRouter adapter's README](../adapters/openrouter/README.md#why-the-body-has-no-reasoning-key)).
+
 `load_parties(data)` reads a parties file: `your_name`, an optional `your_address`, and one `[[other]]` table for each other party with `name` and an optional `address`. Your party comes first, with `yours=True`. A bad TOML file, an unknown field or an empty name raises `ValueError("bad parties file")`.
 
 `load_planted(data)` reads `planted.toml`: one `[[planted]]` table for each planted walk-away, with `contract` and `position`. It returns `(contract id, position id)` pairs in file order, and a bad file raises `ValueError("bad planted file")`.
@@ -176,7 +178,7 @@ A finished contract gets a `RunRecord` with `done=True`, built from the store: t
 python -m clause_tracer.cli.set_fixtures --review ID [--out PATH] [--count-only]
 ```
 
-`real_case(record)` turns one AI record into one case: the id `real_{step}`, the source `recorded`, the why `A real reply to the public sample, with reasoning off.`, the request `cached_private`, one exchange with status 200 and the raw body as its body, the expected reply fields (`text`, `model_used`, `provider_used`, `generation_id`, `input_tokens`, `cached_input_tokens`, `output_tokens` and `cost_usd` as a string or null), and `requests` 1. A record without a reply raises `ValueError("no reply")`.
+`real_case(record)` turns one AI record into one case: the id `real_{step}`, the source `recorded`, the why `A real reply to the public sample, with the model's own reasoning.`, the request `cached_private`, one exchange with status 200 and the raw body as its body, the expected reply fields (`text`, `model_used`, `provider_used`, `generation_id`, `input_tokens`, `cached_input_tokens`, `output_tokens` and `cost_usd` as a string or null), and `requests` 1. A record without a reply raises `ValueError("no reply")`.
 
 `--out` is required unless `--count-only` is given. Before it writes, the command reads the latest derived `read` record as a `Document` and hashes its text. When the hash is not in `PUBLIC_SAMPLE_TEXTS`, the four hashes of the public sample files, it prints `not the public sample`, writes nothing and returns 1, so a review of a private contract never reaches this repository. It takes the first record with a reply and no error for each step, and checks each raw body with `set_files.redaction_kind` against the names and addresses of the latest `PARTY_DETAILS` record. A hit prints `redaction: {kind}`, writes nothing and returns 1. Otherwise it writes the cases with `json.dumps(cases, indent=1, ensure_ascii=False)` and a final line break.
 

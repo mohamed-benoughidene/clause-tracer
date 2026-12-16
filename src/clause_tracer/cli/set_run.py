@@ -83,7 +83,7 @@ from clause_tracer.core import (
 
 DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 DEFAULT_BATCH_SIZE = 15
-REASONING = "none"
+REASONING = "default"
 RUN_NAME = re.compile(r"^[a-z0-9-]{1,40}$")
 
 
