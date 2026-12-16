@@ -284,7 +284,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
 | `runs/{run}/report.md`, `marks.md` | The report and the numbered list | The report command |
 | `runs/{run}/marks.toml` | The owner's marks | The agent, exactly as the owner says them |
 
-- [ ] **S10-M2-T1: the model's reasoning is off (`adapters/openrouter/request.py`)**
+- [x] **S10-M2-T1: the model's reasoning is off (`adapters/openrouter/request.py`)**
   - **Build:** `REASONING_OFF: Final[dict[str, str]] = {"effort": "none"}`. `build_body` adds `"reasoning": dict(REASONING_OFF)` after `"provider"`. In the module docstring, ``no `temperature`, no `reasoning`, no `plugins` `` becomes ``no `temperature`, no `plugins` ``, and one sentence is added: ``The body sends `reasoning` with effort `none`, so the model does not reason (owner, 13 Dec 2026).`` `AiRequest` does not change, so no request hash changes. If the run of milestone 3 fails its pass rule, the owner decides whether this task is reverted. That run also shows whether a Private mode endpoint accepts the setting.
   - **Files:** `adapters/openrouter/request.py`, `adapters/openrouter/tests/test_request.py` (`"reasoning"` joins the key set of `test_the_body_never_names_a_setting_the_app_does_not_send`), the expected bodies `adapters/openrouter/tests/contract/requests/plain_open.json` and `cached_private.json`, `adapters/openrouter/README.md` (in its sentence about the body, `reasoning` leaves the list of what the body never holds, and the body now holds `reasoning` with effort `none`), `tests/test_private_mode_requests.py` (`"reasoning"` leaves `FORBIDDEN_KEYS`, because of the owner's yes of 13 Dec 2026 to turn reasoning off).
   - **Tests first:** `test_body_asks_for_no_reasoning`.
@@ -292,7 +292,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** Spec 6.2; ADR 0010.
   - **Depends on:** None
 
-- [ ] **S10-M2-T2: the batch size is a setting**
+- [x] **S10-M2-T2: the batch size is a setting**
   - **Build:** `checking.matching.match_positions(..., batch_size: int = CLAUSE_BATCH_SIZE)`. It raises `ValueError("batch_size must be 1 or more")`, and the clause pass uses `batch_size` in place of the constant. `cli.pipeline.match_step(batch_size: int = CLAUSE_BATCH_SIZE) -> StepSpec` passes it on. `sent_steps` does not change. The step's cache key does not hold the batch size, so one review is never run with two sizes; the runner makes a new review for each run.
   - **Files:** `checking/matching.py`, `cli/pipeline.py`, their tests, the two READMEs.
   - **Tests first:** `test_batch_size_sets_the_number_of_clause_calls` (25 clauses: sizes 10, 15 and 20 give 3, 2 and 2 `match_clause` requests); `test_batch_size_below_one_is_refused`.
@@ -300,7 +300,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** Constitution E1.
   - **Depends on:** None
 
-- [ ] **S10-M2-T3: the files of a run folder (`cli/set_files.py`)**
+- [x] **S10-M2-T3: the files of a run folder (`cli/set_files.py`)**
   - **Build:** frozen keyword-only dataclasses:
     - `CallRecord`: `step: str`, `call_key: str`, `attempt: int`, `request_sha256: str`, `private: bool`, `text: str | None`, `provider: str | None`, `input_tokens: int`, `cached_input_tokens: int`, `output_tokens: int`, `cost_usd: Decimal | None`, `error_code: str | None`.
     - `RunRecord`: `contract_id: str`, `review_id: ReviewId`, `done: bool`, `model: str`, `reasoning: str`, `batch_size: int`, `match_only: bool`, `text_sha256: str`, `document: Document | None`, `clauses: tuple[Clause, ...]`, `matches: MatchOutcome | None`, `extraction: ExtractionOutcome | None`, `judged: JudgeOutcome | None`, `labels: tuple[ToolLabel, ...]`, `panels: tuple[PositionPanel, ...]`, `types: ClauseTypes | None`, `calls: tuple[CallRecord, ...]`, `leaked_requests: tuple[str, ...]`. In each `CallRecord`, `step` is `record.request.step` and `call_key` is `call_key_of(record.request)`. `AiRequest.inputs` is typed `StepInputs`, which has no `call_key`, so `set_files` holds this function, to copy as it is:
@@ -330,7 +330,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** Constitution D1, D4; [testing strategy 6.5](../testing-strategy.md#65-where-fixtures-come-from).
   - **Depends on:** None
 
-- [ ] **S10-M2-T4: the runner (`cli/set_run.py`)**
+- [x] **S10-M2-T4: the runner (`cli/set_run.py`)**
   - **Build:** `main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None, client_factory: ClientFactory | None = None, ledger_file: Path | None = None) -> int`, run as `python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b]`. `NAME` matches `^[a-z0-9-]{1,40}$`. `--run-limit` uses the check of `cli/paid.py`.
     - `run_env` makes one spend guard for the whole run. `paid.with_guard` would make a new one for each engine, and the run limit would start again at each contract. The code, to copy as it is:
 
@@ -403,7 +403,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** Constitution E1, I11; [testing strategy 7.5](../testing-strategy.md#75-budget).
   - **Depends on:** S10-M1-T3, S10-M1-T4, S10-M2-T2, S10-M2-T3
 
-- [ ] **S10-M2-T5: the matching-only run and the strict reply check (`cli/set_run.py`)**
+- [x] **S10-M2-T5: the matching-only run and the strict reply check (`cli/set_run.py`)**
   - **Build:**
     - `--match-only` with `--batch-size N` (default 15; `--batch-size` without `--match-only` returns 2). After `privacy`, it does not call `send`: it saves the playbook snapshot as `commands.send` does, then calls `run_steps` with the steps of `sent_steps` that come before `match`, and `match_step(batch_size=N)`. The record has `match_only=True`, `done=True`, `labels` and `panels` empty. A run whose record for a contract has another `batch_size` or `match_only` than the command asks for returns 2 before any call, because the step cache would give back the old result.
     - `--strict` reads no contract of `--folder`. It sends one invented clause, and it saves what it sends and gets. Before any call it makes the model check of the runner (`default_model` and `step_models`) and returns 2 with one line on standard error when it fails; it does not check keys or parties of contracts. It opens one engine with `open_engine(run_env(env, run_limit, ledger, client_factory))`, where `env` is the given one or `build_cli_env()` and `run_limit` is the value of `--run-limit`. When `env.ai_client` is `None` and `stored_key(engine.opened)` is `None`, it raises `CommandRefused("no_key", {})`, which is handled as in the runner. Else it wraps `engine.deps.ai_client` in the recorder below, so every call stays behind the spend guard. A raised error is handled as in the runner. The recorder notes a request before the call, so a call that raises is counted too:
@@ -435,7 +435,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** [ADR 0010](../adr/0010-starting-models.md) action item 2.
   - **Depends on:** S10-M2-T4
 
-- [ ] **S10-M2-T6: compare one record with one key (`cli/set_score.py`)**
+- [x] **S10-M2-T6: compare one record with one key (`cli/set_score.py`)**
   - **Build:** pure code, no file access. `@dataclass(frozen=True, slots=True, kw_only=True) class CaseResult`: `contract_id: str`, `position_id: PositionId`, `position_type: PositionType`, `key_kind: AnswerKind`, `right: Level`, `tool: Level`, `label_ok: bool`, `number_ok: bool | None`, `false_missing: bool`, `dangerous_false_missing: bool`.
     - `score(record: RunRecord, key: AnswerKey, playbook: Playbook) -> tuple[CaseResult, ...]`, in playbook order. It raises `ValueError("no labels")` when `record.labels` is empty.
     - `right` is `derive_level`. `tool` is the label's level. `label_ok` is `right == tool`.
@@ -450,7 +450,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** Spec 5 and 11; Constitution E1.
   - **Depends on:** S10-M1-T2, S10-M2-T3
 
-- [ ] **S10-M2-T7: the report (`cli/set_report.py`)**
+- [x] **S10-M2-T7: the report (`cli/set_report.py`)**
   - **Build:** `python -m clause_tracer.cli.set_report --folder F --run NAME [--compare OTHER] [--also RUN]...` writes `runs/{run}/report.md` and returns 0; a missing record or key returns 2. It calls nothing.
     - `interval(passed: int, total: int) -> tuple[float, float]`: the 95% Wilson score interval with z = 1.959964, kept inside 0 and 1; `total == 0` gives `(0.0, 1.0)`.
     - The report holds, in this order: the run's model, reasoning, batch size, contracts and date; **gates**, each as pass or fail with the cases: planted walk-aways labelled walk-away in this run and in every `--also` run (from `planted.toml`; a planted pair whose key is not walk-away is listed as a key problem; a run without the contract of a planted pair is listed as not run); no made-up quote, which is that every `Evidence.quote` of every label is not empty and lies inside the `span` of the clause in `record.clauses` with the `id` equal to its `clause_id`; no personal item in a request, which is that `leaked_requests` is empty; every request in Private mode; no dangerous false-Missing; **the two marks of [Spec 11](../spec.md#11-acceptance-tests)**, each as pass or fail with `passed of total`: `numbers correct, at least 90%`, over the cases where `number_ok` is not `None`, and `yes/no and words labels, at least 90%`, `label_ok` over the cases of those two position types. A mark passes when `passed * 10 >= total * 9`, and a mark with `total` 0 is listed as not run. The two marks are left out when the folder has `built.toml` or `--clean` is given; **rates** as `passed of total, rate, low to high`: numbers correct, yes/no and words labels, all labels, false-Missing; then unsure share, first-try replies for each step (the share of `(step, call_key)` asked once), evidence not placed, calls, cached and new input tokens, output tokens, the largest input of one call, cost for each contract, clauses and characters for each contract, the share of undecodable characters for each contract, the longest `reason` of the parsed `words_text` replies and the number over `LENGTH_CAPS[TextSlot.REASON]` (read from the replies, because a panel holds the template once the cap refuses a reason), the AI texts of `words_text` and `vague_text` replies that are refused by the word scans only because of the word `legal` (each field is scanned with its own slot, `reason` with `TextSlot.REASON`, `reading_1` and `reading_2` with `TextSlot.READING`, `question` with `TextSlot.QUESTION`, always with `label=None`; a field counts when `core.scan_text` gives `(ScanFinding.LAW_WORD,)` for it and `()` for `re.sub("legal", "money", field, flags=re.IGNORECASE)`), the failed clause groups (a `match_clause` `call_key` whose last try has an `error_code` or a reply that `parse_reply` refuses), reviews where every search failed, and the count of positions with a failed call.
@@ -462,7 +462,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
   - **Rules:** [testing strategy 7.4](../testing-strategy.md#74-gates-and-reported-rates); Spec 11.
   - **Depends on:** S10-M2-T6
 
-- [ ] **S10-M2-T8: the numbered list for the owner (`cli/set_report.py`)**
+- [x] **S10-M2-T8: the numbered list for the owner (`cli/set_report.py`)**
   - **Build:** the report command also writes `runs/{run}/marks.md`: numbered from 1, in contract and playbook order, every panel text with `written_by` of AI, each with its clause text and its questions (the clause text is that of the clauses of `record.clauses` named by the `clause_id` of each `Evidence` of the label with the same `position_id`, each once, in document order; with none, the line is `No clause`); then every clause of `types`, with its type and `Is this type right?`. The questions are those of [testing strategy 7.5](../testing-strategy.md#75-budget): `True to the clause?` for every AI text, `Are the two readings really different?` for a reading, `Is it a question a person would send?` for a question. When `runs/{run}/marks.toml` exists, with `[[mark]]` tables of `number: int`, `question: str` and `ok: bool`, the report adds, for each question, `no of marked`, and the clause-type accuracy with its interval. A mark for a number or question that the list does not hold returns 2.
   - **Files:** `cli/set_report.py`, `cli/tests/test_set_report.py`, `cli/README.md`.
   - **Tests first:** `test_marks_list_is_numbered_and_stable`; `test_marks_give_the_shares`; `test_unknown_mark_returns_2`.
@@ -764,4 +764,10 @@ None.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 16 Dec 2026 | S10-M2-T5 | `--match-only` builds its steps with `sent_steps_for` (the list that `send` and `resume` use), not the literal `sent_steps`, then swaps the match step for `match_step(batch_size=...)` | `sent_steps_for` keeps the review's detector and source name | No |
+| 16 Dec 2026 | S10-M2-T5 | The strict error path prints the error line but no `Stopped at {id}.` | The strict check has no contract id | No |
+| 16 Dec 2026 | S10-M2-T5 | `--batch-size` with `--strict` and without `--match-only` returns 2 | The batch-size check runs before the strict branch; the plan is silent | No |
+| 16 Dec 2026 | S10-M2-T6 | `score` raises `ValueError("no answer kind")` for a key answer without a kind | A complete key never has one; the plan names only the other two errors | No |
+| 16 Dec 2026 | S10-M2-T7 | The run date is the date of the newest record file | A `RunRecord` holds no date | No |
+| 16 Dec 2026 | S10-M2-T7 | `mark_passes(passed, total)` is a public helper; a missing `planted.toml` gives a passing planted gate with the case `no planted.toml` | The two 89/100 and 90/100 tests cannot build 100 cases from 11 positions | No |
+| 16 Dec 2026 | S10-M2-T8 | `marks.md` lines are `N. {text}`, then an indented `Clause:` or `Type:` line, then one `- {question}` line for each question; a bad `marks.toml` returns 2 | The plan names the content, not the layout | No |

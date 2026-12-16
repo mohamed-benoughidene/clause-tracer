@@ -150,13 +150,15 @@ purpose and does not hit the saved record of the first ask.
 
 ### `match_positions`
 
-`match_positions(*, positions: Sequence[Position], clauses: Sequence[ClauseText], word_lists: Mapping[PositionId, WordList], hide_names: Callable[[str], str], ai: AiClient, settings: CallSettings, cancel: CancelCheck) -> MatchOutcome`
+`match_positions(*, positions: Sequence[Position], clauses: Sequence[ClauseText], word_lists: Mapping[PositionId, WordList], hide_names: Callable[[str], str], ai: AiClient, settings: CallSettings, cancel: CancelCheck, batch_size: int = CLAUSE_BATCH_SIZE) -> MatchOutcome`
 
 Input: the playbook positions; the clauses of the sent text as
 `ClauseText(clause_id, number, heading, text)`, where `text` is the clause's
 slice of the sent text; the `WordList(words, weak_words)` of each position that
 has one; the callable that replaces known names; the AI client; the call
-settings; and the cancel check.
+settings; the cancel check; and the number of clauses that one clause-pass
+call holds (`batch_size`, 15 by default). A `batch_size` below 1 raises
+`ValueError("batch_size must be 1 or more")`.
 
 Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
 

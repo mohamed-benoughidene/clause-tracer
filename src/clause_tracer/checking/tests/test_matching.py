@@ -459,3 +459,42 @@ def test_a_position_id_in_brackets_is_kept_and_none_is_dropped() -> None:
     assert result.clause_ids == (ClauseId("c1"), ClauseId("c2"))
     assert outcome.dropped_ids == 0
     assert len(_pair_requests(client)) == 2
+
+
+def test_batch_size_sets_the_number_of_clause_calls() -> None:
+    expected_calls = {10: 3, 15: 2, 20: 2}
+    for size, calls in expected_calls.items():
+        client = ScriptedAi(
+            {
+                "match_position": ['{"clause_ids": []}'],
+                "match_clause": ['{"clauses": []}'] * calls,
+            }
+        )
+        match_positions(
+            positions=(_words_position(),),
+            clauses=_clauses(*(f"Clause {number}." for number in range(1, 26))),
+            word_lists={},
+            hide_names=lambda text: text,
+            ai=client,
+            settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
+            cancel=NO_CANCEL,
+            batch_size=size,
+        )
+        clause_requests = [one for one in client.requests if one.step == "match_clause"]
+        assert len(clause_requests) == calls, size
+
+
+def test_batch_size_below_one_is_refused() -> None:
+    client = ScriptedAi({"match_position": ['{"clause_ids": []}']})
+    with pytest.raises(ValueError) as caught:
+        match_positions(
+            positions=(_words_position(),),
+            clauses=_clauses("Payment is due in 30 days."),
+            word_lists={},
+            hide_names=lambda text: text,
+            ai=client,
+            settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
+            cancel=NO_CANCEL,
+            batch_size=0,
+        )
+    assert str(caught.value) == "batch_size must be 1 or more"

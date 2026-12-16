@@ -129,6 +129,65 @@ A stale contract shows `The contract text changed after you answered.`, `Keep my
 
 To open the page, run the command above on a test set, or use the `answers` configuration in `.claude/launch.json`, which points at `../clause-tracer-test-set` on port 8768.
 
+## The files of a run folder
+
+`set_files.py` holds the files of one run folder and the record of one contract (S10-M2-T3).
+
+| Shape | Fields |
+| --- | --- |
+| `CallRecord` | `step`, `call_key`, `attempt`, `request_sha256`, `private`, `text`, `provider`, `input_tokens`, `cached_input_tokens`, `output_tokens`, `cost_usd` and `error_code` |
+| `RunRecord` | `contract_id`, `review_id`, `done`, `model`, `reasoning`, `batch_size`, `match_only`, `text_sha256`, `document`, `clauses`, `matches`, `extraction`, `judged`, `labels`, `panels`, `types`, `calls` and `leaked_requests` |
+
+`load_parties(data)` reads a parties file: `your_name`, an optional `your_address`, and one `[[other]]` table for each other party with `name` and an optional `address`. Your party comes first, with `yours=True`. A bad TOML file, an unknown field or an empty name raises `ValueError("bad parties file")`.
+
+`load_planted(data)` reads `planted.toml`: one `[[planted]]` table for each planted walk-away, with `contract` and `position`. It returns `(contract id, position id)` pairs in file order, and a bad file raises `ValueError("bad planted file")`.
+
+`write_record(path, record)` writes one `RunRecord` with `codec.encode` through a `.tmp` file and `os.replace`, so a stop never leaves half a record. `read_record(path)` reads it back with `codec.decode(..., part="run_record")`. `call_key_of(request)` gives the call key of one request, and refuses an input that is not a `CallInputs`.
+
+`redaction_kind(text, secrets)` gives the kind of the first personal or secret item in a text: `key` for `sk-or-`, `header` for `Authorization`, or `party` for one of `secrets`. An item counts when it is a whole word, in any case, so a name inside a longer word is not a hit. `check_redaction(record, secrets)` raises `ValueError("redaction: {kind}")` for the first call text with a fault, and its words never hold the found text. `leaked_requests(records, items)` gives the `request_sha256` of every AI record whose request messages hold one of the items, by the same rule.
+
+## The runner of a test set
+
+`set_run.py` sends the contracts of one run folder through the app (S10-M2-T4).
+
+```bash
+python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b] [--match-only [--batch-size N]] [--strict]
+```
+
+`NAME` matches `^[a-z0-9-]{1,40}$`, and `--run-limit` takes the check of `paid.py`. Only the owner starts a run. Every request goes through one `SpendGuard` for the whole run: `run_env` puts `_SharedGuard` in place of the env's client factory, so the run limit does not start again at each contract. A test passes a fake client through `client_factory`, so it costs nothing.
+
+Before any call, the runner checks the model and the files of every chosen contract. The settings' `default_model` must be `anthropic/claude-haiku-5.5`, and `step_models` must be empty. Each contract needs a key that `load_complete_key` accepts and a parties file. One failed check prints one line on standard error, returns 2 and sends nothing.
+
+The runner takes the contracts in id order. A contract whose record has `done` is skipped. Otherwise it makes the review with `commands.review` and writes a record with `done=False`, so a resume finds the same review. A Draft gets, in order, Private mode on, the party details of its parties file, and `commands.send`. An Interrupted or Failed review gets `commands.resume`. The commands' standard output goes to a buffer, so the terminal shows only the runner's own lines.
+
+After a command that fails, the runner prints `Stopped at {id}.` and returns its code. A `CommandRefused` adds its words from `message_line`, and any other error goes through `report_error` with `error_values` of `__main__`. Nothing further is sent.
+
+A finished contract gets a `RunRecord` with `done=True`, built from the store: the `read`, `split`, `match`, `extract`, `judge`, `text` and `types` records, `stored_labels`, and one `CallRecord` for each AI record. `leaked_requests` holds the request hash of every record whose messages hold a party name or address, or the original text of a confirmed placeholder. `check_redaction` then reads the call texts. A hit writes nothing for that contract, prints the code's `redaction: {kind}` line on standard error and returns 1. Otherwise the runner writes the record and prints `Done: {id}.`.
+
+`--match-only` stops after matching. It saves the playbook snapshot as `send` does, runs the steps of the sent review that come before `match`, then `match_step(batch_size=N)`. `N` is 15 when the flag is absent. The record has `match_only` true and `done` true, with no labels and no panels. A record of the same contract made with another `batch_size` or `match_only` stops the run with exit 2 before any call, because the step cache would give back the old result. `--batch-size` without `--match-only` gives exit 2.
+
+`--strict` reads no contract of the folder. It sends one invented clause, with a planted instruction in its last sentence, to the first starter position. Then it writes `runs/{run}/strict.json`: one object for each call with `step`, `call_key`, `model`, `schema_id`, `max_tokens`, `messages`, `reply` and `raw_body`. It prints `Strict reply shape: held.` and returns 0 when no `(step, call_key)` was asked twice and no position is `CallFailed`; else it prints `Strict reply shape: broken.` and returns 1. A reply body with a key or a header prints `redaction: {kind}`, writes nothing and returns 1. It checks the model before any call, and it checks no key and no parties file of a contract.
+
+## The scoring of a test set
+
+`set_score.py` compares one saved record with one answer key (S10-M2-T6). It is pure code with no file access.
+
+`score(record, key, playbook)` returns one `CaseResult` for each position, in playbook order: the contract and position ids, the position type, the key kind, `right` (the level the key gives, from `derive_level`), `tool` (the app's level), and the flags `label_ok`, `number_ok`, `false_missing` and `dangerous_false_missing`. `number_ok` is None unless the position is a number and the key kind is `numbers`; else it is true only when the label is not unsure and the readable values of `number_verdicts` are exactly the key's numbers, or `unlimited` for a `no_limit` key. `false_missing` is a `NothingFound` where the key is not `missing`, and it is dangerous when the missing level is a readable level better than `right`. It raises `ValueError("no labels")` and `ValueError("incomplete record")`.
+
+`score_matching(record, key, playbook)` returns one `MatchResultRow` for each position: the number of key quotes, the quotes found by the `MatchFound` clause ids, the quotes found by the `match_position` pass and by the `match_clause` pass (read from `record.calls` with `parse_reply` and `bare_id`; a refused reply names nothing), whether the match is unconfirmed, and whether a `MatchFound` is a false find for a `missing` key. A quote is found when its span overlaps the span of a named clause.
+
+## The report of a test set
+
+`set_report.py` reads the saved records of one run and writes `runs/{run}/report.md` (S10-M2-T7). It calls no AI service.
+
+```bash
+python -m clause_tracer.cli.set_report --folder F --run NAME [--compare OTHER] [--also RUN]... [--clean]
+```
+
+It reads each `*.json` record of `runs/{run}` (except `strict.json`) and the key of `keys/tables/{id}.toml`; a missing record or key returns 2. The report holds the run facts (model, reasoning, batch size, contracts, date), then the gates, then the two marks of Spec 11 (left out when the folder has `built.toml` or `--clean` is given), then the rates. The gates are the planted walk-aways (from `planted.toml`, checked in this run and in every `--also` run; a pair whose key is not walk-away is a key problem, and a run without the contract is not run), the made-up quote (each evidence quote is not empty and lies inside its clause), the personal item (no leaked request), Private mode, and the dangerous false-Missing. A mark passes when `passed * 10 >= total * 9`, and a mark with no case is not run. The rates give `passed of total, rate, low to high` with the Wilson interval of `interval(passed, total)`, then the unsure share, the first-try replies of each step, the tokens, the cost and failures. For a match-only run it holds the run facts, the `MatchResultRow` totals and the cost, and no label rates. `--compare OTHER` adds the cases whose level differs between the two runs, with the disagreement rate.
+
+The same command writes `runs/{run}/marks.md` (S10-M2-T8): a numbered list, in contract and playbook order, of every panel text that the AI wrote, with the text of its clause (or `No clause`) and its questions. A reading asks `Are the two readings really different?`, a question asks `Is it a question a person would send?`, and every AI text asks `True to the clause?`. After the panels it lists each clause that the playbook does not cover, with its type and `Is this type right?`. When `runs/{run}/marks.toml` holds `[[mark]]` tables of `number`, `question` and `ok`, the report adds the share of no answers for each question, and the clause type accuracy with its interval. A mark for a number or a question that the list does not hold returns 2.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
@@ -137,7 +196,7 @@ To open the page, run the command above on a test set, or use the `answers` conf
 
 `NoDetector` finds nothing. `build_cli_env` passes the Presidio detector in real use (stage 7), and a test may pass `NoDetector`. `draft_steps` is read, split, links, find and group. `sent_steps` runs these steps in order: the draft steps, anonymise (it reads the confirmed privacy list), sent_text (it builds the text that leaves the computer, with its map back), any `extra` step a test passes, match, extract, judge, text and types. Match is the AI step that matches the positions against the sent clauses; extract reads the values; judge gives the words positions their levels; text builds the panel of each label; types gives a type to each clause the playbook does not cover. The `read`, `sent_text` and `group` steps are version 2, and `find` is version 3 (stage 9: it reads the typed party details). `group` applies the saved changes to the list. The other steps are version 1. The read step uses the child process in real use. `names.py` holds `hide_names`, which turns the read and anonymise outputs into the known-name callable that `checking` receives. A clause heading is hidden like the clause text, so a known name in a heading never reaches a request.
 
-`match` reads the playbook snapshot raw record and the outputs of read, split, links, anonymise and sent_text. It cuts each clause's slice of the sent text through the placeholder map, builds the word list of each position that is unchanged from the starter (same id and topic), and calls `checking.match_positions` through `CallerAiClient`. It sends the `match_position`, `match_clause` and `match_pair` prompts, so its `StepSpec.prompt_steps` names them.
+`match` reads the playbook snapshot raw record and the outputs of read, split, links, anonymise and sent_text. It cuts each clause's slice of the sent text through the placeholder map, builds the word list of each position that is unchanged from the starter (same id and topic), and calls `checking.match_positions` through `CallerAiClient`. It sends the `match_position`, `match_clause` and `match_pair` prompts, so its `StepSpec.prompt_steps` names them. `match_step(batch_size=CLAUSE_BATCH_SIZE)` gives the number of clauses that one clause-pass call holds; `sent_steps` takes the default, so a review never changes its step cache key with the batch size (S10-M2-T2).
 
 `judge` reads the snapshot and the outputs of match, sent_text, split, read and anonymise. It calls `checking.judge_positions` for each matched words position, and sends the `judge` prompt.
 
