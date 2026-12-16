@@ -144,7 +144,8 @@ def check_value(
     start_point = item.start_point_as_written
     if not start_point and _is_days_value(unit):
         start_point = _start_point_of_quote(item.quote, unit)
-    reasons.extend(start_point_reasons(start_point))
+    if _is_days_value(unit):
+        reasons.extend(start_point_reasons(start_point))
 
     answer = _answer(item.answer)
     condition: Span | None = None

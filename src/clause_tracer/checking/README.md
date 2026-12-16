@@ -203,7 +203,8 @@ once more. The quote must stand once inside the cited sentences; its span is
 mapped to the original and `core.check_before_drawing` runs there. A refusal of
 the text half drops the evidence; a refusal of the page-box half keeps it with
 `placed=False`. Number, unit, range, amount, total and start point are read by
-code. An `answer` text that is not an `Answer` member reads as no answer. An
+code. The start-point rule applies to a value whose unit as written names days.
+An `answer` text that is not an `Answer` member reads as no answer. An
 unknown or empty sentence list counts as a failed quote check.
 
 ### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`

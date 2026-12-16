@@ -200,6 +200,39 @@ def test_other_start_point_adds_the_reason() -> None:
     assert ReasonCode.OTHER_START_POINT in value.reasons
 
 
+def test_a_start_point_of_a_value_in_months_adds_no_reason() -> None:
+    document, clause, sent, spans = _setup("The term is 12 months after this agreement ends.")
+    value, _ = _check(
+        _item(
+            quote="12 months after this agreement ends",
+            raw_value="12 months",
+            unit_as_written="months",
+            start_point_as_written="after this agreement ends",
+        ),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert ReasonCode.OTHER_START_POINT not in value.reasons
+
+
+def test_a_start_point_of_a_value_without_a_unit_adds_no_reason() -> None:
+    document, clause, sent, spans = _setup("The fee is 12 after this agreement ends.")
+    value, _ = _check(
+        _item(
+            quote="12 after this agreement ends",
+            raw_value="12",
+            start_point_as_written="after this agreement ends",
+        ),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert ReasonCode.OTHER_START_POINT not in value.reasons
+
+
 def test_a_missing_start_point_is_read_from_the_quote() -> None:
     document, clause, sent, spans = _setup("Payment is due within 60 days of delivery.")
     value, _ = _check(
