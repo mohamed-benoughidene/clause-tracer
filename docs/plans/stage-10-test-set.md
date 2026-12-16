@@ -482,7 +482,7 @@ The owner runs the public sample once with the new request body. It shows that a
 - After a limit stop or any other failure, nobody runs `resume` or `send` again without a new yes.
 - Only replies to the public sample go into this repository.
 
-- [ ] **S10-M3-T1: save real replies as test cases (`cli/set_fixtures.py`)**
+- [x] **S10-M3-T1: save real replies as test cases (`cli/set_fixtures.py`)**
   - **Build:**
     - `real_case(record: AiRecord) -> dict[str, object]`: the keys `id` (`"real_" + record.request.step`), `source` (`"recorded"`), `why` (`"A real reply to the public sample, with reasoning off."`), `request` (`"cached_private"`), `exchanges` (one with `status` 200, empty `headers`, and `body` = `record.reply.raw_body.decode("utf-8")`), `expect` (`{"reply": {...}}`, with the keys `text`, `model_used`, `provider_used`, `generation_id`, `input_tokens`, `cached_input_tokens`, `output_tokens` and `cost_usd`, the last as `str` or `None`, taken from `record.reply`) and `requests` 1. It raises `ValueError("no reply")` when `record.reply` is `None`.
     - `main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int`, run as `python -m clause_tracer.cli.set_fixtures --review ID [--out PATH] [--count-only]`. `--out` has no default, and without `--count-only` a missing `--out` returns 2. Before it writes, it decodes the latest derived `read` record of the review as a `Document`, and takes the `sha256` of `document.text` in UTF-8. When that is not in `PUBLIC_SAMPLE_TEXTS`, it prints `not the public sample`, writes nothing and returns 1: a review of a private contract must never reach this repository. `PUBLIC_SAMPLE_TEXTS: Final[frozenset[str]]` holds these four values, read with `read_file_in_child` on 13 Dec 2026:
@@ -771,3 +771,4 @@ None.
 | 16 Dec 2026 | S10-M2-T7 | The run date is the date of the newest record file | A `RunRecord` holds no date | No |
 | 16 Dec 2026 | S10-M2-T7 | `mark_passes(passed, total)` is a public helper; a missing `planted.toml` gives a passing planted gate with the case `no planted.toml` | The two 89/100 and 90/100 tests cannot build 100 cases from 11 positions | No |
 | 16 Dec 2026 | S10-M2-T8 | `marks.md` lines are `N. {text}`, then an indented `Clause:` or `Type:` line, then one `- {question}` line for each question; a bad `marks.toml` returns 2 | The plan names the content, not the layout | No |
+| 16 Dec 2026 | S10-M3-T1 | In `main`, the check for no reply (`not ready`, return 2) and the `--count-only` branch run before the public sample check; the sample check runs only on the path that writes | `--count-only` writes nothing, and step 10 of T2 counts an earlier review of the same public sample; the plan says the sample check comes before the write | No |
