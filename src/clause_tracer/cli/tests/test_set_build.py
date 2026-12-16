@@ -1,6 +1,9 @@
-"""The injected variants of the test set (S10-M4-T1)."""
+"""The injected variants and built absence cases of the test set (S10-M4-T1, S10-M4-T2)."""
 
 import hashlib
+import json
+import re
+import tomllib
 from pathlib import Path
 
 from clause_tracer.cli.answer_keys import (
@@ -10,9 +13,18 @@ from clause_tracer.cli.answer_keys import (
     Quote,
     dump_key,
     load_complete_key,
+    load_key,
 )
 from clause_tracer.cli.contract_set import ContractText, blocks, list_contracts, read_contract
-from clause_tracer.cli.set_build import PLANTED_LINE, build_injected, inject
+from clause_tracer.cli.set_build import (
+    NUMBER_PREFIX,
+    PLANTED_LINE,
+    build_built,
+    build_injected,
+    check_rewording,
+    choose,
+    inject,
+)
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.tests.sample_set import sample_folder, sample_key
 from clause_tracer.core import Document, FileKind, Level, PositionId
@@ -102,3 +114,174 @@ def test_build_injected_writes_the_folder(tmp_path: Path) -> None:
     assert sorted(path.stem for path in (target / "contracts").glob("*.md")) == ["a", "b"]
     assert sorted(path.stem for path in (target / "keys" / "tables").glob("*.toml")) == ["a", "b"]
     assert sorted(path.stem for path in (target / "parties").glob("*.toml")) == ["a", "b"]
+
+
+def _rewording_text(body: str) -> str:
+    digits = " ".join(re.findall(r"\d+", body))
+    return f"Reworded text. {digits}".strip()
+
+
+def _write_rewordings(folder: Path) -> None:
+    contract = _contract(folder)
+    key = sample_key(contract.text)
+    found = blocks(contract.text, contract.clauses)
+    lines: list[str] = []
+    for answer in key.answers:
+        for block in found:
+            raw = contract.text[block.start : block.end]
+            if not answer.quotes or not all(
+                block.start <= quote.start and quote.end <= block.start + len(raw)
+                for quote in answer.quotes
+            ):
+                continue
+            match = NUMBER_PREFIX.match(raw)
+            body = (raw[match.end() :] if match is not None else raw).rstrip()
+            lines.extend(
+                (
+                    "[[rewording]]",
+                    f"contract = {json.dumps(contract.id)}",
+                    f"position = {json.dumps(str(answer.position_id))}",
+                    f"text = {json.dumps(_rewording_text(body))}",
+                )
+            )
+            break
+    (folder / "rewordings.toml").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+
+
+def _built(tmp_path: Path) -> Path:
+    folder = sample_folder(tmp_path)
+    _write_rewordings(folder)
+    build_built(folder, _text_reader)
+    return folder
+
+
+def _cases(folder: Path) -> list[dict[str, object]]:
+    data = tomllib.loads((folder / "built" / "built.toml").read_text(encoding="utf-8"))
+    cases: list[dict[str, object]] = data["case"]
+    return cases
+
+
+def _case_text(folder: Path, case: dict[str, object]) -> str:
+    return (folder / "built" / "contracts" / f"{case['id']}.md").read_text(encoding="utf-8")
+
+
+def _case_key(folder: Path, case: dict[str, object]) -> AnswerKey:
+    return load_key(
+        (folder / "built" / "keys" / "tables" / f"{case['id']}.toml").read_text(encoding="utf-8")
+    )
+
+
+def _target_answer(key: AnswerKey, case: dict[str, object]) -> KeyAnswer:
+    return next(
+        answer for answer in key.answers if answer.position_id == PositionId(str(case["position"]))
+    )
+
+
+def _numbers(text: str) -> list[int]:
+    document = read_text_file(text.encode("utf-8"), kind=FileKind.TEXT, name="built.md")
+    found: list[int] = []
+    for block in blocks(document.text, split_clauses(document)):
+        match = re.match(r"[ \t#*]*(\d+)\. ", document.text[block.start : block.end])
+        if match is not None:
+            found.append(int(match.group(1)))
+    return found
+
+
+def test_choose_takes_priority_first_with_no_pair_twice() -> None:
+    priority = [("a", PositionId(str(number))) for number in range(12)]
+    other = [("b", PositionId("0")), ("a", PositionId("0")), ("c", PositionId("1"))]
+    chosen = choose(priority, other, 0)
+    assert chosen[:10] == tuple(priority[:10])
+    assert chosen[10:] == (other[0], other[2])
+    assert len(set(chosen)) == len(chosen)
+    turned = choose(priority, other, 1)
+    assert turned[:10] == tuple(priority[10:] + priority[:8])
+
+
+def test_excerpt_numbers_follow_on(tmp_path: Path) -> None:
+    folder = _built(tmp_path)
+    checked = 0
+    for case in _cases(folder):
+        if case["kind"] not in {"removed", "reworded", "denial"}:
+            continue
+        checked += 1
+        numbers = _numbers(_case_text(folder, case))
+        assert numbers == list(range(1, len(numbers) + 1))
+    assert checked
+
+
+def test_removed_case_has_a_missing_answer(tmp_path: Path) -> None:
+    folder = _built(tmp_path)
+    case = next(one for one in _cases(folder) if one["kind"] == "removed")
+    answer = _target_answer(_case_key(folder, case), case)
+    assert answer.kind is AnswerKind.MISSING
+    assert answer.quotes == ()
+    assert answer.numbers == ()
+    assert answer.level is None
+
+
+def test_schedule_and_crossref_keep_the_words_in_a_clause_of_their_own(tmp_path: Path) -> None:
+    folder = _built(tmp_path)
+    checked = 0
+    for case in _cases(folder):
+        if case["kind"] not in {"schedule", "crossref"}:
+            continue
+        checked += 1
+        text = _case_text(folder, case)
+        quote = _target_answer(_case_key(folder, case), case).quotes[0]
+        document = read_text_file(text.encode("utf-8"), kind=FileKind.TEXT, name="built.md")
+        holding = next(
+            clause
+            for clause in split_clauses(document)
+            if clause.span.start <= quote.start < clause.span.end
+        )
+        match = re.search(r"The terms set out in clause (\d+) apply\.", text)
+        k = int(match.group(1)) if match is not None else 0
+        assert holding.number == str(k) or holding.id == "S9.1"
+    assert checked
+
+
+def test_denial_line_follows_the_block(tmp_path: Path) -> None:
+    folder = _built(tmp_path)
+    case = next(one for one in _cases(folder) if one["kind"] == "denial")
+    text = _case_text(folder, case)
+    index = text.index("Nothing in this Agreement is about ")
+    before = text[:index]
+    assert before.endswith("\n\n")
+    source = _contract(folder)
+    source_answer = next(
+        answer
+        for answer in sample_key(source.text).answers
+        if answer.position_id == PositionId(str(case["position"]))
+    )
+    block = next(
+        block
+        for block in blocks(source.text, source.clauses)
+        if all(
+            block.start <= quote.start and quote.end <= block.end for quote in source_answer.quotes
+        )
+    )
+    raw = source.text[block.start : block.end]
+    match = NUMBER_PREFIX.match(raw)
+    body = (raw[match.end() :] if match is not None else raw).rstrip()
+    assert before.endswith(body + "\n\n")
+
+
+def test_rewording_with_a_search_word_is_refused() -> None:
+    assert check_rewording("30 days", "payment terms are 30 days", PositionId("1")) == "search word"
+
+
+def test_rewording_with_another_number_is_refused() -> None:
+    assert check_rewording("30 days", "60 days", PositionId("1")) == "numbers"
+    assert check_rewording("30 days", "30 days", PositionId("1")) is None
+
+
+def test_every_built_key_loads_as_complete(tmp_path: Path) -> None:
+    folder = _built(tmp_path)
+    cases = _cases(folder)
+    assert cases
+    for case in cases:
+        text = _case_text(folder, case)
+        key = _case_key(folder, case)
+        loaded = load_complete_key(dump_key(key), load_starter(), text=text)
+        assert loaded.text_sha256 == hashlib.sha256(text.encode("utf-8")).hexdigest()
