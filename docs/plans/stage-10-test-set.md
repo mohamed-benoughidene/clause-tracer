@@ -756,7 +756,7 @@ Milestone 5 cannot start its first paid run until this milestone is merged. Task
 - **Left out on purpose:** the reasoning setting. It is the only part that needs a paid probe, and the fix does not need it.
 - **Price.** The second try adds at most 4,000 output tokens × $0.50 per million = $0.002 for each cut call. The worst case of one group is the step's own tries, each with two cut tries. These figures are for one call. Most steps make 2 tries: 2 × (2,000 + 4,000) = 12,000 output tokens, about $0.006. The AI-text step makes 3 tries: 18,000 output tokens, about $0.009. Add the input of each try. At 10% cut calls, the 69 calls of the sample run on 13 Dec 2026 add about $0.02. The output price is $0.50 per million for prompts up to 100,000 tokens (Anthropic's model page, read 16 Dec 2026); read it again before each run.
 
-- [ ] **S10-M6-T1: one rule says a reply was cut off (`adapters/openrouter`)**
+- [x] **S10-M6-T1: one rule says a reply was cut off (`adapters/openrouter`)**
   - **Build:** `adapters/openrouter/cut_off.py`: `def reply_is_cut_off(reply: AiReply) -> bool`. It reads `reply.raw_body` as JSON and returns true only when `choices[0]["finish_reason"] == "length"`. A body that is not JSON, has no `choices`, or has another value gives false. It never raises. Export it in `adapters/openrouter/__init__.py`. No shape changes. Add a row for it to the README of the adapter.
   - **Also in this task:** `reply.py` `_reply_from` needs `content` to be a string, so a cut reply with `content: null` is a failure and never reaches the runner (it would be asked again at the same limit, which is the waste this milestone stops). Change it: when `content` is `None` and `choices[0]["finish_reason"] == "length"`, read the text as `""`. Any other null content stays a failure (the case `err_200_text_is_not_a_string` keeps its answer). Fix the docstring of `reply.py` (it says the step's check refuses a cut reply and asks again at the same limit) and the "Output shape" line of the README of the adapter.
   - **Files:** `adapters/openrouter/cut_off.py`, `adapters/openrouter/reply.py`, `adapters/openrouter/__init__.py`, `adapters/openrouter/tests/test_cut_off.py`, `adapters/openrouter/tests/test_reply.py`, `adapters/openrouter/README.md`.
@@ -765,7 +765,7 @@ Milestone 5 cannot start its first paid run until this milestone is merged. Task
   - **Rules:** Constitution D8, S3.
   - **Depends on:** None
 
-- [ ] **S10-M6-T2: the runner asks again once at the larger limit (`cli/runner.py`)**
+- [x] **S10-M6-T2: the runner asks again once at the larger limit (`cli/runner.py`)**
   - **Build:**
     - Constant `RETRY_MAX_TOKENS: Final[int] = 4000  # [Assumption]` in `cli/runner.py` (open question 14: the owner picks the number).
     - `_StepAiCaller.call` keeps its signature. Its present body becomes the private method `_call_once(request, *, attempt) -> AiReply` (cache lookup, call, save record, `CallFinished` event). `call` builds the request, calls `_call_once`, and when `reply_is_cut_off(reply)` (from `clause_tracer.adapters.openrouter`) calls `_call_once(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS), attempt=attempt)` and returns that reply. It never asks a third time.
@@ -778,7 +778,7 @@ Milestone 5 cannot start its first paid run until this milestone is merged. Task
   - **Rules:** Constitution D8; [system design 3.4](../system-design.md#34-the-shapes).
   - **Depends on:** S10-M6-T1
 
-- [ ] **S10-M6-T3: the spend guard counts the retry, and the table is redone**
+- [x] **S10-M6-T3: the spend guard counts the retry, and the table is redone**
   - **Build:**
     - `cli/tests/test_runner.py`: `test_both_tries_of_a_cut_off_call_are_counted` (the runner with a `SpendGuard` as `deps.ai_client` over a scripted inner client with two replies of known cost; `run_spent` equals their sum).
     - `cli/tests/test_spend_guard.py`: `test_retry_that_reads_no_cache_is_counted_as_a_miss` (a cut retry has the same messages as the first try; the first try wrote the cache, so a retry that reads zero cached tokens is a real miss and is counted).
@@ -892,3 +892,4 @@ None.
 | 16 Dec 2026 | S10-M4-T3 | `--clean` takes a folder (`--clean DIR`); for a built run the overall rates also count only the target positions, and the built section comes after the rates | The plan names the argument and the gates, not the layout | No |
 | 16 Dec 2026 | S10-M4-T1 | After the box built T1, the planner added the read-back of each written injected contract (`the text changed when read: {id}`), with its test | The milestone rule says both builders read each file back; the box built it for the built cases only | No |
 | 16 Dec 2026 | S10-M4-T2 | A reworded case whose new text the reader splits into more than one block is skipped, with one line on stderr, and the kind has fewer cases; `_Unbuildable` and a test are added | Real run: contract-05 position 4 (a heading and two paragraphs) reads back as three blocks in the excerpt, so the key quote lies in no one block; a control with the unchanged text fails the same way. The owner chose to skip it and accept 19 reworded cases (16 Dec 2026) | Yes |
+| 16 Dec 2026 | S10-M6-T2 | `cli/tests/test_set_fixtures.py` did not exist, so the box created it with the one named test; the review added `max(request.max_tokens, RETRY_MAX_TOKENS)` so a retry never lowers the limit, a `RecursionError` catch in `reply_is_cut_off` and two tests (`test_body_nested_too_deep_is_not_cut_off`, `test_count_line_counts_both_tries_of_a_cut_pair`) | The plan named a file that was not there; the review found the other three points | No |
