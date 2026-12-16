@@ -168,6 +168,20 @@ A finished contract gets a `RunRecord` with `done=True`, built from the store: t
 
 `--strict` reads no contract of the folder. It sends one invented clause, with a planted instruction in its last sentence, to the first starter position. Then it writes `runs/{run}/strict.json`: one object for each call with `step`, `call_key`, `model`, `schema_id`, `max_tokens`, `messages`, `reply` and `raw_body`. It prints `Strict reply shape: held.` and returns 0 when no `(step, call_key)` was asked twice and no position is `CallFailed`; else it prints `Strict reply shape: broken.` and returns 1. A reply body with a key or a header prints `redaction: {kind}`, writes nothing and returns 1. It checks the model before any call, and it checks no key and no parties file of a contract.
 
+## Real replies as test cases
+
+`set_fixtures.py` turns the real replies of one review into cases of the OpenRouter contract suite (S10-M3-T1).
+
+```bash
+python -m clause_tracer.cli.set_fixtures --review ID [--out PATH] [--count-only]
+```
+
+`real_case(record)` turns one AI record into one case: the id `real_{step}`, the source `recorded`, the why `A real reply to the public sample, with reasoning off.`, the request `cached_private`, one exchange with status 200 and the raw body as its body, the expected reply fields (`text`, `model_used`, `provider_used`, `generation_id`, `input_tokens`, `cached_input_tokens`, `output_tokens` and `cost_usd` as a string or null), and `requests` 1. A record without a reply raises `ValueError("no reply")`.
+
+`--out` is required unless `--count-only` is given. Before it writes, the command reads the latest derived `read` record as a `Document` and hashes its text. When the hash is not in `PUBLIC_SAMPLE_TEXTS`, the four hashes of the public sample files, it prints `not the public sample`, writes nothing and returns 1, so a review of a private contract never reaches this repository. It takes the first record with a reply and no error for each step, and checks each raw body with `set_files.redaction_kind` against the names and addresses of the latest `PARTY_DETAILS` record. A hit prints `redaction: {kind}`, writes nothing and returns 1. Otherwise it writes the cases with `json.dumps(cases, indent=1, ensure_ascii=False)` and a final line break.
+
+It prints `calls {N}, output tokens {T}, largest {L}, failed groups {F}`, or `not ready {ID}` and returns 2 when no record holds a reply. `N`, `T` and `L` count every record with a reply. `F` counts the `match_clause` call keys whose last record has an error, no reply, or a reply that `parse_reply(ClausePassReply, ...)` refuses. `--count-only` prints that line, with no redaction check and no write.
+
 ## The scoring of a test set
 
 `set_score.py` compares one saved record with one answer key (S10-M2-T6). It is pure code with no file access.

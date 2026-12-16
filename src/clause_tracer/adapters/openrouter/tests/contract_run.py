@@ -40,6 +40,9 @@ HEADER_NAMES = frozenset(
 
 def load_cases() -> list[dict[str, Any]]:
     cases: list[dict[str, Any]] = json.loads((CONTRACT / "cases.json").read_text(encoding="utf-8"))
+    real = CONTRACT / "real_cases.json"
+    if real.exists():
+        cases.extend(json.loads(real.read_text(encoding="utf-8")))
     return cases
 
 
