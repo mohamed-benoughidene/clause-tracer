@@ -610,11 +610,12 @@ The phrases: 1 `a payment date`, 2 `a deposit`, 3 `a late payment fee`, 4 `payme
   - **Rules:** [testing strategy 7.3 and 7.4](../testing-strategy.md#73-relations-that-must-hold).
   - **Depends on:** S10-M2-T7, S10-M4-T2
 
-- [ ] **S10-M4-T4: the rewordings (Owner)**
+- [x] **S10-M4-T4: the rewordings (Owner)**
   - **Build:** the planner runs `set_build ... rewordings`. The lead agent drafts one rewording for each line: the same meaning and the same numbers, with none of the position's search words. A stronger model reads each rewording beside the old clause and says if the meaning changed, as for the changes of S10-M1-T11. `check_rewording` passes on each. The owner reads each old clause beside the new one in the chat and says yes or what to change. Only then the agent saves `rewordings.toml`, exactly as approved.
   - **Files:** private repository: `rewordings.toml`.
   - **Tests first:** None.
   - **Done when:** the owner says in chat that the rewordings are right.
+  - **Result (16 Dec 2026):** the owner approved all 20 rewordings in chat. They are saved in the private repository as `rewordings.toml` (commit `5aa0266`, not pushed). 19 are built; contract-05 position 4 is kept only so the build does not stop with `no rewording`, and its case is skipped. Each draft passes `check_rewording`, and a dry build on a scratch copy gave 19 reworded cases and 99 cases in all.
   - **Rules:** Constitution T11.
   - **Depends on:** S10-M1-T12, S10-M4-T2
 
