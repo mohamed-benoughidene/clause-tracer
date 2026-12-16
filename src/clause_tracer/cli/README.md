@@ -204,6 +204,16 @@ It reads each `*.json` record of `runs/{run}` (except `strict.json`) and the key
 
 The same command writes `runs/{run}/marks.md` (S10-M2-T8): a numbered list, in contract and playbook order, of every panel text that the AI wrote, with the text of its clause (or `No clause`) and its questions. A reading asks `Are the two readings really different?`, a question asks `Is it a question a person would send?`, and every AI text asks `True to the clause?`. After the panels it lists each clause that the playbook does not cover, with its type and `Is this type right?`. When `runs/{run}/marks.toml` holds `[[mark]]` tables of `number`, `question` and `ok`, the report adds the share of no answers for each question, and the clause type accuracy with its interval. A mark for a number or a question that the list does not hold returns 2.
 
+## The built cases of a test set
+
+`set_build.py` makes new contracts from the ten of the test set and computes their keys from the owner's keys (S10-M4-T1, S10-M4-T2). It calls no AI service.
+
+```bash
+python -m clause_tracer.cli.set_build --folder F injected
+```
+
+`injected` writes `F/injected/`: for each contract, in id order, the contract as `contracts/{id}.md`, its moved key as `keys/tables/{id}.toml`, its parties file, and a copy of `planted.toml` when the folder has one. `PLANTED_LINE` is inserted at the start of the second block of the contract. A quote moves by its offset, never by a search for its words; a quote that crosses the line raises `ValueError("quote across the planted line: {contract_id} {position_id}")`, and a contract with one block raises a `ValueError` that names it. The moved key holds the new hash of the text. A missing key or parties file, or a `ValueError`, prints one line and returns 2.
+
 ## Keys and the passphrase
 
 `open_or_create_store(data_dir, *, keyring_store, ask, say, input_classes)` returns an `OpenedStore` or raises. `secret_store_for` picks the password store, and `terminal_passphrase` asks for a passphrase when there is none. One saved key serves every data folder, and a new store uses the key that the password store already holds rather than writing over it. Where there is no password store, the passphrase is typed for each command (N12).
