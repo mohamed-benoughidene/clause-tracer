@@ -1,23 +1,13 @@
 """The runner of the paid test set (S10-M2-T4, S10-M2-T5)."""
 
 import dataclasses
-import hashlib
 import json
 from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-import clause_tracer.ingest
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend
-from clause_tracer.cli.answer_keys import (
-    AnswerKey,
-    AnswerKind,
-    KeyAnswer,
-    Quote,
-    dump_key,
-    rule_sha256,
-)
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.keys import OPENROUTER_KEY_ID
@@ -26,33 +16,23 @@ from clause_tracer.cli.set_files import RunRecord, read_record
 from clause_tracer.cli.set_run import main
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.sample_set import PARTY, sample_folder
 from clause_tracer.core import (
     AiClient,
     AiReply,
     AiRequest,
     CallInputs,
-    Level,
     NetworkUnavailableError,
-    NumberRule,
-    Position,
     PrivacyMode,
     ReplayAiClient,
     Usage,
-    WordsRule,
-    YesNoRule,
 )
-from clause_tracer.core.scans import NUMBER_PATTERN
-from clause_tracer.core.tests.owner_tables import as_enum, as_str, load_table
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
 REPLAY = ROOT / "tests" / "fixtures" / "stage8" / "replay.json"
-SPEC_TABLE = ROOT / "src" / "clause_tracer" / "core" / "tests" / "tables" / "spec_14_5.toml"
-EVIDENCE_TABLE = ROOT / "tests" / "tables" / "stage8_evidence.toml"
 
 MODEL = "anthropic/claude-haiku-5.5"
 RECORDED_MODEL = "m1"
-PARTY = "Zebulon Quillfeather"
 RUN_LIMIT = "0.25"
 STRICT_KEYS = frozenset(
     {"step", "call_key", "model", "schema_id", "max_tokens", "messages", "reply", "raw_body"}
@@ -176,110 +156,6 @@ def _factory(fake: AiClient) -> ClientFactory:
     return make
 
 
-def _levels() -> dict[str, Level]:
-    table = load_table(
-        SPEC_TABLE,
-        case_keys=frozenset({"id", "position", "level", "reasons", "written_by"}),
-        required=frozenset({"id", "position", "level"}),
-    )
-    return {
-        as_str(row["position"], "position"): as_enum(Level, row["level"], "level")
-        for row in table.cases
-    }
-
-
-def _quotes() -> dict[str, str]:
-    table = load_table(
-        EVIDENCE_TABLE,
-        case_keys=frozenset({"id", "kind", "position", "clause", "quote", "type", "place"}),
-        required=frozenset({"id", "kind"}),
-    )
-    quotes: dict[str, str] = {}
-    for row in table.cases:
-        if row["kind"] != "position":
-            continue
-        quote = as_str(row["quote"], "quote")
-        if quote:
-            quotes[as_str(row["position"], "position")] = quote
-    return quotes
-
-
-def _answer(
-    position: Position,
-    kind: AnswerKind,
-    *,
-    numbers: tuple[Decimal, ...] = (),
-    level: Level | None = None,
-    quotes: tuple[Quote, ...] = (),
-) -> KeyAnswer:
-    return KeyAnswer(
-        position_id=position.id,
-        rule_sha256=rule_sha256(position),
-        kind=kind,
-        numbers=numbers,
-        no_limit=False,
-        level=level,
-        quotes=quotes,
-        later=False,
-    )
-
-
-def _key(text: str) -> AnswerKey:
-    """The owner's key of the sample, with the values of Spec 14.5."""
-
-    levels = _levels()
-    quotes = _quotes()
-    answers: list[KeyAnswer] = []
-    for position in load_starter().positions:
-        quote = quotes.get(position.id, "")
-        start = text.find(quote) if quote else -1
-        if start < 0:
-            answers.append(_answer(position, AnswerKind.MISSING))
-            continue
-        spans = (Quote(start=start, end=start + len(quote), text=quote),)
-        rule = position.rule
-        if isinstance(rule, NumberRule):
-            numbers = tuple(
-                Decimal(found.group(0).replace(",", "")) for found in NUMBER_PATTERN.finditer(quote)
-            )
-            if numbers:
-                answers.append(_answer(position, AnswerKind.NUMBERS, numbers=numbers, quotes=spans))
-            else:
-                answers.append(_answer(position, AnswerKind.MISSING))
-        elif isinstance(rule, YesNoRule):
-            kind = AnswerKind.YES if levels[position.id] == rule.yes_level else AnswerKind.NO
-            answers.append(_answer(position, kind, quotes=spans))
-        elif isinstance(rule, WordsRule):
-            answers.append(
-                _answer(position, AnswerKind.LEVEL, level=levels[position.id], quotes=spans)
-            )
-        else:
-            raise AssertionError("a position has a known rule")
-    return AnswerKey(
-        contract_id="sample",
-        text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-        answers=tuple(answers),
-    )
-
-
-def _folder(tmp_path: Path, *, ids: tuple[str, ...] = ("sample",)) -> Path:
-    """One run folder: the public sample under each id, with its key and parties."""
-
-    folder = tmp_path / "set"
-    (folder / "contracts").mkdir(parents=True)
-    (folder / "keys" / "tables").mkdir(parents=True)
-    (folder / "parties").mkdir()
-    text = SAMPLE.read_text(encoding="utf-8")
-    key = dump_key(_key(text))
-    for one in ids:
-        # Bytes, not write_text: on Windows write_text turns "\n" into "\r\n", and then
-        # the contract no longer matches the hash in the key.
-        (folder / "contracts" / f"{one}.txt").write_bytes(text.encode("utf-8"))
-        (folder / "keys" / "tables" / f"{one}.toml").write_bytes(key.encode("utf-8"))
-        (folder / "parties" / f"{one}.toml").write_bytes(f'your_name = "{PARTY}"\n'.encode())
-    return folder
-
-
 def _env(tmp_path: Path, *, model: str = MODEL, ai_client: AiClient | None = None) -> CliEnv:
     """One app environment with the fake password store that holds a key."""
 
@@ -324,7 +200,7 @@ def _run(
 
 
 def test_a_run_writes_one_complete_record(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     env = _env(tmp_path)
     fake = FakeAi()
     assert _run(env, folder, fake=fake) == 0
@@ -344,7 +220,7 @@ def test_a_run_writes_one_complete_record(tmp_path: Path) -> None:
 
 
 def test_private_mode_is_on_for_every_request(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     fake = FakeAi()
     assert _run(_env(tmp_path), folder, fake=fake) == 0
     record = read_record(folder / "runs" / "r1" / "sample.json")
@@ -354,7 +230,7 @@ def test_private_mode_is_on_for_every_request(tmp_path: Path) -> None:
 
 
 def test_missing_key_sends_nothing(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     (folder / "keys" / "tables" / "sample.toml").unlink()
     env = _env(tmp_path)
     fake = FakeAi()
@@ -365,7 +241,7 @@ def test_missing_key_sends_nothing(tmp_path: Path) -> None:
 
 
 def test_wrong_default_model_sends_nothing(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     env = _env(tmp_path, model=RECORDED_MODEL)
     fake = FakeAi()
     assert _run(env, folder, fake=fake) == 2
@@ -374,7 +250,7 @@ def test_wrong_default_model_sends_nothing(tmp_path: Path) -> None:
 
 
 def test_the_run_limit_holds_across_two_contracts(tmp_path: Path) -> None:
-    folder = _folder(tmp_path, ids=("a", "b"))
+    folder = sample_folder(tmp_path, ids=("a", "b"))
     env = _env(tmp_path)
     counting = FakeAi()
     assert _run(env, folder, run="count", fake=counting, contracts="a") == 0
@@ -392,7 +268,7 @@ def test_the_run_limit_holds_across_two_contracts(tmp_path: Path) -> None:
 
 
 def test_a_done_contract_is_not_sent_again(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     env = _env(tmp_path)
     assert _run(env, folder) == 0
     again = FakeAi()
@@ -401,7 +277,7 @@ def test_a_done_contract_is_not_sent_again(tmp_path: Path) -> None:
 
 
 def test_a_stopped_run_resumes_and_repeats_no_call(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     env = _env(tmp_path)
     first = FakeAi(fail_step="extract")
     assert _run(env, folder, fake=first) != 0
@@ -418,7 +294,7 @@ def test_a_stopped_run_resumes_and_repeats_no_call(tmp_path: Path) -> None:
 
 
 def test_no_request_holds_a_party_name(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     fake = FakeAi()
     assert _run(_env(tmp_path), folder, fake=fake) == 0
     texts = "\n".join(message.text for request in fake.requests for message in request.messages)
@@ -429,7 +305,7 @@ def test_no_request_holds_a_party_name(tmp_path: Path) -> None:
 
 
 def test_match_only_sends_only_matching_steps(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     fake = FakeAi()
     assert _run(_env(tmp_path), folder, fake=fake, match_only=True) == 0
     assert fake.requests
@@ -444,7 +320,7 @@ def test_match_only_sends_only_matching_steps(tmp_path: Path) -> None:
 
 
 def test_batch_size_reaches_the_clause_pass(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     env = _env(tmp_path)
     one = CountingAi()
     assert _run(env, folder, run="one", fake=one, match_only=True, batch_size=1) == 0
@@ -462,7 +338,7 @@ def test_batch_size_reaches_the_clause_pass(tmp_path: Path) -> None:
 
 
 def test_strict_held(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     env = _env(tmp_path, ai_client=StrictAi())
     assert _run(env, folder, strict=True) == 0
     assert "Strict reply shape: held." in env.stdout.getvalue()
@@ -470,7 +346,7 @@ def test_strict_held(tmp_path: Path) -> None:
 
 
 def test_strict_broken_by_one_plain_reply(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     ai = StrictAi(plain=True)
     env = _env(tmp_path, ai_client=ai)
     assert _run(env, folder, strict=True) == 1
@@ -480,7 +356,7 @@ def test_strict_broken_by_one_plain_reply(tmp_path: Path) -> None:
 
 
 def test_strict_writes_the_replies(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     held_env = _env(tmp_path, ai_client=StrictAi())
     assert _run(held_env, folder, run="held", strict=True) == 0
     held: Any = json.loads((folder / "runs" / "held" / "strict.json").read_text(encoding="utf-8"))
@@ -508,7 +384,7 @@ def test_strict_writes_the_replies(tmp_path: Path) -> None:
 
 
 def test_strict_wrong_default_model_sends_nothing(tmp_path: Path) -> None:
-    folder = _folder(tmp_path)
+    folder = sample_folder(tmp_path)
     ai = StrictAi()
     env = _env(tmp_path, model=RECORDED_MODEL, ai_client=ai)
     assert _run(env, folder, strict=True) == 2

@@ -286,7 +286,7 @@ def sent_text_step() -> StepSpec:
 STARTER_KEYWORDS = Path(__file__).parent / "starters" / "starter_keywords.toml"
 
 
-def _starter_word_lists(playbook: Playbook) -> dict[PositionId, WordList]:
+def starter_word_lists(playbook: Playbook) -> dict[PositionId, WordList]:
     """The word list of each position that is unchanged from the starter.
 
     A position keeps its list only when both its id and its topic equal those
@@ -363,7 +363,7 @@ def match_step(batch_size: int = CLAUSE_BATCH_SIZE) -> StepSpec:
         return match_positions(
             positions=playbook.positions,
             clauses=_clause_texts(call),
-            word_lists=_starter_word_lists(playbook),
+            word_lists=starter_word_lists(playbook),
             hide_names=hide_names(call.outputs),
             ai=CallerAiClient(call.ai),
             settings=CheckingCallSettings(
