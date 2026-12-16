@@ -889,9 +889,13 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution T11 (the gate result of `base-1` changes by the rule, not by an expected value of a test), D8, S3.
   - **Depends on:** None
 
-- [ ] **S10-M8-T5: a conditional yes, keys or spec (written after open question 18)**
-  - **Build:** written after the owner answers open question 18.
-  - **Depends on:** open question 18
+- [ ] **S10-M8-T5: a conditional yes stays unsure; the owner corrects the keys (no code)**
+  - **Build:** none. The owner chose option 1 of question 18 on 16 Dec 2026: the app keeps Spec 5 rule 2. The 12 cases of `base-1` where the reason is `conditional_yes` and the key has a firm answer are listed by contract id and position id in the planner's Result line, and the owner checks each in S10-M5-T3. A key changes only with its own clause and its own reason in `key-changes.md` (question 12). No key changes in this milestone.
+  - **Files:** this plan.
+  - **Tests first:** None.
+  - **Done when:** the Result line lists the 12 cases (ids only).
+  - **Rules:** Constitution T11; question 12.
+  - **Depends on:** None
 
 - [ ] **S10-M8-T6: a found clause with no value (written after open question 19)**
   - **Build:** written after the owner answers open question 19, and after the planner traces the 14 cases for the matching (a free read of the saved `match_position` and `match_clause` replies).
@@ -905,9 +909,22 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution D8.
   - **Depends on:** None
 
-- [ ] **S10-M8-T8: measure the fixes on the saved replies (written after T3 to T6)**
-  - **Build:** written after T3 to T6. A free tool sends the saved replies of `base-1` through the current code and prints how each label changes. It refuses any request that has no saved reply, so it can never make a paid call.
-  - **Depends on:** S10-M8-T3 to T6
+- [ ] **S10-M8-T8: replay the saved replies of a run through the current code (free)**
+  - **Build:** a new module `cli/replay.py` with `python -m clause_tracer.cli.replay --review ID`, and these parts.
+    1. `replay_labels(env: CliEnv, review_id: ReviewId) -> ReplayResult`, where `ReplayResult` is a frozen dataclass with `old: tuple[ToolLabel, ...]` and `new: tuple[ToolLabel, ...]`.
+    2. Inside `with open_engine(env) as engine:` read the review row (`engine.store.load_review`), the AI records (`load_records`), every raw record (`load_raw` for each `RawKind`) and the playbook (`load_playbook(row.playbook_id)`). Nothing is written to the engine store (Constitution D8).
+    3. Build an `InMemoryReviewStore` (from `core.fakes`). Copy the review row into it with the status `ReviewStatus.RUNNING`, then copy every raw record with `save_raw` and the playbook. The AI records and the derived records are not copied.
+    4. Build `ReplayAiClient({record.request_sha256: record.reply for record in records if record.reply is not None})`. Build the deps with `dataclasses.replace(engine.deps, store=memory, ai_client=client)`.
+    5. Run `run_sent_review(review_id, sent_steps_for(env, engine, row), deps, flag)` with the cancel flag of `env.new_cancel_flag()`. The step list is the one a real send uses.
+    6. The result must be `ReviewStatus.READY_TO_CHECK`. If a request has no saved reply, the fake raises `UnrecordedRequest`; the run then ends with another status. In that case the tool prints `replay stopped: step STEP, request SHA` and exits 2. It never calls the network: the engine's own AI client is not used.
+    7. `new = stored_labels(memory, review_id)` and `old = stored_labels(engine.store, review_id)`, both from `cli/labels.py`. The tool prints each position id, the old label word and the new label word, and the count of positions that changed, with `compare` of `cli/labels.py` where it fits. It prints ids and label words only, never contract text, AI text or names.
+  - **If a name or a type of this task does not fit the code** (for example `engine.deps` has no field `ai_client`, or `InMemoryReviewStore` cannot take a playbook), stop and write the exact mismatch to `~/box_question.txt`. Do not choose another design.
+  - **Files:** `cli/replay.py`, `cli/tests/test_replay.py`, `cli/README.md` (the new tool and its shapes), `src/clause_tracer/README.md` if it lists the tools.
+  - **Tests first:** with fakes only, in the style of `cli/tests/test_labels.py` (`_run_sample`): `test_replay_gives_the_same_labels_for_the_same_code` (a fake run, then the replay: `old == new`); `test_replay_refuses_a_request_without_a_saved_reply` (delete one saved reply from the copy: the tool reports `replay stopped` and the exit code is 2); `test_replay_writes_nothing_to_the_engine_store` (the records of the engine store are the same before and after); `test_replay_prints_no_text_of_the_sample`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_replay.py` passes. The owner runs `scripts/check.sh` when the milestone ends.
+  - **Rules:** Constitution D8, T11, S3; no network.
+  - **Use:** the planner runs it on `base-1` after T3 and T4 and records the count of changed labels (numbers only). T6 adds its own re-run later.
+  - **Depends on:** S10-M8-T3, S10-M8-T4
 
 ## 6. Open questions
 
@@ -933,6 +950,7 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
 | 18 | A conditional yes is unsure by Spec 5 rule 2, and the keys expect a firm answer in 12 cases. Which is right? | S10-M8-T5 | Keep the spec. Each key change is made in S10-M5-T3 on its own, with its own clause and reason in `key-changes.md`; there is no blanket change. A change made after the owner saw the answers of the app is the risk of question 12 | | |
 | 19 | When the matching finds a clause and the extraction then reads no value, is the label unsure (now) or Missing? | S10-M8-T6 | Not decided. The planner first traces the 14 cases for free. If the matching found a clause the key does not name, the fault is the matching (a prompt change, a paid check). If the clause does speak of the position, unsure is right | | |
 | 20 | What may the privacy step hide? The confirmed lists hold 10 to 245 items, and the AI read the contract with the defined terms of the contract and some role words hidden (for example the word for the agreement itself). Position 10, the liability cap, has 3 of the 8 confident wrong labels | S10-M8-T2 | Not decided. The planner first checks the 3 cap labels for free (T2). A change here alters the text that is sent, so its effect is measured only by a paid run; the planner also reads whether the pinned Presidio version takes an allow-list | | |
+| 21 | Which party is the user, and how does the AI know? The spec has "Pick your party" at each review, but what the AI receives (Spec 6) does not include the user's party, and no prompt file says whose liability "my liability" means. In contract 9 the AI took the other party's liability cap for the user's cap. Contracts 5 and 7 (position 10) have a different pattern and are not traced | S10-M8-T2 | Not decided; the owner asked the question on 16 Dec 2026. Option (a): one sentence in the prompt, the placeholder of the user's party and its role word, if the contract names one. Needs a link from the picked party to its placeholder, which is not checked. Option (b): the side word of the playbook only (`Playbook.side`). Either option changes a prompt file (a new version, not an edit of v1) and Spec 6, and only a paid run measures it | | |
 
 ## 7. Done when
 
