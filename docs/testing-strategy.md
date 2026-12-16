@@ -225,7 +225,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 - **Every paid reply is saved** and becomes a free replay fixture, so no call is paid for twice.
 - **Three runs only where a hard gate needs them.** Other cases run once.
 - **Stop and re-plan after step 1.** If a review costs more than 5 cents on the cheap model, or caching misses, redo this table before spending more.
-- **Open item (16 Dec 2026):** the 4 cache misses of the 16 Dec run have no known cause, and a reply cut at 2,000 tokens is asked again at the same limit. Stage 10, [milestones 6 and 7](plans/stage-10-test-set.md), fix both. Redo this table before step 3 with the larger limit of S10-M6-T2.
+- **Open item (16 Dec 2026):** the 4 cache misses of the 16 Dec run have no known cause. Stage 10, [milestone 7](plans/stage-10-test-set.md), finds it. A reply cut at 2,000 tokens is now asked again once at 4,000 (milestone 6). Redo this table before step 3 with the larger limit of S10-M6-T2.
 
 The worst case of one group is 12,000 output tokens (18,000 for the AI-text step), about $0.006 ($0.009) plus the input of each try: each try asks for 2,000, and a cut retry asks for 4,000 more (S10-M6-T3).
 

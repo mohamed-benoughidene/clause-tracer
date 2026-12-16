@@ -32,6 +32,6 @@ def reply_is_cut_off(reply: AiReply) -> bool:
 def _read_json(raw: bytes) -> object:
     try:
         return json.loads(raw)
-    except ValueError:
-        # Not JSON, or not UTF-8: both are ValueError.
+    except (ValueError, RecursionError):
+        # Not JSON, or not UTF-8 (both ValueError), or nested too deep.
         return None

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from clause_tracer.cli.set_fixtures import _first_for_each_step
+from clause_tracer.cli.set_fixtures import _count_line, _first_for_each_step
 from clause_tracer.core import (
     AiRecord,
     AiReply,
@@ -66,3 +66,9 @@ def test_real_case_skips_a_cut_off_record() -> None:
     cut = _record(1, raw_body=CUT_BODY)
     good = _record(2)
     assert _first_for_each_step((cut, good)) == (good,)
+
+
+def test_count_line_counts_both_tries_of_a_cut_pair() -> None:
+    cut = _record(1, raw_body=CUT_BODY)
+    good = _record(2)
+    assert _count_line((cut, good)).startswith("calls 2, ")

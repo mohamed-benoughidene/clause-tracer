@@ -111,7 +111,7 @@ class _StepAiCaller:
         reply = self._call_once(request, attempt=attempt)
         if not reply_is_cut_off(reply):
             return reply
-        larger = dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS)
+        larger = dataclasses.replace(request, max_tokens=max(request.max_tokens, RETRY_MAX_TOKENS))
         return self._call_once(larger, attempt=attempt)
 
     def _call_once(self, request: AiRequest, *, attempt: int) -> AiReply:

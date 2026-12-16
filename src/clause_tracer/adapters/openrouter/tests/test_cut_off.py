@@ -57,3 +57,7 @@ def test_first_choice_not_a_dict_is_not_cut_off() -> None:
 
 def test_body_that_is_not_utf8_is_not_cut_off() -> None:
     assert not reply_is_cut_off(_reply(b"\xff\xfe"))
+
+
+def test_body_nested_too_deep_is_not_cut_off() -> None:
+    assert not reply_is_cut_off(_reply(b"[" * 100000))
