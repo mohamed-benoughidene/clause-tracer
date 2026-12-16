@@ -225,6 +225,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 - **Every paid reply is saved** and becomes a free replay fixture, so no call is paid for twice.
 - **Three runs only where a hard gate needs them.** Other cases run once.
 - **Stop and re-plan after step 1.** If a review costs more than 5 cents on the cheap model, or caching misses, redo this table before spending more.
+- **Open item (16 Dec 2026):** the 4 cache misses of the 16 Dec run have no known cause, and a reply cut at 2,000 tokens is asked again at the same limit. Stage 10, [milestones 6 and 7](plans/stage-10-test-set.md), fix both. Redo this table before step 3 with the larger limit of S10-M6-T2.
 
 **What this budget cannot do.** It cannot run the 300-case set on a Sonnet-class model, or compare three models at full size. It can show whether a cheap model passes the hard gates. That matters for users too: they pay per review with their own key, so a cheap model that passes is the better default. The owner accepted a Sonnet-class default on 12 Nov 2026 ([ADR 0010](adr/0010-starting-models.md)). One pass of the ten contracts on that default costs more than the budget, so stage 10 tests the cheap model only (owner, 13 Dec 2026). Before a release, the owner chooses the default model: test the Sonnet-class one with more money, or make the cheap one the default. If the app releases with an untested default, the release notes say so.
 

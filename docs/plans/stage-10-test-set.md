@@ -8,7 +8,7 @@
 | Accepted on | 14 Dec 2026 |
 | Stage outline | [System design section 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
 
-Milestones 1 to 5 are written.
+Milestones 1 to 7 are written. Milestones 6 and 7 were added on 16 Dec 2026, after milestone 4.
 
 ## 1. Goal
 
@@ -633,6 +633,7 @@ The owner makes the runs of the spending table, marks the AI texts, and gets one
 
 **Rules of this milestone.**
 
+- The first `RUN` line waits until milestone 6 is merged. Before it, the planner redoes the table of testing strategy 7.5 with the larger limit (S10-M6-T3).
 - Each `RUN` line needs its own yes. A `REPORT` line costs nothing and needs none. The agent never types or reads the key, and never starts a run.
 - The run limits of this milestone add up to $4.14. With the $0.061 spent before and the $0.05 limit of S10-M3-T2, the worst case is under $4.75.
 - After a limit stop or a failed contract, nothing is run again without a new yes.
@@ -740,6 +741,92 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
   - **Rules:** [WRITING_DOCS.md](../../WRITING_DOCS.md).
   - **Depends on:** S10-M5-T9
 
+### M6: a cut-off reply is asked again with a larger limit
+
+Milestone 5 cannot start its first paid run until this milestone is merged. Why: on 16 Dec 2026 the owner asked why a reply is limited to 2,000 tokens. A reply that reaches the limit comes back as normal text, cut in the middle or empty, and the model's thinking counts toward the same limit ([the research report](../../reports/OpenRouter%20reasoning%20and%20caching.md)). Today the code cannot tell a cut reply from a broken one, so it asks again at the same limit and pays twice for the same cut. OpenRouter's own error guide says that for this case retrying does not help: raise `max_tokens` ([errors page](https://openrouter.ai/docs/api_reference/errors-and-debugging)). Other projects treat the stop reason as a normal state to check: [Anthropic's stop-reasons page](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) and the [LiteLLM mapping of `max_tokens` to `length`](https://github.com/berriai/litellm/blob/d143aad4a62cc616f050c98d46cc8c22f2dbdbb0/litellm/litellm_core_utils/core_helpers.py).
+
+**Design (the planner's choice, for the owner to accept).**
+
+- The reply keeps its raw body (D8). So the adapter does not turn a cut reply into a failure: a failure drops the raw body, and the cut reply is the one we most need to read. The reply gets a new field, `AiReply.finish_reason`, and the code decides.
+- One place asks again: `_StepAiCaller.call` in `cli/runner.py`. All five steps go through it, so the 8 places that send `MAX_TOKENS` do not change. Each try is saved as its own record, and the spend guard counts both costs.
+- The second try is the same request with `max_tokens` raised to `RETRY_MAX_TOKENS`. It sends no "not readable JSON" note, because that note is wrong for a cut reply.
+- A reply that is cut again is returned as it is. Parsing fails and the group ends as today (unsure, `model_reply_invalid`). Step 3 then shows how often that happens.
+- Out of this milestone, on purpose: the reasoning setting. It is the only part that needs a paid probe, and the fix does not need it.
+- Price: a cut reply costs at most 4,000 output tokens × $0.50 per million = $0.002 more. At 10% cut calls, 83 calls add about $0.02.
+
+- [ ] **S10-M6-T1: the reply carries its stop reason (`core`, `adapters/openrouter`)**
+  - **Build:**
+    - `core/ai.py`: add to `AiReply` the field `finish_reason: str | None = None` (last field). Add `AiReply.is_cut_off -> bool`: true when `finish_reason == "length"`.
+    - `adapters/openrouter/reply.py`: `_reply_from` reads `choices[0]["finish_reason"]`. A string is kept. A missing or non-string value gives `None`. It never turns a cut reply into a failure.
+    - Docs: the `AiReply` row of the shapes table in [system design 3.4](../system-design.md#34-the-shapes), `core/README.md`, `adapters/openrouter/README.md` (Constitution S3).
+  - **Files:** `core/ai.py`, `core/tests/test_ai.py`, `adapters/openrouter/reply.py`, `adapters/openrouter/tests/test_reply.py`, the two READMEs, `docs/system-design.md`.
+  - **Tests first:** `test_reply_keeps_finish_reason_length` (body with `"finish_reason": "length"` and `content: ""` gives an `AiReply` with `is_cut_off` true and the raw body unchanged); `test_reply_without_finish_reason_is_not_cut_off`; `test_reply_with_stop_is_not_cut_off`; `test_non_string_finish_reason_is_none`. The 7 places that build an `AiReply` in tests keep working without a change, because the field has a default.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core src/clause_tracer/adapters/openrouter` passes and `scripts/check.sh` exits 0.
+  - **Rules:** Constitution D8, S3.
+  - **Depends on:** None
+
+- [ ] **S10-M6-T2: the runner asks again once at the larger limit (`cli/runner.py`)**
+  - **Build:**
+    - Constant `RETRY_MAX_TOKENS: Final[int] = 4000  # [Assumption]` in `cli/runner.py` (open question 14: the owner picks the number).
+    - `_StepAiCaller.call` keeps its signature. Its present body becomes the private method `_call_once(request, *, attempt) -> AiReply` (cache lookup, call, save record, `CallFinished` event). `call` builds the request, calls `_call_once`, and when `reply.is_cut_off` calls `_call_once(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS), attempt=attempt)` and returns that reply. It never asks a third time.
+    - On a resumed review the stored cut reply is read from the store (same lookup as today), and the second try runs or is read from its own record. No call is made twice.
+    - The request check (`matches`) stays on the first request only.
+  - **Files:** `cli/runner.py`, `cli/tests/test_runner.py`, `cli/README.md`.
+  - **Tests first:** `test_cut_off_reply_is_asked_again_with_the_larger_limit` (scripted AI: first reply `finish_reason: "length"`, second a good reply; the second request has `max_tokens == RETRY_MAX_TOKENS` and the same messages; two records are saved); `test_second_cut_off_reply_is_returned_as_it_is` (no third call); `test_retry_sends_no_note` (the two requests have equal `messages`); `test_resume_does_not_call_again_for_a_saved_cut_off_pair` (two saved records, zero new calls); `test_normal_reply_makes_one_call`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_runner.py` passes and `scripts/check.sh` exits 0.
+  - **Rules:** Constitution D8; [system design 3.4](../system-design.md#34-the-shapes).
+  - **Depends on:** S10-M6-T1
+
+- [ ] **S10-M6-T3: the spend guard counts the retry, and the sample run still fits**
+  - **Build:** a test that proves both tries are counted, and a short calculation in this plan.
+    - `cli/tests/test_spend_guard.py`: `test_both_tries_of_a_cut_off_call_are_counted` (a scripted inner client with two replies of known cost; `run_spent` equals their sum).
+    - Write into [testing strategy 7.5](../testing-strategy.md#75-budget) one line: with the larger limit the worst case of one call is `RETRY_MAX_TOKENS` × $0.50 per million for output, plus the input, for each of the two tries.
+  - **Files:** `cli/tests/test_spend_guard.py`, `docs/testing-strategy.md`.
+  - **Tests first:** the test above.
+  - **Done when:** the test passes and `scripts/check.sh` exits 0.
+  - **Rules:** [testing strategy 7.5](../testing-strategy.md#75-budget).
+  - **Depends on:** S10-M6-T2
+
+### M7: the cache gap
+
+The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This milestone finds the cause first, and fixes only what the cause shows. It changes cost, not labels, as long as the text the model reads stays the same (the "marker only" case below).
+
+**What is known (checked on 16 Dec 2026).**
+
+- Haiku 5.5 caches only a prefix of 512 tokens or more ([Anthropic model page](https://platform.claude.com/docs/en/models/haiku-5-5/overview)). Below that, nothing is cached and there is no error.
+- The prompt files are 272 to 1,728 characters, so their fixed text is about 70 to 450 tokens, under 512. Marking a prompt alone caches nothing. Only a large block that many calls repeat, such as the contract, can reach 512.
+- A miss is counted only for a call with a marked part that was seen before and read zero cached tokens (`cli/spend_guard.py`). The code sends a marker only in a run of messages of one role (`adapters/openrouter/request.py`). So the 4 misses come from marked calls, but the cause is not known: a block under 512 tokens, or a switch of provider (two zero-retention providers serve this model).
+- Other projects put the marker on one stable block: LiteLLM puts one on the system prompt and one on the last turn ([docs](https://docs.litellm.ai/docs/tutorials/prompt_caching)).
+
+**Two kinds of fix, because they are not equal.**
+
+- **Marker only:** the same words in the same order, a marker moved or added. The model reads the same text, so labels cannot change. Fake-reply tests cover it; two paid calls prove the hit.
+- **Layout change:** the system part is split or the contract moves to the end ([system design 3.4](../system-design.md#34-the-shapes) says system text, then contract, then task). The model reads a different message, so labels can change. This needs a paid sample run against the rules of S10-M3-T2, and the prompt hashes change (T11).
+
+- [ ] **S10-M7-T1: a free report of the saved calls (`cli/cache_report.py`)**
+  - **Build:** `python -m clause_tracer.cli.cache_report --review ID` reads the saved records of one review (read-only; the owner types the passphrase, the agent never does) and prints one line for each call: `step`, `provider_used`, `input_tokens`, `cached_input_tokens`, and whether the request had a marked part (`cache_key(request.messages) is not None`). Function `cache_lines(records: Sequence[AiRecord]) -> tuple[str, ...]` is pure; `main` only reads the store and prints.
+  - **Files:** `cli/cache_report.py`, `cli/tests/test_cache_report.py`, `cli/README.md`.
+  - **Tests first:** `test_line_shows_provider_and_cached_tokens`; `test_marked_call_is_flagged`; `test_failed_record_is_left_out`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_cache_report.py` passes and `scripts/check.sh` exits 0.
+  - **Rules:** Constitution D8 (raw records stay as they are).
+  - **Depends on:** None
+
+- [ ] **S10-M7-T2: read the cause (Owner)**
+  - **Build:** the owner runs the report on the review of the 16 Dec run and sends the output to the planner. The planner reads it and names one cause: (a) the marked block is under 512 tokens; (b) the provider changed between the first call and the miss; (c) another cause. The planner then writes the exact fix into this plan, as a new task S10-M7-T3, marked "marker only" or "layout change".
+  - **Files:** this plan.
+  - **Tests first:** None.
+  - **Done when:** the cause and the fix are written in this plan, and the owner has accepted them in chat.
+  - **Rules:** The plan README: no design choice by the implementer.
+  - **Depends on:** S10-M7-T1
+
+- [ ] **S10-M7-T3: the fix, then two paid calls (written after T2)**
+  - **Build:** written after S10-M7-T2. A "marker only" fix needs fake-reply tests and one paid probe of two calls with the same marked block, each with its own yes. A "layout change" also needs a paid sample run with the pass rules of S10-M3-T2, and its own yes.
+  - **Files:** to be named in T2.
+  - **Tests first:** to be named in T2.
+  - **Done when:** the second probe call reads cached tokens above zero, and `scripts/check.sh` exits 0.
+  - **Rules:** Constitution T11; [testing strategy 7.5](../testing-strategy.md#75-budget).
+  - **Depends on:** S10-M7-T2
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
@@ -757,6 +844,8 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
 | 11 | [Testing strategy 7.3](../testing-strategy.md#73-relations-that-must-hold) has two more relations: a harmless edit changes nothing, and worse never looks better. The spending table has no line for them. What happens to them? | Milestone 5 and the hand-over check | They stay open for after stage 10, and 7.3 says so. The other choice is to build 20 harmless-edit cases in place of one built kind, at the same cost | They stay open until after stage 10 | Owner, 13 Dec 2026 |
 | 12 | After the first run, the owner may find that an answer of a key is wrong. May the owner correct it? A change made after the owner saw the app's answers can make the rates look better | S10-M5-T3 | Yes, only where the contract text says otherwise. Each change is listed, and the report shows the rates before and after | Yes, as recommended | Owner, 13 Dec 2026 |
 | 13 | The one list gives stage 10 some points about PDF and Word files: two-column order, low-contrast warnings and their false alarms, pale grey `#E8`, clause faults, the level of the undecodable-character warning, Word footnotes, and position 7b from `.txt` against PDF. The ten contracts are text files, so their runs cannot measure them. The level of that warning is in the "Done when" of [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set). What happens to them? | Task S10-M5-T9 and part 7 | They stay open for after stage 10, and 15.10 loses the undecodable level. The other choice is a free task that runs the reader, with no AI, on the public PDF contracts that are kept on the owner's computer | They stay open until after stage 10 | Owner, 14 Dec 2026 |
+| 14 | What is the larger limit for the second try of a cut reply (`RETRY_MAX_TOKENS`)? | S10-M6-T2 | 4,000. It costs at most $0.002 more for each cut call, and only cut calls use it. The first try stays at 2,000 | | |
+| 15 | Does the cache fix (milestone 7) come before the first paid run of milestone 5, or after step 3? | S10-M7-T2 | After step 3 if the fix needs a layout change or changes prompt files. Before it only if the fix is a marker alone. Milestone 6 always comes first | | |
 
 ## 7. Done when
 
@@ -770,6 +859,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
 
 ## 8. Change log
 
+- 16 Dec 2026: added milestone 6 (a cut-off reply is asked again with a larger limit) and milestone 7 (the cache gap), and open questions 14 and 15. Milestone 5 keeps its numbers. Its first paid run waits for milestone 6. This is one more milestone than the README advises (two to six), like stage 8; the owner chose to plan both inside stage 10.
 - 16 Dec 2026: the owner agreed that `tests/test_host_strings.py` lets only `cli/set_build.py` and `cli/set_report.py` name `example.com` (the planted line and the gate of S10-M4-T3), recorded in testing strategy section 8. The planner made this change; the box does not edit that test. The owner also agreed to the helper move below, which the planner had made first without asking.
 - 16 Dec 2026: S10-M4-T1 now moves the sample key and folder helper of the runner test into `cli/tests/sample_set.py`. The box found that `cli/tests/test_set_build.py` cannot import from `tests/test_stage10_runner.py` (no `tests` package under the plan's pytest command, and `mypy` follows the import). The new module follows `env_for_tests.py`; the plan text only gains the helper step and two file names.
 - 16 Dec 2026: the owner agreed that a reworded case whose new text the reader splits into more than one block is skipped, so the reworded kind has 19 cases (contract-05 position 4). The planner made the change in `build_built` (deviation table, S10-M4-T2). `rewordings.toml` still holds a rewording for that pair, or the build stops with `no rewording` before it reaches the skip.
