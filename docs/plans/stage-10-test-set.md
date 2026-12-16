@@ -8,7 +8,7 @@
 | Accepted on | 14 Dec 2026 |
 | Stage outline | [System design section 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
 
-Milestones 1 to 7 are written. Milestones 6 and 7 were added on 16 Dec 2026, after milestone 4.
+Milestones 1 to 8 are written. Milestones 6 to 8 were added on 16 Dec 2026, after milestone 4. Milestone 8 comes from the first baseline run.
 
 ## 1. Goal
 
@@ -68,7 +68,7 @@ What this stage builds, and what it leaves to later stages.
 | The owner corrects a key only where the contract text says otherwise; each change is listed, with the rates before and after | Owner, 13 Dec 2026 | Task S10-M5-T3 |
 | The checks of PDF and Word reading wait until after stage 10, and the undecodable-character level leaves the "Done when" of 15.10 | Owner, 14 Dec 2026 | [System design 15.10](../system-design.md#1510-stage-10-the-paid-test-set), [the one list](README.md#open-questions-gaps-and-known-limits) |
 | The tool shows no answer from the app | Owner, 13 Dec 2026 | [Testing strategy 7.1](../testing-strategy.md#71-building-it-nothing-exists-yet) |
-| The stage has five milestones (milestones 6 and 7 added 16 Dec 2026, see the change log) | Owner, 13 Dec 2026 | This plan, section 5 |
+| The stage has five milestones (milestones 6 to 8 added 16 Dec 2026, see the change log) | Owner, 13 Dec 2026 | This plan, section 5 |
 | Eight contracts are written for the freelancer's side and two for the client's side | Owner, 13 Dec 2026 | `research_notes/test-contract-sources.md`, on the owner's computer only |
 
 ## 4. Checks before starting
@@ -78,7 +78,7 @@ What this stage builds, and what it leaves to later stages.
 
 ## 5. Milestones and tasks
 
-The owner accepted milestones 1 to 5 on 13 Dec 2026. Milestones 6 and 7 are in the table below; they were added on 16 Dec 2026.
+The owner accepted milestones 1 to 5 on 13 Dec 2026. Milestones 6 to 8 are in the table below; they were added on 16 Dec 2026.
 
 | Milestone | Result | Cost |
 | --- | --- | --- |
@@ -89,6 +89,7 @@ The owner accepted milestones 1 to 5 on 13 Dec 2026. Milestones 6 and 7 are in t
 | M5 | The paid runs and the first baseline | Paid, one yes for each run |
 | M6 | A cut-off reply is asked again with a larger limit | None |
 | M7 | The cache gap | Free report, then a small paid probe with its own yes |
+| M8 | The fixes found by the first baseline run (`base-1`) | None until the owner says yes to a new baseline run |
 
 ### M1: the test set and the answer page
 
@@ -645,10 +646,12 @@ The owner makes the runs of the spending table, marks the AI texts, and gets one
 - The clause batch size stays 15 in every full run of this stage. A change that the owner decides after step 4 is made after the last run, so that the three planted walk-away runs use one setting.
 - A gate or one of the two 90% marks that fails does not stop the stage: it blocks a release. It is recorded, and the owner decides what comes next.
 - Each run folder is committed to the private repository. Each push needs its own yes.
+- Runs T4 to T8 wait until milestone 8 is done: a fix changes what `base-1` measured. `base-1` stays as the record of the app before the fixes.
 
 In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv run python -m clause_tracer.cli.set_run`. `REPORT` is `.venv/bin/uv run python -m clause_tracer.cli.set_report`. The report commands cost nothing.
 
-- [ ] **S10-M5-T1: step 3, the ten contracts (Owner)**
+- [x] **S10-M5-T1: step 3, the ten contracts (Owner)**
+  - **Result (16 Dec 2026):** the strict check held and cost $0.0003. `base-1` finished all ten contracts and cost $0.28 (the plan said $0.53 and the limit was $0.78); the ledger reads $0.354. Gates: made-up quote pass, Private mode pass, dangerous false-Missing pass, planted walk-aways fail (5 labels unsure, 4 of them `other_start_point`), personal item in a request fail (no party name or address was in any request; the gate counted ordinary words, see milestone 8). Marks: numbers 12 of 26, yes/no and words labels 33 of 70, all labels 51 of 110, unsure 53 of 110. No clause group failed. The first-try lines of the report are wrong (S10-M8-T1). The AI texts are not marked yet (T2). Milestone 8 starts from these numbers.
   - **Build:** none. The strict check is one small call and part of the reply formats that step 3 measures, so the two run limits make the $0.80 of step 3. The owner types, in this order:
     1. `RUN --folder F --run strict --strict --run-limit 0.02`
     2. `RUN --folder F --run base-1 --run-limit 0.78`
@@ -830,6 +833,72 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
   - **Rules:** Constitution T11; [testing strategy 7.5](../testing-strategy.md#75-budget).
   - **Depends on:** S10-M7-T2
 
+### M8: the fixes found by the first baseline run
+
+The owner made the first run of the ten contracts (`base-1`, 16 Dec 2026) and it cost $0.28. Of its 110 labels, 51 match the keys. Only 8 labels are confident and wrong. 51 are unsure where the key gives an answer, and that is the main fault. The planner traced the unsure labels for free from the saved run. This public plan holds numbers, ids and descriptions only; the contract words stay in the private repository. This table is the base of the milestone.
+
+| Reason of the unsure label | Cases | Where the fault is |
+| --- | --- | --- |
+| `other_start_point` | 13, all with a key answer; in 11 the matching found every quote of the key | Code. Spec 5 rule 5 names payment days. `check_value` in `checking/values.py` reads `start_point_as_written` from the reply for a value of any unit, and only the fallback that reads it from the quote is limited to days. So the non-compete length (position 9, 7 labels) and the deposit (position 2) become unsure for a start that is normal there: the end of the agreement, or the start of work. 4 of the 5 planted walk-aways that came out unsure (positions 2 and 9 of contracts 1 and 4) have this reason, so this fix probably clears most of the failed planted gate. |
+| `no_value` | 16 (14 where the key has no quote) | The matching found a clause where the key says the contract is silent, and the extraction then read no value. Not yet decided: whether the fault is the matching (a false find) or the rule (a found clause with no value should read as Missing). |
+| `conditional_yes` | 12 | The spec says a conditional yes is unsure (Spec 5 rule 2). The keys expect a firm answer. The keys and the spec disagree. |
+| `match_unconfirmed` | 6 | Not yet traced. |
+| Others (`unloaded_document`, `judged_unsure`, `vague_wording`, `clauses_disagree`, `quote_not_confirmed`) | 10 | Not yet traced; each is the planned behaviour of the spec. |
+
+Two more findings. The gate "no personal item in a request" failed in all ten contracts, but no party name or address was in any request. The gate also counts the words of the confirmed placeholder list (the role words and defined terms of the contract), and they are ordinary words of the contract or of our own prompts. The "first try" lines of the report pool the calls of all ten contracts, because a call key such as `1` repeats in each contract, so they are wrong.
+
+**Rules of this milestone.**
+
+- Every task is free. No task here needs a paid call. A new baseline run is a task of milestone 5 and needs the owner's yes.
+- A fix to a label rule and the expected values of its acceptance tests are two steps (Constitution T11).
+- A fix is measured on the saved replies of `base-1` before any paid run. The saved replies stay as they are (Constitution D8).
+- Tasks T3 to T7 need a decision of the owner first (open questions 16 to 19). They are written after the answer. The box builds nothing of them before.
+- Runs T4 to T8 of milestone 5 wait until this milestone is done, because a fix changes what `base-1` measured.
+
+- [ ] **S10-M8-T1: the first-try lines count each contract apart**
+  - **Build:** in `cli/set_report.py`, `_first_try_lines` builds `grouped[call.step][call.call_key]` over all contracts. Change it so that the inner key is `f"{contract_id}/{call.call_key}"`, where `contract_id` is the key of `run.records` in the loop `for contract_id, record in run.records.items():`. Nothing else changes. Read `.venv/bin/uv run python -m clause_tracer.cli.set_report --folder ../clause-tracer-test-set --run base-1` again after the change: it writes the file `report.md`, and that is the planner's check (the box never sees the private repository).
+  - **Files:** `cli/set_report.py`, `cli/tests/test_set_report.py`, `cli/README.md` (one sentence: the first-try lines count a call key once for each contract).
+  - **Tests first:** `test_first_try_counts_each_contract_apart`: two contracts have one call each with the same step and the same call key; both count as a first try (`2 of 2`, where before the change the result is `0 of 1`). The test fails before the change.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_set_report.py` passes and `scripts/check.sh` exits 0.
+  - **Rules:** Constitution T11 (no expected value of an old test changes), S3.
+  - **Depends on:** None
+
+- [ ] **S10-M8-T2: trace the confident wrong labels (planner, free)**
+  - **Build:** none. The planner reads the saved records of `base-1` for the 8 confident wrong labels, first contract 9 position 10 (the liability cap): the key says walk-away and the app says preferred, written by the AI. For each label the planner reads the clauses that were matched, the reply of the judge and the evidence, and says which part is at fault: the matching, the judge reply, the playbook rule or the key. Three of the 8 are the liability cap (position 10): for each of them the planner also checks whether words of the cap or the fees were replaced by placeholders in the text that was sent. Two are walk-aways of position 7a with the reason `conditional_yes` (contracts 6 and 8): `check_value` turns a conditional yes whose condition quote fails into `Answer.UNCLEAR`, and Spec 5 rule 2 gives unclear the walk-away level for that position, so a failed quote check may have made a confident label. If so, it is a code fault whatever the owner answers to question 18. The planner writes one Result line for each label, with ids only.
+  - **Files:** this plan.
+  - **Tests first:** None.
+  - **Done when:** each of the 8 labels has a Result line and, if the fault is in the code or a prompt, a new task or open question.
+  - **Rules:** Constitution D8 (the saved records stay as they are).
+  - **Depends on:** None
+
+- [ ] **S10-M8-T3: the start-point rule applies to payment days only (written after open question 16)**
+  - **Build:** written after the owner answers open question 16.
+  - **Depends on:** open question 16
+
+- [ ] **S10-M8-T4: the privacy gate counts what a user must never send (written after open question 17)**
+  - **Build:** written after the owner answers open question 17.
+  - **Depends on:** open question 17
+
+- [ ] **S10-M8-T5: a conditional yes, keys or spec (written after open question 18)**
+  - **Build:** written after the owner answers open question 18.
+  - **Depends on:** open question 18
+
+- [ ] **S10-M8-T6: a found clause with no value (written after open question 19)**
+  - **Build:** written after the owner answers open question 19, and after the planner traces the 14 cases for the matching (a free read of the saved `match_position` and `match_clause` replies).
+  - **Depends on:** open question 19
+
+- [ ] **S10-M8-T7: trace the six `match_unconfirmed` labels and the ten other unsure labels (planner, free)**
+  - **Build:** none. The planner reads the saved records and writes one Result line for each reason: planned behaviour of the spec, a fault in the code, a fault in a prompt, or a wrong key. A fault gets a new task or an open question.
+  - **Files:** this plan.
+  - **Tests first:** None.
+  - **Done when:** every reason of the table above has a Result line.
+  - **Rules:** Constitution D8.
+  - **Depends on:** None
+
+- [ ] **S10-M8-T8: measure the fixes on the saved replies (written after T3 to T6)**
+  - **Build:** written after T3 to T6. A free tool sends the saved replies of `base-1` through the current code and prints how each label changes. It refuses any request that has no saved reply, so it can never make a paid call.
+  - **Depends on:** S10-M8-T3 to T6
+
 ## 6. Open questions
 
 | # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
@@ -849,6 +918,11 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
 | 13 | The one list gives stage 10 some points about PDF and Word files: two-column order, low-contrast warnings and their false alarms, pale grey `#E8`, clause faults, the level of the undecodable-character warning, Word footnotes, and position 7b from `.txt` against PDF. The ten contracts are text files, so their runs cannot measure them. The level of that warning is in the "Done when" of [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set). What happens to them? | Task S10-M5-T9 and part 7 | They stay open for after stage 10, and 15.10 loses the undecodable level. The other choice is a free task that runs the reader, with no AI, on the public PDF contracts that are kept on the owner's computer | They stay open until after stage 10 | Owner, 14 Dec 2026 |
 | 14 | What is the larger limit for the second try of a cut reply (`RETRY_MAX_TOKENS`)? | S10-M6-T2 | 4,000. It costs at most $0.002 more for each cut call, and only cut calls use it. The first try stays at 2,000 | 4,000 | Owner, 16 Dec 2026 |
 | 15 | Does the cache fix (milestone 7) come before the first paid run of milestone 5, or after step 3? | S10-M7-T2 | After step 3 if the fix needs a layout change or changes prompt files. Before it only if the fix is a marker alone. Milestone 6 always comes first | Milestone 5 first. The misses are provider-side and small; the real gain is marking the other 58 calls, which is S10-M7-T3 and is not written | Owner, 16 Dec 2026 |
+| 16 | How does the code know which number is a payment term, so that the start-point rule of Spec 5 rule 5 applies to it only? | S10-M8-T3 | Option (a): apply the start-point rule only when the unit is days. It is a guard of one line, it changes no playbook and no spec, and it clears positions 2 and 9. Option (b): add an optional field `from_invoice_date` to a number rule and set it for position 1 of the starter playbook. It is more exact, but it changes the playbook shape and Spec 4.1. Recommended: (a) | | |
+| 17 | What does the gate "no personal item in a request" count? | S10-M8-T4 | Option (a): party names and addresses of the parties file only, with the wrapped forms. It stops counting a real name that the detector hid in one place and missed in another, if that name is not in the parties file. Option (b): party names and addresses, plus confirmed items that are not common words. It catches more, and needs a rule for "common word". Recommended: (b) | | |
+| 18 | A conditional yes is unsure by Spec 5 rule 2, and the keys expect a firm answer in 12 cases. Which is right? | S10-M8-T5 | Keep the spec. Each key change is made in S10-M5-T3 on its own, with its own clause and reason in `key-changes.md`; there is no blanket change. A change made after the owner saw the answers of the app is the risk of question 12 | | |
+| 19 | When the matching finds a clause and the extraction then reads no value, is the label unsure (now) or Missing? | S10-M8-T6 | Not decided. The planner first traces the 14 cases for free. If the matching found a clause the key does not name, the fault is the matching (a prompt change, a paid check). If the clause does speak of the position, unsure is right | | |
+| 20 | What may the privacy step hide? The confirmed lists hold 10 to 245 items, and the AI read the contract with the defined terms of the contract and some role words hidden (for example the word for the agreement itself). Position 10, the liability cap, has 3 of the 8 confident wrong labels | S10-M8-T2 | Not decided. The planner first checks the 3 cap labels for free (T2). A change here alters the text that is sent, so its effect is measured only by a paid run; the planner also reads whether the pinned Presidio version takes an allow-list | | |
 
 ## 7. Done when
 
@@ -869,6 +943,7 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
 - 16 Dec 2026: the owner agreed that a reworded case whose new text the reader splits into more than one block is skipped, so the reworded kind has 19 cases (contract-05 position 4). The planner made the change in `build_built` (deviation table, S10-M4-T2). `rewordings.toml` still holds a rewording for that pair, or the build stops with `no rewording` before it reaches the skip.
 - 16 Dec 2026: the sample run of S10-M3-T2 failed rule 2 of open question 9 and the owner reverted S10-M2-T1 (reasoning off). See the outcome note at the top of M3.
 - 14 Dec 2026: added task S10-M1-T13, and S10-M1-T9 now depends on it. A browser try showed that the answer page could lose a typed number.
+- 16 Dec 2026: added milestone 8 (the fixes found by `base-1`, which cost $0.28) and open questions 16 to 20. The stage now has three milestones more than the README advises (two to six); the owner chose to plan them inside stage 10. The owner accepted the fix plan in chat. Runs T4 to T8 of milestone 5 wait for milestone 8.
 - 16 Dec 2026: the owner answered open question 15: milestone 5 comes first. Price and endpoint check before the first run: Claude Haiku 5.5 costs $0.10 and $0.50 per million input and output tokens and $0.01 per million cached input tokens; the Google and Amazon Bedrock endpoints are on the zero-retention list (OpenRouter models and endpoints API, read 16 Dec 2026). The ten contracts hold 33,218 words (3,322 on average, not the 5,000 assumed); at $0.016 for each 1,000 words step 3 is about $0.53 plus up to $0.002 for each cut call, under its $0.78 limit.
 - 16 Dec 2026: S10-M7-T2 read (result in the task). Milestone 7 stops here. S10-M7-T3 stays unwritten until the owner decides on question 15; it needs a paid probe with its own yes.
 
