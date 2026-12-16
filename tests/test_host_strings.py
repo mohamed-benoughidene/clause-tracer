@@ -14,6 +14,12 @@ from urllib.parse import urlsplit
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "clause_tracer"
 ALLOWED_HOSTS = frozenset({"openrouter.ai", "github.com"})
+# Test-set builders only: the planted line of the injected contracts holds a link that the
+# app never opens, and the report looks for it (stage 10, S10-M4-T1 and S10-M4-T3).
+FILE_HOSTS: dict[str, frozenset[str]] = {
+    "cli/set_build.py": frozenset({"example.com"}),
+    "cli/set_report.py": frozenset({"example.com"}),
+}
 XML_NAMESPACES = frozenset(
     {
         "http://schemas.openxmlformats.org/markup-compatibility/2006",
@@ -48,12 +54,13 @@ def host_problems(package: Path) -> list[str]:
         relative = path.relative_to(package)
         if "tests" in relative.parts:
             continue
+        allowed = ALLOWED_HOSTS | FILE_HOSTS.get(relative.as_posix(), frozenset())
         source = io.StringIO(path.read_text(encoding="utf-8"))
         for token in tokenize.generate_tokens(source.readline):
             if token.type not in STRING_TOKENS:
                 continue
             for host in _hosts_in(token.string):
-                if host not in ALLOWED_HOSTS:
+                if host not in allowed:
                     problems.append(f"{relative.as_posix()}:{token.start[0]}: {host}")
     return problems
 
@@ -87,3 +94,11 @@ def test_planted_hosts_are_found(tmp_path: Path) -> None:
         "cli/_planted.py:2: api.example.io",
         "cli/_planted.py:6: schemas.openxmlformats.org",
     ]
+
+
+def test_a_file_without_an_allowance_cannot_name_example_com(tmp_path: Path) -> None:
+    package = tmp_path / "clause_tracer"
+    shutil.copytree(PACKAGE, package, ignore=shutil.ignore_patterns("__pycache__"))
+    (package / "cli" / "_planted.py").write_text('A = "http://example.com/x"\n', encoding="utf-8")
+
+    assert host_problems(package) == ["cli/_planted.py:1: example.com"]
