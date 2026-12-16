@@ -11,6 +11,7 @@ import pytest
 
 from clause_tracer.adapters.openrouter import OpenRouterClient
 from clause_tracer.adapters.openrouter.tests.samples import sample_request
+from clause_tracer.cli.runner import RETRY_MAX_TOKENS
 from clause_tracer.cli.spend_guard import SpendGuard, SpendLedger
 from clause_tracer.core import (
     AiClient,
@@ -309,3 +310,12 @@ def test_a_reply_the_app_cannot_use_with_no_cost_keeps_its_hold(tmp_path: Path) 
     with pytest.raises(ModelReplyInvalidError):
         guard.complete(sample_request("plain_open"))
     assert ledger.total() == Decimal("0.01")
+
+
+def test_retry_that_reads_no_cache_is_counted_as_a_miss(tmp_path: Path) -> None:
+    guard, _, _ = _guard(tmp_path, Decimal("0.01"), Decimal("0.01"))
+    request = _two_part_request()
+    guard.complete(request)
+    assert guard.cache_misses == 0
+    guard.complete(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS))
+    assert guard.cache_misses == 1

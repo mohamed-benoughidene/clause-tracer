@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Final, TextIO
 
+from clause_tracer.adapters.openrouter import reply_is_cut_off
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.checking.replies import ClausePassReply
 from clause_tracer.checking.reply_parser import ReplyRefused, parse_reply
@@ -79,13 +80,20 @@ def real_case(record: AiRecord) -> dict[str, object]:
 
 
 def _first_for_each_step(records: Sequence[AiRecord]) -> tuple[AiRecord, ...]:
-    """The first record with a reply and no error, for each step, in saved order."""
+    """The first record with a usable reply and no error, for each step, in saved order.
+
+    A reply cut at the token limit is skipped: the runner asked it again with a
+    larger limit, and the case must hold the good reply (S10-M6-T2).
+    """
 
     seen: set[str] = set()
     taken: list[AiRecord] = []
     for record in records:
         step = record.request.step
-        if step in seen or record.reply is None or record.error_code is not None:
+        reply = record.reply
+        if step in seen or reply is None or record.error_code is not None:
+            continue
+        if reply_is_cut_off(reply):
             continue
         seen.add(step)
         taken.append(record)

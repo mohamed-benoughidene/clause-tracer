@@ -14,7 +14,8 @@ class CallerAiClient:
 
     The attempt is the 1-based count of the calls made through this adapter.
     It is only a label on the saved record and on CallFinished; the caller
-    finds a saved reply by the hash of the request.
+    finds a saved reply by the hash of the request. Both tries of a cut call
+    share one attempt.
     """
 
     def __init__(self, caller: AiCaller | None) -> None:

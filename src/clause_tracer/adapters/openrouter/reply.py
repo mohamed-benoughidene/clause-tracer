@@ -3,10 +3,11 @@
 `read_answer` turns one HTTP answer into an `AiReply` or a `Failure`. The exact
 bytes go into `AiReply.raw_body` before anything else is read (D8). Money is
 read as `Decimal`, never as a float. A reply that stopped early (`length`,
-`content_filter`, `error`) is returned as it is: its text is cut or empty, so
-the step's reply check refuses it and asks once more, and the exact bytes are
-saved by the runner. An answer that cannot be used still keeps the cost its
-body names, because the service charges for it (S9-M6-T2).
+`content_filter`, `error`) is returned as it is: its text is cut or empty, and
+the exact bytes are saved by the runner. A reply cut at the token limit is
+asked again once with a larger limit by the runner (S10-M6); a cut reply with
+no content has the empty text. An answer that cannot be used still keeps the
+cost its body names, because the service charges for it (S9-M6-T2).
 """
 
 import dataclasses
@@ -79,6 +80,10 @@ def _reply_from(data: object, raw: bytes, *, step: str) -> AiReply | Failure:
     first = choices[0] if isinstance(choices, list) and choices else None
     message = first.get("message") if isinstance(first, Mapping) else None
     content = message.get("content") if isinstance(message, Mapping) else None
+    finish_reason = first.get("finish_reason") if isinstance(first, Mapping) else None
+    is_cut_reply_with_no_content = content is None and finish_reason == "length"
+    if is_cut_reply_with_no_content:
+        content = ""
     model = data.get("model")
     generation_id = data.get("id")
     usage = _usage(data.get("usage"))

@@ -360,6 +360,8 @@ An AI step sends its calls through `StepCall.ai`. A step with a prompt hash buil
 
 A call is found again by the hash of its exact request: when a stored record holds a reply for that hash, the call is not sent. A failed call is saved with its error code before its error is raised. The step owns its reask. After a model change, an unfinished AI step sends its calls again, because each request carries the model it uses.
 
+A reply cut at the token limit (`finish_reason` `length`, read from the raw body by `reply_is_cut_off` of the OpenRouter adapter) is asked again once at `RETRY_MAX_TOKENS` (4,000), with the same messages and no other change. Both tries are saved as their own records, with the same attempt, and the spend guard counts both costs. There is never a third try: a group cut twice fails as any unreadable reply does.
+
 ## Events
 
 `events.py` holds the five event shapes: `StepStarted`, `CallFinished`, `StepFinished`, `ReviewInterrupted` and `ReviewFailed`. Every event carries the review id, so a caller can tell two reviews apart in one stream (N16). `event_json` writes one event as one line of sorted JSON, and a Decimal keeps its exact text. `stream_sink` writes each event to one stream, and the command line prints them to standard error.
