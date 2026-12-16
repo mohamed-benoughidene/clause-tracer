@@ -581,9 +581,9 @@ def _labels(run: _Run) -> tuple[ToolLabel, ...]:
 
 def _first_try_lines(run: _Run) -> list[str]:
     grouped: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
-    for record in run.records.values():
+    for contract_id, record in run.records.items():
         for call in record.calls:
-            grouped[call.step][call.call_key] += 1
+            grouped[call.step][f"{contract_id}/{call.call_key}"] += 1
     lines: list[str] = []
     for step in sorted(grouped):
         keys = grouped[step]

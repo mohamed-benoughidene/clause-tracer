@@ -582,6 +582,22 @@ def test_no_planted_file_has_no_planted_gate(tmp_path: Path) -> None:
     assert "- planted walk-aways: pass" not in text
 
 
+def test_first_try_counts_each_contract_apart(tmp_path: Path) -> None:
+    calls = (_call("match_clause", "1", "{}"),)
+    one = _key(contract="one")
+    two = _key(contract="two")
+    folder = _folder(
+        tmp_path,
+        records={
+            "one": _record(one, calls=calls),
+            "two": _record(two, calls=calls),
+        },
+        keys={"one": one, "two": two},
+    )
+    text = _report(folder)
+    assert "- first try match_clause: 2 of 2" in text
+
+
 def test_cut_retry_counts_as_a_second_try(tmp_path: Path) -> None:
     calls = (_call("match_clause", "batch1", "{}"), _call("match_clause", "batch1", "{}"))
     folder = _folder(
