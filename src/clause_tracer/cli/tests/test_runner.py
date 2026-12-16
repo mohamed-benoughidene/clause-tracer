@@ -457,3 +457,19 @@ def test_match_group_cut_twice_ends_unsure_with_model_reply_invalid() -> None:
     failed = [item.result for item in outcome.matches if isinstance(item.result, CallFailed)]
     assert failed
     assert failed[0].code == "model_reply_invalid"
+
+
+def test_both_tries_of_a_cut_off_call_are_counted(tmp_path: Path) -> None:
+    ledger = SpendLedger(tmp_path / "spend.json")
+    made: list[HookedClient] = []
+
+    def make(hook: Callable[[], None], on_cost: Callable[[Decimal], None]) -> AiClient:
+        made.append(
+            HookedClient(hook, _cut_reply(cost=Decimal("0.01")), _reply(cost=Decimal("0.02")))
+        )
+        return made[0]
+
+    limits = SpendLimits(run_usd=Decimal("1.00"), total_usd=Decimal("4.75"))
+    guard = SpendGuard(make, ledger, limits)
+    run_steps(REVIEW, [echo_step(parts=1)], make_deps(_store(), ai_client=guard), never_cancelled)
+    assert guard.run_spent == Decimal("0.03")
