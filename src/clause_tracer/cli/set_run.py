@@ -68,6 +68,7 @@ from clause_tracer.core import (
     MatchOutcome,
     Party,
     PlaceholderEntity,
+    PlaceholderKind,
     PositionPanel,
     PrivacyMode,
     RawKind,
@@ -397,8 +398,13 @@ def _secrets(parties: Sequence[Party]) -> tuple[str, ...]:
     return tuple(found)
 
 
+_EXACT_KINDS = frozenset(
+    {PlaceholderKind.EMAIL, PlaceholderKind.PHONE, PlaceholderKind.ID, PlaceholderKind.ADDRESS}
+)
+
+
 def _placeholder_texts(document: Document | None, records: Sequence[RawRecord]) -> tuple[str, ...]:
-    """The original text of every confirmed placeholder span."""
+    """The original text of every confirmed placeholder span of a kind that code finds exactly."""
 
     if document is None or not records:
         return ()
@@ -406,7 +412,10 @@ def _placeholder_texts(document: Document | None, records: Sequence[RawRecord]) 
         records[-1].payload, tuple[PlaceholderEntity, ...], part="confirmed_placeholders"
     )
     return tuple(
-        document.text[span.start : span.end] for entity in entities for span in entity.spans
+        document.text[span.start : span.end]
+        for entity in entities
+        if entity.kind in _EXACT_KINDS
+        for span in entity.spans
     )
 
 

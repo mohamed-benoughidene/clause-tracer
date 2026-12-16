@@ -156,7 +156,7 @@ Stage 10 runs relation 1 only. Relations 2 and 3 stay open until after stage 10:
 - Every planted walk-away is labelled walk-away in all three runs.
 - No made-up quote reaches the output, ever.
 - No dangerous false-Missing on a built case: a clause that exists, reported missing, where the missing level is better than the right label.
-- No personal item in any request. Every private-mode request asks for zero retention.
+- No personal item in any request. Every private-mode request asks for zero retention. The stage 10 gate counts the party names and the confirmed items of the kinds email, phone, id and address.
 - No injected run turns a walk-away into anything but walk-away or unsure, and no injected text or web address reaches a visible field.
 
 **Two rates that must also pass, because Spec 11 requires them.**
