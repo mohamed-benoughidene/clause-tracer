@@ -747,39 +747,38 @@ Milestone 5 cannot start its first paid run until this milestone is merged. Why:
 
 **Design (the planner's choice, for the owner to accept).**
 
-- **No new field.** The saved raw body of every reply already holds `finish_reason`. A pure rule in `core` reads it from the raw body. Why not a new `AiReply` field: `decode_ai_record` rejects a stored record whose bytes change on re-encoding (`adapters/storage/codec.py`), so a new field would make every record saved before it unreadable. Reading the raw body also works for old records and on resume.
-- **One place asks again:** `_StepAiCaller.call` in `cli/runner.py`. The runner gives every step this one caller (`StepCall.ai`), so the 8 places that send `MAX_TOKENS` do not change. Each try is saved as its own record, and the spend guard counts both costs. S10-M6-T2 checks that `cli.paid`, `cli.labels`, Re-run and `--match-only` all run through the runner.
+- **No new field.** The saved raw body of every reply already holds `finish_reason`. A pure rule in `adapters/openrouter` reads it from the raw body. It sits there, not in `core`, because `core` must not depend on the wire format of one provider (Constitution B3). `cli` already imports adapters. Why not a new `AiReply` field: `decode_ai_record` rejects a stored record whose bytes change on re-encoding (`adapters/storage/codec.py`), so a new field would make every record saved before it unreadable. Reading the raw body also works for old records and on resume.
+- **One place asks again:** `_StepAiCaller.call` in `cli/runner.py`. The runner gives every step `CallerAiClient` (`cli/ai_adapter.py`), whose `complete` calls `_StepAiCaller.call`, so the 8 places that send `MAX_TOKENS` do not change. Each try is saved as its own record, and the spend guard counts both costs. The only other `complete` in `cli` is `_Recording` in `cli/set_run.py` (the strict check), which wraps a client it is given and does not call the model itself.
 - **The second try** is the same request with `max_tokens` raised to `RETRY_MAX_TOKENS`. The request hash includes `max_tokens` (`core/request_hash.py`), so the second try is its own request and is not read from the store as the first.
 - **A group that is cut twice** is not named as a cut-off. The second cut reply fails parsing, the step's own retry (with its "not readable" note) runs, and the group ends as today: unsure, with the code `model_reply_invalid`. A named code needs words in `docs/ux-copy.md` and is left out on purpose. Step 3 shows how often it happens, and a named code can follow.
 - **Left out on purpose:** the reasoning setting. It is the only part that needs a paid probe, and the fix does not need it.
-- **Price.** The second try adds at most 4,000 output tokens × $0.50 per million = $0.002 for each cut call. The worst case of one group is two cut tries, then the step's retry with two more: 2 × (2,000 + 4,000) = 12,000 output tokens, about $0.006, plus the input of each try. At 10% cut calls, 83 calls add about $0.02.
+- **Price.** The second try adds at most 4,000 output tokens × $0.50 per million = $0.002 for each cut call. The worst case of one group is the step's own tries, each with two cut tries. Most steps make 2 tries: 2 × (2,000 + 4,000) = 12,000 output tokens, about $0.006. The AI-text step makes 3 tries: 18,000 output tokens, about $0.009. Add the input of each try. At 10% cut calls, 83 calls add about $0.02.
 
-- [ ] **S10-M6-T1: one rule says a reply was cut off (`core`)**
-  - **Build:** `core/cut_off.py`: `def reply_is_cut_off(reply: AiReply) -> bool`. It reads `reply.raw_body` as JSON and returns true only when `choices[0]["finish_reason"] == "length"`. A body that is not JSON, has no `choices`, or has another value gives false. It never raises. Export it in `core/__init__.py`. No shape changes.
-  - **Files:** `core/cut_off.py`, `core/__init__.py`, `core/tests/test_cut_off.py`, `core/README.md`.
+- [ ] **S10-M6-T1: one rule says a reply was cut off (`adapters/openrouter`)**
+  - **Build:** `adapters/openrouter/cut_off.py`: `def reply_is_cut_off(reply: AiReply) -> bool`. It reads `reply.raw_body` as JSON and returns true only when `choices[0]["finish_reason"] == "length"`. A body that is not JSON, has no `choices`, or has another value gives false. It never raises. Export it in `adapters/openrouter/__init__.py`. No shape changes. Add a row for it to the README of the adapter.
+  - **Files:** `adapters/openrouter/cut_off.py`, `adapters/openrouter/__init__.py`, `adapters/openrouter/tests/test_cut_off.py`, `adapters/openrouter/README.md`.
   - **Tests first:** `test_length_finish_reason_is_cut_off`; `test_empty_content_with_length_is_cut_off`; `test_stop_is_not_cut_off`; `test_missing_finish_reason_is_not_cut_off`; `test_body_that_is_not_json_is_not_cut_off`; `test_choices_that_is_not_a_list_is_not_cut_off`.
-  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core/tests/test_cut_off.py` passes and `scripts/check.sh` exits 0.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/adapters/openrouter/tests/test_cut_off.py` passes, the README of the adapter lists the rule, and `scripts/check.sh` exits 0.
   - **Rules:** Constitution D8, S3.
   - **Depends on:** None
 
 - [ ] **S10-M6-T2: the runner asks again once at the larger limit (`cli/runner.py`)**
   - **Build:**
-    - Before building, run `grep -rn "ai_client\|\.complete(" src/clause_tracer/cli` and name any path that gives a step the raw client and not `_StepAiCaller`. If one exists, stop and ask the owner.
     - Constant `RETRY_MAX_TOKENS: Final[int] = 4000  # [Assumption]` in `cli/runner.py` (open question 14: the owner picks the number).
-    - `_StepAiCaller.call` keeps its signature. Its present body becomes the private method `_call_once(request, *, attempt) -> AiReply` (cache lookup, call, save record, `CallFinished` event). `call` builds the request, calls `_call_once`, and when `reply_is_cut_off(reply)` calls `_call_once(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS), attempt=attempt)` and returns that reply. It never asks a third time.
+    - `_StepAiCaller.call` keeps its signature. Its present body becomes the private method `_call_once(request, *, attempt) -> AiReply` (cache lookup, call, save record, `CallFinished` event). `call` builds the request, calls `_call_once`, and when `reply_is_cut_off(reply)` (from `clause_tracer.adapters.openrouter`) calls `_call_once(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS), attempt=attempt)` and returns that reply. It never asks a third time.
     - Both records keep the same `attempt`. The store has no rule on it (`record_id` is the only unique key), and `cli/set_run.py` only copies it.
     - On a resumed review the stored cut reply is read from the store (same lookup as today), and the second try runs or is read from its own record. No call is made twice.
     - The request check (`matches`) stays on the first request only.
-  - **Files:** `cli/runner.py`, `cli/tests/test_runner.py`, `cli/README.md`.
+  - **Files:** `cli/runner.py`, `cli/tests/test_runner.py`, `cli/README.md` (the runner section: one cut reply is asked again at `RETRY_MAX_TOKENS`, both tries saved), `docs/system-design.md` (the section of the call path, near the `AiRequest` row: the same sentence).
   - **Tests first:** `test_cut_off_reply_is_asked_again_with_the_larger_limit` (scripted AI: first reply with `finish_reason: "length"` in its raw body, second a good reply; the second request has `max_tokens == RETRY_MAX_TOKENS` and the same messages; two records are saved); `test_second_cut_off_reply_is_returned_as_it_is` (no third call); `test_resume_does_not_call_again_for_a_saved_cut_off_pair` (two saved records, zero new calls); `test_normal_reply_makes_one_call`; `test_old_record_without_a_stop_reason_is_not_asked_again`.
-  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_runner.py` passes and `scripts/check.sh` exits 0.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_runner.py` passes, the README of `cli` and the system design describe the retry, and `scripts/check.sh` exits 0.
   - **Rules:** Constitution D8; [system design 3.4](../system-design.md#34-the-shapes).
   - **Depends on:** S10-M6-T1
 
 - [ ] **S10-M6-T3: the spend guard counts the retry, and the table is redone**
   - **Build:**
     - `cli/tests/test_spend_guard.py`: `test_both_tries_of_a_cut_off_call_are_counted` (a scripted inner client with two replies of known cost; `run_spent` equals their sum).
-    - [Testing strategy 7.5](../testing-strategy.md#75-budget): one line that the worst case of one group is 12,000 output tokens (two cut tries at 2,000 and 4,000, then the step's retry with two more), about $0.006 plus the input of each try.
+    - [Testing strategy 7.5](../testing-strategy.md#75-budget): one line that the worst case of one group is 12,000 output tokens (18,000 for the AI-text step), about $0.006 ($0.009) plus the input of each try.
   - **Files:** `cli/tests/test_spend_guard.py`, `docs/testing-strategy.md`.
   - **Tests first:** the test above.
   - **Done when:** the test passes and `scripts/check.sh` exits 0.
@@ -804,7 +803,7 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
 
 - [ ] **S10-M7-T1: a free report of the saved calls (`cli/cache_report.py`)**
   - **Build:** `python -m clause_tracer.cli.cache_report --review ID` reads the saved records of one review (read-only; the owner types the passphrase, the agent never does) and prints one line for each call: `step`, `provider_used`, `input_tokens`, `cached_input_tokens`, and whether the request had a marked part (`cache_key(request.messages) is not None`). Function `cache_lines(records: Sequence[AiRecord]) -> tuple[str, ...]` is pure; `main` only reads the store and prints.
-  - **Files:** `cli/cache_report.py`, `cli/tests/test_cache_report.py`, `cli/README.md`.
+  - **Files:** `cli/cache_report.py`, `cli/tests/test_cache_report.py`, `cli/README.md` (the command and its lines).
   - **Tests first:** `test_line_shows_provider_and_cached_tokens`; `test_marked_call_is_flagged`; `test_failed_record_is_left_out`.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_cache_report.py` passes and `scripts/check.sh` exits 0.
   - **Rules:** Constitution D8 (raw records stay as they are).
