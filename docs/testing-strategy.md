@@ -191,7 +191,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **First measurements (13 Nov 2026).** A small probe spent $0.07 of the budget on eight calls ([ADR 0010](adr/0010-starting-models.md), last amendment). On a 12,616-word invented contract, the first call cost $0.0030 on Claude Haiku 5.5 and $0.0602 on Claude Sonnet 5.5; each later call, read from the cache, cost $0.00027 and about $0.003. That puts a 40-call review near 1.5 cents and 18 cents, in line with the table above. Caching hit on the zero-retention route. The table stays an estimate until step 1 runs the real pipeline.
 
-**Spent so far:** $0.061 of the $4.75.
+**Spent so far:** $0.0715 of the $4.75 (the ledger, 16 Dec 2026).
 
 **Step 1 ran (13 Dec 2026).** The sample review cost $0.016 in 69 calls, under the 5-cent line. Caching missed on 4 calls, so the rule below applies: the table is redone, and the owner agrees to it, before any other paid run ([stage 9, S9-M6-T5](plans/stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only)).
 
@@ -225,7 +225,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 - **Every paid reply is saved** and becomes a free replay fixture, so no call is paid for twice.
 - **Three runs only where a hard gate needs them.** Other cases run once.
 - **Stop and re-plan after step 1.** If a review costs more than 5 cents on the cheap model, or caching misses, redo this table before spending more.
-- **Open item (16 Dec 2026):** the 4 cache misses of the 16 Dec run have no known cause. Stage 10, [milestone 7](plans/stage-10-test-set.md), finds it. A reply cut at 2,000 tokens is now asked again once at 4,000 (milestone 6). Redo this table before step 3 with the larger limit of S10-M6-T2.
+- **Table redone (16 Dec 2026).** A reply cut at 2,000 tokens is now asked again once at 4,000 (milestone 6), which adds up to $0.002 for each cut call. The cache misses were read ([milestone 7](plans/stage-10-test-set.md)): about 3 or 4 of 10 marked calls miss, probably on the provider side, and a miss adds at most about 20% to a review. The ten contracts hold 33,218 words, so step 3 is about $0.53 against its $0.78 limit. The other planned spends stay as they are: each run is capped by its own limit.
 
 The worst case of one group is 12,000 output tokens (18,000 for the AI-text step), about $0.006 ($0.009) plus the input of each try: each try asks for 2,000, and a cut retry asks for 4,000 more (S10-M6-T3).
 
