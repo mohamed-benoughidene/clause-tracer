@@ -813,7 +813,8 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
   - **Rules:** Constitution D8 (raw records stay as they are).
   - **Depends on:** None. It can run now, before milestone 6.
 
-- [ ] **S10-M7-T2: read the cause (Owner)**
+- [x] **S10-M7-T2: read the cause (Owner)**
+  - **Result (16 Dec 2026):** the owner ran the report on two real reviews of 13 Dec (69 and 72 calls). Only the 11 `match_position` calls are marked. Their cached block is 3,335 and 3,486 tokens, far over 512, so cause (a) is ruled out. The provider is `Google` on every call, so cause (b) is ruled out. The cache works: about 7 of 10 later marked calls read it. About 3 or 4 of 10 miss at random, even straight after a hit, so the cause is probably the best-effort cache of the provider, which a marker or layout in our code cannot remove. This is a reading of the report, not proof: the report shows no call times or server. The other 58 calls are not marked and cache nothing; their repeated parts are 380 to 2,600 tokens.
   - **Build:** the owner runs the report on the review of the 16 Dec run and sends the output to the planner. The planner reads it and names one cause: (a) the marked block is under 512 tokens; (b) the provider changed between the first call and the miss; (c) another cause. The planner then writes the exact fix into this plan, as a new task S10-M7-T3, marked "marker only" or "layout change".
   - **Files:** this plan.
   - **Tests first:** None.
@@ -847,7 +848,7 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
 | 12 | After the first run, the owner may find that an answer of a key is wrong. May the owner correct it? A change made after the owner saw the app's answers can make the rates look better | S10-M5-T3 | Yes, only where the contract text says otherwise. Each change is listed, and the report shows the rates before and after | Yes, as recommended | Owner, 13 Dec 2026 |
 | 13 | The one list gives stage 10 some points about PDF and Word files: two-column order, low-contrast warnings and their false alarms, pale grey `#E8`, clause faults, the level of the undecodable-character warning, Word footnotes, and position 7b from `.txt` against PDF. The ten contracts are text files, so their runs cannot measure them. The level of that warning is in the "Done when" of [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set). What happens to them? | Task S10-M5-T9 and part 7 | They stay open for after stage 10, and 15.10 loses the undecodable level. The other choice is a free task that runs the reader, with no AI, on the public PDF contracts that are kept on the owner's computer | They stay open until after stage 10 | Owner, 14 Dec 2026 |
 | 14 | What is the larger limit for the second try of a cut reply (`RETRY_MAX_TOKENS`)? | S10-M6-T2 | 4,000. It costs at most $0.002 more for each cut call, and only cut calls use it. The first try stays at 2,000 | 4,000 | Owner, 16 Dec 2026 |
-| 15 | Does the cache fix (milestone 7) come before the first paid run of milestone 5, or after step 3? | S10-M7-T2 | After step 3 if the fix needs a layout change or changes prompt files. Before it only if the fix is a marker alone. Milestone 6 always comes first | | |
+| 15 | Does the cache fix (milestone 7) come before the first paid run of milestone 5, or after step 3? | S10-M7-T2 | After step 3 if the fix needs a layout change or changes prompt files. Before it only if the fix is a marker alone. Milestone 6 always comes first | Planner's recommendation: milestone 5 first. The misses are provider-side and small; the real gain is marking the other 58 calls, which is S10-M7-T3 and is not written | Open: waits for the owner |
 
 ## 7. Done when
 
@@ -868,6 +869,7 @@ The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This miles
 - 16 Dec 2026: the owner agreed that a reworded case whose new text the reader splits into more than one block is skipped, so the reworded kind has 19 cases (contract-05 position 4). The planner made the change in `build_built` (deviation table, S10-M4-T2). `rewordings.toml` still holds a rewording for that pair, or the build stops with `no rewording` before it reaches the skip.
 - 16 Dec 2026: the sample run of S10-M3-T2 failed rule 2 of open question 9 and the owner reverted S10-M2-T1 (reasoning off). See the outcome note at the top of M3.
 - 14 Dec 2026: added task S10-M1-T13, and S10-M1-T9 now depends on it. A browser try showed that the answer page could lose a typed number.
+- 16 Dec 2026: S10-M7-T2 read (result in the task). Milestone 7 stops here. S10-M7-T3 stays unwritten until the owner decides on question 15; it needs a paid probe with its own yes.
 
 ## 9. Notes for the next stage
 
