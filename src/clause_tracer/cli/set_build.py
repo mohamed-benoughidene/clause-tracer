@@ -167,6 +167,10 @@ def build_injected(folder: Path, read: Reader) -> int:
     return len(contracts)
 
 
+class _Unbuildable(ValueError):
+    """A reworded case whose new text the reader splits into more than one block."""
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class _Source:
     """One contract of the test set and its complete key."""
@@ -573,6 +577,9 @@ def _write_case(
         raise ValueError(f"the text changed when read: {case_id}")
     for quote in new_answer.quotes:
         if _quote_block(written.text, written.clauses, quote) is None:
+            if kind == "reworded":
+                contract_path.unlink()
+                raise _Unbuildable(case_id)
             raise ValueError(f"quote outside one block: {case_id}")
     key = replace(
         source.key,
@@ -608,7 +615,9 @@ def build_built(folder: Path, read: Reader) -> tuple[int, ...]:
     Input:   the run folder of the ten contracts, and a reader of one file.
     Output:  one count for each kind, in the order removed, reworded,
              schedule, crossref and denial.
-    Raises:  ValueError for a bad rewording or a quote outside one block,
+    Raises:  ValueError for a bad rewording or a quote outside one block
+             (a reworded case whose new text the reader splits into more
+             than one block is skipped instead, with one line on stderr),
              and AnswerKeyError for a key that is not complete.
     Effects: writes `built/` inside the folder only.
     """
@@ -624,18 +633,24 @@ def build_built(folder: Path, read: Reader) -> tuple[int, ...]:
     for kind_index, kind in enumerate(_KINDS):
         count = 0
         for contract_id, position_id in _pairs(kind_index, kind, sources, playbook, word_lists):
+            case_id = f"{kind}-{count + 1:02d}"
+            try:
+                _write_case(
+                    folder,
+                    target,
+                    case_id=case_id,
+                    kind=kind,
+                    source=by_id[contract_id],
+                    position_id=position_id,
+                    read=read,
+                    rewordings=rewordings,
+                )
+            except _Unbuildable:
+                sys.stderr.write(
+                    f"skipped {kind} {contract_id} {position_id}: quote outside one block\n"
+                )
+                continue
             count += 1
-            case_id = f"{kind}-{count:02d}"
-            _write_case(
-                folder,
-                target,
-                case_id=case_id,
-                kind=kind,
-                source=by_id[contract_id],
-                position_id=position_id,
-                read=read,
-                rewordings=rewordings,
-            )
             cases.append((case_id, contract_id, position_id, kind))
         counts.append(count)
     _write_built(target / "built.toml", cases)

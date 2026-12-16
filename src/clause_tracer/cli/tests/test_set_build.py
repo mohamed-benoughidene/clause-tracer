@@ -302,3 +302,22 @@ def test_every_built_key_loads_as_complete(tmp_path: Path) -> None:
         key = _case_key(folder, case)
         loaded = load_complete_key(dump_key(key), load_starter(), text=text)
         assert loaded.text_sha256 == hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def test_reworded_case_that_splits_into_two_blocks_is_skipped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = sample_folder(tmp_path)
+    _write_rewordings(folder)
+    data = (folder / "rewordings.toml").read_bytes().decode("utf-8")
+    split = re.sub(r'text = "Reworded text\.', 'text = "Reworded text.\\\\n\\\\nSecond part.', data)
+    assert split != data
+    (folder / "rewordings.toml").write_bytes(split.encode("utf-8"))
+    counts = build_built(folder, _text_reader)
+    built = folder / "built"
+    skipped = capsys.readouterr().err.count("skipped reworded")
+    assert skipped > 0
+    assert counts[1] + skipped == split.count("[[rewording]]")
+    for folder_name, suffix in (("contracts", "md"), ("keys/tables", "toml"), ("parties", "toml")):
+        assert len(list((built / folder_name).glob(f"reworded-*.{suffix}"))) == counts[1]
+    assert sum(case["kind"] == "reworded" for case in _cases(folder)) == counts[1]
