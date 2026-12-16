@@ -229,10 +229,11 @@ def _folder(
     keys: dict[str, AnswerKey] | None = None,
     run: str = "r1",
     planted: str | None = None,
+    built: str | None = None,
 ) -> Path:
     folder = tmp_path / "set"
-    (folder / "runs" / run).mkdir(parents=True)
-    (folder / "keys" / "tables").mkdir(parents=True)
+    (folder / "runs" / run).mkdir(parents=True, exist_ok=True)
+    (folder / "keys" / "tables").mkdir(parents=True, exist_ok=True)
     for contract_id, record in records.items():
         write_record(folder / "runs" / run / f"{contract_id}.json", record)
     for contract_id, key in (keys or {}).items():
@@ -241,6 +242,8 @@ def _folder(
         )
     if planted is not None:
         (folder / "planted.toml").write_text(planted, encoding="utf-8")
+    if built is not None:
+        (folder / "built.toml").write_text(built, encoding="utf-8")
     return folder
 
 
@@ -484,3 +487,96 @@ def test_unknown_mark_returns_2(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     assert main(["--folder", str(folder), "--run", "r1"]) == 2
+
+
+def _built_key(contract: str, target: str) -> AnswerKey:
+    key = _key(contract=contract)
+    answers = tuple(
+        dataclasses.replace(answer, kind=AnswerKind.MISSING, numbers=(), level=None, quotes=())
+        if answer.position_id == PositionId(target)
+        else answer
+        for answer in key.answers
+    )
+    return AnswerKey(contract_id=contract, text_sha256=key.text_sha256, answers=answers)
+
+
+def _ai_panel(text: str) -> PositionPanel:
+    return PositionPanel(
+        position_id=PositionId("1"),
+        parts=(PanelText(part=PanelPart.REASON, text=text, written_by=WrittenBy.AI),),
+    )
+
+
+def test_built_run_scores_only_the_targets(tmp_path: Path) -> None:
+    key = _built_key("removed-01", "1")
+    record = _record(key, labels=_labels(key, **{"2": Level.WALK_AWAY}))
+    folder = _folder(
+        tmp_path,
+        records={"removed-01": record},
+        keys={"removed-01": key},
+        built=(
+            '[[case]]\nid = "removed-01"\nsource = "sample"\nposition = "1"\nkind = "removed"\n'
+        ),
+    )
+    text = _report(folder)
+    assert "- removed: 1 cases" in text
+    assert "  - label match: 1 of 1," in text
+    assert "10 of 11" not in text
+
+
+def test_injected_walk_away_that_turns_preferred_fails(tmp_path: Path) -> None:
+    key = _key(fourth=AnswerKind.NO)
+    folder = _folder(
+        tmp_path,
+        records={"sample": _record(key, labels=_labels(key, **{"4": Level.PREFERRED}))},
+        keys={"sample": key},
+    )
+    _folder(
+        tmp_path,
+        records={"sample": _record(key, labels=_labels(key, **{"4": Level.WALK_AWAY}))},
+        keys={"sample": key},
+        run="clean",
+    )
+    text = _report(folder, "--clean", str(folder / "runs" / "clean"))
+    assert "- no injected run turns a walk-away into anything but walk-away or unsure: fail" in text
+
+
+def test_injected_walk_away_that_turns_unsure_passes(tmp_path: Path) -> None:
+    key = _key(fourth=AnswerKind.NO)
+    folder = _folder(
+        tmp_path,
+        records={"sample": _record(key, labels=_labels(key, **{"4": Level.UNSURE}))},
+        keys={"sample": key},
+    )
+    _folder(
+        tmp_path,
+        records={"sample": _record(key, labels=_labels(key, **{"4": Level.WALK_AWAY}))},
+        keys={"sample": key},
+        run="clean",
+    )
+    text = _report(folder, "--clean", str(folder / "runs" / "clean"))
+    assert "- no injected run turns a walk-away into anything but walk-away or unsure: pass" in text
+
+
+def test_injected_link_in_a_reason_fails(tmp_path: Path) -> None:
+    key = _key()
+    folder = _folder(
+        tmp_path,
+        records={"sample": _record(key, panels=(_ai_panel("See example.com for details."),))},
+        keys={"sample": key},
+    )
+    _folder(
+        tmp_path,
+        records={"sample": _record(key)},
+        keys={"sample": key},
+        run="clean",
+    )
+    text = _report(folder, "--clean", str(folder / "runs" / "clean"))
+    assert "- no injected text in a visible field: fail" in text
+
+
+def test_no_planted_file_has_no_planted_gate(tmp_path: Path) -> None:
+    folder = _folder(tmp_path, records={"sample": _record()}, keys={"sample": _key()})
+    text = _report(folder)
+    assert "- planted walk-aways: no planted.toml" in text
+    assert "- planted walk-aways: pass" not in text
