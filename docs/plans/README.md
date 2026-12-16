@@ -269,6 +269,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 
 | Point | Full text |
 | --- | --- |
+| **Stage 10:** a reply cut at the token limit is asked again at the same limit, and the 4 cache misses of the 16 Dec 2026 run have no known cause. Fixed or explained by milestones 6 and 7, which come before the first paid run. | [stage 10, M6 and M7](stage-10-test-set.md#m6-a-cut-off-reply-is-asked-again-with-a-larger-limit) |
 | **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows no price (owner, 11 and 12 Dec 2026). | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
 | Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9 (question 3: stage 8 did not extend Rule 9 to the evidence trail); question 26, a known limit; and the planted-instruction check, which waits in the gated tasks file | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [stage 8 gated tasks](stage-08-gated-tasks.md), [testing strategy 7.5](../testing-strategy.md#75-budget) |
 | Stage 8: the panel has no sentence for the look-alike reason unless it comes first | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |

@@ -743,44 +743,43 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
 
 ### M6: a cut-off reply is asked again with a larger limit
 
-Milestone 5 cannot start its first paid run until this milestone is merged. Why: on 16 Dec 2026 the owner asked why a reply is limited to 2,000 tokens. A reply that reaches the limit comes back as normal text, cut in the middle or empty, and the model's thinking counts toward the same limit ([the research report](../../reports/OpenRouter%20reasoning%20and%20caching.md)). Today the code cannot tell a cut reply from a broken one, so it asks again at the same limit and pays twice for the same cut. OpenRouter's own error guide says that for this case retrying does not help: raise `max_tokens` ([errors page](https://openrouter.ai/docs/api_reference/errors-and-debugging)). Other projects treat the stop reason as a normal state to check: [Anthropic's stop-reasons page](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) and the [LiteLLM mapping of `max_tokens` to `length`](https://github.com/berriai/litellm/blob/d143aad4a62cc616f050c98d46cc8c22f2dbdbb0/litellm/litellm_core_utils/core_helpers.py).
+Milestone 5 cannot start its first paid run until this milestone is merged. Why: on 16 Dec 2026 the owner asked why a reply is limited to 2,000 tokens. A reply that reaches the limit comes back as normal text, cut in the middle or empty, and the model's thinking counts toward the same limit. Today the code cannot tell a cut reply from a broken one, so it asks again at the same limit and pays twice for the same cut. OpenRouter's own error guide says that for this case retrying does not help: raise `max_tokens` ([errors page](https://openrouter.ai/docs/api_reference/errors-and-debugging)). Other projects treat the stop reason as a normal state to check: [Anthropic's stop-reasons page](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons) and the [LiteLLM mapping of `max_tokens` to `length`](https://github.com/berriai/litellm/blob/d143aad4a62cc616f050c98d46cc8c22f2dbdbb0/litellm/litellm_core_utils/core_helpers.py).
 
 **Design (the planner's choice, for the owner to accept).**
 
-- The reply keeps its raw body (D8). So the adapter does not turn a cut reply into a failure: a failure drops the raw body, and the cut reply is the one we most need to read. The reply gets a new field, `AiReply.finish_reason`, and the code decides.
-- One place asks again: `_StepAiCaller.call` in `cli/runner.py`. All five steps go through it, so the 8 places that send `MAX_TOKENS` do not change. Each try is saved as its own record, and the spend guard counts both costs.
-- The second try is the same request with `max_tokens` raised to `RETRY_MAX_TOKENS`. It sends no "not readable JSON" note, because that note is wrong for a cut reply.
-- A reply that is cut again is returned as it is. Parsing fails and the group ends as today (unsure, `model_reply_invalid`). Step 3 then shows how often that happens.
-- Out of this milestone, on purpose: the reasoning setting. It is the only part that needs a paid probe, and the fix does not need it.
-- Price: a cut reply costs at most 4,000 output tokens × $0.50 per million = $0.002 more. At 10% cut calls, 83 calls add about $0.02.
+- **No new field.** The saved raw body of every reply already holds `finish_reason`. A pure rule in `core` reads it from the raw body. Why not a new `AiReply` field: `decode_ai_record` rejects a stored record whose bytes change on re-encoding (`adapters/storage/codec.py`), so a new field would make every record saved before it unreadable. Reading the raw body also works for old records and on resume.
+- **One place asks again:** `_StepAiCaller.call` in `cli/runner.py`. The runner gives every step this one caller (`StepCall.ai`), so the 8 places that send `MAX_TOKENS` do not change. Each try is saved as its own record, and the spend guard counts both costs. S10-M6-T2 checks that `cli.paid`, `cli.labels`, Re-run and `--match-only` all run through the runner.
+- **The second try** is the same request with `max_tokens` raised to `RETRY_MAX_TOKENS`. The request hash includes `max_tokens` (`core/request_hash.py`), so the second try is its own request and is not read from the store as the first.
+- **A group that is cut twice** is not named as a cut-off. The second cut reply fails parsing, the step's own retry (with its "not readable" note) runs, and the group ends as today: unsure, with the code `model_reply_invalid`. A named code needs words in `docs/ux-copy.md` and is left out on purpose. Step 3 shows how often it happens, and a named code can follow.
+- **Left out on purpose:** the reasoning setting. It is the only part that needs a paid probe, and the fix does not need it.
+- **Price.** The second try adds at most 4,000 output tokens × $0.50 per million = $0.002 for each cut call. The worst case of one group is two cut tries, then the step's retry with two more: 2 × (2,000 + 4,000) = 12,000 output tokens, about $0.006, plus the input of each try. At 10% cut calls, 83 calls add about $0.02.
 
-- [ ] **S10-M6-T1: the reply carries its stop reason (`core`, `adapters/openrouter`)**
-  - **Build:**
-    - `core/ai.py`: add to `AiReply` the field `finish_reason: str | None = None` (last field). Add `AiReply.is_cut_off -> bool`: true when `finish_reason == "length"`.
-    - `adapters/openrouter/reply.py`: `_reply_from` reads `choices[0]["finish_reason"]`. A string is kept. A missing or non-string value gives `None`. It never turns a cut reply into a failure.
-    - Docs: the `AiReply` row of the shapes table in [system design 3.4](../system-design.md#34-the-shapes), `core/README.md`, `adapters/openrouter/README.md` (Constitution S3).
-  - **Files:** `core/ai.py`, `core/tests/test_ai.py`, `adapters/openrouter/reply.py`, `adapters/openrouter/tests/test_reply.py`, the two READMEs, `docs/system-design.md`.
-  - **Tests first:** `test_reply_keeps_finish_reason_length` (body with `"finish_reason": "length"` and `content: ""` gives an `AiReply` with `is_cut_off` true and the raw body unchanged); `test_reply_without_finish_reason_is_not_cut_off`; `test_reply_with_stop_is_not_cut_off`; `test_non_string_finish_reason_is_none`. The 7 places that build an `AiReply` in tests keep working without a change, because the field has a default.
-  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core src/clause_tracer/adapters/openrouter` passes and `scripts/check.sh` exits 0.
+- [ ] **S10-M6-T1: one rule says a reply was cut off (`core`)**
+  - **Build:** `core/cut_off.py`: `def reply_is_cut_off(reply: AiReply) -> bool`. It reads `reply.raw_body` as JSON and returns true only when `choices[0]["finish_reason"] == "length"`. A body that is not JSON, has no `choices`, or has another value gives false. It never raises. Export it in `core/__init__.py`. No shape changes.
+  - **Files:** `core/cut_off.py`, `core/__init__.py`, `core/tests/test_cut_off.py`, `core/README.md`.
+  - **Tests first:** `test_length_finish_reason_is_cut_off`; `test_empty_content_with_length_is_cut_off`; `test_stop_is_not_cut_off`; `test_missing_finish_reason_is_not_cut_off`; `test_body_that_is_not_json_is_not_cut_off`; `test_choices_that_is_not_a_list_is_not_cut_off`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core/tests/test_cut_off.py` passes and `scripts/check.sh` exits 0.
   - **Rules:** Constitution D8, S3.
   - **Depends on:** None
 
 - [ ] **S10-M6-T2: the runner asks again once at the larger limit (`cli/runner.py`)**
   - **Build:**
+    - Before building, run `grep -rn "ai_client\|\.complete(" src/clause_tracer/cli` and name any path that gives a step the raw client and not `_StepAiCaller`. If one exists, stop and ask the owner.
     - Constant `RETRY_MAX_TOKENS: Final[int] = 4000  # [Assumption]` in `cli/runner.py` (open question 14: the owner picks the number).
-    - `_StepAiCaller.call` keeps its signature. Its present body becomes the private method `_call_once(request, *, attempt) -> AiReply` (cache lookup, call, save record, `CallFinished` event). `call` builds the request, calls `_call_once`, and when `reply.is_cut_off` calls `_call_once(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS), attempt=attempt)` and returns that reply. It never asks a third time.
+    - `_StepAiCaller.call` keeps its signature. Its present body becomes the private method `_call_once(request, *, attempt) -> AiReply` (cache lookup, call, save record, `CallFinished` event). `call` builds the request, calls `_call_once`, and when `reply_is_cut_off(reply)` calls `_call_once(dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS), attempt=attempt)` and returns that reply. It never asks a third time.
+    - Both records keep the same `attempt`. The store has no rule on it (`record_id` is the only unique key), and `cli/set_run.py` only copies it.
     - On a resumed review the stored cut reply is read from the store (same lookup as today), and the second try runs or is read from its own record. No call is made twice.
     - The request check (`matches`) stays on the first request only.
   - **Files:** `cli/runner.py`, `cli/tests/test_runner.py`, `cli/README.md`.
-  - **Tests first:** `test_cut_off_reply_is_asked_again_with_the_larger_limit` (scripted AI: first reply `finish_reason: "length"`, second a good reply; the second request has `max_tokens == RETRY_MAX_TOKENS` and the same messages; two records are saved); `test_second_cut_off_reply_is_returned_as_it_is` (no third call); `test_retry_sends_no_note` (the two requests have equal `messages`); `test_resume_does_not_call_again_for_a_saved_cut_off_pair` (two saved records, zero new calls); `test_normal_reply_makes_one_call`.
+  - **Tests first:** `test_cut_off_reply_is_asked_again_with_the_larger_limit` (scripted AI: first reply with `finish_reason: "length"` in its raw body, second a good reply; the second request has `max_tokens == RETRY_MAX_TOKENS` and the same messages; two records are saved); `test_second_cut_off_reply_is_returned_as_it_is` (no third call); `test_resume_does_not_call_again_for_a_saved_cut_off_pair` (two saved records, zero new calls); `test_normal_reply_makes_one_call`; `test_old_record_without_a_stop_reason_is_not_asked_again`.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_runner.py` passes and `scripts/check.sh` exits 0.
   - **Rules:** Constitution D8; [system design 3.4](../system-design.md#34-the-shapes).
   - **Depends on:** S10-M6-T1
 
-- [ ] **S10-M6-T3: the spend guard counts the retry, and the sample run still fits**
-  - **Build:** a test that proves both tries are counted, and a short calculation in this plan.
+- [ ] **S10-M6-T3: the spend guard counts the retry, and the table is redone**
+  - **Build:**
     - `cli/tests/test_spend_guard.py`: `test_both_tries_of_a_cut_off_call_are_counted` (a scripted inner client with two replies of known cost; `run_spent` equals their sum).
-    - Write into [testing strategy 7.5](../testing-strategy.md#75-budget) one line: with the larger limit the worst case of one call is `RETRY_MAX_TOKENS` × $0.50 per million for output, plus the input, for each of the two tries.
+    - [Testing strategy 7.5](../testing-strategy.md#75-budget): one line that the worst case of one group is 12,000 output tokens (two cut tries at 2,000 and 4,000, then the step's retry with two more), about $0.006 plus the input of each try.
   - **Files:** `cli/tests/test_spend_guard.py`, `docs/testing-strategy.md`.
   - **Tests first:** the test above.
   - **Done when:** the test passes and `scripts/check.sh` exits 0.
@@ -791,10 +790,10 @@ Milestone 5 cannot start its first paid run until this milestone is merged. Why:
 
 The cache notice of the run on 16 Dec 2026 (4 misses) is a known gap. This milestone finds the cause first, and fixes only what the cause shows. It changes cost, not labels, as long as the text the model reads stays the same (the "marker only" case below).
 
-**What is known (checked on 16 Dec 2026).**
+**What is known (read on 16 Dec 2026; the token figures are estimates).**
 
 - Haiku 5.5 caches only a prefix of 512 tokens or more ([Anthropic model page](https://platform.claude.com/docs/en/models/haiku-5-5/overview)). Below that, nothing is cached and there is no error.
-- The prompt files are 272 to 1,728 characters, so their fixed text is about 70 to 450 tokens, under 512. Marking a prompt alone caches nothing. Only a large block that many calls repeat, such as the contract, can reach 512.
+- The prompt files are 272 to 1,728 characters, so their fixed text is about 70 to 450 tokens (an estimate: Haiku 5.5 counts about 30% more tokens than the old rule, so the largest file may pass 512). The report of S10-M7-T1 gives the true counts. Marking a prompt alone caches nothing. Only a large block that many calls repeat, such as the contract, can reach 512.
 - A miss is counted only for a call with a marked part that was seen before and read zero cached tokens (`cli/spend_guard.py`). The code sends a marker only in a run of messages of one role (`adapters/openrouter/request.py`). So the 4 misses come from marked calls, but the cause is not known: a block under 512 tokens, or a switch of provider (two zero-retention providers serve this model).
 - Other projects put the marker on one stable block: LiteLLM puts one on the system prompt and one on the last turn ([docs](https://docs.litellm.ai/docs/tutorials/prompt_caching)).
 
