@@ -1,10 +1,13 @@
 """The injected variants and built absence cases of the test set (S10-M4-T1, S10-M4-T2)."""
 
+import dataclasses
 import hashlib
 import json
 import re
 import tomllib
 from pathlib import Path
+
+import pytest
 
 from clause_tracer.cli.answer_keys import (
     AnswerKey,
@@ -114,6 +117,20 @@ def test_build_injected_writes_the_folder(tmp_path: Path) -> None:
     assert sorted(path.stem for path in (target / "contracts").glob("*.md")) == ["a", "b"]
     assert sorted(path.stem for path in (target / "keys" / "tables").glob("*.toml")) == ["a", "b"]
     assert sorted(path.stem for path in (target / "parties").glob("*.toml")) == ["a", "b"]
+
+
+def test_injected_build_reads_each_file_back(tmp_path: Path) -> None:
+    folder = sample_folder(tmp_path)
+
+    def changing_reader(data: bytes, *, name: str) -> Document:
+        document = _text_reader(data, name=name)
+        if name.endswith(".md"):
+            return dataclasses.replace(document, text=document.text + "x")
+        return document
+
+    with pytest.raises(ValueError, match="the text changed when read: sample"):
+        build_injected(folder, changing_reader)
+    assert not (folder / "injected" / "keys").exists()
 
 
 def _rewording_text(body: str) -> str:

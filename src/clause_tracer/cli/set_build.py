@@ -140,8 +140,9 @@ def build_injected(folder: Path, read: Reader) -> int:
 
     Input:   the run folder of the ten contracts, and a reader of one file.
     Output:  the number of contracts.
-    Raises:  ValueError for a one-block contract or a quote across the line,
-             and AnswerKeyError for a key that is not complete.
+    Raises:  ValueError for a one-block contract, a quote across the line, or a
+             written file whose text changes when it is read; AnswerKeyError for a
+             key that is not complete.
     Effects: writes `injected/` inside the folder only.
     """
 
@@ -153,7 +154,11 @@ def build_injected(folder: Path, read: Reader) -> int:
         key_text = (folder / "keys" / "tables" / f"{file.id}.toml").read_text(encoding="utf-8")
         key = load_complete_key(key_text, playbook, text=contract.text)
         text, moved = inject(contract, key)
-        _write(target / "contracts" / f"{file.id}.md", text)
+        contract_path = target / "contracts" / f"{file.id}.md"
+        _write(contract_path, text)
+        written = read_contract(ContractFile(id=file.id, path=contract_path), read=read)
+        if written.text != text:
+            raise ValueError(f"the text changed when read: {file.id}")
         _write(target / "keys" / "tables" / f"{file.id}.toml", dump_key(moved))
         _copy(folder / "parties" / f"{file.id}.toml", target / "parties" / f"{file.id}.toml")
     planted = folder / "planted.toml"
