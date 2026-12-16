@@ -8,8 +8,9 @@ import contextlib
 import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Final
 
+from clause_tracer.adapters.openrouter import reply_is_cut_off
 from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli.engine_lock import EngineLock
 from clause_tracer.cli.events import (
@@ -52,6 +53,8 @@ from clause_tracer.core import (
     request_sha256,
     total_cost,
 )
+
+RETRY_MAX_TOKENS: Final[int] = 4000  # [Assumption]
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -105,6 +108,14 @@ class _StepAiCaller:
         )
         if not matches:
             raise ValueError("the request does not match its step and settings")
+        reply = self._call_once(request, attempt=attempt)
+        if not reply_is_cut_off(reply):
+            return reply
+        larger = dataclasses.replace(request, max_tokens=RETRY_MAX_TOKENS)
+        return self._call_once(larger, attempt=attempt)
+
+    def _call_once(self, request: AiRequest, *, attempt: int) -> AiReply:
+        deps = self._deps
         sha = request_sha256(request)
         for record in deps.store.load_records(self._review_id):
             if record.request_sha256 != sha:

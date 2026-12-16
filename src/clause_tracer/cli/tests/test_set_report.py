@@ -580,3 +580,14 @@ def test_no_planted_file_has_no_planted_gate(tmp_path: Path) -> None:
     text = _report(folder)
     assert "- planted walk-aways: no planted.toml" in text
     assert "- planted walk-aways: pass" not in text
+
+
+def test_cut_retry_counts_as_a_second_try(tmp_path: Path) -> None:
+    calls = (_call("match_clause", "batch1", "{}"), _call("match_clause", "batch1", "{}"))
+    folder = _folder(
+        tmp_path,
+        records={"sample": _record(calls=calls)},
+        keys={"sample": _key()},
+    )
+    text = _report(folder)
+    assert "- first try match_clause: 0 of 1" in text
