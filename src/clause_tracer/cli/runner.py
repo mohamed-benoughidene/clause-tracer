@@ -54,7 +54,7 @@ from clause_tracer.core import (
     total_cost,
 )
 
-RETRY_MAX_TOKENS: Final[int] = 4000  # [Assumption]
+RETRY_MAX_TOKENS: Final[int] = 4000  # the owner's choice (stage 10 question 14)
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)

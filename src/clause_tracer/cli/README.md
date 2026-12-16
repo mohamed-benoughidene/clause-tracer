@@ -192,7 +192,7 @@ It prints `calls {N}, output tokens {T}, largest {L}, failed groups {F}`, or `no
 python -m clause_tracer.cli.cache_report --review ID
 ```
 
-`cache_lines(records)` gives one line for each saved call that has a reply, in saved order: `{step} {provider_used} input={input_tokens} cached={cached_input_tokens} marked={yes|no}`. `marked` is yes when `cache_key(request.messages)` is not None, so the request asked for a cached part. The last line is `calls {n}, marked {m}, cached {c}`: `n` is the calls with a reply, `m` the marked ones, and `c` the ones with cached tokens above zero. A record with no reply is left out. With no record that has a reply, the command prints `not ready {ID}` and returns 2; otherwise it returns 0.
+`cache_lines(records)` gives one line for each saved call that has a reply, in saved order: `{step} {provider_used} input={input_tokens} cached={cached_input_tokens} marked={yes|no}`. `marked` is yes when `cache_key(request.messages)` is not None, so the request asked for a cached part. The last line is `calls {n}, marked {m}, cached {c}`: `n` is the calls with a reply, `m` the marked ones, and `c` the ones with cached tokens above zero. A record with no reply is left out. The count line counts calls, not groups: a cut try and its retry count twice. With no record that has a reply, the command prints `not ready {ID}` and returns 2; otherwise it returns 0.
 
 ## The scoring of a test set
 
