@@ -7,9 +7,6 @@
     "data_collection": "deny",
     "require_parameters": true
   },
-  "reasoning": {
-    "effort": "none"
-  },
   "response_format": {
     "type": "json_schema",
     "json_schema": {

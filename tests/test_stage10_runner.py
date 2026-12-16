@@ -332,7 +332,7 @@ def test_a_run_writes_one_complete_record(tmp_path: Path) -> None:
     assert record.contract_id == "sample"
     assert record.done is True
     assert record.model == MODEL
-    assert record.reasoning == "none"
+    assert record.reasoning == "default"
     assert record.batch_size == 15
     assert record.match_only is False
     assert record.document is not None

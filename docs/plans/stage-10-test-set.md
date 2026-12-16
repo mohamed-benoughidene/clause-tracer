@@ -285,6 +285,7 @@ The runner sends the contracts of one folder through the app, saves everything, 
 | `runs/{run}/marks.toml` | The owner's marks | The agent, exactly as the owner says them |
 
 - [x] **S10-M2-T1: the model's reasoning is off (`adapters/openrouter/request.py`)**
+  - **Reverted on 16 Dec 2026 (owner).** The sample run with reasoning off failed rule 2 of open question 9 (see the Result under S10-M3-T2). The request body no longer holds `reasoning`; the model reasons as its endpoint's default. The `reasoning` field of a run record now holds `default`. The build text below is kept as history.
   - **Build:** `REASONING_OFF: Final[dict[str, str]] = {"effort": "none"}`. `build_body` adds `"reasoning": dict(REASONING_OFF)` after `"provider"`. In the module docstring, ``no `temperature`, no `reasoning`, no `plugins` `` becomes ``no `temperature`, no `plugins` ``, and one sentence is added: ``The body sends `reasoning` with effort `none`, so the model does not reason (owner, 13 Dec 2026).`` `AiRequest` does not change, so no request hash changes. If the run of milestone 3 fails its pass rule, the owner decides whether this task is reverted. That run also shows whether a Private mode endpoint accepts the setting.
   - **Files:** `adapters/openrouter/request.py`, `adapters/openrouter/tests/test_request.py` (`"reasoning"` joins the key set of `test_the_body_never_names_a_setting_the_app_does_not_send`), the expected bodies `adapters/openrouter/tests/contract/requests/plain_open.json` and `cached_private.json`, `adapters/openrouter/README.md` (in its sentence about the body, `reasoning` leaves the list of what the body never holds, and the body now holds `reasoning` with effort `none`), `tests/test_private_mode_requests.py` (`"reasoning"` leaves `FORBIDDEN_KEYS`, because of the owner's yes of 13 Dec 2026 to turn reasoning off).
   - **Tests first:** `test_body_asks_for_no_reasoning`.
@@ -472,6 +473,14 @@ The runner sends the contracts of one folder through the app, saves everything, 
 
 ### M3: one sample run with reasoning off
 
+**Outcome of this milestone (16 Dec 2026): the run failed and the owner reverted the setting.**
+
+- **What we did.** The owner ran the public sample once with reasoning off (review `6e3143a7`, model `anthropic/claude-haiku-5.5`, Private mode, run limit $0.05). It cost $0.0109. It was compared with the clean run of 13 Dec (`0b7c5868`).
+- **Results.** The review reached ready to check, and no clause group failed. Output tokens fell from 20496 to 6343 and the largest reply from 1655 to 631 tokens. But position 3 went from acceptable to unsure, which breaks rule 2 of open question 9. Position 6 went from unsure to walk-away, which is a wrong red label (the Spec 14.5 table expects preferred). Positions 7b and 8 went from unsure to acceptable.
+- **Cause of the revert.** The run failed the agreed pass rule, and the owner decided not to keep the setting ("we don't need it"). The run does not prove that the setting caused the changes: each side is one run, and a single flip can be chance. The saving in tokens was real but small in money.
+- **What changed.** S10-M2-T1 was reverted: the `reasoning` key left the request body, and the run record's `reasoning` value is now `default`. Nothing about reasoning is a setting in the terminal or the app. S10-M3-T3 had nothing to commit or delete, because no `real_cases.json` was written.
+- **Where the details are.** The Result under S10-M3-T2, the deviation rows in part 10, and [testing strategy 7.5](../testing-strategy.md#75-budget).
+
 The owner runs the public sample once with the new request body. It shows that a Private mode endpoint takes the setting, and that the labels do not get worse. The real replies are then saved as free test cases.
 
 **Rules of this milestone.**
@@ -515,6 +524,11 @@ The owner runs the public sample once with the new request body. It shows that a
   - **Tests first:** None.
   - **Done when:** the Result line holds: the date, the review id's first 8 characters, the cost from `paid-run-total.json` before and after, whether `cache_missed` showed, the lines of commands 8 to 10, and `passed` or `failed`. It passes when the three rules of open question 9 all hold: the review reaches ready to check; positions 1, 3, 4 and 7a keep their levels; `failed groups` in the line of command 9 is 0.
   - **Rules:** Constitution T11; [testing strategy 7.5](../testing-strategy.md#75-budget).
+  - **Result (16 Dec 2026): failed.** Review `6e3143a7`. Cost from `paid-run-total.json`: $0.060691875 before, $0.071543855 after, so $0.0109. `cache_missed` showed on 4 calls. Rule 1 holds (the review reached ready to check). Rule 3 holds (`failed groups` is 0). Rule 2 fails: position 3 went from acceptable to unsure; positions 1, 4 and 7a kept walk-away. Outside the rule: position 6 went from unsure to walk-away, and positions 7b and 8 went from unsure to acceptable.
+    - Command 8: `1 walk_away walk_away same`, `2 unsure unsure same`, `3 acceptable unsure unsure`, `4 walk_away walk_away same`, `5 unsure unsure same`, `6 unsure walk_away CHANGED`, `7a walk_away walk_away same`, `7b unsure acceptable CHANGED`, `8 unsure acceptable CHANGED`, `9 unsure unsure same`, `10 unsure unsure same`.
+    - Command 9 was not run; `--count-only` on the new review gave `calls 83, output tokens 6343, largest 631, failed groups 0`.
+    - Command 10: `calls 76, output tokens 20496, largest 1655, failed groups 0`.
+    - The owner decides whether S10-M2-T1 is reverted (S10-M3-T3). One run on each side cannot tell a model change from chance.
   - **Depends on:** milestone 2 merged, S10-M3-T1, and the owner says go
 
 - [ ] **S10-M3-T3: keep the real replies**
@@ -754,6 +768,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
 
 ## 8. Change log
 
+- 16 Dec 2026: the sample run of S10-M3-T2 failed rule 2 of open question 9 and the owner reverted S10-M2-T1 (reasoning off). See the outcome note at the top of M3.
 - 14 Dec 2026: added task S10-M1-T13, and S10-M1-T9 now depends on it. A browser try showed that the answer page could lose a typed number.
 
 ## 9. Notes for the next stage
@@ -772,3 +787,5 @@ None.
 | 16 Dec 2026 | S10-M2-T7 | `mark_passes(passed, total)` is a public helper; a missing `planted.toml` gives a passing planted gate with the case `no planted.toml` | The two 89/100 and 90/100 tests cannot build 100 cases from 11 positions | No |
 | 16 Dec 2026 | S10-M2-T8 | `marks.md` lines are `N. {text}`, then an indented `Clause:` or `Type:` line, then one `- {question}` line for each question; a bad `marks.toml` returns 2 | The plan names the content, not the layout | No |
 | 16 Dec 2026 | S10-M3-T1 | In `main`, the check for no reply (`not ready`, return 2) and the `--count-only` branch run before the public sample check; the sample check runs only on the path that writes | `--count-only` writes nothing, and step 10 of T2 counts an earlier review of the same public sample; the plan says the sample check comes before the write | No |
+| 16 Dec 2026 | S10-M3-T2 | The owner ran `--count-only` on the new review instead of command 9, so no `real_cases.json` was written; this path skips the public-sample and redaction checks, which is harmless because nothing is written | The run failed, and after a failed run the plan deletes the file | No |
+| 16 Dec 2026 | S10-M2-T1 | Reverted by the owner after the failed run of S10-M3-T2: the `reasoning` key left the request body (the exact reverse of the T1 change); the run record's `reasoning` value became `default` and the saved reply's why text lost the words "reasoning off" | The owner decided to revert; the record value and the text had to stop saying `none` and "off" | No |

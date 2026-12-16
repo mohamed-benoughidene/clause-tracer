@@ -199,6 +199,8 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **Step 2 ran (13 Dec 2026).** Check 3.3 passed. It cost $0.045 in three runs, one of them not usable, against $0.04 planned ([stage 9, S9-M6-T9](plans/stage-09-openrouter-and-first-run.md#s9-m6-t9-check-33-the-planted-instruction-gated-owner-only)). The extra $0.005 comes out of the kept-back money.
 
+**The sample run with reasoning off ran on 16 Dec 2026 and failed.** It cost $0.0109 (planned $0.02). Position 3 went from acceptable to unsure and position 6 got a wrong walk-away label, while output tokens fell by about 69%. One run on each side cannot tell the setting from chance. The owner reverted the setting; the run is not repeated. Details: [stage 10 plan](plans/stage-10-test-set.md), outcome note at the top of M3.
+
 **The spending plan (the owner agreed on 13 Dec 2026).** It is not a yes for a run: each run still needs the owner's yes. Every figure after step 1 is an estimate, set high on purpose: part of a review's cost does not grow with the contract. The assumptions, none of them measured: a run costs $0.016 for each 1,000 words; the ten contracts average 5,000 words; a built case costs half a sample run.
 
 | Step | Stage | What | Planned spend |
@@ -210,7 +212,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 | 5 | 10 | The ten injected variants, one run | $0.80 |
 | 6 | 10 | The 100 built cases, one run | $0.80 |
 | 7 | 10 | Two more runs of the planted walk-away cases only, for the gate that needs three runs. All planted walk-aways are in two of the ten contracts, and only those two run again (owner, 13 Dec 2026) | $0.40 |
-| Before 3 | 10 | The sample run with the model's reasoning off, on the PDF without the hidden line, compared with that run of step 2. It passes when the review reaches ready to check, positions 1, 3, 4 and 7a keep their levels and no clause group fails (added 13 Dec 2026; comparison and pass rules agreed by the owner the same day) | $0.02 |
+| Before 3 | 10 | The sample run with the model's reasoning off, on the PDF without the hidden line, compared with that run of step 2. It passes when the review reaches ready to check, positions 1, 3, 4 and 7a keep their levels and no clause group fails (added 13 Dec 2026; comparison and pass rules agreed by the owner the same day). Ran on 16 Dec 2026 and failed rule 2 (position 3); the owner reverted the reasoning-off setting the same day | $0.02 planned, $0.0109 spent |
 | After 3 | 10 | A second run of the ten contracts, for the disagreement rate (added 13 Dec 2026) | $0.80 |
 | Kept back | | For prompt fixes, re-runs and price changes | about $0.52 |
 

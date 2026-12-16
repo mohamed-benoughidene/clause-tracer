@@ -34,7 +34,7 @@ PUBLIC_SAMPLE_TEXTS: Final[frozenset[str]] = frozenset(
         "7116f99b0563a29c8d8366c465f732fce90e8ee53adeee83f4d4c5368d89b010",
     }
 )
-WHY: Final = "A real reply to the public sample, with reasoning off."
+WHY: Final = "A real reply to the public sample, with the model's own reasoning."
 
 
 def real_case(record: AiRecord) -> dict[str, object]:

@@ -55,15 +55,9 @@ def test_the_body_never_names_a_setting_the_app_does_not_send() -> None:
         "max_tokens",
         "stream",
         "provider",
-        "reasoning",
         "response_format",
         "messages",
     }
-
-
-def test_body_asks_for_no_reasoning() -> None:
-    body = build_body(sample_request("plain_open"))
-    assert body["reasoning"] == {"effort": "none"}
 
 
 def test_the_bytes_are_compact_utf8_and_keep_non_ascii() -> None:
