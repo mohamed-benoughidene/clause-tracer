@@ -272,11 +272,11 @@ def _folder(tmp_path: Path, *, ids: tuple[str, ...] = ("sample",)) -> Path:
     text = SAMPLE.read_text(encoding="utf-8")
     key = dump_key(_key(text))
     for one in ids:
-        (folder / "contracts" / f"{one}.txt").write_text(text, encoding="utf-8")
-        (folder / "keys" / "tables" / f"{one}.toml").write_text(key, encoding="utf-8")
-        (folder / "parties" / f"{one}.toml").write_text(
-            f'your_name = "{PARTY}"\n', encoding="utf-8"
-        )
+        # Bytes, not write_text: on Windows write_text turns "\n" into "\r\n", and then
+        # the contract no longer matches the hash in the key.
+        (folder / "contracts" / f"{one}.txt").write_bytes(text.encode("utf-8"))
+        (folder / "keys" / "tables" / f"{one}.toml").write_bytes(key.encode("utf-8"))
+        (folder / "parties" / f"{one}.toml").write_bytes(f'your_name = "{PARTY}"\n'.encode())
     return folder
 
 
