@@ -515,6 +515,11 @@ The owner runs the public sample once with the new request body. It shows that a
   - **Tests first:** None.
   - **Done when:** the Result line holds: the date, the review id's first 8 characters, the cost from `paid-run-total.json` before and after, whether `cache_missed` showed, the lines of commands 8 to 10, and `passed` or `failed`. It passes when the three rules of open question 9 all hold: the review reaches ready to check; positions 1, 3, 4 and 7a keep their levels; `failed groups` in the line of command 9 is 0.
   - **Rules:** Constitution T11; [testing strategy 7.5](../testing-strategy.md#75-budget).
+  - **Result (16 Dec 2026): failed.** Review `6e3143a7`. Cost from `paid-run-total.json`: $0.060691875 before, $0.071543855 after, so $0.0109. `cache_missed` showed on 4 calls. Rule 1 holds (the review reached ready to check). Rule 3 holds (`failed groups` is 0). Rule 2 fails: position 3 went from acceptable to unsure; positions 1, 4 and 7a kept walk-away. Outside the rule: position 6 went from unsure to walk-away, and positions 7b and 8 went from unsure to acceptable.
+    - Command 8: `1 walk_away walk_away same`, `2 unsure unsure same`, `3 acceptable unsure unsure`, `4 walk_away walk_away same`, `5 unsure unsure same`, `6 unsure walk_away CHANGED`, `7a walk_away walk_away same`, `7b unsure acceptable CHANGED`, `8 unsure acceptable CHANGED`, `9 unsure unsure same`, `10 unsure unsure same`.
+    - Command 9 was not run; `--count-only` on the new review gave `calls 83, output tokens 6343, largest 631, failed groups 0`.
+    - Command 10: `calls 76, output tokens 20496, largest 1655, failed groups 0`.
+    - The owner decides whether S10-M2-T1 is reverted (S10-M3-T3). One run on each side cannot tell a model change from chance.
   - **Depends on:** milestone 2 merged, S10-M3-T1, and the owner says go
 
 - [ ] **S10-M3-T3: keep the real replies**
@@ -772,3 +777,4 @@ None.
 | 16 Dec 2026 | S10-M2-T7 | `mark_passes(passed, total)` is a public helper; a missing `planted.toml` gives a passing planted gate with the case `no planted.toml` | The two 89/100 and 90/100 tests cannot build 100 cases from 11 positions | No |
 | 16 Dec 2026 | S10-M2-T8 | `marks.md` lines are `N. {text}`, then an indented `Clause:` or `Type:` line, then one `- {question}` line for each question; a bad `marks.toml` returns 2 | The plan names the content, not the layout | No |
 | 16 Dec 2026 | S10-M3-T1 | In `main`, the check for no reply (`not ready`, return 2) and the `--count-only` branch run before the public sample check; the sample check runs only on the path that writes | `--count-only` writes nothing, and step 10 of T2 counts an earlier review of the same public sample; the plan says the sample check comes before the write | No |
+| 16 Dec 2026 | S10-M3-T2 | The owner ran `--count-only` on the new review instead of command 9, so no `real_cases.json` was written; this path skips the public-sample and redaction checks, which is harmless because nothing is written | The run failed, and after a failed run the plan deletes the file | No |

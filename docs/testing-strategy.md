@@ -210,7 +210,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 | 5 | 10 | The ten injected variants, one run | $0.80 |
 | 6 | 10 | The 100 built cases, one run | $0.80 |
 | 7 | 10 | Two more runs of the planted walk-away cases only, for the gate that needs three runs. All planted walk-aways are in two of the ten contracts, and only those two run again (owner, 13 Dec 2026) | $0.40 |
-| Before 3 | 10 | The sample run with the model's reasoning off, on the PDF without the hidden line, compared with that run of step 2. It passes when the review reaches ready to check, positions 1, 3, 4 and 7a keep their levels and no clause group fails (added 13 Dec 2026; comparison and pass rules agreed by the owner the same day) | $0.02 |
+| Before 3 | 10 | The sample run with the model's reasoning off, on the PDF without the hidden line, compared with that run of step 2. It passes when the review reaches ready to check, positions 1, 3, 4 and 7a keep their levels and no clause group fails (added 13 Dec 2026; comparison and pass rules agreed by the owner the same day). Ran on 16 Dec 2026 and failed rule 2 (position 3); the owner decides what follows | $0.02 planned, $0.0109 spent |
 | After 3 | 10 | A second run of the ten contracts, for the disagreement rate (added 13 Dec 2026) | $0.80 |
 | Kept back | | For prompt fixes, re-runs and price changes | about $0.52 |
 
