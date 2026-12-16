@@ -852,7 +852,7 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
 - Every task is free. No task here needs a paid call. A new baseline run is a task of milestone 5 and needs the owner's yes.
 - A fix to a label rule and the expected values of its acceptance tests are two steps (Constitution T11).
 - A fix is measured on the saved replies of `base-1` before any paid run. The saved replies stay as they are (Constitution D8).
-- Tasks T3 to T7 need a decision of the owner first (open questions 16 to 19). They are written after the answer. The box builds nothing of them before.
+- Tasks T4 to T6 need a decision of the owner first (open questions 17 to 19). They are written after the answer. The box builds nothing of them before. T3 has its answer (question 16). Question 20 waits for T2.
 - Runs T4 to T8 of milestone 5 wait until this milestone is done, because a fix changes what `base-1` measured.
 
 - [ ] **S10-M8-T1: the first-try lines count each contract apart**
@@ -871,9 +871,14 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution D8 (the saved records stay as they are).
   - **Depends on:** None
 
-- [ ] **S10-M8-T3: the start-point rule applies to payment days only (written after open question 16)**
-  - **Build:** written after the owner answers open question 16.
-  - **Depends on:** open question 16
+- [ ] **S10-M8-T3: the start-point rule applies to values in days only**
+  - **Build:** in `check_value` of `checking/values.py`, the line `reasons.extend(start_point_reasons(start_point))` runs for a value of any unit. Change it to run only when `_is_days_value(unit)` is true, where `unit` is the unit as written in that function. A value in months, years, percent or with no unit gets no start-point reason. The fallback that reads a start point from the quote already has this guard. Nothing else changes. `CheckedValue.start_point_as_written` keeps its value as before.
+  - **Files:** `checking/values.py`, `checking/tests/test_values.py`, `checking/README.md` (one sentence in the section of `check_value`: the start-point rule applies to a value whose unit as written names days).
+  - **Tests first:** two new tests in `test_values.py`. `test_a_start_point_of_a_value_in_months_adds_no_reason`: raw value "12 months", unit "months", start point as written "after this agreement ends"; the value has no `OTHER_START_POINT`. `test_a_start_point_of_a_value_without_a_unit_adds_no_reason`: same start point, no unit; no reason. Both fail before the change. No expected value of an old test changes (Constitution T11): `test_other_start_point_adds_the_reason` uses "30 days" and still passes.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/checking/tests/test_values.py` passes and `scripts/check.sh` exits 0.
+  - **Rules:** [Spec 5 rule 5](../spec.md); Constitution T11, S3.
+  - **Limit:** a number in days that is not a payment (a notice period, for example) in a user's own position still gets the start-point rule. Section 9 records this for the stage of the playbook editor.
+  - **Depends on:** None
 
 - [ ] **S10-M8-T4: the privacy gate counts what a user must never send (written after open question 17)**
   - **Build:** written after the owner answers open question 17.
@@ -918,7 +923,7 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
 | 13 | The one list gives stage 10 some points about PDF and Word files: two-column order, low-contrast warnings and their false alarms, pale grey `#E8`, clause faults, the level of the undecodable-character warning, Word footnotes, and position 7b from `.txt` against PDF. The ten contracts are text files, so their runs cannot measure them. The level of that warning is in the "Done when" of [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set). What happens to them? | Task S10-M5-T9 and part 7 | They stay open for after stage 10, and 15.10 loses the undecodable level. The other choice is a free task that runs the reader, with no AI, on the public PDF contracts that are kept on the owner's computer | They stay open until after stage 10 | Owner, 14 Dec 2026 |
 | 14 | What is the larger limit for the second try of a cut reply (`RETRY_MAX_TOKENS`)? | S10-M6-T2 | 4,000. It costs at most $0.002 more for each cut call, and only cut calls use it. The first try stays at 2,000 | 4,000 | Owner, 16 Dec 2026 |
 | 15 | Does the cache fix (milestone 7) come before the first paid run of milestone 5, or after step 3? | S10-M7-T2 | After step 3 if the fix needs a layout change or changes prompt files. Before it only if the fix is a marker alone. Milestone 6 always comes first | Milestone 5 first. The misses are provider-side and small; the real gain is marking the other 58 calls, which is S10-M7-T3 and is not written | Owner, 16 Dec 2026 |
-| 16 | How does the code know which number is a payment term, so that the start-point rule of Spec 5 rule 5 applies to it only? | S10-M8-T3 | Option (a): apply the start-point rule only when the unit is days. It is a guard of one line, it changes no playbook and no spec, and it clears positions 2 and 9. Option (b): add an optional field `from_invoice_date` to a number rule and set it for position 1 of the starter playbook. It is more exact, but it changes the playbook shape and Spec 4.1. Recommended: (a) | | |
+| 16 | How does the code know which number is a payment term, so that the start-point rule of Spec 5 rule 5 applies to it only? | S10-M8-T3 | Option (a): apply the start-point rule only when the unit is days. It is a guard of one line, it changes no playbook and no spec, and it clears positions 2 and 9. Option (b): add an optional field `from_invoice_date` to a number rule and set it for position 1 of the starter playbook. It is more exact, but it changes the playbook shape and Spec 4.1. Recommended: (a) | (a) | Owner, 16 Dec 2026 |
 | 17 | What does the gate "no personal item in a request" count? | S10-M8-T4 | Option (a): party names and addresses of the parties file only, with the wrapped forms. It stops counting a real name that the detector hid in one place and missed in another, if that name is not in the parties file. Option (b): party names and addresses, plus confirmed items that are not common words. It catches more, and needs a rule for "common word". Recommended: (b) | | |
 | 18 | A conditional yes is unsure by Spec 5 rule 2, and the keys expect a firm answer in 12 cases. Which is right? | S10-M8-T5 | Keep the spec. Each key change is made in S10-M5-T3 on its own, with its own clause and reason in `key-changes.md`; there is no blanket change. A change made after the owner saw the answers of the app is the risk of question 12 | | |
 | 19 | When the matching finds a clause and the extraction then reads no value, is the label unsure (now) or Missing? | S10-M8-T6 | Not decided. The planner first traces the 14 cases for free. If the matching found a clause the key does not name, the fault is the matching (a prompt change, a paid check). If the clause does speak of the position, unsure is right | | |
@@ -949,7 +954,7 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
 
 ## 9. Notes for the next stage
 
-None.
+- The start-point rule applies to a value in days (S10-M8-T3). A user's own number position in days that is not a payment still gets it. The stage of the playbook editor decides whether a number rule needs a field such as `from_invoice_date` (option (b) of question 16).
 
 ## 10. Deviations from the plan
 
