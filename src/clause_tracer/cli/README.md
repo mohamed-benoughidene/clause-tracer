@@ -184,6 +184,16 @@ python -m clause_tracer.cli.set_fixtures --review ID [--out PATH] [--count-only]
 
 It prints `calls {N}, output tokens {T}, largest {L}, failed groups {F}`, or `not ready {ID}` and returns 2 when no record holds a reply. `N`, `T` and `L` count every record with a reply. `F` counts the `match_clause` call keys whose last record has an error, no reply, or a reply that `parse_reply(ClausePassReply, ...)` refuses. `--count-only` prints that line, with no redaction check and no write.
 
+## The cache report
+
+`cache_report.py` prints the saved calls of one review and their cache use (S10-M7-T1). It is read-only and calls no AI service.
+
+```bash
+python -m clause_tracer.cli.cache_report --review ID
+```
+
+`cache_lines(records)` gives one line for each saved call that has a reply, in saved order: `{step} {provider_used} input={input_tokens} cached={cached_input_tokens} marked={yes|no}`. `marked` is yes when `cache_key(request.messages)` is not None, so the request asked for a cached part. The last line is `calls {n}, marked {m}, cached {c}`: `n` is the calls with a reply, `m` the marked ones, and `c` the ones with cached tokens above zero. A record with no reply is left out. With no record that has a reply, the command prints `not ready {ID}` and returns 2; otherwise it returns 0.
+
 ## The scoring of a test set
 
 `set_score.py` compares one saved record with one answer key (S10-M2-T6). It is pure code with no file access.
