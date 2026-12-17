@@ -664,6 +664,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
   - **Depends on:** milestones 1 to 3 and the owner's go
 
 - [ ] **S10-M5-T2: the owner marks the AI texts (Owner)**
+  - **Deferred (17 Dec 2026, owner):** done later, with the problems of [stage-10-open-problems.md](../stage-10-open-problems.md). The baseline of S10-M5-T9 then holds no clause-type accuracy and says so.
   - **Build:** the agent shows `runs/base-1/marks.md` in the chat, in groups of ten. The owner says which are wrong. The agent writes `runs/base-1/marks.toml` exactly as said, and runs `REPORT --folder F --run base-1` again.
   - **Files:** private repository: `runs/base-1/marks.toml`, `runs/base-1/report.md`.
   - **Tests first:** None.
@@ -680,6 +681,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
   - **Depends on:** S10-M5-T1
 
 - [ ] **S10-M5-T4: the second run, for the disagreement rate (Owner)**
+  - **Result (17 Dec 2026):** `base-3` against `base-2`, same code, same model: 13 of 110 levels differ (0.1182, 0.0704 to 0.1918). Right 60 against 55, confident wrong 8 against 11. Cost about $0.33; the ledger reads $1.889.
   - **Changed (17 Dec 2026, owner):** `base-2` ran other code than `base-1` (milestone 8), so the pair for the disagreement rate is now `base-3` against `base-2`: the same code, the same model (Haiku 5.5), Private mode on. The owner types `RUN --folder F --run base-3 --run-limit 0.80`, then `REPORT --folder F --run base-3 --compare base-2`.
   - **Build:** none. The owner types `RUN --folder F --run base-2 --run-limit 0.80`, then `REPORT --folder F --run base-2 --compare base-1`.
   - **Files:** private repository: `runs/base-2/`; this plan; testing strategy 7.5.

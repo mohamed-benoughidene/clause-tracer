@@ -41,3 +41,4 @@ The model gave no confident wrong label, but it turned them into unsure labels. 
 - Worst-level-wins when clauses disagree (3 labels).
 - Three false finds read as values (3 labels).
 - The disagreement rate (S10-M5-T4) is not measured: `base-2` ran other code than `base-1`.
+- The owner's marks of the AI clause types (S10-M5-T2) are not done: about 700 items for 10 contracts, in groups of ten (`runs/base-3/marks.md`). The owner deferred them on 17 Dec 2026 to the time when these problems are worked on. Until then the baseline holds no clause-type accuracy.
