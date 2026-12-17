@@ -30,9 +30,9 @@
   "a88e79ee820675624f9b7ab023343bc963b4682978c321b198d5667dd025d9f4": "{\n  \"clause_ids\": []\n}\n",
   "b561eac16efe7e4b713ea304a51ac50cb0ba6b493131ce709ff1f6cd6fa7022c": "{\n  \"clause_ids\": [\n    \"4.1\"\n  ]\n}\n",
   "d9ebf22bdd079c1704c48a050c932a220e7ae05a5d95826cab0e500497ad4803": "{\n  \"clause_ids\": [\n    \"12.2\"\n  ]\n}\n",
+  "dba68141d11803b5760e987a1c88caa8a4d01a0b37cb5ebb7b653d218deeb525": "{\n  \"items\": [\n    {\n      \"clause_id\": \"11.1\",\n      \"level\": \"preferred\",\n      \"quote\": \"The Developer's total liability is capped at the fees paid under this Agreement, except as set out in the Master Agreement.\",\n      \"sentence_ids\": [\n        \"11.1.s1\"\n      ]\n    }\n  ]\n}\n",
   "e352a7f2d9890ab5bab9fa432dfa83b82286d8689a827d47e02ef8c9378f31bf": "{\n  \"clause_ids\": []\n}\n",
   "f1f895e23c568b43a968712fc02f1abca23a876d5b021771e0d214f314202b8d": "{\n  \"question\": \"How many rounds of revisions are included?\",\n  \"reading_1\": \"The clause asks for reasonable revisions, with no set number.\",\n  \"reading_2\": \"A request for more changes could go on without a limit.\"\n}\n",
   "f4750b1e236568f90227aabd7a426734c4c7b791813abe6ff909bc1f8e8fb461": "{\n  \"answer\": true\n}\n",
-  "f50f881a0300755b518aecef0b8c8430712018644ea9e9681d12b5a0030d6dee": "{\n  \"answer\": true\n}\n",
-  "fc4ea4a54a3d3e0cfb139298cae80973aa75a40deec5e874d6300ffdee6bde49": "{\n  \"items\": [\n    {\n      \"clause_id\": \"11.1\",\n      \"level\": \"preferred\",\n      \"quote\": \"The Developer's total liability is capped at the fees paid under this Agreement, except as set out in the Master Agreement.\",\n      \"sentence_ids\": [\n        \"11.1.s1\"\n      ]\n    }\n  ]\n}\n"
+  "f50f881a0300755b518aecef0b8c8430712018644ea9e9681d12b5a0030d6dee": "{\n  \"answer\": true\n}\n"
 }
