@@ -726,6 +726,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
   - **Depends on:** S10-M5-T1 and the owner's go
 
 - [ ] **S10-M5-T9: the baseline record**
+  - **Result (17 Dec 2026):** written with the runs `base-1`, `base-2`, `base-3` and `glm-1`. The sections for the marks, built and injected cases and the batch table say "not run" (the owner dropped the extra checks and deferred the marks). The planner checked each number against the reports of the runs.
   - **Build:** `docs/stage-10-baseline.md`, with numbers, contract ids and position ids only: no contract text, no AI text and no party name. The case-by-case record stays in the private repository, in `runs/base-1/`; a later run is compared with it by `--compare base-1`. Its headings, in order:
     1. `What was run`: date, model, reasoning, batch size, contracts, the cost of each step and the total spent.
     2. `Gates`: each gate and each of the two 90% marks, pass or fail, with the failed cases.
