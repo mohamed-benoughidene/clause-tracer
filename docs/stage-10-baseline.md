@@ -67,4 +67,8 @@ The batch-size table (S10-M5-T5) is not run. Batch size 15 stays.
 
 Two-column PDF order, low contrast, the undecodable-character level, `#E8`, clause faults, text against PDF (7b), Word footnotes, relations 2 and 3 of testing strategy 7.3, a reference to another clause number that is not changed in an excerpt, the built and injected cases, the batch sizes 10 and 20, the planted walk-aways runs 2 and 3, and the owner's marks of the AI texts.
 
+## Decisions of the owner (17 Dec 2026)
+
+The batch size of 15, the reply limit of 2,000 tokens (4,000 for a cut reply), the length cap of a reason, the word `legal`, the pair retry wording with the level sentence, and the input limits of Spec 13 stay as they are. They are not measured, because the owner dropped the extra checks. They come back with [the open problems](stage-10-open-problems.md).
+
 Accepted baseline: base-3, 17 Dec 2026
