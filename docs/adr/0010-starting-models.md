@@ -142,3 +142,7 @@ The app shows no money figure and makes no estimate (owner, 11 and 12 Dec 2026).
 ## Amendment, 13 Dec 2026: the default model gets no paid run in stage 10
 
 This replaces the known limit of 12 Nov 2026 that the Sonnet default gets one pass of the ten test contracts at most. One pass costs more than the budget, so stage 10 runs the cheap model only. Before a release, the owner chooses the default model: test the Sonnet-class one with more money, or make the cheap one the default. If the app releases with an untested default, the release notes say so.
+
+## Amendment, 17 Dec 2026: one comparison run with another model
+
+The owner chose `z-ai/glm-5.3-flashx-legal` for one comparison run on the ten test contracts. It has no zero-retention route, so Private mode is off for that run. The default model stays `anthropic/claude-haiku-5.5`.

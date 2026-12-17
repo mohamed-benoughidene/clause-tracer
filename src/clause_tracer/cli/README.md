@@ -154,12 +154,15 @@ The `reasoning` field of a `RunRecord` holds `default`: the request body has no 
 `set_run.py` sends the contracts of one run folder through the app (S10-M2-T4).
 
 ```bash
-python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b] [--match-only [--batch-size N]] [--strict]
+python -m clause_tracer.cli.set_run --folder F --run-limit USD --run NAME [--contracts a,b] [--match-only [--batch-size N]] [--strict] [--model ID [--no-private-mode]]
 ```
+
+- `--model ID` asks for a run with another model. The settings' `default_model` must already be `ID`; the file is not written, so the owner sets it by hand before the run and back after. `ID` matches `^[a-z0-9][a-z0-9./:_-]{0,80}$`, so an alias that starts with `~` is refused by the argument check (exit 2).
+- `--no-private-mode` turns Private mode off for every contract of the run. It works only with `--model`; alone it prints `--no-private-mode needs --model.` and exits 2. The `--strict` check keeps Private mode on.
 
 `NAME` matches `^[a-z0-9-]{1,40}$`, and `--run-limit` takes the check of `paid.py`. Only the owner starts a run. Every request goes through one `SpendGuard` for the whole run: `run_env` puts `_SharedGuard` in place of the env's client factory, so the run limit does not start again at each contract. A test passes a fake client through `client_factory`, so it costs nothing.
 
-Before any call, the runner checks the model and the files of every chosen contract. The settings' `default_model` must be `anthropic/claude-haiku-5.5`, and `step_models` must be empty. Each contract needs a key that `load_complete_key` accepts and a parties file. One failed check prints one line on standard error, returns 2 and sends nothing.
+Before any call, the runner checks the model and the files of every chosen contract. The settings' `default_model` must be `anthropic/claude-haiku-5.5` (or the `--model` ID), and `step_models` must be empty. Each contract needs a key that `load_complete_key` accepts and a parties file. One failed check prints one line on standard error, returns 2 and sends nothing.
 
 The runner takes the contracts in id order. A contract whose record has `done` is skipped. Otherwise it makes the review with `commands.review` and writes a record with `done=False`, so a resume finds the same review. A Draft gets, in order, Private mode on, the party details of its parties file, and `commands.send`. An Interrupted or Failed review gets `commands.resume`. The commands' standard output goes to a buffer, so the terminal shows only the runner's own lines.
 

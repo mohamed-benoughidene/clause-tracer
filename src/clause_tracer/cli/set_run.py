@@ -86,6 +86,7 @@ DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 DEFAULT_BATCH_SIZE = 15
 REASONING = "default"
 RUN_NAME = re.compile(r"^[a-z0-9-]{1,40}$")
+MODEL_ID = re.compile(r"^[a-z0-9][a-z0-9./:_-]{0,80}$")
 
 
 def _real_client(
@@ -177,12 +178,12 @@ def _choose(folder: Path, names: str | None) -> tuple[ContractFile, ...]:
     return tuple(file for file in files if file.id in set(wanted))
 
 
-def _prepare(env: CliEnv, folder: Path, names: str | None) -> tuple[_Chosen, ...]:
+def _prepare(env: CliEnv, folder: Path, names: str | None, model: str) -> tuple[_Chosen, ...]:
     """Check the model, the keys and the parties of every chosen contract."""
 
     settings = _settings(env)
-    if settings.default_model != DEFAULT_MODEL or settings.step_models:
-        raise _Fault(f"The default model must be {DEFAULT_MODEL}, and no step model set.")
+    if settings.default_model != model or settings.step_models:
+        raise _Fault(f"The default model must be {model}, and no step model set.")
     playbook = load_starter()
     chosen: list[_Chosen] = []
     for file in _choose(folder, names):
@@ -242,11 +243,18 @@ def _command(code: ExitCode) -> None:
         raise _Stopped(int(code))
 
 
+def _always_yes(_prompt: str) -> bool:
+    """The answer to the one question that turns Private mode off: yes."""
+
+    return True
+
+
 def _send_contract(
     env: CliEnv,
     review_id: ReviewId,
     parties: Sequence[Party],
     *,
+    private_mode: PrivacyMode,
     match_only: bool,
     batch_size: int,
 ) -> None:
@@ -254,7 +262,12 @@ def _send_contract(
 
     status = _status(env, review_id)
     if status is ReviewStatus.DRAFT:
-        _command(privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.ON))
+        mode_env = (
+            dataclasses.replace(env, ask_yes_no=_always_yes)
+            if private_mode is PrivacyMode.OFF
+            else env
+        )
+        _command(privacy(mode_env, review_id=review_id, confirm=False, private_mode=private_mode))
         asking = dataclasses.replace(env, read_line=_party_reader(parties))
         _command(privacy(asking, review_id=review_id, confirm=True, party=True))
         if match_only:
@@ -532,6 +545,8 @@ def _run(
     run: str,
     names: str | None,
     *,
+    model: str,
+    private_mode: PrivacyMode,
     match_only: bool,
     batch_size: int,
 ) -> int:
@@ -539,7 +554,7 @@ def _run(
         _line(env.stderr, "The run name needs 1 to 40 lowercase letters, digits or dashes.")
         return int(ExitCode.USAGE)
     try:
-        chosen = _prepare(env, folder, names)
+        chosen = _prepare(env, folder, names, model)
         _check_records(folder, run, chosen, match_only=match_only, batch_size=batch_size)
     except _Fault as fault:
         _line(env.stderr, str(fault))
@@ -564,6 +579,7 @@ def _run(
                 quiet,
                 review_id,
                 item.parties,
+                private_mode=private_mode,
                 match_only=match_only,
                 batch_size=batch_size,
             )
@@ -690,6 +706,7 @@ def _strict(
     run_limit: Decimal,
     ledger: SpendLedger,
     client_factory: ClientFactory | None,
+    model: str,
 ) -> int:
     """Send one invented clause and keep what was sent and got."""
 
@@ -697,8 +714,8 @@ def _strict(
         _line(env.stderr, "The run name needs 1 to 40 lowercase letters, digits or dashes.")
         return int(ExitCode.USAGE)
     settings = _settings(env)
-    if settings.default_model != DEFAULT_MODEL or settings.step_models:
-        _line(env.stderr, f"The default model must be {DEFAULT_MODEL}, and no step model set.")
+    if settings.default_model != model or settings.step_models:
+        _line(env.stderr, f"The default model must be {model}, and no step model set.")
         return int(ExitCode.USAGE)
     guarded = run_env(env, run_limit, ledger, client_factory)
     try:
@@ -736,6 +753,12 @@ def _strict(
         )
 
 
+def _model_id(text: str) -> str:
+    if MODEL_ID.fullmatch(text) is None:
+        raise argparse.ArgumentTypeError("the model id is not valid")
+    return text
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -751,15 +774,22 @@ def main(
     if args.batch_size is not None and not args.match_only:
         _line(chosen.stderr, "The batch size needs --match-only.")
         return int(ExitCode.USAGE)
+    if args.no_private_mode and args.model is None:
+        _line(chosen.stderr, "--no-private-mode needs --model.")
+        return int(ExitCode.USAGE)
     batch_size = DEFAULT_BATCH_SIZE if args.batch_size is None else args.batch_size
+    model = DEFAULT_MODEL if args.model is None else args.model
     if args.strict:
-        return _strict(chosen, args.folder, args.run, args.run_limit, ledger, client_factory)
+        return _strict(chosen, args.folder, args.run, args.run_limit, ledger, client_factory, model)
+    private_mode = PrivacyMode.OFF if args.no_private_mode else PrivacyMode.ON
     guarded = run_env(chosen, args.run_limit, ledger, client_factory)
     return _run(
         guarded,
         args.folder,
         args.run,
         args.contracts,
+        model=model,
+        private_mode=private_mode,
         match_only=args.match_only,
         batch_size=batch_size,
     )
@@ -777,6 +807,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--match-only", action="store_true")
     parser.add_argument("--batch-size", type=int, default=None, metavar="N")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--model", type=_model_id, default=None, metavar="ID")
+    parser.add_argument("--no-private-mode", action="store_true")
     return parser
 
 
