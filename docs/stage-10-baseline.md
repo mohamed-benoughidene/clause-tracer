@@ -42,7 +42,7 @@ All runs: reasoning default, batch size 15, Private mode on except `glm-1`. Spen
 
 ## Cost and size (`base-3`)
 
-- Cost of a review: $0.0094 (contract-04) to $0.0443 (contract-07); $0.229 for the ten, with one call that has no price. The ledger counted $0.33 for the run, about $0.10 more than the report: it also counted a stopped first try of contract-01 and its estimate of unpriced calls.
+- Cost of a review: $0.0094 (contract-04) to $0.0443 (contract-07); $0.229 for the ten, with one call that has no price. The ledger counted $0.33 for the run, about $0.10 more than the report: the reason is not checked.
 - The ten contracts hold 219,596 characters, so the cost is about $0.006 for 1,000 words (6 characters a word).
 - Calls: 723. New input tokens: 890,747. Cached input tokens: 871,720. Output tokens: 255,461.
 - Largest input of one call: 18,116 tokens.
