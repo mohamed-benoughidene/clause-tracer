@@ -129,7 +129,7 @@ hash of the file's bytes) and `task_template` (`None` when there is no task part
 `ValueError`.
 
 `render_messages(prompt: Prompt, slots: Mapping[str, str]) -> tuple[PromptMessage, ...]`
-fills the `{name}` slots of the user template (and of the task template, if there is one) and returns one `system` and one `user` message, plus a second `user` message for the task part. The OpenRouter adapter joins the two `user` messages and marks the first for caching, so the part that repeats across calls goes first (`match_position_v2`: clauses first, position last). A missing slot raises `KeyError`; a slot the template does not
+fills the `{name}` slots of the user template (and of the task template, if there is one) and returns one `system` and one `user` message, plus a second `user` message for the task part. The OpenRouter adapter joins the two `user` messages and marks the first for caching, so the part that repeats across calls goes first (`match_position_v3`: clauses first, position last). A missing slot raises `KeyError`; a slot the template does not
 use raises `ValueError`.
 
 `prompt_rules.py` holds the fixed rules: `PLACEHOLDER_RULE` (the exact sentence

@@ -64,10 +64,10 @@ PAIR_RETRY_NOTE: Final[str] = "The first answer was no. Answer the question agai
 BROKEN_REPLY_CODE: Final[str] = "model_reply_invalid"
 
 MATCH_PROMPTS: Final[tuple[Prompt, ...]] = (
-    load_prompt("match_position", 2),
-    load_prompt("match_clause", 1),
-    load_prompt("match_pair", 1),
-    load_prompt("match_pair", 2),
+    load_prompt("match_position", 3),
+    load_prompt("match_clause", 2),
+    load_prompt("match_pair", 3),
+    load_prompt("match_pair", 4),
 )
 MATCH_PROMPT_HASH: Final[str] = hashlib.sha256(
     "".join(prompt.sha256 for prompt in MATCH_PROMPTS).encode("ascii")
