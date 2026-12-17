@@ -852,7 +852,7 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
 - Every task is free. No task here needs a paid call. A new baseline run is a task of milestone 5 and needs the owner's yes.
 - A fix to a label rule and the expected values of its acceptance tests are two steps (Constitution T11).
 - A fix is measured on the saved replies of `base-1` before any paid run. The saved replies stay as they are (Constitution D8).
-- Task T10 needs the owner to accept its wording as part of the milestone. They are written after the answer. The box builds nothing of them before. T3, T4 and T9 have their answers (questions 16, 17 and 21). Question 20 waits for T2.
+- Task T10 needs the owner to accept its wording as part of the milestone. Order at the end of the milestone (owner, 17 Dec 2026): the owner runs the checks, the full high code review runs, its fixes land, and only then the owner starts the one paid run that measures T9, T10 and T11 together. They are written after the answer. The box builds nothing of them before. T3, T4 and T9 have their answers (questions 16, 17 and 21). Question 20 waits for T2.
 - Runs T4 to T8 of milestone 5 wait until this milestone is done, because a fix changes what `base-1` measured.
 
 - [x] **S10-M8-T1: the first-try lines count each contract apart**
