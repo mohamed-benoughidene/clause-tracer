@@ -671,7 +671,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
   - **Rules:** Constitution T11.
   - **Depends on:** S10-M5-T1
 
-- [ ] **S10-M5-T3: correct a wrong key (Owner)**
+- [x] **S10-M5-T3: correct a wrong key (Owner)** **Result (17 Dec 2026):** the owner checked 14 cases of `runs/base-2` one by one (the conditional-yes keys) and all were right, then said that all keys are correct. No key was changed (`key-changes.md` says so). The keys of contracts 7 and 8 that say unclear stay as they are, so the 2 confident labels there (7/7a, 8/6) count as faults of the app. The report before the key check is `runs/base-2/report-before-keys.md`.
   - **Build:** first the planner copies `runs/base-1/report.md` to `runs/base-1/report-before-keys.md`. Then it lists each case where the app and the key differ, with the clause. The owner changes a key in the answer page only where the key says something that the contract does not say (owner, 13 Dec 2026). The planner writes each change in `key-changes.md`: contract, position, old answer, new answer, reason. Then the planner runs the report again. If a key changed and those folders exist, the planner deletes the folders `injected/` and `built/`, runs both `set_build` commands again (free), and the owner checks three built cases again, as in S10-M4-T5. A `reworded` case that now has no rewording is done as in S10-M4-T4 first.
   - **Files:** private repository: `keys/tables/`, `key-changes.md`, `rewordings.toml`, `injected/`, `built/`, `runs/base-1/`.
   - **Tests first:** None.
