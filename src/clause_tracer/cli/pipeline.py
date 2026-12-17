@@ -508,6 +508,7 @@ def judge_step() -> StepSpec:
             map_to_original=to_original,
             document=_document(call.outputs["read"]),
             hide_names=hide_names(call.outputs),
+            side=playbook.side,
             ai=CallerAiClient(call.ai),
             settings=CheckingCallSettings(
                 model=settings.model,

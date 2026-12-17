@@ -1,8 +1,11 @@
 """The judge step: levels, retries, drops and failures (S8-M6-T4)."""
 
+import hashlib
 import json
+import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -46,6 +49,8 @@ def _never_cancelled() -> bool:
 
 
 NO_CANCEL: CancelCheck = _never_cancelled
+
+PROMPT_FILES = Path(__file__).parent.parent / "prompt_files"
 
 
 def _words_position(position_id: str = "1") -> Position:
@@ -132,6 +137,7 @@ def _run(
     position: Position | None = None,
     matches: MatchOutcome | None = None,
     hide_names: Callable[[str], str] = lambda value: value,
+    side: str = "buyer",
 ) -> tuple[JudgeOutcome, ScriptedAi, Clause]:
     document, clause = one_clause_document(text)
     chosen = position or _words_position()
@@ -156,6 +162,7 @@ def _run(
         ai=client,
         settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
         cancel=NO_CANCEL,
+        side=side,
     )
     return outcome, client, clause
 
@@ -210,6 +217,29 @@ def test_the_prompt_holds_the_level_sentences_after_name_replacement() -> None:
     sent = client.requests[0].messages[-1].text
     assert "Alice" not in sent
     assert "⟦Person 1⟧" in sent
+
+
+def test_the_judge_request_names_the_side() -> None:
+    _, client, _ = _run({"judge": [_reply()]}, side="buyer")
+    sent = client.requests[0].messages[-1].text
+    assert "The user is the buyer." in sent
+
+
+def test_the_side_word_goes_through_hide_names() -> None:
+    def hide_names(text: str) -> str:
+        return text.replace("Acme", "⟦Company 1⟧")
+
+    _, client, _ = _run({"judge": [_reply()]}, hide_names=hide_names, side="Acme")
+    sent = client.requests[0].messages[-1].text
+    assert "Acme" not in sent
+    assert "The user is the ⟦Company 1⟧." in sent
+
+
+def test_judge_v1_is_kept() -> None:
+    manifest = tomllib.loads((PROMPT_FILES / "manifest.toml").read_text(encoding="utf-8"))
+    released = manifest["released"]
+    data = (PROMPT_FILES / "judge_v1.txt").read_bytes()
+    assert released["judge_v1"] == hashlib.sha256(data).hexdigest()
 
 
 def test_planted_instruction_in_the_clause_changes_nothing() -> None:

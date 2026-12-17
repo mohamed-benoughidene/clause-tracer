@@ -272,17 +272,18 @@ calls through `ai`.
 
 ### `judge_positions`
 
-`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, ai, settings, cancel) -> JudgeOutcome`
+`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, side, ai, settings, cancel) -> JudgeOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
-map to the original; the original document; the known-name callable; the AI
-client; the call settings; the cancel check.
+map to the original; the original document; the known-name callable; the side
+word of the playbook; the AI client; the call settings; the cancel check.
 
 Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
 
 - One judge call runs for each `MatchFound` words position, over its matched
-  clauses, with the three level sentences through `hide_names`.
+  clauses, with the three level sentences through `hide_names`. The side word
+  of the playbook goes through `hide_names` too.
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
   that is not one of the four `Level` members is dropped and counted.
