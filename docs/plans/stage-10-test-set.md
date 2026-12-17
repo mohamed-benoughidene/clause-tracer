@@ -893,7 +893,8 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution T11 (the gate result of `base-1` changes by the rule, not by an expected value of a test), D8, S3.
   - **Depends on:** None
 
-- [ ] **S10-M8-T5: a conditional yes stays unsure; the owner corrects the keys (no code)**
+- [x] **S10-M8-T5: a conditional yes stays unsure; the owner corrects the keys (no code)**
+  - **Result (17 Dec 2026):** 14 labels of `base-1` carry the reason conditional_yes. Contract and position: 2/4, 3/8, 4/7b, 5/4, 5/7a, 5/8, 6/4, 6/7a, 7/8, 8/6, 8/7a, 8/8, 9/4, 10/8. In 13 of them the key holds a level other than unsure (contract 8 position 6 is the one whose key says unsure). The owner corrects these keys in S10-M5-T3, each with its own clause and reason (question 18). No code change.
   - **Build:** none. The owner chose option 1 of question 18 on 16 Dec 2026: the app keeps Spec 5 rule 2. The 12 cases of `base-1` where the reason is `conditional_yes` and the key has a firm answer are listed by contract id and position id in the planner's Result line, and the owner checks each in S10-M5-T3. A key changes only with its own clause and its own reason in `key-changes.md` (question 12). No key changes in this milestone.
   - **Files:** this plan.
   - **Tests first:** None.
@@ -901,7 +902,8 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution T11; question 12.
   - **Depends on:** None
 
-- [ ] **S10-M8-T6: a found clause with no value stays unsure; the matching is made stricter (no code; decision of question 19)**
+- [x] **S10-M8-T6: a found clause with no value stays unsure; the matching is made stricter (no code; decision of question 19)**
+  - **Result (17 Dec 2026):** decision of question 19 recorded (see the Result inside the task); the code change is T10.
   - **Build:** none. The owner chose option (c) of question 19 on 17 Dec 2026: keep "unsure" for a found clause with no value (Spec 5: never guess; Missing means the contract has no text for the position), and make the matching stricter in T10.
   - **Result (17 Dec 2026):** on `base-1` the `no_value` reason has 16 cases. In 14 the key says the term is missing and the matching found a clause (a false find): in 13 of them no value was read, in 1 a value was read. In about 10 of the 13 the clauses found speak of another subject (a recital, a work-product clause, a termination clause, a definition). In 3 (contracts 5 and 6, positions 2 and 6) the clause found may really speak of the position (a retainer fee, change orders): these go to the owner in S10-M5-T3 (question 12), and "unsure" is right for them. Contract 1 position 5 (one value with an empty raw value) is an extraction miss, not a matching fault. Contract 9 position 9 is a false find of the same kind (a non-solicitation taken for a non-compete).
   - **Which step:** the false finds pass two steps: the position pass proposes clauses, and the pair question ("does this clause concern the position?", answered true or false for each clause) says yes. The wording of both is loose.
@@ -911,7 +913,8 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Spec 5; Constitution T11.
   - **Depends on:** None
 
-- [ ] **S10-M8-T10: a stricter matching wording (question 19, option (c))**
+- [x] **S10-M8-T10: a stricter matching wording (question 19, option (c))**
+  - **Result (17 Dec 2026):** built by the box (commit `710a3fa`), with the saved replay file recorded again by the named command and the match prompt versions changed by hand in two tests (`test_matching.py`, `test_pipeline.py`). No expected label changed. The effect is measured by the paid run.
   - **Build:** four new prompt files in `checking/prompt_files/`; the old files stay as they are. Each is a copy of its old file with one change, and the same sentence **S** is used in all four: `A clause concerns a position only when it states a rule or a fact about that exact thing. A clause about a related subject, a definition that only names a term, or a recital does not concern it.`
     - `match_position_v3.txt`: a copy of `match_position_v2.txt`; the second sentence of the first paragraph (`A clause concerns a position when its wording is about that thing.`) is replaced by **S**.
     - `match_clause_v2.txt`: a copy of `match_clause_v1.txt`; the sentence `A clause concerns a position when its wording is about that thing.` is replaced by **S**.
@@ -926,7 +929,8 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution T11, S3; Spec 5.
   - **Depends on:** S10-M8-T9
 
-- [ ] **S10-M8-T11: the privacy step never hides a role word (question 20, option (c))**
+- [x] **S10-M8-T11: the privacy step never hides a role word (question 20, option (c))**
+  - **Result (17 Dec 2026):** built by the box (commit `b222ee3`). The two old tests of find version 3 were changed by hand (one removed, one list changed to 4). Checked with the real code on the saved lists of `base-1`: the role-word items fall from 241 to 2 and the side line reads whole in all 10 contracts. Every party-card span stays hidden. The effect on the labels is measured by the paid run.
   - **Measured (17 Dec 2026, free, on the saved lists of `base-1`, the find step run again with the stored detector findings):** 241 confirmed items were a role word of this list or its side words. 226 came from the detector, 14 from the code finders ("parties" as a person in contract 8, "company" in contracts 8 and 9). With the rule below, 2 are left. The side line "The user is the ... provider" was broken in 2 of 10 contracts (a placeholder in place of "service") and is whole after the rule. Every span of the party card stays hidden in all 10 contracts. Longer spans such as "customer obligations" or "customer materials" stay hidden: the rule needs a span that equals a role word.
   - **The rule (exact):** a suggestion is released, which means it is removed before `trim_suggestions` and no placeholder is made for it, only when all three hold: (a) its `source` is neither `PARTY_DETAILS` nor `USER`; (b) `normalised_text` (`privacy/resolve.py`, the existing fold: lower case, no leading "the ", no trailing "'s") of the text of its span equals one entry of `ROLE_WORDS` or one entry of the side words; (c) its span overlaps no span returned by `find_party_details` on the same text. There is no check of neighbour words and no new fold.
   - **`ROLE_WORDS`:** `customer, client, provider, service provider, contractor, independent contractor, consultant, freelancer, supplier, vendor, designer, developer, artist, owner, company, party, parties, disclosing party, receiving party`. The list is a `Final[frozenset[str]]` constant in the new file. The words come from the reviews of 17 Dec 2026: the words of the contracts of the test set and public templates (Common Paper, Bonterms-style, freelancer and web-design templates). Words that are rare in freelancer contracts (buyer, seller, purchaser, employer, employee, licensor, licensee) are not on it, and neither is "agency".
@@ -944,6 +948,7 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Depends on:** None (it must land before the paid run)
 
 - [ ] **S10-M8-T7: trace the six `match_unconfirmed` labels and the ten other unsure labels (planner, free)**
+  - **Result (17 Dec 2026):** the six `match_unconfirmed` labels are contract and position 2/3, 3/3, 3/10, 4/3, 6/8, 10/5. In all six the key quotes nothing: the key says the term is missing, the position pass proposed a clause, and the pair question answered no twice. So these are false finds that stayed unsure, which is the rule of Spec 5. The stricter wording of S10-M8-T10 can move such cases to Missing; the paid run shows how many. The ten other unsure labels are not traced yet.
   - **Build:** none. The planner reads the saved records and writes one Result line for each reason: planned behaviour of the spec, a fault in the code, a fault in a prompt, or a wrong key. A fault gets a new task or an open question.
   - **Files:** this plan.
   - **Tests first:** None.
@@ -951,7 +956,8 @@ Two more findings. The gate "no personal item in a request" failed in all ten co
   - **Rules:** Constitution D8.
   - **Depends on:** None
 
-- [ ] **S10-M8-T9: the judge prompt says which side the user is (question 21, option (b))**
+- [x] **S10-M8-T9: the judge prompt says which side the user is (question 21, option (b))**
+  - **Result (17 Dec 2026):** built by the box (commit `284849e`), with the saved replay file recorded again by the named command `scripts/record_stage8_fixtures.py` and one test line changed by hand (judge prompt 1 to 2, `test_pipeline.py`). No expected label changed. The effect is measured by the paid run.
   - **Build:** the owner chose option (b) of question 21 on 16 Dec 2026: the side word of the playbook only. Make a new prompt file `checking/prompt_files/judge_v2.txt`: a copy of `judge_v1.txt` (which stays as it is) with one line added in the user part, after `{placeholder_rule}` and a blank line: `The user is the {side}. Judge each clause from the point of view of the user: a limit on the liability of the other side is not a limit on the liability of the user.` Add the line `judge_v2 = "<sha256 of the file>"` to `manifest.toml` (the box computes the hash with `sha256sum`; the line for `judge_v1` stays). In `checking/judging.py`: `JUDGE_PROMPTS = (load_prompt("judge", 2),)`; add the keyword argument `side: str` to `_one_position` and to `judge_positions`, and add the slot `"side": hide_names(side)` beside `topic`. In `cli/pipeline.py`, `judge_step()` passes `side=playbook.side` from the playbook snapshot, where the step already reads the playbook. `Playbook.side` is a free word of the playbook (`core/playbook.py` line 63). The word goes through `hide_names` like the topic.
   - **Files:** `checking/prompt_files/judge_v2.txt`, `checking/prompt_files/manifest.toml`, `checking/judging.py`, `cli/pipeline.py`, `checking/tests/test_judging.py`, `checking/README.md`, `docs/spec.md` (section 6, the line "What the AI receives": add the side word of the playbook), and every test that builds the judge request or reads `JUDGE_PROMPT_HASH`.
   - **Tests first:** `test_the_judge_request_names_the_side` (the user part of the request holds the side word), `test_the_side_word_goes_through_hide_names` (a side word that equals a hidden name is replaced), `test_judge_v1_is_kept` (the manifest still holds `judge_v1` with its hash). The saved fixtures that hold a judge request change by the new line: a test that fails only for that reason is regenerated with the named command of `cli/set_fixtures`, and the planner says so (Constitution T11).
