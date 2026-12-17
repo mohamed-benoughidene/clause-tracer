@@ -191,7 +191,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 
 **First measurements (13 Nov 2026).** A small probe spent $0.07 of the budget on eight calls ([ADR 0010](adr/0010-starting-models.md), last amendment). On a 12,616-word invented contract, the first call cost $0.0030 on Claude Haiku 5.5 and $0.0602 on Claude Sonnet 5.5; each later call, read from the cache, cost $0.00027 and about $0.003. That puts a 40-call review near 1.5 cents and 18 cents, in line with the table above. Caching hit on the zero-retention route. The table stays an estimate until step 1 runs the real pipeline.
 
-**Spent so far:** $0.581 of the $4.75 (the ledger, 17 Dec 2026), after `base-1` ($0.28) and `base-2` ($0.23). A full run of the ten contracts costs about $0.25, not $0.80.
+**Spent so far:** $1.889 of the $4.75 (the ledger, 17 Dec 2026), after `base-1` ($0.28), `base-2` ($0.23), `glm-1` ($0.98, stopped at its $1.00 limit with 8 of 10 contracts) and `base-3` ($0.33). A full run of the ten contracts costs about $0.25, not $0.80.
 
 **Step 1 ran (13 Dec 2026).** The sample review cost $0.016 in 69 calls, under the 5-cent line. Caching missed on 4 calls, so the rule below applies: the table is redone, and the owner agrees to it, before any other paid run ([stage 9, S9-M6-T5](plans/stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only)).
 
@@ -214,6 +214,7 @@ So the earlier figures of $34 and $67 hold only for a Sonnet-class model. With $
 | 7 | 10 | Two more runs of the planted walk-away cases only, for the gate that needs three runs. All planted walk-aways are in two of the ten contracts, and only those two run again (owner, 13 Dec 2026) | $0.40 |
 | Before 3 | 10 | The sample run with the model's reasoning off, on the PDF without the hidden line, compared with that run of step 2. It passes when the review reaches ready to check, positions 1, 3, 4 and 7a keep their levels and no clause group fails (added 13 Dec 2026; comparison and pass rules agreed by the owner the same day). Ran on 16 Dec 2026 and failed rule 2 (position 3); the owner reverted the reasoning-off setting the same day | $0.02 planned, $0.0109 spent |
 | After 3 | 10 | A second run of the ten contracts, for the disagreement rate (added 13 Dec 2026) | $0.80 |
+| After 3, one comparison run | 8 of 10 | The ten contracts, one run, on `z-ai/glm-5.3-flashx-legal` with Private mode off (`--model` and `--no-private-mode`, owner, 17 Dec 2026). It has no zero-retention route. Ran on 17 Dec 2026 with a run limit of $1.00 and stopped at it after 8 of 10 contracts (about $0.12 a contract, four times the estimate of $0.97 for ten) | $0.98 |
 | Kept back | | For prompt fixes, re-runs and price changes | about $0.52 |
 
 **What the table of 11 Dec 2026 had and this one does not.** A second cheap model on the ten contracts, two full 100-case runs after prompt fixes (now paid from the kept-back money, if it is enough), three runs of the whole 100-case set, and one pass of the ten contracts on a Sonnet-class model (about $16 at the measured use, more than the budget). The hard gates of section 7.4 that say "all three runs" are met only for the walk-away cases in step 7.

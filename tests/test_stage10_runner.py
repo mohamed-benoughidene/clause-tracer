@@ -7,6 +7,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
@@ -181,6 +183,8 @@ def _run(
     match_only: bool = False,
     batch_size: int | None = None,
     strict: bool = False,
+    model: str | None = None,
+    no_private_mode: bool = False,
 ) -> int:
     argv = ["--folder", str(folder), "--run", run, "--run-limit", RUN_LIMIT]
     if contracts is not None:
@@ -191,6 +195,10 @@ def _run(
         argv += ["--batch-size", str(batch_size)]
     if strict:
         argv.append("--strict")
+    if model is not None:
+        argv += ["--model", model]
+    if no_private_mode:
+        argv.append("--no-private-mode")
     return main(
         argv,
         env=env,
@@ -390,3 +398,85 @@ def test_strict_wrong_default_model_sends_nothing(tmp_path: Path) -> None:
     assert _run(env, folder, strict=True) == 2
     assert ai.requests == []
     assert MODEL in env.stderr.getvalue()
+
+
+ASKED_MODEL = "z-ai/glm-5.3-flashx-legal"
+
+
+class PrivateOffAi:
+    """The fake for a run with Private mode off: it keeps each request as sent.
+
+    The recordings were made with Private mode on, so the fake answers each
+    request as if it were on. Only the kept requests are checked.
+    """
+
+    def __init__(self) -> None:
+        self.requests: list[AiRequest] = []
+        self._inner = FakeAi()
+
+    def complete(self, request: AiRequest) -> AiReply:
+        self.requests.append(request)
+        return self._inner.complete(dataclasses.replace(request, privacy_mode=PrivacyMode.ON))
+
+
+def test_model_option_accepts_the_asked_model(tmp_path: Path) -> None:
+    folder = sample_folder(tmp_path)
+    env = _env(tmp_path, model=ASKED_MODEL)
+    assert _run(env, folder, model=ASKED_MODEL) == 0
+    record = read_record(folder / "runs" / "r1" / "sample.json")
+    assert record.model == ASKED_MODEL
+    assert "Done: sample." in env.stdout.getvalue()
+
+
+def test_model_option_refuses_another_model(tmp_path: Path) -> None:
+    folder = sample_folder(tmp_path)
+    env = _env(tmp_path)
+    fake = FakeAi()
+    assert _run(env, folder, fake=fake, model=ASKED_MODEL) == 2
+    assert fake.requests == []
+    assert ASKED_MODEL in env.stderr.getvalue()
+
+
+def test_alias_model_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = sample_folder(tmp_path)
+    env = _env(tmp_path, model="~z-ai/glm-flash-latest")
+    fake = FakeAi()
+    with pytest.raises(SystemExit) as stopped:
+        _run(env, folder, fake=fake, model="~z-ai/glm-flash-latest")
+    assert stopped.value.code == 2
+    assert "argument --model" in capsys.readouterr().err
+    assert fake.requests == []
+
+
+def test_no_private_mode_needs_model(tmp_path: Path) -> None:
+    folder = sample_folder(tmp_path)
+    env = _env(tmp_path)
+    fake = FakeAi()
+    assert _run(env, folder, fake=fake, no_private_mode=True) == 2
+    assert "--no-private-mode needs --model." in env.stderr.getvalue()
+    assert fake.requests == []
+    assert not (folder / "runs").exists()
+
+
+def test_no_private_mode_sends_every_request_with_private_mode_off(tmp_path: Path) -> None:
+    folder = sample_folder(tmp_path)
+    env = _env(tmp_path, model=ASKED_MODEL)
+    fake = PrivateOffAi()
+    assert _run(env, folder, fake=fake, model=ASKED_MODEL, no_private_mode=True) == 0
+    record = read_record(folder / "runs" / "r1" / "sample.json")
+    assert fake.requests
+    assert all(request.privacy_mode is PrivacyMode.OFF for request in fake.requests)
+    assert record.calls
+    assert all(call.private is False for call in record.calls)
+    assert record.model == ASKED_MODEL
+
+
+def test_default_run_keeps_private_mode_on(tmp_path: Path) -> None:
+    folder = sample_folder(tmp_path)
+    env = _env(tmp_path, model=ASKED_MODEL)
+    fake = FakeAi()
+    assert _run(env, folder, fake=fake, model=ASKED_MODEL) == 0
+    record = read_record(folder / "runs" / "r1" / "sample.json")
+    assert record.calls
+    assert all(call.private for call in record.calls)
+    assert all(request.privacy_mode is PrivacyMode.ON for request in fake.requests)
