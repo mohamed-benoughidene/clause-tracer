@@ -95,7 +95,8 @@ def replay_labels(env: CliEnv, review_id: ReviewId) -> ReplayResult:
             )
         new = stored_labels(memory, review_id)
         old = stored_labels(engine.store, review_id)
-    assert old is not None and new is not None
+    if old is None or new is None:
+        raise ValueError("the review holds no stored labels")
     return ReplayResult(old=old, new=new)
 
 
