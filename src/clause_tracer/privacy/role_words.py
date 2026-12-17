@@ -48,15 +48,17 @@ def release_role_words(
     text: str,
     party_spans: Sequence[Span],
     side_words: frozenset[str],
+    party_words: frozenset[str] = frozenset(),
 ) -> tuple[PiiSuggestion, ...]:
     """Drop each suggestion that is only a role word or a side word.
 
-    Input:   the suggestions, the contract text, the spans of the party card
-             and the words of the playbook's side.
+    Input:   the suggestions, the contract text, the spans of the party card,
+             the words of the playbook's side and the folded words of the
+             party names on the card.
     Output:  the kept suggestions, in input order. A suggestion is released
              only when its source is neither `PARTY_DETAILS` nor `USER`, its
-             folded text is one role word or one side word, and its span
-             overlaps no party span.
+             folded text is one role word or one side word, it is not a word
+             of a party name on the card, and its span overlaps no party span.
     Raises:  nothing.
     Effects: none (T1).
     """
@@ -67,7 +69,7 @@ def release_role_words(
         span_text = text[suggestion.span.start : suggestion.span.end]
         folded = normalised_text(span_text)
         is_role_word = folded in ROLE_WORDS or folded in side_words
-        is_on_the_party_card = any(
+        is_on_the_party_card = folded in party_words or any(
             _overlaps(suggestion.span, party_span) for party_span in party_spans
         )
         if not is_party_or_user and is_role_word and not is_on_the_party_card:

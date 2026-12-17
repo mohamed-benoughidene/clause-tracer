@@ -76,12 +76,13 @@ nothing.
   kept suggestions, sorted and with no overlap. Raises: `ValueError` from a
   finder or a later step, and any error from the detector, which is never
   caught. Effects: none.
-- `release_role_words(suggestions, text, party_spans, side_words)`: Input: the
-  suggestions, the contract text, the spans of the party card and the words of
-  the playbook's side. Output: the kept suggestions, in input order. A
-  suggestion is released when its source is neither `PARTY_DETAILS` nor `USER`,
-  its folded text is one role word or one side word, and its span overlaps no
-  party span. Raises: nothing. Effects: none.
+- `release_role_words(suggestions, text, party_spans, side_words, party_words)`:
+  Input: the suggestions, the contract text, the spans of the party card, the
+  words of the playbook's side and the folded words of the party names on the
+  card. Output: the kept suggestions, in input order. A suggestion is released
+  when its source is neither `PARTY_DETAILS` nor `USER`, its folded text is one
+  role word or one side word, it is not a word of a party name on the card, and
+  its span overlaps no party span. Raises: nothing. Effects: none.
 - `find_typed(text, typed)`: Input: the contract text and a typed text. Output:
   every whole-word place of the typed text, as spans of `text`. Case does not
   matter, except that one word typed with a capital matches only places that

@@ -6,6 +6,7 @@ from clause_tracer.core import (
     PiiSource,
     PiiSuggestion,
     PlaceholderKind,
+    Span,
 )
 from clause_tracer.privacy.finding import find_personal_data
 from clause_tracer.privacy.resolve import normalised_text
@@ -103,3 +104,26 @@ def test_find_personal_data_keeps_party_names_and_drops_role_words() -> None:
     found = _texts(text, result)
     assert "customer" not in [normalised_text(item) for item in found]
     assert "Client Solutions Ltd" in found
+
+
+def test_a_word_of_a_party_name_on_the_card_is_kept() -> None:
+    text = "Client Solutions Ltd agrees. Later the Client pays."
+    case = make_case(
+        [text],
+        parties=(Party(name="Client Solutions Ltd", address=None, yours=False),),
+    )
+    later = text.rindex("Client")
+    planted = (PiiSuggestion(span=Span(start=later, end=later + 6), kind=COMPANY, source=NER),)
+
+    result = find_personal_data(case, FakePiiDetector({text: planted}))
+
+    assert any(item.span.start == later for item in result)
+
+
+def test_release_keeps_a_suggestion_equal_to_a_party_word() -> None:
+    text = "The client pays."
+    planted = (suggestion(text, "client", COMPANY, RULE),)
+
+    kept = release_role_words(planted, text, (), frozenset(), frozenset({"client"}))
+
+    assert kept == planted

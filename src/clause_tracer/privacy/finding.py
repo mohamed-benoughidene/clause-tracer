@@ -7,6 +7,8 @@ left-over company ending and the sentence split. The detector is passed in
 (T2) and its error is never caught.
 """
 
+import re
+
 from clause_tracer.core import (
     PiiDetector,
     PiiSuggestion,
@@ -15,6 +17,7 @@ from clause_tracer.core import (
 from clause_tracer.privacy._match import match_key
 from clause_tracer.privacy.addresses import find_addresses
 from clause_tracer.privacy.companies import find_companies
+from clause_tracer.privacy.names import fold_text
 from clause_tracer.privacy.party import find_party_details
 from clause_tracer.privacy.patterns import find_patterns
 from clause_tracer.privacy.people import find_people
@@ -63,9 +66,14 @@ def find_personal_data(
         *find_people(seen, key=key),
         *detector.find(text),
     )
+    party_words = frozenset(
+        word for party in case.parties for word in re.findall(r"[^\W\d_]+", fold_text(party.name))
+    )
     checked = trim_suggestions(
         text,
-        release_role_words(raw, text, tuple(item.span for item in party_found), side_words),
+        release_role_words(
+            raw, text, tuple(item.span for item in party_found), side_words, party_words
+        ),
     )
     allowed = allowed_term_texts(text, case.terms, checked)
     kept = drop_allowed(text, checked, allowed)
