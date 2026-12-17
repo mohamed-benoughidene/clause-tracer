@@ -1,0 +1,43 @@
+# Stage 10: problems to come back to after stage 12
+
+The owner decided on 17 Dec 2026 to finish stage 10 and to return to these problems after stages 11 and 12. This file holds numbers and ids only: no contract text, no AI text and no party name. The case-by-case record stays in the private repository (`runs/base-1`, `runs/base-2`, `runs/glm-1`).
+
+## 1. The labels are not good enough yet
+
+The last full run with Haiku 5.5 is `base-2` (17 Dec 2026): 55 of 110 labels right, 45 unsure, 11 confident wrong. The gates "numbers correct, at least 90%" and "yes/no and words labels, at least 90%" fail (18 of 26 and 30 of 70). The gate "planted walk-aways" fails in both `base-1` and `base-2`.
+
+The owner checked 14 answer keys one by one and then stated that all keys are correct (S10-M5-T3, "No key was changed"). So every one of the 55 wrong labels is a fault of the app. Causes found by tracing:
+
+| Cause | Labels | Where to look |
+|---|---|---|
+| A conditional yes stays unsure by Spec 5 rule 2, but the key expects a firm answer (question 18) | 14 | the rule of question 18; code picks these, no model can change them |
+| The worst level wins when the clauses of one position disagree | 3 | S10-M8-T5 and the level rule |
+| A false find that the key calls missing is read as a value | 3 | matching prompts, `match_unconfirmed` |
+| The key is unclear, the tool is confident | 2 | answer keys 7/7a and 8/6 |
+| Extraction misses a number that the key holds | 2 | `extract` step |
+| Not traced: contract 1 position 7b; contracts 5 and 7 position 10 | 3 | S10-M8-T2 |
+
+## 2. A better model helps only part of it
+
+The run `glm-1` used `z-ai/glm-5.3-flashx-legal` with Private mode off (task S10-M8-T12). It stopped at the $1.00 limit: 8 of 10 contracts done, contract 9 partial, $0.98 spent. On the same 8 contracts:
+
+| | base-2 (Haiku) | glm-1 |
+|---|---|---|
+| Right of 88 | 45 | 49 |
+| Unsure | 34 | 42 |
+| Confident wrong | 10 | 0 |
+| Side positions (4, 7a, 7b, 8, 10), right of 40 | 12 | 20 |
+
+The model gave no confident wrong label, but it turned them into unsure labels. The gain in right labels is small. The cost is high: about $0.12 for each contract against about $0.02. This model has no zero-retention route, so it cannot run in Private mode. First-try success of its replies was 8% for `match_pair` and 8% for `clause_type`; retries fixed most of them.
+
+## 3. Bugs in the report tool
+
+- `set_report` stops with `ValueError: no labels` when a run holds a partial record (a contract that did not finish). The workaround on 17 Dec 2026: move the partial file out of the run folder.
+- The line "false-Missing: N of N" counts passes, not misses.
+
+## 4. Open choices that wait
+
+- Question 18: reopen the rule for a conditional yes (the largest single cause).
+- Worst-level-wins when clauses disagree (3 labels).
+- Three false finds read as values (3 labels).
+- The disagreement rate (S10-M5-T4) is not measured: `base-2` ran other code than `base-1`.
