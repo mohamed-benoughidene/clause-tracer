@@ -34,6 +34,8 @@ The model gave no confident wrong label, but it turned them into unsure labels. 
 
 - `set_report` stops with `ValueError: no labels` when a run holds a partial record (a contract that did not finish). The workaround on 17 Dec 2026: move the partial file out of the run folder.
 - The line "false-Missing: N of N" counts passes, not misses.
+- **The stop message is the same for two causes.** Both a run that hits its own spending limit (`glm-1`, 17 Dec 2026, limit $1.00) and a run that finds the OpenRouter balance empty (`base-3`, first try) print "Code: no_credit" and the words "Your OpenRouter credit ran out". The user cannot tell which one happened. The owner decided on 17 Dec 2026 that the last line of a run stays as it is for now. To fix later: one message for the limit of the run and another for an empty balance.
+- A stopped run leaves a partial record (`done` false) that `set_report` cannot read.
 
 ## 4. Open choices that wait
 
