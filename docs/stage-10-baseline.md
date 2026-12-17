@@ -1,6 +1,6 @@
 # Stage 10 baseline
 
-Numbers, contract ids and position ids only. The case-by-case record stays in the private repository (`runs/`). Written on 17 Dec 2026 from the reports of `base-1`, `base-2`, `base-3` and `glm-1`. The accepted baseline is not chosen yet (S10-M5-T10).
+Numbers, contract ids and position ids only. The case-by-case record stays in the private repository (`runs/`). Written on 17 Dec 2026 from the reports of `base-1`, `base-2`, `base-3` and `glm-1`. The owner accepted `base-3` as the baseline on 17 Dec 2026.
 
 ## What was run
 
@@ -66,3 +66,5 @@ The batch-size table (S10-M5-T5) is not run. Batch size 15 stays.
 ## Not measured
 
 Two-column PDF order, low contrast, the undecodable-character level, `#E8`, clause faults, text against PDF (7b), Word footnotes, relations 2 and 3 of testing strategy 7.3, a reference to another clause number that is not changed in an excerpt, the built and injected cases, the batch sizes 10 and 20, the planted walk-aways runs 2 and 3, and the owner's marks of the AI texts.
+
+Accepted baseline: base-3, 17 Dec 2026
