@@ -166,8 +166,8 @@ def test_pair_no_then_no_is_unconfirmed() -> None:
     pairs = _pair_requests(client)
     assert len(pairs) == 2
     first, second = pairs
-    assert first.prompt_version == 1
-    assert second.prompt_version == 2
+    assert first.prompt_version == 3
+    assert second.prompt_version == 4
     assert request_sha256(first) != request_sha256(second)
 
 

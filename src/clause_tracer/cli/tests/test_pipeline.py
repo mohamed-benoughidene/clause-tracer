@@ -284,10 +284,10 @@ def test_other_steps_stay_version_1() -> None:
 def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
     prompts = {
         "match": (
-            load_prompt("match_position", 2),
-            load_prompt("match_clause", 1),
-            load_prompt("match_pair", 1),
-            load_prompt("match_pair", 2),
+            load_prompt("match_position", 3),
+            load_prompt("match_clause", 2),
+            load_prompt("match_pair", 3),
+            load_prompt("match_pair", 4),
         ),
         "extract": (
             load_prompt("extract", 1),
