@@ -8,6 +8,7 @@ name is printed.
 import contextlib
 import dataclasses
 import logging
+import re
 import unicodedata
 import uuid
 from collections.abc import Mapping, Sequence
@@ -131,6 +132,12 @@ def _detector_for(env: CliEnv, engine: Engine, review_id: ReviewId) -> PiiDetect
     )
 
 
+def _side_words(playbook: Playbook) -> frozenset[str]:
+    """The words of the playbook's side, as plain data for the find step."""
+
+    return frozenset(re.findall(r"[^\W\d_]+", playbook.side.casefold()))
+
+
 def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> ExitCode:
     """Save a Draft for one contract file, then run its Draft steps."""
 
@@ -213,6 +220,9 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
             _line(env.stderr, message_line(warning.code, None, values))
 
         flag = env.new_cancel_flag()
+        draft_playbook = engine.store.load_playbook(playbook_id)
+        if draft_playbook is None:
+            raise CommandRefused("pick_playbook", {"id": review_id})
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(
                 review_id,
@@ -221,6 +231,7 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
                     reader=env.reader,
                     detector=_detector_for(env, engine, review_id),
                     already_read=document,
+                    side_words=_side_words(draft_playbook),
                 ),
                 engine.deps,
                 flag,
@@ -392,10 +403,10 @@ def privacy(
         if private_mode is not None:
             _set_private_mode(env, engine, review_id, private_mode)
             return ExitCode.OK
+        playbook = engine.store.load_playbook(row.playbook_id)
+        if playbook is None:
+            raise CommandRefused("pick_playbook", {"id": review_id})
         if party:
-            playbook = engine.store.load_playbook(row.playbook_id)
-            if playbook is None:
-                raise CommandRefused("pick_playbook", {"id": review_id})
             parties = _ask_parties(env, playbook.side, review_id)
             if _latest_parties(engine.store, review_id) != parties:
                 engine.store.save_raw(
@@ -415,6 +426,7 @@ def privacy(
             source_name=row.name,
             reader=env.reader,
             detector=_detector_for(env, engine, review_id),
+            side_words=_side_words(playbook),
         )
         flag = env.new_cancel_flag()
         added_places = 0
@@ -833,19 +845,20 @@ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
         if not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS):
             raise CommandRefused("not_confirmed", {"id": review_id})
         flag = env.new_cancel_flag()
+        playbook = engine.store.load_playbook(row.playbook_id)
+        if playbook is None:
+            raise CommandRefused("pick_playbook", {"id": review_id})
         steps = draft_steps(
             source_name=row.name,
             reader=env.reader,
             detector=_detector_for(env, engine, review_id),
+            side_words=_side_words(playbook),
         )
         with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
             outputs = run_steps(review_id, steps, engine.deps, flag)
         latest = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)[-1]
         if encode(outputs["group"]) != latest.payload:
             raise CommandRefused("confirm_stale", {"id": review_id})
-        playbook = engine.store.load_playbook(row.playbook_id)
-        if playbook is None:
-            raise CommandRefused("pick_playbook", {"id": review_id})
         if not engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT):
             engine.store.save_raw(
                 RawRecord(
@@ -881,11 +894,15 @@ def resume(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
 
 def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[StepSpec]:
     """The steps of one sent review."""
+    playbook = engine.store.load_playbook(row.playbook_id)
+    if playbook is None:
+        raise CommandRefused("pick_playbook", {"id": row.review_id})
     return sent_steps(
         source_name=row.name,
         reader=env.reader,
         detector=_detector_for(env, engine, row.review_id),
         extra=env.extra_steps,
+        side_words=_side_words(playbook),
     )
 
 

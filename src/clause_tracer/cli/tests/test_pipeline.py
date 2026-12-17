@@ -151,7 +151,9 @@ def test_terms_reach_privacy(monkeypatch: pytest.MonkeyPatch) -> None:
     store, _ = _make_review()
     seen: list[PrivacyInput] = []
 
-    def recorder(case: PrivacyInput, detector: object) -> tuple[PiiSuggestion, ...]:
+    def recorder(
+        case: PrivacyInput, detector: object, side_words: frozenset[str] = frozenset()
+    ) -> tuple[PiiSuggestion, ...]:
         seen.append(case)
         return ()
 
@@ -256,6 +258,16 @@ def test_find_step_is_version_3() -> None:
     )
     versions = {spec.name: spec.version for spec in steps}
     assert versions["find"] == 3
+
+
+def test_the_find_step_is_version_4() -> None:
+    steps = draft_steps(
+        source_name="developer-agreement.txt",
+        reader=read_file,
+        detector=NoDetector(),
+    )
+    versions = {spec.name: spec.version for spec in steps}
+    assert versions["find"] == 4
 
 
 def test_other_steps_stay_version_1() -> None:
