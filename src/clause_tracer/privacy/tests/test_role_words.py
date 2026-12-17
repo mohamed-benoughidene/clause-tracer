@@ -127,3 +127,33 @@ def test_release_keeps_a_suggestion_equal_to_a_party_word() -> None:
     kept = release_role_words(planted, text, (), frozenset(), frozenset({"client"}))
 
     assert kept == planted
+
+
+def test_a_side_word_that_is_a_name_is_kept() -> None:
+    text = "Dana signs."
+    planted = (suggestion(text, "Dana", PERSON, NER),)
+
+    kept = release_role_words(planted, text, (), frozenset({"dana"}))
+
+    assert kept == planted
+
+
+def test_a_side_word_outside_the_role_vocabulary_is_kept() -> None:
+    text = "The agency signs."
+    planted = (suggestion(text, "agency", COMPANY, NER),)
+
+    kept = release_role_words(planted, text, (), frozenset({"agency"}))
+
+    assert kept == planted
+
+
+def test_a_side_word_of_a_role_word_is_released() -> None:
+    text = "The service starts. Acme Services Ltd signs."
+    planted = (
+        suggestion(text, "service", COMPANY, NER),
+        suggestion(text, "Acme Services Ltd", COMPANY, NER),
+    )
+
+    kept = release_role_words(planted, text, (), frozenset({"service", "provider"}))
+
+    assert _texts(text, kept) == ["Acme Services Ltd"]

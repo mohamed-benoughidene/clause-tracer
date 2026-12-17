@@ -81,7 +81,7 @@ nothing.
   words of the playbook's side and the folded words of the party names on the
   card. Output: the kept suggestions, in input order. A suggestion is released
   when its source is neither `PARTY_DETAILS` nor `USER`, its folded text is one
-  role word or one side word, it is not a word of a party name on the card, and
+  role word or one side word that is a word of a role word, it is not a word of a party name on the card, and
   its span overlaps no party span. Raises: nothing. Effects: none.
 - `find_typed(text, typed)`: Input: the contract text and a typed text. Output:
   every whole-word place of the typed text, as spans of `text`. Case does not

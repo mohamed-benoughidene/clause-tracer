@@ -36,6 +36,12 @@ ROLE_WORDS: Final[frozenset[str]] = frozenset(
     }
 )
 
+# A side word is released only when it is a word of a role word, so a playbook
+# cannot unhide a name by setting it as its side.
+ROLE_WORD_PARTS: Final[frozenset[str]] = frozenset(
+    word for entry in ROLE_WORDS for word in entry.split()
+)
+
 
 def _overlaps(first: Span, second: Span) -> bool:
     """Say whether two spans share at least one character."""
@@ -57,18 +63,20 @@ def release_role_words(
              party names on the card.
     Output:  the kept suggestions, in input order. A suggestion is released
              only when its source is neither `PARTY_DETAILS` nor `USER`, its
-             folded text is one role word or one side word, it is not a word
-             of a party name on the card, and its span overlaps no party span.
+             folded text is one role word or one side word that is a word of a
+             role word, it is not a word of a party name on the card, and its
+             span overlaps no party span.
     Raises:  nothing.
     Effects: none (T1).
     """
 
+    allowed_side_words = side_words & ROLE_WORD_PARTS
     kept: list[PiiSuggestion] = []
     for suggestion in suggestions:
         is_party_or_user = suggestion.source in (PiiSource.PARTY_DETAILS, PiiSource.USER)
         span_text = text[suggestion.span.start : suggestion.span.end]
         folded = normalised_text(span_text)
-        is_role_word = folded in ROLE_WORDS or folded in side_words
+        is_role_word = folded in ROLE_WORDS or folded in allowed_side_words
         is_on_the_party_card = folded in party_words or any(
             _overlaps(suggestion.span, party_span) for party_span in party_spans
         )
