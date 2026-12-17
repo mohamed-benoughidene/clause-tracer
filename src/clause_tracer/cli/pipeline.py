@@ -1,7 +1,7 @@
 """The steps of a review (S6-M5-T6; O-46, O-87, O-88, O-90, Q-B8).
 
-The `find` step is version 3 (stage 9: its input now includes the typed
-party details), `group` is version 2 (stage 9: it applies the saved changes
+The `find` step is version 4 (stage 10: it releases the role words and the
+side words), `group` is version 2 (stage 9: it applies the saved changes
 to the list), `sent_text` is version 2 (stage 8: it keeps both maps of
 the sent text), and `read` is version 2 (stage 8: its output can hold the
 look-alike warning). The other steps are version 1. A Draft runs read, split,
@@ -179,7 +179,7 @@ def links_step() -> StepSpec:
     )
 
 
-def find_step(*, detector: PiiDetector) -> StepSpec:
+def find_step(*, detector: PiiDetector, side_words: frozenset[str] = frozenset()) -> StepSpec:
     """Find personal data with the code finders and the detector."""
 
     def run(call: StepCall) -> tuple[PiiSuggestion, ...]:
@@ -193,11 +193,11 @@ def find_step(*, detector: PiiDetector) -> StepSpec:
             parties=parties,
             terms=_links(call.outputs["links"]).terms,
         )
-        return find_personal_data(case, detector)
+        return find_personal_data(case, detector, side_words)
 
     return StepSpec(
         name="find",
-        version=3,
+        version=4,
         output_shape=PiiSuggestion,
         output_many=True,
         prompt_hash=None,
@@ -508,6 +508,7 @@ def judge_step() -> StepSpec:
             map_to_original=to_original,
             document=_document(call.outputs["read"]),
             hide_names=hide_names(call.outputs),
+            side=playbook.side,
             ai=CallerAiClient(call.ai),
             settings=CheckingCallSettings(
                 model=settings.model,
@@ -780,6 +781,7 @@ def draft_steps(
     reader: Reader,
     detector: PiiDetector,
     already_read: Document | None = None,
+    side_words: frozenset[str] = frozenset(),
 ) -> tuple[StepSpec, ...]:
     """The steps of a Draft."""
 
@@ -787,7 +789,7 @@ def draft_steps(
         read_step(source_name=source_name, reader=reader, already_read=already_read),
         split_step(),
         links_step(),
-        find_step(detector=detector),
+        find_step(detector=detector, side_words=side_words),
         group_step(),
     )
 
@@ -798,10 +800,13 @@ def sent_steps(
     reader: Reader,
     detector: PiiDetector,
     extra: Sequence[StepSpec] = (),
+    side_words: frozenset[str] = frozenset(),
 ) -> tuple[StepSpec, ...]:
     """The steps of a sent review, and any stand-in step a test adds."""
 
-    draft = draft_steps(source_name=source_name, reader=reader, detector=detector)
+    draft = draft_steps(
+        source_name=source_name, reader=reader, detector=detector, side_words=side_words
+    )
     return (
         *draft,
         anonymise_step(),

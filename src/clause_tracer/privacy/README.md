@@ -71,10 +71,18 @@ nothing.
   `Doubt` with a span and a `DoubtCode`, sorted by place and then by code, with
   no duplicate. A doubt never changes what is replaced. Raises: nothing.
   Effects: none.
-- `find_personal_data(case, detector)`: Input: a `PrivacyInput` and a detector.
-  Output: the kept suggestions, sorted and with no overlap. Raises:
-  `ValueError` from a finder or a later step, and any error from the detector,
-  which is never caught. Effects: none.
+- `find_personal_data(case, detector, side_words=frozenset())`: Input: a
+  `PrivacyInput`, a detector and the words of the playbook's side. Output: the
+  kept suggestions, sorted and with no overlap. Raises: `ValueError` from a
+  finder or a later step, and any error from the detector, which is never
+  caught. Effects: none.
+- `release_role_words(suggestions, text, party_spans, side_words, party_words)`:
+  Input: the suggestions, the contract text, the spans of the party card, the
+  words of the playbook's side and the folded words of the party names on the
+  card. Output: the kept suggestions, in input order. A suggestion is released
+  when its source is neither `PARTY_DETAILS` nor `USER`, its folded text is one
+  role word or one side word that is a word of a role word, it is not a word of a party name on the card, and
+  its span overlaps no party span. Raises: nothing. Effects: none.
 - `find_typed(text, typed)`: Input: the contract text and a typed text. Output:
   every whole-word place of the typed text, as spans of `text`. Case does not
   matter, except that one word typed with a capital matches only places that
@@ -162,6 +170,11 @@ company span, which stays whole.
 
 **The sentence cut.** A detector span that crosses a sentence start is cut at
 the start, and each piece is kept. A piece that is only white space is dropped.
+
+**Role words and side words.** The find step releases a suggestion that is only
+a role word (`ROLE_WORDS`, such as "customer" or "provider") or a word of the
+playbook's side, unless it is on the party card. A `PARTY_DETAILS` or `USER`
+suggestion is never released, so the user's own choice wins.
 
 **Variant grouping.** The variants of one name share one entity by default.
 Numbers run by kind in order of first appearance. A short form that fits two or

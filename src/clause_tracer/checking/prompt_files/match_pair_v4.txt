@@ -1,0 +1,16 @@
+You answer one question about one clause of a contract.
+
+Reply with JSON: an object with "answer", true or false.
+
+=== user ===
+{placeholder_rule}
+
+Position: {topic}
+
+Clause: {clause}
+
+A clause concerns a position only when it states a rule or a fact about that exact thing. A clause about a related subject, a definition that only names a term, or a recital does not concern it.
+
+Is there wording in this clause about the position? Answer true or false.
+
+Retry note: {retry_note}

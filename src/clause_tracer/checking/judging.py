@@ -52,7 +52,7 @@ from clause_tracer.core import (
 
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: a structured reply is short
 
-JUDGE_PROMPTS: Final[tuple[Prompt, ...]] = (load_prompt("judge", 1),)
+JUDGE_PROMPTS: Final[tuple[Prompt, ...]] = (load_prompt("judge", 2),)
 JUDGE_PROMPT_HASH: Final[str] = hashlib.sha256(
     "".join(prompt.sha256 for prompt in JUDGE_PROMPTS).encode("ascii")
 ).hexdigest()
@@ -148,6 +148,7 @@ def _one_position(
     map_to_original: Callable[[Span], Span | None],
     document: Document,
     hide_names: Callable[[str], str],
+    side: str,
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -163,6 +164,7 @@ def _one_position(
     slots = {
         "placeholder_rule": PLACEHOLDER_RULE,
         "topic": hide_names(position.topic),
+        "side": hide_names(side),
         "level_sentences": _level_sentences(position, hide_names),
         "clauses": "\n".join(
             _clause_lines(clause, sent.text, sentence_spans) for clause in clauses
@@ -248,6 +250,7 @@ def judge_positions(
     map_to_original: Callable[[Span], Span | None],
     document: Document,
     hide_names: Callable[[str], str],
+    side: str,
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -258,8 +261,8 @@ def judge_positions(
              sent text; the clause records of the document; the sent text;
              the span of every sentence in its coordinates; the callable that
              maps a placeholder span to the original file; the original
-             document; the known-name callable; the AI client; the call
-             settings; the cancel check.
+             document; the known-name callable; the side word of the playbook;
+             the AI client; the call settings; the cancel check.
     Output:  JudgeOutcome: the judged levels, the positions whose call failed
              twice, and the count of unknown ids and bad level words dropped.
     Raises:  ReviewCancelled when cancel() is true before a call.
@@ -294,6 +297,7 @@ def judge_positions(
             map_to_original=map_to_original,
             document=document,
             hide_names=hide_names,
+            side=side,
             ai=ai,
             settings=settings,
             cancel=cancel,

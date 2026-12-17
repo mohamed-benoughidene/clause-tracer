@@ -1,10 +1,13 @@
 """The match step: searches, pair check, retries and failures (S8-M4-T6)."""
 
+import hashlib
+import tomllib
 from collections.abc import Callable, Mapping, Sequence
 
 import pytest
 
-from clause_tracer.checking.matching import ClauseText, match_positions
+from clause_tracer.checking.matching import MATCH_PROMPTS, ClauseText, match_positions
+from clause_tracer.checking.prompts import PROMPT_FILES
 from clause_tracer.checking.requests import CallSettings
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi, ScriptedReply
 from clause_tracer.checking.word_search import WordList
@@ -163,8 +166,8 @@ def test_pair_no_then_no_is_unconfirmed() -> None:
     pairs = _pair_requests(client)
     assert len(pairs) == 2
     first, second = pairs
-    assert first.prompt_version == 1
-    assert second.prompt_version == 2
+    assert first.prompt_version == 3
+    assert second.prompt_version == 4
     assert request_sha256(first) != request_sha256(second)
 
 
@@ -498,3 +501,38 @@ def test_batch_size_below_one_is_refused() -> None:
             batch_size=0,
         )
     assert str(caught.value) == "batch_size must be 1 or more"
+
+
+STRICT_SENTENCE = (
+    "A clause concerns a position only when it states a rule or a fact about that exact "
+    "thing. A clause about a related subject, a definition that only names a term, or a "
+    "recital does not concern it."
+)
+
+
+def test_the_match_prompts_hold_the_strict_sentence() -> None:
+    for step, version in (
+        ("match_position", 3),
+        ("match_clause", 2),
+        ("match_pair", 3),
+        ("match_pair", 4),
+    ):
+        text = (PROMPT_FILES / f"{step}_v{version}.txt").read_text(encoding="utf-8")
+        assert STRICT_SENTENCE in text, f"{step}_v{version}"
+
+
+def test_the_old_match_prompts_are_kept() -> None:
+    manifest = tomllib.loads((PROMPT_FILES / "manifest.toml").read_text(encoding="utf-8"))
+    released = manifest["released"]
+    for name in ("match_position_v2", "match_clause_v1", "match_pair_v1", "match_pair_v2"):
+        data = (PROMPT_FILES / f"{name}.txt").read_bytes()
+        assert released[name] == hashlib.sha256(data).hexdigest()
+
+
+def test_match_prompts_are_the_new_versions() -> None:
+    assert [(prompt.step, prompt.version) for prompt in MATCH_PROMPTS] == [
+        ("match_position", 3),
+        ("match_clause", 2),
+        ("match_pair", 3),
+        ("match_pair", 4),
+    ]

@@ -151,7 +151,9 @@ def test_terms_reach_privacy(monkeypatch: pytest.MonkeyPatch) -> None:
     store, _ = _make_review()
     seen: list[PrivacyInput] = []
 
-    def recorder(case: PrivacyInput, detector: object) -> tuple[PiiSuggestion, ...]:
+    def recorder(
+        case: PrivacyInput, detector: object, side_words: frozenset[str] = frozenset()
+    ) -> tuple[PiiSuggestion, ...]:
         seen.append(case)
         return ()
 
@@ -248,14 +250,14 @@ def test_entities_are_the_group_output() -> None:
     assert all(isinstance(entity, PlaceholderEntity) for entity in entities)
 
 
-def test_find_step_is_version_3() -> None:
+def test_the_find_step_is_version_4() -> None:
     steps = draft_steps(
         source_name="developer-agreement.txt",
         reader=read_file,
         detector=NoDetector(),
     )
     versions = {spec.name: spec.version for spec in steps}
-    assert versions["find"] == 3
+    assert versions["find"] == 4
 
 
 def test_other_steps_stay_version_1() -> None:
@@ -269,7 +271,7 @@ def test_other_steps_stay_version_1() -> None:
         "read": 2,
         "split": 1,
         "links": 1,
-        "find": 3,
+        "find": 4,
         "group": 2,
         "anonymise": 1,
         "sent_text": 2,
@@ -284,16 +286,16 @@ def test_other_steps_stay_version_1() -> None:
 def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
     prompts = {
         "match": (
-            load_prompt("match_position", 2),
-            load_prompt("match_clause", 1),
-            load_prompt("match_pair", 1),
-            load_prompt("match_pair", 2),
+            load_prompt("match_position", 3),
+            load_prompt("match_clause", 2),
+            load_prompt("match_pair", 3),
+            load_prompt("match_pair", 4),
         ),
         "extract": (
             load_prompt("extract", 1),
             load_prompt("governing_law", 1),
         ),
-        "judge": (load_prompt("judge", 1),),
+        "judge": (load_prompt("judge", 2),),
         "text": (load_prompt("words_text", 1), load_prompt("vague_text", 1)),
         "types": (load_prompt("clause_type", 1),),
     }
