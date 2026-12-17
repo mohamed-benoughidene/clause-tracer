@@ -680,6 +680,7 @@ In the commands, `F` is `../clause-tracer-test-set`, and `RUN` is `.venv/bin/uv 
   - **Depends on:** S10-M5-T1
 
 - [ ] **S10-M5-T4: the second run, for the disagreement rate (Owner)**
+  - **Changed (17 Dec 2026, owner):** `base-2` ran other code than `base-1` (milestone 8), so the pair for the disagreement rate is now `base-3` against `base-2`: the same code, the same model (Haiku 5.5), Private mode on. The owner types `RUN --folder F --run base-3 --run-limit 0.80`, then `REPORT --folder F --run base-3 --compare base-2`.
   - **Build:** none. The owner types `RUN --folder F --run base-2 --run-limit 0.80`, then `REPORT --folder F --run base-2 --compare base-1`.
   - **Files:** private repository: `runs/base-2/`; this plan; testing strategy 7.5.
   - **Tests first:** None.
