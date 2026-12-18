@@ -23,7 +23,11 @@ from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
 from clause_tracer.cli.tests.steps_for_tests import NOW, CountingClient
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
+    AiClient,
+    AiReply,
+    AiRequest,
     CheckDecision,
+    ClauseId,
     Direction,
     Level,
     NumberRule,
@@ -38,7 +42,12 @@ from clause_tracer.core import (
     ReviewId,
     ReviewRow,
     ReviewStatus,
+    Suggestion,
+    SuggestionFlag,
+    SuggestionLevel,
+    SuggestionState,
     Unit,
+    Usage,
     Wording,
     WrittenBy,
 )
@@ -398,3 +407,131 @@ def test_a_digit_that_is_not_ascii_is_refused(tmp_path: Path) -> None:
         rerun(env, review_id=review_id)
     assert raised.value.key == "bad_party_number"
     assert _parties(env, review_id) == before
+
+
+class RerunClient:
+    """An AI client that gives one fixed, valid reply for each step, and keeps each request."""
+
+    def complete(self, request: AiRequest) -> AiReply:
+        self.requests.append(request)
+        text = _REPLIES.get(request.step, "{}")
+        return AiReply(
+            raw_body=text.encode(),
+            text=text,
+            model_used=request.model,
+            provider_used="test",
+            usage=Usage(
+                input_tokens=1,
+                cached_input_tokens=0,
+                output_tokens=1,
+                cost_usd=Decimal("0.0001"),
+            ),
+            generation_id="gen",
+        )
+
+    def __init__(self) -> None:
+        self.requests: list[AiRequest] = []
+
+
+_EXTRACT = (
+    '{"values":[{"clause_id":"5.4","sentence_ids":["5.4.s1"],"quote":"within 30 days",'
+    '"raw_value":"30 days","unit_as_written":null,"start_point_as_written":null,'
+    '"answer":null,"condition_quote":null,"vague":false,"amount_text":null,"total_text":null}]}'
+)
+_REPLIES = {
+    "match_position": '{"clause_ids":["5.4"]}',
+    "match_clause": (
+        '{"clauses":[{"clause_id":"5.4","position_ids":["1"],"names_governing_law":false}]}'
+    ),
+    "match_pair": '{"answer":true}',
+    "extract": _EXTRACT,
+    "governing_law": '{"place":null,"quote":null,"clause_id":null}',
+    "judge": '{"items":[]}',
+    "clause_type": '{"items":[]}',
+}
+
+
+def _reviewed(tmp_path: Path, client: AiClient) -> tuple[CliEnv, ReviewId]:
+    env = make_env(tmp_path, ai_client=client)
+    review(env, input_path=SAMPLE_CONTRACT, playbook_path=SAMPLE_PLAYBOOK)
+    with open_engine(env) as engine:
+        review_id = engine.store.list_reviews()[-1]
+    type_one_party(env, review_id)
+    privacy(env, review_id=review_id, confirm=True)
+    send(env, review_id=review_id)
+    return env, review_id
+
+
+def _save_suggestion(
+    env: CliEnv,
+    review_id: ReviewId,
+    *,
+    state: SuggestionState,
+    flags: tuple[SuggestionFlag, ...],
+    levels: tuple[SuggestionLevel, ...],
+) -> Suggestion:
+    suggestion = Suggestion(
+        review_id=review_id,
+        clause_id=ClauseId("5.4"),
+        schema_version=1,
+        instruction=None,
+        after=Wording(
+            text="5.4 Invoices will be paid within 30 days of the invoice date.\n",
+            written_by=WrittenBy.AI,
+        ),
+        affected=(PositionId("1"),),
+        levels=levels,
+        state=state,
+        flags=flags,
+        changed_at=datetime(2026, 1, 1, tzinfo=NOW.tzinfo),
+    )
+    with open_engine(env) as engine:
+        engine.store.save_suggestion(suggestion)
+    return suggestion
+
+
+def test_rerun_rechecks_the_suggestions(tmp_path: Path) -> None:
+    client = RerunClient()
+    env, review_id = _reviewed(tmp_path, client)
+    _save_suggestion(
+        env,
+        review_id,
+        state=SuggestionState.CHECKED,
+        flags=(),
+        levels=(SuggestionLevel(position_id=PositionId("1"), level=Level.PREFERRED),),
+    )
+    _change_limit(env, review_id)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    with open_engine(env) as engine:
+        saved = engine.store.load_suggestions(review_id)
+    assert len(saved) == 1
+    assert saved[0].levels == (
+        SuggestionLevel(position_id=PositionId("1"), level=Level.ACCEPTABLE),
+    )
+    assert saved[0].changed_at == NOW
+
+
+def test_rerun_keeps_a_scan_failed_flag(tmp_path: Path) -> None:
+    client = RerunClient()
+    env, review_id = _reviewed(tmp_path, client)
+    _save_suggestion(
+        env,
+        review_id,
+        state=SuggestionState.UNSURE,
+        flags=(SuggestionFlag.SCAN_FAILED,),
+        levels=(),
+    )
+    _change_limit(env, review_id)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    with open_engine(env) as engine:
+        saved = engine.store.load_suggestions(review_id)
+    assert saved[0].state is SuggestionState.UNSURE
+    assert saved[0].flags == (SuggestionFlag.SCAN_FAILED,)
+
+
+def test_rerun_without_suggestions_makes_no_extra_call(tmp_path: Path) -> None:
+    client = RerunClient()
+    env, review_id = _reviewed(tmp_path, client)
+    calls = len(client.requests)
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+    assert len(client.requests) == calls
