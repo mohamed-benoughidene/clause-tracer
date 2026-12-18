@@ -3,12 +3,12 @@
 | | |
 | --- | --- |
 | Stage | 11, `writing`, the report in `outputs`, and the `cli` wiring and `report` command |
-| Status | Draft |
+| Status | Accepted |
 | Branch | `feat/writing-mN-short-name`, one branch for each milestone. See [the README](README.md), "Branches and pull requests" |
-| Accepted on | Not yet |
+| Accepted on | 18 Dec 2026 |
 | Stage outline | [System design section 15.11](../system-design.md) |
 
-> **Plan being written, 18 Dec 2026.** Milestone 1 is written. Milestones 2 to 7 are written one at a time, each after the owner asks for it. The owner chose seven milestones on 18 Dec 2026, one more than the README's range of two to six.
+> **Accepted on 18 Dec 2026.** All seven milestones are written. The owner chose seven milestones, one more than the README's range of two to six. Acceptance does not cover the owner's words (open questions 1 and 10) or the planned spend (open question 2): the tasks that need them wait for the owner.
 
 ## 1. Goal
 
@@ -3921,6 +3921,7 @@ def build_full_report_input(parts: ReviewParts, summary: ReportInput) -> FullRep
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 18 Dec 2026 | The owner accepted the plan | The owner said yes in chat on 18 Dec 2026. The owner tables, the spend and each paid run stay open |
 | 18 Dec 2026 | Seven milestones, not two to six | The owner chose seven on 18 Dec 2026: the full-contract report is its own last milestone, so it can move to stage 12 without touching the rest |
 
 ## 9. Notes for the next stage

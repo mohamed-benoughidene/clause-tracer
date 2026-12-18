@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 11, `writing` and the rest of `outputs` |
-| Status | Draft. Written on 18 Dec 2026. Nothing here runs until stage 10 closes and the owner says yes |
+| Status | Draft. Written on 18 Dec 2026; the plan was accepted the same day. Nothing here runs until stage 10 closes and the owner says yes |
 | Source | [Stage 11 plan](stage-11-writing-and-report.md), part 6 (open questions 2 and 12) |
 | Rules | [AGENTS.md](../../AGENTS.md), "Paid AI runs have a hard budget"; [testing strategy](../testing-strategy.md) section 7.5 |
 

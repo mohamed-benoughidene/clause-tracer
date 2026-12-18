@@ -34,7 +34,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Done, 13 Dec 2026 (accepted 12 Dec 2026). No real reply is saved in the repo yet; that moved to stage 10 |
 | [stage-10-test-set.md](stage-10-test-set.md) | The plan for build stage 10, the paid test set, status In progress (accepted 14 Dec 2026) |
 | [stage-11-gated-tasks.md](stage-11-gated-tasks.md) | The two paid checks of stage 11 (the rewrite set and the message rewrite). Draft; they wait for stage 10 to close and for the owner's spend |
-| [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Draft; seven milestones, chosen by the owner on 18 Dec 2026. Milestone 1 changes `core` and the encrypted store |
+| [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
