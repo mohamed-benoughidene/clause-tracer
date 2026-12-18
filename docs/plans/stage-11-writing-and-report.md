@@ -184,7 +184,7 @@ When this milestone is done, `writing` turns a reply of `{old, new}` edits into 
 
 **Why `writing` makes no AI call.** `writing` may not import `checking` (ADR 0004, the `independence` contract). The request builder, the prompt loader and the strict reply parser are in `checking` and use pydantic, so they cannot move to `core`. `writing` therefore holds what is its own, and `cli` (milestone 3) runs the call with `checking`'s `build_request` and `parse_reply`: `cli` loads the prompt with `load_prompt("rewrite", 1, folder=PROMPT_FILES)`, builds the request with `model=RewriteReply`, and passes in the `PLACEHOLDER_RULE` sentence. This is the pattern ADR 0004 names ("`cli` calls `writing`, then passes the result to `checking`"). No contract changes. `rewrite_clause` is therefore a pure function; the retry loop is in `cli`. **One string.** The `clause_text` that `cli` passes to `rewrite_slots`, `rewrite_scan_context` and `rewrite_clause` is one and the same string, the one the AI sees in the `{clause}` slot. An `old` piece matches only against that string. Which string that is (the placeholder text or the sent text) is settled in milestone 3.
 
-- [ ] **S11-M2-T1: The reply model and the edit applier**
+- [x] **S11-M2-T1: The reply model and the edit applier**
   - **Build:** Create `src/clause_tracer/writing/replies.py` and `src/clause_tracer/writing/edits.py` with exactly this content.
 
 `replies.py`:
@@ -374,7 +374,7 @@ def refusal_note(refusal: EditsRefused) -> str:
   - **Rules:** Constitution D4 (the reply is untrusted), B3 (code applies the edit), ADR 0004, ADR 0011, Spec 4.6.
   - **Depends on:** S11-M1-T7
 
-- [ ] **S11-M2-T2: The prompt file and the slots**
+- [x] **S11-M2-T2: The prompt file and the slots**
   - **Build:** Create `src/clause_tracer/writing/prompt_files/rewrite_v1.txt` with exactly this content (it has no braces except the slot names; the line `=== user ===` ends the system text):
 
 ```text
@@ -473,7 +473,7 @@ def rewrite_slots(
   - **Rules:** Constitution P2 (one home for the placeholder rule), T11 (the prompt is not owner wording; the owner table of reason words is a separate task in milestone 3), ADR 0015 (versioned prompt files).
   - **Depends on:** S11-M2-T1
 
-- [ ] **S11-M2-T3: The scans of a rewrite**
+- [x] **S11-M2-T3: The scans of a rewrite**
   - **Build:** Create `src/clause_tracer/writing/scan.py` with exactly this content:
 
 ```python
@@ -610,7 +610,7 @@ def scan_rewrite(
   - **Rules:** Spec 6.2 (the scans), Constitution B3, D4.
   - **Depends on:** S11-M2-T1
 
-- [ ] **S11-M2-T4: `rewrite_clause`, the public API and the sample run**
+- [x] **S11-M2-T4: `rewrite_clause`, the public API and the sample run**
   - **Build:** Create `src/clause_tracer/writing/rewrite.py`, and replace `__init__.py` and `__main__.py`, with exactly this content.
 
 `rewrite.py`:
@@ -3936,3 +3936,5 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M1-T5 | The store constructor sweep skips a table that does not exist yet | The plan's upgrade test builds a version 1 database and opens the store on it before the migration | No: at the current version the sweep is the same |
 | 18 Dec 2026 | S11-M1-T7 | The description of the store is in `adapters/storage/README.md`, not `adapters/README.md` | The first file only points to the second | No |
 | 18 Dec 2026 | S11-M1-T2 | `SuggestionLevel` is also listed in the `core` README | Constitution S3: every shape is listed | No |
+| 18 Dec 2026 | S11-M2-T1 | The property test draws start and end from the text length with `st.data()` and keeps the `assume` on a unique slice | Independent start and length strategies filtered almost every input and failed the Hypothesis health check | No: the assertion is the plan's |
+| 18 Dec 2026 | S11-M2-T2 | `test_the_prompt_uses_exactly_the_slots` and `test_no_instruction_gives_none_given` pass one point | `rewrite_slots` raises when there is neither a point nor an instruction | No: the expected values are the plan's |
