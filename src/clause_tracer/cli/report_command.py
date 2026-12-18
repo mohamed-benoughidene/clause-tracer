@@ -14,6 +14,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_file import write_report_file
+from clause_tracer.cli.report_full_input import build_full_report_input
 from clause_tracer.cli.report_input import build_report_input
 from clause_tracer.cli.review_parts import load_review_parts
 from clause_tracer.cli.words import plain_words
@@ -21,6 +22,7 @@ from clause_tracer.core import ReviewId, ReviewNotFoundError
 from clause_tracer.outputs import (
     REPORT_TEMPLATES_PATH,
     add_written_by_mark,
+    build_full_report,
     build_report,
     load_report_templates,
     render_pdf,
@@ -30,7 +32,13 @@ AUTHOR = "Clause Tracer"
 
 
 def report(
-    env: CliEnv, *, review_id: ReviewId, output: Path, force: bool, include_notes: bool
+    env: CliEnv,
+    *,
+    review_id: ReviewId,
+    output: Path,
+    force: bool,
+    include_notes: bool,
+    full: bool,
 ) -> ExitCode:
     """Save the summary report of one review.
 
@@ -57,7 +65,11 @@ def report(
             suggestions=engine.store.load_suggestions(review_id),
             include_notes=include_notes,
         )
-        document = build_report(report_input, load_report_templates(REPORT_TEMPLATES_PATH))
+        templates = load_report_templates(REPORT_TEMPLATES_PATH)
+        if full:
+            document = build_full_report(build_full_report_input(parts, report_input), templates)
+        else:
+            document = build_report(report_input, templates)
         rendered = render_pdf(document, author=AUTHOR)
         pdf = add_written_by_mark(rendered.pdf, has_ai_text=document.has_ai_text)
         write_report_file(output, pdf, force=force)

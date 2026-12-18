@@ -1,8 +1,9 @@
 # The report cases (S11-M5-T4). Only the owner edits this file (Constitution T11).
 # Each row: the fields of ReportInput and the exact report_text. A missing clause_number, quote, your_label or note key means None.
 # An item has decision (looks_right, ask_about_it, changed, does_not_matter) or none for not checked; note_text and note_by (code, ai or user) make its note.
+# A case with format = "full" also has contract_text and marks (position_id, start, end: character offsets in contract_text; a comment names the marked text); a case with no format is the summary report.
 # A suggestion has after_text, after_by and state (not_rechecked, checked or unsure). playbook_as_of is a UTC time.
-# Every one of the 30 entries of outputs/templates/report.toml is used by at least one row.
+# Every one of the 35 entries of outputs/templates/report.toml is used by at least one row.
 
 # one of each kind: walk-away, pencilled unsure, no clause number, a note, Missing, Not covered, two suggestions, Private mode on
 [[case]]
@@ -195,3 +196,80 @@ clause_number = "8.1"
 after_text = "All rights pass on full payment."
 after_by = "user"
 state = "checked"
+
+# the full contract: three lines, two marks, one item with no mark, no AI text (format = "full")
+[[case]]
+id = "full-contract-two-marks"
+format = "full"
+review_name = "Development agreement"
+playbook_name = "Freelance developer"
+playbook_as_of = 2026-12-18T10:05:00Z
+private_mode = true
+include_notes = false
+contract_text = '''5.4 Invoices will be paid within 60 days of the invoice date.
+11.1 Liability is capped at the fees paid.
+12.2 Either side may cancel with 30 days notice.'''
+expected = '''Review report · Development agreement
+
+Playbook “Freelance developer”, as of 2026-12-18 10:05 UTC · Private mode: On
+
+Not checked yet: 1.
+
+Walk-away 1 · Unsure 1 · Acceptable 1 · Preferred 0
+
+Full contract
+
+5.4 Invoices will be paid within 60 days of the invoice date.[1]
+
+11.1 Liability is capped at the fees paid[2].
+
+12.2 Either side may cancel with 30 days notice.
+
+Labels
+
+[1] Days until I'm paid · Walk-away
+
+[2] My liability is capped · Acceptable
+
+[3] Cancelling the contract · Unsure · not marked in the text
+
+Private mode: On · Not legal advice. Check every result yourself.
+'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid"
+clause_number = "5.4"
+level = "walk_away"
+pencilled = false
+why_by_ai = false
+quote = "Invoices will be paid within 60 days of the invoice date."
+why = "The contract says 60 days. Your playbook accepts up to 30."
+decision = "looks_right"
+[[case.items]]
+position_id = "2"
+topic = "My liability is capped"
+clause_number = "11.1"
+level = "acceptable"
+pencilled = false
+why_by_ai = false
+quote = "capped at the fees paid"
+why = "The cap is the fees paid, which your playbook accepts."
+decision = "looks_right"
+[[case.items]]
+position_id = "3"
+topic = "Cancelling the contract"
+clause_number = "12.2"
+level = "unsure"
+pencilled = false
+why_by_ai = false
+why = "The contract allows cancelling, but no payment for work done is mentioned."
+# the mark of position 1 covers "Invoices will be paid within 60 days of the invoice date."
+[[case.marks]]
+position_id = "1"
+start = 4
+end = 61
+# the mark of position 2 covers "capped at the fees paid"
+[[case.marks]]
+position_id = "2"
+start = 80
+end = 103

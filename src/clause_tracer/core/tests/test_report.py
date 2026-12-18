@@ -11,6 +11,7 @@ from clause_tracer.core import (
     PositionId,
     ReportInput,
     ReportItem,
+    ReportMark,
 )
 
 
@@ -81,3 +82,20 @@ def test_the_shapes_are_frozen() -> None:
 def test_a_report_with_a_naive_time_raises() -> None:
     with pytest.raises(ValueError, match="datetime must be timezone-aware"):
         _report(playbook_as_of=datetime(2026, 12, 18, 10, 5))
+
+
+def test_a_mark_builds() -> None:
+    mark = ReportMark(position_id=PositionId("pos-1"), start=0, end=5)
+
+    assert mark.position_id == PositionId("pos-1")
+    assert (mark.start, mark.end) == (0, 5)
+
+
+def test_a_mark_with_no_length_raises() -> None:
+    with pytest.raises(ValueError, match="a mark needs 0 <= start < end"):
+        ReportMark(position_id=PositionId("pos-1"), start=3, end=3)
+
+
+def test_a_negative_start_raises() -> None:
+    with pytest.raises(ValueError, match="a mark needs 0 <= start < end"):
+        ReportMark(position_id=PositionId("pos-1"), start=-1, end=3)

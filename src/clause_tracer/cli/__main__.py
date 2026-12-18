@@ -105,6 +105,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
                 output=args.output,
                 force=args.force,
                 include_notes=args.include_notes,
+                full=args.format == "full",
             )
         elif args.command == "rerun":
             code = rerun(chosen, review_id=review_id)
@@ -195,6 +196,7 @@ def _parser() -> argparse.ArgumentParser:
     report_command.add_argument("--output", required=True, type=Path)
     report_command.add_argument("--force", action="store_true")
     report_command.add_argument("--include-notes", action="store_true")
+    report_command.add_argument("--format", choices=("summary", "full"), default="summary")
     commands.add_parser("list")
     return parser
 

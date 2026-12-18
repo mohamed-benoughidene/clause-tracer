@@ -3492,7 +3492,7 @@ When this milestone is done, `clause-tracer report --review ID --output FILE.pdf
 
 **How it fits.** The text of the contract is the real text of the document, line by line. Each placed quote of a label is a span of that text. Where spans overlap, a part of the text gets the colour of the worst label that covers it, and every label that ends there gets its `[n]` after it. `n` is the place of the position among the items of the summary. The colours are the label tints of design-system section 3 (`--walk-bg`, `--unsure-bg`, `--acc-bg`, `--pref-bg`). The number and the key carry the meaning, so the report reads in greyscale. A suggestion is listed under Suggestions with its clause number; it is not drawn inside the contract in this build. This is a planner reading of "labels and suggestions" in Spec 4.7 (open question 11).
 
-- [ ] **S11-M7-T1: The shapes of a full report in `core`**
+- [x] **S11-M7-T1: The shapes of a full report in `core`**
   - **Build:** Append this to `src/clause_tracer/core/report.py`. In `src/clause_tracer/core/__init__.py`, import and list `FullReportInput` and `ReportMark`. In `test_written_by.py`, add `"FullReportInput.contract_text"` to `PLAIN_TEXT_FIELDS` under the report comment.
 
 ```python
@@ -3525,7 +3525,7 @@ class FullReportInput:
   - **Rules:** Constitution S3, ADR 0016.
   - **Depends on:** S11-M5-T1
 
-- [ ] **S11-M7-T2: Runs, and the full layout in `outputs`**
+- [x] **S11-M7-T2: Runs, and the full layout in `outputs`**
   - **Build:** First apply this change to `src/clause_tracer/outputs/report_layout.py` (it adds the kind `CONTRACT`, the shape `Run`, and the field `runs` of `Block`):
 
 ```diff
@@ -3714,7 +3714,7 @@ def build_full_report(full: FullReportInput, templates: ReportTemplates) -> Repo
   - **Rules:** Spec 4.7, Spec 6.2, design-system 4.1 (nothing machine-made; red is for walk-away in the interface only), ADR 0012, Constitution B3.
   - **Depends on:** S11-M5-T5, S11-M7-T1
 
-- [ ] **S11-M7-T3: Build the full input and add `--format full`**
+- [x] **S11-M7-T3: Build the full input and add `--format full`**
   - **Build:** Apply this change to `src/clause_tracer/outputs/report_pdf.py` (it draws a run as a highlighted piece and a marker in bold, and gives the contract block a style):
 
 ```diff
@@ -3869,7 +3869,7 @@ def build_full_report_input(parts: ReviewParts, summary: ReportInput) -> FullRep
   - **Rules:** Spec 4.7 (Full contract), ADR 0012, ADR 0016, Constitution B3.
   - **Depends on:** S11-M7-T2, S11-M6-T5
 
-- [ ] **S11-M7-T4: The words of the full report (owner task)**
+- [x] **S11-M7-T4: The words of the full report (owner task)**
   - **Build:** The owner adds the five entries to `src/clause_tracer/outputs/templates/report.toml`: `heading.contract` (draft `Contract`), `heading.key` (draft `Key`), `mark` (draft `[{count}]`), `key_line` (draft `[{count}] {topic} · {label}`) and `key_line.not_marked` (draft `[{count}] {topic} · {label} · no quote marked`), and the rows of `docs/ux-copy.md` section 4.8. The owner also adds a case with a contract of three lines and two marks to `report_cases.toml`.
   - **Files:** `src/clause_tracer/outputs/templates/report.toml`, `docs/ux-copy.md`, `src/clause_tracer/outputs/tests/tables/report_cases.toml`.
   - **Tests first:** the owner table.
@@ -3954,4 +3954,8 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M5-T4 | The owner table has a third item in the case `no-ai-private-off`, with no decision, so that the mark `Not checked` and the notice `Not checked yet: 1.` are tested | The first table had no unchecked item, and the plan asked for one | Yes: the owner approved the new expected text on 18 Dec 2026 |
 | 18 Dec 2026 | S11-M6-T4 | Three rows use the owner's approved words, not the planner's draft: `report_unchecked` is `Not checked yet: {count}.`, `report_glyphs` says "in this report", and `report_not_ready` has no `resume` hint. `test_only_named_slots` in `test_words.py` also allows `{folder}` in `report_folder_missing` | The draft repeated the "positions" and "marked" flaws; `resume` refuses with `sending_closed` today; the font check covers the whole report. The slot test named one row only | Yes: the owner approved the words on 18 Dec 2026 |
 | 18 Dec 2026 | S11-M6-T5 | `test_the_unencrypted_notice_is_printed` checks that the notice is the first line of standard error, not the last | The unchecked notice follows it | No |
+| 18 Dec 2026 | S11-M7-T4 | `heading.contract` is `Full contract` (the prototype's heading), `heading.key` is `Labels`, and `key_line.not_marked` ends `not marked in the text`, not `no quote marked`. The table has the case `full-contract-two-marks` with `format = "full"`, the contract text and the marks as offsets | "Key" already names the API key; an item has no mark when it has no quote or when its quote was not placed, and the new words are true in both | Yes: the owner approved the words and the case on 18 Dec 2026 |
+| 18 Dec 2026 | S11-M7-T2 | The two PDF tests of T2 (`test_a_highlight_is_drawn`, `test_the_contract_text_is_escaped`) move to T3 | They need the drawing code of T3 | No |
+| 18 Dec 2026 | S11-M7-T2 | The full report reuses the AI flag of the summary: an item with an AI-written reason that is not pencilled turns on the AI line and the mark, though the full report does not show that reason | The owner chose on 18 Dec 2026 to keep the rule of the summary: a wrong flag adds a line and never hides AI text | Yes: the owner decided |
+| 18 Dec 2026 | S11-M7-T3 | The two PDF tests listed under T2 are added in T3; the signature of `report()` is split over lines by ruff format | They need the drawing code of T3 | No |
 | 18 Dec 2026 | S11-M5-T6 | The PDF title, the footer and the AI line are not XML-escaped; only paragraph text is (review finding) | The plan's code escaped them all, so the title showed `&amp;` | Yes: fixed after the code review |
