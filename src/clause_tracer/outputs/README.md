@@ -75,6 +75,18 @@ Stage 8 builds the message; no screen shows it yet.
   space. `shown_level` returns the label the user sees. `contains_ai_text` is
   true for a pencilled label, an AI-written reason or an AI-written suggestion.
 - `REPORT_TEMPLATES_PATH` points at `templates/report.toml`.
+- The full report (Spec 4.7, Full contract): `build_full_report(full, templates)`
+  takes a `FullReportInput` (the summary, the contract text and its
+  `ReportMark`s) and returns a `ReportDocument`: the head of the summary, the
+  contract line by line, a key, then Missing, Not covered and Suggestions. A
+  `Run` is a piece of a contract line: its `text`, the `level` to highlight it
+  with (None for none) and `is_marker`. A `Block` of kind `CONTRACT` holds its
+  runs in `runs`; every other block has none. Where marks overlap, the worst
+  level wins, and every mark that ends there gets its marker.
+- `FULL_REQUIRED_ENTRIES` lists the five entries that only the full report
+  needs: `heading.contract`, `heading.key`, `mark`, `key_line` and
+  `key_line.not_marked`. `load_report_templates` does not require them;
+  `build_full_report` does.
 
 ## Fonts
 `fonts/` holds `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf` (DejaVu 2.37, from

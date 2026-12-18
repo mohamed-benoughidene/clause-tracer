@@ -89,14 +89,25 @@ class BlockKind(StrEnum):
     CHANGE = "change"
     NOTE = "note"
     LINE = "line"
+    CONTRACT = "contract"
+
+
+@dataclass(frozen=True, slots=True)
+class Run:
+    """A piece of a contract line: plain text, a level to highlight it with, or a marker."""
+
+    text: str
+    level: Level | None
+    is_marker: bool
 
 
 @dataclass(frozen=True, slots=True)
 class Block:
-    """One block of plain text."""
+    """One block of plain text. A contract block also holds its runs."""
 
     kind: BlockKind
     text: str
+    runs: tuple[Run, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

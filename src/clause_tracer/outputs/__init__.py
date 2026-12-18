@@ -29,12 +29,14 @@ from clause_tracer.outputs.message_rewrite import (
     message_rewrite_slots,
     message_scan_context,
 )
+from clause_tracer.outputs.report_full import FULL_REQUIRED_ENTRIES, build_full_report
 from clause_tracer.outputs.report_layout import (
     REPORT_TEMPLATES_PATH,
     Block,
     BlockKind,
     ReportDocument,
     ReportTemplates,
+    Run,
     build_report,
     contains_ai_text,
     cut_quote,
@@ -51,6 +53,7 @@ __all__: list[str] = [
     "Block",
     "BlockKind",
     "COMPOSITE_SYNTHETIC",
+    "FULL_REQUIRED_ENTRIES",
     "Message",
     "MessageInput",
     "MessageProblem",
@@ -63,8 +66,10 @@ __all__: list[str] = [
     "ReportDocument",
     "ReportTemplates",
     "RenderedReport",
+    "Run",
     "Tone",
     "add_written_by_mark",
+    "build_full_report",
     "build_message",
     "build_report",
     "check_message_rewrite",
