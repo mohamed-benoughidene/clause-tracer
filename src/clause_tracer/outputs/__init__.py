@@ -42,6 +42,7 @@ from clause_tracer.outputs.report_layout import (
     report_text,
     shown_level,
 )
+from clause_tracer.outputs.report_pdf import RenderedReport, render_pdf
 
 __all__: list[str] = [
     "AskItem",
@@ -59,6 +60,7 @@ __all__: list[str] = [
     "REPORT_TEMPLATES_PATH",
     "ReportDocument",
     "ReportTemplates",
+    "RenderedReport",
     "Tone",
     "build_message",
     "build_report",
@@ -75,6 +77,7 @@ __all__: list[str] = [
     "message_note",
     "message_rewrite_slots",
     "message_scan_context",
+    "render_pdf",
     "report_text",
     "shown_level",
 ]
