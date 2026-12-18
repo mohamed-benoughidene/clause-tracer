@@ -10,12 +10,18 @@ from clause_tracer.core import (
     InMemoryReviewStore,
     InMemorySecretStore,
     PiiDetector,
+    ReviewId,
     ReviewStore,
     SecretStore,
 )
 from clause_tracer.core.enums import PiiSource, PlaceholderKind
 from clause_tracer.core.fakes import FakePiiDetector
 from clause_tracer.core.placeholders import PiiSuggestion
+from clause_tracer.core.tests.shapes_for_tests import (
+    make_message_state,
+    make_review_row,
+    make_suggestion,
+)
 from clause_tracer.core.wording import Span
 
 NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
@@ -74,3 +80,32 @@ def test_fakes_satisfy_their_ports() -> None:
     assert secrets is not None
     assert clock is not None
     assert review_store is not None
+
+
+def _store_with_a_review() -> InMemoryReviewStore:
+    store = InMemoryReviewStore()
+    store.create_review(make_review_row("r1", NOW))
+    return store
+
+
+def test_fake_suggestion_round_trip() -> None:
+    store = _store_with_a_review()
+    suggestion = make_suggestion("r1", "c1", NOW)
+    store.save_suggestion(suggestion)
+    assert store.load_suggestions(ReviewId("r1")) == (suggestion,)
+
+
+def test_fake_message_state_round_trip() -> None:
+    store = _store_with_a_review()
+    state = make_message_state("r1", NOW)
+    store.save_message_state(state)
+    assert store.load_message_state(ReviewId("r1")) == state
+
+
+def test_fake_delete_review_removes_suggestions_and_message() -> None:
+    store = _store_with_a_review()
+    store.save_suggestion(make_suggestion("r1", "c1", NOW))
+    store.save_message_state(make_message_state("r1", NOW))
+    store.delete_review(ReviewId("r1"))
+    assert store.load_suggestions(ReviewId("r1")) == ()
+    assert store.load_message_state(ReviewId("r1")) is None

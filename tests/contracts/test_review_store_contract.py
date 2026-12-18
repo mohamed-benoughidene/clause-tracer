@@ -14,6 +14,7 @@ from clause_tracer.adapters.storage import SqlCipherReviewStore, create_database
 from clause_tracer.core import (
     AutoDeletePolicy,
     CheckDecision,
+    ClauseId,
     CustomerId,
     DuplicateRecordError,
     InMemoryReviewStore,
@@ -28,17 +29,21 @@ from clause_tracer.core import (
     ReviewStatus,
     ReviewStore,
     StarterPlaybookError,
+    SuggestionFlag,
+    SuggestionState,
     Wording,
     WrittenBy,
 )
 from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
     make_derived_record,
+    make_message_state,
     make_playbook,
     make_position_check,
     make_raw_record,
     make_record,
     make_review_row,
+    make_suggestion,
 )
 
 NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
@@ -478,6 +483,151 @@ def test_delete_removes_the_checks(review_store: ReviewStore) -> None:
     review_store.save_position_check(make_position_check("review-1", "p1", NOW))
     review_store.delete_review(ReviewId("review-1"))
     assert review_store.load_position_checks(ReviewId("review-1")) == ()
+
+
+def test_suggestion_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    suggestion = make_suggestion("review-1", "c1", NOW)
+    review_store.save_suggestion(suggestion)
+    assert review_store.load_suggestions(ReviewId("review-1")) == (suggestion,)
+
+
+def test_saving_a_suggestion_again_replaces_it(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_suggestion(make_suggestion("review-1", "c1", NOW))
+    changed = dataclasses.replace(
+        make_suggestion("review-1", "c1", NOW + timedelta(minutes=1)),
+        state=SuggestionState.UNSURE,
+        flags=(SuggestionFlag.REFERENCE_DROPPED,),
+    )
+    review_store.save_suggestion(changed)
+    assert review_store.load_suggestions(ReviewId("review-1")) == (changed,)
+
+
+def test_suggestions_load_sorted_by_clause_id(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    for clause_id in ("c2", "c10", "c1"):
+        review_store.save_suggestion(make_suggestion("review-1", clause_id, NOW))
+    loaded = review_store.load_suggestions(ReviewId("review-1"))
+    assert tuple(item.clause_id for item in loaded) == ("c1", "c10", "c2")
+
+
+def test_suggestion_keeps_written_by(review_store: ReviewStore) -> None:
+    # Promise test: every stored text keeps a written-by value.
+    _add_review(review_store, "review-1")
+    review_store.save_suggestion(make_suggestion("review-1", "c1", NOW))
+    loaded = review_store.load_suggestions(ReviewId("review-1"))[0]
+    assert loaded.instruction is not None
+    assert loaded.instruction.written_by is WrittenBy.USER
+    assert loaded.after.written_by is WrittenBy.AI
+
+
+def test_suggestion_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_suggestion(make_suggestion("review-1", "c1", NOW + timedelta(days=2)))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=2)
+
+
+def test_delete_suggestion_removes_only_that_one(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    first = make_suggestion("review-1", "c1", NOW)
+    second = make_suggestion("review-1", "c2", NOW)
+    review_store.save_suggestion(first)
+    review_store.save_suggestion(second)
+    review_store.delete_suggestion(ReviewId("review-1"), ClauseId("c1"))
+    assert review_store.load_suggestions(ReviewId("review-1")) == (second,)
+
+
+def test_delete_missing_suggestion_does_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.delete_suggestion(ReviewId("review-1"), ClauseId("c1"))
+    review_store.delete_suggestion(ReviewId("no-such-review"), ClauseId("c1"))
+    assert review_store.load_suggestions(ReviewId("review-1")) == ()
+
+
+def test_suggestion_for_a_missing_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_suggestion(make_suggestion("review-1", "c1", NOW))
+
+
+def test_suggestion_with_a_naive_time_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    naive = NOW.replace(tzinfo=None)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.save_suggestion(make_suggestion("review-1", "c1", naive))
+    assert review_store.load_suggestions(ReviewId("review-1")) == ()
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_message_state_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    state = make_message_state("review-1", NOW)
+    review_store.save_message_state(state)
+    assert review_store.load_message_state(ReviewId("review-1")) == state
+
+
+def test_missing_message_state_is_none(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    assert review_store.load_message_state(ReviewId("review-1")) is None
+
+
+def test_saving_a_message_state_again_replaces_it(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_message_state(make_message_state("review-1", NOW))
+    changed = dataclasses.replace(
+        make_message_state("review-1", NOW + timedelta(minutes=1)),
+        text=Wording(text="Goodbye.", written_by=WrittenBy.USER),
+    )
+    review_store.save_message_state(changed)
+    assert review_store.load_message_state(ReviewId("review-1")) == changed
+
+
+def test_message_state_keeps_written_by(review_store: ReviewStore) -> None:
+    # Promise test: every stored text keeps a written-by value.
+    _add_review(review_store, "review-1")
+    state = dataclasses.replace(
+        make_message_state("review-1", NOW),
+        text=Wording(text="Hello.", written_by=WrittenBy.AI),
+        original=Wording(text="Hello.", written_by=WrittenBy.CODE),
+    )
+    review_store.save_message_state(state)
+    loaded = review_store.load_message_state(ReviewId("review-1"))
+    assert loaded is not None
+    assert loaded.text.written_by is WrittenBy.AI
+    assert loaded.original is not None and loaded.original.written_by is WrittenBy.CODE
+
+
+def test_message_state_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_message_state(make_message_state("review-1", NOW + timedelta(days=2)))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=2)
+
+
+def test_message_state_for_a_missing_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_message_state(make_message_state("review-1", NOW))
+
+
+def test_message_state_with_a_naive_time_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    naive = NOW.replace(tzinfo=None)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.save_message_state(make_message_state("review-1", naive))
+    assert review_store.load_message_state(ReviewId("review-1")) is None
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_delete_review_removes_suggestions_and_message(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_suggestion(make_suggestion("review-1", "c1", NOW))
+    review_store.save_message_state(make_message_state("review-1", NOW))
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_suggestions(ReviewId("review-1")) == ()
+    assert review_store.load_message_state(ReviewId("review-1")) is None
 
 
 def test_saved_playbook_loads_back_equal(review_store: ReviewStore) -> None:

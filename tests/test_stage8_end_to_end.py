@@ -46,6 +46,7 @@ from clause_tracer.core import (
     ReplayAiClient,
     ReviewId,
     SentTextRecord,
+    Tone,
     ToolLabel,
     Usage,
     Wording,
@@ -63,7 +64,6 @@ from clause_tracer.core.tests.owner_tables import (
 )
 from clause_tracer.outputs.message import (
     MessageInput,
-    Tone,
     build_message,
     default_ticked,
     item_key,

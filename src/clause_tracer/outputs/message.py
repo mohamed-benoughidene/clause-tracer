@@ -16,7 +16,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
-from clause_tracer.core import Level, PositionId, PositionType, WrittenBy
+from clause_tracer.core import Level, PositionId, PositionType, Tone, WrittenBy
 
 type MessageTemplates = Mapping[str, str]
 
@@ -49,13 +49,6 @@ class AskKind(StrEnum):
     LABEL = "label"
     MISSING = "missing"
     UNLOADED_DOCUMENT = "unloaded_document"
-
-
-class Tone(StrEnum):
-    """The tone of the message (Spec 4.7)."""
-
-    FRIENDLY = "friendly"
-    FORMAL = "formal"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

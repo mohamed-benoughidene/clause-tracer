@@ -9,7 +9,7 @@ Fit the encrypted SQLCipher file to the `ReviewStore` and `SecretStore` ports.
 ## Input shape
 Calls from `cli`, shaped by the `ReviewStore` and `SecretStore` ports in `core`.
 
-- `create_database(folder, master_key, key_source, *, migrations=MIGRATIONS) -> Database` writes `key-source.json`, then makes `reviews.db`. `open_database(folder, master_key, *, migrations=MIGRATIONS) -> Database` opens one. `read_key_source(folder) -> KeySourceRecord | None` reads the record beside the file. `DATABASE_FILE` is `"reviews.db"` and `KEY_SOURCE_FILE` is `"key-source.json"`. `MIGRATIONS` holds the numbered SQL scripts.
+- `create_database(folder, master_key, key_source, *, migrations=MIGRATIONS) -> Database` writes `key-source.json`, then makes `reviews.db`. `open_database(folder, master_key, *, migrations=MIGRATIONS) -> Database` opens one. `read_key_source(folder) -> KeySourceRecord | None` reads the record beside the file. `DATABASE_FILE` is `"reviews.db"` and `KEY_SOURCE_FILE` is `"key-source.json"`. `MIGRATIONS` holds the numbered SQL scripts: the first makes the store's tables, and the second adds `suggestions` and `message_states` (each a sealed blob with its schema version, the suggestions by review and clause, the message by review).
 - `Database` holds `path` and `wrap_key`, and has `execute(sql, parameters=())`, `transaction()`, `checkpoint()` and `close()`.
 - `SqlCipherReviewStore(database, *, input_classes)` implements every method of the `ReviewStore` port. `input_classes` maps a step name to its `StepInputs` class.
 - `SqlCipherSecretStore(database)` implements the three methods of the `SecretStore` port.

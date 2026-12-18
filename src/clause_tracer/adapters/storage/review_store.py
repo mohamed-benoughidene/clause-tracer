@@ -24,8 +24,10 @@ from clause_tracer.adapters.storage.database import Database
 from clause_tracer.core import (
     AiRecord,
     AutoDeletePolicy,
+    ClauseId,
     DerivedRecord,
     DuplicateRecordError,
+    MessageState,
     Playbook,
     PlaybookId,
     PositionCheck,
@@ -39,6 +41,7 @@ from clause_tracer.core import (
     StarterPlaybookError,
     StepInputs,
     StorageCorruptError,
+    Suggestion,
     can_move,
     is_due,
 )
@@ -53,7 +56,13 @@ class SqlCipherReviewStore:
         self._database = database
         self._input_classes = input_classes
         with database.transaction():
-            for table in ("records", "position_checks", "reviews"):
+            stored_tables = {
+                str(row[0])
+                for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            for table in ("records", "position_checks", "suggestions", "message_states", "reviews"):
+                if table not in stored_tables:
+                    continue
                 database.execute(
                     f"DELETE FROM {table} "
                     "WHERE review_id NOT IN (SELECT review_id FROM review_keys)"
@@ -327,6 +336,114 @@ class SqlCipherReviewStore:
         ]
         return tuple(sorted(checks, key=lambda check: check.position_id))
 
+    def save_suggestion(self, suggestion: Suggestion) -> None:
+        """Store the AI's rewrite of one clause, replacing any stored one."""
+
+        self._check_aware(suggestion.changed_at)
+        with self._database.transaction():
+            review_key = self._require_key(suggestion.review_id)
+            row = self._require_row(suggestion.review_id)
+            new_row = dataclasses.replace(
+                row, last_change=max(row.last_change, suggestion.changed_at)
+            )
+            blob = self._seal(
+                review_key,
+                "suggestions",
+                suggestion.review_id,
+                suggestion.clause_id,
+                suggestion.schema_version,
+                suggestion,
+            )
+            self._database.execute(
+                "INSERT INTO suggestions "
+                "(review_id, clause_id, schema_version, blob) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (review_id, clause_id) DO UPDATE SET "
+                "schema_version = excluded.schema_version, blob = excluded.blob",
+                (suggestion.review_id, suggestion.clause_id, suggestion.schema_version, blob),
+            )
+            self._write_row(review_key, new_row)
+
+    def load_suggestions(self, review_id: ReviewId) -> tuple[Suggestion, ...]:
+        """Return the review's suggestions, sorted by clause id, or ()."""
+
+        review_key = self._key(review_id)
+        if review_key is None:
+            return ()
+        rows = self._database.execute(
+            "SELECT clause_id, schema_version, blob FROM suggestions WHERE review_id = ?",
+            (review_id,),
+        )
+        suggestions = [
+            decode(
+                open_sealed(
+                    review_key,
+                    associated_data("suggestions", review_id, str(row[0]), int(row[1])),
+                    bytes(row[2]),
+                ),
+                Suggestion,
+                part="suggestion",
+            )
+            for row in rows
+        ]
+        return tuple(sorted(suggestions, key=lambda suggestion: suggestion.clause_id))
+
+    def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:
+        """Remove that suggestion; a missing one or review does nothing (I8)."""
+
+        if not self._has_key(review_id):
+            return
+        self._database.execute(
+            "DELETE FROM suggestions WHERE review_id = ? AND clause_id = ?",
+            (review_id, clause_id),
+        )
+
+    def save_message_state(self, state: MessageState) -> None:
+        """Store the review's message state, replacing any stored state."""
+
+        self._check_aware(state.changed_at)
+        with self._database.transaction():
+            review_key = self._require_key(state.review_id)
+            row = self._require_row(state.review_id)
+            new_row = dataclasses.replace(row, last_change=max(row.last_change, state.changed_at))
+            blob = self._seal(
+                review_key,
+                "message_states",
+                state.review_id,
+                "message",
+                state.schema_version,
+                state,
+            )
+            self._database.execute(
+                "INSERT INTO message_states (review_id, schema_version, blob) "
+                "VALUES (?, ?, ?) "
+                "ON CONFLICT (review_id) DO UPDATE SET "
+                "schema_version = excluded.schema_version, blob = excluded.blob",
+                (state.review_id, state.schema_version, blob),
+            )
+            self._write_row(review_key, new_row)
+
+    def load_message_state(self, review_id: ReviewId) -> MessageState | None:
+        """Return the saved message state, or None."""
+
+        review_key = self._key(review_id)
+        if review_key is None:
+            return None
+        rows = self._database.execute(
+            "SELECT schema_version, blob FROM message_states WHERE review_id = ?",
+            (review_id,),
+        )
+        if not rows:
+            return None
+        return decode(
+            open_sealed(
+                review_key,
+                associated_data("message_states", review_id, "message", int(rows[0][0])),
+                bytes(rows[0][1]),
+            ),
+            MessageState,
+            part="message_state",
+        )
+
     def save_playbook(self, playbook: Playbook) -> None:
         """Store a playbook; a starter cannot be changed (Q-B5)."""
 
@@ -452,7 +569,7 @@ class SqlCipherReviewStore:
         self._database.execute("DELETE FROM review_keys WHERE review_id = ?", (review_id,))
 
     def _delete_rows(self, review_id: ReviewId) -> None:
-        for table in ("records", "position_checks", "reviews"):
+        for table in ("records", "position_checks", "suggestions", "message_states", "reviews"):
             self._database.execute(f"DELETE FROM {table} WHERE review_id = ?", (review_id,))
 
     def _derived_rows(

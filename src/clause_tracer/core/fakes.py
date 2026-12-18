@@ -19,7 +19,7 @@ from clause_tracer.core.errors import (
     SecretStoreUnavailableError,
     StarterPlaybookError,
 )
-from clause_tracer.core.ids import PlaybookId, PositionId, RecordId, ReviewId
+from clause_tracer.core.ids import ClauseId, PlaybookId, PositionId, RecordId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.request_hash import request_sha256
@@ -31,6 +31,7 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
+from clause_tracer.core.user_state import MessageState, Suggestion
 
 
 class UnrecordedRequest(AssertionError):
@@ -137,6 +138,8 @@ class InMemoryReviewStore:
         self._raw: dict[ReviewId, list[RawRecord]] = {}
         self._derived: dict[ReviewId, list[DerivedRecord]] = {}
         self._checks: dict[ReviewId, dict[PositionId, PositionCheck]] = {}
+        self._suggestions: dict[ReviewId, dict[ClauseId, Suggestion]] = {}
+        self._messages: dict[ReviewId, MessageState] = {}
         self._record_ids: set[RecordId] = set()
         self._playbooks: dict[PlaybookId, Playbook] = {}
         self._auto_delete_policy: AutoDeletePolicy | None = None
@@ -268,6 +271,44 @@ class InMemoryReviewStore:
         checks = self._checks.get(review_id, {})
         return tuple(checks[position_id] for position_id in sorted(checks))
 
+    def save_suggestion(self, suggestion: Suggestion) -> None:
+        """Store a suggestion, replacing the one for the same review and clause id."""
+
+        self._check_aware(suggestion.changed_at)
+        row = self._require_review(suggestion.review_id)
+        self._suggestions.setdefault(suggestion.review_id, {})[suggestion.clause_id] = suggestion
+        self._rows[suggestion.review_id] = dataclasses.replace(
+            row, last_change=max(row.last_change, suggestion.changed_at)
+        )
+
+    def load_suggestions(self, review_id: ReviewId) -> tuple[Suggestion, ...]:
+        """Return the review's suggestions, sorted by clause id, or ()."""
+
+        suggestions = self._suggestions.get(review_id, {})
+        return tuple(suggestions[clause_id] for clause_id in sorted(suggestions))
+
+    def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:
+        """Remove that suggestion; a missing one or review does nothing (I8)."""
+
+        suggestions = self._suggestions.get(review_id)
+        if suggestions is not None:
+            suggestions.pop(clause_id, None)
+
+    def save_message_state(self, state: MessageState) -> None:
+        """Store the review's message state, replacing any stored state."""
+
+        self._check_aware(state.changed_at)
+        row = self._require_review(state.review_id)
+        self._messages[state.review_id] = state
+        self._rows[state.review_id] = dataclasses.replace(
+            row, last_change=max(row.last_change, state.changed_at)
+        )
+
+    def load_message_state(self, review_id: ReviewId) -> MessageState | None:
+        """Return the saved message state, or None."""
+
+        return self._messages.get(review_id)
+
     def save_playbook(self, playbook: Playbook) -> None:
         """Store a playbook; a starter cannot be changed (Q-B5)."""
 
@@ -324,6 +365,8 @@ class InMemoryReviewStore:
         for derived in self._derived.pop(review_id, []):
             self._record_ids.discard(derived.record_id)
         self._checks.pop(review_id, None)
+        self._suggestions.pop(review_id, None)
+        self._messages.pop(review_id, None)
 
     def purge_expired(self, now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]:
         """Delete every review due under the auto-delete rules; return their ids, sorted.

@@ -12,6 +12,8 @@ from clause_tracer.core.enums import (
     PrivacyMode,
     RawKind,
     ReviewStatus,
+    Tone,
+    WrittenBy,
 )
 from clause_tracer.core.ids import ClauseId, PlaybookId, PositionId, RecordId, ReviewId
 from clause_tracer.core.playbook import Playbook, Position, WordsRule
@@ -22,6 +24,13 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
+from clause_tracer.core.user_state import (
+    MessageState,
+    Suggestion,
+    SuggestionLevel,
+    SuggestionState,
+)
+from clause_tracer.core.wording import Wording
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -147,6 +156,40 @@ def make_position_check(review_id: str, position_id: str, changed_at: datetime) 
         decision=CheckDecision.LOOKS_RIGHT,
         your_label=None,
         note=None,
+        changed_at=changed_at,
+    )
+
+
+def make_suggestion(review_id: str, clause_id: str, changed_at: datetime) -> Suggestion:
+    """One fixed re-checked Suggestion for one position."""
+
+    return Suggestion(
+        review_id=ReviewId(review_id),
+        clause_id=ClauseId(clause_id),
+        schema_version=1,
+        instruction=Wording(text="Make it 30 days.", written_by=WrittenBy.USER),
+        after=Wording(text="Payment is due in 30 days.", written_by=WrittenBy.AI),
+        affected=(PositionId("p1"),),
+        levels=(SuggestionLevel(position_id=PositionId("p1"), level=Level.PREFERRED),),
+        state=SuggestionState.CHECKED,
+        flags=(),
+        changed_at=changed_at,
+    )
+
+
+def make_message_state(review_id: str, changed_at: datetime) -> MessageState:
+    """One fixed friendly MessageState with no names and no original."""
+
+    return MessageState(
+        review_id=ReviewId(review_id),
+        schema_version=1,
+        ticked=("p1",),
+        tone=Tone.FRIENDLY,
+        to_name=None,
+        from_name=None,
+        text=Wording(text="Hello.", written_by=WrittenBy.CODE),
+        original=None,
+        labels_digest="0" * 64,
         changed_at=changed_at,
     )
 

@@ -11,14 +11,13 @@ from typing import Any
 
 import pytest
 
-from clause_tracer.core import Level, PositionId, PositionType, WrittenBy
+from clause_tracer.core import Level, PositionId, PositionType, Tone, WrittenBy
 from clause_tracer.outputs.message import (
     AskItem,
     AskKind,
     Message,
     MessageInput,
     MessageTemplates,
-    Tone,
     build_message,
     default_ticked,
     fill_names,

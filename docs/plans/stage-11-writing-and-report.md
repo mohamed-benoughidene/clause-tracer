@@ -104,7 +104,7 @@ Rule for every task: after an edit that adds an import, run `.venv/bin/ruff chec
 
 When this milestone is done, a suggestion and a saved message are written to the encrypted store and read back equal, with their written-by values. A database made before this milestone upgrades with its reviews intact.
 
-- [ ] **S11-M1-T1: Move `Tone` into `core`**
+- [x] **S11-M1-T1: Move `Tone` into `core`**
   - **Build:** In `src/clause_tracer/core/enums.py`, add `class Tone(StrEnum)` with the members `FRIENDLY = "friendly"` and `FORMAL = "formal"` and the docstring `"""The tone of the message (Spec 4.7)."""`. Delete `class Tone` from `src/clause_tracer/outputs/message.py` and import `Tone` there from `clause_tracer.core`. Add `Tone` to the imports and to `__all__` of `src/clause_tracer/core/__init__.py`. In `src/clause_tracer/outputs/__init__.py`, import `Tone` from `clause_tracer.core` and keep it in `__all__`. In `src/clause_tracer/outputs/tests/test_message.py` and `tests/test_stage8_end_to_end.py`, import `Tone` from `clause_tracer.core`, not from `clause_tracer.outputs.message`. The reason: `MessageState` in `core` holds a `Tone`, and `core` imports nothing else (ADR 0004).
   - **Files:** `src/clause_tracer/core/enums.py`, `src/clause_tracer/core/__init__.py`, `src/clause_tracer/outputs/message.py`, `src/clause_tracer/outputs/__init__.py`, `src/clause_tracer/outputs/tests/test_message.py`, `tests/test_stage8_end_to_end.py`, `src/clause_tracer/core/tests/test_enums.py`.
   - **Tests first:** in `test_enums.py`, `test_tone_values` (`[member.value for member in Tone] == ["friendly", "formal"]`). Every test that passed before still passes.
@@ -112,7 +112,7 @@ When this milestone is done, a suggestion and a saved message are written to the
   - **Rules:** ADR 0004 (`core` imports nothing), Constitution S3.
   - **Depends on:** None
 
-- [ ] **S11-M1-T2: Add `Suggestion` and `MessageState` to `core`**
+- [x] **S11-M1-T2: Add `Suggestion` and `MessageState` to `core`**
   - **Build:** Create `src/clause_tracer/core/user_state.py`. It holds:
     - `class SuggestionState(StrEnum)`: `NOT_RECHECKED = "not_rechecked"`, `CHECKED = "checked"`, `UNSURE = "unsure"`.
     - `class SuggestionFlag(StrEnum)`: `EDIT_NOT_APPLIED = "edit_not_applied"`, `REFERENCE_DROPPED = "reference_dropped"`, `REFERENCE_UNKNOWN = "reference_unknown"`, `TERM_DROPPED = "term_dropped"`, `SCAN_FAILED = "scan_failed"`, `CLAUSES_CHANGED = "clauses_changed"`.
@@ -130,7 +130,7 @@ When this milestone is done, a suggestion and a saved message are written to the
   - **Rules:** Constitution S3, D4 (bad input is rejected at the door), ADR 0016 (every stored text keeps a written-by value).
   - **Depends on:** S11-M1-T1
 
-- [ ] **S11-M1-T3: Add the port methods and the in-memory fake**
+- [x] **S11-M1-T3: Add the port methods and the in-memory fake**
   - **Build:** In `src/clause_tracer/core/ports.py`, add to `ReviewStore`, after `load_position_checks`, five methods, each with the docstring form of its neighbours (Input, Output, Raises, Side effects):
     - `save_suggestion(self, suggestion: Suggestion) -> None`. Raises `ValueError("datetime must be timezone-aware")` for a naive `changed_at`, and `ReviewNotFoundError({"review_id": ...})` when the review has no row. Stores the suggestion and replaces the stored one for the same review and clause id. Sets the review's `last_change` to the later of its old value and `changed_at`.
     - `load_suggestions(self, review_id: ReviewId) -> tuple[Suggestion, ...]`. Returns the review's suggestions sorted by clause id, or `()`.
@@ -145,7 +145,7 @@ When this milestone is done, a suggestion and a saved message are written to the
   - **Rules:** Constitution I8 (idempotent delete), S3, ADR 0006.
   - **Depends on:** S11-M1-T2
 
-- [ ] **S11-M1-T4: Keep suggestions and the message in the encrypted store**
+- [x] **S11-M1-T4: Keep suggestions and the message in the encrypted store**
   - **Build:** In `src/clause_tracer/adapters/storage/migrations.py`, append a second string to `MIGRATIONS` (never change the first, D6): `"CREATE TABLE suggestions (review_id TEXT NOT NULL, clause_id TEXT NOT NULL, schema_version INTEGER NOT NULL, blob BLOB NOT NULL, PRIMARY KEY (review_id, clause_id)) STRICT;\nCREATE TABLE message_states (review_id TEXT PRIMARY KEY, schema_version INTEGER NOT NULL, blob BLOB NOT NULL) STRICT;\n"` (add `# noqa: E501` as the first string does). In `src/clause_tracer/adapters/storage/review_store.py`, class `SqlCipherReviewStore`, implement the five methods like `save_position_check` and `load_position_checks`: one transaction, `_require_key`, `_require_row`, `last_change` set to the later value, `_seal` with the table name `"suggestions"` and the item id `suggestion.clause_id`, or the table name `"message_states"` and the item id `"message"`; an upsert on the primary key; `decode(..., Suggestion, part="suggestion")` and `decode(..., MessageState, part="message_state")` on load. `delete_suggestion` runs one `DELETE` and does nothing when no review key exists. In the constructor sweep and in `_delete_rows`, change the table tuple to `("records", "position_checks", "suggestions", "message_states", "reviews")`.
     - A second migration changes the numbers in `src/clause_tracer/adapters/tests/test_storage_database.py`. In the same commit, change these checks and no others: in `test_migration_makes_a_numbered_backup_first`, the new version is `3`, the backup file is `.backup-v2`, and the backup's `user_version` is `2`; in `test_existing_backup_is_kept` and `test_failed_backup_leaves_no_backup` the backup names are `.backup-v2` and `.backup-v2.tmp`; in `test_newer_schema_is_refused` the context is `{"found": 99, "known": 2}` and the file `.backup-v2` does not exist; in `test_failed_migration_changes_nothing` the version after the failure is `2`. Keep `test_unmigrated_database_is_corrupt` and the control database of `test_storage_at_rest.py` (it runs `MIGRATIONS[0]` only, for the playbooks table) as they are. These are changes of test numbers and need no owner table.
   - **Files:** `src/clause_tracer/adapters/storage/migrations.py`, `src/clause_tracer/adapters/storage/review_store.py`, `tests/contracts/test_review_store_contract.py`, `src/clause_tracer/adapters/tests/test_storage_review_store.py`, `src/clause_tracer/adapters/tests/test_storage_database.py`.
@@ -154,7 +154,7 @@ When this milestone is done, a suggestion and a saved message are written to the
   - **Rules:** Constitution D6 (a numbered migration, added at the end), I8, S3, ADR 0006.
   - **Depends on:** S11-M1-T3
 
-- [ ] **S11-M1-T5: Test an upgrade from version 1**
+- [x] **S11-M1-T5: Test an upgrade from version 1**
   - **Build:** No production code. Add the test below to `src/clause_tracer/adapters/tests/test_storage_database.py`.
   - **Tests first:** `test_old_database_upgrades_and_keeps_its_reviews`: make a database with `create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE, migrations=MIGRATIONS[:1])`, create a review and save a position check with `SqlCipherReviewStore`, close it, reopen with `open_database(tmp_path, SAMPLE_KEY)`. Check: `PRAGMA user_version` is `2`, `.backup-v1` exists, the review and the check load equal, `load_suggestions` returns `()` and `load_message_state` returns `None`.
   - **Files:** `src/clause_tracer/adapters/tests/test_storage_database.py`.
@@ -162,7 +162,7 @@ When this milestone is done, a suggestion and a saved message are written to the
   - **Rules:** Constitution D6, T13.
   - **Depends on:** S11-M1-T4
 
-- [ ] **S11-M1-T6: Add the canary test for the new tables**
+- [x] **S11-M1-T6: Add the canary test for the new tables**
   - **Build:** In `src/clause_tracer/adapters/tests/at_rest_child.py`, in `fill_store`, after the position check, save a suggestion whose `instruction` and `after` texts are both `CANARY` (`instruction` written by `USER`, `after` by `AI`), and a message state whose `text` is `CANARY` (written by `AI`) and whose `to_name` is `CANARY`. Change the docstring "Save the canary in all eight places" to "all twelve places". In `src/clause_tracer/adapters/tests/test_storage_at_rest.py`, in `test_no_canary_after_a_clean_close`, after the position check assertions, assert that the reopened store returns the suggestion with `instruction.text == CANARY` and `after.text == CANARY`, and the message state with `text.text == CANARY` and `to_name == CANARY`.
   - **Files:** `src/clause_tracer/adapters/tests/at_rest_child.py`, `src/clause_tracer/adapters/tests/test_storage_at_rest.py`.
   - **Tests first:** the existing at-rest tests are the tests: both the clean-close test and the crash test scan every file for the canary in four forms and must still find none.
@@ -170,7 +170,7 @@ When this milestone is done, a suggestion and a saved message are written to the
   - **Rules:** Constitution T13 (every promise has its test), ADR 0006.
   - **Depends on:** S11-M1-T4
 
-- [ ] **S11-M1-T7: Record the shapes in the module READMEs**
+- [x] **S11-M1-T7: Record the shapes in the module READMEs**
   - **Build:** In `src/clause_tracer/core/README.md`, check that the two enums, the two shapes, `Tone` and the five methods are listed (tasks T1 to T3 add them; this task only fixes what is missing). In `src/clause_tracer/adapters/README.md`, add the two tables and the second migration to the description of the store. Nothing else changes.
   - **Files:** `src/clause_tracer/core/README.md`, `src/clause_tracer/adapters/README.md`.
   - **Tests first:** None. A check of the READMEs by reading.
@@ -3932,4 +3932,7 @@ Filled in when the stage is done.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | None | None | None | None |
+| 18 Dec 2026 | S11-M1-T3 | `core/tests/test_ports.py` also changed: its expected method set and stub list the five new port methods | The exact method-set test mirrors the port | No |
+| 18 Dec 2026 | S11-M1-T5 | The store constructor sweep skips a table that does not exist yet | The plan's upgrade test builds a version 1 database and opens the store on it before the migration | No: at the current version the sweep is the same |
+| 18 Dec 2026 | S11-M1-T7 | The description of the store is in `adapters/storage/README.md`, not `adapters/README.md` | The first file only points to the second | No |
+| 18 Dec 2026 | S11-M1-T2 | `SuggestionLevel` is also listed in the `core` README | Constitution S3: every shape is listed | No |

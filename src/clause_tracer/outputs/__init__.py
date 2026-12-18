@@ -3,13 +3,13 @@
 Implements Spec section 6.1 steps 13-14.
 """
 
+from clause_tracer.core import Tone
 from clause_tracer.outputs.message import (
     AskItem,
     AskKind,
     Message,
     MessageInput,
     MessageTemplates,
-    Tone,
     build_message,
     default_ticked,
     fill_names,

@@ -92,6 +92,11 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "Party.address",
         "ReviewRow.name",
         "PrivacyCorrection.texts",
+        "MessageState.to_name",
+        "MessageState.from_name",
+        # Item keys and a hash of labels, kept by the message state.
+        "MessageState.ticked",
+        "MessageState.labels_digest",
         # The wording itself.
         "Wording.text",
         # A panel sentence, with its written_by field beside it (ADR 0016).

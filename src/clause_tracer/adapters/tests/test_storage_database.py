@@ -24,7 +24,11 @@ from clause_tracer.core import (
     StorageCorruptError,
     key_source_to_bytes,
 )
-from clause_tracer.core.tests.shapes_for_tests import EchoInputs, make_review_row
+from clause_tracer.core.tests.shapes_for_tests import (
+    EchoInputs,
+    make_position_check,
+    make_review_row,
+)
 
 SAMPLE_KEY = bytes(range(32))
 NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
@@ -157,21 +161,21 @@ def test_migration_makes_a_numbered_backup_first(tmp_path: Path) -> None:
     with open_database(
         tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, _EXTRA_MIGRATION)
     ) as database:
-        assert database.execute("PRAGMA user_version")[0][0] == 2
+        assert database.execute("PRAGMA user_version")[0][0] == 3
         tables = {
             row[0]
             for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
         assert "extra" in tables
 
-    backup = tmp_path / f"{DATABASE_FILE}.backup-v1"
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v2"
     assert backup.exists()
     page_key = derive_keys(SAMPLE_KEY)[0]
     connection = sqlcipher3.connect(str(backup), isolation_level=None)
     try:
         connection.execute("PRAGMA cipher_log_level = NONE")
         connection.execute(f"PRAGMA key = \"x'{page_key.hex()}'\"")
-        assert connection.execute("PRAGMA user_version").fetchall()[0][0] == 1
+        assert connection.execute("PRAGMA user_version").fetchall()[0][0] == 2
         assert connection.execute("SELECT secret FROM secrets").fetchall() == [("sk-test",)]
         tables = {
             row[0]
@@ -185,7 +189,7 @@ def test_migration_makes_a_numbered_backup_first(tmp_path: Path) -> None:
 def test_existing_backup_is_kept(tmp_path: Path) -> None:
     with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
         pass
-    backup = tmp_path / f"{DATABASE_FILE}.backup-v1"
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v2"
     backup.write_bytes(b"older")
     with open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, _EXTRA_MIGRATION)):
         pass
@@ -198,9 +202,9 @@ def test_newer_schema_is_refused(tmp_path: Path) -> None:
     before = (tmp_path / DATABASE_FILE).read_bytes()
     with pytest.raises(SchemaTooNewError) as raised:
         open_database(tmp_path, SAMPLE_KEY)
-    assert dict(raised.value.context) == {"found": 99, "known": 1}
+    assert dict(raised.value.context) == {"found": 99, "known": 2}
     assert (tmp_path / DATABASE_FILE).read_bytes() == before
-    assert not (tmp_path / f"{DATABASE_FILE}.backup-v1").exists()
+    assert not (tmp_path / f"{DATABASE_FILE}.backup-v2").exists()
 
 
 def test_failed_migration_changes_nothing(tmp_path: Path) -> None:
@@ -210,7 +214,7 @@ def test_failed_migration_changes_nothing(tmp_path: Path) -> None:
     with pytest.raises(sqlcipher3.OperationalError):
         open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, broken))
     with open_database(tmp_path, SAMPLE_KEY) as database:
-        assert database.execute("PRAGMA user_version")[0][0] == 1
+        assert database.execute("PRAGMA user_version")[0][0] == 2
         tables = {
             row[0]
             for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -221,8 +225,8 @@ def test_failed_migration_changes_nothing(tmp_path: Path) -> None:
 def test_failed_backup_leaves_no_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
         pass
-    backup = tmp_path / f"{DATABASE_FILE}.backup-v1"
-    temporary = tmp_path / f"{DATABASE_FILE}.backup-v1.tmp"
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v2"
+    temporary = tmp_path / f"{DATABASE_FILE}.backup-v2.tmp"
 
     def copy_then_fail(source: object, target: Path, *_args: object) -> None:
         Path(target).write_bytes(b"partial copy")
@@ -340,3 +344,21 @@ def test_changed_bit_on_disk_is_corrupt(tmp_path: Path) -> None:
         assert dict(raised.value.context) == {"part": "database"}
     finally:
         reopened.close()
+
+
+def test_old_database_upgrades_and_keeps_its_reviews(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE, migrations=MIGRATIONS[:1]) as database:
+        store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+        store.create_review(make_review_row("review-1", NOW))
+        store.save_position_check(make_position_check("review-1", "p1", NOW))
+
+    with open_database(tmp_path, SAMPLE_KEY) as reopened:
+        assert reopened.execute("PRAGMA user_version")[0][0] == 2
+        assert (tmp_path / f"{DATABASE_FILE}.backup-v1").exists()
+        store = SqlCipherReviewStore(reopened, input_classes={"echo": EchoInputs})
+        assert store.load_review(ReviewId("review-1")) == make_review_row("review-1", NOW)
+        assert store.load_position_checks(ReviewId("review-1")) == (
+            make_position_check("review-1", "p1", NOW),
+        )
+        assert store.load_suggestions(ReviewId("review-1")) == ()
+        assert store.load_message_state(ReviewId("review-1")) is None
