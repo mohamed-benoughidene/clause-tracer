@@ -27,11 +27,13 @@ from clause_tracer.core import (
 from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
     make_derived_record,
+    make_message_state,
     make_playbook,
     make_position_check,
     make_raw_record,
     make_record,
     make_review_row,
+    make_suggestion,
 )
 
 CANARY = "Kestrel7Canary"
@@ -43,7 +45,7 @@ NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
 
 
 def fill_store(folder: Path) -> Database:
-    """Save the canary in all eight places, and return the open database."""
+    """Save the canary in all twelve places, and return the open database."""
 
     database = create_database(folder, MASTER_KEY, KEY_SOURCE)
     store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
@@ -75,6 +77,22 @@ def fill_store(folder: Path) -> Database:
         dataclasses.replace(
             make_position_check("review-1", "p1", NOW),
             note=Wording(text=CANARY, written_by=WrittenBy.USER),
+        )
+    )
+
+    store.save_suggestion(
+        dataclasses.replace(
+            make_suggestion("review-1", "c1", NOW),
+            instruction=Wording(text=CANARY, written_by=WrittenBy.USER),
+            after=Wording(text=CANARY, written_by=WrittenBy.AI),
+        )
+    )
+
+    store.save_message_state(
+        dataclasses.replace(
+            make_message_state("review-1", NOW),
+            text=Wording(text=CANARY, written_by=WrittenBy.AI),
+            to_name=CANARY,
         )
     )
 

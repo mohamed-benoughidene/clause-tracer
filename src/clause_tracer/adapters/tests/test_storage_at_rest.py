@@ -108,6 +108,14 @@ def test_no_canary_after_a_clean_close(side_folders: tuple[Path, Path]) -> None:
         assert records[0].reply.text == CANARY
         checks = store.load_position_checks(ReviewId("review-1"))
         assert checks[0].note is not None and checks[0].note.text == CANARY
+        suggestions = store.load_suggestions(ReviewId("review-1"))
+        assert suggestions[0].instruction is not None
+        assert suggestions[0].instruction.text == CANARY
+        assert suggestions[0].after.text == CANARY
+        message = store.load_message_state(ReviewId("review-1"))
+        assert message is not None
+        assert message.text.text == CANARY
+        assert message.to_name == CANARY
         playbook = store.load_playbook(PlaybookId("pb-1"))
         assert playbook is not None
         assert playbook.name == CANARY
