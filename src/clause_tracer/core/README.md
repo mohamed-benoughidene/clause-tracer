@@ -40,9 +40,12 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `DoubtCode` | `SHORT_NAME`, `NEAR_DUPLICATE`, `TWO_KINDS`, `SKIPPED_COMMON`, `NO_CUE_RUN` |
 | `CorrectionAction` | `ADD`, `KEEP`, `RESTORE`, `MERGE`, `SPLIT` |
 | `TextSlot` | `REASON`, `READING`, `QUESTION`, `MESSAGE`, `REWRITE` |
+| `Tone` | `FRIENDLY`, `FORMAL` |
 | `ScanFinding` | `TOO_LONG`, `LAW_WORD`, `ADVICE`, `INJECTION_TELL`, `CONTACT_WORD`, `WEB_ADDRESS`, `EMAIL_ADDRESS`, `WRONG_LABEL_WORD`, `ACCEPTABLE_LIMIT`, `NUMBER_NOT_ALLOWED`, `UNKNOWN_PLACEHOLDER`, `PERSONAL_DATA`, `FIRST_PERSON`, `FILLER_PHRASE`, `EVALUATIVE_WORD`, `NO_ANCHOR`, `ADDED_SENTENCE` |
 | `DrawFailure` | `CLAUSE_MISMATCH`, `SENTENCE_UNKNOWN`, `EMPTY_QUOTE`, `SPAN_OUTSIDE_SENTENCES`, `QUOTE_NOT_FOUND`, `QUOTE_NOT_UNIQUE`, `SPAN_MISMATCH`, `CHAR_MAP_LENGTH`, `GLYPH_MISSING`, `PAGE_UNKNOWN`, `PAGE_MISMATCH`, `BOX_OUTSIDE_PAGE` |
 | `PlaybookProblemCode` | `DUPLICATE_POSITION_ID`, `RULE_TYPE_MISMATCH`, `LIMIT_NEGATIVE`, `PERCENT_OVER_100`, `LIMITS_NOT_STRICTER`, `YES_NO_LEVEL_UNSURE`, `YES_NOT_BETTER`, `MISSING_LEVEL_NOT_NO_LEVEL`, `LEVEL_TEXT_EMPTY`, `LIMIT_NOT_FINITE` |
+| `SuggestionState` | `NOT_RECHECKED`, `CHECKED`, `UNSURE` |
+| `SuggestionFlag` | `EDIT_NOT_APPLIED`, `REFERENCE_DROPPED`, `REFERENCE_UNKNOWN`, `TERM_DROPPED`, `SCAN_FAILED`, `CLAUSES_CHANGED` |
 
 **Constants.**
 
@@ -178,6 +181,9 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `DerivedRecord` | `record_id: RecordId, schema_version: int, review_id: ReviewId, step: str, step_version: int, cache_key: str, output: bytes, finished_at: datetime` | A step's output, rebuildable from raw, found by cache key or by step (section 7, D2) |
 | `PositionCheck` | `review_id: ReviewId, position_id: PositionId, schema_version: int, decision: CheckDecision \| None, your_label: Level \| None, note: Wording \| None, changed_at: datetime` | The user's decision, label and note for one position, kept apart from derived data (section 5.1, Spec 4.4) |
 | `AutoDeletePolicy` | `schema_version: int, days: int, previous_days: int \| None, lowered_at: datetime \| None` | The auto-delete value last applied, and the higher value held for 3 days after a lowering (Spec 9) |
+| `SuggestionLevel` | `position_id: PositionId, level: Level` | The label that a re-check gave one position; information only (Spec 4.6) |
+| `Suggestion` | `review_id: ReviewId, clause_id: ClauseId, schema_version: int, instruction: Wording \| None, after: Wording, affected: tuple[PositionId, ...], levels: tuple[SuggestionLevel, ...], state: SuggestionState, flags: tuple[SuggestionFlag, ...], changed_at: datetime` | One AI rewrite of a clause, with the positions it touches. `instruction` is the text as the user typed it; `after` is placeholder text. The text before the rewrite is the clause in the stored document |
+| `MessageState` | `review_id: ReviewId, schema_version: int, ticked: tuple[str, ...], tone: Tone, to_name: str \| None, from_name: str \| None, text: Wording, original: Wording \| None, labels_digest: str, changed_at: datetime` | The message the user keeps: item keys, tone, names and text. `original` is the message built by code before an AI rewrite; `labels_digest` is the SHA-256 of the labels it was built from |
 | `PassphraseWrap` | `schema_version: int, derivation: KeyDerivation, memory_cost_kib: int, iterations: int, lanes: int, salt: bytes, wrapped_key: bytes` | The master key wrapped by a passphrase, with the Argon2id settings and salt that unwrap it (section 5.2, ADR 0006). `memory_cost_kib` 65,536 to 1,048,576, `iterations` 3 to 10, `lanes` 4 |
 | `KeySourceRecord` | `schema_version: int, source: KeySource, passphrase_wrap: PassphraseWrap \| None` | Where the master key comes from, recorded once when the store is made and never switched silently (section 5.2) |
 | `PlaybookProblem` | `position_id: PositionId \| None, code: PlaybookProblemCode` | One failed playbook check (Spec 4.1); `position_id` is `None` for a whole-playbook problem |

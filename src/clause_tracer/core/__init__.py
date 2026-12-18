@@ -267,6 +267,13 @@ from clause_tracer.core.store_records import (
     ReviewRow,
 )
 from clause_tracer.core.units import convert_to_unit
+from clause_tracer.core.user_state import (
+    MessageState,
+    Suggestion,
+    SuggestionFlag,
+    SuggestionLevel,
+    SuggestionState,
+)
 from clause_tracer.core.wording import Span, Wording
 
 __all__: list[str] = [
@@ -351,6 +358,7 @@ __all__: list[str] = [
     "MatchOutcome",
     "MatchResult",
     "MatchUnconfirmed",
+    "MessageState",
     "ModelReplyInvalidError",
     "ModelServiceError",
     "ModelTimeoutError",
@@ -430,6 +438,10 @@ __all__: list[str] = [
     "StarterPlaybookError",
     "StepInputs",
     "StorageCorruptError",
+    "Suggestion",
+    "SuggestionFlag",
+    "SuggestionLevel",
+    "SuggestionState",
     "TextSlot",
     "Tone",
     "ToolLabel",
