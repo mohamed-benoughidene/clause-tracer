@@ -85,3 +85,25 @@ class ReportInput:
     def __post_init__(self) -> None:
         if self.playbook_as_of.tzinfo is None:
             raise ValueError("datetime must be timezone-aware")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReportMark:
+    """One highlighted quote of the full report: a span of `contract_text`."""
+
+    position_id: PositionId
+    start: int
+    end: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.start < self.end:
+            raise ValueError("a mark needs 0 <= start < end")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class FullReportInput:
+    """The summary and the whole contract with its highlights (Spec 4.7, Full contract)."""
+
+    summary: ReportInput
+    contract_text: str
+    marks: tuple[ReportMark, ...]

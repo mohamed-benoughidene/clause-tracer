@@ -197,8 +197,10 @@ from clause_tracer.core.ports import (
 )
 from clause_tracer.core.quote_fold import fold_for_quote_check
 from clause_tracer.core.report import (
+    FullReportInput,
     ReportInput,
     ReportItem,
+    ReportMark,
     ReportMissing,
     ReportNotCovered,
     ReportSuggestion,
@@ -335,6 +337,7 @@ __all__: list[str] = [
     "FILLER_PHRASES",
     "FIRST_PERSON_WORDS",
     "FixedClock",
+    "FullReportInput",
     "Glyph",
     "GoverningLaw",
     "has_clause_number",
@@ -420,6 +423,7 @@ __all__: list[str] = [
     "ReplayAiClient",
     "ReportInput",
     "ReportItem",
+    "ReportMark",
     "ReportMissing",
     "ReportNotCovered",
     "ReportSuggestion",
