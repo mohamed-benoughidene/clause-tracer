@@ -3714,7 +3714,7 @@ def build_full_report(full: FullReportInput, templates: ReportTemplates) -> Repo
   - **Rules:** Spec 4.7, Spec 6.2, design-system 4.1 (nothing machine-made; red is for walk-away in the interface only), ADR 0012, Constitution B3.
   - **Depends on:** S11-M5-T5, S11-M7-T1
 
-- [ ] **S11-M7-T3: Build the full input and add `--format full`**
+- [x] **S11-M7-T3: Build the full input and add `--format full`**
   - **Build:** Apply this change to `src/clause_tracer/outputs/report_pdf.py` (it draws a run as a highlighted piece and a marker in bold, and gives the contract block a style):
 
 ```diff
@@ -3957,4 +3957,5 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M7-T4 | `heading.contract` is `Full contract` (the prototype's heading), `heading.key` is `Labels`, and `key_line.not_marked` ends `not marked in the text`, not `no quote marked`. The table has the case `full-contract-two-marks` with `format = "full"`, the contract text and the marks as offsets | "Key" already names the API key; an item has no mark when it has no quote or when its quote was not placed, and the new words are true in both | Yes: the owner approved the words and the case on 18 Dec 2026 |
 | 18 Dec 2026 | S11-M7-T2 | The two PDF tests of T2 (`test_a_highlight_is_drawn`, `test_the_contract_text_is_escaped`) move to T3 | They need the drawing code of T3 | No |
 | 18 Dec 2026 | S11-M7-T2 | The full report reuses the AI flag of the summary: an item with an AI-written reason that is not pencilled turns on the AI line and the mark, though the full report does not show that reason | The owner chose on 18 Dec 2026 to keep the rule of the summary: a wrong flag adds a line and never hides AI text | Yes: the owner decided |
+| 18 Dec 2026 | S11-M7-T3 | The two PDF tests listed under T2 are added in T3; the signature of `report()` is split over lines by ruff format | They need the drawing code of T3 | No |
 | 18 Dec 2026 | S11-M5-T6 | The PDF title, the footer and the AI line are not XML-escaped; only paragraph text is (review finding) | The plan's code escaped them all, so the title showed `&amp;` | Yes: fixed after the code review |
