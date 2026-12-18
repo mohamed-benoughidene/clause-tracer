@@ -245,6 +245,7 @@ from clause_tracer.core.scans import (
     has_quoted_word,
     mask_abbreviations,
     scan_ai_text,
+    scan_ai_text_added,
     scan_style,
     scan_text,
 )
@@ -417,6 +418,7 @@ __all__: list[str] = [
     "ReviewStatus",
     "ReviewStore",
     "scan_ai_text",
+    "scan_ai_text_added",
     "scan_style",
     "scan_text",
     "ScanContext",

@@ -274,6 +274,12 @@ python -m clause_tracer.cli.set_build --folder F rewordings
 
 `ask_items(*, inputs, labels, clauses)` in `ask_items.py` builds the checklist of a review. Input: the `LabelInput` of each position, the `ToolLabel` of each position and the split clauses. Output: a tuple of `AskItem` (from `outputs.message`), in playbook order. Each position gives one item of kind `label`, or `missing` when nothing was found, and each outside document of that position gives one more item of kind `unloaded_document` with its name in `document`. `clause_number` is the number of the first evidence's clause, or None. `preferred_text` is built from the position's rule: a number gives the limit, its unit and "or less" or "or more" (no direction when the limit is 0); a yes/no gives "yes", "no" or None; a words position gives its preferred sentence. The function never reads contract text, and it raises ValueError when a position has no label or evidence names a clause that is not in the split.
 
+## The message
+
+`message_items(*, label_items, suggestions, clauses, text_of)` in `message_items.py` gives the label items, then one `suggestion` item for each saved suggestion that is `CHECKED` and names at least one affected position, in clause id order. Its topic, level, position type and preferred text come from the first affected position. `text_of` turns the stored wording into the text of the line. It raises ValueError when a suggestion names a clause that is not in the split. `suggestion_wording(after_text, clause_number)` makes the new wording one line and removes the clause number at its start. `quotes_to_keep(items, ticked, hide)` gives the preferred wording of each ticked words item and the wording of each ticked suggestion, passed through `hide`: a rewrite of the message must keep them.
+
+`message_state.py` holds the saved message. `labels_digest(items)` hashes each item's key, label, clause number, preferred wording and suggestion wording, in key order; the ticks, tone and names are not part of it. `labels_changed(state, items)` compares it with the saved digest. `build_message_state(...)` builds the message by code and returns a `MessageState` with the default ticks when `ticked` is None; `with_names` puts the real names in, and keeps the markers when a name is missing. `edit_message_text(state, text, now)` makes the text the user's. `regenerate_message(store, state)` saves a rebuilt state over the stored one.
+
 ## Public calls
 
 `child_runner.read_file_in_child(data: bytes, *, name: str, limits: ChildLimits | None = None) -> Document`

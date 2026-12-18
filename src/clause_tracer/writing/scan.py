@@ -1,6 +1,5 @@
 """The output scans of a rewrite (Spec 6.2, ADR 0011)."""
 
-import re
 from collections.abc import Sequence
 from decimal import Decimal
 
@@ -12,15 +11,11 @@ from clause_tracer.core import (
     ScanFinding,
     TextSlot,
     WordsRule,
-    scan_ai_text,
+    scan_ai_text_added,
 )
-from clause_tracer.core.scan_rules import LAW_WORDS
 from clause_tracer.core.scans import (
-    EMAIL_PATTERN,
     NUMBER_PATTERN,
     PLACEHOLDER_PATTERN,
-    WEB_ADDRESS_PATTERN,
-    contains_phrase,
 )
 
 
@@ -70,23 +65,6 @@ def rewrite_scan_context(
     )
 
 
-def _added_addresses(new_text: str, clause_text: str, pattern: re.Pattern[str]) -> bool:
-    """True when the new text holds an address that the clause does not hold."""
-
-    in_new = {match.group(0) for match in pattern.finditer(new_text)}
-    in_clause = {match.group(0) for match in pattern.finditer(clause_text)}
-    return bool(in_new - in_clause)
-
-
-def _added_law_word(new_text: str, clause_text: str) -> bool:
-    """True when some law word is in the new text and not in the clause."""
-
-    return any(
-        contains_phrase(new_text, word) and not contains_phrase(clause_text, word)
-        for word in LAW_WORDS
-    )
-
-
 def scan_rewrite(
     new_text: str, context: ScanContext, detector: PiiDetector
 ) -> tuple[ScanFinding, ...]:
@@ -96,11 +74,4 @@ def scan_rewrite(
     rewrite added it: the clause's own words and addresses pass, one by one.
     """
 
-    clause_text = context.source_text if context.source_text is not None else ""
-    added = {
-        ScanFinding.LAW_WORD: _added_law_word(new_text, clause_text),
-        ScanFinding.WEB_ADDRESS: _added_addresses(new_text, clause_text, WEB_ADDRESS_PATTERN),
-        ScanFinding.EMAIL_ADDRESS: _added_addresses(new_text, clause_text, EMAIL_PATTERN),
-    }
-    findings = scan_ai_text(new_text, TextSlot.REWRITE, context, detector)
-    return tuple(finding for finding in findings if added.get(finding, True))
+    return scan_ai_text_added(new_text, TextSlot.REWRITE, context, detector)

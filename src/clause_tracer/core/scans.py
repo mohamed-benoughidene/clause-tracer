@@ -298,6 +298,39 @@ def scan_ai_text(
     return tuple(member for member in ScanFinding if member in found)
 
 
+def scan_ai_text_added(
+    text: str, slot: TextSlot, context: ScanContext, detector: PiiDetector
+) -> tuple[ScanFinding, ...]:
+    """Every scan of one piece of AI text, where the AI may keep what it was given.
+
+    Like `scan_ai_text`, except that a law word, a web address or an email
+    address counts only when the text added it: one that is also in
+    `context.source_text` passes, item by item. The rewrite of a clause and
+    the rewrite of the message start from a text of the user's, and that
+    text may hold such words ("governing law") or addresses.
+    """
+
+    source = context.source_text if context.source_text is not None else ""
+    added_law_word = any(
+        contains_phrase(text, word) and not contains_phrase(source, word) for word in LAW_WORDS
+    )
+    added_web_address = bool(
+        {match.group(0) for match in WEB_ADDRESS_PATTERN.finditer(text)}
+        - {match.group(0) for match in WEB_ADDRESS_PATTERN.finditer(source)}
+    )
+    added_email_address = bool(
+        {match.group(0) for match in EMAIL_PATTERN.finditer(text)}
+        - {match.group(0) for match in EMAIL_PATTERN.finditer(source)}
+    )
+    added = {
+        ScanFinding.LAW_WORD: added_law_word,
+        ScanFinding.WEB_ADDRESS: added_web_address,
+        ScanFinding.EMAIL_ADDRESS: added_email_address,
+    }
+    findings = scan_ai_text(text, slot, context, detector)
+    return tuple(finding for finding in findings if added.get(finding, True))
+
+
 def has_clause_number(text: str, clause_numbers: Iterable[str]) -> bool:
     """True when the text names one of the clause numbers the step was given.
 

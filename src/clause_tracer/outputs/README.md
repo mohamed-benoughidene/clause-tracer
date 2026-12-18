@@ -3,7 +3,10 @@
 ## Purpose
 Write the message to the other side and build the PDF report. The message
 (`message.py`) is built by code from the owner's templates, with no AI text
-(ADR 0011, Spec 4.7).
+(ADR 0011, Spec 4.7). `message_rewrite.py` holds the "Rewrite with AI" step of
+the message: the prompt file `prompt_files/message_rewrite_v1.txt` (locked by
+SHA-256 in its manifest), the slots, the reply model and the checks. It is pure;
+`cli` makes the call.
 
 ## Spec
 `docs/spec.md` section 4.7 and section 6.1, steps 13–14.
@@ -11,12 +14,19 @@ Write the message to the other side and build the PDF report. The message
 ## Input shape
 - `AskItem`: `position_id`, `topic`, `clause_number` (None when the clause has
   no printed number), `level`, `position_type`, `preferred_text` (None when there
-  is no preferred answer), `document` (set only for an unloaded document), `kind`
-  (`label`, `missing` or `unloaded_document`).
-- `MessageInput`: `items`, `ticked` (item keys: a position id, or
-  `<position id>::<document>` for an unloaded document), `tone` (`friendly` or
+  is no preferred answer), `document` (set only for an unloaded document),
+  `suggestion` (the new wording as one line, for a suggestion) and `clause_id`
+  (the clause a suggestion is for), `kind` (`label`, `missing`,
+  `unloaded_document` or `suggestion`).
+- `MessageInput`: `items`, `ticked` (item keys: a position id,
+  `<position id>::<document>` for an unloaded document, or
+  `<clause id>::suggestion` for a suggestion), `tone` (`friendly` or
   `formal`), and optional `to_name`, `from_name` and `contract_name`.
-- Templates: `templates/message.toml`, read by `load_message_templates`.
+- Templates: `templates/message.toml`, read by `load_message_templates`. The
+  slots are `topic`, `clause`, `preferred`, `document`, `contract` and
+  `suggestion`.
+- `listed_items` gives the items that become a line: ticked, and listed. A
+  preferred label is not listed; a suggestion is listed at any level.
 
 ## Output shape
 - `Message`: `text` (with the `[TO]` and `[FROM]` markers), `lines` (the listed
@@ -27,6 +37,21 @@ Write the message to the other side and build the PDF report. The message
 - Layout: greeting, intro (with `intro.points` when a line is listed), the lines
   one under another, then the sign-off. Blank lines separate the blocks.
 - The PDF report is not built yet.
+
+## The message rewrite
+- `message_rewrite_slots` gives the prompt slots `placeholder_rule`, `tone` and
+  `message`; `retry_note` is added by the request builder. An empty message
+  raises `ValueError("the message is empty")`.
+- `message_scan_context` builds the scan context from the template text: its
+  numbers are allowed, it holds no acceptable limit, and its placeholders are
+  known.
+- `check_message_rewrite` returns `MessageRewriteChecked` or
+  `MessageRewriteRefused` (the problems in `MessageProblem` member order, the
+  scan findings, and the lost numbers and quotes). It checks that every marker
+  stays in its block, every number and marked wording of the template is kept,
+  and it runs the added-only scans with the `MESSAGE` slot.
+- `MessageRewriteReply` is the reply model: one key, `message`.
+- `message_note` writes the retry note from the failed check names.
 
 `AskItem` is built by `cli.ask_items` from the labels of a review.
 `tests/tables/message_cases.toml` is the owner's table of expected messages.

@@ -3,7 +3,7 @@
 # A missing clause_number, preferred_text or document key means None. kind is label, missing or unloaded_document; level is preferred, acceptable, unsure or walk_away.
 # The markers [TO] and [FROM] stay in the text, because code fills them afterwards (fill_names). A missing contract_name means None.
 # Layout: greeting, a blank line, the thanks (with the "Before I sign" sentence when a line is ticked), a blank line, the ticked lines one under another in the order of the items, a blank line, the sign-off.
-# Every one of the 26 entries of outputs/templates/message.toml is used by at least one row.
+# Every one of the 28 entries of outputs/templates/message.toml is used by at least one row.
 
 # friendly; walk-away number, yes/no and words, each with a clause number; one unloaded document
 [[case]]
@@ -383,3 +383,44 @@ position_type = "yes_no"
 preferred_text = "yes"
 kind = "label"
 
+# friendly; a walk-away line, a suggestion line for the same clause, and a suggestion with no clause number
+[[case]]
+id = "friendly-suggestion-lines"
+tone = "friendly"
+contract_name = "development agreement"
+ticked = ["1", "c5.4::suggestion", "c9.1::suggestion"]
+expected = '''Hi [TO],
+
+Thanks for sending the development agreement. Before I sign, could we look at a few points?
+
+Days until I'm paid, from invoice date (clause 5.4): could this be 15 days or less?
+Days until I'm paid, from invoice date (clause 5.4): could we use this wording instead? ‘Invoices are paid within 15 days of the invoice date.’
+Insurance: could we use this wording instead? ‘The Developer holds public liability insurance.’
+
+Thanks,
+[FROM]'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+clause_number = "5.4"
+level = "walk_away"
+position_type = "number"
+preferred_text = "15 days or less"
+kind = "label"
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+clause_number = "5.4"
+level = "walk_away"
+position_type = "number"
+suggestion = "Invoices are paid within 15 days of the invoice date."
+clause_id = "c5.4"
+kind = "suggestion"
+[[case.items]]
+position_id = "8"
+topic = "Insurance"
+level = "walk_away"
+position_type = "words"
+suggestion = "The Developer holds public liability insurance."
+clause_id = "c9.1"
+kind = "suggestion"
