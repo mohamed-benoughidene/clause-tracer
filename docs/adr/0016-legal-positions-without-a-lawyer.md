@@ -131,3 +131,12 @@ What this record cannot do: it cannot tell whether a regulator would agree. Fine
 3. [x] Add to the spec: the "written by" field, and the metadata mark on PDF reports that contain AI wording (Spec 4.7 and 6.2). Done, 13 Nov 2026: the spec wording and the planned test rows ([testing strategy](../testing-strategy.md) section 1). **Still to do at build time:** write the two tests (Constitution T13).
 4. [x] Add the build test that `pikepdf` is unchanged, and the third-party licences page with the sentences above. Done, 13 Nov 2026: the docs describe both (Spec 8.4, Spec 14.1 row 21, [ux-copy](../ux-copy.md) section 4.18, and the build test in [testing strategy](../testing-strategy.md) section 8). **Still to do at build time:** write the test, build the page, and attach the `pikepdf` source archive to each release.
 5. [x] Owner: send the provider question to the AI Act Service Desk before the first public release. Sent on 13 Nov 2026; no reply yet, so the working position stands until one arrives. A draft is in section 9 of [the edit record](../../reports/Edits%20to%20source%20documents%202026-11-11.md).
+
+## Amendment (18 Dec 2026): the mark on a PDF report
+
+Decided in the [stage 11 plan](../plans/stage-11-writing-and-report.md) (open question 9), under the owner's rule of 18 Dec 2026. Action item 3 asked for a metadata mark on a PDF report that holds AI-written text. Stage 11 builds it:
+
+- **Which term.** The XMP property `Iptc4xmpExt:DigitalSourceType` is set to `http://cv.iptc.org/newscodes/digitalsourcetype/compositeSynthetic`, because a report mixes text written by code with text written by AI. The IPTC terms were written for images; no term exists for a text document, so this is a working position.
+- **When.** Only when the report holds AI text: a pencilled label, an AI-written sentence of a reason, or an AI-written suggestion. A report with no AI text carries no mark.
+- **What else.** The title and the author are copied to XMP. No other key is added. The fixed AI line is on every page of the report, above the footer.
+- **Limit.** The mark does not survive a copy of the text out of the PDF. The position about Article 50 does not change, and nothing may say that Article 50 does not apply.

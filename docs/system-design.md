@@ -283,7 +283,7 @@ The values column gives the exact member names.
 | Explanation parts: the lead, the source line, "why it could be the other level", "What to check", Missing text, readings and the question | 8 | Their form follows the code templates and, for the two AI cases of Spec 6.1 step 10, the fenced slots built there. Every text field is a `Wording`, so each part carries its own written-by value; the readings and question of a vague value can be AI text on a label written by code |
 | Keywords on `Position`, for the keyword search | 8 | Needed only by the match searches |
 | The outbound message and its items | 8, then 11 | Templates in stage 8, "Rewrite with AI" in stage 11 (ADR 0011) |
-| `Suggestion`; the report's contents | 11 | Built with `writing` and the report |
+| `Suggestion`, `SuggestionState`, `SuggestionFlag`, `SuggestionLevel`, `MessageState`, `Tone`; the report shapes (`ReportInput`, `ReportItem`, `ReportMissing`, `ReportNotCovered`, `ReportSuggestion`, `ReportMark`, `FullReportInput`) | 11 | Built in stage 11, milestones 1, 4, 5 and 7. The names and fields are in the [stage 11 plan](plans/stage-11-writing-and-report.md) |
 | AI reply schemas | 8, 9, 11 | Pydantic models in the owning module, never in `core` (ADR 0005) |
 | Engine protocol requests and events; theme and text size | 12 | `cli` and the shell ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)) |
 
@@ -434,6 +434,7 @@ clause-tracer review --input contract.pdf [--playbook playbook.ctplaybook]
 clause-tracer privacy --review <id> [--confirm]
 clause-tracer send --review <id>
 clause-tracer resume --review <id>
+clause-tracer report --review <id> --output report.pdf [--format summary|full] [--include-notes] [--force]
 clause-tracer list
 clause-tracer serve --stdio
 python -m clause_tracer.<module> --input samples/…        # any module alone (S1)
@@ -756,7 +757,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Secrets:** `keyring` with its backend pinned per system, a passphrase fallback, and credentials under a provider id (ADR 0015). Built in stage 6, milestone 2: the backend pinned by direct import, Windows saves for this computer only, a closed unlock window stops with exit 5.
   - **Auto-delete:** runs at start-up and while the engine runs. "Delete all reviews" also clears temporary files and logs (Spec 8.3).
   - **Runner:** the hand-written runner in `cli`, with `StepSpec`, cache keys, the call and parse split, statuses, cancel and events.
-  - **Commands:** settings loaded once, exit codes, logs that carry no contract text, and the commands `review`, `privacy`, `send`, `resume` and `list` (section 6.2).
+  - **Commands:** settings loaded once, exit codes, logs that carry no contract text, and the commands `review`, `privacy`, `send`, `resume` and `list` (section 6.2). The records of suggestions and of the saved message state are added in stage 11, milestone 1.
   - **Playbooks:** reading the starter playbook and playbook files with a strict format and size limits, checked with the playbook checks that stage 1 builds in `core`, and exporting without the customer link or "why this matters" notes (Spec 4.1, 8.4).
   - **Store methods:** derived records by cache key and user state, added to `ReviewStore` as new methods (D5). A review's real last change then replaces the stage 1 stand-in (section 3.4, "Ports").
   - **Statuses** (owner, 3 Dec 2026): stage 6 builds Draft, Running, Ready to check, Interrupted and Failed, with Resume and Retry (Retry is Resume on a Failed review). The whole Spec 6.3 table is one pure table in `core` (`ALLOWED_MOVES`). Re-run comes in stage 8, Done and Undo in stage 12.
@@ -829,10 +830,10 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 ### 15.11 Stage 11: `writing` and the rest of `outputs`
 
 - **Builds.**
-  - **Report:** `review --output` writes the report (Q-D1).
-  - **Rewrite:** `writing.rewrite_clause` with the `{old, new}` edit form, applied by code. Known names are replaced in the clause and in the instruction, and Presidio checks the new text (Spec 4.6). `cli` then passes it to `checking`, which re-checks every affected position (ADR 0004). One suggestion per clause.
+  - **Report:** `clause-tracer report --review ID --output FILE` writes the report (Q-D1). It makes no AI call, and `review` has no `--output`.
+  - **Rewrite:** `writing` holds the pure parts (the `{old, new}` edit form applied by code, the reference checks, the prompt slots); it makes no AI call. `cli` makes the call and saves the suggestion. Known names are replaced in the clause and in the instruction, and Presidio checks the new text (Spec 4.6). `cli` then passes it to `checking`, which re-checks every affected position (ADR 0004). One suggestion per clause.
   - **Message:** the optional "Rewrite with AI", shown before and after, with every quote, number and name re-checked (ADR 0011 and its amendment). Code fills in names.
-  - **Report:** the PDF built with ReportLab, all text plain. When it contains AI wording, it carries the fixed AI line on those pages and the written-by mark in its metadata, using the IPTC "digital source type" terms (ADR 0016).
+  - **Report:** the PDF built with ReportLab and the DejaVu Sans fonts, which are vendored in `outputs/fonts/`. All text is plain. When it contains AI wording, it carries the fixed AI line on those pages and the written-by mark in its metadata, using the IPTC "digital source type" terms (ADR 0016).
 - **Governed by.** ADR 0004, ADR 0011, ADR 0007 (ReportLab), ADR 0016.
 - **Done when** a rewrite of a sample clause is re-checked against every position it affects, and a report with AI wording carries the metadata mark.
 - **Tests, in the testing strategy.** Section 4 (the `writing` and `outputs` rows). ADR 0016 action item 3 asks for a test of the written-by value and of the metadata mark.
@@ -847,6 +848,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Licences:** the third-party licences page, a build test that `pikepdf` and PyGObject ship unchanged, and the `pikepdf` source archive on each release.
   - **Release chain:** signed `SHA256SUMS`, build attestations, an SBOM and a reproducible Linux build.
   - Done and Undo (Spec 6.3) are built here (owner, 3 Dec 2026).
+  - From stage 11: "Add a clause from a Missing list item" (Spec 4.6), the `rewrite` and `message` commands, the confirm step for a new personal item in an instruction or typed wording, and the screens that show a suggestion, a message or the report. The third-party licences page also lists the Bitstream Vera licence of the report font (stage 11).
   - How many reviews run at once and what closing a tab does (Q-A1, interface part).
 - **Shell rules from the trial builds** (ADR 0009, amendments of 12 and 13 Nov 2026):
   - Load pages from a `file://` address, never a bare path, with the built-in server off and `ALLOW_FILE_URLS` off. Load them from `_internal/`.
