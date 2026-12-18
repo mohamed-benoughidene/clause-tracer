@@ -17,4 +17,8 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         "CREATE TABLE auto_delete_policy (slot INTEGER PRIMARY KEY CHECK (slot = 1), json BLOB NOT NULL) STRICT;\n"  # noqa: E501
         "CREATE TABLE secrets (provider_id TEXT PRIMARY KEY, secret TEXT NOT NULL) STRICT;\n"
     ),
+    (
+        "CREATE TABLE suggestions (review_id TEXT NOT NULL, clause_id TEXT NOT NULL, schema_version INTEGER NOT NULL, blob BLOB NOT NULL, PRIMARY KEY (review_id, clause_id)) STRICT;\n"  # noqa: E501
+        "CREATE TABLE message_states (review_id TEXT PRIMARY KEY, schema_version INTEGER NOT NULL, blob BLOB NOT NULL) STRICT;\n"  # noqa: E501
+    ),
 )
