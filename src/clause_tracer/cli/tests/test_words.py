@@ -169,7 +169,10 @@ def test_only_named_slots() -> None:
                 continue
             assert field in ALLOWED_SLOTS, field
             if field == "folder":
-                assert (key, variant) == ("storage_corrupt", "unfinished")
+                assert (key, variant) in {
+                    ("storage_corrupt", "unfinished"),
+                    ("report_folder_missing", None),
+                }
             if field == "variants":
                 assert key in {"privacy_row", "kept_row"}
             if field == "name":

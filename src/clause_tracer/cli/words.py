@@ -556,6 +556,23 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("doubt_place", "hidden_top"): (
         "Outside the clauses: some words may need replacing. They’re shown only on the screen."
     ),
+    ("report_saved", None): "Report for review {id} saved to {file}.",
+    ("report_notice", None): (
+        "This PDF isn’t encrypted, and auto-delete won’t remove it. It has your contract text "
+        "and real names."
+    ),
+    ("report_unchecked", None): "Not checked yet: {count}.",
+    ("report_glyphs", None): (
+        "The report font can’t draw {count} of the characters in this report. They show as a "
+        "replacement mark."
+    ),
+    ("report_not_ready", None): ("Review {id} hasn’t finished its steps, so it has no report yet."),
+    ("report_exists", None): (
+        "{file} already exists. Choose another name, or add --force to replace it."
+    ),
+    ("report_folder_missing", None): (
+        "The folder {folder} doesn’t exist. Make it first, or choose another file."
+    ),
     ("confirm_stale", None): (
         "The privacy check of review {id} changed after it was confirmed, so it can’t be sent. "
         "Run clause-tracer privacy --review {id}, check the list, then confirm it."
