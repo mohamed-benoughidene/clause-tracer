@@ -3006,7 +3006,7 @@ When this milestone is done, `clause-tracer report --review ID --output FILE.pdf
 
 **How it fits.** `cli` loads the saved steps of the review (`review_parts.py`), turns them into a `ReportInput` with the real names put back (`report_input.py`), calls `outputs` (M5) and writes the file (`report_file.py`). No contract text goes to standard output (Spec 6.2). The paid tool needs no change: `python -m clause_tracer.cli.paid` runs any command, and `report` makes no AI call.
 
-- [ ] **S11-M6-T1: Load the saved pieces of a review**
+- [x] **S11-M6-T1: Load the saved pieces of a review**
   - **Build:** Create `src/clause_tracer/cli/review_parts.py` with exactly this content.
 
 ```python
@@ -3130,7 +3130,7 @@ def load_review_parts(store: ReviewStore, review_id: ReviewId) -> ReviewParts | 
   - **Rules:** Constitution B3 (`cli` wires), D2 (derived steps are read, not rebuilt).
   - **Depends on:** None
 
-- [ ] **S11-M6-T2: Build the report input**
+- [x] **S11-M6-T2: Build the report input**
   - **Build:** Create `src/clause_tracer/cli/report_input.py` with exactly this content.
 
 ```python
@@ -3293,7 +3293,7 @@ def build_report_input(
   - **Rules:** Spec 4.7, ADR 0016 (`why_by_ai` and `pencilled` come from the stored written-by values), Constitution B3.
   - **Depends on:** S11-M6-T1, S11-M5-T1
 
-- [ ] **S11-M6-T3: Write the report file safely**
+- [x] **S11-M6-T3: Write the report file safely**
   - **Build:** Create `src/clause_tracer/cli/report_file.py` with exactly this content.
 
 ```python
@@ -3347,7 +3347,7 @@ def write_report_file(path: Path, data: bytes, *, force: bool) -> None:
   - **Rules:** Constitution I8 (a repeated run does not corrupt), S1 (side effects at the edge).
   - **Depends on:** S11-M6-T4
 
-- [ ] **S11-M6-T4: The words and refusals of the command**
+- [x] **S11-M6-T4: The words and refusals of the command**
   - **Build:** In `src/clause_tracer/cli/refusals.py`, add to `REFUSAL_EXIT`, after `"confirm_stale"`, `"report_not_ready": ExitCode.USAGE`, `"report_exists": ExitCode.USAGE` and `"report_folder_missing": ExitCode.USAGE`. In `src/clause_tracer/cli/tests/test_refusals.py`, add the same three pairs to `expected`. In `src/clause_tracer/cli/words.py`, add to `_WORDS`, before the `("confirm_stale", None)` row, the seven rows below. In `docs/ux-copy.md` section 4.19, add the same seven rows to the table, in the same order, with the cell When as written below (the test `test_words_match_ux_copy` compares the two).
 
 | Key | When | Copy |
@@ -3367,7 +3367,7 @@ def write_report_file(path: Path, data: bytes, *, force: bool) -> None:
   - **Rules:** ux-copy 1.1, AGENTS.md (code writes the app's words), Constitution T11.
   - **Depends on:** None
 
-- [ ] **S11-M6-T5: The `report` command**
+- [x] **S11-M6-T5: The `report` command**
   - **Build:** Create `src/clause_tracer/cli/report_command.py` with exactly this content. In `src/clause_tracer/cli/__main__.py`: add `from clause_tracer.cli.report_command import report` (run `ruff check --fix --select I`); in `main`, before the `elif args.command == "rerun":` branch, add the branch `elif args.command == "report": code = report(chosen, review_id=review_id, output=args.output, force=args.force, include_notes=args.include_notes)` (one argument for each line); in `_parser`, before `commands.add_parser("list")`, add `report_command = commands.add_parser("report")` with `--review` (required), `--output` (required, `type=Path`), `--force` (`store_true`) and `--include-notes` (`store_true`).
 
 ```python
@@ -3952,4 +3952,6 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M2-T1 | The property test counts overlapping matches with `startswith` (a fix by the box in M5) | `str.count` misses overlapping matches, which `apply_edits` counts | No |
 | 18 Dec 2026 | S11-M5-T4 | `unchecked_notice` and `heading.not_covered` have no singular and no "positions" or "parts" word, and the decision lines talk about the label ("You checked this label ..."). The AI line is the page-wide variant (option B). The prototype report preview line changed to "Not checked yet: 9." | The code has one template for each key, so the words must read well for a count of 1; a walk-away "Yes" is the `looks_right` decision; the line sits once on every page, not under one block | Yes: the owner approved the words on 18 Dec 2026 |
 | 18 Dec 2026 | S11-M5-T4 | The owner table has a third item in the case `no-ai-private-off`, with no decision, so that the mark `Not checked` and the notice `Not checked yet: 1.` are tested | The first table had no unchecked item, and the plan asked for one | Yes: the owner approved the new expected text on 18 Dec 2026 |
+| 18 Dec 2026 | S11-M6-T4 | Three rows use the owner's approved words, not the planner's draft: `report_unchecked` is `Not checked yet: {count}.`, `report_glyphs` says "in this report", and `report_not_ready` has no `resume` hint. `test_only_named_slots` in `test_words.py` also allows `{folder}` in `report_folder_missing` | The draft repeated the "positions" and "marked" flaws; `resume` refuses with `sending_closed` today; the font check covers the whole report. The slot test named one row only | Yes: the owner approved the words on 18 Dec 2026 |
+| 18 Dec 2026 | S11-M6-T5 | `test_the_unencrypted_notice_is_printed` checks that the notice is the first line of standard error, not the last | The unchecked notice follows it | No |
 | 18 Dec 2026 | S11-M5-T6 | The PDF title, the footer and the AI line are not XML-escaped; only paragraph text is (review finding) | The plan's code escaped them all, so the title showed `&amp;` | Yes: fixed after the code review |
