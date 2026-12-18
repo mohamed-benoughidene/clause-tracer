@@ -1,0 +1,125 @@
+# The summary report, written by code (ADR 0011). Only the owner edits this file.
+# Every entry is [entry."<key>"] with a text and a source. The slots are a closed list: review, playbook, when, mode, count, label, topic, clause, text, type.
+# The slot `when` is the snapshot time in UTC, written 2026-12-18 10:05 UTC. The footer holds the word Private and the slot `mode`, so every page reads as a Private page.
+# A count of 1 must read well: no entry has a singular form, so the words work for any count.
+# The AI line is shown once, near the top and on every page, only when the report holds a pencilled label, an AI-written reason or an AI-written suggestion (ADR 0016).
+
+[entry."title"]
+text = "Review report · {review}"
+source = "ux-copy 4.8, Report summary"
+
+[entry."playbook"]
+text = "Playbook “{playbook}”, as of {when} · Private mode: {mode}"
+source = "ux-copy 4.8, Report summary"
+
+[entry."mode.on"]
+text = "On"
+source = "ux-copy 4.8, Report summary"
+
+[entry."mode.off"]
+text = "Off"
+source = "ux-copy 4.8, Report summary"
+
+[entry."footer"]
+text = "Private mode: {mode} · Not legal advice. Check every result yourself."
+source = "ux-copy 4.8, Report footer"
+
+[entry."count"]
+text = "{label} {count}"
+source = "ux-copy 4.8, Report summary (counts line)"
+
+[entry."label.preferred"]
+text = "Preferred"
+source = "ux-copy 4.8, the four labels"
+
+[entry."label.acceptable"]
+text = "Acceptable"
+source = "ux-copy 4.8, the four labels"
+
+[entry."label.walk_away"]
+text = "Walk-away"
+source = "ux-copy 4.8, the four labels"
+
+[entry."label.unsure"]
+text = "Unsure"
+source = "ux-copy 4.8, the four labels"
+
+[entry."item"]
+text = "{topic} · § {clause} · {label}"
+source = "ux-copy 4.8, Report summary"
+
+[entry."item.no_clause"]
+text = "{topic} · {label}"
+source = "ux-copy 4.8, Report summary, clause with no number"
+
+[entry."pencilled"]
+text = "pencilled"
+source = "ux-copy 4.8, Pencilled in"
+
+[entry."unchecked_notice"]
+text = "Not checked yet: {count}."
+source = "ux-copy 4.8, Report preview (owner, 18 Dec 2026)"
+
+[entry."unchecked_mark"]
+text = "Not checked"
+source = "ux-copy 4.8, Report items (owner, 18 Dec 2026)"
+
+[entry."changed"]
+text = "You changed this to {label}."
+source = "ux-copy 4.8, Report items (owner, 18 Dec 2026)"
+
+[entry."decision.looks_right"]
+text = "You checked this label and kept it."
+source = "ux-copy 4.8, Report items (owner, 18 Dec 2026)"
+
+[entry."decision.ask_about_it"]
+text = "You checked this label: ask about it."
+source = "ux-copy 4.8, Report items (owner, 18 Dec 2026)"
+
+[entry."decision.does_not_matter"]
+text = "You checked this label: it doesn't matter for this deal."
+source = "ux-copy 4.8, Report items (owner, 18 Dec 2026)"
+
+[entry."note"]
+text = "Your note: {text}"
+source = "ux-copy 4.8, Report items (owner, 18 Dec 2026)"
+
+[entry."ai_line"]
+text = "Parts of this report were written by AI. Every quote and number from the contract was checked."
+source = "ux-copy 4.8, Report AI line (owner, 18 Dec 2026), ADR 0016 measure 1"
+
+[entry."heading.missing"]
+text = "Missing · {count}"
+source = "ux-copy 4.8, Report summary"
+
+[entry."heading.not_covered"]
+text = "Not covered · {count}"
+source = "ux-copy 4.8, Report summary (owner, 18 Dec 2026)"
+
+[entry."heading.suggestions"]
+text = "Suggestions"
+source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
+
+[entry."missing_line"]
+text = "{topic}: {text}"
+source = "ux-copy 4.8, Report summary"
+
+[entry."not_covered_line"]
+text = "{type}: {count}"
+source = "ux-copy 4.8, Report summary"
+
+[entry."suggestion_line"]
+text = "§ {clause}: {text}"
+source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
+
+[entry."suggestion_line.no_clause"]
+text = "{text}"
+source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
+
+[entry."suggestion_unsure"]
+text = "Unsure"
+source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
+
+[entry."suggestion_not_rechecked"]
+text = "Not re-checked"
+source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
