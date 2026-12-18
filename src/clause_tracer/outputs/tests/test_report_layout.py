@@ -10,10 +10,12 @@ import pytest
 
 from clause_tracer.core import (
     CheckDecision,
+    FullReportInput,
     Level,
     PositionId,
     ReportInput,
     ReportItem,
+    ReportMark,
     ReportMissing,
     ReportNotCovered,
     ReportSuggestion,
@@ -21,6 +23,7 @@ from clause_tracer.core import (
     Wording,
     WrittenBy,
 )
+from clause_tracer.outputs.report_full import build_full_report
 from clause_tracer.outputs.report_layout import (
     Block,
     BlockKind,
@@ -444,4 +447,15 @@ CASE_ROWS: list[Mapping[str, Any]] = tomllib.loads(CASES_PATH.read_text(encoding
 @pytest.mark.parametrize("row", CASE_ROWS, ids=[row["id"] for row in CASE_ROWS])
 def test_report_table(row: Mapping[str, Any]) -> None:
     templates = load_report_templates(TEMPLATE_PATH)
-    assert report_text(build_report(_case_input(row), templates)) == row["expected"]
+    if row.get("format") == "full":
+        full = FullReportInput(
+            summary=_case_input(row),
+            contract_text=row["contract_text"],
+            marks=tuple(
+                ReportMark(position_id=PositionId(m["position_id"]), start=m["start"], end=m["end"])
+                for m in row.get("marks", [])
+            ),
+        )
+        assert report_text(build_full_report(full, templates)) == row["expected"]
+    else:
+        assert report_text(build_report(_case_input(row), templates)) == row["expected"]
