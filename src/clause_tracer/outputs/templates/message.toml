@@ -1,9 +1,10 @@
 # The message to the other side, written by code (ADR 0011). Only the owner edits this file.
-# Every entry is [entry."<key>"] with a text and a source. The slots are a closed list: topic, clause, preferred, document, contract.
+# Every entry is [entry."<key>"] with a text and a source. The slots are a closed list: topic, clause, preferred, document, contract, suggestion.
 # The markers [TO] and [FROM] are not slots: code fills them (a friendly message gets the first word of each name, a formal one the full name).
 # A line is `line.<kind>.<level>.<type>` or `line.<kind>.<type>`; the builder looks for the position type, then for "any".
 # A line has a twin with `.no_clause` at the end, used when the clause has no printed number.
 # The message holds the user's own playbook words and never a quote of the contract or a placeholder.
+# The one exception is a suggestion line: its {suggestion} slot holds the new wording of a clause that the user asked the AI to rewrite, and it stands between ‘ and ’.
 
 [entry."greeting.friendly"]
 text = "Hi [TO],"
@@ -108,3 +109,11 @@ source = "Spec 4.7, ask-for line, unloaded document"
 [entry."line.unloaded_document.no_clause"]
 text = "{topic}: could you send the {document}, which this refers to?"
 source = "Spec 4.7, ask-for line, unloaded document, clause with no number"
+
+[entry."line.suggestion"]
+text = "{topic} ({clause}): could we use this wording instead? ‘{suggestion}’"
+source = "Spec 4.7, suggestion line"
+
+[entry."line.suggestion.no_clause"]
+text = "{topic}: could we use this wording instead? ‘{suggestion}’"
+source = "Spec 4.7, suggestion line, clause with no number"
