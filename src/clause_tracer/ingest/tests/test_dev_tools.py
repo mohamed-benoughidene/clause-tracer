@@ -51,4 +51,4 @@ def test_pillow_writes_a_png() -> None:
 
 
 def test_dev_tools_names_faker() -> None:
-    assert DEV_TOOLS == ("reportlab", "PIL", "pdfplumber", "faker")
+    assert DEV_TOOLS == ("PIL", "pdfplumber", "faker")

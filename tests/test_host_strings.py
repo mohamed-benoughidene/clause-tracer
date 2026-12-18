@@ -19,6 +19,7 @@ ALLOWED_HOSTS = frozenset({"openrouter.ai", "github.com"})
 FILE_HOSTS: dict[str, frozenset[str]] = {
     "cli/set_build.py": frozenset({"example.com"}),
     "cli/set_report.py": frozenset({"example.com"}),
+    "outputs/report_mark.py": frozenset({"iptc.org", "cv.iptc.org"}),
 }
 XML_NAMESPACES = frozenset(
     {
