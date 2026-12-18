@@ -1359,7 +1359,7 @@ When this milestone is done, the message can carry a line for each saved suggest
 
 **How it fits.** `outputs` stays pure, as `writing` does (M2): it holds the prompt file, the reply model, the slot builder and the checks. `cli` runs the call with `checking`'s request builder and parser, and gates the text (M3-T4). Names never leave: the message that the AI sees holds `[TO]` and `[FROM]` and no name, a suggestion in its placeholder form, and nothing else typed by the user. Code puts the names back after the checks. A reply that fails twice is not used and nothing is saved (Spec 4.7: "before it can be used"); this differs from a clause suggestion, which Spec 4.6 saves as unsure.
 
-- [ ] **S11-M4-T1: A suggestion line in the message**
+- [x] **S11-M4-T1: A suggestion line in the message**
   - **Build:** Edit `src/clause_tracer/outputs/message.py` in these places only.
     - In `SLOT_NAMES`, add `"suggestion"`.
     - In `class AskKind`, add the member `SUGGESTION = "suggestion"` after `UNLOADED_DOCUMENT`.
@@ -1387,7 +1387,7 @@ When this milestone is done, the message can carry a line for each saved suggest
   - **Rules:** Spec 4.7 (suggestions are ticked by default), Constitution T11 (no owner wording is written here), S3.
   - **Depends on:** S11-M1-T1
 
-- [ ] **S11-M4-T2: The words of a suggestion line (owner task)**
+- [x] **S11-M4-T2: The words of a suggestion line (owner task)**
   - **Build:** The owner writes the words. Add to `src/clause_tracer/outputs/templates/message.toml` two entries, `line.suggestion` and `line.suggestion.no_clause` (the second for a clause with no printed number), each with a `text` and a `source`. The slots are `{topic}`, `{clause}` (the words `clause 5.4`) and `{suggestion}` (the new wording as one line, with no clause number at its start). Put `{suggestion}` between the marks `‘` and `’`: the check of M4-T4 keeps the wording that stands in the message exactly as it is, and the prompt tells the AI to keep wording inside those marks. Add the row to `docs/ux-copy.md`, and at least one case with a suggestion item to the owner table of the message tests (the loader in `test_message.py` reads the new `suggestion` and `clause_id` columns; the owner writes the case after M4-T1).
   - **Files:** `src/clause_tracer/outputs/templates/message.toml`, `docs/ux-copy.md`, `src/clause_tracer/outputs/tests/tables/message_cases.toml`.
   - **Tests first:** the owner case is the test.
@@ -1395,7 +1395,7 @@ When this milestone is done, the message can carry a line for each saved suggest
   - **Rules:** Constitution T11, ADR 0011 (code writes the words of the message), `docs/ux-copy.md` (every new word is the owner's).
   - **Depends on:** S11-M4-T1
 
-- [ ] **S11-M4-T3: Move the "added only" scan into `core`**
+- [x] **S11-M4-T3: Move the "added only" scan into `core`**
   - **Build:** In `src/clause_tracer/core/scans.py`, add this function immediately before `has_clause_number`, and add `scan_ai_text_added` to the import list (after `scan_ai_text,`) and to the `__all__` list (after `"scan_ai_text",`) of `src/clause_tracer/core/__init__.py`. It changes no existing behaviour. Use the names `LAW_WORDS`, `WEB_ADDRESS_PATTERN`, `EMAIL_PATTERN` and `contains_phrase` that `scans.py` already holds.
 
 ```python
@@ -1439,7 +1439,7 @@ def scan_ai_text_added(
   - **Rules:** ADR 0004 (`core` holds what independent modules share), Constitution B3.
   - **Depends on:** S11-M2-T3
 
-- [ ] **S11-M4-T4: The message rewrite in `outputs`: prompt, reply model and checks**
+- [x] **S11-M4-T4: The message rewrite in `outputs`: prompt, reply model and checks**
   - **Build:** Create `src/clause_tracer/outputs/prompt_files/message_rewrite_v1.txt` with exactly this content (the line `=== user ===` ends the system text):
 
 ```text
@@ -1686,7 +1686,7 @@ def message_note(refused: MessageRewriteRefused) -> str:
   - **Rules:** Spec 4.7, Spec 6.2 (the scans), ADR 0011, ADR 0015 (versioned prompt files), ADR 0004.
   - **Depends on:** S11-M4-T3
 
-- [ ] **S11-M4-T5: The lines of suggestions and the saved message state**
+- [x] **S11-M4-T5: The lines of suggestions and the saved message state**
   - **Build:** Create `src/clause_tracer/cli/message_items.py` and `src/clause_tracer/cli/message_state.py` with exactly this content.
 
 `message_items.py`:
@@ -1946,7 +1946,7 @@ def regenerate_message(store: ReviewStore, state: MessageState) -> None:
   - **Rules:** Spec 4.7 (checklist, tone, names, "Labels changed since this message"), ADR 0016 (written-by), Constitution S3.
   - **Depends on:** S11-M4-T2, S11-M1-T3, S11-M3-T2
 
-- [ ] **S11-M4-T6: The AI call and `rewrite_message_with_ai`**
+- [x] **S11-M4-T6: The AI call and `rewrite_message_with_ai`**
   - **Build:** Create `src/clause_tracer/cli/message_call.py` and `src/clause_tracer/cli/message_rewrite.py` with exactly this content. The gate is the `gate_text` of S11-M3-T4, and `step_ai_caller` and `step_call_settings` are the functions of S11-M3-T2. If a name in the code below differs from a name that an earlier task made, stop and ask the owner. Do not change either name.
 
 `message_call.py`:
@@ -3943,3 +3943,7 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M3-T6 | `test_rewrite.py` builds the review outputs from the sample contract with a made match outcome, not with the stage 8 scripted sent review | The scripted sent review is heavy; each branch of `rewrite_with_ai` is still tested | No |
 | 18 Dec 2026 | S11-M3-T6 | A saved suggestion keeps the instruction as the user typed it (review finding; the box first saved the placeholder form) | Plan line 120 and the `core` README say the text as typed | Yes: fixed after the code review |
 | 18 Dec 2026 | S11-M3-T1, T2, T6 | The box did not see the tests fail first | A process gap of the box; the tests pass and the code review found no gap in them | No |
+| 18 Dec 2026 | S11-M4-T2 | The owner approved the two suggestion lines, the header notes of `message.toml`, the `ux-copy` row and the case `friendly-suggestion-lines`; the entry count in `message_cases.toml` is 28 | The owner task of the plan; committed on its own, with no code, for the owner-table guard | No |
+| 18 Dec 2026 | S11-M4-T3 | The test of a swapped web address uses `other.example.com` | `WEB_ADDRESS_PATTERN` does not match a bare `other.example` | No |
+| 18 Dec 2026 | S11-M4-T5 | The state tests build label items only, and test a suggestion wording through `labels_digest`; one test makes a Draft review row first | T2 was not built when the box wrote them; the T6 tests build a suggestion line with the real templates | No |
+| 18 Dec 2026 | S11-M4-T6 | The test of a new personal item in the message uses a friendly tone | The privacy trim shortens the planted span in the formal greeting | No |
