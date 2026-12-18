@@ -21,6 +21,7 @@ dependencies = [
     "presidio-analyzer==2.2.366",
     "pydantic>=2.14.3",
     "pypdfium2==5.15.2",
+    "reportlab==5.1.2",
     "spacy==3.8.18",
     "sqlcipher3==0.6.5",
 ]
@@ -37,7 +38,6 @@ dev = [
     "uv",
     "hypothesis>=6.170.15",
     "coverage>=7.17.3",
-    "reportlab==5.1.2",
     "pillow==13.0.0",
     "pdfplumber==0.11.11",
     "pytest-socket==0.8.1",
