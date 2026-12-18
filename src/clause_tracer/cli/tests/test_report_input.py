@@ -1,0 +1,181 @@
+"""Build the report input from the pieces of a review (S11-M6-T2)."""
+
+from collections import Counter
+from dataclasses import replace
+from pathlib import Path
+
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.report_input import build_report_input
+from clause_tracer.cli.review_parts import ReviewParts, load_review_parts
+from clause_tracer.cli.tests.sample_review_for_tests import run_sample
+from clause_tracer.core import (
+    CheckDecision,
+    Level,
+    PositionCheck,
+    PrivacyMode,
+    Wording,
+    WrittenBy,
+)
+from clause_tracer.core.ids import PositionId
+from clause_tracer.core.tests.shapes_for_tests import make_suggestion
+from clause_tracer.outputs import shown_level
+
+
+def _parts(tmp_path: Path) -> ReviewParts:
+    env, review_id = run_sample(tmp_path)
+    with open_engine(env) as engine:
+        parts = load_review_parts(engine.store, review_id)
+    assert parts is not None
+    return parts
+
+
+def _check(
+    parts: ReviewParts,
+    position_id: PositionId,
+    *,
+    decision: CheckDecision | None = None,
+    your_label: Level | None = None,
+    note: Wording | None = None,
+) -> PositionCheck:
+    return PositionCheck(
+        review_id=parts.row.review_id,
+        position_id=position_id,
+        schema_version=1,
+        decision=decision,
+        your_label=your_label,
+        note=note,
+        changed_at=parts.as_of,
+    )
+
+
+def test_every_position_is_an_item_or_a_gap(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+
+    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+
+    assert len(report.items) + len(report.missing) == len(parts.playbook.positions)
+
+
+def test_a_quote_is_the_real_text(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+
+    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+
+    item = next(item for item in report.items if item.clause_number == "5.4")
+    assert item.quote == "Invoices will be paid within 60 days of the invoice date."
+
+
+def test_the_sample_counts(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+
+    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+
+    counts = Counter([shown_level(item) for item in report.items])
+    counts.update(gap.level for gap in report.missing)
+    assert counts == {
+        Level.WALK_AWAY: 3,
+        Level.UNSURE: 3,
+        Level.ACCEPTABLE: 4,
+        Level.PREFERRED: 1,
+    }
+
+
+def test_a_changed_label_is_shown(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    walk_away = next(label for label in parts.labels if label.level is Level.WALK_AWAY)
+    check = _check(
+        parts,
+        walk_away.position_id,
+        decision=CheckDecision.CHANGED,
+        your_label=Level.PREFERRED,
+    )
+
+    report = build_report_input(parts, checks=(check,), suggestions=(), include_notes=False)
+
+    item = next(item for item in report.items if item.position_id == walk_away.position_id)
+    assert item.your_label is Level.PREFERRED
+    assert shown_level(item) is Level.PREFERRED
+
+
+def test_a_note_is_left_out_unless_asked(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    position = parts.playbook.positions[0]
+    check = _check(
+        parts,
+        position.id,
+        decision=CheckDecision.LOOKS_RIGHT,
+        note=Wording(text="Please keep this.", written_by=WrittenBy.USER),
+    )
+
+    without = build_report_input(parts, checks=(check,), suggestions=(), include_notes=False)
+    with_notes = build_report_input(parts, checks=(check,), suggestions=(), include_notes=True)
+
+    without_item = next(item for item in without.items if item.position_id == position.id)
+    with_item = next(item for item in with_notes.items if item.position_id == position.id)
+    assert without_item.note is None
+    assert with_item.note is not None
+    assert with_item.note.text == "Please keep this."
+
+
+def test_the_names_are_put_back(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    clause = parts.clauses[0]
+    suggestion = make_suggestion(str(parts.row.review_id), str(clause.id), parts.as_of)
+
+    report = build_report_input(parts, checks=(), suggestions=(suggestion,), include_notes=False)
+
+    texts = [item.quote for item in report.items if item.quote is not None]
+    texts += [item.why for item in report.items]
+    texts += [saved.after.text for saved in report.suggestions]
+    assert all("⟦" not in text for text in texts)
+
+
+def test_not_covered_is_counted_by_type(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+
+    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+
+    counts = [(entry.count, entry.clause_type) for entry in report.not_covered]
+    assert counts == sorted(counts, key=lambda pair: (-pair[0], pair[1]))
+    assert sum(entry.count for entry in report.not_covered) == len(parts.types.items)
+
+
+def test_a_suggestion_is_listed(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    clause = parts.clauses[0]
+    suggestion = make_suggestion(str(parts.row.review_id), str(clause.id), parts.as_of)
+
+    report = build_report_input(parts, checks=(), suggestions=(suggestion,), include_notes=False)
+
+    assert len(report.suggestions) == 1
+    saved = report.suggestions[0]
+    assert saved.clause_number == clause.number
+    assert saved.state == suggestion.state
+
+
+def test_the_playbook_time_is_the_snapshot_time(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+
+    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+
+    assert report.playbook_as_of == parts.as_of
+
+
+def test_private_mode_follows_the_row(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+
+    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+
+    assert report.private_mode is (parts.row.privacy_mode is PrivacyMode.ON)
+
+
+def test_mismatched_positions_raise(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    swapped = replace(parts, labels=(parts.labels[1], parts.labels[0], *parts.labels[2:]))
+
+    try:
+        build_report_input(swapped, checks=(), suggestions=(), include_notes=False)
+    except ValueError as error:
+        assert str(error) == "the labels and the inputs do not name the same positions"
+    else:
+        raise AssertionError("no ValueError")

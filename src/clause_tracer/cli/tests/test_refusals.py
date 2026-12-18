@@ -42,6 +42,9 @@ def test_refusal_exit_codes() -> None:
         "same_kind": ExitCode.USAGE,
         "keep_party": ExitCode.USAGE,
         "confirm_stale": ExitCode.USAGE,
+        "report_not_ready": ExitCode.USAGE,
+        "report_exists": ExitCode.USAGE,
+        "report_folder_missing": ExitCode.USAGE,
     }
     assert dict(REFUSAL_EXIT) == expected
 

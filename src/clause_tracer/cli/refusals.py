@@ -37,6 +37,9 @@ REFUSAL_EXIT: Mapping[str, ExitCode] = MappingProxyType(
         "same_kind": ExitCode.USAGE,
         "keep_party": ExitCode.USAGE,
         "confirm_stale": ExitCode.USAGE,
+        "report_not_ready": ExitCode.USAGE,
+        "report_exists": ExitCode.USAGE,
+        "report_folder_missing": ExitCode.USAGE,
     }
 )
 

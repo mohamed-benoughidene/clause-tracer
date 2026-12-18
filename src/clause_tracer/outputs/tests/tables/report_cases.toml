@@ -115,7 +115,7 @@ after_text = "Payment is due within 30 days of the invoice date."
 after_by = "ai"
 state = "not_rechecked"
 
-# Private mode off, no notes shown, an acceptable and a preferred label, a decision that it does not matter, a checked suggestion by the user (no AI line)
+# Private mode off, no notes shown, an acceptable and a preferred label, an unchecked item, a decision that it does not matter, a checked suggestion by the user (no AI line)
 [[case]]
 id = "no-ai-private-off"
 review_name = "Design contract"
@@ -127,7 +127,15 @@ expected = '''Review report · Design contract
 
 Playbook “Freelance designer”, as of 2026-12-18 10:05 UTC · Private mode: Off
 
-Walk-away 0 · Unsure 0 · Acceptable 1 · Preferred 1
+Not checked yet: 1.
+
+Walk-away 0 · Unsure 1 · Acceptable 1 · Preferred 1
+
+Who pays for travel · § 9.2 · Unsure · Not checked
+
+“Travel costs are reimbursed where reasonable.”
+
+The contract gives no limit for travel costs, so it can't be checked against yours.
 
 Days until I'm paid · § 5.4 · Acceptable
 
@@ -173,6 +181,15 @@ why_by_ai = false
 quote = "All rights pass to the client on payment."
 why = "This is the wording your playbook prefers."
 decision = "looks_right"
+[[case.items]]
+position_id = "3"
+topic = "Who pays for travel"
+clause_number = "9.2"
+level = "unsure"
+pencilled = false
+why_by_ai = false
+quote = "Travel costs are reimbursed where reasonable."
+why = "The contract gives no limit for travel costs, so it can't be checked against yours."
 [[case.suggestions]]
 clause_number = "8.1"
 after_text = "All rights pass on full payment."

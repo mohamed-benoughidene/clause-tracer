@@ -746,6 +746,13 @@ The command line prints one line per error or warning: these words, then the cod
 | `doubt_place` `skipped_common_top` | Output, no code, outside the clauses | Outside the clauses: “[text]” is also an ordinary word, so it isn’t replaced here. To replace it, use `--add`. |
 | `doubt_place` `no_cue_run_top` | Output, no code, outside the clauses | Outside the clauses: “[text]” may be a name, and it isn’t replaced. If it’s a name, use `--add`. |
 | `doubt_place` `hidden_top` | Output, no code, outside the clauses, not a terminal | Outside the clauses: some words may need replacing. They’re shown only on the screen. |
+| `report_saved` | Output of `report`, no code | Report for review [id] saved to [file]. |
+| `report_notice` | Output of `report`, no code | This PDF isn’t encrypted, and auto-delete won’t remove it. It has your contract text and real names. |
+| `report_unchecked` | Output of `report`, no code, a position is not checked | Not checked yet: [count]. |
+| `report_glyphs` | Output of `report`, no code, the font lacks a character | The report font can’t draw [count] of the characters in this report. They show as a replacement mark. |
+| `report_not_ready` | Exit 2 | Review [id] hasn’t finished its steps, so it has no report yet. |
+| `report_exists` | Exit 2 | [file] already exists. Choose another name, or add `--force` to replace it. |
+| `report_folder_missing` | Exit 2 | The folder [folder] doesn’t exist. Make it first, or choose another file. |
 | `confirm_stale` | Exit 2, `send` after the list changed | The privacy check of review [id] changed after it was confirmed, so it can’t be sent. Run `clause-tracer privacy --review [id]`, check the list, then confirm it. |
 
 ## 5. Localisation notes

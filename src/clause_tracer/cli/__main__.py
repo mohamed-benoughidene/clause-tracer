@@ -23,6 +23,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.logs import is_closed_output, report_error
 from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.report_command import report
 from clause_tracer.cli.rerun import rerun
 from clause_tracer.cli.words import message_line
 from clause_tracer.core import (
@@ -97,6 +98,14 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
             code = send(chosen, review_id=review_id)
         elif args.command == "resume":
             code = resume(chosen, review_id=review_id)
+        elif args.command == "report":
+            code = report(
+                chosen,
+                review_id=review_id,
+                output=args.output,
+                force=args.force,
+                include_notes=args.include_notes,
+            )
         elif args.command == "rerun":
             code = rerun(chosen, review_id=review_id)
         else:
@@ -181,6 +190,11 @@ def _parser() -> argparse.ArgumentParser:
     resume_command.add_argument("--review", required=True)
     rerun_command = commands.add_parser("rerun")
     rerun_command.add_argument("--review", required=True)
+    report_command = commands.add_parser("report")
+    report_command.add_argument("--review", required=True)
+    report_command.add_argument("--output", required=True, type=Path)
+    report_command.add_argument("--force", action="store_true")
+    report_command.add_argument("--include-notes", action="store_true")
     commands.add_parser("list")
     return parser
 
