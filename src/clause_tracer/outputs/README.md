@@ -11,12 +11,19 @@ Write the message to the other side and build the PDF report. The message
 ## Input shape
 - `AskItem`: `position_id`, `topic`, `clause_number` (None when the clause has
   no printed number), `level`, `position_type`, `preferred_text` (None when there
-  is no preferred answer), `document` (set only for an unloaded document), `kind`
-  (`label`, `missing` or `unloaded_document`).
-- `MessageInput`: `items`, `ticked` (item keys: a position id, or
-  `<position id>::<document>` for an unloaded document), `tone` (`friendly` or
+  is no preferred answer), `document` (set only for an unloaded document),
+  `suggestion` (the new wording as one line, for a suggestion) and `clause_id`
+  (the clause a suggestion is for), `kind` (`label`, `missing`,
+  `unloaded_document` or `suggestion`).
+- `MessageInput`: `items`, `ticked` (item keys: a position id,
+  `<position id>::<document>` for an unloaded document, or
+  `<clause id>::suggestion` for a suggestion), `tone` (`friendly` or
   `formal`), and optional `to_name`, `from_name` and `contract_name`.
-- Templates: `templates/message.toml`, read by `load_message_templates`.
+- Templates: `templates/message.toml`, read by `load_message_templates`. The
+  slots are `topic`, `clause`, `preferred`, `document`, `contract` and
+  `suggestion`.
+- `listed_items` gives the items that become a line: ticked, and listed. A
+  preferred label is not listed; a suggestion is listed at any level.
 
 ## Output shape
 - `Message`: `text` (with the `[TO]` and `[FROM]` markers), `lines` (the listed

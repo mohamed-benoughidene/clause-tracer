@@ -21,7 +21,7 @@ from clause_tracer.core import Level, PositionId, PositionType, Tone, WrittenBy
 type MessageTemplates = Mapping[str, str]
 
 SLOT_NAMES: Final[frozenset[str]] = frozenset(
-    {"topic", "clause", "preferred", "document", "contract"}
+    {"topic", "clause", "preferred", "document", "contract", "suggestion"}
 )
 REQUIRED_ENTRIES: Final[frozenset[str]] = frozenset(
     {
@@ -49,6 +49,7 @@ class AskKind(StrEnum):
     LABEL = "label"
     MISSING = "missing"
     UNLOADED_DOCUMENT = "unloaded_document"
+    SUGGESTION = "suggestion"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -62,6 +63,8 @@ class AskItem:
     position_type: PositionType
     preferred_text: str | None = None
     document: str | None = None
+    suggestion: str | None = None
+    clause_id: str | None = None
     kind: AskKind
 
 
@@ -87,15 +90,15 @@ class Message:
 
 
 def _is_listed(item: AskItem) -> bool:
-    """Preferred labels are never listed (Spec 4.7)."""
+    """Preferred labels are never listed (Spec 4.7); a suggestion always is."""
 
-    return item.level is not Level.PREFERRED
+    return item.kind is AskKind.SUGGESTION or item.level is not Level.PREFERRED
 
 
 def _is_ticked_by_default(item: AskItem) -> bool:
     """Walk-away and unsure labels and unloaded documents are ticked (Spec 4.7)."""
 
-    if item.kind is AskKind.UNLOADED_DOCUMENT:
+    if item.kind in (AskKind.UNLOADED_DOCUMENT, AskKind.SUGGESTION):
         return True
     return item.level in (Level.WALK_AWAY, Level.UNSURE)
 
@@ -105,12 +108,21 @@ def item_key(item: AskItem) -> str:
 
     A label or a missing position is keyed by its position id. A document
     is keyed by its position id and its name, because one position can have
-    a label item and several document items.
+    a label item and several document items. A suggestion is keyed by its
+    clause id, because one clause has one suggestion (Spec 4.6).
     """
 
+    if item.kind is AskKind.SUGGESTION:
+        return f"{item.clause_id}::suggestion"
     if item.kind is AskKind.UNLOADED_DOCUMENT:
         return f"{item.position_id}::{item.document}"
     return str(item.position_id)
+
+
+def listed_items(items: Sequence[AskItem], ticked: frozenset[str]) -> tuple[AskItem, ...]:
+    """The items that become a line of the message: ticked, and listed (Spec 4.7)."""
+
+    return tuple(item for item in items if item_key(item) in ticked and _is_listed(item))
 
 
 def default_ticked(items: Sequence[AskItem]) -> frozenset[str]:
@@ -171,6 +183,10 @@ def _base_key(item: AskItem, templates: MessageTemplates) -> str:
 
     if item.kind is AskKind.UNLOADED_DOCUMENT:
         return "line.unloaded_document"
+    if item.kind is AskKind.SUGGESTION:
+        if "line.suggestion" not in templates:
+            raise ValueError("no line for line.suggestion")
+        return "line.suggestion"
     if item.kind is AskKind.MISSING and item.preferred_text is not None:
         key = f"line.missing.{item.position_type.value}"
         if key not in templates:
@@ -202,12 +218,15 @@ def _line(item: AskItem, templates: MessageTemplates) -> str:
     text = templates[key]
     if "{clause}" in text and item.clause_number is None:
         raise ValueError(f"line {key} needs a clause number for position {item.position_id}")
+    if "{suggestion}" in text and item.suggestion is None:
+        raise ValueError(f"line {key} needs a suggestion for clause {item.clause_id}")
     clause = f"clause {item.clause_number}" if item.clause_number is not None else ""
     return text.format(
         topic=item.topic,
         clause=clause,
         preferred=item.preferred_text or "",
         document=item.document or "",
+        suggestion=item.suggestion or "",
     )
 
 
@@ -227,9 +246,7 @@ def build_message(data: MessageInput, templates: MessageTemplates) -> Message:
     unknown_ticks = data.ticked - item_keys
     if unknown_ticks:
         raise ValueError(f"ticked id is not an item: {min(unknown_ticks)}")
-    listed = tuple(
-        item for item in data.items if item_key(item) in data.ticked and _is_listed(item)
-    )
+    listed = listed_items(data.items, data.ticked)
     tone = data.tone.value
     greeting = templates[f"greeting.{tone}"]
     signoff = templates[f"signoff.{tone}"]

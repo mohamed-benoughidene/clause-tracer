@@ -15,6 +15,7 @@ from clause_tracer.outputs.message import (
     fill_names,
     item_key,
     line_entry_key,
+    listed_items,
     load_message_templates,
 )
 
@@ -30,5 +31,6 @@ __all__: list[str] = [
     "fill_names",
     "item_key",
     "line_entry_key",
+    "listed_items",
     "load_message_templates",
 ]

@@ -7,6 +7,7 @@ and compared with its exact expected text.
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -23,6 +24,7 @@ from clause_tracer.outputs.message import (
     fill_names,
     item_key,
     line_entry_key,
+    listed_items,
     load_message_templates,
 )
 
@@ -46,6 +48,8 @@ def _item(row: Mapping[str, Any]) -> AskItem:
         position_type=PositionType(row["position_type"]),
         preferred_text=row.get("preferred_text"),
         document=row.get("document"),
+        suggestion=row.get("suggestion"),
+        clause_id=row.get("clause_id"),
         kind=AskKind(row["kind"]),
     )
 
@@ -152,6 +156,97 @@ def test_item_key_for_each_kind() -> None:
     assert item_key(label) == "7"
     assert item_key(missing) == "7"
     assert item_key(document) == "7::Master Agreement"
+
+
+SUGGESTION_TEMPLATES: MessageTemplates = MappingProxyType(
+    {
+        **load_message_templates(TEMPLATE_PATH),
+        "line.suggestion": "{topic} ({clause}): {suggestion}",
+        "line.suggestion.no_clause": "{topic}: {suggestion}",
+    }
+)
+
+
+def _suggestion_item(**changes: Any) -> AskItem:
+    fields: dict[str, Any] = {
+        "position_id": PositionId("p"),
+        "topic": "Payment terms",
+        "clause_number": "5.4",
+        "level": Level.WALK_AWAY,
+        "position_type": PositionType.NUMBER,
+        "suggestion": "Invoices are paid within 30 days.",
+        "clause_id": "c5.4",
+        "kind": AskKind.SUGGESTION,
+    }
+    fields.update(changes)
+    return AskItem(**fields)
+
+
+def _built_suggestion(item: AskItem, templates: MessageTemplates = SUGGESTION_TEMPLATES) -> Message:
+    return build_message(
+        MessageInput(
+            items=(item,),
+            ticked=frozenset({item_key(item)}),
+            tone=Tone.FRIENDLY,
+        ),
+        templates,
+    )
+
+
+def test_a_suggestion_is_ticked_by_default() -> None:
+    item = _suggestion_item()
+    assert default_ticked([item]) == frozenset({"c5.4::suggestion"})
+    preferred = _suggestion_item(level=Level.PREFERRED)
+    assert default_ticked([preferred]) == frozenset({"c5.4::suggestion"})
+
+
+def test_a_suggestion_is_listed_at_any_level() -> None:
+    suggestion = _suggestion_item(level=Level.PREFERRED)
+    label = _ask_item(
+        position_id="9",
+        level=Level.PREFERRED,
+        kind=AskKind.LABEL,
+        preferred_text="15 days or less",
+    )
+    items = (suggestion, label)
+    ticked = frozenset(item_key(item) for item in items)
+    assert listed_items(items, ticked) == (suggestion,)
+
+
+def test_the_suggestion_key_is_its_clause_id() -> None:
+    first = _suggestion_item()
+    second = _suggestion_item(clause_id="c5.5")
+    assert item_key(first) == "c5.4::suggestion"
+    assert item_key(first) != item_key(second)
+
+
+def test_a_suggestion_line_holds_the_new_wording() -> None:
+    message = _built_suggestion(_suggestion_item())
+    assert message.lines == ("Payment terms (clause 5.4): Invoices are paid within 30 days.",)
+
+
+def test_a_suggestion_line_without_a_clause_number_uses_the_twin() -> None:
+    message = _built_suggestion(_suggestion_item(clause_number=None))
+    assert message.lines == ("Payment terms: Invoices are paid within 30 days.",)
+
+
+def test_a_suggestion_without_text_raises() -> None:
+    with pytest.raises(ValueError) as error:
+        _built_suggestion(_suggestion_item(suggestion=None))
+    assert str(error.value) == "line line.suggestion needs a suggestion for clause c5.4"
+
+
+def test_a_suggestion_with_no_entry_raises() -> None:
+    templates = MappingProxyType(
+        {
+            key: text
+            for key, text in load_message_templates(TEMPLATE_PATH).items()
+            if key != "line.suggestion"
+        }
+    )
+    with pytest.raises(ValueError) as error:
+        _built_suggestion(_suggestion_item(), templates)
+    assert str(error.value) == "no line for line.suggestion"
 
 
 def test_acceptable_label_with_a_document_lists_only_the_document_line() -> None:
