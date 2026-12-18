@@ -1,0 +1,23 @@
+[[clause]]
+number = "5.3"
+text = "The Developer will invoice the Agency at ⟦Email 1⟧ when each Milestone is delivered."
+
+[[clause]]
+number = "5.4"
+text = "Invoices will be paid within 60 days of the invoice date."
+
+[[clause]]
+number = "5.5"
+text = "The Agency will repay reasonable expenses that it has approved in writing before they are incurred, as set out in its expenses policy at https://docs.example.com/expenses-policy."
+
+[[clause]]
+number = "8.2"
+text = "Clause 8.1 does not apply to information that is public, that the receiving party already knew, or that the law requires it to share."
+
+[[clause]]
+number = "2.2"
+text = "This Agreement renews automatically for further 12-month periods unless either party gives 30 days' written notice before the end of the current period."
+
+[[clause]]
+number = "12.1"
+text = "Either party may end this Agreement with 14 days' written notice."
