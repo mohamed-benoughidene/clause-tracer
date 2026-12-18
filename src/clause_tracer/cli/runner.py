@@ -24,6 +24,7 @@ from clause_tracer.cli.events import (
 )
 from clause_tracer.cli.settings_file import SettingsGetter
 from clause_tracer.cli.steps import (
+    AiCaller,
     CallSettings,
     StepCall,
     StepSpec,
@@ -414,3 +415,19 @@ def sweep_running(store: ReviewStore, lock: EngineLock) -> tuple[ReviewId, ...]:
     if not lock.held:
         raise ValueError("the sweep needs the engine lock")
     return store.interrupt_running()
+
+
+def step_ai_caller(
+    *, review_id: ReviewId, step: str, deps: RunDeps, cancel: CancelCheck
+) -> AiCaller:
+    """An AI caller for one step outside a run; every call is saved as a raw record (D8)."""
+
+    return _StepAiCaller(
+        review_id=review_id, step=step, prompt_steps=(step,), deps=deps, cancel=cancel
+    )
+
+
+def step_call_settings(deps: RunDeps, review_id: ReviewId, step: str) -> CallSettings:
+    """The model and privacy mode of one step, as a run gives them."""
+
+    return _call_settings(deps, review_id, step)
