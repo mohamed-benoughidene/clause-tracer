@@ -93,6 +93,19 @@ def test_the_title_and_the_author_are_set() -> None:
         assert str(document.docinfo["/Author"]) == AUTHOR
 
 
+def test_the_pdf_title_is_not_escaped() -> None:
+    document = ReportDocument(
+        title="Acme & Sons <draft>",
+        blocks=(Block(BlockKind.LINE, "one line"),),
+        footer=FOOTER,
+        has_ai_text=False,
+    )
+    pdf = render_pdf(document, author=AUTHOR).pdf
+
+    with pikepdf.open(BytesIO(pdf)) as opened:
+        assert str(opened.docinfo["/Title"]) == "Acme & Sons <draft>"
+
+
 def test_the_fonts_are_embedded() -> None:
     document = _document(
         Block(BlockKind.TITLE, "A title"),

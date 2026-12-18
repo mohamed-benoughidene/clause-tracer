@@ -2290,7 +2290,7 @@ When this milestone is done, a `ReportInput` becomes the blocks of a one-page su
 
 **How it fits.** `core` holds the shapes of the input. `outputs` builds the blocks from the owner's words (`report_layout.py`, pure), draws them with ReportLab (`report_pdf.py`) and adds the mark with pikepdf (`report_mark.py`). All text is plain: it is escaped before ReportLab reads it as markup (Spec 6.2, Display). The font is DejaVu Sans, which draws the letters of most European languages and the signs `✓` and `✕`; the Vera font that ships with ReportLab lacks Greek and Cyrillic letters. ReportLab 5.1.2 has no tagged-PDF support in its open-source parts (the documentation names `rlextra`, a commercial package), so the PDF is not tagged: this is a known limit, and no promise of PDF/UA is made.
 
-- [ ] **S11-M5-T1: The shapes of a report in `core`**
+- [x] **S11-M5-T1: The shapes of a report in `core`**
   - **Build:** Create `src/clause_tracer/core/report.py` with exactly this content. In `src/clause_tracer/core/__init__.py`, import and list in `__all__`: `ReportInput`, `ReportItem`, `ReportMissing`, `ReportNotCovered`, `ReportSuggestion`. In `src/clause_tracer/core/tests/test_written_by.py`, add to `PLAIN_TEXT_FIELDS`, under the new comment `# The text of a report, built for one output and never stored.`: `"ReportItem.topic"`, `"ReportItem.clause_number"`, `"ReportItem.quote"`, `"ReportItem.why"`, `"ReportMissing.topic"`, `"ReportMissing.why"`, `"ReportNotCovered.clause_type"`, `"ReportSuggestion.clause_number"`, `"ReportInput.review_name"`, `"ReportInput.playbook_name"`.
 
 ```python
@@ -2390,7 +2390,7 @@ class ReportInput:
   - **Rules:** Constitution S3, ADR 0016 (the allow-list names every plain text field).
   - **Depends on:** S11-M1-T2
 
-- [ ] **S11-M5-T2: ReportLab becomes a runtime package**
+- [x] **S11-M5-T2: ReportLab becomes a runtime package**
   - **Build:** In `pyproject.toml`, delete the line `"reportlab==5.1.2",` from the `dev` group and add it to `dependencies`, between `"pypdfium2==5.15.2",` and `"spacy==3.8.18",`. In `scripts/check_licences.py`, add to `NAMED_EXCEPTIONS` the entry `"reportlab": "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc.",` after the `tqdm` entry (the text is the one that the installed package states; it was run in a scratch copy and `check_licences.py` then prints `licences: ok (73 packages)`; without the entry it exits 1). Run `.venv/bin/uv lock` and `.venv/bin/uv sync`, and commit `uv.lock`. Add to the ADR 0007 history line a dated note that ReportLab is a runtime package (it was a fixture tool only until stage 11; ADR 0007 chose it for the report).
   - **Files:** `pyproject.toml`, `uv.lock`, `scripts/check_licences.py`, `tests/test_check_licences.py` (if it counts the named exceptions, change the count), `docs/adr/0007-*.md`.
   - **Tests first:** `.venv/bin/uv run python scripts/check_licences.py` exits 0 and prints `licences: ok`.
@@ -2398,7 +2398,7 @@ class ReportInput:
   - **Rules:** ADR 0007 (licence rule: a named exception is allowed only when the package states the exact text), Constitution B3. **Owner:** the new named exception is a licence decision; it needs the owner's yes before the task starts (open question 8).
   - **Depends on:** None
 
-- [ ] **S11-M5-T3: The font files**
+- [x] **S11-M5-T3: The font files**
   - **Build:** Create the folder `src/clause_tracer/outputs/fonts/`. Copy into it `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf` from `/usr/share/fonts/truetype/dejavu/` (Debian `fonts-dejavu-core` 2.37-8). Check each file with `sha256sum` before it is used: `DejaVuSans.ttf` must be `57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e` (759720 bytes) and `DejaVuSans-Bold.ttf` must be `a4c5bc453ca281d90ea079e596da7ae0dfeb5777497c29ec254e76d97ff6f890` (708920 bytes). If a file does not match, stop and ask the owner. Copy `/usr/share/doc/fonts-dejavu-core/copyright` to `src/clause_tracer/outputs/fonts/LICENSE.txt`. Create `src/clause_tracer/outputs/fonts/manifest.toml`: `[files]` with `"DejaVuSans.ttf" = "<sha256>"` and `"DejaVuSans-Bold.ttf" = "<sha256>"` (the two values above), and the comment `# DejaVu fonts 2.37, from Debian fonts-dejavu-core 2.37-8. The licence is in LICENSE.txt (Bitstream Vera licence; the DejaVu changes are in the public domain).` Add a section "Fonts" to `src/clause_tracer/outputs/README.md` that says where the files come from and that stage 12 packaging must include the folder.
   - **Files:** `src/clause_tracer/outputs/fonts/DejaVuSans.ttf`, `src/clause_tracer/outputs/fonts/DejaVuSans-Bold.ttf`, `src/clause_tracer/outputs/fonts/LICENSE.txt`, `src/clause_tracer/outputs/fonts/manifest.toml`, `src/clause_tracer/outputs/tests/test_fonts.py`, `src/clause_tracer/outputs/README.md`.
   - **Tests first:** in `test_fonts.py`: `test_the_font_files_match_the_manifest` (the SHA-256 of each file in the folder equals its manifest entry, and the folder holds no other `.ttf` file); `test_the_licence_file_names_the_bitstream_licence` (`"Bitstream Vera"` is in `LICENSE.txt`); `test_the_font_draws_the_signs_of_the_report` (with `reportlab.pdfbase.ttfonts.TTFont("t", <path>)`, each of `✓ ✕ Ł é ø € § ⟦ ⟧ “ ” · … ž Ω ж` has `ord(character) in font.face.charToGlyph`; this was run in a scratch copy and all 14 are present).
@@ -2441,7 +2441,7 @@ class ReportInput:
   - **Rules:** Constitution T11, ADR 0011 (code writes the words), `docs/ux-copy.md`.
   - **Depends on:** S11-M5-T5
 
-- [ ] **S11-M5-T5: The layout of the report in `outputs`**
+- [x] **S11-M5-T5: The layout of the report in `outputs`**
   - **Build:** Create `src/clause_tracer/outputs/report_layout.py` with exactly this content.
 
 ```python
@@ -2776,7 +2776,7 @@ def report_text(document: ReportDocument) -> str:
   - **Rules:** Spec 4.7 (Report), Spec 6.2 (Display), ADR 0011, ADR 0016, Constitution B3, T11.
   - **Depends on:** S11-M5-T1
 
-- [ ] **S11-M5-T6: The PDF**
+- [x] **S11-M5-T6: The PDF**
   - **Build:** Create `src/clause_tracer/outputs/report_pdf.py` with exactly this content.
 
 ```python
@@ -2919,7 +2919,7 @@ def render_pdf(document: ReportDocument, *, author: str) -> RenderedReport:
   - **Rules:** Spec 6.2 (Display: plain text, never links), ADR 0007, ADR 0016.
   - **Depends on:** S11-M5-T2, S11-M5-T3, S11-M5-T5
 
-- [ ] **S11-M5-T7: The written-by mark**
+- [x] **S11-M5-T7: The written-by mark**
   - **Build:** Create `src/clause_tracer/outputs/report_mark.py` with exactly this content.
 
 ```python
@@ -3947,3 +3947,7 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M4-T3 | The test of a swapped web address uses `other.example.com` | `WEB_ADDRESS_PATTERN` does not match a bare `other.example` | No |
 | 18 Dec 2026 | S11-M4-T5 | The state tests build label items only, and test a suggestion wording through `labels_digest`; one test makes a Draft review row first | T2 was not built when the box wrote them; the T6 tests build a suggestion line with the real templates | No |
 | 18 Dec 2026 | S11-M4-T6 | The test of a new personal item in the message uses a friendly tone | The privacy trim shortens the planted span in the formal greeting | No |
+| 18 Dec 2026 | S11-M5-T2 | The ADR 0007 amendment was already in the branch, so it was not edited; the exception entry in `check_licences.py` is split over two lines | One line was over the 100-character limit | No |
+| 18 Dec 2026 | S11-M5-T7 | The architecture test of `ingest` lets `outputs/report_mark.py` import pikepdf, ReportLab leaves its dev-tools list, and the host-string test allows `iptc.org` and `cv.iptc.org` for that file | The code of T7 imports pikepdf in `outputs`; T2 moves ReportLab to the runtime group; the plan did not list these test changes | No: test-only; a record of an architecture rule that changed |
+| 18 Dec 2026 | S11-M2-T1 | The property test counts overlapping matches with `startswith` (a fix by the box in M5) | `str.count` misses overlapping matches, which `apply_edits` counts | No |
+| 18 Dec 2026 | S11-M5-T6 | The PDF title, the footer and the AI line are not XML-escaped; only paragraph text is (review finding) | The plan's code escaped them all, so the title showed `&amp;` | Yes: fixed after the code review |

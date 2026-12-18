@@ -86,15 +86,18 @@ def render_pdf(document: ReportDocument, *, author: str) -> RenderedReport:
     everything = "\n".join([document.title, document.footer, *(b.text for b in document.blocks)])
     missing = _missing(everything)
 
-    def safe(text: str) -> str:
+    def plain(text: str) -> str:
         for character in missing:
             text = text.replace(character, REPLACEMENT)
-        return escape(text)
+        return text
+
+    def safe(text: str) -> str:
+        return escape(plain(text))
 
     styles = _styles()
     story = [Paragraph(safe(block.text), styles[block.kind]) for block in document.blocks]
-    footer = safe(document.footer)
-    ai_texts = [safe(block.text) for block in document.blocks if block.kind is BlockKind.AI_LINE]
+    footer = plain(document.footer)
+    ai_texts = [plain(block.text) for block in document.blocks if block.kind is BlockKind.AI_LINE]
     ai_lines = simpleSplit(ai_texts[0], REGULAR, 8, TEXT_WIDTH) if ai_texts else []
     buffer = BytesIO()
 
@@ -114,7 +117,7 @@ def render_pdf(document: ReportDocument, *, author: str) -> RenderedReport:
         rightMargin=20 * mm,
         topMargin=18 * mm,
         bottomMargin=LEGAL_LINE_MARGIN + 6 * mm + len(ai_lines) * AI_LINE_HEIGHT,
-        title=safe(document.title),
+        title=plain(document.title),
         author=author,
         invariant=1,
     )
