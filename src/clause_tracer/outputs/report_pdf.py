@@ -20,12 +20,19 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate
 
-from clause_tracer.outputs.report_layout import BlockKind, ReportDocument
+from clause_tracer.core import Level
+from clause_tracer.outputs.report_layout import Block, BlockKind, ReportDocument
 
 FONT_FOLDER: Final[Path] = Path(__file__).resolve().parent / "fonts"
 REGULAR: Final[str] = "DejaVuSans"
 BOLD: Final[str] = "DejaVuSans-Bold"
 REPLACEMENT: Final[str] = chr(0xFFFD)
+HIGHLIGHT: Final[dict[Level, str]] = {
+    Level.WALK_AWAY: "#F8E3E1",
+    Level.UNSURE: "#FCEFD2",
+    Level.ACCEPTABLE: "#E3ECF8",
+    Level.PREFERRED: "#E3F1E7",
+}
 LEGAL_LINE_MARGIN: Final[float] = 14 * mm
 AI_LINE_HEIGHT: Final[float] = 4 * mm
 TEXT_WIDTH: Final[float] = A4[0] - 40 * mm
@@ -70,6 +77,7 @@ def _styles() -> dict[BlockKind, ParagraphStyle]:
         BlockKind.CHANGE: ParagraphStyle("change", parent=base, leftIndent=10),
         BlockKind.NOTE: ParagraphStyle("note", parent=base, leftIndent=10),
         BlockKind.LINE: ParagraphStyle("line", parent=base, spaceAfter=3),
+        BlockKind.CONTRACT: ParagraphStyle("contract", parent=base, leading=16, spaceAfter=4),
     }
 
 
@@ -94,8 +102,21 @@ def render_pdf(document: ReportDocument, *, author: str) -> RenderedReport:
     def safe(text: str) -> str:
         return escape(plain(text))
 
+    def markup(block: Block) -> str:
+        if not block.runs:
+            return safe(block.text)
+        pieces: list[str] = []
+        for run in block.runs:
+            text = safe(run.text)
+            if run.is_marker:
+                text = f"<b>{text}</b>"
+            elif run.level is not None:
+                text = f'<font backColor="{HIGHLIGHT[run.level]}">{text}</font>'
+            pieces.append(text)
+        return "".join(pieces)
+
     styles = _styles()
-    story = [Paragraph(safe(block.text), styles[block.kind]) for block in document.blocks]
+    story = [Paragraph(markup(block), styles[block.kind]) for block in document.blocks]
     footer = plain(document.footer)
     ai_texts = [plain(block.text) for block in document.blocks if block.kind is BlockKind.AI_LINE]
     ai_lines = simpleSplit(ai_texts[0], REGULAR, 8, TEXT_WIDTH) if ai_texts else []

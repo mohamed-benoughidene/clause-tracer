@@ -5,8 +5,10 @@ from typing import Any
 
 import pdfplumber
 import pikepdf
+import pytest
 
-from clause_tracer.outputs.report_layout import Block, BlockKind, ReportDocument
+from clause_tracer.core import Level
+from clause_tracer.outputs.report_layout import Block, BlockKind, ReportDocument, Run
 from clause_tracer.outputs.report_pdf import render_pdf
 
 TITLE = "Review report"
@@ -83,6 +85,42 @@ def test_tags_and_ampersands_are_drawn_as_written() -> None:
     text = _page_texts(render_pdf(document, author=AUTHOR).pdf)[0]
 
     assert "<b>60</b> days & more" in text
+
+
+def test_a_highlight_is_drawn() -> None:
+    document = _document(
+        Block(
+            BlockKind.CONTRACT,
+            "Pay within 60 days.",
+            (
+                Run(text="Pay within ", level=None, is_marker=False),
+                Run(text="60 days", level=Level.WALK_AWAY, is_marker=False),
+                Run(text=".", level=None, is_marker=False),
+            ),
+        )
+    )
+
+    pdf = render_pdf(document, author=AUTHOR).pdf
+
+    with pdfplumber.open(BytesIO(pdf)) as opened:
+        colors = [
+            tuple(rect["non_stroking_color"])
+            for page in opened.pages
+            for rect in page.rects
+            if rect["non_stroking_color"] is not None
+        ]
+    assert any(color == pytest.approx((0.972549, 0.890196, 0.882353)) for color in colors)
+
+
+def test_the_contract_text_is_escaped() -> None:
+    line = "a <b>x</b> & y"
+    document = _document(
+        Block(BlockKind.CONTRACT, line, (Run(text=line, level=None, is_marker=False),))
+    )
+
+    text = _page_texts(render_pdf(document, author=AUTHOR).pdf)[0]
+
+    assert line in text
 
 
 def test_the_title_and_the_author_are_set() -> None:

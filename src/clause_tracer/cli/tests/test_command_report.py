@@ -7,11 +7,13 @@ from typing import cast
 
 import pdfplumber
 import pikepdf
+import pytest
 
 from clause_tracer.cli.__main__ import main
 from clause_tracer.cli.commands import review
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.report_input import build_report_input
 from clause_tracer.cli.review_parts import load_review_parts
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
@@ -249,3 +251,76 @@ def test_a_report_with_a_suggestion_lists_it(tmp_path: Path) -> None:
     text = _pdf_text(output)
     assert "Suggestions" in text
     assert text.index("Payment is due in 30 days.") > text.index("Suggestions")
+
+
+def _rect_colors(path: Path) -> list[tuple[float, ...]]:
+    with pdfplumber.open(path) as opened:
+        return [
+            tuple(rect["non_stroking_color"])
+            for page in opened.pages
+            for rect in page.rects
+            if rect["non_stroking_color"] is not None
+        ]
+
+
+def test_the_full_format_is_saved(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    _clear(env)
+    output = tmp_path / "report.pdf"
+
+    assert _run(env, review_id, output, "--format", "full") == 0
+
+    with pdfplumber.open(output) as opened:
+        pages = [page.extract_text() or "" for page in opened.pages]
+    assert len(pages) >= 4
+    assert all("Not legal advice" in text for text in pages)
+
+
+def test_the_full_report_highlights_the_quote(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    _clear(env)
+    output = tmp_path / "report.pdf"
+    assert _run(env, review_id, output, "--format", "full") == 0
+
+    assert len(set(_rect_colors(output))) >= 2
+
+
+def test_the_full_report_has_the_marker_after_the_quote(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    _clear(env)
+    output = tmp_path / "report.pdf"
+    with open_engine(env) as engine:
+        parts = load_review_parts(engine.store, review_id)
+    assert parts is not None
+    summary = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    number = next(
+        index
+        for index, item in enumerate(summary.items, start=1)
+        if item.quote is not None and item.quote.startswith("Invoices will be paid")
+    )
+
+    assert _run(env, review_id, output, "--format", "full") == 0
+
+    assert f"invoice date.[{number}]" in _pdf_text(output)
+
+
+def test_the_full_report_has_the_mark_and_the_unencrypted_notice(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    _clear(env)
+    output = tmp_path / "report.pdf"
+
+    assert _run(env, review_id, output, "--format", "full") == 0
+
+    with pikepdf.open(output) as document, document.open_metadata() as metadata:
+        assert metadata[f"{{{IPTC_NAMESPACE}}}DigitalSourceType"] == COMPOSITE_SYNTHETIC
+    assert _stderr(env).splitlines()[0] == plain_words("report_notice", None, {})
+
+
+def test_a_bad_format_is_a_usage_error(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    _clear(env)
+
+    with pytest.raises(SystemExit) as excinfo:
+        _run(env, review_id, tmp_path / "report.pdf", "--format", "pdf")
+
+    assert excinfo.value.code == 2
