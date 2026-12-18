@@ -231,6 +231,13 @@ class TextSlot(StrEnum):
     REWRITE = "rewrite"
 
 
+class Tone(StrEnum):
+    """The tone of the message (Spec 4.7)."""
+
+    FRIENDLY = "friendly"
+    FORMAL = "formal"
+
+
 class ScanFinding(StrEnum):
     """What an output scan found. An empty tuple means the text passed."""
 

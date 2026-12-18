@@ -28,6 +28,7 @@ from clause_tracer.core import (
     SegmentKind,
     SideTextKind,
     TextSlot,
+    Tone,
     Unit,
     WrittenBy,
 )
@@ -144,6 +145,10 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
     ),
     CorrectionAction: ("ADD", "KEEP", "RESTORE", "MERGE", "SPLIT"),
 }
+
+
+def test_tone_values() -> None:
+    assert [member.value for member in Tone] == ["friendly", "formal"]
 
 
 def test_enum_members_match_system_design() -> None:

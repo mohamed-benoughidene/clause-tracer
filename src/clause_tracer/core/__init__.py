@@ -72,6 +72,7 @@ from clause_tracer.core.enums import (
     SegmentKind,
     SideTextKind,
     TextSlot,
+    Tone,
     Unit,
     WrittenBy,
 )
@@ -430,6 +431,7 @@ __all__: list[str] = [
     "StepInputs",
     "StorageCorruptError",
     "TextSlot",
+    "Tone",
     "ToolLabel",
     "TrackedChange",
     "UNSURE_REASONS",
