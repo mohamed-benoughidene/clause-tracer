@@ -1,0 +1,180 @@
+# The report cases (S11-M5-T4). Only the owner edits this file (Constitution T11).
+# Each row: the fields of ReportInput and the exact report_text. A missing clause_number, quote, your_label or note key means None.
+# An item has decision (looks_right, ask_about_it, changed, does_not_matter) or none for not checked; note_text and note_by (code, ai or user) make its note.
+# A suggestion has after_text, after_by and state (not_rechecked, checked or unsure). playbook_as_of is a UTC time.
+# Every one of the 30 entries of outputs/templates/report.toml is used by at least one row.
+
+# one of each kind: walk-away, pencilled unsure, no clause number, a note, Missing, Not covered, two suggestions, Private mode on
+[[case]]
+id = "everything-private-on"
+review_name = "Development agreement"
+playbook_name = "Freelance developer"
+playbook_as_of = 2026-12-18T10:05:00Z
+private_mode = true
+include_notes = true
+expected = '''Review report · Development agreement
+
+Playbook “Freelance developer”, as of 2026-12-18 10:05 UTC · Private mode: On
+
+Parts of this report were written by AI. Every quote and number from the contract was checked.
+
+Not checked yet: 1.
+
+Walk-away 2 · Unsure 1 · Acceptable 0 · Preferred 1
+
+Days until I'm paid, from invoice date · § 5.4 · Walk-away
+
+“Payment is due within 60 days of the invoice date.”
+
+The contract says 60 days. Your playbook accepts up to 30.
+
+You checked this label and kept it.
+
+My liability is capped · § 11.1 · Unsure (pencilled)
+
+“Liability is limited to the fees paid, except as set out in the Master Agreement.”
+
+The cap is the fees paid, but another document can change it.
+
+You checked this label: ask about it.
+
+Who owns the code · Preferred
+
+The contract hands over the code on payment.
+
+You changed this to Preferred.
+
+Your note: Fine with me.
+
+Missing · 1
+
+Late payment fee: The contract does not mention a fee for late payment.
+
+Not covered · 3
+
+Start, length and renewal: 1
+
+Dispute resolution: 2
+
+Suggestions
+
+§ 11.1: Liability is capped at the fees paid in the last 12 months. · Unsure
+
+Payment is due within 30 days of the invoice date. · Not re-checked
+
+Private mode: On · Not legal advice. Check every result yourself.
+'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid, from invoice date"
+clause_number = "5.4"
+level = "walk_away"
+pencilled = false
+why_by_ai = false
+quote = "Payment is due within 60 days of the invoice date."
+why = "The contract says 60 days. Your playbook accepts up to 30."
+decision = "looks_right"
+[[case.items]]
+position_id = "2"
+topic = "My liability is capped"
+clause_number = "11.1"
+level = "unsure"
+pencilled = true
+why_by_ai = true
+quote = "Liability is limited to the fees paid, except as set out in the Master Agreement."
+why = "The cap is the fees paid, but another document can change it."
+decision = "ask_about_it"
+[[case.items]]
+position_id = "3"
+topic = "Who owns the code"
+level = "acceptable"
+pencilled = false
+why_by_ai = false
+why = "The contract hands over the code on payment."
+decision = "changed"
+your_label = "preferred"
+note_text = "Fine with me."
+note_by = "user"
+[[case.missing]]
+topic = "Late payment fee"
+why = "The contract does not mention a fee for late payment."
+level = "walk_away"
+[[case.not_covered]]
+clause_type = "Start, length and renewal"
+count = 1
+[[case.not_covered]]
+clause_type = "Dispute resolution"
+count = 2
+[[case.suggestions]]
+clause_number = "11.1"
+after_text = "Liability is capped at the fees paid in the last 12 months."
+after_by = "ai"
+state = "unsure"
+[[case.suggestions]]
+after_text = "Payment is due within 30 days of the invoice date."
+after_by = "ai"
+state = "not_rechecked"
+
+# Private mode off, no notes shown, an acceptable and a preferred label, a decision that it does not matter, a checked suggestion by the user (no AI line)
+[[case]]
+id = "no-ai-private-off"
+review_name = "Design contract"
+playbook_name = "Freelance designer"
+playbook_as_of = 2026-12-18T10:05:00Z
+private_mode = false
+include_notes = false
+expected = '''Review report · Design contract
+
+Playbook “Freelance designer”, as of 2026-12-18 10:05 UTC · Private mode: Off
+
+Walk-away 0 · Unsure 0 · Acceptable 1 · Preferred 1
+
+Days until I'm paid · § 5.4 · Acceptable
+
+“Payment is due within 30 days.”
+
+The contract says 30 days, within your limit.
+
+You checked this label: it doesn't matter for this deal.
+
+Who owns the work · § 8.1 · Preferred
+
+“All rights pass to the client on payment.”
+
+This is the wording your playbook prefers.
+
+You checked this label and kept it.
+
+Suggestions
+
+§ 8.1: All rights pass on full payment.
+
+Private mode: Off · Not legal advice. Check every result yourself.
+'''
+[[case.items]]
+position_id = "1"
+topic = "Days until I'm paid"
+clause_number = "5.4"
+level = "acceptable"
+pencilled = false
+why_by_ai = false
+quote = "Payment is due within 30 days."
+why = "The contract says 30 days, within your limit."
+decision = "does_not_matter"
+note_text = "Skip"
+note_by = "user"
+[[case.items]]
+position_id = "2"
+topic = "Who owns the work"
+clause_number = "8.1"
+level = "preferred"
+pencilled = false
+why_by_ai = false
+quote = "All rights pass to the client on payment."
+why = "This is the wording your playbook prefers."
+decision = "looks_right"
+[[case.suggestions]]
+clause_number = "8.1"
+after_text = "All rights pass on full payment."
+after_by = "user"
+state = "checked"

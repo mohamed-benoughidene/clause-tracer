@@ -196,6 +196,13 @@ from clause_tracer.core.ports import (
     SecretStore,
 )
 from clause_tracer.core.quote_fold import fold_for_quote_check
+from clause_tracer.core.report import (
+    ReportInput,
+    ReportItem,
+    ReportMissing,
+    ReportNotCovered,
+    ReportSuggestion,
+)
 from clause_tracer.core.request_hash import (
     canonical_json_bytes,
     request_json_bytes,
@@ -411,6 +418,11 @@ __all__: list[str] = [
     "ReasonCode",
     "RecordId",
     "ReplayAiClient",
+    "ReportInput",
+    "ReportItem",
+    "ReportMissing",
+    "ReportNotCovered",
+    "ReportSuggestion",
     "ReviewCancelled",
     "ReviewId",
     "ReviewNotFoundError",

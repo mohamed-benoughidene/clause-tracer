@@ -133,7 +133,8 @@ def test_a_unique_slice_replaced_by_itself_is_no_change(text: str, data: st.Data
     start = data.draw(st.integers(min_value=0, max_value=len(text)))
     end = data.draw(st.integers(min_value=start, max_value=len(text)))
     piece = text[start:end]
-    assume(text.count(piece) == 1)
+    occurrences = sum(1 for index in range(len(text) + 1) if text.startswith(piece, index))
+    assume(occurrences == 1)
     assert apply_edits(text, [(piece, piece)]) == EditsRefused(
         problem=EditProblem.NO_CHANGE, edit_number=0
     )

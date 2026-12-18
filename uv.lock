@@ -411,6 +411,7 @@ dependencies = [
     { name = "presidio-analyzer" },
     { name = "pydantic" },
     { name = "pypdfium2" },
+    { name = "reportlab" },
     { name = "spacy" },
     { name = "sqlcipher3" },
 ]
@@ -426,7 +427,6 @@ dev = [
     { name = "pillow" },
     { name = "pytest" },
     { name = "pytest-socket" },
-    { name = "reportlab" },
     { name = "ruff" },
     { name = "uv" },
 ]
@@ -444,6 +444,7 @@ requires-dist = [
     { name = "presidio-analyzer", specifier = "==2.2.366" },
     { name = "pydantic", specifier = ">=2.14.3" },
     { name = "pypdfium2", specifier = "==5.15.2" },
+    { name = "reportlab", specifier = "==5.1.2" },
     { name = "spacy", specifier = "==3.8.18" },
     { name = "sqlcipher3", specifier = "==0.6.5" },
 ]
@@ -459,7 +460,6 @@ dev = [
     { name = "pillow", specifier = "==13.0.0" },
     { name = "pytest" },
     { name = "pytest-socket", specifier = "==0.8.1" },
-    { name = "reportlab", specifier = "==5.1.2" },
     { name = "ruff" },
     { name = "uv" },
 ]

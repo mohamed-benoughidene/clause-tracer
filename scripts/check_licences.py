@@ -47,6 +47,9 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
     "sqlcipher3": "Zlib",
     "certifi": "MPL-2.0",
     "tqdm": "MPL-2.0 AND MIT",
+    "reportlab": (
+        "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc."
+    ),
 }
 
 # SHA-256 of the package's LICENSE file, line endings normalised to LF (the

@@ -101,6 +101,17 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "Wording.text",
         # A panel sentence, with its written_by field beside it (ADR 0016).
         "PanelText.text",
+        # The text of a report, built for one output and never stored.
+        "ReportItem.topic",
+        "ReportItem.clause_number",
+        "ReportItem.quote",
+        "ReportItem.why",
+        "ReportMissing.topic",
+        "ReportMissing.why",
+        "ReportNotCovered.clause_type",
+        "ReportSuggestion.clause_number",
+        "ReportInput.review_name",
+        "ReportInput.playbook_name",
     }
 )
 

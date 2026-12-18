@@ -57,6 +57,33 @@ SHA-256 in its manifest), the slots, the reply model and the checks. It is pure;
 `tests/tables/message_cases.toml` is the owner's table of expected messages.
 Stage 8 builds the message; no screen shows it yet.
 
+## The report
+- `ReportInput` (from `core`) holds everything one report needs: the review and
+  playbook names, the snapshot time, the mode, whether notes are printed, the
+  items, the Missing positions, the not-covered counts and the suggestions.
+- `load_report_templates(path)` reads `templates/report.toml`: one
+  `[entry."<key>"]` table with a `text`. It raises `ValueError` for an entry
+  with no text, a slot outside the closed list, or a missing required entry.
+  The slots are `review`, `playbook`, `when`, `mode`, `count`, `label`,
+  `topic`, `clause`, `text` and `type`.
+- `build_report(report, templates)` returns a `ReportDocument`: the title, the
+  blocks (each a `Block` with a `BlockKind` and plain text), the footer and
+  `has_ai_text`.
+- `report_text(document)` joins the blocks with one blank line and ends with
+  the footer and one newline.
+- `cut_quote` puts a quote on one line and cuts it at 160 characters at a
+  space. `shown_level` returns the label the user sees. `contains_ai_text` is
+  true for a pencilled label, an AI-written reason or an AI-written suggestion.
+- `REPORT_TEMPLATES_PATH` points at `templates/report.toml`.
+
+## Fonts
+`fonts/` holds `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf` (DejaVu 2.37, from
+Debian `fonts-dejavu-core` 2.37-8), with `LICENSE.txt` (the Bitstream Vera
+licence; the DejaVu changes are in the public domain) and `manifest.toml`
+(the SHA-256 of each file). The report draws with them: they cover most
+European letters and the signs `✓` and `✕`, which the Vera font that ships
+with ReportLab lacks. Stage 12 packaging must include the folder.
+
 ## Depends on
 core only.
 
