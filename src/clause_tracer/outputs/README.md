@@ -57,6 +57,14 @@ SHA-256 in its manifest), the slots, the reply model and the checks. It is pure;
 `tests/tables/message_cases.toml` is the owner's table of expected messages.
 Stage 8 builds the message; no screen shows it yet.
 
+## Fonts
+`fonts/` holds `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf` (DejaVu 2.37, from
+Debian `fonts-dejavu-core` 2.37-8), with `LICENSE.txt` (the Bitstream Vera
+licence; the DejaVu changes are in the public domain) and `manifest.toml`
+(the SHA-256 of each file). The report draws with them: they cover most
+European letters and the signs `✓` and `✕`, which the Vera font that ships
+with ReportLab lacks. Stage 12 packaging must include the folder.
+
 ## Depends on
 core only.
 
