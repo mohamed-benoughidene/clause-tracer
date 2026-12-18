@@ -41,6 +41,7 @@ from clause_tracer.core import (
     SuggestionState,
     Unit,
     WordsRule,
+    WrittenBy,
 )
 from clause_tracer.ingest import read_pasted_text, split_clauses
 from clause_tracer.links import map_links
@@ -312,6 +313,19 @@ def test_a_new_name_in_the_new_wording_is_saved_not_rechecked() -> None:
     assert result.suggestion.state is SuggestionState.NOT_RECHECKED
     assert result.suggestion.levels == ()
     assert [request.step for request in ai.requests] == ["rewrite"]
+
+
+def test_the_saved_instruction_is_the_text_as_typed() -> None:
+    instruction = "Use Brightline Studio Ltd as the name in this clause."
+    result, _ai, _store = _rewrite(
+        {"rewrite": [GOOD], "extract": [EXTRACT], "judge": [JUDGE]},
+        instruction=instruction,
+    )
+    assert isinstance(result, SuggestionSaved)
+    saved = result.suggestion.instruction
+    assert saved is not None
+    assert saved.text == instruction
+    assert saved.written_by is WrittenBy.USER
 
 
 def test_a_second_suggestion_replaces_the_first() -> None:
