@@ -17,6 +17,7 @@ from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.commands import (
     LogFaults,
+    _detector_for,
     _latest_parties,
     run_sent,
     screen_text,
@@ -26,9 +27,11 @@ from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
-from clause_tracer.cli.runner import check_steps
+from clause_tracer.cli.rewrite import recheck_suggestions
+from clause_tracer.cli.runner import check_steps, run_steps
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
+    MatchOutcome,
     Party,
     Playbook,
     PositionCheck,
@@ -126,7 +129,24 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             carried,
             party_kept=not party_changed,
         )
-        return run_sent(env, engine, row)
+        result = run_sent(env, engine, row)
+        if result is ExitCode.OK:
+            flag = env.new_cancel_flag()
+            outputs = run_steps(review_id, sent_steps_for(env, engine, row), engine.deps, flag)
+            matches = outputs["match"]
+            if not isinstance(matches, MatchOutcome):
+                raise TypeError("the match step did not return its outcome")
+            recheck_suggestions(
+                review_id=review_id,
+                outputs=outputs,
+                playbook=current,
+                matches=matches,
+                parties=parties,
+                deps=engine.deps,
+                detector=_detector_for(env, engine, review_id),
+                cancel=flag,
+            )
+        return result
 
 
 def _ask_party(

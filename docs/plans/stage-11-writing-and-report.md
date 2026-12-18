@@ -788,7 +788,7 @@ When this milestone is done, code in `cli` can take one clause and an optional i
 
 **What Re-run does.** Re-run re-checks each saved suggestion after the sent review has run again, as the owner accepted. It makes AI calls, so it runs only where `rerun` already runs: `rerun` refuses with `sending_closed` while sending is closed, and its tests use a fake AI client.
 
-- [ ] **S11-M3-T1: What a rewrite aims at**
+- [x] **S11-M3-T1: What a rewrite aims at**
   - **Build:** Create `src/clause_tracer/cli/rewrite_points.py` with exactly this content:
 
 ```python
@@ -912,7 +912,7 @@ def rewrite_text_of(clause: Clause, placeholder: PlaceholderText, sent: SentText
   - **Rules:** Constitution P2, ADR 0004.
   - **Depends on:** S11-M2-T4
 
-- [ ] **S11-M3-T2: The AI call and its retry**
+- [x] **S11-M3-T2: The AI call and its retry**
   - **Build:** Create `src/clause_tracer/cli/rewrite_call.py` with exactly this content. Add to the end of `src/clause_tracer/cli/runner.py` (and `AiCaller` to its import from `clause_tracer.cli.steps`) these two functions, so a call outside a run is saved as a raw record like any other (D8):
 
 ```python
@@ -1066,7 +1066,7 @@ def request_rewrite(
   - **Rules:** Spec 6.2 ("Retries"), Constitution D8, ADR 0005 (the one re-ask lives in the step), ADR 0004.
   - **Depends on:** S11-M3-T1
 
-- [ ] **S11-M3-T3: The reference check**
+- [x] **S11-M3-T3: The reference check**
   - **Build:** Create `src/clause_tracer/cli/rewrite_references.py` with exactly this content:
 
 ```python
@@ -1165,7 +1165,7 @@ def reference_flags(
   - **Rules:** Spec 4.6, report question 7, Constitution B3.
   - **Depends on:** S11-M1-T2
 
-- [ ] **S11-M3-T4: The name gate**
+- [x] **S11-M3-T4: The name gate**
   - **Build:** Create `src/clause_tracer/cli/rewrite_gate.py` with:
     - `@dataclass(frozen=True, slots=True, kw_only=True) class GateClear` with `text: str`: the text with every known name replaced by its placeholder.
     - `@dataclass(frozen=True, slots=True, kw_only=True) class GateNeedsConfirmation` with `items: tuple[PiiSuggestion, ...]`.
@@ -1179,7 +1179,7 @@ def reference_flags(
 
     How the user confirms a new item has no command in stage 11. Until a stage 12 command exists, `GateNeedsConfirmation` stops the rewrite: nothing is sent and nothing is saved (open question 6).
 
-- [ ] **S11-M3-T5: The re-check**
+- [x] **S11-M3-T5: The re-check**
   - **Build:** Create `src/clause_tracer/cli/rewrite_recheck.py` with exactly this content:
 
 ```python
@@ -1327,7 +1327,7 @@ def recheck_wording(
   - **Rules:** Spec 4.6, Constitution B3 (code picks the label), D4.
   - **Depends on:** S11-M3-T1, S11-M1-T2
 
-- [ ] **S11-M3-T6: The rewrite of one clause, and Re-run**
+- [x] **S11-M3-T6: The rewrite of one clause, and Re-run**
   - **Build:** Create `src/clause_tracer/cli/rewrite.py` with these names and rules.
     - `class NotRewritable(StrEnum)`: `CLAUSE_NOT_FOUND = "clause_not_found"`, `HIDDEN_TEXT = "hidden_text"`, `NOTHING_TO_AIM_AT = "nothing_to_aim_at"`.
     - Frozen dataclasses (`slots=True, kw_only=True`): `SuggestionSaved` with `suggestion: Suggestion`; `NotAllowed` with `reason: NotRewritable`. `GateNeedsConfirmation` is the class of T4.
@@ -3938,3 +3938,8 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M1-T2 | `SuggestionLevel` is also listed in the `core` README | Constitution S3: every shape is listed | No |
 | 18 Dec 2026 | S11-M2-T1 | The property test draws start and end from the text length with `st.data()` and keeps the `assume` on a unique slice | Independent start and length strategies filtered almost every input and failed the Hypothesis health check | No: the assertion is the plan's |
 | 18 Dec 2026 | S11-M2-T2 | `test_the_prompt_uses_exactly_the_slots` and `test_no_instruction_gives_none_given` pass one point | `rewrite_slots` raises when there is neither a point nor an instruction | No: the expected values are the plan's |
+| 18 Dec 2026 | S11-M3-T4 | The test builds its own `read` and `anonymise` outputs from the sample contract | The helper `steps_for_tests.py` that the plan names does not exist | No |
+| 18 Dec 2026 | S11-M3-T5 | The test of a placeholder in the wording asserts that the clause text is escaped and that the placeholder mark appears at most once | The prompt's placeholder rule gives a mark as its own example, so no request can be free of it | No |
+| 18 Dec 2026 | S11-M3-T6 | `test_rewrite.py` builds the review outputs from the sample contract with a made match outcome, not with the stage 8 scripted sent review | The scripted sent review is heavy; each branch of `rewrite_with_ai` is still tested | No |
+| 18 Dec 2026 | S11-M3-T6 | A saved suggestion keeps the instruction as the user typed it (review finding; the box first saved the placeholder form) | Plan line 120 and the `core` README say the text as typed | Yes: fixed after the code review |
+| 18 Dec 2026 | S11-M3-T1, T2, T6 | The box did not see the tests fail first | A process gap of the box; the tests pass and the code review found no gap in them | No |
