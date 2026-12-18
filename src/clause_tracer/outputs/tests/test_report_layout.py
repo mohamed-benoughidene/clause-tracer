@@ -1,8 +1,10 @@
 """The report layout, built by code from the templates (S11-M5-T5)."""
 
+import tomllib
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -375,3 +377,71 @@ def test_the_report_is_the_same_twice() -> None:
     report = _report(items=(_item(),))
 
     assert build_report(report, templates) == build_report(report, templates)
+
+
+HERE = Path(__file__).resolve().parent
+CASES_PATH = HERE / "tables" / "report_cases.toml"
+TEMPLATE_PATH = HERE.parent / "templates" / "report.toml"
+
+
+def _note(row: Mapping[str, Any]) -> Wording | None:
+    if "note_text" not in row:
+        return None
+    return Wording(text=row["note_text"], written_by=WrittenBy(row["note_by"]))
+
+
+def _case_item(row: Mapping[str, Any]) -> ReportItem:
+    return ReportItem(
+        position_id=PositionId(row["position_id"]),
+        topic=row["topic"],
+        clause_number=row.get("clause_number"),
+        level=Level(row["level"]),
+        pencilled=row["pencilled"],
+        why_by_ai=row["why_by_ai"],
+        quote=row.get("quote"),
+        why=row["why"],
+        decision=CheckDecision(row["decision"]) if "decision" in row else None,
+        your_label=Level(row["your_label"]) if "your_label" in row else None,
+        note=_note(row),
+    )
+
+
+def _case_input(row: Mapping[str, Any]) -> ReportInput:
+    return ReportInput(
+        review_name=row["review_name"],
+        playbook_name=row["playbook_name"],
+        playbook_as_of=row["playbook_as_of"],
+        private_mode=row["private_mode"],
+        include_notes=row["include_notes"],
+        items=tuple(_case_item(item) for item in row.get("items", [])),
+        missing=tuple(
+            ReportMissing(
+                topic=m["topic"],
+                why=m["why"],
+                level=Level(m["level"]),
+                decision=CheckDecision(m["decision"]) if "decision" in m else None,
+            )
+            for m in row.get("missing", [])
+        ),
+        not_covered=tuple(
+            ReportNotCovered(clause_type=n["clause_type"], count=n["count"])
+            for n in row.get("not_covered", [])
+        ),
+        suggestions=tuple(
+            ReportSuggestion(
+                clause_number=s.get("clause_number"),
+                after=Wording(text=s["after_text"], written_by=WrittenBy(s["after_by"])),
+                state=SuggestionState(s["state"]),
+            )
+            for s in row.get("suggestions", [])
+        ),
+    )
+
+
+CASE_ROWS: list[Mapping[str, Any]] = tomllib.loads(CASES_PATH.read_text(encoding="utf-8"))["case"]
+
+
+@pytest.mark.parametrize("row", CASE_ROWS, ids=[row["id"] for row in CASE_ROWS])
+def test_report_table(row: Mapping[str, Any]) -> None:
+    templates = load_report_templates(TEMPLATE_PATH)
+    assert report_text(build_report(_case_input(row), templates)) == row["expected"]

@@ -2406,7 +2406,7 @@ class ReportInput:
   - **Rules:** ADR 0007 (licence rule), Spec 6.2 (Display). The licence page is the owner's (stage 12).
   - **Depends on:** None
 
-- [ ] **S11-M5-T4: The words of the report (owner task)**
+- [x] **S11-M5-T4: The words of the report (owner task)**
   - **Build:** The owner approves the words and writes `src/clause_tracer/outputs/templates/report.toml`: one `[entry."<key>"]` table for each key of the table below, with a `text` and a `source`. The slots are a closed list: `review`, `playbook`, `when`, `mode`, `count`, `label`, `topic`, `clause`, `text`, `type`. The slot `when` is the snapshot time in UTC, written `2026-12-18 10:05 UTC`. The planner's draft and its source are in the table; a row marked "new" has no row in `docs/ux-copy.md` yet, and the owner adds it to section 4.8.
 
 | Key | Slots | Draft words | Source |
@@ -3950,4 +3950,5 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M5-T2 | The ADR 0007 amendment was already in the branch, so it was not edited; the exception entry in `check_licences.py` is split over two lines | One line was over the 100-character limit | No |
 | 18 Dec 2026 | S11-M5-T7 | The architecture test of `ingest` lets `outputs/report_mark.py` import pikepdf, ReportLab leaves its dev-tools list, and the host-string test allows `iptc.org` and `cv.iptc.org` for that file | The code of T7 imports pikepdf in `outputs`; T2 moves ReportLab to the runtime group; the plan did not list these test changes | No: test-only; a record of an architecture rule that changed |
 | 18 Dec 2026 | S11-M2-T1 | The property test counts overlapping matches with `startswith` (a fix by the box in M5) | `str.count` misses overlapping matches, which `apply_edits` counts | No |
+| 18 Dec 2026 | S11-M5-T4 | `unchecked_notice` and `heading.not_covered` have no singular and no "positions" or "parts" word, and the decision lines talk about the label ("You checked this label ..."). The AI line is the page-wide variant (option B). The prototype report preview line changed to "Not checked yet: 9." | The code has one template for each key, so the words must read well for a count of 1; a walk-away "Yes" is the `looks_right` decision; the line sits once on every page, not under one block | Yes: the owner approved the words on 18 Dec 2026 |
 | 18 Dec 2026 | S11-M5-T6 | The PDF title, the footer and the AI line are not XML-escaped; only paragraph text is (review finding) | The plan's code escaped them all, so the title showed `&amp;` | Yes: fixed after the code review |
