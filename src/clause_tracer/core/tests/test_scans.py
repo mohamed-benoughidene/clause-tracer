@@ -25,6 +25,7 @@ from clause_tracer.core import (
     count_sentences,
     mask_abbreviations,
     scan_ai_text,
+    scan_ai_text_added,
     scan_style,
     scan_text,
 )
@@ -450,3 +451,68 @@ def test_full_scan_includes_style_scans() -> None:
     )
     assert ScanFinding.FIRST_PERSON in findings
     assert ScanFinding.FILLER_PHRASE in findings
+
+
+def test_a_law_word_in_the_source_passes() -> None:
+    context = make_scan_context(source_text="The governing law applies.")
+    findings = scan_ai_text_added(
+        "The governing law applies.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.LAW_WORD not in findings
+
+
+def test_a_law_word_added_is_found() -> None:
+    context = make_scan_context(source_text="The governing law applies.")
+    findings = scan_ai_text_added(
+        "The governing law is unenforceable.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.LAW_WORD in findings
+
+
+def test_a_web_address_in_the_source_passes() -> None:
+    context = make_scan_context(source_text="See docs.example.com.")
+    findings = scan_ai_text_added(
+        "See docs.example.com.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.WEB_ADDRESS not in findings
+
+
+def test_a_swapped_web_address_is_found() -> None:
+    context = make_scan_context(source_text="See docs.example.com.")
+    findings = scan_ai_text_added(
+        "See other.example.com.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.WEB_ADDRESS in findings
+
+
+def test_an_email_in_the_source_passes() -> None:
+    context = make_scan_context(source_text="Write to a@b.com.")
+    findings = scan_ai_text_added(
+        "Write to a@b.com.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.EMAIL_ADDRESS not in findings
+
+
+def test_a_swapped_email_is_found() -> None:
+    context = make_scan_context(source_text="Write to a@b.com.")
+    findings = scan_ai_text_added(
+        "Write to c@d.com.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.EMAIL_ADDRESS in findings
+
+
+def test_the_other_findings_are_those_of_scan_ai_text() -> None:
+    context = make_scan_context(source_text="Pay within 30 days.", allowed_numbers=(Decimal("30"),))
+    text = "You should sign. Pay within 45 days. Thanks."
+    detector = FakePiiDetector({})
+    assert set(scan_ai_text_added(text, TextSlot.MESSAGE, context, detector)) == set(
+        scan_ai_text(text, TextSlot.MESSAGE, context, detector)
+    )
+
+
+def test_no_source_text_counts_every_law_word() -> None:
+    context = make_scan_context(source_text=None)
+    findings = scan_ai_text_added(
+        "The law is clear.", TextSlot.MESSAGE, context, FakePiiDetector({})
+    )
+    assert ScanFinding.LAW_WORD in findings
