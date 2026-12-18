@@ -56,7 +56,13 @@ class SqlCipherReviewStore:
         self._database = database
         self._input_classes = input_classes
         with database.transaction():
+            stored_tables = {
+                str(row[0])
+                for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
             for table in ("records", "position_checks", "suggestions", "message_states", "reviews"):
+                if table not in stored_tables:
+                    continue
                 database.execute(
                     f"DELETE FROM {table} "
                     "WHERE review_id NOT IN (SELECT review_id FROM review_keys)"
