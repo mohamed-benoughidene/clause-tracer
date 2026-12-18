@@ -10,7 +10,7 @@ from typing import Protocol
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
 from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
-from clause_tracer.core.ids import PlaybookId, ReviewId
+from clause_tracer.core.ids import ClauseId, PlaybookId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.store_records import (
@@ -20,6 +20,7 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
+from clause_tracer.core.user_state import MessageState, Suggestion
 
 # Returns True once the user has cancelled.
 CancelCheck = Callable[[], bool]
@@ -223,6 +224,65 @@ class ReviewStore(Protocol):
         """
         ...
 
+    def save_suggestion(self, suggestion: Suggestion) -> None:
+        """Store the AI's rewrite of one clause.
+
+        Input: the suggestion.
+        Output: None.
+        Raises: ValueError("datetime must be timezone-aware") for a naive
+            changed_at, checked first, and nothing is stored;
+            ReviewNotFoundError when the review has no row.
+            The encrypted store raises ValueError for a value it could not read back.
+        Side effects: replaces the stored suggestion of the same review and clause
+            id, and sets last_change to the later of its old value and changed_at.
+        """
+        ...
+
+    def load_suggestions(self, review_id: ReviewId) -> tuple[Suggestion, ...]:
+        """Load one review's suggestions.
+
+        Input: the review id.
+        Output: the suggestions, sorted by clause id, or ().
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:
+        """Remove one suggestion.
+
+        Input: the review id and the clause id.
+        Output: None.
+        Raises: None.
+        Side effects: the suggestion is removed; a missing suggestion or review does
+            nothing (I8). last_change does not change.
+        """
+        ...
+
+    def save_message_state(self, state: MessageState) -> None:
+        """Store the review's message state.
+
+        Input: the message state.
+        Output: None.
+        Raises: ValueError("datetime must be timezone-aware") for a naive
+            changed_at, checked first, and nothing is stored;
+            ReviewNotFoundError when the review has no row.
+            The encrypted store raises ValueError for a value it could not read back.
+        Side effects: replaces the stored state of the review, and sets last_change
+            to the later of its old value and changed_at.
+        """
+        ...
+
+    def load_message_state(self, review_id: ReviewId) -> MessageState | None:
+        """Load the review's message state.
+
+        Input: the review id.
+        Output: the saved state, or None.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
     def save_playbook(self, playbook: Playbook) -> None:
         """Store a playbook.
 
@@ -298,13 +358,14 @@ class ReviewStore(Protocol):
         ...
 
     def delete_review(self, review_id: ReviewId) -> None:
-        """Remove one review, its records and its checks.
+        """Remove one review, its records, its checks, its suggestions and its message.
 
         Input: the review id to remove.
         Output: None.
         Raises: None.
-        Side effects: the review, its records and its checks are removed, and the
-            ids of all its records are freed; a missing review does nothing (I8).
+        Side effects: the review, its records, its checks, its suggestions and its
+            message state are removed, and the ids of all its records are freed;
+            a missing review does nothing (I8).
         """
         ...
 

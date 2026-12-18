@@ -8,8 +8,10 @@ from clause_tracer.core import (
     AiReply,
     AiRequest,
     AutoDeletePolicy,
+    ClauseId,
     Clock,
     DerivedRecord,
+    MessageState,
     PiiDetector,
     PiiSuggestion,
     Playbook,
@@ -19,6 +21,7 @@ from clause_tracer.core import (
     ReviewStatus,
     ReviewStore,
     SecretStore,
+    Suggestion,
 )
 from clause_tracer.core.enums import PrivacyMode, RawKind
 from clause_tracer.core.ids import PlaybookId, ReviewId
@@ -42,6 +45,11 @@ PORT_METHODS: dict[type, frozenset[str]] = {
             "load_latest_derived",
             "save_position_check",
             "load_position_checks",
+            "save_suggestion",
+            "load_suggestions",
+            "delete_suggestion",
+            "save_message_state",
+            "load_message_state",
             "save_playbook",
             "load_playbook",
             "list_playbooks",
@@ -116,6 +124,21 @@ class _StubReviewStore:
         raise NotImplementedError
 
     def load_position_checks(self, review_id: ReviewId) -> tuple[PositionCheck, ...]:
+        raise NotImplementedError
+
+    def save_suggestion(self, suggestion: Suggestion) -> None:
+        raise NotImplementedError
+
+    def load_suggestions(self, review_id: ReviewId) -> tuple[Suggestion, ...]:
+        raise NotImplementedError
+
+    def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:
+        raise NotImplementedError
+
+    def save_message_state(self, state: MessageState) -> None:
+        raise NotImplementedError
+
+    def load_message_state(self, review_id: ReviewId) -> MessageState | None:
         raise NotImplementedError
 
     def save_playbook(self, playbook: Playbook) -> None:
