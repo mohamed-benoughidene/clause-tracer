@@ -173,3 +173,7 @@ The owner accepted this on 1 Dec 2026. It records what stage 5 did. The owner ti
 - **Item 3, the limits.** The limits are set and tested: with the child process (stage 5 milestone 2, 28 Nov 2026), then 400,000 characters for a PDF (28 Nov 2026) and 50,000 hidden items for any file (29 Nov 2026). The compression ratio is not a check (26 Nov amendment). The values are still `[Assumption]`. They were measured on Linux with invented files, apart from the reads of public real contracts that the stage 5 plan records. On Windows, no test shows that a file ends with the reason `memory`.
 - **Item 4, the cross-check.** `pdfplumber` is a test-only dependency, used by `ingest/tests/test_pdf_crosscheck.py` (28 Nov 2026).
 - **Item 6, the `ingest` README.** It now covers Word and PDF.
+
+## Amendment (18 Dec 2026): ReportLab becomes a runtime package
+
+Decided in the [stage 11 plan](../plans/stage-11-writing-and-report.md) (open question 8), under the owner's rule of 18 Dec 2026. The report is built at run time, so ReportLab moves from the dev group to the runtime dependencies. Its licence is BSD, but the package states it in free text, so `scripts/check_licences.py` names it as an exception. The report uses DejaVu Sans, vendored in `outputs/fonts/` with its licence text and a checksum list; the font licence (Bitstream Vera) ships in `outputs/fonts/LICENSE.txt`, and the third-party licences page of stage 12 lists it. ReportLab's open-source version writes no tagged PDF, so the report makes no PDF/UA promise.
