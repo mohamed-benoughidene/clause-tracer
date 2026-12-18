@@ -42,6 +42,7 @@ from clause_tracer.outputs.report_layout import (
     report_text,
     shown_level,
 )
+from clause_tracer.outputs.report_mark import COMPOSITE_SYNTHETIC, add_written_by_mark
 from clause_tracer.outputs.report_pdf import RenderedReport, render_pdf
 
 __all__: list[str] = [
@@ -49,6 +50,7 @@ __all__: list[str] = [
     "AskKind",
     "Block",
     "BlockKind",
+    "COMPOSITE_SYNTHETIC",
     "Message",
     "MessageInput",
     "MessageProblem",
@@ -62,6 +64,7 @@ __all__: list[str] = [
     "ReportTemplates",
     "RenderedReport",
     "Tone",
+    "add_written_by_mark",
     "build_message",
     "build_report",
     "check_message_rewrite",
