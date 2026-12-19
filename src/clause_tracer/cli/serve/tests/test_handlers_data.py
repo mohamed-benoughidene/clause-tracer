@@ -596,6 +596,24 @@ def test_timer_deletes_a_due_review_and_sends_auto_deleted(tmp_path: Path) -> No
         assert context.engine.store.list_reviews() == ()
 
 
+def test_timer_uses_the_auto_delete_days_the_user_just_saved(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    from clause_tracer.cli.serve.handlers_data import set_settings
+
+    out = io.BytesIO()
+    with _context_of(make_env(tmp_path), out, auto_delete_seconds=0.05) as context:
+        review_id = _draft(context, tmp_path)
+        later = _at(context, NOW + timedelta(days=50))
+        set_settings(later, {"auto_delete_days": 90})
+        _run_the_request_loop(context, 0.3)
+        assert context.engine.store.load_review(review_id) is not None
+        policy = context.engine.store.load_auto_delete_policy()
+        assert policy is not None
+        assert policy.days == 90
+        assert _auto_deleted_events(out) == []
+
+
 def test_timer_never_deletes_a_running_review(tmp_path: Path) -> None:
     from datetime import timedelta
 

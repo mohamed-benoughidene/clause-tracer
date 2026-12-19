@@ -39,7 +39,7 @@ from clause_tracer.cli.serve.wire import (
 )
 from clause_tracer.cli.settings_file import load_settings
 from clause_tracer.cli.words import plain_words
-from clause_tracer.core import ReviewId, ReviewStatus
+from clause_tracer.core import ConfigError, ReviewId, ReviewStatus
 
 Handler = Callable[["Context", Mapping[str, object]], Mapping[str, object]]
 
@@ -162,7 +162,13 @@ class Session:
         engine = self.engine
         if engine is None:
             return
-        deleted = run_auto_delete(engine.store, engine.settings, self.env.clock, engine.logger)
+        # The days apply now (I13): read the saved value, not the one read at start.
+        try:
+            days = load_settings(self.env.settings_path).auto_delete_days
+        except ConfigError:
+            days = engine.settings.auto_delete_days
+        settings = dataclasses.replace(engine.settings, auto_delete_days=days)
+        deleted = run_auto_delete(engine.store, settings, self.env.clock, engine.logger)
         if deleted:
             self.channel.send({"type": "event", "event": "auto_deleted", "count": len(deleted)})
 
