@@ -159,6 +159,12 @@ def test_send_after_a_broken_pipe_sets_closed_and_does_not_raise() -> None:
     assert channel.closed
 
 
+def test_ask_on_a_broken_pipe_raises_at_once() -> None:
+    channel = Channel(cast(BinaryIO, _BrokenWriter()))
+    with pytest.raises(ReviewCancelled):
+        channel.ask("passphrase", {})
+
+
 def test_ask_result_is_not_logged(caplog: pytest.LogCaptureFixture) -> None:
     writer = io.BytesIO()
     channel = Channel(writer)

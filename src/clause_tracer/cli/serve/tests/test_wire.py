@@ -53,6 +53,12 @@ def test_json_with_a_duplicate_key() -> None:
     assert fault.request_id is None
 
 
+def test_deeply_nested_line_is_not_json() -> None:
+    fault = _fault(b"[" * 100_000)
+    assert fault.code == FRAMING_NOT_JSON
+    assert fault.context == {}
+
+
 def test_nan_is_not_json() -> None:
     fault = _fault(b'{"a":NaN}')
     assert fault.code == FRAMING_NOT_JSON

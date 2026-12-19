@@ -71,6 +71,10 @@ class Channel:
             waiting: queue.Queue[object] = queue.Queue(maxsize=1)
             self._waiting[ask_id] = waiting
         self.send({"type": "ask", "id": ask_id, "ask": kind, "params": params})
+        if self.closed:
+            with self._lock:
+                self._waiting.pop(ask_id, None)
+            raise ReviewCancelled({})
         try:
             answer = waiting.get(timeout=timeout)
         except queue.Empty:

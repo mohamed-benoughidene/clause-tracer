@@ -83,9 +83,9 @@ class Session:
             )
             return int(ExitCode.USAGE)
 
-        data_dir = Path(load_settings(self.env.settings_path).data_dir)
-        store_was_there = (data_dir / DATABASE_FILE).exists()
         try:
+            data_dir = Path(load_settings(self.env.settings_path).data_dir)
+            store_was_there = (data_dir / DATABASE_FILE).exists()
             with open_engine(self._env_with_asks()) as engine:
                 self.channel.respond(
                     first.id,
@@ -132,7 +132,10 @@ class Session:
                 if body["code"] == "internal":
                     engine.logger.exception("request failed")
                 continue
-            self.channel.respond(request.id, result)
+            try:
+                self.channel.respond(request.id, result)
+            except ValueError:
+                self.channel.fail(request.id, {"code": "response_too_large", "context": {}})
 
     def _read(self, reader: BinaryIO) -> None:
         while True:

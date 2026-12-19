@@ -78,7 +78,7 @@ def _read_json(line: bytes) -> object:
             object_pairs_hook=_no_duplicate_keys,
             parse_constant=_no_constants,
         )
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError):
         raise Fault(FRAMING_NOT_JSON, {}) from None
 
 

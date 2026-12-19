@@ -217,6 +217,34 @@ def test_handler_crash_is_internal_and_logged(tmp_path: Path) -> None:
     assert "KeyError" in log
 
 
+def test_response_over_the_limit_is_an_error_and_the_session_goes_on(tmp_path: Path) -> None:
+    def big(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+        return {"text": "x" * 1_100_000}
+
+    harness = Harness(tmp_path, methods={"big": big})
+    harness.send(_hello())
+    harness.read()
+    harness.send(_request("r2", "big"))
+    error = harness.read()
+    assert error["id"] == "r2"
+    assert error["error"] == {"code": "response_too_large", "context": {}}
+    harness.send(_hello("r3"))
+    assert harness.read()["id"] == "r3"
+    harness.finish()
+
+
+def test_bad_settings_file_answers_hello_with_an_error(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    env.settings_path.parent.mkdir(parents=True, exist_ok=True)
+    env.settings_path.write_text("{not json", encoding="utf-8")
+    harness = Harness(tmp_path, env=env)
+    harness.send(_hello())
+    error = harness.read()
+    assert error["id"] == "r1"
+    assert error["type"] == "error"
+    harness.finish()
+
+
 def test_open_failure_answers_hello_with_the_error_and_exits_with_its_code(
     tmp_path: Path,
 ) -> None:
