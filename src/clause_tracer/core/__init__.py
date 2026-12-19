@@ -19,6 +19,7 @@ from clause_tracer.core.auto_delete import (
     in_warning_window,
     is_due,
     protected_until_after_lowering,
+    would_delete,
 )
 from clause_tracer.core.checking import checked_count, is_review_done
 from clause_tracer.core.checks import (
@@ -487,6 +488,7 @@ __all__: list[str] = [
     "WrongPassphraseError",
     "YesNoRule",
     "apply_auto_delete_setting",
+    "would_delete",
     "assert_all_used",
     "check_playbook",
     "positions_same_levels",

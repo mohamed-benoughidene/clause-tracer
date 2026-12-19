@@ -17,7 +17,7 @@ from typing import BinaryIO, TextIO
 
 from clause_tracer import __version__
 from clause_tracer.adapters.storage import DATABASE_FILE
-from clause_tracer.cli.engine import Engine, open_engine
+from clause_tracer.cli.engine import Engine, open_engine, run_auto_delete
 from clause_tracer.cli.env import CancelSwitch, CliEnv
 from clause_tracer.cli.events import ReviewReady
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
@@ -43,6 +43,8 @@ from clause_tracer.core import ReviewId, ReviewStatus
 
 Handler = Callable[["Context", Mapping[str, object]], Mapping[str, object]]
 
+AUTO_DELETE_SECONDS = 3600
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Context:
@@ -62,10 +64,12 @@ class Session:
         env: CliEnv,
         channel: Channel,
         methods: Mapping[str, Handler],
+        auto_delete_seconds: float = AUTO_DELETE_SECONDS,
     ) -> None:
         self.env = env
         self.channel = channel
         self.methods = methods
+        self.auto_delete_seconds = auto_delete_seconds
         self.run_thread: threading.Thread | None = None
         self.run_review: ReviewId | None = None
         self.run_flag: CancelSwitch | None = None
@@ -116,7 +120,11 @@ class Session:
 
     def _serve_requests(self) -> None:
         while True:
-            request = self._queue.get()
+            try:
+                request = self._queue.get(timeout=self.auto_delete_seconds)
+            except queue.Empty:
+                self._auto_delete()
+                continue
             if request is None:
                 return
             engine = self.engine
@@ -147,6 +155,16 @@ class Session:
                 self.channel.respond(request.id, result)
             except ValueError:
                 self.channel.fail(request.id, {"code": "response_too_large", "context": {}})
+
+    def _auto_delete(self) -> None:
+        """Delete what is due while no request arrives, and tell the window."""
+
+        engine = self.engine
+        if engine is None:
+            return
+        deleted = run_auto_delete(engine.store, engine.settings, self.env.clock, engine.logger)
+        if deleted:
+            self.channel.send({"type": "event", "event": "auto_deleted", "count": len(deleted)})
 
     def _read(self, reader: BinaryIO) -> None:
         while True:

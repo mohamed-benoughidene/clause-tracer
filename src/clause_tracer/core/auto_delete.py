@@ -8,9 +8,12 @@ at once. A clock behind the last change is never due, so a jump backwards
 deletes nothing.
 """
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
-from clause_tracer.core.store_records import AutoDeletePolicy
+from clause_tracer.core.enums import ReviewStatus
+from clause_tracer.core.ids import ReviewId
+from clause_tracer.core.store_records import AutoDeletePolicy, ReviewRow
 
 WARNING_WINDOW = timedelta(days=3)
 LOWERING_GRACE = timedelta(days=3)
@@ -127,3 +130,16 @@ def days_in_force(policy: AutoDeletePolicy, now: datetime) -> int:
         if grace_is_running:
             return policy.previous_days
     return policy.days
+
+
+def would_delete(rows: Sequence[ReviewRow], now: datetime, days: int) -> tuple[ReviewId, ...]:
+    """The ids of the reviews that auto-delete would delete at `now`.
+
+    A Running review is never deleted, even when it is due (N6).
+    """
+
+    return tuple(
+        row.review_id
+        for row in rows
+        if row.status is not ReviewStatus.RUNNING and is_due(row.last_change, days, now)
+    )

@@ -104,3 +104,58 @@ def test_days_below_one_raises() -> None:
         is_due(aware, -1, aware)
     with pytest.raises(ValueError, match="days must be 1 or more"):
         in_warning_window(aware, 0, aware)
+
+
+# Milestone 5 of stage 12a: the count that auto-delete uses.
+
+from clause_tracer.core import InMemoryReviewStore, ReviewStatus, would_delete  # noqa: E402
+from clause_tracer.core.tests.shapes_for_tests import make_review_row  # noqa: E402
+
+_NOW = datetime(2026, 12, 19, tzinfo=UTC)
+
+
+def _row(review_id: str, days_ago: int, status: ReviewStatus = ReviewStatus.DRAFT) -> object:
+    row = make_review_row(review_id, _NOW - timedelta(days=days_ago))
+    return dataclasses.replace(row, status=status)
+
+
+import dataclasses  # noqa: E402
+
+
+def test_would_delete_skips_running_reviews() -> None:
+    rows = (
+        _row("a" * 32, 40),
+        _row("b" * 32, 40, ReviewStatus.RUNNING),
+    )
+    assert would_delete(rows, _NOW, 30) == ("a" * 32,)
+
+
+def test_would_delete_counts_due_reviews_only() -> None:
+    rows = (
+        _row("a" * 32, 40),
+        _row("b" * 32, 10),
+        _row("c" * 32, 31),
+    )
+    assert would_delete(rows, _NOW, 30) == ("a" * 32, "c" * 32)
+
+
+@given(
+    days=st.integers(min_value=1, max_value=90),
+    ages=st.lists(st.integers(min_value=0, max_value=120), min_size=0, max_size=8),
+    running=st.lists(st.booleans(), min_size=8, max_size=8),
+)
+def test_would_delete_agrees_with_purge_expired(
+    days: int, ages: list[int], running: list[bool]
+) -> None:
+    store = InMemoryReviewStore()
+    rows = []
+    for index, age in enumerate(ages):
+        review_id = f"{index:032x}"
+        row = _row(review_id, age)
+        store.create_review(row)  # type: ignore[arg-type]
+        if running[index]:
+            store.set_status(row.review_id, ReviewStatus.RUNNING, _NOW)  # type: ignore[attr-defined]
+            row = dataclasses.replace(row, status=ReviewStatus.RUNNING)
+        rows.append(row)
+    expected = store.purge_expired(_NOW, days)
+    assert tuple(sorted(would_delete(rows, _NOW, days))) == expected  # type: ignore[arg-type]

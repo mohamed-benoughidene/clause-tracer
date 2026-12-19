@@ -381,6 +381,19 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "auto_delete_preview":
+                days = message.params.get("days")
+                if isinstance(days, bool) or not isinstance(days, int):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "days"}})
+                    continue
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"days": days, "would_delete": 0},
+                    }
+                )
+                continue
             if message.method == "get_settings":
                 self._write(
                     {

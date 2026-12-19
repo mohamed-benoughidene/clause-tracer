@@ -168,3 +168,13 @@ def test_theme_and_text_size_are_kept_after_a_restart(launcher: Launcher, tmp_pa
         assert after["result"]["settings"]["text_size"] == 125  # type: ignore[index]
     finally:
         second.stop()
+
+
+def test_preview_is_zero_for_an_empty_store(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        response = _send(running, "r1", "auto_delete_preview", {"days": 30})
+        assert response["result"] == {"days": 30, "would_delete": 0}
+    finally:
+        running.stop()

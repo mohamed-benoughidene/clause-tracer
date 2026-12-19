@@ -28,6 +28,9 @@ from clause_tracer.core import (
     PlaybookFormatError,
     PlaybookId,
     StarterPlaybookError,
+    apply_auto_delete_setting,
+    days_in_force,
+    would_delete,
 )
 from clause_tracer.core import (
     check_playbook as check_playbook_problems,
@@ -261,7 +264,9 @@ def link_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str
 
 
 # The settings that need no restart, and the ones that do (I13).
-_APPLIES_NOW = frozenset({"theme", "text_size", "notify_when_done", "private_mode_default"})
+_APPLIES_NOW = frozenset(
+    {"theme", "text_size", "notify_when_done", "private_mode_default", "auto_delete_days"}
+)
 _APPLIES_AT_RESTART = frozenset(
     {"data_dir", "log_level", "default_model", "step_models", "send_why_notes"}
 )
@@ -311,9 +316,37 @@ def set_settings(context: Context, params: Mapping[str, object]) -> Mapping[str,
         raise ConfigError({"setting": str(error.errors()[0]["loc"][0])}) from None
     new = _settings_from_file(checked)
     save_settings(path, new)
+    result: dict[str, object] = {}
+    if "auto_delete_days" in params:
+        now = context.env.clock.now()
+        policy = apply_auto_delete_setting(
+            context.engine.store.load_auto_delete_policy(), new.auto_delete_days, now
+        )
+        context.engine.store.save_auto_delete_policy(policy)
+        result["deleted"] = len(context.engine.store.purge_expired(now, days_in_force(policy, now)))
     asked = set(params)
     return {
+        **result,
         "settings": _settings_json(new),
         "applies_now": sorted(asked & _APPLIES_NOW),
         "applies_at_restart": sorted(asked & _APPLIES_AT_RESTART),
     }
+
+
+def auto_delete_preview(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """How many reviews a given auto-delete value would delete now."""
+
+    from clause_tracer.cli.serve.params import optional_int
+
+    days = optional_int(params, "days")
+    if days is None:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "days"})
+    now = context.env.clock.now()
+    store = context.engine.store
+    policy = apply_auto_delete_setting(store.load_auto_delete_policy(), days, now)
+    rows = [
+        row
+        for review_id in store.list_reviews()
+        if (row := store.load_review(review_id)) is not None
+    ]
+    return {"days": days, "would_delete": len(would_delete(rows, now, days_in_force(policy, now)))}

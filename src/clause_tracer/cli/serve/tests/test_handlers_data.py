@@ -1,5 +1,6 @@
 """Tests for the data handlers (S12A-M5-T1)."""
 
+import dataclasses
 import io
 import shutil
 import threading
@@ -21,14 +22,19 @@ from clause_tracer.cli.serve.handlers_draft import create_draft
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
+from clause_tracer.cli.tests.steps_for_tests import NOW
 from clause_tracer.core import ReviewId, ReviewStatus
 
 
 @contextmanager
-def _context_of(env: CliEnv, out: io.BytesIO) -> Iterator[Context]:
+def _context_of(
+    env: CliEnv, out: io.BytesIO, *, auto_delete_seconds: float = 3600
+) -> Iterator[Context]:
     with open_engine(env) as engine:
         channel = Channel(out)
-        session = Session(env=env, channel=channel, methods={})
+        session = Session(
+            env=env, channel=channel, methods={}, auto_delete_seconds=auto_delete_seconds
+        )
         session.engine = engine
         yield Context(engine=engine, env=env, channel=channel, session=session)
 
@@ -501,3 +507,102 @@ def test_set_settings_with_a_bad_value_is_config_error_with_the_setting_name(
         with pytest.raises(ConfigError) as raised:
             set_settings(context, {"theme": "blue"})
         assert raised.value.context == {"setting": "theme"}
+
+
+# Milestone 5, task 5: auto-delete.
+
+
+def _at(context: Context, now: object) -> Context:
+    from clause_tracer.core import FixedClock
+
+    env = dataclasses.replace(context.env, clock=FixedClock(now))  # type: ignore[arg-type]
+    context.session.env = env
+    return dataclasses.replace(context, env=env)
+
+
+def _auto_deleted_events(out: io.BytesIO) -> list[dict[str, object]]:
+    import json
+
+    events = []
+    for line in out.getvalue().splitlines():
+        if line:
+            message = json.loads(line)
+            if message.get("event") == "auto_deleted":
+                events.append(message)
+    return events
+
+
+def test_preview_counts_with_the_grace_after_a_lowering(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    from clause_tracer.cli.serve.handlers_data import auto_delete_preview
+
+    with _context(tmp_path) as context:
+        _draft(context, tmp_path)
+        later = _at(context, NOW + timedelta(days=20))
+        assert auto_delete_preview(later, {"days": 7}) == {"days": 7, "would_delete": 0}
+
+
+def test_preview_of_a_higher_value_is_zero(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import auto_delete_preview
+
+    with _context(tmp_path) as context:
+        _draft(context, tmp_path)
+        assert auto_delete_preview(context, {"days": 90}) == {"days": 90, "would_delete": 0}
+
+
+def test_set_auto_delete_days_deletes_what_is_due_and_reports_the_count(
+    tmp_path: Path,
+) -> None:
+    from datetime import timedelta
+
+    from clause_tracer.cli.serve.handlers_data import set_settings
+
+    with _context(tmp_path) as context:
+        _draft(context, tmp_path)
+        _draft(context, tmp_path)
+        later = _at(context, NOW + timedelta(days=100))
+        result = set_settings(later, {"auto_delete_days": 7})
+        assert result["deleted"] == 2
+        assert later.engine.store.list_reviews() == ()
+
+
+def _run_the_request_loop(context: Context, seconds: float) -> None:
+    """Run the request loop here for a while; the store belongs to this thread."""
+
+    timer = threading.Timer(seconds, lambda: context.session._queue.put(None))
+    timer.start()
+    context.session._serve_requests()
+    timer.cancel()
+
+
+def test_timer_deletes_a_due_review_and_sends_auto_deleted(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    out = io.BytesIO()
+    with _context_of(make_env(tmp_path), out, auto_delete_seconds=0.05) as context:
+        _draft(context, tmp_path)
+        _at(context, NOW + timedelta(days=100))
+        _run_the_request_loop(context, 0.3)
+        assert _auto_deleted_events(out)
+        assert context.engine.store.list_reviews() == ()
+
+
+def test_timer_never_deletes_a_running_review(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    out = io.BytesIO()
+    with _context_of(make_env(tmp_path), out, auto_delete_seconds=0.05) as context:
+        review_id = _draft(context, tmp_path)
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, NOW)
+        _at(context, NOW + timedelta(days=100))
+        _run_the_request_loop(context, 0.3)
+        assert context.engine.store.load_review(review_id) is not None
+        assert _auto_deleted_events(out) == []
+
+
+def test_timer_sends_nothing_when_nothing_is_deleted(tmp_path: Path) -> None:
+    out = io.BytesIO()
+    with _context_of(make_env(tmp_path), out, auto_delete_seconds=0.05) as context:
+        _run_the_request_loop(context, 0.2)
+    assert _auto_deleted_events(out) == []

@@ -8,6 +8,7 @@ Effects: none. Milestones 3 to 5 add the other handlers.
 from collections.abc import Mapping
 
 from clause_tracer.cli.serve.handlers_data import (
+    auto_delete_preview,
     check_playbook,
     delete_all,
     delete_customer,
@@ -80,4 +81,5 @@ METHODS: Mapping[str, Handler] = {
     "link_playbook": link_playbook,
     "get_settings": get_settings,
     "set_settings": set_settings,
+    "auto_delete_preview": auto_delete_preview,
 }
