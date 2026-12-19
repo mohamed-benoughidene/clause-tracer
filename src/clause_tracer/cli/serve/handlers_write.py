@@ -88,6 +88,11 @@ def _gather(context: Context, review_id: ReviewId) -> _Gathered:
     row = store.load_review(review_id)
     if row is None:
         raise ReviewNotFoundError({"review_id": review_id})
+    if row.status not in (ReviewStatus.READY_TO_CHECK, ReviewStatus.DONE):
+        # Never run the sent steps (and their AI calls) for a review that is not ready.
+        raise ServeRefusal(
+            "not_ready_to_check", {"review_id": str(review_id), "status": row.status.value}
+        )
     steps = sent_steps_for(context.env, engine, row)
     outputs = run_steps(review_id, steps, engine.deps, context.env.new_cancel_flag())
     parts = load_review_parts(store, review_id)
@@ -283,7 +288,8 @@ def get_message(context: Context, params: Mapping[str, object]) -> Mapping[str, 
     parts = _ready_parts(context, review_id)
     stored = context.engine.store.load_message_state(review_id)
     fallback = stored.tone if stored is not None else Tone.FRIENDLY
-    state = _state(context, parts, tone=_tone(params, fallback))
+    asked_tone = _tone(params, fallback) if params.get("tone") is not None else None
+    state = _state(context, parts, tone=asked_tone)
     return {"message": _message_json(state)}
 
 
@@ -313,8 +319,8 @@ def build_message(context: Context, params: Mapping[str, object]) -> Mapping[str
         parts,
         tone=_tone(params, fallback),
         ticks=_ticks(params),
-        to_name=optional_str(params, "to_name"),
-        from_name=optional_str(params, "from_name"),
+        to_name=optional_str(params, "to_name") if "to_name" in params else _UNSET,
+        from_name=optional_str(params, "from_name") if "from_name" in params else _UNSET,
     )
     return {"message": _message_json(state)}
 
@@ -323,6 +329,9 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
     """Reword the message with the AI, when a client can be used."""
 
     review_id = need_review_id(params)
+    row = context.engine.store.load_review(review_id)
+    if row is not None and row.status is ReviewStatus.RUNNING:
+        raise ReviewRunning(review_id)
     require_ai(context.env, context.engine)
     gathered = _gather(context, review_id)
     label_items, _items = _checklist(context, gathered.parts)

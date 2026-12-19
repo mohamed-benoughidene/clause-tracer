@@ -280,6 +280,57 @@ def test_edit_message_keeps_the_text_and_marks_it_edited(tmp_path: Path) -> None
     assert state.text.written_by is WrittenBy.USER
 
 
+def test_get_message_keeps_the_text_the_user_edited(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+        result = get_message(context, {"review_id": str(review_id)})
+        message = result["message"]
+
+    assert isinstance(message, dict)
+    assert message["text"] == {"text": "My own words.", "written_by": "user"} or (
+        "My own words." in str(message["text"])
+    )
+
+
+def test_build_message_without_names_keeps_the_names_it_has(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        build_message(
+            context,
+            {"review_id": str(review_id), "to_name": "Dana Smith", "from_name": "Alex Jones"},
+        )
+        build_message(context, {"review_id": str(review_id), "tone": "formal"})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.to_name == "Dana Smith"
+    assert state.from_name == "Alex Jones"
+
+
+def test_rewrite_of_a_review_that_is_not_ready_makes_no_ai_call(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, ai):
+        now = context.env.clock.now()
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, now)
+        context.engine.store.set_status(review_id, ReviewStatus.FAILED, now)
+        calls_before = len(ai.requests)
+        with pytest.raises(ServeRefusal) as raised:
+            rewrite_clause(
+                context,
+                {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Go."},
+            )
+        calls_after = len(ai.requests)
+
+    assert raised.value.code == "not_ready_to_check"
+    assert calls_after == calls_before
+
+
+def test_rewrite_message_while_a_run_goes_on_is_review_running(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
+        with pytest.raises(ReviewRunning):
+            rewrite_message(context, {"review_id": str(review_id)})
+
+
 def test_build_message_is_not_gated(tmp_path: Path) -> None:
     env, review_id = run_sample(tmp_path)
     env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
