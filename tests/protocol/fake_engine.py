@@ -303,6 +303,21 @@ class FakeEngine:
                     {"type": "response", "id": message.id, "result": self._label_result(review_id)}
                 )
                 continue
+            if message.method == "rewrite_clause":
+                if not self._saved_replies:
+                    self._fail(message.id, {"code": "sending_closed", "context": {}})
+                    continue
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"result": "saved", "suggestion": {}},
+                    }
+                )
+                continue
+            if message.method == "discard_suggestion":
+                self._write({"type": "response", "id": message.id, "result": {}})
+                continue
             if message.method == "mark_read":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id) or str(review_id) not in self._positions:

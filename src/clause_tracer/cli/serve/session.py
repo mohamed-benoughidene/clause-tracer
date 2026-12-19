@@ -70,6 +70,7 @@ class Session:
         self.run_review: ReviewId | None = None
         self.run_flag: CancelSwitch | None = None
         self.request_flag: CancelSwitch | None = None
+        self.request_review: ReviewId | None = None
         self.engine: Engine | None = None
         self._run_lock = threading.Lock()
         self.exit_code = ExitCode.OK
@@ -223,11 +224,11 @@ class Session:
     def cancel(self, params: Mapping[str, object]) -> Mapping[str, object]:
         """Set the flag of the running review, when this request names it."""
 
-        if (
-            self.run_flag is None
-            or self.run_review is None
-            or params.get("review_id") != self.run_review
-        ):
+        review_id = params.get("review_id")
+        if self.request_flag is not None and review_id == self.request_review:
+            self.request_flag.set()
+            return {"cancelling": True}
+        if self.run_flag is None or self.run_review is None or review_id != self.run_review:
             return {"cancelling": False}
         self.run_flag.set()
         return {"cancelling": True}

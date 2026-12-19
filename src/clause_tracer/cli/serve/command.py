@@ -18,8 +18,19 @@ from clause_tracer.cli.serve.saved_replies import load_saved_replies
 from clause_tracer.cli.serve.session import Session
 from clause_tracer.cli.serve.streams import take_over_streams
 from clause_tracer.cli.settings_file import load_settings
+from clause_tracer.core import CallInputs
 
 _STRAY_PRINT = "CLAUSE_TRACER_TEST_STRAY_PRINT"
+_WRITING_STEPS = ("rewrite", "message_rewrite")
+
+
+def _with_writing_inputs(env: CliEnv) -> CliEnv:
+    """The env whose store can read back the AI records of the writing steps."""
+
+    extra = {name: CallInputs for name in _WRITING_STEPS if name not in env.input_classes}
+    if not extra:
+        return env
+    return dataclasses.replace(env, input_classes={**env.input_classes, **extra})
 
 
 def serve(env: CliEnv | None = None, *, saved_replies: Path | None = None) -> int:
@@ -30,6 +41,7 @@ def serve(env: CliEnv | None = None, *, saved_replies: Path | None = None) -> in
 
     protocol = take_over_streams()
     chosen = env if env is not None else build_cli_env()
+    chosen = _with_writing_inputs(chosen)
     if saved_replies is not None:
         chosen = dataclasses.replace(chosen, ai_client=load_saved_replies(saved_replies))
     stray = _stray_print_hook()
