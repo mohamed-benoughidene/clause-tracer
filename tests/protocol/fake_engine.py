@@ -129,6 +129,19 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "list_reviews":
+                self._write({"type": "response", "id": message.id, "result": {"reviews": []}})
+                continue
+            if message.method == "get_review":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
+                    continue
+                self._fail(
+                    message.id,
+                    {"code": "review_not_found", "context": {"review_id": review_id}},
+                )
+                continue
             self._fail(
                 message.id,
                 {
@@ -136,6 +149,14 @@ class FakeEngine:
                     "context": {"method": message.method[:40]},
                 },
             )
+
+
+def _is_review_id(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 32
+        and all(character in "0123456789abcdef" for character in value)
+    )
 
 
 def parse_json_line(line: bytes) -> object:
