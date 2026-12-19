@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | Stage | 12b, the shell: the pywebview window, the live pages and the real-window proof |
-| Status | Draft |
+| Status | Accepted |
 | Branch | `feat/shell-mN-short-name`, one branch for each milestone (see [the README](README.md), "Branches and pull requests") |
-| Accepted on | Not yet |
+| Accepted on | 19 Dec 2026 (owner, in words: "Yes, accept plan"; the review fixes of that day follow in part 8) |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 
 ## 1. Goal
