@@ -410,23 +410,89 @@ This protects saved data from other people who use the computer and from someone
 
 ### 6.1 The engine protocol
 
-The shell and the engine exchange one JSON object per line. Every message carries `protocol_version`, so a shell and an engine that do not match fail at start-up with a clear error, not half-way through a review (I13).
+The shell and the engine exchange messages over standard input and output. A shell and an engine that do not match fail at start-up with a clear error, not half-way through a review (I13).
 
-| Request | Purpose |
+Every message is one UTF-8 JSON object on one line, written with `ensure_ascii=True`, `allow_nan=False` and no spaces after `,` and `:`. A line is at most `MAX_LINE_BYTES = 1_048_576` bytes. Every message holds `protocol_version` (a string, `"1.0.0"`) and `type`. The six types are:
+
+| `type` | Sent by | Other keys | Meaning |
+| --- | --- | --- | --- |
+| `request` | window | `id` (string), `method` (string), `params` (object) | Ask the engine to do one thing |
+| `response` | engine | `id`, `result` (object) | The one answer to a request |
+| `error` | engine | `id` (the request id, or `null` when the line had none), `error` (object with `code` and `context`) | The one failure of a request, or a fault of the framing |
+| `event` | engine | `event` (string), then the fields of the event | Progress of a run. Never answers a request |
+| `ask` | engine | `id` (string), `ask` (string), `params` (object) | The engine needs one answer from the window |
+| `answer` | window | `id` (the ask id), `result` (object) | The one answer to an ask |
+
+Rules of the format:
+
+- A request gets exactly one `response` or exactly one `error`, with its own `id`. Ids are strings the window chooses. An ask id starts with `a`, and the engine counts them from `a1`.
+- `error.code` is a string for a failure of the work (the codes of section 6.4, the refusal keys of `cli/refusals.py`, and `review_running`) and a negative number only for a fault of the framing: `-32700` the line is not JSON, `-32600` the line is not a message of this format (including a line longer than the limit and a wrong or missing `protocol_version`), `-32601` the method is unknown, `-32602` the params are wrong, `-32001` the first number of `protocol_version` differs from the engine's. `error.context` holds ids, counts and short codes only, never contract text, a name, a path or a passphrase (Spec 8.3).
+- The first number of `protocol_version` is the compatibility number. The engine refuses any message whose first number differs, with `-32001` and `context` `{"engine": "1.0.0", "window": <their value>}`, and then the session ends with `ExitCode.USAGE`. The version is only in the envelope of each message; `hello` has no second copy of it in its params. The second and third numbers may differ.
+- The first message the window sends is `hello`. Any other first message gets `-32600` with `context` `{"reason": "hello_first"}`.
+- A request that changes data is safe to repeat (I14's idempotency rule, applied to a local protocol). Where a repeat could make a second item, the request carries the id of the item (`create_draft` carries `review_id`).
+- A line the engine cannot read does not stop the engine. It sends one `error`, skips to the next line and goes on.
+- The engine writes protocol lines only on standard output. Everything else goes to the log.
+
+The requests:
+
+| Method | Params | Result |
+| --- | --- | --- |
+| `hello` | `{"app_version"}` | `{"protocol_version", "app_version", "store"}` where `store` is `"ready"` or `"created"` |
+| `list_reviews` | `{}` | `{"reviews": [one entry for each review]}` |
+| `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review |
+| `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
+| `create_draft` | `{"review_id", "path", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
+| `update_draft` | `{"review_id", ...}` | the same result as `create_draft` |
+| `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
+| `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
+| `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
+| `rewrite_clause` | `{"review_id", "clause_id", "instruction"?}` | `{"result": "saved", "suggestion"}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "count"}` |
+| `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
+| `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}}` |
+| `edit_message` | `{"review_id", "text"}` | `{"message": {...}}` |
+| `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}}` |
+| `rewrite_message` | `{"review_id"}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "count"}` |
+| `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
+| `delete_review` | `{"review_id"}` | `{"deleted": 0 or 1}`; a run of that review is cancelled first |
+| `delete_all` | `{}` | `{"deleted": count}`; a run is cancelled first, and the log is opened again |
+| `list_playbooks` | `{}` | `{"playbooks": [{"id", "name", "side", "starter", "customer_id", "positions"}]}` |
+| `get_playbook` | `{"playbook_id"}` | `{"file": text}`, the text of a playbook file |
+| `save_playbook` | `{"playbook_id", "file"}` | the summary entry; the starter is refused |
+| `delete_playbook` | `{"playbook_id"}` | `{}`; the starter is refused, a missing one is not an error |
+| `import_playbook` | `{"path"}` | the summary entry of the playbook read and saved |
+| `export_playbook` | `{"playbook_id", "path"}` | `{"path"}`; an existing file is `report_exists` |
+| `check_playbook` | `{"file"}` | `{"problems": [{"position_id", "code"}]}`, with nothing saved |
+| `list_customers` | `{}` | `{"customers": [{"id", "name", "playbooks"}]}` |
+| `save_customer` | `{"name", "customer_id"?}` | the customer entry; no id makes one |
+| `delete_customer` | `{"customer_id"}` | `{"unlinked": count}` |
+| `link_playbook` | `{"playbook_id", "customer_id"}` | the playbook entry; `customer_id` may be null |
+| `get_settings` | `{}` | `{"settings": {...}}`, every field of `Settings` |
+| `set_settings` | any of the settings | `{"settings", "applies_now", "applies_at_restart"}`, and `deleted` when `auto_delete_days` is set |
+| `auto_delete_preview` | `{"days"}` | `{"days", "would_delete"}`, counted with the grace |
+| `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
+| `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key or no check |
+
+`needs_confirmation` means that a new personal item is in the instruction or the new wording. The engine saves nothing and cannot confirm the item yet: no item text is returned, because it may be a real name.
+
+The engine sends **events** on the same channel. Every event carries `review_id` (owner, 3 Dec 2026, N16). The events carry no money field of any kind:
+
+| `event` | Fields |
 | --- | --- |
-| `hello` | Exchange protocol and app versions |
-| `list_reviews`, `get_review` | Read saved reviews |
-| `create_draft`, `update_draft` | Load a contract, pick a playbook and party, fix clause splits, confirm the privacy check |
-| `start_review`, `resume_review`, `rerun_review` | Run the pipeline |
-| `cancel` | Stop the running review; the engine answers with no cost |
-| `set_label`, `set_note`, `mark_read` | User state |
-| `rewrite_clause`, `build_message`, `build_report` | Writing and outputs |
-| `delete_review`, `delete_all` | Deletion (idempotent, I8) |
-| Playbook, customer and settings requests | The remaining screens |
+| `step_started` | `review_id`, `step`, `index`, `total` |
+| `call_finished` | `review_id`, `step`, `attempt`, `input_tokens`, `cached_input_tokens`, `output_tokens` |
+| `step_finished` | `review_id`, `step`, `index`, `total`, `from_store` |
+| `review_ready` | `review_id` |
+| `review_interrupted` | `review_id`, `code`, `step`, `index` |
+| `review_failed` | `review_id`, `code`, `step`, `index` |
+| `auto_deleted` | `count`; sent when the hourly timer deleted something |
 
-The engine sends **events** on the same channel. Every event carries `review_id` (owner, 3 Dec 2026, N16): `StepStarted(review_id, step, index, total)`, `CallFinished(review_id, step, attempt, cost_usd, input_tokens, cached_input_tokens, output_tokens)`, `StepFinished(review_id, step, index, total, from_store)`, `ReviewInterrupted(review_id, code, step, index, known_usd, unpriced_calls)` and `ReviewFailed(...)` with the same fields. Their cost fields are null when the stored AI records cannot be read (S6-M4-T22, 5 Dec 2026). Cancel names a review. The command-line tool prints the same events to standard error, one JSON object per line. In serve mode the events carry no cost field (`cost_usd`, `known_usd`, `unpriced_calls`): the engine keeps cost for the spend cap only (owner, 19 Dec 2026). A new event `ReviewReady(review_id)` ends a run that worked. The engine can also ask the window one question and wait for one answer (the passphrase, the second passphrase of a new store, a yes or no, the confirm for a new personal item). The wire format, the request list and the asks are fixed in [the 12a plan](plans/stage-12a-engine-protocol.md) until stage 12a closes, then here. A review's cost is the sum of the cost of its stored AI records, never a separate counter (`total_cost`). The total keeps the number of calls with no price; when it is more than 0, the sum is shown as "at least" (owner, 3 Dec 2026).
+The command-line tool prints the same events to standard error, one JSON object per line, with their cost fields. In serve mode the events carry no cost field (`cost_usd`, `known_usd`, `unpriced_calls`): the engine keeps cost for the spend cap only (owner, 19 Dec 2026). Their cost fields are null when the stored AI records cannot be read (S6-M4-T22, 5 Dec 2026). Cancel names a review.
 
-Requests that change data are safe to repeat (I14's idempotency rule, applied to a local protocol). Errors come back as a code plus ids, never as contract text, because the user can copy error details (Spec 8.3).
+The engine can also ask the window one question and wait for one answer. The asks: `passphrase` (params `{}`, answer `{"passphrase": string}`), `new_passphrase` (params `{}`, answer `{"first": string, "second": string}`), `yes_no` (params `{"text": string}`, answer `{"yes": boolean}`).
+
+A review's cost is the sum of the cost of its stored AI records, never a separate counter (`total_cost`). The total keeps the number of calls with no price; when it is more than 0, the sum is shown as "at least" (owner, 3 Dec 2026).
+
+Errors come back as a code plus ids, never as contract text, because the user can copy error details (Spec 8.3).
 
 ### 6.2 The command line
 
@@ -459,7 +525,7 @@ The OpenRouter adapter sends `messages` with a strict JSON schema, `require_para
 
 ### 6.4 Errors
 
-One base `ClauseTracerError(code, context)` in `core`, with a small tree of expected failures: input errors, model-service errors, local errors and cancellation (I5, I6). The runner maps model-service errors and cancellation to **Interrupted**, other project errors to **Failed** with their code, and anything else to Failed with code `internal` plus a local log entry. A rate limit (`RateLimitedError`) is a named case beside wrong key, no credit, no internet and no private-mode model: the review is Interrupted, and the message says the AI service is busy or the key's limit is reached and shows the wait time when there is one. Only the edge turns a code into words, using [`ux-copy.md`](ux-copy.md) (I7). The log and the "Copy error details" text hold the code, the class name, ids, counts and costs, never an error's message or a traceback (owner, 3 Dec 2026, Q-B3).
+One base `ClauseTracerError(code, context)` in `core`, with a small tree of expected failures: input errors, model-service errors, local errors and cancellation (I5, I6). The runner maps model-service errors and cancellation to **Interrupted**, other project errors to **Failed** with their code, and anything else to Failed with code `internal` plus a local log entry. A rate limit (`RateLimitedError`) is a named case beside wrong key, no credit, no internet and no private-mode model: the review is Interrupted, and the message says the AI service is busy or the key's limit is reached and shows the wait time when there is one. Only the edge turns a code into words, using [`ux-copy.md`](ux-copy.md) (I7). The engine protocol has three codes of its own, which are not leaves of this tree and have no CLI exit code and no CLI words: `review_running` (a second run was asked while one goes on), `bad_fix` and `not_ready_to_check` (section 6.1). The log and the "Copy error details" text hold the code, the class name, ids, counts and costs, never an error's message or a traceback (owner, 3 Dec 2026, Q-B3).
 
 ## 7. Caching, resume and cost
 
