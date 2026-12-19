@@ -103,7 +103,7 @@ class Session:
                         "store": "ready" if store_was_there else "created",
                     },
                 )
-                self._serve_requests(engine)
+                self._serve_requests()
         except Exception as error:
             self.channel.fail(first.id, error_body(error))
             return int(exit_code_for(error))
@@ -114,11 +114,14 @@ class Session:
                 thread.join(timeout=10)
         return int(self.exit_code)
 
-    def _serve_requests(self, engine: Engine) -> None:
+    def _serve_requests(self) -> None:
         while True:
             request = self._queue.get()
             if request is None:
                 return
+            engine = self.engine
+            if engine is None:
+                raise RuntimeError("the engine is not open")
             handler = self.methods.get(request.method)
             if handler is None:
                 self.channel.fail(

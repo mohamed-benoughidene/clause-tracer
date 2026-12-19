@@ -1,0 +1,168 @@
+"""Tests for the data handlers (S12A-M5-T1)."""
+
+import io
+import shutil
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
+from clause_tracer.cli.serve.channel import Channel
+from clause_tracer.cli.serve.errors import ReviewRunning
+from clause_tracer.cli.serve.handlers_data import delete_all, delete_review
+from clause_tracer.cli.serve.handlers_draft import create_draft
+from clause_tracer.cli.serve.session import Context, Session
+from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
+from clause_tracer.core import ReviewId, ReviewStatus
+
+
+@contextmanager
+def _context_of(env: CliEnv, out: io.BytesIO) -> Iterator[Context]:
+    with open_engine(env) as engine:
+        channel = Channel(out)
+        session = Session(env=env, channel=channel, methods={})
+        session.engine = engine
+        yield Context(engine=engine, env=env, channel=channel, session=session)
+
+
+@contextmanager
+def _context(tmp_path: Path) -> Iterator[Context]:
+    with _context_of(make_env(tmp_path), io.BytesIO()) as context:
+        yield context
+
+
+def _file(tmp_path: Path) -> Path:
+    path = tmp_path / "contract.txt"
+    shutil.copyfile(SAMPLE_CONTRACT, path)
+    return path
+
+
+def _draft(context: Context, tmp_path: Path) -> ReviewId:
+    review_id = uuid.uuid4().hex
+    create_draft(context, {"review_id": review_id, "path": str(_file(tmp_path))})
+    return ReviewId(review_id)
+
+
+def _wait_for_the_run(session: Session) -> None:
+    for _ in range(2000):
+        if session.run_thread is None:
+            return
+        time.sleep(0.005)
+    raise AssertionError("the run did not finish")
+
+
+def _waiting_work(stop: threading.Event):
+    """A run that ends when its cancel flag is set, or when the test opens `stop`."""
+
+    def work(engine: object, flag: object) -> ReviewStatus:
+        while not flag() and not stop.is_set():  # type: ignore[operator]
+            time.sleep(0.005)
+        return ReviewStatus.INTERRUPTED
+
+    return work
+
+
+def test_delete_review_removes_it(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        assert delete_review(context, {"review_id": review_id}) == {"deleted": 1}
+        assert context.engine.store.load_review(review_id) is None
+
+
+def test_delete_review_twice_succeeds(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        assert delete_review(context, {"review_id": review_id}) == {"deleted": 1}
+        assert delete_review(context, {"review_id": review_id}) == {"deleted": 0}
+
+
+def test_delete_review_of_the_running_review_stops_it_first(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        context.session.start_run(review_id, _waiting_work(threading.Event()))  # type: ignore[arg-type]
+        assert delete_review(context, {"review_id": review_id}) == {"deleted": 1}
+        _wait_for_the_run(context.session)
+        assert context.engine.store.load_review(review_id) is None
+
+
+def test_delete_review_of_another_review_leaves_the_run_alone(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        running_id = _draft(context, tmp_path)
+        other_id = _draft(context, tmp_path)
+        stop = threading.Event()
+        context.session.start_run(running_id, _waiting_work(stop))  # type: ignore[arg-type]
+        assert delete_review(context, {"review_id": other_id}) == {"deleted": 1}
+        assert context.session.run_thread is not None
+        assert context.session.run_thread.is_alive()
+        stop.set()
+        _wait_for_the_run(context.session)
+
+
+def test_delete_all_removes_every_review_and_keeps_playbooks_and_customers(
+    tmp_path: Path,
+) -> None:
+    from clause_tracer.core.tests.shapes_for_tests import make_customer
+
+    with _context(tmp_path) as context:
+        _draft(context, tmp_path)
+        _draft(context, tmp_path)
+        context.engine.store.save_customer(make_customer("c1"))
+        playbooks_before = context.engine.store.list_playbooks()
+        assert delete_all(context, {}) == {"deleted": 2}
+        assert context.engine.store.list_reviews() == ()
+        assert context.engine.store.list_playbooks() == playbooks_before
+        assert len(context.engine.store.list_customers()) == 1
+
+
+def test_delete_all_removes_the_log_files_and_the_engine_still_logs_after(
+    tmp_path: Path,
+) -> None:
+    with _context(tmp_path) as context:
+        _draft(context, tmp_path)
+        delete_all(context, {})
+        log_dir = context.engine.data_dir / LOG_DIR_NAME
+        assert list(log_dir.iterdir()) == []
+        logger = context.session.engine.logger  # type: ignore[union-attr]
+        logger.info("still logging")
+        for handler in logger.handlers:
+            handler.flush()
+        log_file = log_dir / LOG_FILE_NAME
+        assert "still logging" in log_file.read_text(encoding="utf-8")
+
+
+def test_delete_all_with_a_run_that_does_not_stop_is_review_running(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clause_tracer.cli.serve import handlers_data
+
+    monkeypatch.setattr(handlers_data, "RUN_JOIN_SECONDS", 0.05)
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        release = threading.Event()
+
+        def work(engine: object, flag: object) -> ReviewStatus:
+            release.wait(10)
+            return ReviewStatus.INTERRUPTED
+
+        context.session.start_run(review_id, work)  # type: ignore[arg-type]
+        with pytest.raises(ReviewRunning):
+            delete_all(context, {})
+        release.set()
+        _wait_for_the_run(context.session)
+        assert context.engine.store.load_review(review_id) is not None
+
+
+def test_delete_all_counts(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        for _ in range(3):
+            _draft(context, tmp_path)
+        assert delete_all(context, {}) == {"deleted": 3}
+        assert delete_all(context, {}) == {"deleted": 0}

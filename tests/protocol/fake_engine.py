@@ -148,6 +148,18 @@ class FakeEngine:
         self._decisions.setdefault(review_id, {})
         self._write({"type": "event", "event": "review_ready", "review_id": review_id})
 
+    def _forget(self, review_id: str) -> bool:
+        """Remove one review; true when it was there."""
+
+        existed = review_id in self._drafts or review_id in self._statuses
+        self._drafts.pop(review_id, None)
+        self._reviews.pop(review_id, None)
+        self._statuses.pop(review_id, None)
+        self._positions.pop(review_id, None)
+        self._decisions.pop(review_id, None)
+        self._ticks.discard(review_id)
+        return existed
+
     def _review_status(self, review_id: str) -> str:
         if self._statuses.get(review_id) not in ("ready_to_check", "done"):
             return self._statuses.get(review_id, "draft")
@@ -333,6 +345,32 @@ class FakeEngine:
                         "id": message.id,
                         "result": self._label_result(str(review_id)),
                     }
+                )
+                continue
+            if message.method == "delete_review":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
+                    continue
+                existed = self._forget(str(review_id))
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"deleted": 1 if existed else 0},
+                    }
+                )
+                continue
+            if message.method == "delete_all":
+                count = len(set(self._drafts) | set(self._statuses))
+                self._drafts.clear()
+                self._reviews.clear()
+                self._statuses.clear()
+                self._positions.clear()
+                self._decisions.clear()
+                self._ticks.clear()
+                self._write(
+                    {"type": "response", "id": message.id, "result": {"deleted": count}}
                 )
                 continue
             if message.method == "build_report":
