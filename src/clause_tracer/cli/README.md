@@ -348,7 +348,7 @@ The child is not a security sandbox. It sets a limit on itself, and a parser exp
 
 ### The frozen build
 
-The frozen build does not dispatch `--read-child` yet. It answers that argument in stage 12; until then, `child_command` builds the command that stage 12 will serve.
+In the frozen build, `child_command` starts the app's own executable with `--read-child` first. `main` checks for that argument before it builds the argument parser, and gives the rest of the arguments to the child entry (`clause_tracer.cli._child.main`). The unfrozen form is unchanged: `python -I -m clause_tracer.cli._child ...`. The frozen proof is stage 12c.
 
 ## The reply of the child process
 

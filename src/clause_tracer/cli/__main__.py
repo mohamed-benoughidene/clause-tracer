@@ -3,6 +3,7 @@
 import argparse
 import contextlib
 import os
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import TextIO
@@ -38,8 +39,13 @@ from clause_tracer.core import (
 
 
 def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int:
+    given = list(sys.argv[1:] if argv is None else argv)
+    if given and given[0] == "--read-child":
+        from clause_tracer.cli._child import main as child_main
+
+        return child_main(given[1:])
     parser = _parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(given)
     if args.command is None:
         parser.print_help()
         return 0
