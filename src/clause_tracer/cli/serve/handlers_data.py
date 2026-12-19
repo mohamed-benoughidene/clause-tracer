@@ -350,3 +350,28 @@ def auto_delete_preview(context: Context, params: Mapping[str, object]) -> Mappi
         if (row := store.load_review(review_id)) is not None
     ]
     return {"days": days, "would_delete": len(would_delete(rows, now, days_in_force(policy, now)))}
+
+
+def set_key(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Check one key, then save it; a rejected key is not saved."""
+
+    from clause_tracer.cli.commands import save_key
+    from clause_tracer.cli.refusals import CommandRefused
+
+    key = need_str(params, "key")
+    if not key.strip():
+        raise CommandRefused("key_empty", {})
+    if context.env.check_key is not None and not context.env.check_key(key):
+        raise CommandRefused("key_rejected", {})
+    save_key(context.env, context.engine, key)
+    return {"saved": True}
+
+
+def check_key(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Say whether a key is saved, and whether OpenRouter accepts it."""
+
+    from clause_tracer.cli.commands import saved_key_accepted
+    from clause_tracer.cli.engine import stored_key
+
+    has_key = stored_key(context.engine.opened) is not None
+    return {"has_key": has_key, "accepted": saved_key_accepted(context.env, context.engine)}

@@ -46,6 +46,7 @@ class FakeEngine:
         self._ticks: set[str] = set()
         self._playbooks: dict[str, dict[str, object]] = {}
         self._customers: dict[str, str] = {}
+        self._key: str | None = None
         self._settings: dict[str, object] = {
             "default_model": "",
             "step_models": {},
@@ -378,6 +379,23 @@ class FakeEngine:
                         "type": "response",
                         "id": message.id,
                         "result": self._label_result(str(review_id)),
+                    }
+                )
+                continue
+            if message.method == "set_key":
+                key = message.params.get("key")
+                if not isinstance(key, str) or not key.strip():
+                    self._fail(message.id, {"code": "key_empty", "context": {}})
+                    continue
+                self._key = key.strip()
+                self._write({"type": "response", "id": message.id, "result": {"saved": True}})
+                continue
+            if message.method == "check_key":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"has_key": self._key is not None, "accepted": None},
                     }
                 )
                 continue

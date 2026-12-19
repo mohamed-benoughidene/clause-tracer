@@ -606,3 +606,93 @@ def test_timer_sends_nothing_when_nothing_is_deleted(tmp_path: Path) -> None:
     with _context_of(make_env(tmp_path), out, auto_delete_seconds=0.05) as context:
         _run_the_request_loop(context, 0.2)
     assert _auto_deleted_events(out) == []
+
+
+# Milestone 5, task 6: the key.
+
+CANARY_KEY = "sk-or-v1-canary-2222222222222222"
+
+
+def _key_context(tmp_path: Path, check: object = None) -> Iterator[Context]:
+    env = dataclasses.replace(make_env(tmp_path), check_key=check)
+    return _context_of(env, io.BytesIO())
+
+
+def test_set_key_saves_a_key_the_check_accepts(tmp_path: Path) -> None:
+    from clause_tracer.cli.engine import stored_key
+    from clause_tracer.cli.serve.handlers_data import set_key
+
+    seen: list[str] = []
+
+    def check(key: str) -> bool:
+        seen.append(key)
+        return True
+
+    with _key_context(tmp_path, check) as context:
+        assert set_key(context, {"key": CANARY_KEY}) == {"saved": True}
+        assert seen == [CANARY_KEY]
+        assert stored_key(context.engine.opened) == CANARY_KEY
+
+
+def test_set_key_refuses_a_rejected_key_and_saves_nothing(tmp_path: Path) -> None:
+    from clause_tracer.cli.engine import stored_key
+    from clause_tracer.cli.refusals import CommandRefused
+    from clause_tracer.cli.serve.handlers_data import set_key
+
+    with _key_context(tmp_path, lambda key: False) as context:
+        with pytest.raises(CommandRefused) as raised:
+            set_key(context, {"key": CANARY_KEY})
+        assert raised.value.key == "key_rejected"
+        assert stored_key(context.engine.opened) is None
+
+
+def test_set_key_refuses_an_empty_key(tmp_path: Path) -> None:
+    from clause_tracer.cli.refusals import CommandRefused
+    from clause_tracer.cli.serve.handlers_data import set_key
+
+    with _key_context(tmp_path) as context:
+        with pytest.raises(CommandRefused) as raised:
+            set_key(context, {"key": "   "})
+        assert raised.value.key == "key_empty"
+
+
+def test_check_key_with_no_key(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import check_key
+
+    with _key_context(tmp_path, lambda key: True) as context:
+        assert check_key(context, {}) == {"has_key": False, "accepted": None}
+
+
+def test_check_key_accepted(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import check_key, set_key
+
+    with _key_context(tmp_path, lambda key: True) as context:
+        set_key(context, {"key": CANARY_KEY})
+        assert check_key(context, {}) == {"has_key": True, "accepted": True}
+
+
+def test_the_key_is_in_no_log_no_error_and_no_event(tmp_path: Path) -> None:
+    from clause_tracer.cli.logs import LOG_DIR_NAME
+    from clause_tracer.cli.serve.errors import error_body
+    from clause_tracer.cli.serve.handlers_data import check_key, set_key
+
+    out = io.BytesIO()
+    env = dataclasses.replace(make_env(tmp_path), check_key=lambda key: True)
+    with _context_of(env, out) as context:
+        set_key(context, {"key": CANARY_KEY})
+        check_key(context, {})
+        body = error_body(RuntimeError(CANARY_KEY))
+    assert CANARY_KEY not in out.getvalue().decode("utf-8")
+    assert CANARY_KEY not in str(body)
+    log_dir = tmp_path / "data" / LOG_DIR_NAME
+    for path in log_dir.iterdir():
+        if path.is_file():
+            assert CANARY_KEY not in path.read_text(encoding="utf-8", errors="replace")
+
+
+def test_key_check_with_no_network_check_function_is_null(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import check_key, set_key
+
+    with _key_context(tmp_path) as context:
+        set_key(context, {"key": CANARY_KEY})
+        assert check_key(context, {}) == {"has_key": True, "accepted": None}

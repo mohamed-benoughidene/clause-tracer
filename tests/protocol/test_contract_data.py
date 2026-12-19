@@ -178,3 +178,22 @@ def test_preview_is_zero_for_an_empty_store(launcher: Launcher, tmp_path: Path) 
         assert response["result"] == {"days": 30, "would_delete": 0}
     finally:
         running.stop()
+
+
+def test_key_never_comes_back_in_any_line(launcher: Launcher, tmp_path: Path) -> None:
+    canary = "sk-or-v1-canary-3333333333333333"
+    running = launcher.start(tmp_path)
+    seen: list[str] = []
+    try:
+        _hello(running)
+        running.send(_request("r1", "set_key", {"key": canary}))
+        first, others = running.read_until_response("r1")
+        seen.extend(str(one) for one in others)
+        seen.append(str(first))
+        running.send(_request("r2", "check_key"))
+        second, others = running.read_until_response("r2")
+        seen.extend(str(one) for one in others)
+        seen.append(str(second))
+    finally:
+        running.stop()
+    assert all(canary not in line for line in seen)

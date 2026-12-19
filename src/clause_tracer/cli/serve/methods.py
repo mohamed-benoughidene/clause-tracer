@@ -9,6 +9,7 @@ from collections.abc import Mapping
 
 from clause_tracer.cli.serve.handlers_data import (
     auto_delete_preview,
+    check_key,
     check_playbook,
     delete_all,
     delete_customer,
@@ -23,6 +24,7 @@ from clause_tracer.cli.serve.handlers_data import (
     list_playbooks,
     save_customer,
     save_playbook,
+    set_key,
     set_settings,
 )
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
@@ -82,4 +84,6 @@ METHODS: Mapping[str, Handler] = {
     "get_settings": get_settings,
     "set_settings": set_settings,
     "auto_delete_preview": auto_delete_preview,
+    "set_key": set_key,
+    "check_key": check_key,
 }
