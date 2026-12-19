@@ -340,3 +340,116 @@ def test_a_review_keeps_its_snapshot_when_the_playbook_changes(tmp_path: Path) -
         assert saved["positions"] > 0
         after = context.engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
         assert [record.payload for record in after] == [record.payload for record in before]
+
+
+# Milestone 5, task 3: customers.
+
+
+def test_new_customer_has_zero_playbooks(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import list_customers, save_customer
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        assert made["name"] == "Atlas Media"
+        assert made["playbooks"] == 0
+        listed = list_customers(context, {})["customers"]
+        assert listed == [made]
+
+
+def test_rename_keeps_the_links(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import (
+        link_playbook,
+        list_customers,
+        save_customer,
+    )
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        _save(context, "pb-1", _starter_file_text())
+        link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
+        renamed = save_customer(context, {"name": "Atlas Media Ltd", "customer_id": made["id"]})
+        assert renamed["id"] == made["id"]
+        assert renamed["playbooks"] == 1
+        assert list_customers(context, {})["customers"] == [renamed]
+
+
+def test_blank_name_is_32602(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import save_customer
+    from clause_tracer.cli.serve.wire import Fault
+
+    with _context(tmp_path) as context:
+        with pytest.raises(Fault) as raised:
+            save_customer(context, {"name": "   "})
+        assert raised.value.context == {"field": "name"}
+
+
+def test_link_counts_one(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import link_playbook, save_customer
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        _save(context, "pb-1", _starter_file_text())
+        link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
+        assert context.engine.store.list_customers()[0].id == made["id"]
+        assert context.engine.store.load_playbook("pb-1").customer_id == made["id"]  # type: ignore[union-attr]
+
+
+def test_unlink_with_null(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import link_playbook, save_customer
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        _save(context, "pb-1", _starter_file_text())
+        link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
+        link_playbook(context, {"playbook_id": "pb-1", "customer_id": None})
+        assert context.engine.store.load_playbook("pb-1").customer_id is None  # type: ignore[union-attr]
+
+
+def test_link_to_a_missing_customer_is_32602(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import link_playbook
+    from clause_tracer.cli.serve.wire import Fault
+
+    with _context(tmp_path) as context:
+        _save(context, "pb-1", _starter_file_text())
+        with pytest.raises(Fault) as raised:
+            link_playbook(context, {"playbook_id": "pb-1", "customer_id": "nope"})
+        assert raised.value.context == {"field": "customer_id"}
+
+
+def test_delete_customer_unlinks_and_keeps_the_playbooks_and_reports_the_count(
+    tmp_path: Path,
+) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_customer, link_playbook, save_customer
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        _save(context, "pb-1", _starter_file_text())
+        _save(context, "pb-2", _starter_file_text())
+        link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
+        link_playbook(context, {"playbook_id": "pb-2", "customer_id": made["id"]})
+        assert delete_customer(context, {"customer_id": made["id"]}) == {"unlinked": 2}
+        assert context.engine.store.list_customers() == ()
+        assert context.engine.store.load_playbook("pb-1") is not None
+        assert context.engine.store.load_playbook("pb-1").customer_id is None  # type: ignore[union-attr]
+
+
+def test_delete_customer_twice_succeeds(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_customer, save_customer
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        assert delete_customer(context, {"customer_id": made["id"]}) == {"unlinked": 0}
+        assert delete_customer(context, {"customer_id": made["id"]}) == {"unlinked": 0}
+
+
+def test_a_customer_name_is_not_in_the_log(tmp_path: Path) -> None:
+    from clause_tracer.cli.logs import LOG_DIR_NAME
+    from clause_tracer.cli.serve.handlers_data import save_customer
+
+    canary = "Heron9CanaryCustomer"
+    with _context(tmp_path) as context:
+        save_customer(context, {"name": canary})
+        log_dir = context.engine.data_dir / LOG_DIR_NAME
+        for path in log_dir.iterdir():
+            if path.is_file():
+                assert canary not in path.read_text(encoding="utf-8", errors="replace")

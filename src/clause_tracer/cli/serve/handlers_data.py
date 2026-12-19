@@ -185,3 +185,76 @@ def check_playbook(context: Context, params: Mapping[str, object]) -> Mapping[st
             for problem in check_playbook_problems(playbook)
         ]
     }
+
+
+def _customer_entry(customer: object, playbooks: tuple[Playbook, ...]) -> Mapping[str, object]:
+    from clause_tracer.core import Customer
+
+    assert isinstance(customer, Customer)
+    return {
+        "id": str(customer.id),
+        "name": customer.name,
+        "playbooks": sum(1 for playbook in playbooks if playbook.customer_id == customer.id),
+    }
+
+
+def list_customers(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Every customer, with the count of its playbooks."""
+
+    playbooks = context.engine.store.list_playbooks()
+    return {
+        "customers": [
+            _customer_entry(customer, playbooks)
+            for customer in context.engine.store.list_customers()
+        ]
+    }
+
+
+def save_customer(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Make a customer, or rename one that has an id."""
+
+    from clause_tracer.core import Customer, CustomerId
+
+    name = need_str(params, "name")
+    raw_id = params.get("customer_id")
+    if raw_id is not None and not isinstance(raw_id, str):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "customer_id"})
+    customer_id = CustomerId(raw_id if raw_id is not None else uuid.uuid4().hex)
+    try:
+        customer = Customer(id=customer_id, schema_version=1, name=name)
+    except ValueError:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "name"}) from None
+    context.engine.store.save_customer(customer)
+    return _customer_entry(customer, context.engine.store.list_playbooks())
+
+
+def delete_customer(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Delete a customer and unlink its playbooks; report how many were linked."""
+
+    from clause_tracer.core import CustomerId
+
+    customer_id = CustomerId(need_str(params, "customer_id"))
+    linked = sum(
+        1
+        for playbook in context.engine.store.list_playbooks()
+        if playbook.customer_id == customer_id
+    )
+    context.engine.store.delete_customer(customer_id)
+    return {"unlinked": linked}
+
+
+def link_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Link one playbook to a customer, or unlink it with null."""
+
+    from clause_tracer.core import CustomerId
+
+    playbook = _playbook(context, need_str(params, "playbook_id"))
+    raw_id = params.get("customer_id")
+    if raw_id is not None and not isinstance(raw_id, str):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "customer_id"})
+    customer_id = None if raw_id is None else CustomerId(raw_id)
+    if customer_id is not None and context.engine.store.load_customer(customer_id) is None:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "customer_id"})
+    changed = dataclasses.replace(playbook, customer_id=customer_id)
+    context.engine.store.save_playbook(changed)
+    return _entry(changed, context.engine.store.list_playbooks())

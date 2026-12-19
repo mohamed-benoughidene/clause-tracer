@@ -103,3 +103,33 @@ def test_delete_playbook_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -
         assert second["result"] == {}
     finally:
         running.stop()
+
+
+def test_customer_round_trip(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        made = _send(running, "r1", "save_customer", {"name": "Atlas Media"})
+        customer_id = made["result"]["id"]  # type: ignore[index]
+        listed = _send(running, "r2", "list_customers")
+        assert [entry["id"] for entry in listed["result"]["customers"]] == [customer_id]  # type: ignore[index]
+        renamed = _send(
+            running, "r3", "save_customer", {"name": "Atlas Media Ltd", "customer_id": customer_id}
+        )
+        assert renamed["result"]["name"] == "Atlas Media Ltd"  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+def test_delete_customer_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        made = _send(running, "r1", "save_customer", {"name": "Atlas Media"})
+        customer_id = made["result"]["id"]  # type: ignore[index]
+        first = _send(running, "r2", "delete_customer", {"customer_id": customer_id})
+        second = _send(running, "r3", "delete_customer", {"customer_id": customer_id})
+        assert first["result"] == {"unlinked": 0}
+        assert second["result"] == {"unlinked": 0}
+    finally:
+        running.stop()
