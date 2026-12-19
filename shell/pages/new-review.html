@@ -1,0 +1,288 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* New review only: the flow columns, the file row, the party picker and the warnings. */
+  .flow-main { padding: 24px 32px 32px; }
+  .flow-main .grid-2 { align-items: start; gap: 24px; }
+  .flow-main .stack { gap: 16px; }
+  .card-head { margin-bottom: 16px; }
+  .step-no { color: var(--text-3); margin-right: 4px; }
+  .file-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding-bottom: 14px;
+    border-bottom: 1px solid var(--line); }
+  .file-row > .icon { width: 20px; height: 20px; }
+  .file-name { display: grid; line-height: 1.35; }
+  .party-pick { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+  .party-pick legend { padding: 0; margin-bottom: 14px; }
+  .party-note { margin-bottom: 4px; }
+  .party-block { display: grid; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .party-option { align-items: flex-start; }
+  .party-option input { margin-top: 3px; }
+  .party-who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+  .party-tag { font: 500 12px/1.4 var(--sans); color: var(--text-2); background: var(--bg-sunken); border-radius: var(--r); padding: 1px 8px; white-space: nowrap; }
+  .party-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px 14px; padding-left: 24px; }
+  .party-pick .party-add { justify-self: start; }
+  .dropzone { border: 1px dashed var(--line-strong); border-radius: var(--r-lg); padding: 28px 20px; display: grid;
+    justify-items: center; gap: 8px; color: var(--text-2); text-align: center; }
+  .dropzone p { margin: 0; }
+  .dropzone strong { color: var(--text); }
+  /* warnings: unsure colours, never red (Spec 14.4) */
+  .notice-body { display: grid; gap: 8px; min-width: 0; }
+  .notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .notices { margin-bottom: 16px; }
+  .card .notice { margin-bottom: 16px; }
+  .notice-body.is-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .notice-body.is-row p { flex: 1 1 280px; margin: 0; }
+  .notice-list { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
+  .input.is-flagged { border-color: var(--unsure); box-shadow: 0 0 0 1px var(--unsure); }
+  .paste-panel { display: grid; gap: 8px; padding-top: 0; }
+  @media (max-width: 860px) {
+    .flow-main { padding: 16px; }
+    .party-grid { grid-template-columns: 1fr; }
+  }
+  html:is([data-text="150"], [data-text="200"]) .party-grid { padding-left: 0; }
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <a class="btn btn-ghost btn-sm" href="home.html"><svg class="icon"><use href="#i-arrow-left"/></svg>Home</a>
+  <span class="divider-v" aria-hidden="true"></span>
+  <h1 class="h3">New review</h1>
+  <span class="status small"><svg class="icon"><use href="#i-pencil"/></svg>Draft</span>
+  <span class="spacer"></span>
+  <ol class="steps" aria-label="Steps" data-step="1">
+      <li aria-current="step"><span class="step"><span class="name">Contract</span><span class="dot" aria-hidden="true"></span></span></li>
+      <li><span class="step"><span class="name">Contract check</span><span class="dot" aria-hidden="true"></span></span></li>
+      <li><span class="step"><span class="name">Privacy check</span><span class="dot" aria-hidden="true"></span></span></li>
+      <li><span class="step"><span class="name">Review</span><span class="dot" aria-hidden="true"></span></span></li>
+    </ol>
+</header>
+
+<main class="flow-main">
+  <div class="stack notices">
+    <div class="notice warn" role="note" data-state="no-key">
+      <svg class="icon"><use href="#i-key"/></svg>
+      <div class="notice-body is-row">
+        <p>Add your OpenRouter key to run a review. What you've done here is kept.</p>
+        <div class="notice-actions"><a class="btn btn-sm" href="index.html">Add key</a></div>
+      </div>
+    </div>
+    <div class="notice warn" role="note" data-state="offline">
+      <svg class="icon"><use href="#i-cloud-off"/></svg>
+      <div class="notice-body">
+        <p>You're offline. You can prepare this draft, but sending it for review needs the internet.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="stack">
+      <section class="card" aria-labelledby="step-load">
+        <div class="row card-head">
+          <h2 class="h3" id="step-load"><span class="step-no">1</span>Load the contract</h2>
+          <span class="spacer"></span>
+          <div class="segmented" role="group" aria-label="How to add the contract">
+            <button type="button" aria-pressed="true" data-act="mode-file">Load file</button>
+            <button type="button" aria-pressed="false" data-act="mode-paste">Paste text</button>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="scanned">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This PDF is pictures of pages, so its text can't be read.</p>
+            <p class="small">Load a Word version, or paste the text.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="mode-paste"><svg class="icon"><use href="#i-paste"/></svg>Paste text</button>
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Replace file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="mixed">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>Some pages are pictures, not text. They're skipped unless you paste their text.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="mode-paste"><svg class="icon"><use href="#i-paste"/></svg>Paste their text</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="too-large">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This file is over the size limit. Paste only the pages you want reviewed.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="too-many-words">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This file has too many words. The limit is 50,000 words. Paste only the pages you want reviewed.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="empty">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This file has no text. Choose another file, or paste the text.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="not-text">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This file doesn't look like text. Choose another file, or paste the text.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="old-word">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This Word file can't be read. Open it in Word, remove any password, save it as .docx, then load that. Or paste the text.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="mode-paste"><svg class="icon"><use href="#i-paste"/></svg>Paste text</button>
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="locked">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This PDF is locked, so its text can't be read. Open it with its password, then paste the text. Or load a copy that has no password.</p>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="mode-paste"><svg class="icon"><use href="#i-paste"/></svg>Paste text</button>
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="small muted" role="note" data-state="copy-off">This PDF asks for its text not to be copied. Clause Tracer reads it to check it.</p>
+
+        <div class="notice warn" role="note" data-state="tracked-changes">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This Word file has tracked changes. The next step lists every change.</p>
+          </div>
+        </div>
+
+        <div class="notice warn" role="note" data-state="not-english">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>This contract doesn't look like it's in English. Clause Tracer is built and tested for English contracts only, so:</p>
+            <ul class="small notice-list">
+              <li>fewer names and addresses are found for you. Check the privacy step carefully.</li>
+              <li>more labels may be wrong or unsure.</li>
+            </ul>
+            <div class="notice-actions">
+              <button class="btn btn-sm" type="button" data-act="pick-file"><svg class="icon"><use href="#i-doc"/></svg>Choose another file</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropzone" data-state="no-file">
+          <svg class="icon"><use href="#i-doc"/></svg>
+          <p><strong>Load the contract</strong></p>
+          <button class="btn btn-sm" type="button" data-act="pick-file">Choose a file</button>
+          <p class="small faint">PDF, Word, text or Markdown · up to 20 MB · read on this computer</p>
+        </div>
+
+        <div id="file-panel" data-state-hide="no-file">
+          <div class="file-row">
+            <span class="file-badge">FILE</span>
+            <div class="file-name">
+              <strong data-bind="file_name"></strong>
+              <span class="small muted" data-bind="file_line"></span>
+            </div>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-act="pick-file">Replace</button>
+          </div>
+        </div>
+
+        <div class="paste-panel" id="paste-panel" hidden>
+          <div class="field">
+            <label for="paste-inline">Contract text</label>
+            <textarea class="input" id="paste-inline" rows="8"></textarea>
+            <p class="hint">Keep the clause numbers and headings. Paste only the pages you want reviewed.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="step-playbook">
+        <div class="row card-head">
+          <h2 class="h3" id="step-playbook"><span class="step-no">2</span>Pick a playbook</h2>
+        </div>
+        <div class="notice warn" role="note" data-state="playbook-deleted">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div class="notice-body">
+            <p>The playbook this draft used is gone. Pick another one.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="playbook">Playbook</label>
+          <select class="input" id="playbook"></select>
+          <p class="hint" data-state-hide="playbook-deleted copied-starter first-run" data-bind="playbook_hint"></p>
+          <p class="hint" data-state="copied-starter first-run">Copied from the starter. You haven't changed it yet. <a href="playbooks.html">Make the limits yours</a></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="step-party">
+        <fieldset class="party-pick">
+          <legend class="h3" id="step-party"><span class="step-no">3</span>Which party in this contract is the service provider?</legend>
+          <p class="note party-note">Filled in from the contract's opening lines. Every copy of them is replaced before anything is sent.</p>
+          <div id="party-list"></div>
+          <button class="btn btn-ghost btn-sm party-add" type="button" data-act="add-party"><svg class="icon"><use href="#i-plus"/></svg>Add a missing party</button>
+        </fieldset>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="flow-foot">
+  <span class="row small muted"><svg class="icon"><use href="#i-check"/></svg>Saved as a draft</span>
+  <span class="spacer"></span>
+  <button class="btn btn-primary" type="button" data-act="continue" data-state-hide="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+  <button class="btn btn-primary" type="button" disabled data-state="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+</footer>
+
+<dialog id="add-party" aria-labelledby="add-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="add-title">Add a party</h2>
+      <p class="muted">Use the name exactly as the contract writes it.</p>
+      <div class="field">
+        <label for="add-name">Party name</label>
+        <input class="input" id="add-name" type="text">
+      </div>
+      <div class="field">
+        <label for="add-address">Address</label>
+        <input class="input" id="add-address" type="text">
+      </div>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-act="add-party-ok">Add party</button></div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/new-review.js"></script>
+</body>
+</html>
