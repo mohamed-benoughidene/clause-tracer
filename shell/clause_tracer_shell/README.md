@@ -8,5 +8,6 @@ The Python package of the shell. It starts the engine, bridges the pages to it, 
 | --- | --- | --- |
 | `__init__.py` | none | the package; `__all__` is empty |
 | `py.typed` | none | marks the package as typed |
+| `wire.py` | a request or an answer; or one line of UTF-8 JSON | `encode_request` and `encode_answer` give one sorted-key ASCII line; `parse_incoming` gives an `Incoming` (`kind`, `body`) or raises `ProtocolFault` with `not_json`, `bad_type` or `bad_version` |
 
 The tests in `tests/` are the unit tests of these modules.

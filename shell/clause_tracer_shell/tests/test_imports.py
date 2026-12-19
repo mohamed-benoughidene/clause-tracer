@@ -12,7 +12,7 @@ SHELL_ROOT: Final = Path(__file__).resolve().parents[1]
 TESTS_ROOT: Final = Path(__file__).resolve().parent
 
 # Test files under tests/ that may import the engine, each with a reason in its own file.
-ALLOWED_TEST_FILES: Final[frozenset[str]] = frozenset()
+ALLOWED_TEST_FILES: Final[frozenset[str]] = frozenset({"test_wire.py"})
 
 
 def _engine_imports(path: Path) -> set[str]:
