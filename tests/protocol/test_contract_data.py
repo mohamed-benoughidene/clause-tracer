@@ -153,6 +153,7 @@ def test_settings_round_trip(launcher: Launcher, tmp_path: Path) -> None:
 
 
 @pytest.mark.real_only
+@pytest.mark.launchers("fake", "real")
 def test_theme_and_text_size_are_kept_after_a_restart(launcher: Launcher, tmp_path: Path) -> None:
     first = launcher.start(tmp_path)
     try:

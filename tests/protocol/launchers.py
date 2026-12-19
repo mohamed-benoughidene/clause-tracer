@@ -5,9 +5,12 @@ Output:  a running engine, with the protocol methods.
 Effects: starts a thread and two pipes; `stop` closes them.
 """
 
+import contextlib
 import json
 import os
 import queue
+import subprocess
+import sys
 import threading
 from collections.abc import Mapping
 from pathlib import Path
@@ -17,6 +20,7 @@ from clause_tracer.adapters.keyring import InMemoryPasswordBackend, PasswordBack
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.methods import METHODS
 from clause_tracer.cli.serve.sample_replies import sample_recordings
+from clause_tracer.cli.serve.saved_replies import save_saved_replies
 from clause_tracer.cli.serve.session import Session
 from clause_tracer.cli.serve.wire import encode_line
 from clause_tracer.cli.tests.env_for_tests import make_env
@@ -133,7 +137,8 @@ class _Running:
         if not line:
             self._lines.put(line)
             raise TimeoutError("the engine closed its output")
-        return json.loads(line)
+        message: dict[str, object] = json.loads(line)
+        return message
 
     def read_until_response(
         self, request_id: str
@@ -223,3 +228,149 @@ class RealEngineLauncher:
         thread = threading.Thread(target=lambda: exit.append(session.run(reader)), daemon=True)
         thread.start()
         return _Running(thread, in_w, os.fdopen(out_r, "rb", buffering=0), exit, channel_writer)
+
+
+def _settings_path(tmp_path: Path) -> Path:
+    if sys.platform == "win32":
+        return tmp_path / "config" / "Clause Tracer" / "settings.json"
+    return tmp_path / "config" / "clause-tracer" / "settings.json"
+
+
+def _process_env(tmp_path: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    env.update(
+        {
+            "XDG_CONFIG_HOME": str(tmp_path / "config"),
+            "XDG_DATA_HOME": str(tmp_path),
+            "APPDATA": str(tmp_path / "config"),
+            "LOCALAPPDATA": str(tmp_path),
+        }
+    )
+    return env
+
+
+def _write_settings(tmp_path: Path) -> None:
+    path = _settings_path(tmp_path)
+    kept = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    data = {"default_model": "m1", "data_dir": str(tmp_path / "data"), **kept}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+class _ProcessRunning:
+    """One engine in a child process, reached over its standard streams."""
+
+    def __init__(self, process: subprocess.Popen[bytes]) -> None:
+        self._process = process
+        self._lines: queue.Queue[bytes] = queue.Queue()
+        self._write_lock = threading.Lock()
+        self._pump_thread = threading.Thread(target=self._pump, daemon=True)
+        self._pump_thread.start()
+        self._error_thread = threading.Thread(target=self._drain_errors, daemon=True)
+        self._error_thread.start()
+
+    def _drain_errors(self) -> None:
+        assert self._process.stderr is not None
+        for _line in self._process.stderr:
+            pass
+
+    def _pump(self) -> None:
+        assert self._process.stdout is not None
+        while True:
+            line = self._process.stdout.readline()
+            if not line:
+                break
+            self._lines.put(line)
+        self._lines.put(b"")
+
+    def send(self, message: Mapping[str, object]) -> None:
+        self.send_raw(encode_line(message))
+
+    def send_raw(self, line: bytes) -> None:
+        with self._write_lock:
+            stdin = self._process.stdin
+            if stdin is None:
+                raise ValueError("the input is closed")
+            stdin.write(line)
+            stdin.flush()
+
+    def read(self, timeout: float = 5.0) -> dict[str, object]:
+        try:
+            line = self._lines.get(timeout=timeout)
+        except queue.Empty:
+            raise TimeoutError("no protocol line") from None
+        if not line:
+            self._lines.put(line)
+            raise TimeoutError("the engine closed its output")
+        message: dict[str, object] = json.loads(line)
+        return message
+
+    def read_until_response(
+        self, request_id: str
+    ) -> tuple[dict[str, object], list[dict[str, object]]]:
+        others: list[dict[str, object]] = []
+        while True:
+            line = self.read()
+            if line.get("id") == request_id and line.get("type") in ("response", "error"):
+                return line, others
+            others.append(line)
+
+    def close_input(self) -> None:
+        with self._write_lock:
+            stdin = self._process.stdin
+            if stdin is not None:
+                with contextlib.suppress(OSError):
+                    stdin.close()
+                self._process.stdin = None
+
+    def wait(self, timeout: float = 15.0) -> int:
+        return self._process.wait(timeout=timeout)
+
+    def kill(self) -> None:
+        """Kill the process with no clean-up, as a crash would."""
+
+        if sys.platform == "win32":
+            self._process.terminate()
+        else:
+            self._process.kill()
+
+    def stop(self) -> None:
+        self.close_input()
+        if self._process.poll() is None:
+            self._process.terminate()
+        try:
+            self._process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self._process.kill()
+            self._process.wait(timeout=5)
+        self._pump_thread.join(timeout=5)
+        self._error_thread.join(timeout=5)
+        for stream in (self._process.stdout, self._process.stderr):
+            if stream is not None:
+                stream.close()
+
+
+class ProcessLauncher:
+    """Start the engine as a child process, over real pipes."""
+
+    def start(
+        self,
+        tmp_path: Path,
+        *,
+        saved_replies: bool = False,
+        gate: RunGate | None = None,
+    ) -> Running:
+        _write_settings(tmp_path)
+        command = [sys.executable, "-m", "tests.protocol.child_engine", str(tmp_path)]
+        if saved_replies:
+            path = tmp_path / "saved-replies.json"
+            save_saved_replies(sample_recordings(), path)
+            command.append(str(path))
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=_process_env(tmp_path),
+        )
+        return _ProcessRunning(process)

@@ -11,16 +11,19 @@ from tests.protocol.launchers import (
     PASSPHRASE_MARKER,
     FakeEngineLauncher,
     Launcher,
+    ProcessLauncher,
     RealEngineLauncher,
 )
 
 SAMPLE_PASSPHRASE = "sample passphrase"
 
 
-@pytest.fixture(params=["fake", "real"])
+@pytest.fixture(params=["fake", "real", "process"])
 def launcher(request: pytest.FixtureRequest) -> Launcher:
     if request.param == "fake":
         return FakeEngineLauncher()
+    if request.param == "process":
+        return ProcessLauncher()
     return RealEngineLauncher()
 
 
@@ -30,15 +33,27 @@ def pytest_configure(config: pytest.Config) -> None:
     )
 
 
+def _launcher_name(item: pytest.Item) -> str | None:
+    callspec = getattr(item, "callspec", None)
+    if callspec is not None and "launcher" in callspec.params:
+        return str(callspec.params["launcher"])
+    launcher = item.funcargs.get("launcher") if hasattr(item, "funcargs") else None
+    if isinstance(launcher, FakeEngineLauncher):
+        return "fake"
+    if isinstance(launcher, RealEngineLauncher):
+        return "real"
+    if isinstance(launcher, ProcessLauncher):
+        return "process"
+    return None
+
+
 def pytest_runtest_setup(item: pytest.Item) -> None:
-    if "real_only" not in item.keywords:
-        return
-    launcher = item.funcargs.get("launcher")
-    if launcher is None:
-        callspec = getattr(item, "callspec", None)
-        launcher = callspec.params.get("launcher") if callspec is not None else None
-    if launcher == "fake" or isinstance(launcher, FakeEngineLauncher):
+    name = _launcher_name(item)
+    if "real_only" in item.keywords and name == "fake":
         pytest.skip("real engine only")
+    marker = item.get_closest_marker("launchers")
+    if marker is not None and name is not None and name not in marker.args:
+        pytest.skip(f"not on the {name} launcher")
 
 
 def make_passphrase_folder(tmp_path: Path, passphrase: str = SAMPLE_PASSPHRASE) -> None:
