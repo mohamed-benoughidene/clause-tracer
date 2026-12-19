@@ -204,6 +204,17 @@ class InMemoryReviewStore:
             row, privacy_mode=mode, last_change=max(row.last_change, at)
         )
 
+    def set_playbook_id(self, review_id: ReviewId, playbook_id: PlaybookId, at: datetime) -> None:
+        """Change the playbook of a Draft, and restart the clock."""
+
+        self._check_aware(at)
+        row = self._require_review(review_id)
+        if row.status is not ReviewStatus.DRAFT:
+            raise ValueError("only a Draft can change its playbook")
+        self._rows[review_id] = dataclasses.replace(
+            row, playbook_id=playbook_id, last_change=max(row.last_change, at)
+        )
+
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart the auto-delete clock, never moving it backwards."""
 

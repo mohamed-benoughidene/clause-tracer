@@ -15,17 +15,20 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
+from clause_tracer.cli.serve.handlers_read import get_review
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.core import (
+    PlaybookId,
     RawKind,
     ReviewId,
     ReviewStatus,
     UnreadableFileError,
 )
+from clause_tracer.core.tests.shapes_for_tests import make_playbook
 
 
 @contextmanager
@@ -144,16 +147,30 @@ def _draft(context: Context, tmp_path: Path) -> str:
 def test_update_changes_the_playbook(tmp_path: Path) -> None:
     with _context(tmp_path) as context:
         review_id = _draft(context, tmp_path)
-        update_draft(
-            context,
-            {
-                "review_id": review_id,
-                "playbook_id": str(context.engine.store.list_playbooks()[0].id),
-            },
-        )
+        second = make_playbook("playbook-2", name="Second")
+        context.engine.store.save_playbook(second)
+        update_draft(context, {"review_id": review_id, "playbook_id": "playbook-2"})
+        row = context.engine.store.load_review(ReviewId(review_id))
         snapshots = context.engine.store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT)
 
-    assert snapshots
+    assert row is not None
+    assert row.playbook_id == PlaybookId("playbook-2")
+    assert snapshots == ()
+
+
+def test_a_chosen_playbook_is_used_by_the_next_send(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        second = make_playbook("playbook-2", name="Second")
+        context.engine.store.save_playbook(second)
+        update_draft(context, {"review_id": review_id, "playbook_id": "playbook-2"})
+        result = get_review(context, {"review_id": review_id})
+        row = result["review"]
+
+    assert isinstance(row, dict)
+    entry = row["row"]
+    assert isinstance(entry, dict)
+    assert entry["playbook_id"] == "playbook-2"
 
 
 def test_private_mode_off_asks_and_a_no_keeps_it(tmp_path: Path) -> None:
