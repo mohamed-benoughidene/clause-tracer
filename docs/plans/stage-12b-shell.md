@@ -1,0 +1,387 @@
+# Stage 12b plan: the shell (`shell/`)
+
+| | |
+| --- | --- |
+| Stage | 12b, the shell: the pywebview window, the live pages and the real-window proof |
+| Status | Draft |
+| Branch | `feat/shell-mN-short-name`, one branch for each milestone (see [the README](README.md), "Branches and pull requests") |
+| Accepted on | Not yet |
+| Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
+
+## 1. Goal
+
+A real window opens, starts `serve --stdio` as its engine, and runs a whole review on saved replies: key, draft, privacy check, run, labels, output. Every screen of the prototype that the review needs is live: its words and its data come from the engine, and a test shows each state. Real sending stays closed.
+
+## 2. Scope
+
+### Builds
+
+- **A new top-level folder `shell/`** (ADR 0004). It holds the Python package `clause_tracer_shell` (the engine client, the bridge facade, the navigation guard, the window and the life cycle), the live pages in `shell/pages/`, and the page tests.
+- **The engine client:** starts `serve --stdio`, speaks the wire format of [system design 6.1](../system-design.md#61-the-engine-protocol), sends `hello`, answers the passphrase asks, and queues events.
+- **The bridge:** one small `js_api` facade with an allow-list of the engine requests, and four shell-only calls (`pick_file`, `save_file_dialog`, `open_link`, `next_events`). Pages get all data through it.
+- **The live pages:** the pages of the prototype that a review needs, copied into `shell/pages/`, bound to engine data with a small binding layer (`live.js`) that sets text with `textContent` only.
+- **The window:** pywebview with a `file://` address, the built-in server off, the page policy of system design 3.2, a navigation guard, start-up waits for `shown` and `loaded`, the close rules of the owner's 19 Dec 2026 decision, and an engine that dies with the window.
+- **Tests:** a page suite (Playwright for Python, with a fake `window.pywebview.api`), an inert-text test, a navigation-guard test, a no-port test, a process life-cycle test, and one real-window smoke test that runs a review on saved replies under a virtual display.
+- **The words:** the owner's table for the four protocol-only codes and the other open words (owner tasks).
+
+### Leaves to later stages
+
+- **12c:** PyInstaller, the installers, the `.deb`, the licences page, the uninstall flow, how CI drives the Windows window, the release chain (owner, 19 Dec 2026; Windows driving, uninstall and licences moved to 12c on 19 Dec 2026).
+- **Page pictures:** 12b shows the contract as text sheets, as the prototype does. Pictures of the original PDF pages are a later change (owner, 19 Dec 2026).
+- **Sending:** stays closed. The window runs only on saved replies (`--saved-replies`), and no option gives a client that sends.
+- **The compact menu for text at 150% and 200%, and a new review layout:** the prototype is built as it is (owner, 19 Dec 2026).
+
+## 3. Read first
+
+- [Spec section 14](../spec.md) (the screens and states), 4.3 (links), 6.3 (statuses), 8.4 (untrusted content)
+- [System design 3.2 (the shell), 6.1 (the engine protocol), 6.4, 9.3, 15.12](../system-design.md)
+- [Testing strategy section 9](../testing-strategy.md#9-the-shell-the-pages-and-the-installers), sections 8 and 12
+- [ADR 0009 and its amendments](../adr/0009-desktop-shell-protocol-and-packaging.md), [ADR 0004](../adr/0004-code-layout.md), [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md)
+- [The 12a plan, parts 9 and 10](stage-12a-engine-protocol.md#9-notes-for-the-next-stage), and the [`cli/serve` README](../../src/clause_tracer/cli/serve/README.md)
+- [The prototype README](../../prototype/README.md), [design system](../design-system.md), [UX copy](../ux-copy.md)
+- [Constitution](../../Constitution.md): S1, S3, D4, T11, T13, I13 and the side-effect rules
+
+### Decisions used by milestone 1
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| pywebview, `file://` pages, no local server, `ALLOW_FILE_URLS` off, wait for `shown` and `loaded` | Owner, 12 and 13 Nov 2026 | ADR 0009 amendments |
+| One review runs at a time; a tab close keeps the run; only Cancel or closing the app stops it | Owner, 19 Dec 2026 | System design 15.12 |
+| 12b shows text sheets, not page pictures; Windows driving, uninstall and licences go to 12c; the prototype is built as it is | Owner, 19 Dec 2026 | This plan, part 2 |
+| Pages get data by polling: the page calls `next_events`, which waits up to 25 seconds. No `evaluate_js` | Planner | Question 3 |
+| Theme and text size are the engine's settings (`get_settings`, `set_settings`); `window.name` carries them from page to page, as `app.js` already does | Planner | Question 4 |
+
+## 4. Checks before starting
+
+- [ ] The 12a plan status is Done and `tests/protocol` passes: `.venv/bin/uv run pytest tests/protocol -q`.
+- [ ] The facts of pywebview 6.2.1 were read in Context7 on 19 Dec 2026 and hold: `webview.create_window(title, url, js_api=...)` exposes the public methods of the `js_api` object as `window.pywebview.api.NAME`, and names that start with `_` are hidden; `window.events.shown`, `loaded`, `before_load` and `closing` exist, and `closing` and `before_load` are blocking; `webview.start(http_server=False, private_mode=True, debug=False)`; `webview.settings` holds `ALLOW_DOWNLOADS`, `ALLOW_FILE_URLS` and `OPEN_EXTERNAL_LINKS_IN_BROWSER`; `evaluate_js` uses `eval`. If the pinned version differs, stop.
+- [ ] `uv pip install --dry-run pywebview playwright` on 19 Dec 2026 resolved `pywebview==6.2.1` and `playwright==1.66.1`. Both are used with these pins.
+- [ ] The pytest option `--disable-socket` (in `pyproject.toml`) does not stop Playwright, which talks to its browser over pipes. Run the first page test (S12B-M2-T4). If it fails with a socket error, stop and ask (question 8).
+- [ ] `pywebview` is BSD-3-Clause (ADR 0009, 12 Nov 2026). `scripts/check_licences.py` is told about the new group in S12B-M1-T1.
+
+## 5. Milestones and tasks
+
+Eight milestones, not the two to six that [the README](README.md) asks for. The shell has many screens, and one milestone for each group of screens keeps each pull request reviewable (question 1). **Milestones 1 to 4 are written in full. Milestones 5 to 8 are outlines.** Their tasks are written after milestone 4 is merged, because they need the real view-model data that milestones 3 and 4 record (S12B-M3-T1). The README allows this ("One milestone at a time"). The owner is asked before each late milestone is written.
+
+### M1: the engine client and the bridge, with no window
+
+You can see it work in tests: a Python object starts the fake engine and the real engine over pipes, says `hello`, runs a request, receives events and answers the passphrase ask. The bridge refuses a method that is not on its list.
+
+- [ ] **S12B-M1-T1: the `shell/` folder, the tooling and the new dependencies**
+  - **Build:** Create `shell/clause_tracer_shell/__init__.py` (one line, `__all__: list[str] = []`), `shell/clause_tracer_shell/py.typed`, `shell/README.md` and `shell/clause_tracer_shell/README.md` (shapes, one table row for each file as tasks add them). In `pyproject.toml`: add `shell` to `[tool.ruff] src`; add `"shell"` to `[tool.mypy] files`; add `"shell"` to `testpaths`; add `"shell/clause_tracer_shell"` to `[tool.hatch.build.targets.wheel] packages`; add `"shell"` to `[tool.coverage.run] source` as `"clause_tracer_shell"`; add the dependency group `shell = ["pywebview==6.2.1"]`; add `"playwright==1.66.1"` to the `dev` group; add the markers `pages: runs a page in a browser (S12B-M2)` and `window: opens the real window; run only with -m window (S12B-M8)`; extend `addopts` `-m` to `"not timing and not real_keyring and not real_model and not window"`. In `scripts/check_licences.py`, add `pywebview` to the checked groups the way the other runtime groups are listed, and in `scripts/check.sh` add `run coverage report --include='shell/clause_tracer_shell/*' --fail-under=70` after the `cli` line. In `.github/workflows/check.yml`, after the Linux install step, add the step `run: .venv/bin/uv run playwright install --with-deps chromium webkit` (Linux only).
+  - **Files:** as above, and `tests/test_architecture.py` is not changed.
+  - **Tests first:** `shell/clause_tracer_shell/tests/test_package.py`: `test_package_imports` (`import clause_tracer_shell` works); `test_package_is_typed` (`py.typed` exists).
+  - **Done when:** `.venv/bin/uv sync --group shell` succeeds; `.venv/bin/uv run pytest shell -q` shows 2 passed; `.venv/bin/uv run mypy` and `ruff check` are clean; `uv.lock` is committed.
+  - **Rules:** Constitution S1, S3; ADR 0004; AGENTS.md ("commit `uv.lock` with any dependency change").
+  - **Depends on:** None
+
+- [ ] **S12B-M1-T2: the import rule for the shell**
+  - **Build:** In `pyproject.toml`, change `[tool.importlinter]` to `root_packages = ["clause_tracer", "clause_tracer_shell"]` (the existing `root_package` line is removed) and add one contract: name `the shell never imports the engine`, type `forbidden`, `source_modules = ["clause_tracer_shell"]`, `forbidden_modules = ["clause_tracer"]`. This is question 2: the owner said "leave the contracts as they are", so this task waits for the owner's yes.
+  - **Files:** `pyproject.toml`.
+  - **Tests first:** `shell/clause_tracer_shell/tests/test_imports.py`: `test_shell_does_not_import_engine` (walk every `.py` file under `shell/clause_tracer_shell` that is not under `tests/`, parse it with `ast`, and assert no `import` or `from` names `clause_tracer` or starts with `clause_tracer.`).
+  - **Done when:** `.venv/bin/uv run lint-imports` reports 6 contracts kept, 0 broken; the test passes.
+  - **Rules:** ADR 0009 ("the shell and the engine share only the protocol"), Constitution S1.
+  - **Depends on:** S12B-M1-T1, and the owner's yes to question 2.
+
+- [ ] **S12B-M1-T3: the wire constants and `encode`/`parse`**
+  - **Build:** `shell/clause_tracer_shell/wire.py`. Constants: `PROTOCOL_VERSION: Final = "1.0.0"`, `MAX_LINE_BYTES: Final = 1_048_576`. `def encode_request(request_id: str, method: str, params: Mapping[str, object]) -> bytes`: one UTF-8 line of `json.dumps` with `sort_keys=True`, `ensure_ascii=True`, `allow_nan=False`, `separators=(",", ":")` and a final `\n`, holding `protocol_version`, `type` `"request"`, `id`, `method`, `params`; raises `ValueError("line too long")` over the limit. `def encode_answer(ask_id: str, result: Mapping[str, object]) -> bytes` the same for `type` `"answer"` with `id` and `result`. `@dataclass(frozen=True, slots=True) class Incoming` with `kind: Literal["response","error","event","ask"]` and `body: Mapping[str, object]`. `def parse_incoming(line: bytes) -> Incoming`: `json.loads`; raises `ProtocolFault("not_json")` when it is not a JSON object, `ProtocolFault("bad_type")` when `type` is not one of the four, and `ProtocolFault("bad_version")` when the first number of `protocol_version` is not `1`. `class ProtocolFault(Exception)` holds `reason: str`.
+  - **Files:** `shell/clause_tracer_shell/wire.py`, `shell/clause_tracer_shell/tests/test_wire.py`.
+  - **Tests first:** `test_request_line_is_sorted_ascii` (a request with `"é"` has `é` in the line); `test_request_ends_with_newline`; `test_long_request_raises` (a param of 1,100,000 characters raises `ValueError`); `test_parse_response` (a response line gives kind `response`); `test_parse_each_kind` (error, event, ask); `test_not_json_is_a_fault`; `test_unknown_type_is_a_fault`; `test_version_two_is_a_fault`; `test_version_one_point_nine_is_accepted`; and **the contract test** `test_constants_equal_the_engine` (imports `clause_tracer.cli.serve.wire` and checks `PROTOCOL_VERSION` and `MAX_LINE_BYTES` are equal; this one test file is the only place in `shell/` that may import the engine, and it is marked in `test_imports.py`'s allow-list as `tests/test_wire.py`).
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell/tests/test_wire.py -q` passes.
+  - **Rules:** System design 6.1, I13, D4.
+  - **Depends on:** S12B-M1-T2
+
+- [ ] **S12B-M1-T4: `EngineClient`**
+  - **Build:** `shell/clause_tracer_shell/client.py`. `class EngineError(Exception)` with `code: str | int` and `context: Mapping[str, object]`. `class EngineClient` with `__init__(self, command: Sequence[str], env: Mapping[str, str] | None = None, on_ask: Callable[[str, Mapping[str, object]], Mapping[str, object]] | None = None) -> None`; `start(self, app_version: str) -> Mapping[str, object]` (runs `subprocess.Popen(command, stdin=PIPE, stdout=PIPE, stderr=DEVNULL, env=env)` with no shell, starts one reader thread, sends `hello`, returns the result; raises `EngineError` on an error reply, and `EngineError(-32001, ...)` when the engine refuses the version); `call(self, method: str, params: Mapping[str, object], timeout: float = 120.0) -> Mapping[str, object]` (one request, ids `c1`, `c2`, ... counted in order; returns `result`; raises `EngineError(code, context)` on an `error`; raises `EngineError("engine_gone", {})` when the engine has ended; raises `EngineError("timeout", {"method": method})` on a timeout); `events(self, timeout: float) -> list[Mapping[str, object]]` (waits up to `timeout` for the first event, then returns every queued event; `[]` on timeout); `close(self, grace: float = 10.0) -> int` (closes stdin, waits `grace` seconds, then `terminate()`, then `kill()` after 5 more; returns the exit code); property `alive: bool`. The reader thread reads lines with `readline()` (never `select`; Windows), puts `event` messages in a `queue.Queue`, hands `response` and `error` to the waiting call by id, and answers an `ask` by calling `on_ask` on the reader thread and writing `encode_answer`. An engine that ends puts one event `{"event": "engine_gone"}` in the queue and wakes every waiting call.
+  - **Files:** `shell/clause_tracer_shell/client.py`, `shell/clause_tracer_shell/tests/test_client.py`, `shell/clause_tracer_shell/tests/engines.py` (a helper that starts the fake engine: `def fake_engine_command() -> list[str]` returns `[sys.executable, "-m", "clause_tracer_shell.tests.fake_stdio"]`) and `shell/clause_tracer_shell/tests/fake_stdio.py` (a 60-line stand-in engine written for the shell tests: reads lines, answers `hello` with `{"protocol_version":"1.0.0","app_version":"t","store":"ready"}`, `list_reviews` with `{"reviews":[]}`, `get_settings` with `{"settings":{"theme":"system","text_size":"100"}}`, `ping_event` with one `event` line then a response, `ask_me` with an `ask` of `passphrase` and a response that echoes the answer, `die` by `os._exit(3)`, and any other method with an `error` of `-32601`).
+  - **Tests first:** `test_start_sends_hello_first`; `test_call_returns_result`; `test_error_raises_engine_error` (unknown method raises with code `-32601`); `test_ids_count_in_order`; `test_events_wait_and_return_all` (`ping_event` then `events(5)` gives one event); `test_events_timeout_returns_empty` (`events(0.2)` gives `[]`); `test_ask_is_answered` (`ask_me` with `on_ask` returning `{"passphrase":"x"}` echoes `x`); `test_engine_death_wakes_a_call` (`die` raises `EngineError("engine_gone")`); `test_close_ends_the_process` (exit code returned, `alive` false); `test_two_calls_from_two_threads` (ten calls from two threads all get their own result).
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell/tests/test_client.py -q` passes, and runs the same on the Windows CI job (no `select`).
+  - **Rules:** ADR 0009 (child, stdin end-of-file, terminate after a timeout), system design 6.1, the Windows trap of the 12a plan (reader thread and queue).
+  - **Depends on:** S12B-M1-T3
+
+- [ ] **S12B-M1-T5: the allow-list**
+  - **Build:** `shell/clause_tracer_shell/allowed.py`. `ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]]`, each method with its required keys and its optional keys, exactly:
+
+    | Method | Required | Optional |
+    | --- | --- | --- |
+    | `list_reviews`, `delete_all`, `list_playbooks`, `list_customers`, `get_settings`, `check_key` | none | none |
+    | `get_review`, `start_review`, `resume_review`, `delete_review` | `review_id` | none |
+    | `rerun_review` | `review_id` | `parties` |
+    | `restore_text` | `review_id`, `texts` | none |
+    | `create_draft` | `review_id`, `path` | `playbook_id`, `parties` |
+    | `update_draft` | `review_id` | `playbook_id`, `private_mode`, `parties`, `clause_fixes`, `privacy_changes`, `confirm` |
+    | `cancel` | `review_id` | none |
+    | `set_label` | `review_id`, `position_id`, `decision` | `your_label` |
+    | `undo_label` | `review_id`, `position_id` | none |
+    | `set_note` | `review_id`, `position_id`, `note` | none |
+    | `mark_read` | `review_id`, `position_id`, `read` | none |
+    | `rewrite_clause` | `review_id`, `clause_id` | `instruction` |
+    | `discard_suggestion` | `review_id`, `clause_id` | none |
+    | `get_message` | `review_id` | `tone` |
+    | `edit_message` | `review_id`, `text` | none |
+    | `build_message` | `review_id` | `to_name`, `from_name`, `tone`, `ticks` |
+    | `rewrite_message` | `review_id` | none |
+    | `build_report` | `review_id`, `output`, `format` | `force`, `include_notes` |
+    | `get_playbook`, `delete_playbook` | `playbook_id` | none |
+    | `save_playbook` | `playbook_id`, `file` | none |
+    | `import_playbook` | `path` | none |
+    | `export_playbook` | `playbook_id`, `path` | none |
+    | `check_playbook` | `file` | none |
+    | `save_customer` | `name` | `customer_id` |
+    | `delete_customer` | `customer_id` | none |
+    | `link_playbook` | `playbook_id`, `customer_id` | none |
+    | `set_settings` | none | `theme`, `text_size`, `notify_when_done`, `private_mode_default`, `auto_delete_days`, `data_dir`, `log_level`, `default_model`, `step_models`, `send_why_notes` |
+    | `auto_delete_preview` | `days` | none |
+    | `set_key` | `key` | none |
+
+    `hello` is not on the list: the client sends it. `def check_call(method: str, params: object) -> None` raises `BridgeRefusal("unknown_method", {"method": method})` when the method is not a key; `BridgeRefusal("bad_params", {"field": name})` when `params` is not a dict, a required key is missing, or a key is neither required nor optional. `class BridgeRefusal(Exception)` has `code: str` and `context: Mapping[str, object]`.
+  - **Files:** `shell/clause_tracer_shell/allowed.py`, `shell/clause_tracer_shell/tests/test_allowed.py`.
+  - **Tests first:** `test_unknown_method_refused` (`"delete_everything"`); `test_hello_is_not_allowed`; `test_missing_required_key`; `test_extra_key_refused`; `test_params_must_be_a_dict` (a list); `test_every_method_accepts_its_full_key_set` (for each row, `check_call(method, {every required and optional key: 0})` does not raise); `test_allowed_methods_exist_in_the_engine` (contract test, allow-listed to import the engine like `test_wire.py`: every method in `ALLOWED` is a key of `clause_tracer.cli.serve.methods.METHODS`, and every key of `METHODS` except `hello` is in `ALLOWED`).
+  - **Done when:** the test file passes. The last test fails if the engine gains a request that the shell does not list.
+  - **Rules:** System design 3.2 ("the facade checks its inputs"), D4.
+  - **Depends on:** S12B-M1-T3
+
+- [ ] **S12B-M1-T6: the `Api` facade**
+  - **Build:** `shell/clause_tracer_shell/api.py`. `class Api` with `__init__(self, client: EngineClient, dialogs: Dialogs, opener: Opener) -> None`, where `Dialogs` is a `Protocol` with `pick_file(self) -> str | None` and `save_file(self, suggested: str) -> str | None`, and `Opener` is a `Protocol` with `open_url(self, url: str) -> None`. Public methods (these are the only ones; every helper starts with `_`):
+    - `call(self, method: str, params: dict) -> dict`: runs `check_call`, then `client.call`; returns `{"ok": True, "result": result}`, or `{"ok": False, "error": {"code": code, "context": context}}` for `BridgeRefusal` and for `EngineError`. It never raises to the page and never returns a Python traceback.
+    - `next_events(self) -> list`: returns `client.events(25.0)` as plain dicts.
+    - `pick_file(self) -> str | None`: `dialogs.pick_file()`.
+    - `save_file(self, suggested: str) -> str | None`: `dialogs.save_file(suggested)`.
+    - `open_link(self, url: str) -> dict`: allows only a URL that starts with `https://` or `http://`, has a non-empty host, and holds no space or control character; then `opener.open_url(url)` and returns `{"ok": True}`; otherwise `{"ok": False, "error": {"code": "bad_url", "context": {}}}`. The Spec 4.3 warning is the page's dialog; this call is only made after the user confirms it.
+    - `app_info(self) -> dict`: returns `{"app_version": ..., "protocol_version": ...}` (the values the client got from `hello`).
+  - **Files:** `shell/clause_tracer_shell/api.py`, `shell/clause_tracer_shell/tests/test_api.py`.
+  - **Tests first:** `test_call_forwards_and_wraps` (fake client returns `{"a": 1}` gives `{"ok": True, "result": {"a": 1}}`); `test_call_refuses_unknown_method` (the client is not called); `test_engine_error_is_wrapped` (code `review_running` comes back in `error.code`); `test_engine_gone_is_wrapped`; `test_next_events_returns_list`; `test_open_link_accepts_https`; `test_open_link_refuses_file_url`, `javascript:`, `ftp://`, an empty host, a URL with a space (five cases); `test_dialogs_are_forwarded`; `test_public_methods_are_exactly_these` (the names of the public attributes of `Api` equal `{"call","next_events","pick_file","save_file","open_link","app_info"}`).
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell/tests/test_api.py -q` passes.
+  - **Rules:** System design 3.2, Spec 4.3 and 8.4.
+  - **Depends on:** S12B-M1-T4, S12B-M1-T5
+
+- [ ] **S12B-M1-T7: the navigation guard**
+  - **Build:** `shell/clause_tracer_shell/guard.py`. `def is_own_page(url: str, pages_root: Path) -> bool`: true only when `url` starts with `file://`, has an empty host, and its decoded path is a file inside `pages_root` (after `Path.resolve()`; no `..`; no symbolic link out of the root) with the suffix `.html`, `.js`, `.css`, `.svg`, `.webp` or `.png`. `def allowed_start_url(pages_root: Path, page: str) -> str`: returns `(pages_root / page).as_uri()` and raises `ValueError` if the page is not an own page. The pywebview hook is built in S12B-M8-T1; this task builds only the rule.
+  - **Files:** `shell/clause_tracer_shell/guard.py`, `shell/clause_tracer_shell/tests/test_guard.py`.
+  - **Tests first:** `test_own_page_is_allowed`; `test_https_is_refused`; `test_http_localhost_is_refused`; `test_file_outside_root_is_refused` (`file:///etc/passwd`); `test_dot_dot_is_refused` (`.../pages/../secret.html`); `test_encoded_dot_dot_is_refused` (`%2e%2e`); `test_symlink_out_is_refused` (a symlink in a temporary root); `test_other_suffix_is_refused` (`.txt`); `test_javascript_url_is_refused`; `test_data_url_is_refused`; `test_start_url_is_a_file_uri`.
+  - **Done when:** the test file passes on Linux and Windows CI.
+  - **Rules:** Spec 8.4, ADR 0009 (13 Nov 2026 table: "refuse any navigation away from the app's own files").
+  - **Depends on:** S12B-M1-T1
+
+- [ ] **S12B-M1-T8: the saved-replies engine command for the shell tests**
+  - **Build:** `shell/clause_tracer_shell/tests/real_engine.py`: `def real_engine_command(folder: Path) -> tuple[list[str], dict[str, str]]` returns `[sys.executable, "-m", "tests.protocol.child_engine", str(folder), str(saved_replies_path)]` and the env that `tests/protocol/launchers.py` builds (`_process_env(folder)`), after it writes the settings file and the saved replies the way `ProcessLauncher.start` does with `saved_replies=True`. This file is the second place in `shell/` that imports the engine's test helpers (add it to the allow-list of `test_imports.py`). 
+  - **Files:** `shell/clause_tracer_shell/tests/real_engine.py`, `shell/clause_tracer_shell/tests/test_real_engine.py`.
+  - **Tests first:** `test_real_engine_says_hello` (start it with `EngineClient`, `start("t")` returns `store` `created` or `ready`); `test_real_engine_runs_a_review_on_saved_replies` (create a draft from `SAMPLE_CONTRACT`, confirm it, `start_review`, wait with `events(60)` until `review_ready`; the same journey as `tests/protocol/test_contract_journey.py`); 
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell/tests/test_real_engine.py -q` passes.
+  - **Rules:** ADR 0013 (no network), the 12a plan part 10 (M6-T1 deviation).
+  - **Depends on:** S12B-M1-T4
+
+### M2: the page runtime and the page test harness
+
+You can see it work in a browser test: a page loads in Chromium and WebKit with a fake `window.pywebview.api`, its text is set by the binding layer, an engine error shows the error page, and text with markup stays inert.
+
+- [ ] **S12B-M2-T1: the shared assets and the sync script**
+  - **Build:** `shell/pages/assets/` holds copies of `prototype/styles.css`, `prototype/icons.js`, `prototype/app.js`, `prototype/logo.svg`, `logo-dark.svg`, `symbol.svg`, `symbol-dark.svg` and `hero-butterflies.webp`. `scripts/sync_shell_assets.py` (standard library only; `main() -> int`) copies these files and returns 0; with `--check` it copies nothing and returns 1 and prints the names when any copy differs from its source. The prototype stays the source of the look; the shell never edits these copies.
+  - **Files:** `scripts/sync_shell_assets.py`, `shell/pages/assets/*`, `tests/test_sync_shell_assets.py`, `scripts/README.md` (one row), `scripts/check.sh` (a line `run python scripts/sync_shell_assets.py --check` before `ruff check`).
+  - **Tests first:** `test_check_passes_when_equal` (after a sync into a temporary root); `test_check_fails_when_a_copy_differs` (change one byte, exit code 1, the file name is printed); `test_sync_copies_every_listed_file`.
+  - **Done when:** `.venv/bin/uv run python scripts/sync_shell_assets.py` then `--check` exits 0.
+  - **Rules:** Constitution S1 (one source of truth), the prototype README.
+  - **Depends on:** S12B-M1-T1
+
+- [ ] **S12B-M2-T2: the page policy and the page shell**
+  - **Build:** Every page of `shell/pages/` starts with this exact head: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css"></head>`, and ends with the script tags `assets/icons.js`, `assets/app.js`, `js/bridge.js`, `js/live.js`, then `js/PAGE.js` (its own page script). `boot.html` is the first page: a blank paper-coloured body with the logo, and its script `js/boot.js` (built in S12B-M3-T3). Add `tests/test_shell_pages.py` with `test_every_page_has_the_policy` (each `shell/pages/*.html` holds the exact `Content-Security-Policy` string above), `test_no_inline_event_handlers` (no `onclick=` or `on[a-z]+=` attribute), `test_no_remote_urls` (no `http://` or `https://` in any `src` or `href`; the contract links of the prototype are removed), and `test_script_order` (the scripts appear in the order above).
+  - **Files:** `shell/pages/boot.html`, `tests/test_shell_pages.py`.
+  - **Done when:** the four tests pass.
+  - **Rules:** System design 3.2, Spec 8.4.
+  - **Depends on:** S12B-M2-T1
+
+- [ ] **S12B-M2-T3: the bridge script**
+  - **Build:** `shell/pages/js/bridge.js`, an IIFE that sets `window.CT_BRIDGE` with: `ready(): Promise<void>` (resolves when `window.pywebview.api` exists: it resolves at once if it does, else on the `pywebviewready` event); `call(method, params = {}): Promise<result>` (calls `api.call`; rejects with an `Error` whose `.code` and `.context` come from `error` when `ok` is false); `onEvent(name, fn)` and `startEvents()` (a loop that awaits `api.next_events()` and passes each event to the handlers registered for `event.event`, and for `"engine_gone"` shows the error page `error.html?code=engine_gone`; the loop stops on the first rejection of `api.next_events` and does not retry in a tight loop: it waits 1,000 ms); `pickFile()`, `saveFile(suggested)`, `openLink(url)`, `appInfo()`.
+  - **Files:** `shell/pages/js/bridge.js`, `shell/page_tests/test_bridge.py`, `shell/page_tests/conftest.py`, `shell/page_tests/fake_api.js`.
+  - **Tests first:** (Playwright for Python; each runs in Chromium and WebKit through a `browser_name` fixture, and uses the file `shell/page_tests/blank.html`, a page with the policy and the two scripts) `test_ready_waits_for_the_api`; `test_call_resolves_with_result`; `test_call_rejects_with_code`; `test_events_reach_the_handler`; `test_engine_gone_goes_to_the_error_page`; `test_no_tight_retry` (a rejecting `next_events` is called at most 2 times in 1.5 s). `fake_api.js` is an init script that installs `window.pywebview = {api: {...}}` from a Python-supplied table `{method: result or error}` and a queue of events; the fixture `fake(page, table, events)` injects it with `page.add_init_script`.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_bridge.py -q` shows 12 passed (6 tests, 2 browsers). On a fresh machine run `.venv/bin/uv run playwright install chromium webkit` first.
+  - **Rules:** Testing strategy section 9 (pages, fake `window.pywebview.api`, Chromium and WebKit).
+  - **Depends on:** S12B-M2-T2
+
+- [ ] **S12B-M2-T4: the binding layer**
+  - **Build:** `shell/pages/js/live.js`, an IIFE that sets `window.CT_LIVE`. All text is set with `textContent`; the file never uses `innerHTML`, `outerHTML`, `insertAdjacentHTML` or `document.write` (a test greps for them). The attributes:
+    - `data-bind="a.b.c"`: `textContent` of the element is the value at the path in the data object; a missing value gives the empty string.
+    - `data-bind-attr="name:a.b"` (several, separated by `;`): sets the attribute `name` to the value. Only these attribute names are allowed: `href` (only a value that starts with an own page name, with no `:`), `value`, `title`, `aria-label`, `data-id`, `aria-pressed`, `aria-valuenow`, `style-width` (sets `style.width` to a percentage `0` to `100`).
+    - `data-each="a.list"` on a `<template>`: for each item, the template content is cloned after the template; inside the clone every path is relative to the item; the previous clones are removed first.
+    - `data-show="a.b"` and `data-hide="a.b"`: sets `hidden` from the truthiness of the value.
+    - `data-act="name"`: a click on the element calls the handler `CT_LIVE.on(name, fn)` registered for that name, with the element and the nearest `data-id`.
+    - `render(root, data)`: applies all of the above inside `root`. `setStates(names)`: adds the class `on` to every `[data-state]` element whose token list holds one of `names`, removes it from the others, and sets `hidden` on every `[data-state-hide]` element whose list holds one of them (the prototype's own state mechanism, driven by data).
+    - `toast(text)`: `window.CT.toast(text)` if it exists.
+  - **Files:** `shell/pages/js/live.js`, `shell/page_tests/test_live.py`.
+  - **Tests first:** `test_bind_sets_text`; `test_bind_missing_is_empty`; `test_markup_in_data_stays_text` (data `"<img src=x onerror=window.hit=1>"` renders as text and `window.hit` is undefined); `test_each_makes_one_clone_per_item`; `test_each_rerender_replaces`; `test_show_and_hide`; `test_attr_href_accepts_a_page_name_only` (`home.html` set; `javascript:alert(1)` and `https://x.test` are not set); `test_attr_names_are_limited` (`onclick` is not set); `test_act_calls_handler`; `test_set_states`; `test_source_has_no_html_sinks` (reads the file text and asserts none of the five sink names appears). Each runs in both browsers.
+  - **Done when:** the file passes (22 cases).
+  - **Rules:** Spec 8.4 ("shown as plain text, never as formatted text or links"), testing strategy section 9 (untrusted text stays inert).
+  - **Depends on:** S12B-M2-T3
+
+- [ ] **S12B-M2-T5: the error page and the engine-error rule**
+  - **Build:** `shell/pages/error.html` is the prototype's `error.html` with its title and detail line bound: `data-bind="error.title"`, `data-bind="error.body"`, `data-bind="error.details"` (a `<pre>` for "Copy the details"), the button `data-act="copy-details"` that copies `details` through `navigator.clipboard.writeText` and shows the toast, and the link `Back to reviews` to `home.html`. `shell/pages/js/error.js` reads the query `?code=...&step=...` (letters, digits, `_`, `-` only; any other character gives the code `unknown`), builds `details` as the string `Clause Tracer ` + app version + `\nstep: ` + step + `\nerror: ` + code (no contract text, no names, no paths: Spec 8.3), and takes `title` and `body` from the words table `shell/pages/js/words.js` (a file that the owner's table fills: S12B-M3-T2). `CT_BRIDGE` goes to this page on `engine_gone`, and `CT_LIVE` goes to it on any rejection that no page handles (`window.addEventListener("unhandledrejection", ...)` in `live.js` navigates to `error.html?code=` + the error's code).
+  - **Files:** `shell/pages/error.html`, `shell/pages/js/error.js`, `shell/pages/js/words.js` (the keys `unknown` and `engine_gone` only, with the words of `docs/ux-copy.md` section 4.17 for "Unexpected error"), `shell/page_tests/test_error_page.py`.
+  - **Tests first:** `test_error_page_shows_code`; `test_details_hold_no_contract_text` (a rejected call whose `context` holds `{"text": "Karim"}` gives details without `Karim`); `test_bad_code_becomes_unknown` (`?code=<b>`); `test_unhandled_rejection_goes_to_error_page`.
+  - **Done when:** the file passes.
+  - **Rules:** Spec 8.3 (error details), ux-copy 4.17.
+  - **Depends on:** S12B-M2-T4
+
+- [ ] **S12B-M2-T6: the inert-text test over every page**
+  - **Build:** `shell/page_tests/test_inert.py`: a table `HOSTILE` of five strings (`<img src=x onerror=window.hit=1>`, `<script>window.hit=1</script>`, `javascript:window.hit=1`, `{{constructor.constructor('window.hit=1')()}}`, `</title><script>window.hit=1</script>`). `test_every_bound_element_stays_text`: for each page in `shell/pages/*.html`, load it with a fake api whose every answer is a Python function `hostile(value)` (every string in the engine answers is replaced by a hostile string), render it, and assert `window.hit` is undefined, no `<script>` was added to the body, and no element has an attribute that starts with `on`. The test grows with each page task; at this task it covers `boot.html` and `error.html`, and a parameter list `PAGES` in the test holds the names, which each page task extends.
+  - **Files:** `shell/page_tests/test_inert.py`.
+  - **Done when:** passes in both browsers for `PAGES = ["boot.html", "error.html"]`.
+  - **Rules:** Testing strategy section 9, Spec 8.4.
+  - **Depends on:** S12B-M2-T5
+
+### M3: start-up, key, home and new review
+
+You can see it work in page tests and in the real engine: the first launch asks for a key, Home lists reviews, and New review reads a file and makes a draft with its warnings.
+
+- [ ] **S12B-M3-T1: record the real review data**
+  - **Build:** `scripts/record_shell_fixtures.py` (a lead-agent tool; it imports the engine's test helpers) starts the saved-replies engine of S12B-M1-T8 over `EngineClient`, runs the sample review to `review_ready`, and writes these files under `shell/page_tests/fixtures/` as sorted, indented JSON: `list_reviews.json`, `get_review_draft.json` (after `update_draft` with `confirm`), `get_review_ready.json`, `get_review_done.json` (after every position is set), `list_playbooks.json`, `get_settings.json`. It writes with a fixed `review_id` replacement (`00000000000000000000000000000001`) and fixed times, so a second run gives the same bytes. It is run by the lead agent, and the fixtures are committed as **owner-readable data** and are not edited by hand (Constitution T11: regenerate only with this command).
+  - **Files:** `scripts/record_shell_fixtures.py`, `shell/page_tests/fixtures/*.json`, `tests/test_record_shell_fixtures.py` (`test_recording_twice_gives_the_same_bytes`).
+  - **Done when:** `.venv/bin/uv run python scripts/record_shell_fixtures.py` writes 6 files; the test passes.
+  - **Rules:** Constitution T11 (regenerate only with the named command), testing strategy section 10.
+  - **Depends on:** S12B-M1-T8
+
+- [ ] **S12B-M3-T2: the words, part 1 (Owner)**
+  - **Build:** Owner only. `docs/ux-copy.md` gets the words for these cases, which the screens below need and the deck lacks: the four protocol-only codes (`review_running`, `bad_fix`, `not_ready_to_check`, `response_too_large`); the refused Word file with imported content (reason `word_alt_chunk`); a paste over the limits; a PDF over 400,000 characters; over 50,000 hidden items; form fields, comments and additions in a PDF; what the first stage of the running screen shows (question 5). The lead agent prepares a draft with sources, has a second model read it, and shows it to the owner (README, "Owner tasks"). The implementer does not write these words. After the owner approves, `shell/pages/js/words.js` is filled from the deck by the owner-approved commit.
+  - **Files:** `docs/ux-copy.md`, `shell/pages/js/words.js`, `tests/tables/` where the deck has a table.
+  - **Done when:** the owner says so, and `scripts/copy_lint.py` passes.
+  - **Rules:** Constitution T11, AGENTS.md ("words on screen: take them from ux-copy").
+  - **Depends on:** None
+
+- [ ] **S12B-M3-T3: the boot page and the first-launch screens**
+  - **Build:** `shell/pages/boot.html` and `js/boot.js`: wait for `CT_BRIDGE.ready()`; call `get_settings`, set `window.name` through `window.CT.store`-compatible JSON (`{"ct-theme": theme, "ct-text": text_size}`) and call `window.CT.applyTheme` if it exists; call `check_key`; go to `home.html` when `has_key` is true, else to `index.html`. `shell/pages/index.html` is the prototype's first-launch page, bound: the key field posts `set_key {key}`; on an error reply it shows the state `key-error`, on `{"saved": true}` the state `key-ok` and then goes to `home.html`; while the call waits it shows the state `checking`. The key text is never put in the URL, a log or a toast. The engine's passphrase ask (`passphrase`, `new_passphrase`) is answered by `on_ask` in the Python app (S12B-M8-T2); the page has a small dialog `<dialog id="passphrase">` with two password fields for it, opened by the event `ask_passphrase` that the `Api` will queue (built in M8). Until M8, the page tests use the fake api.
+  - **Files:** `shell/pages/boot.html`, `shell/pages/js/boot.js`, `shell/pages/index.html`, `shell/pages/js/index.js`, `shell/page_tests/test_first_launch.py`.
+  - **Tests first:** `test_boot_goes_home_with_a_key`; `test_boot_goes_to_first_launch_without_a_key`; `test_boot_applies_theme_and_text_size` (settings `dark` and `150` give `html[data-theme=dark]` and `data-text=150`); `test_key_saved_goes_home`; `test_key_rejected_shows_key_error`; `test_key_is_not_in_the_url_or_the_toast`; `test_checking_state_shows_while_waiting`.
+  - **Done when:** the file passes in both browsers.
+  - **Rules:** Spec 14.2 (first launch states), Spec 8.3 (the key never leaves the field and the store).
+  - **Depends on:** S12B-M2-T6, S12B-M3-T1
+
+- [ ] **S12B-M3-T4: Home**
+  - **Build:** `shell/pages/home.html` bound to `list_reviews`: the groups of the prototype (`g-draft`, `g-running`, `g-interrupted`, `g-failed`, `g-done`, `g-ready`) are one `data-each` template each, filled by the status of the entry (`draft`, `running`, `interrupted`, `failed`, `done`, `ready_to_check`; the engine's own status strings, as `list_reviews` returns them). A group with no entry is hidden. The empty state `empty` shows with no review. Rename and delete: `delete_review`, with the running review's delete dialog (`delete-running`) when the status is `running`. The state `offline` shows when `navigator.onLine` is false. The auto-delete notice (`auto-delete`) shows for an entry whose `auto_delete_at` is within 3 days (`days <= 3`), with "Keep it" (a link to `settings.html`, as the prototype has it) and "Delete now" (`delete_review`). The event `auto_deleted` makes the page call `list_reviews` again. Rename is not an engine request: the Rename control is hidden in 12b and recorded in part 6 (question 6).
+  - **Files:** `shell/pages/home.html`, `shell/pages/js/home.js`, `shell/page_tests/test_home.py`.
+  - **Tests first:** (fixtures of S12B-M3-T1) `test_empty_state`; `test_each_status_in_its_group` (five entries, one per status); `test_delete_calls_the_engine`; `test_delete_running_asks_first`; `test_offline_state`; `test_auto_delete_notice_within_three_days`; `test_auto_deleted_event_reloads_the_list`; `test_hostile_names_stay_text` (`PAGES` of the inert test gains `home.html`).
+  - **Done when:** the file passes.
+  - **Rules:** Spec 14.1 row 2 and 14.2 (Home states), Spec 6.3.
+  - **Depends on:** S12B-M3-T3
+
+- [ ] **S12B-M3-T5: New review, the file and the playbook**
+  - **Build:** `shell/pages/new-review.html` bound as follows. "Load file": `CT_BRIDGE.pickFile()` returns a path (the facade's dialog; the page never reads the file); the page makes a `review_id` (`crypto.randomUUID().replaceAll("-", "")`), calls `create_draft {review_id, path, playbook_id?, parties?}`, and shows the states of the result. The result's `warnings` (the engine's warning keys) choose the states by this table, and each key not in the table shows `error.html?code=unknown_warning`:
+
+    | Engine warning or error key | State |
+    | --- | --- |
+    | `scanned` | `scanned` |
+    | `too_large` | `too-large` |
+    | `too_many_words` | `too-many-words` |
+    | `empty` | `empty` |
+    | `not_text` | `not-text` |
+    | `old_word` | `old-word` |
+    | `locked` | `locked` |
+    | `tracked_changes` | `tracked-changes` |
+    | `not_english` | `not-english` |
+    | `mixed` | `mixed` |
+
+    (The keys are the engine's own, as `create_draft` returns them: the implementer reads `cli/refusals.py` and the `warnings` of a recorded result and writes the real keys into this table in the same commit; a key with no state is a stop and a question to the owner. The table's right column is fixed.) The playbook list comes from `list_playbooks`; the state `no-key` shows when `check_key` says `has_key: false`; `playbook-deleted` shows when the draft's `playbook_id` is not in the list; `first-run` and `copied-starter` show when the list holds only the starter. "Continue" is disabled in the states `scanned`, `too-large`, `too-many-words`, `empty`, `not-text`, `old-word`, `locked`, `no-file`, `no-key` and `playbook-deleted`. **Paste is not built in 12b** unless question 7 is answered yes: the paste tab is hidden.
+  - **Files:** `shell/pages/new-review.html`, `shell/pages/js/new-review.js`, `shell/page_tests/test_new_review.py`.
+  - **Tests first:** `test_no_file_state_blocks_continue`; `test_loaded_file_unblocks_continue`; one test for each row of the table (ten); `test_no_key_state`; `test_playbook_deleted_state`; `test_first_run_state`; `test_unknown_warning_goes_to_error_page`; `test_cancelled_dialog_changes_nothing` (`pickFile` gives `null`).
+  - **Done when:** the file passes (about 38 cases with two browsers).
+  - **Rules:** Spec 14.2 (New review states), Spec 4.2.
+  - **Depends on:** S12B-M3-T4, S12B-M3-T2
+
+- [ ] **S12B-M3-T6: New review, the parties and Continue**
+  - **Build:** the party step of the page: "Your name", "Their name" with the addresses; "Add a party" opens the dialog `add-title`. "Continue" calls `update_draft {review_id, playbook_id, parties, confirm: false}` and goes to `contract-check.html?review=ID`. The `review` query holds only a 32-character hex id (the page refuses any other value and shows the error page `unknown`). The engine call shape is the one that `tests/protocol/test_contract_drafts.py` uses.
+  - **Files:** `shell/pages/js/new-review.js`, `shell/page_tests/test_new_review_parties.py`.
+  - **Tests first:** `test_continue_sends_parties_and_playbook`; `test_continue_goes_to_contract_check`; `test_bad_review_id_in_the_query_is_refused`; `test_add_party_adds_a_row`.
+  - **Done when:** the file passes.
+  - **Rules:** Spec 4.2, system design 6.1 (`update_draft`).
+  - **Depends on:** S12B-M3-T5
+
+### M4: contract check, privacy check, and the running screen
+
+You can see it work in the real engine: a draft passes the two checks, `start_review` runs on saved replies, and the running screen follows its events to the review.
+
+- [ ] **S12B-M4-T1: Contract check**
+  - **Build:** `shell/pages/contract-check.html` bound to `get_review` (the `derived.read`, `derived.split` fields) and the draft result's `clauses`. States from the engine's data: `tracked-changes` when `derived.read.tracked_changes` is not empty, `unreadable-text` when `derived.read.undecodable` is not empty, `paragraph-split` and the "hidden text" and "cut clause" regions as the prototype shows them. Each clause fix calls `update_draft {review_id, clause_fixes: [...]}` with the shape of `tests/protocol/test_contract_drafts.py`; "Undo" calls it with the previous list.
+  - **Files:** `shell/pages/contract-check.html`, `shell/pages/js/contract-check.js`, `shell/page_tests/test_contract_check.py`.
+  - **Tests first:** `test_summary_counts`; `test_tracked_changes_state`; `test_unreadable_text_state`; `test_hidden_text_is_marked`; `test_fix_cut_calls_update_draft`; `test_undo_cut_restores`; `test_hostile_clause_text_stays_text`.
+  - **Done when:** the file passes.
+  - **Rules:** Spec 14.1 row 4 and 14.2.
+  - **Depends on:** S12B-M3-T6
+
+- [ ] **S12B-M4-T2: Privacy check**
+  - **Build:** `shell/pages/privacy-check.html` bound to the draft's `items` (the entities and their placeholders). Controls: untick, merge, split and replace text, each as `update_draft {review_id, privacy_changes: [...]}` with the shape of the tests of the 12a plan (the implementer copies the exact `privacy_changes` objects from `tests/protocol/test_contract_drafts.py`). The Private mode switch calls `update_draft {review_id, private_mode: true|false}`; turning it off asks first (the prototype's `private-off` dialog). The state `name-variants` shows when an item has variants. "Start the review" calls `update_draft {confirm: true}` and then `start_review`, and goes to `running.html?review=ID`. Real names are put back for display only by `restore_text` (the page calls it for the texts it shows).
+  - **Files:** `shell/pages/privacy-check.html`, `shell/pages/js/privacy-check.js`, `shell/page_tests/test_privacy_check.py`.
+  - **Tests first:** `test_items_are_listed`; `test_untick_sends_a_change`; `test_private_switch_on_is_one_click`; `test_private_switch_off_asks_first`; `test_name_variants_state`; `test_start_confirms_then_starts`; `test_start_refused_with_sending_closed_shows_the_words` (the engine answers `sending_closed`; the page shows the owner's words and stays); `test_real_names_come_from_restore_text`.
+  - **Done when:** the file passes.
+  - **Rules:** Spec 5 and 14.1 row 5; Spec 8 (what is sent).
+  - **Depends on:** S12B-M4-T1
+
+- [ ] **S12B-M4-T3: Review running**
+  - **Build:** `shell/pages/running.html` bound to the events `step_started`, `step_finished`, `review_ready`, `review_interrupted`, `review_failed` of its `review_id` (events of another review are ignored). The stage list, the pie (`index` of `total`) and the log lines come from the events; no money is shown (the events carry none). "Cancel" calls `cancel {review_id}` after the prototype's confirm dialog. On `review_ready` the page goes to `review.html?review=ID`. The failure states (`wrong-key`, `no-credit`, `no-internet`, `no-private-model`, `rate-limit`, `rate-limit-no-wait`) come from the `code` of `review_failed` or `review_interrupted` by a table that the owner's words task (S12B-M3-T2) fixes; a code with no state shows `error.html?code=CODE`. The page also works when opened for a review that already runs (it asks `get_review` once and then listens). The first stage's label is the owner's (question 5).
+  - **Files:** `shell/pages/running.html`, `shell/pages/js/running.js`, `shell/page_tests/test_running.py`.
+  - **Tests first:** `test_steps_advance_the_pie`; `test_events_of_other_reviews_are_ignored`; `test_ready_goes_to_the_review`; `test_cancel_asks_then_calls`; `test_failure_code_to_state` (six codes); `test_unknown_failure_goes_to_error_page`; `test_no_money_text_on_the_page` (the page text has no `$` and no `cost`); `test_interrupted_shows_resume` (calls `resume_review`).
+  - **Done when:** the file passes.
+  - **Rules:** Spec 14.1 row 6, no money figure (memory: no money figures in the app; system design 15.12).
+  - **Depends on:** S12B-M4-T2, S12B-M3-T2
+
+- [ ] **S12B-M4-T4: the live journey on the real engine, without the window**
+  - **Build:** `shell/page_tests/test_journey_real_engine.py` (marked `pages`): a small Python bridge for Playwright, `shell/page_tests/real_api.py`, serves the page's `window.pywebview.api` by routing `page.expose_function("__call", ...)` to the real `Api` over the saved-replies engine (S12B-M1-T8). Test `test_journey_from_file_to_review_ready`: load `boot.html`, set a key through the fake dialog path, pick the sample contract, continue, confirm the privacy list, start, and wait for `review.html`'s URL. The review page itself is built in M5, so the test stops at the URL change.
+  - **Files:** `shell/page_tests/real_api.py`, `shell/page_tests/test_journey_real_engine.py`.
+  - **Done when:** the test passes in Chromium and WebKit; `scripts/check.sh` equivalent (ruff, mypy, lint-imports, copy_lint) is clean.
+  - **Rules:** Testing strategy section 9 ("Engine protocol", contract suite).
+  - **Depends on:** S12B-M4-T3
+
+### M5: the review screen (outline)
+
+Pages: `review.html` (the contract as text sheets, the label column, the detail, "Change it", notes, ticks, Done and Undo, the banners `playbook-changed`, `mixed`, `no-law`, `two-law`, `nothing-found`, `unsure-heavy`). Requests: `get_review`, `set_label`, `undo_label`, `set_note`, `mark_read`, `rerun_review`, `restore_text`. First task: the Python view-model builder `shell/clause_tracer_shell/review_view.py` (so the page binds a flat model), tested with the recorded fixtures of S12B-M3-T1. Tasks are written after M4.
+
+### M6: output and writing (outline)
+
+Pages: `output.html` (message, tone, ticks, rewrite with the AI, report PDF, the written-by mark), the suggestions panel and the rewrite dialogs. Requests: `get_message`, `edit_message`, `build_message`, `rewrite_message`, `build_report`, `rewrite_clause`, `discard_suggestion`. The `needs_confirmation` step for a new personal item is a dialog (the engine returns a count only). "Add a clause from a Missing list item" stays unbuilt (question 9). Tasks are written after M5.
+
+### M7: playbooks, customers, settings, help (outline)
+
+Pages: `playbooks.html`, `starter-preview.html`, `import-preview.html`, `playbook-editor.html` (with `check_playbook` for its errors), `customers.html`, `settings.html` (every engine setting; "Delete all reviews"; "Lower auto-delete" with `auto_delete_preview`; the key change), `help.html`. "Check for updates" opens the release page through `open_link` after the Spec 4.3 dialog; the app never contacts GitHub itself. Tasks are written after M6.
+
+### M8: the real window and the proof (outline)
+
+`shell/clause_tracer_shell/app.py` (`main`), `window.py` (the pywebview port: `create_window` with a `file://` address, `http_server=False`, `private_mode=True`, `debug=False`, `ALLOW_FILE_URLS` off, `OPEN_EXTERNAL_LINKS_IN_BROWSER` on, the `before_load` guard of S12B-M1-T7, the waits for `shown` and `loaded` with a 90-second limit of the app's own, the close rules), `lifecycle.py` (the engine dies with the window: stdin end-of-file, and on Windows a Job Object with kill-on-close), the passphrase ask (`on_ask` queues an event that the page answers through one more `Api` call), the dialogs (`create_file_dialog`), and the tests: `test_no_listening_socket`, `test_navigation_is_refused`, `test_kill_shell_ends_engine`, the real-window smoke test under Xvfb on saved replies (`-m window`, its own CI job on `ubuntu-24.04`, with `libwebkit2gtk-4.1-0`, `gir1.2-webkit2-4.1` and `xvfb` installed), and the plan's close (docs, memory, "Done when"). Tasks are written after M7.
+
+## 6. Open questions
+
+| # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Eight milestones, not six. Is that accepted? | The plan as a whole | Accept: the shell has about 17 screens | | Owner |
+| 2 | A new import rule: "the shell never imports the engine" (`pyproject.toml`). AGENTS.md says leave the contracts as they are. May a contract be added for the new folder? | S12B-M1-T2 | Yes: it keeps the shell and the engine apart, as ADR 0009 says | | Owner |
+| 3 | How events reach the page: polling with `next_events` (the call waits up to 25 seconds) instead of `evaluate_js`. | S12B-M1-T6, S12B-M2-T3 | Polling: it needs no `eval` from Python, and the fake api of the page tests can supply it | [Part 3](#decisions-used-by-milestone-1) | Planner (goal: testable pages, system design 3.2) |
+| 4 | Theme and text size are the engine's settings, and `window.name` carries them from page to page. | S12B-M3-T3 | Yes: one place for settings; `app.js` already uses `window.name` | [Part 3](#decisions-used-by-milestone-1) | Planner (goal: ADR 0009, Python saves the two choices) |
+| 5 | What does the first stage of the running screen show? Spec 14.1 says "Reading the pages (step 5)", but step 5 ran before the privacy check. | S12B-M3-T2, S12B-M4-T3 | Show the first stage the engine reports (`step_started` with its name) and nothing about "pages" | | Owner (words, system design section 13) |
+| 6 | The Rename control of Home has no engine request. Hide it in 12b, or add `rename_review` to the protocol? | S12B-M3-T4 | Hide it in 12b and list a protocol addition for later | | Owner (spec change) |
+| 7 | Paste a contract as text: the prototype has it and Spec 4.2 lists it, but `create_draft` takes only a file path (12a part 9). Add `text` to `create_draft` (a small engine task before M3) or hide the paste tab in 12b? | S12B-M3-T5 | Add it in a one-task change to 12a's code, with a contract test; hiding it breaks the spec | | Owner (spec, engine) |
+| 8 | If the socket guard (`--disable-socket`) stops Playwright, may the page tests use the `enable_socket` mark? | Check 4 of part 4 | Yes, for `shell/page_tests` only | | Planner, if needed |
+| 9 | "Add a clause from a Missing list item" (Spec 4.6) is not built in the engine (12a question 8). It stays unbuilt in 12b. | S12B-M6 | Leave it for after 12b | | Owner |
+| 10 | The words of S12B-M3-T2. | S12B-M3-T2 | The lead agent prepares the draft | | Owner |
+
+## 7. Done when
+
+- [ ] Every task above is ticked, and milestones 5 to 8 have their tasks written and ticked.
+- [ ] `scripts/check.sh` passes with no errors (CI runs it).
+- [ ] Each touched README records its shapes (Constitution S3): `shell/README.md`, `shell/clause_tracer_shell/README.md`, `scripts/README.md`, `prototype/README.md` (one line: the shell copies the assets).
+- [ ] Every promise the stage touches has its test (Constitution T13): untrusted text stays inert (S12B-M2-T4, T6), navigation is refused (S12B-M1-T7, M8), no port is opened (M8), no money figure on the running screen (S12B-M4-T3), sending stays closed (M8).
+- [ ] The real window runs a review on saved replies on Linux under a virtual display (system design 15.12, "Done when" for 12b).
+- [ ] The lines that state the project's status are updated (AGENTS.md, README.md, testing strategy section 13, [the README's lists](README.md#open-questions-gaps-and-known-limits)).
+- [ ] The owner has been told what was built, and what 12c should know.
+- [ ] Every deviation is recorded in part 10, and part 9 sums them up.
+
+## 8. Change log
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 19 Dec 2026 | The plan is written as a Draft: milestones 1 to 4 in full, 5 to 8 as outlines. | The late milestones need the real data shapes of M3 and M4 (README, "One milestone at a time") |
+
+## 9. Notes for the next stage
+
+Filled in when the stage is done.
+
+## 10. Deviations from the plan
+
+| Date | Task | What the build does differently | Why | Behaviour changed |
+| --- | --- | --- | --- | --- |
+| None | | | | |
