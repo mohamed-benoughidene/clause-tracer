@@ -106,7 +106,7 @@ You can see it work in tests: a Python object starts the fake engine and the rea
     | Method | Required | Optional |
     | --- | --- | --- |
     | `list_reviews`, `delete_all`, `list_playbooks`, `list_customers`, `get_settings`, `check_key` | none | none |
-    | `get_review`, `get_review_view`, `start_review`, `resume_review`, `delete_review` | `review_id` | none |
+    | `get_review`, `start_review`, `resume_review`, `delete_review` | `review_id` | none |
     | `rerun_review` | `review_id` | `parties` |
     | `restore_text` | `review_id`, `texts` | none |
     | `create_draft` | `review_id`, `path` | `playbook_id`, `parties` |
