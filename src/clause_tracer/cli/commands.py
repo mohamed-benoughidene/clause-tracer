@@ -995,16 +995,22 @@ def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[Step
     )
 
 
+def require_ai(env: CliEnv, engine: Engine) -> None:
+    """Refuse, in words, when the AI service cannot be used."""
+
+    if engine.deps.ai_client is None:
+        raise CommandRefused("sending_closed", {})
+    if env.ai_client is None and stored_key(engine.opened) is None:
+        raise CommandRefused("no_key", {})
+
+
 def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
     """Refuse, in words, when a step needs the AI service and none can be used."""
 
     needs_ai = any(step.prompt_hash is not None for step in steps)
     if not needs_ai:
         return
-    if engine.deps.ai_client is None:
-        raise CommandRefused("sending_closed", {})
-    if env.ai_client is None and stored_key(engine.opened) is None:
-        raise CommandRefused("no_key", {})
+    require_ai(env, engine)
 
 
 def run_sent(env: CliEnv, engine: Engine, row: ReviewRow) -> ExitCode:

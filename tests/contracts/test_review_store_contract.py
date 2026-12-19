@@ -275,6 +275,45 @@ def test_private_mode_of_unknown_review_raises(review_store: ReviewStore) -> Non
         review_store.set_privacy_mode(ReviewId("review-1"), PrivacyMode.OFF, NOW)
 
 
+def test_set_playbook_id_changes_the_row(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_playbook_id(ReviewId("review-1"), PlaybookId("playbook-2"), NOW)
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.playbook_id == PlaybookId("playbook-2")
+
+
+def test_set_playbook_id_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_playbook_id(
+        ReviewId("review-1"), PlaybookId("playbook-2"), NOW + timedelta(days=2)
+    )
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=2)
+
+
+def test_set_playbook_id_of_a_missing_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.set_playbook_id(ReviewId("review-1"), PlaybookId("playbook-2"), NOW)
+
+
+def test_set_playbook_id_of_a_review_that_is_not_a_draft_raises(
+    review_store: ReviewStore,
+) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+    with pytest.raises(ValueError, match="only a Draft can change its playbook"):
+        review_store.set_playbook_id(ReviewId("review-1"), PlaybookId("playbook-2"), NOW)
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.playbook_id == make_review_row("review-1", NOW).playbook_id
+
+
+def test_set_playbook_id_with_a_naive_time_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    naive = NOW.replace(tzinfo=None)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.set_playbook_id(ReviewId("review-1"), PlaybookId("playbook-2"), naive)
+
+
 def test_clock_behind_never_moves_the_last_change_back(
     review_store: ReviewStore,
 ) -> None:

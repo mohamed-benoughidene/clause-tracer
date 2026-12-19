@@ -134,6 +134,18 @@ class ReviewStore(Protocol):
         """
         ...
 
+    def set_playbook_id(self, review_id: ReviewId, playbook_id: PlaybookId, at: datetime) -> None:
+        """Change the playbook of a Draft review.
+
+        Input: the review id, the playbook id, and the time of the change.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row; ValueError for a
+            naive `at`, or when the review is not a Draft.
+        Side effects: stores the new playbook id and restarts the auto-delete
+            clock, as mark_changed does.
+        """
+        ...
+
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart a review's auto-delete clock.
 

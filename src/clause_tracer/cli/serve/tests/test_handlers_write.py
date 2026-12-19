@@ -1,0 +1,588 @@
+"""Tests for the writing handlers: clause rewrite and suggestion discard (S12A-M4-T3)."""
+
+import dataclasses
+import io
+import threading
+import time
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from clause_tracer.checking.tests.scripted_ai import ScriptedAi
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.rewrite import NotAllowed, NotRewritable
+from clause_tracer.cli.serve import handlers_write
+from clause_tracer.cli.serve.channel import Channel
+from clause_tracer.cli.serve.errors import ReviewRunning, ServeRefusal
+from clause_tracer.cli.serve.handlers_write import (
+    build_message,
+    build_report,
+    discard_suggestion,
+    edit_message,
+    get_message,
+    rewrite_clause,
+    rewrite_message,
+)
+from clause_tracer.cli.serve.session import Context, Session
+from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+from clause_tracer.cli.tests.sample_review_for_tests import run_sample
+from clause_tracer.core import (
+    AiReply,
+    CallInputs,
+    FakePiiDetector,
+    PiiSource,
+    PiiSuggestion,
+    PlaceholderKind,
+    PrivacyMode,
+    ReviewCancelled,
+    ReviewId,
+    ReviewRow,
+    ReviewStatus,
+    Span,
+    Usage,
+    WrittenBy,
+)
+
+REPLY = '{"edits":[{"old":"reasonable expenses","new":"costs it approved"}]}'
+CLAUSE = "5.5"
+PARTY = "Zebulon Quillfeather"
+
+
+def _with_writing_inputs(env: CliEnv) -> CliEnv:
+    return dataclasses.replace(
+        env,
+        input_classes={
+            **env.input_classes,
+            "rewrite": CallInputs,
+            "message_rewrite": CallInputs,
+        },
+    )
+
+
+@contextmanager
+def _ready(
+    tmp_path: Path, *, replies: dict[str, list[str]] | None = None
+) -> Iterator[tuple[Context, ReviewId, ScriptedAi]]:
+    env, review_id = run_sample(tmp_path)
+    ai = ScriptedAi(replies or {"rewrite": [REPLY]})
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=ai))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        yield Context(engine=engine, env=env, channel=channel, session=session), review_id, ai
+
+
+def test_rewrite_without_a_client_is_sending_closed(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        context = Context(
+            engine=engine,
+            env=env,
+            channel=channel,
+            session=Session(env=env, channel=channel, methods={}),
+        )
+        with pytest.raises(CommandRefused) as raised:
+            rewrite_clause(
+                context, {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Go."}
+            )
+
+    assert raised.value.key == "sending_closed"
+
+
+def test_rewrite_saves_a_suggestion(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = rewrite_clause(
+            context,
+            {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Make it shorter."},
+        )
+        saved = context.engine.store.load_suggestions(review_id)
+
+    assert result["result"] == "saved"
+    assert len(saved) == 1
+
+
+def test_rewrite_of_a_hidden_text_clause_is_not_allowed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        handlers_write,
+        "rewrite_with_ai",
+        lambda **_kwargs: NotAllowed(reason=NotRewritable.HIDDEN_TEXT),
+    )
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = rewrite_clause(
+            context,
+            {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Make it shorter."},
+        )
+
+    assert result == {"result": "not_allowed", "reason": "hidden_text"}
+
+
+def test_rewrite_of_an_unknown_clause_is_not_allowed(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = rewrite_clause(
+            context,
+            {"review_id": str(review_id), "clause_id": "no-such-clause", "instruction": "Go."},
+        )
+
+    assert result == {"result": "not_allowed", "reason": "clause_not_found"}
+
+
+def test_rewrite_while_a_run_goes_on_is_review_running(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
+        with pytest.raises(ReviewRunning):
+            rewrite_clause(
+                context,
+                {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Go."},
+            )
+
+
+def test_new_item_gives_needs_confirmation_and_saves_nothing(tmp_path: Path) -> None:
+    instruction = "Ask Zorblax."
+    start = instruction.index("Zorblax")
+    planted = PiiSuggestion(
+        span=Span(start=start, end=start + len("Zorblax")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    with _ready(tmp_path) as (context, review_id, _ai):
+        context = dataclasses.replace(
+            context,
+            env=dataclasses.replace(
+                context.env, detector=FakePiiDetector({instruction: (planted,)})
+            ),
+        )
+        result = rewrite_clause(
+            context,
+            {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": instruction},
+        )
+        saved = context.engine.store.load_suggestions(review_id)
+
+    assert result == {"result": "needs_confirmation", "count": 1}
+    assert saved == ()
+
+
+def test_discard_removes_the_suggestion(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        rewrite_clause(
+            context,
+            {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Make it shorter."},
+        )
+        discard_suggestion(context, {"review_id": str(review_id), "clause_id": CLAUSE})
+        saved = context.engine.store.load_suggestions(review_id)
+
+    assert saved == ()
+
+
+def test_discard_twice_succeeds(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        discard_suggestion(context, {"review_id": str(review_id), "clause_id": CLAUSE})
+        discard_suggestion(context, {"review_id": str(review_id), "clause_id": CLAUSE})
+
+
+def test_rewrite_request_holds_no_real_name(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, ai):
+        rewrite_clause(
+            context,
+            {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Make it shorter."},
+        )
+
+    texts = [message.text for request in ai.requests for message in request.messages]
+    assert ai.requests
+    assert all(PARTY not in text for text in texts)
+
+
+class _WaitingClient:
+    """A client that waits until the request's cancel flag is set, then gives no edit."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self.called = threading.Event()
+
+    def complete(self, request: object) -> AiReply:
+        self.called.set()
+        while self._session.request_flag is None or not self._session.request_flag():
+            time.sleep(0.01)
+        return AiReply(
+            raw_body=b'{"edits":[{"old":"not in the text at all","new":"x"}]}',
+            text='{"edits":[{"old":"not in the text at all","new":"x"}]}',
+            model_used="scripted",
+            provider_used="scripted",
+            usage=Usage(
+                input_tokens=0,
+                cached_input_tokens=0,
+                output_tokens=0,
+                cost_usd=Decimal(0),
+            ),
+            generation_id="scripted",
+        )
+
+
+def test_cancel_during_a_rewrite_stops_it(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    channel = Channel(io.BytesIO())
+    session = Session(env=env, channel=channel, methods={})
+    client = _WaitingClient(session)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=client))
+    session.env = env
+    with open_engine(env) as engine:
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+
+        def cancel_it() -> None:
+            assert client.called.wait(10)
+            session.cancel({"review_id": str(review_id)})
+
+        canceller = threading.Thread(target=cancel_it)
+        canceller.start()
+        with pytest.raises(ReviewCancelled):
+            rewrite_clause(
+                context,
+                {
+                    "review_id": str(review_id),
+                    "clause_id": CLAUSE,
+                    "instruction": "Make it shorter.",
+                },
+            )
+        canceller.join(10)
+        saved = engine.store.load_suggestions(review_id)
+
+    assert saved == ()
+
+
+def test_get_message_builds_from_the_labels(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = get_message(context, {"review_id": str(review_id)})
+        message = result["message"]
+
+    assert isinstance(message, dict)
+    assert message["text"]
+    assert message["tone"]
+    assert message["ticks"]
+
+
+def test_edit_message_keeps_the_text_and_marks_it_edited(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.text == "My own words."
+    assert state.text.written_by is WrittenBy.USER
+
+
+def test_get_message_keeps_the_text_the_user_edited(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+        result = get_message(context, {"review_id": str(review_id)})
+        message = result["message"]
+
+    assert isinstance(message, dict)
+    assert message["text"] == {"text": "My own words.", "written_by": "user"} or (
+        "My own words." in str(message["text"])
+    )
+
+
+def test_build_message_without_names_keeps_the_names_it_has(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        build_message(
+            context,
+            {"review_id": str(review_id), "to_name": "Dana Smith", "from_name": "Alex Jones"},
+        )
+        build_message(context, {"review_id": str(review_id), "tone": "formal"})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.to_name == "Dana Smith"
+    assert state.from_name == "Alex Jones"
+
+
+def test_rewrite_of_a_review_that_is_not_ready_makes_no_ai_call(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, ai):
+        now = context.env.clock.now()
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, now)
+        context.engine.store.set_status(review_id, ReviewStatus.FAILED, now)
+        calls_before = len(ai.requests)
+        with pytest.raises(ServeRefusal) as raised:
+            rewrite_clause(
+                context,
+                {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Go."},
+            )
+        calls_after = len(ai.requests)
+
+    assert raised.value.code == "not_ready_to_check"
+    assert calls_after == calls_before
+
+
+def test_rewrite_message_while_a_run_goes_on_is_review_running(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
+        with pytest.raises(ReviewRunning):
+            rewrite_message(context, {"review_id": str(review_id)})
+
+
+def test_build_message_is_not_gated(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        context = Context(
+            engine=engine,
+            env=env,
+            channel=channel,
+            session=Session(env=env, channel=channel, methods={}),
+        )
+        result = build_message(
+            context,
+            {
+                "review_id": str(review_id),
+                "to_name": "Dana Smith",
+                "from_name": "Alex Jones",
+                "tone": "formal",
+                "ticks": [],
+            },
+        )
+
+    message = result["message"]
+    assert isinstance(message, dict)
+    assert message["text"]
+
+
+def test_build_message_holds_no_ai_wording(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = build_message(
+            context,
+            {
+                "review_id": str(review_id),
+                "to_name": None,
+                "from_name": None,
+                "tone": "friendly",
+                "ticks": [],
+            },
+        )
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.written_by is WrittenBy.CODE
+    assert state.original is None
+    message = result["message"]
+    assert isinstance(message, dict)
+    assert message["text"]
+
+
+def test_rewrite_message_without_a_client_is_sending_closed(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        context = Context(
+            engine=engine,
+            env=env,
+            channel=channel,
+            session=Session(env=env, channel=channel, methods={}),
+        )
+        with pytest.raises(CommandRefused) as raised:
+            rewrite_message(context, {"review_id": str(review_id)})
+
+    assert raised.value.key == "sending_closed"
+
+
+def test_rewrite_message_that_fails_a_check_changes_nothing(tmp_path: Path) -> None:
+    with _ready(tmp_path, replies={"message_rewrite": ["nope", "nope"]}) as (
+        context,
+        review_id,
+        _ai,
+    ):
+        get_message(context, {"review_id": str(review_id)})
+        before = context.engine.store.load_message_state(review_id)
+        result = rewrite_message(context, {"review_id": str(review_id)})
+        after = context.engine.store.load_message_state(review_id)
+
+    assert result == {"result": "failed"}
+    assert after == before
+
+
+def test_message_of_a_running_review_is_not_ready_to_check(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
+        with pytest.raises(ServeRefusal):
+            get_message(context, {"review_id": str(review_id)})
+
+
+def test_build_message_gives_the_same_text_twice(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        params = {
+            "review_id": str(review_id),
+            "to_name": "Dana Smith",
+            "from_name": "Alex Jones",
+            "tone": "formal",
+            "ticks": [],
+        }
+        first = build_message(context, params)
+        second = build_message(context, params)
+
+    assert first == second
+
+
+def test_build_report_writes_a_file_and_returns_its_path(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "report.pdf"
+        result = build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(output),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert result["path"] == str(output)
+    assert output.exists()
+
+
+def test_build_report_full_format(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "full.pdf"
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(output),
+                "force": False,
+                "include_notes": False,
+                "format": "full",
+            },
+        )
+
+    assert output.exists()
+
+
+def test_build_report_that_exists_is_report_exists(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "report.pdf"
+        output.write_bytes(b"already here")
+        with pytest.raises(CommandRefused) as raised:
+            build_report(
+                context,
+                {
+                    "review_id": str(review_id),
+                    "output": str(output),
+                    "force": False,
+                    "include_notes": False,
+                    "format": "summary",
+                },
+            )
+
+    assert raised.value.key == "report_exists"
+
+
+def test_build_report_with_force_overwrites(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "report.pdf"
+        output.write_bytes(b"already here")
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(output),
+                "force": True,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert output.read_bytes() != b"already here"
+
+
+def test_build_report_to_a_missing_folder_is_report_folder_missing(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai), pytest.raises(CommandRefused) as raised:
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(tmp_path / "missing" / "report.pdf"),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert raised.value.key == "report_folder_missing"
+
+
+def test_build_report_of_a_review_that_has_not_run_is_report_not_ready(tmp_path: Path) -> None:
+    draft_id = ReviewId(uuid.uuid4().hex)
+    with _ready(tmp_path) as (context, _review_id, _ai):
+        context.engine.store.create_review(
+            ReviewRow(
+                review_id=draft_id,
+                schema_version=1,
+                name="Draft",
+                status=ReviewStatus.DRAFT,
+                playbook_id=context.engine.store.list_playbooks()[0].id,
+                privacy_mode=PrivacyMode.ON,
+                created_at=context.env.clock.now(),
+                last_change=context.env.clock.now(),
+            )
+        )
+        with pytest.raises(CommandRefused) as raised:
+            build_report(
+                context,
+                {
+                    "review_id": str(draft_id),
+                    "output": str(tmp_path / "report.pdf"),
+                    "force": False,
+                    "include_notes": False,
+                    "format": "summary",
+                },
+            )
+
+    assert raised.value.key == "report_not_ready"
+
+
+def test_build_report_with_a_relative_path_is_32602(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai), pytest.raises(Fault) as raised:
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": "report.pdf",
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert raised.value.context == {"field": "output"}
+
+
+def test_report_notices_are_keys_not_words(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(tmp_path / "report.pdf"),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    notices = result["notices"]
+    assert isinstance(notices, list)
+    assert "report_notice" in notices
+    assert all(" " not in notice for notice in notices)

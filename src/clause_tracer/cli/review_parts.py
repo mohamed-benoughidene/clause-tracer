@@ -5,6 +5,7 @@ Output:  the pieces, or None when the review has not run far enough.
 Effects: reads the store.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -46,6 +47,21 @@ class ReviewParts:
     labels: tuple[ToolLabel, ...]
     panels: tuple[PositionPanel, ...]
     types: ClauseTypes
+
+
+def match_outcome(outputs: Mapping[str, object]) -> MatchOutcome:
+    """The match outcome of a review's outputs.
+
+    Input:   the outputs of the sent steps.
+    Output:  the saved match outcome.
+    Raises:  TypeError when the match step did not run.
+    Effects: none.
+    """
+
+    value = outputs.get("match")
+    if not isinstance(value, MatchOutcome):
+        raise TypeError("the match step did not return its outcome")
+    return value
 
 
 def load_review_parts(store: ReviewStore, review_id: ReviewId) -> ReviewParts | None:

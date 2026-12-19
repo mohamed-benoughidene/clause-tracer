@@ -20,6 +20,7 @@ from clause_tracer.core.auto_delete import (
     is_due,
     protected_until_after_lowering,
 )
+from clause_tracer.core.checking import checked_count, is_review_done
 from clause_tracer.core.checks import (
     CostTotal,
     DrawAllowed,
@@ -305,6 +306,7 @@ __all__: list[str] = [
     "can_move",
     "check_before_drawing",
     "CheckDecision",
+    "checked_count",
     "CheckedValue",
     "Clause",
     "ClauseId",
@@ -504,6 +506,7 @@ __all__: list[str] = [
     "in_warning_window",
     "is_better",
     "is_due",
+    "is_review_done",
     "key_source_from_bytes",
     "key_source_to_bytes",
     "label_all",

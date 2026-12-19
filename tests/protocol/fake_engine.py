@@ -40,6 +40,10 @@ class FakeEngine:
         self._drafts: dict[str, dict[str, object]] = {}
         self._reviews: dict[str, dict[str, object]] = {}
         self._statuses: dict[str, str] = {}
+        self._positions: dict[str, list[str]] = {}
+        self._decisions: dict[str, dict[str, str]] = {}
+        self._ticks: set[str] = set()
+        self._not_covered = 1
         self._next_ask = 1
         self._reader: BinaryIO | None = None
         self._writer: BinaryIO | None = None
@@ -140,7 +144,42 @@ class FakeEngine:
                 }
             )
         self._statuses[review_id] = "ready_to_check"
+        self._positions[review_id] = ["p1", "p2", "p3"]
+        self._decisions.setdefault(review_id, {})
         self._write({"type": "event", "event": "review_ready", "review_id": review_id})
+
+    def _review_status(self, review_id: str) -> str:
+        if self._statuses.get(review_id) not in ("ready_to_check", "done"):
+            return self._statuses.get(review_id, "draft")
+        positions = self._positions.get(review_id, [])
+        decisions = self._decisions.get(review_id, {})
+        all_checked = all(position in decisions for position in positions)
+        tick_is_needed = self._not_covered > 0
+        tick_is_set = review_id in self._ticks
+        return "done" if all_checked and (not tick_is_needed or tick_is_set) else "ready_to_check"
+
+    def _label_result(self, review_id: str) -> dict[str, object]:
+        positions = self._positions.get(review_id, [])
+        decisions = self._decisions.get(review_id, {})
+        return {
+            "status": self._review_status(review_id),
+            "checked": sum(1 for position in positions if position in decisions),
+            "total": len(positions),
+        }
+
+    def _ready_position(self, message: Request) -> str | None:
+        review_id = message.params.get("review_id")
+        if not _is_review_id(review_id) or str(review_id) not in self._positions:
+            self._fail(message.id, {"code": "review_not_found", "context": {}})
+            return None
+        if self._review_status(str(review_id)) not in ("ready_to_check", "done"):
+            self._fail(message.id, {"code": "not_ready_to_check", "context": {}})
+            return None
+        position_id = message.params.get("position_id")
+        if position_id not in self._positions[str(review_id)]:
+            self._fail(message.id, {"code": -32602, "context": {"field": "position_id"}})
+            return None
+        return str(review_id)
 
     def serve(self, reader: BinaryIO, writer: BinaryIO) -> int:
         """Read lines until the end of input, and answer them."""
@@ -217,9 +256,93 @@ class FakeEngine:
                 if not _is_review_id(review_id):
                     self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
                     continue
-                self._fail(
-                    message.id,
-                    {"code": "review_not_found", "context": {"review_id": review_id}},
+                if str(review_id) not in self._positions:
+                    self._fail(
+                        message.id,
+                        {"code": "review_not_found", "context": {"review_id": review_id}},
+                    )
+                    continue
+                positions = self._positions[str(review_id)]
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "review": {
+                                "row": {
+                                    "review_id": review_id,
+                                    "status": self._review_status(str(review_id)),
+                                },
+                                "playbook_snapshot": {
+                                    "positions": [{"id": position} for position in positions]
+                                },
+                            }
+                        },
+                    }
+                )
+                continue
+            if message.method == "set_label":
+                review_id = self._ready_position(message)
+                if review_id is None:
+                    continue
+                decision = message.params.get("decision")
+                if not isinstance(decision, str):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "decision"}})
+                    continue
+                self._decisions[review_id][str(message.params["position_id"])] = decision
+                self._write(
+                    {"type": "response", "id": message.id, "result": self._label_result(review_id)}
+                )
+                continue
+            if message.method == "undo_label":
+                review_id = self._ready_position(message)
+                if review_id is None:
+                    continue
+                self._decisions[review_id].pop(str(message.params["position_id"]), None)
+                self._write(
+                    {"type": "response", "id": message.id, "result": self._label_result(review_id)}
+                )
+                continue
+            if message.method == "rewrite_clause":
+                if not self._saved_replies:
+                    self._fail(message.id, {"code": "sending_closed", "context": {}})
+                    continue
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"result": "saved", "suggestion": {}},
+                    }
+                )
+                continue
+            if message.method == "discard_suggestion":
+                self._write({"type": "response", "id": message.id, "result": {}})
+                continue
+            if message.method == "mark_read":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id) or str(review_id) not in self._positions:
+                    self._fail(message.id, {"code": "review_not_found", "context": {}})
+                    continue
+                if message.params.get("read") is True:
+                    self._ticks.add(str(review_id))
+                else:
+                    self._ticks.discard(str(review_id))
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": self._label_result(str(review_id)),
+                    }
+                )
+                continue
+            if message.method == "build_report":
+                output = message.params.get("output")
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"path": output, "notices": ["report_notice"]},
+                    }
                 )
                 continue
             if message.method == "create_draft":

@@ -283,18 +283,8 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
             raise ServeRefusal("bad_fix", {"review_id": review_id}) from None
 
     if selected is not None:
-        # The store has no method to change a review's playbook id; save it as
-        # the newest snapshot so the choice is kept.
-        engine.store.save_raw(
-            RawRecord(
-                record_id=new_record_id(),
-                schema_version=1,
-                review_id=review_id,
-                kind=RawKind.PLAYBOOK_SNAPSHOT,
-                payload=encode(selected),
-                saved_at=env.clock.now(),
-            )
-        )
+        engine.store.set_playbook_id(review_id, selected.id, env.clock.now())
+        changed = True
 
     if private_mode is not None:
         before = row.privacy_mode

@@ -1,0 +1,132 @@
+"""The user-choice requests, run against the fake engine and the real one (S12A-M4-T2)."""
+
+import uuid
+from pathlib import Path
+
+from clause_tracer.cli.serve.wire import PROTOCOL_VERSION
+from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
+from tests.protocol.launchers import Launcher, Running
+
+
+def _request(request_id: str, method: str, params: object = None) -> dict[str, object]:
+    return {
+        "protocol_version": PROTOCOL_VERSION,
+        "type": "request",
+        "id": request_id,
+        "method": method,
+        "params": {} if params is None else params,
+    }
+
+
+def _hello(running: Running) -> None:
+    running.send(_request("r0", "hello", {"app_version": "test"}))
+    running.read_until_response("r0")
+
+
+def _send(
+    running: Running, request_id: str, method: str, params: object = None
+) -> dict[str, object]:
+    running.send(_request(request_id, method, params))
+    response, _ = running.read_until_response(request_id)
+    return response
+
+
+def _file(tmp_path: Path) -> Path:
+    path = tmp_path / "contract.txt"
+    path.write_bytes(SAMPLE_CONTRACT.read_bytes())
+    return path
+
+
+def _events_until(running: Running, name: str) -> None:
+    while True:
+        line = running.read(timeout=60)
+        if line.get("type") == "event" and line.get("event") == name:
+            return
+
+
+def _ready_review(running: Running, tmp_path: Path) -> str:
+    _hello(running)
+    review_id = uuid.uuid4().hex
+    response = _send(
+        running,
+        "r1",
+        "create_draft",
+        {
+            "review_id": review_id,
+            "path": str(_file(tmp_path)),
+            "parties": [{"name": "Zebulon Quillfeather", "address": None, "yours": True}],
+        },
+    )
+    assert "result" in response
+    response = _send(running, "r2", "update_draft", {"review_id": review_id, "confirm": True})
+    assert "result" in response
+    response = _send(running, "r3", "start_review", {"review_id": review_id})
+    assert response["result"] == {"started": True}
+    _events_until(running, "review_ready")
+    return review_id
+
+
+def _positions(running: Running, review_id: str) -> list[str]:
+    response = _send(running, "r4", "get_review", {"review_id": review_id})
+    review = response["result"]["review"]  # type: ignore[index]
+    snapshot = review["playbook_snapshot"]
+    return [entry["id"] for entry in snapshot["positions"]]
+
+
+def _label(
+    running: Running, request_id: str, review_id: str, position_id: str
+) -> dict[str, object]:
+    return _send(
+        running,
+        request_id,
+        "set_label",
+        {"review_id": review_id, "position_id": position_id, "decision": "looks_right"},
+    )
+
+
+def test_set_label_counts_checked(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        positions = _positions(running, review_id)
+        response = _label(running, "r5", review_id, positions[0])
+        result = response["result"]
+        assert isinstance(result, dict)
+        assert result["checked"] == 1
+        assert result["total"] == len(positions)
+    finally:
+        running.stop()
+
+
+def test_last_check_and_the_tick_end_done(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        positions = _positions(running, review_id)
+        _send(running, "r5", "mark_read", {"review_id": review_id, "read": True})
+        result: dict[str, object] = {}
+        for index, position_id in enumerate(positions):
+            response = _label(running, f"r{index + 6}", review_id, position_id)
+            assert isinstance(response["result"], dict)
+            result = response["result"]
+        assert result["status"] == "done"
+    finally:
+        running.stop()
+
+
+def test_undo_goes_back_to_ready(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        positions = _positions(running, review_id)
+        _send(running, "r5", "mark_read", {"review_id": review_id, "read": True})
+        for index, position_id in enumerate(positions):
+            _label(running, f"r{index + 6}", review_id, position_id)
+        response = _send(
+            running, "r99", "undo_label", {"review_id": review_id, "position_id": positions[0]}
+        )
+        result = response["result"]
+        assert isinstance(result, dict)
+        assert result["status"] == "ready_to_check"
+    finally:
+        running.stop()

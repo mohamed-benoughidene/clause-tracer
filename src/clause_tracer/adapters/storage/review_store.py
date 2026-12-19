@@ -199,6 +199,19 @@ class SqlCipherReviewStore:
             )
             self._write_row(self._require_key(review_id), new_row)
 
+    def set_playbook_id(self, review_id: ReviewId, playbook_id: PlaybookId, at: datetime) -> None:
+        """Change the playbook of a Draft, and restart the clock."""
+
+        self._check_aware(at)
+        with self._database.transaction():
+            row = self._require_row(review_id)
+            if row.status is not ReviewStatus.DRAFT:
+                raise ValueError("only a Draft can change its playbook")
+            new_row = dataclasses.replace(
+                row, playbook_id=playbook_id, last_change=max(row.last_change, at)
+            )
+            self._write_row(self._require_key(review_id), new_row)
+
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart the auto-delete clock, never moving it backwards."""
 

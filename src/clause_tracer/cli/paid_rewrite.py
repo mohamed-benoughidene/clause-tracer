@@ -35,7 +35,7 @@ from clause_tracer.cli.message_rewrite import (
 )
 from clause_tracer.cli.paid import ClientFactory, _limit, ledger_path, with_guard
 from clause_tracer.cli.refusals import CommandRefused
-from clause_tracer.cli.review_parts import ReviewParts, load_review_parts
+from clause_tracer.cli.review_parts import ReviewParts, load_review_parts, match_outcome
 from clause_tracer.cli.rewrite import NotAllowed, SuggestionSaved, rewrite_with_ai
 from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
 from clause_tracer.cli.runner import RunDeps, run_steps
@@ -48,7 +48,6 @@ from clause_tracer.core import (
     CancelCheck,
     ClauseId,
     Level,
-    MatchOutcome,
     Party,
     PiiDetector,
     PositionId,
@@ -181,7 +180,7 @@ def _one_rewrite(
         instruction=instruction,
         outputs=loaded.outputs,
         playbook=loaded.parts.playbook,
-        matches=_match(loaded.outputs),
+        matches=match_outcome(loaded.outputs),
         levels=levels,
         parties=loaded.parties,
         deps=deps,
@@ -284,13 +283,6 @@ def _message_all(
             cancel=cancel,
         )
         stream.write(_message_line(tone, result) + "\n")
-
-
-def _match(outputs: Mapping[str, object]) -> MatchOutcome:
-    value = outputs.get("match")
-    if not isinstance(value, MatchOutcome):
-        raise TypeError("the match step did not return its outcome")
-    return value
 
 
 def _with_rewrite_inputs(env: CliEnv) -> CliEnv:
