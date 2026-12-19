@@ -7,17 +7,30 @@ Effects: starts one run thread, which writes the review's steps.
 
 from collections.abc import Mapping
 
-from clause_tracer.cli.commands import _require_ai_client, prepare_send, sent_steps_for
+from clause_tracer.cli.commands import (
+    _detector_for,
+    _require_ai_client,
+    prepare_send,
+    sent_steps_for,
+)
 from clause_tracer.cli.engine import Engine, run_auto_delete
 from clause_tracer.cli.env import CancelSwitch
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import rerun_in
-from clause_tracer.cli.runner import check_steps, run_sent_review
+from clause_tracer.cli.rewrite import recheck_suggestions
+from clause_tracer.cli.runner import check_steps, run_sent_review, run_steps
 from clause_tracer.cli.serve.handlers_draft import _parties
 from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.words import plain_words
-from clause_tracer.core import ReviewId, ReviewNotFoundError, ReviewRow, ReviewStatus
+from clause_tracer.core import (
+    MatchOutcome,
+    Playbook,
+    ReviewId,
+    ReviewNotFoundError,
+    ReviewRow,
+    ReviewStatus,
+)
 
 _RESUME_STATUSES = (ReviewStatus.INTERRUPTED, ReviewStatus.FAILED)
 
@@ -44,6 +57,41 @@ def _work(context: Context, review_id: ReviewId) -> object:
         check_steps(steps, engine.deps)
         engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
         result = run_sent_review(review_id, steps, engine.deps, flag)
+        run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        return result.status
+
+    return work
+
+
+def _rerun_work(context: Context, review_id: ReviewId, planned: Mapping[str, object]) -> object:
+    """The run thread's work for Re-run: the run, then the carried checks."""
+
+    def work(engine: Engine, flag: CancelSwitch) -> ReviewStatus:
+        row = _row(engine, review_id)
+        steps = sent_steps_for(context.env, engine, row)
+        _require_ai_client(context.env, engine, steps)
+        check_steps(steps, engine.deps)
+        engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
+        result = run_sent_review(review_id, steps, engine.deps, flag)
+        if result.status is ReviewStatus.READY_TO_CHECK:
+            playbook = planned["playbook"]
+            parties = planned["parties"]
+            assert isinstance(playbook, Playbook)
+            assert isinstance(parties, tuple)
+            outputs = run_steps(review_id, steps, engine.deps, flag)
+            matches = outputs["match"]
+            if not isinstance(matches, MatchOutcome):
+                raise TypeError("the match step did not return its outcome")
+            recheck_suggestions(
+                review_id=review_id,
+                outputs=outputs,
+                playbook=playbook,
+                matches=matches,
+                parties=parties,
+                deps=engine.deps,
+                detector=_detector_for(context.env, engine, review_id),
+                cancel=flag,
+            )
         run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
         return result.status
 
@@ -88,5 +136,8 @@ def rerun_review(context: Context, params: Mapping[str, object]) -> Mapping[str,
     row = planned["row"]
     assert isinstance(row, ReviewRow)
     _gate(context, engine, row)
-    context.session.start_run(review_id, _work(context, review_id))  # type: ignore[arg-type]
+    context.session.start_run(
+        review_id,
+        _rerun_work(context, review_id, planned),  # type: ignore[arg-type]
+    )
     return {"started": True}
