@@ -7,6 +7,26 @@ Effects: none. Milestones 3 to 5 add the other handlers.
 
 from collections.abc import Mapping
 
+from clause_tracer.cli.serve.handlers_data import (
+    auto_delete_preview,
+    check_key,
+    check_playbook,
+    delete_all,
+    delete_customer,
+    delete_playbook,
+    delete_review,
+    export_playbook,
+    get_playbook,
+    get_settings,
+    import_playbook,
+    link_playbook,
+    list_customers,
+    list_playbooks,
+    save_customer,
+    save_playbook,
+    set_key,
+    set_settings,
+)
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
 from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
@@ -48,4 +68,22 @@ METHODS: Mapping[str, Handler] = {
     "build_message": build_message,
     "rewrite_message": rewrite_message,
     "build_report": build_report,
+    "delete_review": delete_review,
+    "delete_all": delete_all,
+    "list_playbooks": list_playbooks,
+    "get_playbook": get_playbook,
+    "save_playbook": save_playbook,
+    "delete_playbook": delete_playbook,
+    "import_playbook": import_playbook,
+    "export_playbook": export_playbook,
+    "check_playbook": check_playbook,
+    "list_customers": list_customers,
+    "save_customer": save_customer,
+    "delete_customer": delete_customer,
+    "link_playbook": link_playbook,
+    "get_settings": get_settings,
+    "set_settings": set_settings,
+    "auto_delete_preview": auto_delete_preview,
+    "set_key": set_key,
+    "check_key": check_key,
 }

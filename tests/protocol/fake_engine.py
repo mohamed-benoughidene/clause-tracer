@@ -7,6 +7,7 @@ Effects: writes protocol lines; keeps drafts and reviews in memory.
 
 import json
 import threading
+import uuid
 from typing import BinaryIO, Protocol
 
 from clause_tracer import __version__
@@ -43,6 +44,21 @@ class FakeEngine:
         self._positions: dict[str, list[str]] = {}
         self._decisions: dict[str, dict[str, str]] = {}
         self._ticks: set[str] = set()
+        self._playbooks: dict[str, dict[str, object]] = {}
+        self._customers: dict[str, str] = {}
+        self._key: str | None = None
+        self._settings: dict[str, object] = {
+            "default_model": "",
+            "step_models": {},
+            "private_mode_default": True,
+            "send_why_notes": False,
+            "auto_delete_days": 30,
+            "data_dir": "/data",
+            "log_level": "info",
+            "theme": "system",
+            "text_size": 100,
+            "notify_when_done": True,
+        }
         self._not_covered = 1
         self._next_ask = 1
         self._reader: BinaryIO | None = None
@@ -147,6 +163,37 @@ class FakeEngine:
         self._positions[review_id] = ["p1", "p2", "p3"]
         self._decisions.setdefault(review_id, {})
         self._write({"type": "event", "event": "review_ready", "review_id": review_id})
+
+    def _customer_entry(self, customer_id: str) -> dict[str, object]:
+        return {
+            "id": customer_id,
+            "name": self._customers[customer_id],
+            "playbooks": sum(
+                1
+                for playbook in self._playbooks.values()
+                if playbook.get("customer_id") == customer_id
+            ),
+        }
+
+    def _customer_entries(self) -> list[dict[str, object]]:
+        return [
+            self._customer_entry(customer_id)
+            for customer_id in sorted(
+                self._customers, key=lambda one: (self._customers[one].casefold(), one)
+            )
+        ]
+
+    def _forget(self, review_id: str) -> bool:
+        """Remove one review; true when it was there."""
+
+        existed = review_id in self._drafts or review_id in self._statuses
+        self._drafts.pop(review_id, None)
+        self._reviews.pop(review_id, None)
+        self._statuses.pop(review_id, None)
+        self._positions.pop(review_id, None)
+        self._decisions.pop(review_id, None)
+        self._ticks.discard(review_id)
+        return existed
 
     def _review_status(self, review_id: str) -> str:
         if self._statuses.get(review_id) not in ("ready_to_check", "done"):
@@ -334,6 +381,211 @@ class FakeEngine:
                         "result": self._label_result(str(review_id)),
                     }
                 )
+                continue
+            if message.method == "set_key":
+                key = message.params.get("key")
+                if not isinstance(key, str) or not key.strip():
+                    self._fail(message.id, {"code": "key_empty", "context": {}})
+                    continue
+                self._key = key.strip()
+                self._write({"type": "response", "id": message.id, "result": {"saved": True}})
+                continue
+            if message.method == "check_key":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"has_key": self._key is not None, "accepted": None},
+                    }
+                )
+                continue
+            if message.method == "auto_delete_preview":
+                days = message.params.get("days")
+                if isinstance(days, bool) or not isinstance(days, int):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "days"}})
+                    continue
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"days": days, "would_delete": 0},
+                    }
+                )
+                continue
+            if message.method == "get_settings":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"settings": dict(self._settings)},
+                    }
+                )
+                continue
+            if message.method == "set_settings":
+                unknown = [key for key in message.params if key not in self._settings]
+                if unknown:
+                    self._fail(message.id, {"code": -32602, "context": {"field": unknown[0]}})
+                    continue
+                applies_now = {"theme", "text_size", "notify_when_done", "private_mode_default"}
+                self._settings.update(message.params)
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "settings": dict(self._settings),
+                            "applies_now": sorted(set(message.params) & applies_now),
+                            "applies_at_restart": sorted(
+                                set(message.params) - applies_now - {"auto_delete_days"}
+                            ),
+                        },
+                    }
+                )
+                continue
+            if message.method == "list_customers":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"customers": self._customer_entries()},
+                    }
+                )
+                continue
+            if message.method == "save_customer":
+                name = message.params.get("name")
+                if not isinstance(name, str) or not name.strip():
+                    self._fail(message.id, {"code": -32602, "context": {"field": "name"}})
+                    continue
+                raw_id = message.params.get("customer_id")
+                customer_id = str(raw_id) if raw_id is not None else uuid.uuid4().hex
+                self._customers[customer_id] = name
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": self._customer_entry(customer_id),
+                    }
+                )
+                continue
+            if message.method == "delete_customer":
+                customer_id = str(message.params.get("customer_id"))
+                unlinked = 0
+                for playbook in self._playbooks.values():
+                    if playbook.get("customer_id") == customer_id:
+                        playbook["customer_id"] = None
+                        unlinked += 1
+                self._customers.pop(customer_id, None)
+                self._write(
+                    {"type": "response", "id": message.id, "result": {"unlinked": unlinked}}
+                )
+                continue
+            if message.method == "link_playbook":
+                playbook_id = str(message.params.get("playbook_id"))
+                stored = self._playbooks.get(playbook_id)
+                if stored is None:
+                    self._fail(
+                        message.id,
+                        {"code": "pick_playbook", "context": {"id": playbook_id}},
+                    )
+                    continue
+                raw_id = message.params.get("customer_id")
+                if raw_id is not None and str(raw_id) not in self._customers:
+                    self._fail(message.id, {"code": -32602, "context": {"field": "customer_id"}})
+                    continue
+                stored["customer_id"] = None if raw_id is None else str(raw_id)
+                self._write({"type": "response", "id": message.id, "result": {}})
+                continue
+            if message.method == "list_playbooks":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"playbooks": list(self._playbooks.values())},
+                    }
+                )
+                continue
+            if message.method == "get_playbook":
+                playbook_id = message.params.get("playbook_id")
+                stored = self._playbooks.get(str(playbook_id))
+                if stored is None:
+                    self._fail(
+                        message.id,
+                        {"code": "pick_playbook", "context": {"id": playbook_id}},
+                    )
+                    continue
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"file": stored["file"]},
+                    }
+                )
+                continue
+            if message.method == "save_playbook":
+                playbook_id = message.params.get("playbook_id")
+                text = message.params.get("file")
+                if not isinstance(playbook_id, str) or not isinstance(text, str):
+                    self._fail(message.id, {"code": -32602, "context": {}})
+                    continue
+                try:
+                    plain = json.loads(text)
+                except ValueError:
+                    self._fail(
+                        message.id,
+                        {"code": "playbook_format", "context": {"reason": "not_json"}},
+                    )
+                    continue
+                if not isinstance(plain, dict):
+                    self._fail(
+                        message.id,
+                        {"code": "playbook_format", "context": {"reason": "wrong_format"}},
+                    )
+                    continue
+                entry = {
+                    "id": playbook_id,
+                    "name": plain.get("name"),
+                    "side": plain.get("side"),
+                    "starter": False,
+                    "customer_id": None,
+                    "positions": len(plain.get("positions", [])),
+                    "file": text,
+                }
+                self._playbooks[playbook_id] = entry
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {key: value for key, value in entry.items() if key != "file"},
+                    }
+                )
+                continue
+            if message.method == "delete_playbook":
+                self._playbooks.pop(str(message.params.get("playbook_id")), None)
+                self._write({"type": "response", "id": message.id, "result": {}})
+                continue
+            if message.method == "delete_review":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
+                    continue
+                existed = self._forget(str(review_id))
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"deleted": 1 if existed else 0},
+                    }
+                )
+                continue
+            if message.method == "delete_all":
+                count = len(set(self._drafts) | set(self._statuses))
+                self._drafts.clear()
+                self._reviews.clear()
+                self._statuses.clear()
+                self._positions.clear()
+                self._decisions.clear()
+                self._ticks.clear()
+                self._write({"type": "response", "id": message.id, "result": {"deleted": count}})
                 continue
             if message.method == "build_report":
                 output = message.params.get("output")

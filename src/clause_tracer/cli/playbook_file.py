@@ -109,6 +109,7 @@ def read_playbook_file(
     playbook_id: PlaybookId,
     starter: bool = False,
     allow_why_notes: bool = False,
+    check: bool = True,
 ) -> Playbook:
     """Read one playbook file, or raise PlaybookFormatError with a reason."""
 
@@ -126,7 +127,7 @@ def read_playbook_file(
     if not allow_why_notes and any(position.why_note is not None for position in file.positions):
         raise _refusal("why_notes")
     playbook = _to_playbook(file, playbook_id=playbook_id, starter=starter)
-    if check_playbook(playbook):
+    if check and check_playbook(playbook):
         raise _refusal("playbook_problem")
     return playbook
 

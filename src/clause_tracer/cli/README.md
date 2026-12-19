@@ -348,7 +348,7 @@ The child is not a security sandbox. It sets a limit on itself, and a parser exp
 
 ### The frozen build
 
-The frozen build does not dispatch `--read-child` yet. It answers that argument in stage 12; until then, `child_command` builds the command that stage 12 will serve.
+In the frozen build, `child_command` starts the app's own executable with `--read-child` first. `main` checks for that argument before it builds the argument parser, and gives the rest of the arguments to the child entry (`clause_tracer.cli._child.main`). The unfrozen form is unchanged: `python -I -m clause_tracer.cli._child ...`. The frozen proof is stage 12c.
 
 ## The reply of the child process
 
@@ -415,7 +415,7 @@ A reply cut at the token limit (`finish_reason` `length`, read from the raw body
 
 `settings_file.py` reads one file, `settings.json`, in the config folder. On Windows the folder is `APPDATA/Clause Tracer` when `APPDATA` is set and absolute, else `AppData/Roaming/Clause Tracer` under the home folder; elsewhere it is `XDG_CONFIG_HOME/clause-tracer` or `.config/clause-tracer`. The data folder defaults to `LOCALAPPDATA/Clause Tracer` on Windows and `XDG_DATA_HOME/clause-tracer` or `.local/share/clause-tracer` elsewhere.
 
-The file holds `default_model` (empty before stage 9), `step_models`, `private_mode_default` (true), `send_why_notes` (false), `auto_delete_days` (30), `data_dir` (the default data folder), `log_level` (`info`), `theme` (`system`), `text_size` (`100`) and `notify_when_done` (true). `load_settings` refuses an unknown setting, a wrong type, a value that is not offered, a relative data folder and an unreadable file, with `ConfigError`. An error never holds a value from the file. The strict JSON gate also refuses a whole number of more than 100 digits and text with a lone surrogate. `fixed_settings` returns a getter that always returns the same frozen copy; on the command line the runner asks it before each AI call (ADR 0005, amendment of 3 Dec 2026).
+The file holds `default_model` (empty before stage 9), `step_models`, `private_mode_default` (true), `send_why_notes` (false), `auto_delete_days` (30), `data_dir` (the default data folder), `log_level` (`info`), `theme` (`system`), `text_size` (`100`) and `notify_when_done` (true). `load_settings` refuses an unknown setting, a wrong type, a value that is not offered, a relative data folder and an unreadable file, with `ConfigError`. An error never holds a value from the file. The strict JSON gate also refuses a whole number of more than 100 digits and text with a lone surrogate. `fixed_settings` returns a getter that always returns the same frozen copy; on the command line the runner asks it before each AI call (ADR 0005, amendment of 3 Dec 2026). `save_settings(path, settings)` writes every key, sorted, to a temporary file in the same folder and then replaces the old file; it makes the folder with mode `0o700`, and it refuses the same values as the reader with `ConfigError({"setting": <name>})`. An `OSError` is `ConfigError({"setting": "settings_file"})` and leaves the old file in place.
 
 ## The engine lock
 

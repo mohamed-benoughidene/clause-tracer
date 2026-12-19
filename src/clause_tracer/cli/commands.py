@@ -921,14 +921,30 @@ def _print_item(env: CliEnv, item: PrivacyItem) -> None:
     _line(env.stdout, text)
 
 
+def save_key(env: CliEnv, engine: Engine, key: str) -> None:
+    """Save one OpenRouter key in the secret store (Spec 8.3)."""
+
+    typed = key.strip()
+    if not typed:
+        raise CommandRefused("key_empty", {})
+    engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, typed)
+
+
+def saved_key_accepted(env: CliEnv, engine: Engine) -> bool | None:
+    """Whether OpenRouter accepts the saved key; None with no key or no check."""
+
+    key = stored_key(engine.opened)
+    if key is None or env.check_key is None:
+        return None
+    return bool(env.check_key(key))
+
+
 def set_key(env: CliEnv) -> ExitCode:
     """Ask for the OpenRouter key and save it in the secret store (Spec 8.3)."""
 
     typed = env.ask_key(plain_words("key_prompt", None, {}) + " ").strip()
-    if not typed:
-        raise CommandRefused("key_empty", {})
     with open_engine(env) as engine, LogFaults(engine.logger):
-        engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, typed)
+        save_key(env, engine, typed)
     _line(env.stdout, plain_words("key_saved", None, {}))
     return ExitCode.OK
 
@@ -937,13 +953,12 @@ def check_saved_key(env: CliEnv) -> ExitCode:
     """Ask OpenRouter whether it accepts the saved key; print no account detail."""
 
     with open_engine(env) as engine, LogFaults(engine.logger):
-        key = stored_key(engine.opened)
-    if key is None or env.check_key is None:
-        raise CommandRefused("no_key", {})
-    try:
-        accepted = env.check_key(key)
-    except ModelServiceError:
-        raise CommandRefused("key_not_checked", {}) from None
+        if stored_key(engine.opened) is None or env.check_key is None:
+            raise CommandRefused("no_key", {})
+        try:
+            accepted = saved_key_accepted(env, engine)
+        except ModelServiceError:
+            raise CommandRefused("key_not_checked", {}) from None
     if not accepted:
         raise CommandRefused("key_rejected", {})
     _line(env.stdout, plain_words("key_ok", None, {}))

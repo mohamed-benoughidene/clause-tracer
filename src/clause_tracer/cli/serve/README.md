@@ -45,6 +45,24 @@ The requests:
 | `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}}` |
 | `rewrite_message` | `{"review_id"}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "count"}` |
 | `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
+| `delete_review` | `{"review_id"}` | `{"deleted": 0 or 1}`; a run of that review is cancelled first |
+| `delete_all` | `{}` | `{"deleted": count}`; a run is cancelled first, and the log is opened again |
+| `list_playbooks` | `{}` | `{"playbooks": [{"id", "name", "side", "starter", "customer_id", "positions"}]}` |
+| `get_playbook` | `{"playbook_id"}` | `{"file": text}`, the text of a playbook file |
+| `save_playbook` | `{"playbook_id", "file"}` | the summary entry; the starter is refused |
+| `delete_playbook` | `{"playbook_id"}` | `{}`; the starter is refused, a missing one is not an error |
+| `import_playbook` | `{"path"}` | the summary entry of the playbook read and saved |
+| `export_playbook` | `{"playbook_id", "path"}` | `{"path"}`; an existing file is `report_exists` |
+| `check_playbook` | `{"file"}` | `{"problems": [{"position_id", "code"}]}`, with nothing saved |
+| `list_customers` | `{}` | `{"customers": [{"id", "name", "playbooks"}]}` |
+| `save_customer` | `{"name", "customer_id"?}` | the customer entry; no id makes one |
+| `delete_customer` | `{"customer_id"}` | `{"unlinked": count}` |
+| `link_playbook` | `{"playbook_id", "customer_id"}` | the playbook entry; `customer_id` may be null |
+| `get_settings` | `{}` | `{"settings": {...}}`, every field of `Settings` |
+| `set_settings` | any of the settings | `{"settings", "applies_now", "applies_at_restart"}`, and `deleted` when `auto_delete_days` is set |
+| `auto_delete_preview` | `{"days"}` | `{"days", "would_delete"}`, counted with the grace |
+| `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
+| `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key or no check |
 
 `needs_confirmation` means that a new personal item is in the instruction or the new wording. The engine saves nothing and cannot confirm the item yet: no item text is returned, because it may be a real name.
 
@@ -58,6 +76,7 @@ The events carry no money field of any kind:
 | `review_ready` | `review_id` |
 | `review_interrupted` | `review_id`, `code`, `step`, `index` |
 | `review_failed` | `review_id`, `code`, `step`, `index` |
+| `auto_deleted` | `count`; sent when the hourly timer deleted something |
 
 The asks: `passphrase` (params `{}`, answer `{"passphrase": string}`), `new_passphrase` (params `{}`, answer `{"first": string, "second": string}`), `yes_no` (params `{"text": string}`, answer `{"yes": boolean}`).
 
@@ -75,6 +94,7 @@ The plan stays the source of the format until stage 12a closes: [the stage 12a p
 | `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. |
 | `handlers_run.py` | A `Context` and its params. | `start_review`, `resume_review` and `rerun_review`: one run on the run thread. |
 | `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note` and `mark_read`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
+| `handlers_data.py` | A `Context` and its params. | `delete_review`, `delete_all`, the playbook, customer, settings and key requests, and `auto_delete_preview`. |
 | `handlers_write.py` | A `Context` and its params. | `rewrite_clause`, `discard_suggestion`, `get_message`, `edit_message`, `build_message`, `rewrite_message` and `build_report`. |
 | `runs.py` | A review id and the error that ended a run. | `RUN_JOIN_SECONDS` and `failed_event(review_id, error)`, with no step and no money. |
 | `wire.py` | One line of bytes, or one message. | `parse_line(line)` gives a `Request` or an `Answer`, or raises `Fault` with a framing code and a short context. `encode_line(message)` gives one sorted-key ASCII JSON line and a newline. |

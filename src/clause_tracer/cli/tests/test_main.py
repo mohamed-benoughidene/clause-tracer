@@ -182,3 +182,55 @@ def test_serve_needs_stdio() -> None:
     with pytest.raises(SystemExit) as raised:
         main(["serve"])
     assert raised.value.code == 2
+
+
+# Milestone 5, task 7: --read-child.
+
+
+def test_read_child_flag_runs_the_child_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def fake(argv: list[str]) -> int:
+        seen.append(argv)
+        return 7
+
+    monkeypatch.setattr("clause_tracer.cli._child.main", fake)
+    assert main(["--read-child", "--memory-bytes", "5", "--name=x"]) == 7
+    assert seen == [["--memory-bytes", "5", "--name=x"]]
+
+
+def test_the_flag_is_checked_before_the_parser(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def fake(argv: list[str]) -> int:
+        seen.append(argv)
+        return 0
+
+    monkeypatch.setattr("clause_tracer.cli._child.main", fake)
+    assert main(["--read-child", "--not-an-option"]) == 0
+    assert seen == [["--not-an-option"]]
+
+
+def test_reading_a_text_file_through_main_read_child() -> None:
+    from clause_tracer.cli.child_limits import CHILD_MEMORY_BYTES
+    from clause_tracer.cli.child_reply import ChildDone, decode_child_reply
+
+    data = b"A short contract.\n"
+    process = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "clause_tracer.cli",
+            "--read-child",
+            "--memory-bytes",
+            str(CHILD_MEMORY_BYTES),
+            "--name=a.txt",
+        ],
+        input=data,
+        capture_output=True,
+        timeout=60,
+    )
+    assert process.returncode == 0
+    reply = decode_child_reply(process.stdout)
+    assert isinstance(reply, ChildDone)
+    assert reply.document.text == data.decode("utf-8")
