@@ -35,6 +35,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-10-test-set.md](stage-10-test-set.md) | The plan for build stage 10, the paid test set, status In progress (accepted 14 Dec 2026) |
 | [stage-11-gated-tasks.md](stage-11-gated-tasks.md) | The two paid checks of stage 11 (the rewrite set and the message rewrite). Draft; they wait for stage 10 to close and for the owner's spend |
 | [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
+| [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Accepted (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -59,7 +60,7 @@ Every plan starts with a header table. It has five rows: Stage, Status, Branch, 
 
 Plans for stages 1 to 4 were written before part 10 existed and are not changed. Stage 4 records its build differences in its change log.
 
-**Task ids.** Each task has an id of the form `S1-M2-T3`: stage 1, milestone 2, task 3. Use the id in commit messages and questions.
+**Task ids.** Each task has an id of the form `S1-M2-T3`: stage 1, milestone 2, task 3. The parts of stage 12 use `S12A-M2-T3`. Use the id in commit messages and questions.
 
 **A task says:** what to build (the exact files, names, fields with their types, and function signatures), which tests are written first (each by name, with its input and expected result), when it is done (a command and its expected outcome), which rules shaped it (Constitution rule ids, decision records), and which tasks it depends on ("Depends on"). The implementer makes no design choice (see "Who writes and who implements").
 
@@ -305,7 +306,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Download size of the installer with the model (stage 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Show Word list levels as indents, and Word tables as tables | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Words for: a paste over the limits, form fields, comments and additions, a PDF over 400,000 characters, over 50,000 hidden items | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Which reviews count as affected when auto-delete is lowered | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
+| Which reviews count as affected when auto-delete is lowered: decided 19 Dec 2026, built in 12a | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 | How page pictures reach the window, and how CI drives the Windows window | [system design 13](../system-design.md#13-decisions) |
 | What the first stage of the running screen shows, and the uninstall flow | [system design 13](../system-design.md#13-decisions) |
 | Review screen layout, and one outside tester | [Spec 13](../spec.md#13-open-decisions-before-coding) |
@@ -318,7 +319,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | spaCy under PyInstaller, and the start-up time and memory of the built app | [ADR 0008 action item 4](../adr/0008-personal-data-detection-bundle.md#action-items), [ADR 0009 action item 4](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
 | Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No interface, protocol or installer tests yet | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
-| How many reviews run at once, and what closing a tab does (the engine part was decided in stage 6) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| How many reviews run at once, and what closing a tab does: decided 19 Dec 2026 (one at a time; a tab close keeps the run), built in 12a (engine) and 12b (window) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 
 ### Work moved from stage 6 to a later stage
 
@@ -345,7 +346,7 @@ The plan of stage 11 left this work to a later stage (18 Dec 2026). The planner 
 
 | Work | Moved to | Full text |
 | --- | --- | --- |
-| "Add a clause from a Missing list item" (Spec 4.6), and the `rewrite` and `message` commands and screens | Stage 12 | [stage 11 plan, part 1](stage-11-writing-and-report.md) |
+| "Add a clause from a Missing list item" (Spec 4.6): not built in 12a, the stage 11 rewrite cannot write a clause that is not in the contract ([12a plan, question 8](stage-12a-engine-protocol.md#6-open-questions)). The `rewrite` and `message` requests are built in 12a; the command-line commands wait for the owner (question 11). The screens are 12b | Stage 12b | [stage 11 plan, part 1](stage-11-writing-and-report.md) |
 
 ### No stage set
 
