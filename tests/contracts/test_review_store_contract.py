@@ -36,6 +36,7 @@ from clause_tracer.core import (
 )
 from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
+    make_customer,
     make_derived_record,
     make_message_state,
     make_playbook,
@@ -854,3 +855,64 @@ def test_interrupt_running_twice_moves_nothing_more(review_store: ReviewStore) -
     assert review_store.interrupt_running() == ()
     row = review_store.load_review(ReviewId("review-1"))
     assert row is not None and row.status is ReviewStatus.INTERRUPTED
+
+
+def test_customer_loads_back_equal(review_store: ReviewStore) -> None:
+    customer = make_customer("c1")
+    review_store.save_customer(customer)
+    assert review_store.load_customer(CustomerId("c1")) == customer
+
+
+def test_saving_a_customer_again_replaces_it(review_store: ReviewStore) -> None:
+    review_store.save_customer(make_customer("c1"))
+    changed = dataclasses.replace(make_customer("c1"), name="Atlas Media 2")
+    review_store.save_customer(changed)
+    assert review_store.load_customer(CustomerId("c1")) == changed
+
+
+def test_missing_customer_is_none(review_store: ReviewStore) -> None:
+    assert review_store.load_customer(CustomerId("c1")) is None
+
+
+def test_customers_list_sorted_by_name_then_id(review_store: ReviewStore) -> None:
+    for customer_id, name in (("c3", "beta"), ("c2", "Alpha"), ("c1", "alpha")):
+        review_store.save_customer(dataclasses.replace(make_customer(customer_id), name=name))
+    assert tuple(customer.id for customer in review_store.list_customers()) == (
+        CustomerId("c1"),
+        CustomerId("c2"),
+        CustomerId("c3"),
+    )
+
+
+def test_delete_customer_unlinks_its_playbooks_and_keeps_them(
+    review_store: ReviewStore,
+) -> None:
+    review_store.save_customer(make_customer("c1"))
+    review_store.save_customer(make_customer("c2"))
+    first = dataclasses.replace(make_playbook("pb-1"), customer_id=CustomerId("c1"))
+    second = dataclasses.replace(make_playbook("pb-2"), customer_id=CustomerId("c1"))
+    other = dataclasses.replace(make_playbook("pb-3"), customer_id=CustomerId("c2"))
+    for playbook in (first, second, other):
+        review_store.save_playbook(playbook)
+
+    review_store.delete_customer(CustomerId("c1"))
+
+    for playbook in (first, second):
+        loaded = review_store.load_playbook(PlaybookId(str(playbook.id)))
+        assert loaded is not None and loaded.customer_id is None
+        assert dataclasses.replace(loaded, customer_id=playbook.customer_id) == playbook
+    assert review_store.load_playbook(PlaybookId("pb-3")) == other
+
+
+def test_delete_missing_customer_does_nothing(review_store: ReviewStore) -> None:
+    review_store.delete_customer(CustomerId("c1"))
+    assert review_store.list_customers() == ()
+
+
+def test_delete_customer_keeps_other_customers(review_store: ReviewStore) -> None:
+    first = make_customer("c1")
+    second = make_customer("c2")
+    review_store.save_customer(first)
+    review_store.save_customer(second)
+    review_store.delete_customer(CustomerId("c1"))
+    assert review_store.list_customers() == (second,)

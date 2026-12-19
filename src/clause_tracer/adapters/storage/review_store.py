@@ -25,6 +25,8 @@ from clause_tracer.core import (
     AiRecord,
     AutoDeletePolicy,
     ClauseId,
+    Customer,
+    CustomerId,
     DerivedRecord,
     DuplicateRecordError,
     MessageState,
@@ -485,6 +487,43 @@ class SqlCipherReviewStore:
         if stored.starter:
             raise StarterPlaybookError({"playbook_id": playbook_id})
         self._database.execute("DELETE FROM playbooks WHERE playbook_id = ?", (playbook_id,))
+
+    def save_customer(self, customer: Customer) -> None:
+        """Store a customer, replacing the one with the same id."""
+
+        self._database.execute(
+            "INSERT INTO customers (customer_id, json) VALUES (?, ?) "
+            "ON CONFLICT (customer_id) DO UPDATE SET json = excluded.json",
+            (customer.id, _checked_bytes(customer, self._input_classes)),
+        )
+
+    def load_customer(self, customer_id: CustomerId) -> Customer | None:
+        """Return the customer, or None."""
+
+        rows = self._database.execute(
+            "SELECT json FROM customers WHERE customer_id = ?", (customer_id,)
+        )
+        if not rows:
+            return None
+        return decode(bytes(rows[0][0]), Customer, part="customer")
+
+    def list_customers(self) -> tuple[Customer, ...]:
+        """Return every customer, sorted by folded name, then by id."""
+
+        rows = self._database.execute("SELECT json FROM customers")
+        customers = [decode(bytes(row[0]), Customer, part="customer") for row in rows]
+        return tuple(
+            sorted(customers, key=lambda customer: (customer.name.casefold(), customer.id))
+        )
+
+    def delete_customer(self, customer_id: CustomerId) -> None:
+        """Remove the customer and unlink its playbooks; a missing id does nothing (I8)."""
+
+        with self._database.transaction():
+            self._database.execute("DELETE FROM customers WHERE customer_id = ?", (customer_id,))
+            for playbook in self.list_playbooks():
+                if playbook.customer_id == customer_id:
+                    self.save_playbook(dataclasses.replace(playbook, customer_id=None))
 
     def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
         """Return the stored policy, or None when none was saved."""
