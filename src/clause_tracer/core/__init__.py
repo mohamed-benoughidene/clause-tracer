@@ -28,6 +28,7 @@ from clause_tracer.core.checks import (
     QuoteFold,
     ScanContext,
 )
+from clause_tracer.core.clause_fix import ClauseFix, ClauseFixKind
 from clause_tracer.core.cost import total_cost
 from clause_tracer.core.customer import MAX_CUSTOMER_NAME, Customer
 from clause_tracer.core.document import (
@@ -307,6 +308,8 @@ __all__: list[str] = [
     "CheckedValue",
     "Clause",
     "ClauseId",
+    "ClauseFix",
+    "ClauseFixKind",
     "ClauseTracerError",
     "ClauseTypes",
     "Clock",

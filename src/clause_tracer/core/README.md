@@ -26,7 +26,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `WrittenBy` | `CODE`, `AI`, `USER` |
 | `ReviewStatus` | `DRAFT`, `RUNNING`, `INTERRUPTED`, `FAILED`, `READY_TO_CHECK`, `DONE` |
 | `PrivacyMode` | `ON`, `OFF` |
-| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION` |
+| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX` |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` |
 | `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` |
 | `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` |
@@ -46,6 +46,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `PlaybookProblemCode` | `DUPLICATE_POSITION_ID`, `RULE_TYPE_MISMATCH`, `LIMIT_NEGATIVE`, `PERCENT_OVER_100`, `LIMITS_NOT_STRICTER`, `YES_NO_LEVEL_UNSURE`, `YES_NOT_BETTER`, `MISSING_LEVEL_NOT_NO_LEVEL`, `LEVEL_TEXT_EMPTY`, `LIMIT_NOT_FINITE` |
 | `SuggestionState` | `NOT_RECHECKED`, `CHECKED`, `UNSURE` |
 | `SuggestionFlag` | `EDIT_NOT_APPLIED`, `REFERENCE_DROPPED`, `REFERENCE_UNKNOWN`, `TERM_DROPPED`, `SCAN_FAILED`, `CLAUSES_CHANGED` |
+| `ClauseFixKind` | `JOIN`, `SPLIT` |
 
 **Constants.**
 
@@ -140,6 +141,7 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `Playbook` | `id: PlaybookId, schema_version: int, name: str, side: str, customer_id: CustomerId \| None, positions: tuple[Position, ...], starter: bool` | Starters are read-only |
 | `PlaybookSnapshot` | `playbook: Playbook, taken_at: datetime, unedited_starter: bool` | Taken at "Send for review"; drives "by the example playbook" |
 | `Customer` | `id: CustomerId, schema_version: int, name: str` | One customer, with the name the user typed. The count of its playbooks is computed. A name is at most `MAX_CUSTOMER_NAME` (100) characters, is not blank, and has no control characters |
+| `ClauseFix` | `kind: ClauseFixKind, offset: int` | One hand fix of a wrong clause split. `offset` is a character offset in `Document.text`: a `JOIN` removes the boundary that starts a clause there, a `SPLIT` adds one. `offset` is 1 or more |
 | `Settings` | `default_model: str, step_models: tuple[tuple[str, str], ...], private_mode_default: bool, send_why_notes: bool, auto_delete_days: int, data_dir: str, log_level: str, theme: str = "system", text_size: int = 100, notify_when_done: bool = True` | Loaded once at start-up and passed in (I13, Spec 14.3) |
 | `Evidence` | `clause_id: ClauseId, sentence_ids: tuple[SentenceId, ...], quote: Span, placed: bool` | A confirmed quote; `placed` is false when it could not be marked on the page; the label stays (ADR 0012) |
 | `CheckedValue` | `position_id: PositionId, clause_id: ClauseId, evidence: Evidence \| None, raw_value: str \| None, number: Decimal \| None, range_high: Decimal \| None, unit_as_written: str \| None, start_point_as_written: str \| None, answer: Answer \| None, condition: Span \| None, vague: bool, amount: Decimal \| None, total: Decimal \| None, reasons: tuple[ReasonCode, ...], unlimited: bool = False` | One value after the quote check; the input of the number and yes/no label rules (Spec 6.1 step 6b). "None" arrives as `number == 0`; `unlimited` is true when the contract says the value has no limit |

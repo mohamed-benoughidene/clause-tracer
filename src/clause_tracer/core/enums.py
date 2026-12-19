@@ -113,6 +113,7 @@ class RawKind(StrEnum):
     PLAYBOOK_SNAPSHOT = "playbook_snapshot"
     DETECTOR_FINDINGS = "detector_findings"
     PRIVACY_CORRECTION = "privacy_correction"
+    CLAUSE_FIX = "clause_fix"
 
 
 class CheckDecision(StrEnum):

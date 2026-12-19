@@ -73,6 +73,7 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
         "PLAYBOOK_SNAPSHOT",
         "DETECTOR_FINDINGS",
         "PRIVACY_CORRECTION",
+        "CLAUSE_FIX",
     ),
     CheckDecision: ("LOOKS_RIGHT", "ASK_ABOUT_IT", "CHANGED", "DOES_NOT_MATTER"),
     KeySource: ("SYSTEM_KEY_STORE", "PASSPHRASE"),
