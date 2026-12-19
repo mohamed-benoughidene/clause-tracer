@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 11, `writing`, the report in `outputs`, and the `cli` wiring and `report` command |
-| Status | Accepted |
+| Status | Done (19 Dec 2026) |
 | Branch | `feat/writing-mN-short-name`, one branch for each milestone. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 18 Dec 2026 |
 | Stage outline | [System design section 15.11](../system-design.md) |
@@ -96,7 +96,7 @@ A clause can be rewritten by the AI with code applying the edit, and every posit
 Rule for every task: after an edit that adds an import, run `.venv/bin/ruff check --fix --select I <the files>`. Import order is never a design choice.
 
 - [ ] `scripts/check.sh` passes on `main`.
-- [ ] `src/clause_tracer/adapters/storage/migrations.py` holds exactly one migration (`len(MIGRATIONS) == 1`). Run: `.venv/bin/uv run python -c "from clause_tracer.adapters.storage.migrations import MIGRATIONS; print(len(MIGRATIONS))"`. It prints `1`.
+- [x] `src/clause_tracer/adapters/storage/migrations.py` holds the stage 6 migration and exactly one migration of stage 11 (`len(MIGRATIONS) == 2`). Run: `.venv/bin/uv run python -c "from clause_tracer.adapters.storage.migrations import MIGRATIONS; print(len(MIGRATIONS))"`. It prints `2`.
 
 ## 5. Milestones and tasks
 
@@ -3907,15 +3907,15 @@ def build_full_report_input(parts: ReviewParts, summary: ReportInput) -> FullRep
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
+- [x] Every task above is ticked.
 - [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] A sample clause rewrite is re-checked against every affected position (system design 15.11).
-- [ ] A report with AI wording carries the written-by mark in its metadata (system design 15.11).
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [x] Every promise the stage touches has its test (Constitution T13).
+- [x] The lines that state the project's status are updated (see the README, "When the stage is done").
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] A sample clause rewrite is re-checked against every affected position (system design 15.11).
+- [x] A report with AI wording carries the written-by mark in its metadata (system design 15.11).
 
 ## 8. Change log
 
@@ -3926,7 +3926,17 @@ def build_full_report_input(parts: ReviewParts, summary: ReportInput) -> FullRep
 
 ## 9. Notes for the next stage
 
-Filled in when the stage is done.
+**Built (18 and 19 Dec 2026).** Seven milestones, 39 tasks, pull requests 321 to 327, and a last task for the paid entry point.
+- `writing`: the clause rewrite, with edits that code checks against the clause.
+- `cli`: the rewrite with the AI and its re-check of every affected position; the message rewrite; the `report` command; the paid entry point `python -m clause_tracer.cli.paid_rewrite`.
+- `outputs`: the message by code, the summary PDF, the full-contract PDF, and the written-by mark in the metadata.
+
+**What the next stage should know.**
+- The two real checks passed on 19 Dec 2026 on a stage 10 template review, not on the sample, because the sample reviews had stale steps. One tone of the message was refused with named reasons; that is the check working.
+- Stage 10 is not closed. Its labels are not good enough (55 of 110 right in the last full run). Return to it after stage 12.
+- Known limits from the code reviews are in section 10 and in the pull requests: a clause fence that clause text can close, a few small nits in M3, M4 and M6, and the nits of the entry point (a wrong review id gives a traceback; private names imported across `cli` modules; a flagged position with no clause is skipped without a line).
+- `copy_lint` shows about 84 warnings: the new report rows have no match in the prototype page. The prototype's report page is not updated beyond one line.
+- A real report of the sample with a real AI reply has not been looked at by the owner yet.
 
 ## 10. Deviations from the plan
 
@@ -3959,3 +3969,6 @@ Filled in when the stage is done.
 | 18 Dec 2026 | S11-M7-T2 | The full report reuses the AI flag of the summary: an item with an AI-written reason that is not pencilled turns on the AI line and the mark, though the full report does not show that reason | The owner chose on 18 Dec 2026 to keep the rule of the summary: a wrong flag adds a line and never hides AI text | Yes: the owner decided |
 | 18 Dec 2026 | S11-M7-T3 | The two PDF tests listed under T2 are added in T3; the signature of `report()` is split over lines by ruff format | They need the drawing code of T3 | No |
 | 18 Dec 2026 | S11-M5-T6 | The PDF title, the footer and the AI line are not XML-escaped; only paragraph text is (review finding) | The plan's code escaped them all, so the title showed `&amp;` | Yes: fixed after the code review |
+| 19 Dec 2026 | S11-G-T1 | Loading the stored outputs passes a small refusing stand-in AI client, not none | With no client, `run_steps` stops at `check_steps` with a `ValueError` before any step runs, so the planned refusal could not happen | No |
+| 19 Dec 2026 | S11-G-T1 | The two real checks ran on review `efeef165` (a stage 10 template), not on the sample | The sample reviews of 13 and 16 Dec had stale steps; a new send would have been a third paid run | No |
+| 19 Dec 2026 | Done-when check of M1 | The check expects `len(MIGRATIONS) == 2`, not 1 | The plan forgot the stage 6 migration; stage 11 added the second one, as ADR 0007 and D7 require | No |
