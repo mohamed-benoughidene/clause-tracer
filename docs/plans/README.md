@@ -347,7 +347,7 @@ The plan of stage 11 left this work to a later stage (18 Dec 2026). The planner 
 
 | Work | Moved to | Full text |
 | --- | --- | --- |
-| "Add a clause from a Missing list item" (Spec 4.6): not built in 12a, the stage 11 rewrite cannot write a clause that is not in the contract ([12a plan, question 8](stage-12a-engine-protocol.md#6-open-questions)). The `rewrite` and `message` requests are built in 12a; the command-line commands wait for the owner (question 11). The screens are 12b | Stage 12b | [stage 11 plan, part 1](stage-11-writing-and-report.md) |
+| "Add a clause from a Missing list item" (Spec 4.6): not built in 12a, the stage 11 rewrite cannot write a clause that is not in the contract ([12a plan, question 8](stage-12a-engine-protocol.md#6-open-questions)). The `rewrite` and `message` requests are built in 12a; the command-line commands wait for the owner (question 11). The screens are 12b, except this item: on 19 Dec 2026 the owner decided it is not built in 12b and lands in a short stage after 12c and before the first public release (12b hides the control) | A short stage after 12c | [stage 11 plan, part 1](stage-11-writing-and-report.md) |
 
 ### No stage set
 
