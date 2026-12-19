@@ -7,12 +7,15 @@ Effects: reads or writes one JSON file. It never builds a client that sends.
 """
 
 import json
+import os
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.core import (
     AiReply,
+    AiRequest,
     ConfigError,
     ReplayAiClient,
     StorageCorruptError,
@@ -21,6 +24,7 @@ from clause_tracer.core import (
 
 FORMAT = 1
 MAX_BYTES = 64 * 1024 * 1024
+_SLOW_AI_MS = "CLAUSE_TRACER_TEST_SLOW_AI_MS"
 
 
 def _refused() -> ConfigError:
@@ -38,6 +42,31 @@ def save_saved_replies(client_recordings: Mapping[str, AiReply], path: Path) -> 
     }
     text = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     path.write_text(text, encoding="utf-8")
+
+
+def _slow_seconds() -> float:
+    """The wait before each replay, from the test hook; zero outside a test."""
+
+    text = os.environ.get(_SLOW_AI_MS)
+    if text is None or "PYTEST_CURRENT_TEST" not in os.environ:
+        return 0.0
+    try:
+        milliseconds = int(text)
+    except ValueError:
+        return 0.0
+    return max(milliseconds, 0) / 1000
+
+
+class _SlowReplayAiClient(ReplayAiClient):
+    """A replay client that waits before each reply, so a run can be caught."""
+
+    def __init__(self, recordings: Mapping[str, AiReply], seconds: float) -> None:
+        super().__init__(recordings)
+        self._seconds = seconds
+
+    def complete(self, request: AiRequest) -> AiReply:
+        time.sleep(self._seconds)
+        return super().complete(request)
 
 
 def load_saved_replies(path: Path) -> ReplayAiClient:
@@ -59,4 +88,7 @@ def load_saved_replies(path: Path) -> ReplayAiClient:
             replies[key] = decode(canonical_json_bytes(value), AiReply, part="saved_replies")
     except (OSError, ValueError, TypeError, KeyError, StorageCorruptError):
         raise _refused() from None
+    seconds = _slow_seconds()
+    if seconds > 0:
+        return _SlowReplayAiClient(replies, seconds)
     return ReplayAiClient(replies)
