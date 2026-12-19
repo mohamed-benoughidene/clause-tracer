@@ -1,8 +1,10 @@
 """Tests for saved replies and the gate on sending (S12A-M3-T6)."""
 
+import argparse
 import importlib.util
 import io
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -92,7 +94,8 @@ def test_there_is_no_sending_switch() -> None:
 
     parser = _parser()
     groups = [action for action in parser._actions if action.dest == "command"]
-    serve_parser = groups[0].choices["serve"]  # type: ignore[attr-defined]
+    choices = cast("dict[str, argparse.ArgumentParser]", groups[0].choices)
+    serve_parser = choices["serve"]
     options = {
         option
         for action in serve_parser._actions

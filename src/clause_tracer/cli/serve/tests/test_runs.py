@@ -52,9 +52,9 @@ def test_second_run_is_refused_with_review_running(tmp_path: Path) -> None:
             done.set()
             return ReviewStatus.INTERRUPTED
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         with pytest.raises(ReviewRunning):
-            session.start_run(review_id, work)  # type: ignore[arg-type]
+            session.start_run(review_id, work)
         release.set()
         done.wait(5)
 
@@ -68,7 +68,7 @@ def test_run_clears_its_state_when_done(tmp_path: Path) -> None:
             done.set()
             return ReviewStatus.INTERRUPTED
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         done.wait(5)
         _join(session)
         assert session.run_thread is None
@@ -87,7 +87,7 @@ def test_cancel_sets_the_flag_of_the_running_review(tmp_path: Path) -> None:
             done.set()
             return ReviewStatus.INTERRUPTED
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         assert session.cancel({"review_id": str(review_id)}) == {"cancelling": True}
         done.wait(5)
         _join(session)
@@ -104,7 +104,7 @@ def test_cancel_of_another_review_does_nothing(tmp_path: Path) -> None:
             done.set()
             return ReviewStatus.INTERRUPTED
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         assert session.cancel({"review_id": "b" * 32}) == {"cancelling": False}
         release.set()
         done.wait(5)
@@ -126,7 +126,7 @@ def test_work_that_raises_ends_the_run_failed_and_sends_review_failed(tmp_path: 
             done.set()
             raise ValueError("boom")
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         done.wait(5)
         _join(session)
         row = engine.store.load_review(review_id)
@@ -147,7 +147,7 @@ def test_ready_work_sends_review_ready(tmp_path: Path) -> None:
             done.set()
             return ReviewStatus.READY_TO_CHECK
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         done.wait(5)
         _join(session)
         events = [one for one in _messages(out) if one.get("type") == "event"]
@@ -169,7 +169,7 @@ def test_cancel_running_joins_the_thread(tmp_path: Path) -> None:
                 time.sleep(0.005)
             return ReviewStatus.INTERRUPTED
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         session.cancel_running()
         assert session.run_thread is None
 
@@ -187,7 +187,7 @@ def test_the_run_uses_its_own_store_connection(tmp_path: Path) -> None:
             return ReviewStatus.INTERRUPTED
 
         main_thread = threading.get_ident()
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         done.wait(5)
         _join(session)
         count = len(engine.store.list_reviews())
@@ -206,7 +206,7 @@ def test_events_of_a_run_have_the_review_id(tmp_path: Path) -> None:
             done.set()
             return ReviewStatus.INTERRUPTED
 
-        session.start_run(review_id, work)  # type: ignore[arg-type]
+        session.start_run(review_id, work)
         done.wait(5)
         _join(session)
         events = [one for one in _messages(out) if one.get("type") == "event"]

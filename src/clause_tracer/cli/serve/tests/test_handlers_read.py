@@ -3,8 +3,9 @@
 import dataclasses
 import io
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -36,7 +37,7 @@ def _context(env: CliEnv) -> Iterator[Context]:
         yield Context(engine=engine, env=env, channel=channel, session=session)
 
 
-def _engine_context(tmp_path: Path) -> Iterator[Context]:
+def _engine_context(tmp_path: Path) -> AbstractContextManager[Context]:
     return _context(make_env(tmp_path))
 
 
@@ -58,9 +59,9 @@ def test_list_is_sorted_newest_change_first(tmp_path: Path) -> None:
         context.engine.store.create_review(older)
         context.engine.store.create_review(newer)
 
-        reviews = list_reviews(context, {})["reviews"]
+        reviews = cast("list[dict[str, object]]", list_reviews(context, {})["reviews"])
 
-    assert [entry["name"] for entry in reviews] == ["Newer", "Older"]  # type: ignore[index]
+    assert [entry["name"] for entry in reviews] == ["Newer", "Older"]
 
 
 def test_list_entry_has_the_auto_delete_date(tmp_path: Path) -> None:
@@ -71,9 +72,10 @@ def test_list_entry_has_the_auto_delete_date(tmp_path: Path) -> None:
         policy = context.engine.store.load_auto_delete_policy()
         assert policy is not None
         expected = due_at(row.last_change, days_in_force(policy, now))
-        entry = list_reviews(context, {})["reviews"][0]  # type: ignore[index]
+        entries = cast("list[dict[str, object]]", list_reviews(context, {})["reviews"])
+        entry = entries[0]
 
-    assert entry["auto_delete_at"] == expected.isoformat()  # type: ignore[index]
+    assert entry["auto_delete_at"] == expected.isoformat()
 
 
 def test_running_review_has_no_auto_delete_date(tmp_path: Path) -> None:
@@ -83,9 +85,10 @@ def test_running_review_has_no_auto_delete_date(tmp_path: Path) -> None:
         context.engine.store.set_status(
             row.review_id, ReviewStatus.RUNNING, context.env.clock.now()
         )
-        entry = list_reviews(context, {})["reviews"][0]  # type: ignore[index]
+        entries = cast("list[dict[str, object]]", list_reviews(context, {})["reviews"])
+        entry = entries[0]
 
-    assert entry["auto_delete_at"] is None  # type: ignore[index]
+    assert entry["auto_delete_at"] is None
 
 
 def test_get_review_of_a_ready_review_has_every_step(tmp_path: Path) -> None:
