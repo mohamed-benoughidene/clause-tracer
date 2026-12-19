@@ -80,8 +80,11 @@ def _applies(requirement: Requirement, extras: frozenset[str]) -> bool:
 def runtime_packages(pyproject: Path) -> tuple[str, ...]:
     """Return the installed runtime packages, with their dependencies, sorted."""
     with pyproject.open("rb") as handle:
-        project = tomllib.load(handle)["project"]
+        document = tomllib.load(handle)
+    project = document["project"]
+    groups = document.get("dependency-groups", {})
     direct = [Requirement(text) for text in project["dependencies"]]
+    direct += [Requirement(text) for text in groups.get("shell", [])]
     pending = [requirement for requirement in direct if _applies(requirement, frozenset())]
     walked: set[tuple[str, frozenset[str]]] = set()
     while pending:
