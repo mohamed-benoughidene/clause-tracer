@@ -224,3 +224,84 @@ def test_getter_returns_the_same_copy(folders: Path) -> None:
     getter = fixed_settings(settings)
     assert getter() is settings
     assert getter() is getter()
+
+
+def test_save_then_load_returns_an_equal_settings(folders: Path) -> None:
+    from clause_tracer.cli.settings_file import save_settings
+
+    path = folders / "config" / SETTINGS_FILE_NAME
+    settings = dataclasses.replace(
+        _defaults(),
+        theme="dark",
+        text_size=150,
+        notify_when_done=False,
+        step_models=(("extract", "m1"), ("match", "m2")),
+    )
+    save_settings(path, settings)
+    assert load_settings(path) == settings
+
+
+def test_save_writes_every_key_sorted(folders: Path) -> None:
+    from clause_tracer.cli.settings_file import save_settings
+
+    path = folders / SETTINGS_FILE_NAME
+    save_settings(path, _defaults())
+    plain = json.loads(path.read_text(encoding="utf-8"))
+    assert list(plain) == sorted(plain)
+    assert set(plain) == {
+        "default_model",
+        "step_models",
+        "private_mode_default",
+        "send_why_notes",
+        "auto_delete_days",
+        "data_dir",
+        "log_level",
+        "theme",
+        "text_size",
+        "notify_when_done",
+    }
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
+def test_save_creates_the_folder_private(folders: Path) -> None:
+    from clause_tracer.cli.settings_file import save_settings
+
+    path = folders / "new" / SETTINGS_FILE_NAME
+    save_settings(path, _defaults())
+    assert path.parent.stat().st_mode & 0o777 == 0o700
+
+
+def test_save_is_atomic_when_the_replace_fails(
+    folders: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clause_tracer.cli.settings_file import save_settings
+
+    path = folders / SETTINGS_FILE_NAME
+    path.write_text("old", encoding="utf-8")
+
+    def fail(source: object, target: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("clause_tracer.cli.settings_file.os.replace", fail)
+    with pytest.raises(ConfigError) as raised:
+        save_settings(path, _defaults())
+    assert raised.value.context == {"setting": "settings_file"}
+    assert path.read_text(encoding="utf-8") == "old"
+
+
+def test_save_refuses_a_relative_data_dir(folders: Path) -> None:
+    from clause_tracer.cli.settings_file import save_settings
+
+    with pytest.raises(ConfigError) as raised:
+        save_settings(folders / SETTINGS_FILE_NAME, dataclasses.replace(_defaults(), data_dir="x"))
+    assert raised.value.context == {"setting": "data_dir"}
+
+
+def test_save_refuses_a_bad_theme_with_the_setting_name(folders: Path) -> None:
+    from clause_tracer.cli.settings_file import save_settings
+
+    settings = _defaults()
+    object.__setattr__(settings, "theme", "blue")
+    with pytest.raises(ConfigError) as raised:
+        save_settings(folders / SETTINGS_FILE_NAME, settings)
+    assert raised.value.context == {"setting": "theme"}

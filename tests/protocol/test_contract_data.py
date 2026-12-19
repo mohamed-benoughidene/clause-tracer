@@ -3,6 +3,8 @@
 import uuid
 from pathlib import Path
 
+import pytest
+
 from clause_tracer.cli.serve.wire import PROTOCOL_VERSION
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
 from tests.protocol.launchers import Launcher, Running
@@ -133,3 +135,36 @@ def test_delete_customer_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -
         assert second["result"] == {"unlinked": 0}
     finally:
         running.stop()
+
+
+def test_settings_round_trip(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        before = _send(running, "r1", "get_settings")
+        assert "theme" in before["result"]["settings"]  # type: ignore[index]
+        changed = _send(running, "r2", "set_settings", {"theme": "dark", "text_size": 150})
+        assert changed["result"]["settings"]["theme"] == "dark"  # type: ignore[index]
+        after = _send(running, "r3", "get_settings")
+        assert after["result"]["settings"]["theme"] == "dark"  # type: ignore[index]
+        assert after["result"]["settings"]["text_size"] == 150  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+@pytest.mark.real_only
+def test_theme_and_text_size_are_kept_after_a_restart(launcher: Launcher, tmp_path: Path) -> None:
+    first = launcher.start(tmp_path)
+    try:
+        _hello(first)
+        _send(first, "r1", "set_settings", {"theme": "light", "text_size": 125})
+    finally:
+        first.stop()
+    second = launcher.start(tmp_path)
+    try:
+        _hello(second)
+        after = _send(second, "r1", "get_settings")
+        assert after["result"]["settings"]["theme"] == "light"  # type: ignore[index]
+        assert after["result"]["settings"]["text_size"] == 125  # type: ignore[index]
+    finally:
+        second.stop()

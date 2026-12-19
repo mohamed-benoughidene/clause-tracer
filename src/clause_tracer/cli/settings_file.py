@@ -5,6 +5,7 @@ A broken file gives ConfigError with the setting or the reason, and never
 holds a value from the file (I9).
 """
 
+import json
 import os
 import sys
 from collections.abc import Callable
@@ -76,7 +77,10 @@ class _SettingsFile(BaseModel):
 def load_settings(path: Path) -> Settings:
     """Read the settings file, or the Spec 14.3 defaults when it is missing."""
 
-    file = _read_file(path)
+    return _settings_from_file(_read_file(path))
+
+
+def _settings_from_file(file: _SettingsFile) -> Settings:
     is_bad_data_dir = file.data_dir is not None and (
         "\x00" in file.data_dir or not Path(file.data_dir).is_absolute()
     )
@@ -94,6 +98,43 @@ def load_settings(path: Path) -> Settings:
         text_size=file.text_size,
         notify_when_done=file.notify_when_done,
     )
+
+
+def _file_from_settings(settings: Settings) -> dict[str, object]:
+    return {
+        "default_model": settings.default_model,
+        "step_models": dict(settings.step_models),
+        "private_mode_default": settings.private_mode_default,
+        "send_why_notes": settings.send_why_notes,
+        "auto_delete_days": settings.auto_delete_days,
+        "data_dir": settings.data_dir,
+        "log_level": settings.log_level,
+        "theme": settings.theme,
+        "text_size": settings.text_size,
+        "notify_when_done": settings.notify_when_done,
+    }
+
+
+def save_settings(path: Path, settings: Settings) -> None:
+    """Write the settings file, with the same checks as the reader."""
+
+    try:
+        file = _SettingsFile.model_validate(_file_from_settings(settings))
+    except ValidationError as error:
+        raise ConfigError({"setting": str(error.errors()[0]["loc"][0])}) from None
+    is_bad_data_dir = file.data_dir is not None and (
+        "\x00" in file.data_dir or not Path(file.data_dir).is_absolute()
+    )
+    if is_bad_data_dir:
+        raise ConfigError({"setting": "data_dir"})
+    text = json.dumps(file.model_dump(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError:
+        raise ConfigError({"setting": "settings_file"}) from None
 
 
 def _read_file(path: Path) -> _SettingsFile:

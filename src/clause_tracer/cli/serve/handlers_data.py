@@ -258,3 +258,62 @@ def link_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str
     changed = dataclasses.replace(playbook, customer_id=customer_id)
     context.engine.store.save_playbook(changed)
     return _entry(changed, context.engine.store.list_playbooks())
+
+
+# The settings that need no restart, and the ones that do (I13).
+_APPLIES_NOW = frozenset({"theme", "text_size", "notify_when_done", "private_mode_default"})
+_APPLIES_AT_RESTART = frozenset(
+    {"data_dir", "log_level", "default_model", "step_models", "send_why_notes"}
+)
+_SETTABLE = _APPLIES_NOW | _APPLIES_AT_RESTART | {"auto_delete_days"}
+
+
+def _settings_json(settings: object) -> Mapping[str, object]:
+    from clause_tracer.core import Settings
+
+    assert isinstance(settings, Settings)
+    values = {field: getattr(settings, field) for field in Settings.__slots__}
+    values["step_models"] = dict(settings.step_models)
+    return values
+
+
+def get_settings(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """The settings in force, as JSON."""
+
+    from clause_tracer.cli.settings_file import load_settings
+
+    return {"settings": _settings_json(load_settings(context.env.settings_path))}
+
+
+def set_settings(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Save the settings given, and say which apply now and which at a restart."""
+
+    from pydantic import ValidationError
+
+    from clause_tracer.cli.settings_file import (
+        _file_from_settings,
+        _settings_from_file,
+        _SettingsFile,
+        load_settings,
+        save_settings,
+    )
+    from clause_tracer.core import ConfigError
+
+    for key in params:
+        if key not in _SETTABLE:
+            raise Fault(FRAMING_BAD_PARAMS, {"field": key})
+    path = context.env.settings_path
+    plain = _file_from_settings(load_settings(path))
+    plain.update(params)
+    try:
+        checked = _SettingsFile.model_validate(plain)
+    except ValidationError as error:
+        raise ConfigError({"setting": str(error.errors()[0]["loc"][0])}) from None
+    new = _settings_from_file(checked)
+    save_settings(path, new)
+    asked = set(params)
+    return {
+        "settings": _settings_json(new),
+        "applies_now": sorted(asked & _APPLIES_NOW),
+        "applies_at_restart": sorted(asked & _APPLIES_AT_RESTART),
+    }

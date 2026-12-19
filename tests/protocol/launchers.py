@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
+from clause_tracer.adapters.keyring import InMemoryPasswordBackend, PasswordBackend
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.methods import METHODS
 from clause_tracer.cli.serve.sample_replies import sample_recordings
@@ -191,6 +192,9 @@ class FakeEngineLauncher:
 class RealEngineLauncher:
     """Start the real session in a thread, with a test env and a folder."""
 
+    def __init__(self) -> None:
+        self._backends: dict[Path, PasswordBackend] = {}
+
     def start(
         self,
         tmp_path: Path,
@@ -201,7 +205,14 @@ class RealEngineLauncher:
         client: AiClient | None = ReplayAiClient(sample_recordings()) if saved_replies else None
         if client is not None and gate is not None:
             client = _GatedClient(client, gate)
-        env = make_env(tmp_path, ai_client=client)
+        settings_path = tmp_path / "config" / "settings.json"
+        kept = (
+            json.loads(settings_path.read_text(encoding="utf-8"))
+            if settings_path.exists()
+            else None
+        )
+        backend = self._backends.setdefault(tmp_path, InMemoryPasswordBackend())
+        env = make_env(tmp_path, ai_client=client, settings=kept, backend=backend)
         in_r, in_w = os.pipe()
         out_r, out_w = os.pipe()
         channel_writer = os.fdopen(out_w, "wb")

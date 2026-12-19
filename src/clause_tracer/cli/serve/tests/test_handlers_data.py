@@ -453,3 +453,51 @@ def test_a_customer_name_is_not_in_the_log(tmp_path: Path) -> None:
         for path in log_dir.iterdir():
             if path.is_file():
                 assert canary not in path.read_text(encoding="utf-8", errors="replace")
+
+
+# Milestone 5, task 4: settings.
+
+
+def test_get_settings_has_every_field(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import get_settings
+    from clause_tracer.core import Settings
+
+    with _context(tmp_path) as context:
+        values = get_settings(context, {})["settings"]
+        assert isinstance(values, dict)
+        assert set(values) == {field for field in Settings.__slots__}
+
+
+def test_set_settings_saves_and_lists_what_applies_when(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import get_settings, set_settings
+
+    with _context(tmp_path) as context:
+        result = set_settings(context, {"theme": "dark", "log_level": "debug"})
+        assert result["settings"]["theme"] == "dark"  # type: ignore[index]
+        assert result["applies_now"] == ["theme"]
+        assert result["applies_at_restart"] == ["log_level"]
+        saved = get_settings(context, {})["settings"]
+        assert saved["theme"] == "dark"  # type: ignore[index]
+        assert saved["log_level"] == "debug"  # type: ignore[index]
+
+
+def test_set_settings_with_an_unknown_key_is_32602(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import set_settings
+    from clause_tracer.cli.serve.wire import Fault
+
+    with _context(tmp_path) as context:
+        with pytest.raises(Fault) as raised:
+            set_settings(context, {"colour": "red"})
+        assert raised.value.context == {"field": "colour"}
+
+
+def test_set_settings_with_a_bad_value_is_config_error_with_the_setting_name(
+    tmp_path: Path,
+) -> None:
+    from clause_tracer.cli.serve.handlers_data import set_settings
+    from clause_tracer.core import ConfigError
+
+    with _context(tmp_path) as context:
+        with pytest.raises(ConfigError) as raised:
+            set_settings(context, {"theme": "blue"})
+        assert raised.value.context == {"setting": "theme"}

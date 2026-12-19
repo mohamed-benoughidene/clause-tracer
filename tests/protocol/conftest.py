@@ -34,7 +34,10 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     if "real_only" not in item.keywords:
         return
     launcher = item.funcargs.get("launcher")
-    if isinstance(launcher, FakeEngineLauncher):
+    if launcher is None:
+        callspec = getattr(item, "callspec", None)
+        launcher = callspec.params.get("launcher") if callspec is not None else None
+    if launcher == "fake" or isinstance(launcher, FakeEngineLauncher):
         pytest.skip("real engine only")
 
 

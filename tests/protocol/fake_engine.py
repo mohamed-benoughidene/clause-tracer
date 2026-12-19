@@ -46,6 +46,18 @@ class FakeEngine:
         self._ticks: set[str] = set()
         self._playbooks: dict[str, dict[str, object]] = {}
         self._customers: dict[str, str] = {}
+        self._settings: dict[str, object] = {
+            "default_model": "",
+            "step_models": {},
+            "private_mode_default": True,
+            "send_why_notes": False,
+            "auto_delete_days": 30,
+            "data_dir": "/data",
+            "log_level": "info",
+            "theme": "system",
+            "text_size": 100,
+            "notify_when_done": True,
+        }
         self._not_covered = 1
         self._next_ask = 1
         self._reader: BinaryIO | None = None
@@ -366,6 +378,36 @@ class FakeEngine:
                         "type": "response",
                         "id": message.id,
                         "result": self._label_result(str(review_id)),
+                    }
+                )
+                continue
+            if message.method == "get_settings":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"settings": dict(self._settings)},
+                    }
+                )
+                continue
+            if message.method == "set_settings":
+                unknown = [key for key in message.params if key not in self._settings]
+                if unknown:
+                    self._fail(message.id, {"code": -32602, "context": {"field": unknown[0]}})
+                    continue
+                applies_now = {"theme", "text_size", "notify_when_done", "private_mode_default"}
+                self._settings.update(message.params)
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "settings": dict(self._settings),
+                            "applies_now": sorted(set(message.params) & applies_now),
+                            "applies_at_restart": sorted(
+                                set(message.params) - applies_now - {"auto_delete_days"}
+                            ),
+                        },
                     }
                 )
                 continue

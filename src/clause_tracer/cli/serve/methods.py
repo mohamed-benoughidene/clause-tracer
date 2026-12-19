@@ -15,12 +15,14 @@ from clause_tracer.cli.serve.handlers_data import (
     delete_review,
     export_playbook,
     get_playbook,
+    get_settings,
     import_playbook,
     link_playbook,
     list_customers,
     list_playbooks,
     save_customer,
     save_playbook,
+    set_settings,
 )
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
@@ -76,4 +78,6 @@ METHODS: Mapping[str, Handler] = {
     "save_customer": save_customer,
     "delete_customer": delete_customer,
     "link_playbook": link_playbook,
+    "get_settings": get_settings,
+    "set_settings": set_settings,
 }
