@@ -1,0 +1,144 @@
+"""A fake engine: the protocol shapes, codes, ids and order, with no store.
+
+Input:   a binary reader and writer, and maybe a passphrase to ask for.
+Output:  the exit code of its one reader loop.
+Effects: writes protocol lines; keeps drafts and reviews in memory.
+"""
+
+import json
+from typing import BinaryIO
+
+from clause_tracer import __version__
+from clause_tracer.cli.serve.errors import error_body
+from clause_tracer.cli.serve.streams import read_line
+from clause_tracer.cli.serve.wire import (
+    FRAMING_BAD_MESSAGE,
+    FRAMING_UNKNOWN_METHOD,
+    PROTOCOL_VERSION,
+    Answer,
+    Fault,
+    Request,
+    encode_line,
+    parse_line,
+)
+
+
+class FakeEngine:
+    """Answers the requests of the plan from fixed in-memory values."""
+
+    def __init__(self, *, passphrase: str | None = None) -> None:
+        self._passphrase = passphrase
+        self._drafts: dict[str, dict[str, object]] = {}
+        self._reviews: dict[str, dict[str, object]] = {}
+        self._next_ask = 1
+        self._reader: BinaryIO | None = None
+        self._writer: BinaryIO | None = None
+
+    def _write(self, message: dict[str, object]) -> None:
+        assert self._writer is not None
+        self._writer.write(encode_line(message))
+        self._writer.flush()
+
+    def _fail(self, request_id: str | None, body: dict[str, object]) -> None:
+        self._write({"type": "error", "id": request_id, "error": body})
+
+    def _ask_passphrase(self) -> str | None:
+        assert self._reader is not None
+        ask_id = f"a{self._next_ask}"
+        self._next_ask += 1
+        self._write({"type": "ask", "id": ask_id, "ask": "passphrase", "params": {}})
+        while True:
+            line = read_line(self._reader)
+            if line is None:
+                return None
+            try:
+                message = parse_line(line)
+            except Fault as fault:
+                self._fail(fault.request_id, error_body(fault))
+                continue
+            if isinstance(message, Answer) and message.id == ask_id:
+                value = message.result.get("passphrase")
+                return value if isinstance(value, str) else None
+            if isinstance(message, Request) and message.method == "cancel":
+                self._write({"type": "response", "id": message.id, "result": {"cancelling": False}})
+
+    def serve(self, reader: BinaryIO, writer: BinaryIO) -> int:
+        """Read lines until the end of input, and answer them."""
+
+        self._reader = reader
+        self._writer = writer
+        first: Request | None = None
+        while True:
+            line = read_line(reader)
+            if line is None:
+                return 0
+            try:
+                message = parse_line(line)
+            except Fault as fault:
+                self._fail(fault.request_id, error_body(fault))
+                if fault.code == -32001:
+                    return 2
+                continue
+            if isinstance(message, Answer):
+                self._fail(
+                    message.id,
+                    {"code": FRAMING_BAD_MESSAGE, "context": {"reason": "unknown_ask"}},
+                )
+                continue
+            if message.method == "cancel":
+                self._write({"type": "response", "id": message.id, "result": {"cancelling": False}})
+                continue
+            if first is None:
+                first = message
+                if message.method != "hello":
+                    self._fail(
+                        message.id,
+                        {
+                            "code": FRAMING_BAD_MESSAGE,
+                            "context": {"reason": "hello_first"},
+                        },
+                    )
+                    return 2
+                if self._passphrase is not None:
+                    typed = self._ask_passphrase()
+                    if typed != self._passphrase:
+                        self._fail(message.id, {"code": "wrong_passphrase", "context": {}})
+                        return 5
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "protocol_version": PROTOCOL_VERSION,
+                            "app_version": __version__,
+                            "store": "created",
+                        },
+                    }
+                )
+                continue
+            if message.method == "hello":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "protocol_version": PROTOCOL_VERSION,
+                            "app_version": __version__,
+                            "store": "created",
+                        },
+                    }
+                )
+                continue
+            self._fail(
+                message.id,
+                {
+                    "code": FRAMING_UNKNOWN_METHOD,
+                    "context": {"method": message.method[:40]},
+                },
+            )
+
+
+def parse_json_line(line: bytes) -> object:
+    """A small helper for the fake's own checks."""
+
+    return json.loads(line)

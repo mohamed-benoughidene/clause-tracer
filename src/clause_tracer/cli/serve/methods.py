@@ -1,0 +1,17 @@
+"""The request handlers of serve mode, by method name (stage 12a).
+
+Input:   the context of the request and its params.
+Output:  one result object for each handler.
+Effects: none. Milestones 3 to 5 add the other handlers.
+"""
+
+from collections.abc import Mapping
+
+from clause_tracer.cli.serve.session import Context, Handler
+
+
+def _hello(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    return {}
+
+
+METHODS: Mapping[str, Handler] = {"hello": _hello}

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Protocol, TextIO
 
 from clause_tracer.adapters.keyring import PasswordBackend
+from clause_tracer.cli.events import Event
 from clause_tracer.cli.keys import (
     PassphraseSource,
     YesNoSource,
@@ -59,3 +60,4 @@ class CliEnv:
     ask_yes_no: YesNoSource = terminal_yes_no
     check_key: Callable[[str], bool] | None = None
     make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None
+    event_sink: Callable[[Event], None] | None = None

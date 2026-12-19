@@ -176,3 +176,9 @@ def test_odd_letters_never_crash_the_output(monkeypatch: pytest.MonkeyPatch) -> 
     env = build_cli_env()
     env.stdout.write("ż")
     env.stdout.flush()
+
+
+def test_serve_needs_stdio() -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["serve"])
+    assert raised.value.code == 2
