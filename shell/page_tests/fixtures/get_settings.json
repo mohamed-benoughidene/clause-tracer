@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "auto_delete_days": 30,
+    "data_dir": "DATA",
+    "default_model": "m1",
+    "log_level": "info",
+    "notify_when_done": true,
+    "private_mode_default": true,
+    "send_why_notes": false,
+    "step_models": {},
+    "text_size": 100,
+    "theme": "system"
+  }
+}
