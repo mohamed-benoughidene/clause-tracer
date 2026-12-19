@@ -111,6 +111,7 @@ def test_public_names() -> None:
         "read_text_file",
         "read_word_file",
         "split_clauses",
+        "split_clauses_with_fixes",
     }
 
 

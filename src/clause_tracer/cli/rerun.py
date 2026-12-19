@@ -9,7 +9,7 @@ choice. The names and addresses never change there (Spec 4.2).
 """
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import TextIO
 
@@ -20,10 +20,11 @@ from clause_tracer.cli.commands import (
     _detector_for,
     _latest_parties,
     run_sent,
+    save_parties,
     screen_text,
     sent_steps_for,
 )
-from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
 from clause_tracer.cli.refusals import CommandRefused
@@ -40,6 +41,7 @@ from clause_tracer.core import (
     RawRecord,
     ReviewId,
     ReviewNotFoundError,
+    ReviewRow,
     ReviewStatus,
     ReviewStore,
     positions_same_levels,
@@ -97,38 +99,13 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
 
     with open_engine(env) as engine, LogFaults(engine.logger) as faults:
         faults.review_id = review_id
-        row = engine.store.load_review(review_id)
-        if row is None:
-            raise ReviewNotFoundError({"review_id": review_id})
-        if row.status not in RERUN_STATUSES:
-            raise CommandRefused(
-                "not_ready_to_rerun",
-                {
-                    "id": review_id,
-                    "status": plain_words("status", row.status.value, {}),
-                },
-            )
-        current = engine.store.load_playbook(row.playbook_id)
-        if current is None:
-            raise CommandRefused("playbook_deleted", {"id": review_id})
-        check_steps(sent_steps_for(env, engine, row), engine.deps)
-        now = env.clock.now()
-        parties = _latest_parties(engine.store, review_id)
-        party_changed = _ask_party(env, engine.store, review_id, parties, current.side, now)
-        previous = _latest_snapshot(engine.store, review_id)
-        _save_snapshot(engine.store, review_id, current, now)
-        carried = carry_checks(previous, current, engine.store.load_position_checks(review_id), now)
-        for check in carried.reset:
-            engine.store.save_position_check(check)
-        _print_plan(
-            env.stdout,
-            engine.store,
-            review_id,
-            current,
-            previous,
-            carried,
-            party_kept=not party_changed,
-        )
+        planned = rerun_in(env, engine, review_id, parties=None)
+        row = planned["row"]
+        assert isinstance(row, ReviewRow)
+        playbook = planned["playbook"]
+        assert isinstance(playbook, Playbook)
+        parties = planned["parties"]
+        assert isinstance(parties, tuple)
         result = run_sent(env, engine, row)
         if result is ExitCode.OK:
             flag = env.new_cancel_flag()
@@ -139,7 +116,7 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             recheck_suggestions(
                 review_id=review_id,
                 outputs=outputs,
-                playbook=current,
+                playbook=playbook,
                 matches=matches,
                 parties=parties,
                 deps=engine.deps,
@@ -147,6 +124,62 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
                 cancel=flag,
             )
         return result
+
+
+def rerun_in(
+    env: CliEnv,
+    engine: Engine,
+    review_id: ReviewId,
+    parties: tuple[Party, ...] | None,
+) -> Mapping[str, object]:
+    """The plan part of Re-run: checks, party, snapshot, carry and plan lines.
+
+    Input:   the engine, the review, and the parties the window gives (None
+             asks the terminal, as the command does).
+    Output:  the row, the playbook, the parties and the carried checks.
+    Raises:  the refusals of `rerun`.
+    Effects: saves the party choice and the snapshot, resets checks, prints.
+    """
+
+    row = engine.store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    if row.status not in RERUN_STATUSES:
+        raise CommandRefused(
+            "not_ready_to_rerun",
+            {
+                "id": review_id,
+                "status": plain_words("status", row.status.value, {}),
+            },
+        )
+    current = engine.store.load_playbook(row.playbook_id)
+    if current is None:
+        raise CommandRefused("playbook_deleted", {"id": review_id})
+    check_steps(sent_steps_for(env, engine, row), engine.deps)
+    now = env.clock.now()
+    if parties is None:
+        stored = _latest_parties(engine.store, review_id)
+        party_changed = _ask_party(env, engine.store, review_id, stored, current.side, now)
+        chosen = _latest_parties(engine.store, review_id)
+    else:
+        save_parties(env, engine, review_id, parties)
+        chosen = parties
+        party_changed = True
+    previous = _latest_snapshot(engine.store, review_id)
+    _save_snapshot(engine.store, review_id, current, now)
+    carried = carry_checks(previous, current, engine.store.load_position_checks(review_id), now)
+    for check in carried.reset:
+        engine.store.save_position_check(check)
+    _print_plan(
+        env.stdout,
+        engine.store,
+        review_id,
+        current,
+        previous,
+        carried,
+        party_kept=not party_changed,
+    )
+    return {"row": row, "playbook": current, "parties": chosen, "carried": carried}
 
 
 def _ask_party(

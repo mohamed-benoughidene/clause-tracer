@@ -6,10 +6,20 @@ the clause before it. The clauses cover the whole text, so no word of the
 contract falls outside a clause (Spec 5, never guess).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Final
 
-from clause_tracer.core import Clause, ClauseId, Document, Sentence, SentenceId, Span
+from clause_tracer.core import (
+    Clause,
+    ClauseFix,
+    ClauseFixKind,
+    ClauseId,
+    Document,
+    Sentence,
+    SentenceId,
+    Span,
+)
 from clause_tracer.ingest._lines import Line, is_blank, is_blank_text, split_lines
 from clause_tracer.ingest._markers import (
     EMPHASIS_STRIP,
@@ -30,6 +40,7 @@ from clause_tracer.ingest._sentences import sentence_starts
 
 NUMBERING_NUMBERS: Final[str] = "numbers"
 NUMBERING_PARAGRAPHS: Final[str] = "paragraphs"
+NUMBERING_MANUAL: Final[str] = "manual"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -512,3 +523,86 @@ def split_clauses(document: Document) -> tuple[Clause, ...]:
     if not any(start.id is not None for start in starts):
         return _split_paragraphs(text)
     return _build_clauses(text, starts)
+
+
+def split_clauses_with_fixes(document: Document, fixes: Sequence[ClauseFix]) -> tuple[Clause, ...]:
+    """Split a document into clauses, after replaying the user's fixes.
+
+    Input:   one document, and the fixes in the order the user made them.
+             An offset is a character offset of `document.text`.
+    Output:  the clauses in text order. With no fixes, the normal split.
+    Raises:  ValueError for a fix that does not fit the document, and for
+             any fix when the split has no numbered clause.
+    Effects: none (I11).
+    """
+
+    if not fixes:
+        return split_clauses(document)
+
+    text = document.text
+    lines = split_lines(text)
+    starts = _find_clause_starts(lines)
+    if not any(start.id is not None for start in starts):
+        raise ValueError("fixes need numbered clauses")
+
+    used = {start.id for start in starts if start.id is not None}
+    for fix in fixes:
+        if fix.kind is ClauseFixKind.JOIN:
+            _apply_join(starts, fix.offset)
+        else:
+            _apply_split(starts, lines, text, fix.offset, used)
+    return _build_clauses(text, starts)
+
+
+def _apply_join(starts: list[_ClauseStart], offset: int) -> None:
+    """Remove the clause start at the offset, so its clause joins the one before."""
+
+    for index, start in enumerate(starts):
+        if start.start == offset:
+            if index == 0:
+                raise ValueError("the first clause has no clause before it")
+            del starts[index]
+            return
+    raise ValueError("no clause starts at the offset")
+
+
+def _apply_split(
+    starts: list[_ClauseStart],
+    lines: tuple[Line, ...],
+    text: str,
+    offset: int,
+    used: set[str],
+) -> None:
+    """Add a clause start inside the clause that holds the offset."""
+
+    for index, start in enumerate(starts):
+        end = starts[index + 1].start if index + 1 < len(starts) else len(text)
+        if not start.start < offset < end:
+            continue
+        starts.insert(
+            index + 1,
+            _ClauseStart(
+                id=_unique(f"manual-{offset}", used),
+                number=None,
+                parent_id=start.parent_id,
+                level=start.level,
+                start=offset,
+                body_start=offset,
+                line_end=_line_end_at(lines, offset),
+                heading_source=None,
+                numbering_source=NUMBERING_MANUAL,
+                kind=None,
+                breaks_sentence=False,
+            ),
+        )
+        return
+    raise ValueError("the offset is not inside a clause")
+
+
+def _line_end_at(lines: tuple[Line, ...], offset: int) -> int:
+    """The end of the line that holds the offset."""
+
+    for line in lines:
+        if line.start <= offset < line.end:
+            return line.end
+    return lines[-1].end

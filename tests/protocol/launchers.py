@@ -15,12 +15,44 @@ from typing import BinaryIO, Protocol
 
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.methods import METHODS
+from clause_tracer.cli.serve.sample_replies import sample_recordings
 from clause_tracer.cli.serve.session import Session
 from clause_tracer.cli.serve.wire import encode_line
 from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.core import AiClient, AiReply, AiRequest, ReplayAiClient
 from tests.protocol.fake_engine import FakeEngine
 
 PASSPHRASE_MARKER = "fake-passphrase"
+
+
+class RunGate:
+    """A run that waits at its first AI call until the test opens the gate."""
+
+    def __init__(self) -> None:
+        self.reached = threading.Event()
+        self.release = threading.Event()
+
+    def wait(self) -> None:
+        self.reached.set()
+        self.release.wait(20)
+
+    def open(self) -> None:
+        self.release.set()
+
+
+class _GatedClient:
+    """A client that waits at its first call, then answers as the inner client does."""
+
+    def __init__(self, inner: AiClient, gate: RunGate) -> None:
+        self._inner = inner
+        self._gate = gate
+        self._waited = False
+
+    def complete(self, request: AiRequest) -> AiReply:
+        if not self._waited:
+            self._waited = True
+            self._gate.wait()
+        return self._inner.complete(request)
 
 
 class Running(Protocol):
@@ -44,7 +76,13 @@ class Running(Protocol):
 class Launcher(Protocol):
     """Something that starts one engine on a folder."""
 
-    def start(self, tmp_path: Path) -> Running: ...
+    def start(
+        self,
+        tmp_path: Path,
+        *,
+        saved_replies: bool = False,
+        gate: RunGate | None = None,
+    ) -> Running: ...
 
 
 class _Running:
@@ -128,12 +166,18 @@ class _Running:
 class FakeEngineLauncher:
     """Start the fake engine in a thread."""
 
-    def start(self, tmp_path: Path) -> Running:
+    def start(
+        self,
+        tmp_path: Path,
+        *,
+        saved_replies: bool = False,
+        gate: RunGate | None = None,
+    ) -> Running:
         in_r, in_w = os.pipe()
         out_r, out_w = os.pipe()
         marker = tmp_path / PASSPHRASE_MARKER
         passphrase = marker.read_text(encoding="utf-8") if marker.exists() else None
-        fake = FakeEngine(passphrase=passphrase)
+        fake = FakeEngine(passphrase=passphrase, saved_replies=saved_replies, gate=gate)
         reader = os.fdopen(in_r, "rb")
         writer = os.fdopen(out_w, "wb")
         exit: list[int] = []
@@ -147,8 +191,17 @@ class FakeEngineLauncher:
 class RealEngineLauncher:
     """Start the real session in a thread, with a test env and a folder."""
 
-    def start(self, tmp_path: Path) -> Running:
-        env = make_env(tmp_path)
+    def start(
+        self,
+        tmp_path: Path,
+        *,
+        saved_replies: bool = False,
+        gate: RunGate | None = None,
+    ) -> Running:
+        client: AiClient | None = ReplayAiClient(sample_recordings()) if saved_replies else None
+        if client is not None and gate is not None:
+            client = _GatedClient(client, gate)
+        env = make_env(tmp_path, ai_client=client)
         in_r, in_w = os.pipe()
         out_r, out_w = os.pipe()
         channel_writer = os.fdopen(out_w, "wb")

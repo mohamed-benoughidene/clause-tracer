@@ -7,6 +7,7 @@ from clause_tracer.ingest.clauses import (
     NUMBERING_NUMBERS,
     NUMBERING_PARAGRAPHS,
     split_clauses,
+    split_clauses_with_fixes,
 )
 from clause_tracer.ingest.files import read_file
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH
@@ -51,4 +52,5 @@ __all__: list[str] = [
     "read_text_file",
     "read_word_file",
     "split_clauses",
+    "split_clauses_with_fixes",
 ]

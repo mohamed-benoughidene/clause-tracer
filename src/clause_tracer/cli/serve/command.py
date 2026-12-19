@@ -5,6 +5,7 @@ Output:  the exit code of the session.
 Effects: takes over the process streams, then runs the engine session.
 """
 
+import dataclasses
 import os
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.methods import METHODS
+from clause_tracer.cli.serve.saved_replies import load_saved_replies
 from clause_tracer.cli.serve.session import Session
 from clause_tracer.cli.serve.streams import take_over_streams
 from clause_tracer.cli.settings_file import load_settings
@@ -20,11 +22,16 @@ from clause_tracer.cli.settings_file import load_settings
 _STRAY_PRINT = "CLAUSE_TRACER_TEST_STRAY_PRINT"
 
 
-def serve(env: CliEnv | None = None) -> int:
-    """Run the engine over standard input and output."""
+def serve(env: CliEnv | None = None, *, saved_replies: Path | None = None) -> int:
+    """Run the engine over standard input and output.
+
+    Only `--saved-replies` builds a client, and that client only replays.
+    """
 
     protocol = take_over_streams()
     chosen = env if env is not None else build_cli_env()
+    if saved_replies is not None:
+        chosen = dataclasses.replace(chosen, ai_client=load_saved_replies(saved_replies))
     stray = _stray_print_hook()
     if stray:
         print("stray")

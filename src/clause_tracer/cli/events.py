@@ -44,6 +44,11 @@ class StepFinished:
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class ReviewReady:
+    review_id: ReviewId
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class ReviewInterrupted:
     review_id: ReviewId
     code: str
@@ -63,7 +68,7 @@ class ReviewFailed:
     unpriced_calls: int | None
 
 
-Event = StepStarted | CallFinished | StepFinished | ReviewInterrupted | ReviewFailed
+Event = StepStarted | CallFinished | StepFinished | ReviewReady | ReviewInterrupted | ReviewFailed
 EventSink = Callable[[Event], None]
 
 EVENT_NAMES: Mapping[type, str] = MappingProxyType(
@@ -71,6 +76,7 @@ EVENT_NAMES: Mapping[type, str] = MappingProxyType(
         StepStarted: "step_started",
         CallFinished: "call_finished",
         StepFinished: "step_finished",
+        ReviewReady: "review_ready",
         ReviewInterrupted: "review_interrupted",
         ReviewFailed: "review_failed",
     }

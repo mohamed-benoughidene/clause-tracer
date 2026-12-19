@@ -185,69 +185,25 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
                 engine.store.save_playbook(imported)
         review_id = ReviewId(uuid.uuid4().hex)
         faults.review_id = review_id
-        now = env.clock.now()
-        try:
-            engine.store.create_review(
-                ReviewRow(
-                    review_id=review_id,
-                    schema_version=1,
-                    name=name,
-                    status=ReviewStatus.DRAFT,
-                    playbook_id=playbook_id,
-                    privacy_mode=(
-                        PrivacyMode.ON if engine.settings.private_mode_default else PrivacyMode.OFF
-                    ),
-                    created_at=now,
-                    last_change=now,
-                )
-            )
-            engine.store.save_raw(
-                RawRecord(
-                    record_id=new_record_id(),
-                    schema_version=1,
-                    review_id=review_id,
-                    kind=RawKind.SOURCE_FILE,
-                    payload=data,
-                    saved_at=now,
-                )
-            )
-        except BaseException:
-            with contextlib.suppress(Exception):
-                engine.store.delete_review(review_id)
-            raise
         for warning in document.warnings:
             values = {"n": warning.page} if warning.page is not None else {}
             _line(env.stderr, message_line(warning.code, None, values))
-
-        flag = env.new_cancel_flag()
-        draft_playbook = engine.store.load_playbook(playbook_id)
-        if draft_playbook is None:
-            raise CommandRefused("pick_playbook", {"id": review_id})
-        with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
-            outputs = run_steps(
-                review_id,
-                draft_steps(
-                    source_name=name,
-                    reader=env.reader,
-                    detector=_detector_for(env, engine, review_id),
-                    already_read=document,
-                    side_words=_side_words(draft_playbook),
-                ),
-                engine.deps,
-                flag,
-            )
+        counts = make_draft(
+            env,
+            engine,
+            review_id=review_id,
+            data=data,
+            name=name,
+            playbook_id=playbook_id,
+            document=document,
+        )
 
     _line(
         env.stdout,
         plain_words(
             "draft_saved",
             None,
-            {
-                "id": review_id,
-                "clauses": len(outputs["split"]),  # type: ignore[arg-type]
-                "items": len(outputs["group"]),  # type: ignore[arg-type]
-                "warnings": len(document.warnings),
-            },
+            {"id": review_id, **cast(Mapping[str, str | int], counts)},
         ),
     )
     _line(env.stdout, plain_words("next_privacy", None, {"id": review_id}))
@@ -257,6 +213,80 @@ def review(env: CliEnv, *, input_path: Path, playbook_path: Path | None) -> Exit
 def _line(stream: TextIO, text: str) -> None:
     stream.write(text + "\n")
     stream.flush()
+
+
+def make_draft(
+    env: CliEnv,
+    engine: Engine,
+    *,
+    review_id: ReviewId,
+    data: bytes,
+    name: str,
+    playbook_id: PlaybookId,
+    document: Document,
+) -> Mapping[str, object]:
+    """Save a Draft row and its source, then run its Draft steps.
+
+    Input:   the engine, the id the window chose, the file bytes, its name,
+             the playbook and the document already read.
+    Output:  the counts of clauses, privacy items and warnings.
+    Raises:  `pick_playbook` when the playbook is gone, and what a step raises.
+    Effects: writes the review, its source and its derived steps.
+    """
+
+    now = env.clock.now()
+    try:
+        engine.store.create_review(
+            ReviewRow(
+                review_id=review_id,
+                schema_version=1,
+                name=name,
+                status=ReviewStatus.DRAFT,
+                playbook_id=playbook_id,
+                privacy_mode=(
+                    PrivacyMode.ON if engine.settings.private_mode_default else PrivacyMode.OFF
+                ),
+                created_at=now,
+                last_change=now,
+            )
+        )
+        engine.store.save_raw(
+            RawRecord(
+                record_id=new_record_id(),
+                schema_version=1,
+                review_id=review_id,
+                kind=RawKind.SOURCE_FILE,
+                payload=data,
+                saved_at=now,
+            )
+        )
+    except BaseException:
+        with contextlib.suppress(Exception):
+            engine.store.delete_review(review_id)
+        raise
+
+    flag = env.new_cancel_flag()
+    draft_playbook = engine.store.load_playbook(playbook_id)
+    if draft_playbook is None:
+        raise CommandRefused("pick_playbook", {"id": review_id})
+    with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+        outputs = run_steps(
+            review_id,
+            draft_steps(
+                source_name=name,
+                reader=env.reader,
+                detector=_detector_for(env, engine, review_id),
+                already_read=document,
+                side_words=_side_words(draft_playbook),
+            ),
+            engine.deps,
+            flag,
+        )
+    return {
+        "clauses": len(outputs["split"]),  # type: ignore[arg-type]
+        "items": len(outputs["group"]),  # type: ignore[arg-type]
+        "warnings": len(document.warnings),
+    }
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
@@ -401,53 +431,41 @@ def privacy(
                 },
             )
         if private_mode is not None:
-            _set_private_mode(env, engine, review_id, private_mode)
+            set_private_mode(env, engine, review_id, private_mode)
+            saved_row = engine.store.load_review(review_id)
+            assert saved_row is not None
+            key = "private_is_on" if saved_row.privacy_mode is PrivacyMode.ON else "private_is_off"
+            _line(env.stdout, plain_words(key, None, {"id": review_id}))
             return ExitCode.OK
         playbook = engine.store.load_playbook(row.playbook_id)
         if playbook is None:
             raise CommandRefused("pick_playbook", {"id": review_id})
         if party:
             parties = _ask_parties(env, playbook.side, review_id)
-            if _latest_parties(engine.store, review_id) != parties:
-                engine.store.save_raw(
-                    RawRecord(
-                        record_id=new_record_id(),
-                        schema_version=1,
-                        review_id=review_id,
-                        kind=RawKind.PARTY_DETAILS,
-                        payload=encode(parties),
-                        saved_at=env.clock.now(),
-                    )
-                )
-                engine.store.mark_changed(review_id, env.clock.now())
+            save_parties(env, engine, review_id, parties)
             _line(env.stdout, plain_words("party_saved", None, {}))
         has_party = bool(engine.store.load_raw(review_id, RawKind.PARTY_DETAILS))
+        flag = env.new_cancel_flag()
         steps = draft_steps(
             source_name=row.name,
             reader=env.reader,
             detector=_detector_for(env, engine, review_id),
             side_words=_side_words(playbook),
         )
-        flag = env.new_cancel_flag()
-        added_places = 0
-        added_first: Span | None = None
-        with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
-            outputs = run_steps(review_id, steps, engine.deps, flag)
-        if change is not None:
-            corrections = _saved_corrections(engine.store, review_id)
-            correction, hits = _make_correction(env, review_id, change, outputs, corrections)
-            _save_correction(engine.store, review_id, correction, env.clock.now())
-            added_places = len(hits)
-            added_first = hits[0] if hits else None
+        if change is None:
             with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
                 outputs = run_steps(review_id, steps, engine.deps, flag)
-        if added_first is not None:
-            _print_added(env, added_places, added_first, outputs)
-        now = env.clock.now()
+        else:
+            apply_list_change(env, engine, review_id, change)
+            with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+                outputs = run_steps(review_id, steps, engine.deps, flag)
+            saved_change = _saved_corrections(engine.store, review_id)[-1]
+            if saved_change.action is CorrectionAction.ADD:
+                hits = find_typed(cast(Document, outputs["read"]).text, saved_change.texts[0])
+                if hits:
+                    _print_added(env, len(hits), hits[0], outputs)
         if confirm:
-            if not has_party:
-                raise CommandRefused("need_party", {"id": review_id})
-            _confirm_privacy(engine.store, review_id, outputs["group"], now)
+            confirm_draft(env, engine, review_id)
             _line(env.stdout, plain_words("privacy_confirmed", None, {"id": review_id}))
             return ExitCode.OK
 
@@ -494,7 +512,7 @@ def privacy(
     return ExitCode.OK
 
 
-def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
+def set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: PrivacyMode) -> None:
     """Turn private mode on at once, or off after one question that asks for "yes"."""
 
     if mode is PrivacyMode.OFF:
@@ -502,8 +520,114 @@ def _set_private_mode(env: CliEnv, engine: Engine, review_id: ReviewId, mode: Pr
         if not asked:
             mode = PrivacyMode.ON
     engine.store.set_privacy_mode(review_id, mode, env.clock.now())
-    key = "private_is_on" if mode is PrivacyMode.ON else "private_is_off"
-    _line(env.stdout, plain_words(key, None, {"id": review_id}))
+
+
+def save_parties(
+    env: CliEnv, engine: Engine, review_id: ReviewId, parties: tuple[Party, ...]
+) -> None:
+    """Save party details when they changed, and mark the review changed."""
+
+    if _latest_parties(engine.store, review_id) == parties:
+        return
+    engine.store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.PARTY_DETAILS,
+            payload=encode(parties),
+            saved_at=env.clock.now(),
+        )
+    )
+    engine.store.mark_changed(review_id, env.clock.now())
+
+
+def apply_list_change(env: CliEnv, engine: Engine, review_id: ReviewId, change: ListChange) -> None:
+    """Make one change to the privacy list and save it as a raw record."""
+
+    row = engine.store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    playbook = engine.store.load_playbook(row.playbook_id)
+    if playbook is None:
+        raise CommandRefused("pick_playbook", {"id": review_id})
+    flag = env.new_cancel_flag()
+    steps = draft_steps(
+        source_name=row.name,
+        reader=env.reader,
+        detector=_detector_for(env, engine, review_id),
+        side_words=_side_words(playbook),
+    )
+    with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+        outputs = run_steps(review_id, steps, engine.deps, flag)
+    corrections = _saved_corrections(engine.store, review_id)
+    correction, _hits = _make_correction(env, review_id, change, outputs, corrections)
+    _save_correction(engine.store, review_id, correction, env.clock.now())
+
+
+def confirm_draft(env: CliEnv, engine: Engine, review_id: ReviewId) -> None:
+    """Confirm the privacy list of a Draft, after a party check."""
+
+    row = engine.store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    playbook = engine.store.load_playbook(row.playbook_id)
+    if playbook is None:
+        raise CommandRefused("pick_playbook", {"id": review_id})
+    flag = env.new_cancel_flag()
+    steps = draft_steps(
+        source_name=row.name,
+        reader=env.reader,
+        detector=_detector_for(env, engine, review_id),
+        side_words=_side_words(playbook),
+    )
+    with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+        outputs = run_steps(review_id, steps, engine.deps, flag)
+    if not engine.store.load_raw(review_id, RawKind.PARTY_DETAILS):
+        raise CommandRefused("need_party", {"id": review_id})
+    _confirm_privacy(engine.store, review_id, outputs["group"], env.clock.now())
+
+
+def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
+    """Check a Draft before sending, run its steps, and save the playbook snapshot."""
+
+    review_id = row.review_id
+    if row.status is not ReviewStatus.DRAFT:
+        raise CommandRefused(
+            "not_a_draft",
+            {
+                "id": review_id,
+                "status": plain_words("status", row.status.value, {}),
+            },
+        )
+    if not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS):
+        raise CommandRefused("not_confirmed", {"id": review_id})
+    flag = env.new_cancel_flag()
+    playbook = engine.store.load_playbook(row.playbook_id)
+    if playbook is None:
+        raise CommandRefused("pick_playbook", {"id": review_id})
+    steps = draft_steps(
+        source_name=row.name,
+        reader=env.reader,
+        detector=_detector_for(env, engine, review_id),
+        side_words=_side_words(playbook),
+    )
+    with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
+        outputs = run_steps(review_id, steps, engine.deps, flag)
+    latest = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)[-1]
+    if encode(outputs["group"]) != latest.payload:
+        raise CommandRefused("confirm_stale", {"id": review_id})
+    if not engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT):
+        engine.store.save_raw(
+            RawRecord(
+                record_id=new_record_id(),
+                schema_version=1,
+                review_id=review_id,
+                kind=RawKind.PLAYBOOK_SNAPSHOT,
+                payload=encode(playbook),
+                saved_at=env.clock.now(),
+            )
+        )
 
 
 def _ask_line(env: CliEnv, key: str, values: dict[str, str | int]) -> str:
@@ -834,42 +958,7 @@ def send(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
         row = engine.store.load_review(review_id)
         if row is None:
             raise ReviewNotFoundError({"review_id": review_id})
-        if row.status is not ReviewStatus.DRAFT:
-            raise CommandRefused(
-                "not_a_draft",
-                {
-                    "id": review_id,
-                    "status": plain_words("status", row.status.value, {}),
-                },
-            )
-        if not engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS):
-            raise CommandRefused("not_confirmed", {"id": review_id})
-        flag = env.new_cancel_flag()
-        playbook = engine.store.load_playbook(row.playbook_id)
-        if playbook is None:
-            raise CommandRefused("pick_playbook", {"id": review_id})
-        steps = draft_steps(
-            source_name=row.name,
-            reader=env.reader,
-            detector=_detector_for(env, engine, review_id),
-            side_words=_side_words(playbook),
-        )
-        with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):
-            outputs = run_steps(review_id, steps, engine.deps, flag)
-        latest = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)[-1]
-        if encode(outputs["group"]) != latest.payload:
-            raise CommandRefused("confirm_stale", {"id": review_id})
-        if not engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT):
-            engine.store.save_raw(
-                RawRecord(
-                    record_id=new_record_id(),
-                    schema_version=1,
-                    review_id=review_id,
-                    kind=RawKind.PLAYBOOK_SNAPSHOT,
-                    payload=encode(playbook),
-                    saved_at=env.clock.now(),
-                )
-            )
+        prepare_send(env, engine, row)
         return run_sent(env, engine, row)
 
 

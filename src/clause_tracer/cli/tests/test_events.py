@@ -8,6 +8,7 @@ from clause_tracer.cli.events import (
     CallFinished,
     ReviewFailed,
     ReviewInterrupted,
+    ReviewReady,
     StepFinished,
     StepStarted,
     event_json,
@@ -41,6 +42,11 @@ def test_cost_is_written_as_text() -> None:
     assert '"cost_usd":"0.0010"' in event_json(priced)
     unpriced = dataclasses.replace(priced, cost_usd=None)
     assert '"cost_usd":null' in event_json(unpriced)
+
+
+def test_review_ready_line() -> None:
+    event = ReviewReady(review_id=ReviewId("r"))
+    assert event_json(event) == '{"event":"review_ready","review_id":"r"}'
 
 
 def test_stream_sink_writes_lines() -> None:

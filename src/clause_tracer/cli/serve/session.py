@@ -19,10 +19,13 @@ from clause_tracer import __version__
 from clause_tracer.adapters.storage import DATABASE_FILE
 from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CancelSwitch, CliEnv
+from clause_tracer.cli.events import ReviewReady
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
 from clause_tracer.cli.serve.channel import Channel
-from clause_tracer.cli.serve.errors import error_body
+from clause_tracer.cli.serve.errors import ReviewRunning, error_body
+from clause_tracer.cli.serve.runs import RUN_JOIN_SECONDS, failed_event
 from clause_tracer.cli.serve.streams import read_line
+from clause_tracer.cli.serve.threads import thread_engine
 from clause_tracer.cli.serve.wire import (
     FRAMING_BAD_MESSAGE,
     FRAMING_BAD_PARAMS,
@@ -36,7 +39,7 @@ from clause_tracer.cli.serve.wire import (
 )
 from clause_tracer.cli.settings_file import load_settings
 from clause_tracer.cli.words import plain_words
-from clause_tracer.core import ReviewId
+from clause_tracer.core import ReviewId, ReviewStatus
 
 Handler = Callable[["Context", Mapping[str, object]], Mapping[str, object]]
 
@@ -66,6 +69,9 @@ class Session:
         self.run_thread: threading.Thread | None = None
         self.run_review: ReviewId | None = None
         self.run_flag: CancelSwitch | None = None
+        self.request_flag: CancelSwitch | None = None
+        self.engine: Engine | None = None
+        self._run_lock = threading.Lock()
         self.exit_code = ExitCode.OK
         self._queue: queue.Queue[Request | None] = queue.Queue()
 
@@ -87,6 +93,7 @@ class Session:
             data_dir = Path(load_settings(self.env.settings_path).data_dir)
             store_was_there = (data_dir / DATABASE_FILE).exists()
             with open_engine(self._env_with_asks()) as engine:
+                self.engine = engine
                 self.channel.respond(
                     first.id,
                     {
@@ -226,11 +233,69 @@ class Session:
         return {"cancelling": True}
 
     def cancel_running(self) -> None:
-        """Ask the running review to stop, if one runs."""
+        """Ask the running review to stop, and wait for its thread."""
 
-        flag = self.run_flag
+        with self._run_lock:
+            flag = self.run_flag
+            thread = self.run_thread
         if flag is not None:
             flag.set()
+        if thread is not None:
+            thread.join(timeout=RUN_JOIN_SECONDS)
+
+    def start_run(
+        self,
+        review_id: ReviewId,
+        work: Callable[[Engine, CancelSwitch], ReviewStatus],
+    ) -> None:
+        """Start one review run in its own thread, or refuse a second one."""
+
+        with self._run_lock:
+            if self.run_thread is not None and self.run_thread.is_alive():
+                assert self.run_review is not None
+                raise ReviewRunning(self.run_review)
+            base = self.engine
+            if base is None:
+                raise RuntimeError("the engine is not open")
+            flag = self.env.new_cancel_flag()
+            run_thread = threading.Thread(
+                target=self._run_one,
+                args=(base, review_id, work, flag),
+                daemon=True,
+            )
+            self.run_review = review_id
+            self.run_flag = flag
+            self.run_thread = run_thread
+        run_thread.start()
+
+    def _run_one(
+        self,
+        base: Engine,
+        review_id: ReviewId,
+        work: Callable[[Engine, CancelSwitch], ReviewStatus],
+        flag: CancelSwitch,
+    ) -> None:
+        """The run thread: its own store connection, one final event, cleared state."""
+
+        run_env = dataclasses.replace(self.env, event_sink=self.channel.emit)
+        try:
+            with thread_engine(base, run_env) as engine:
+                try:
+                    status = work(engine, flag)
+                except Exception as error:
+                    base.logger.exception("run failed")
+                    row = engine.store.load_review(review_id)
+                    if row is not None and row.status is ReviewStatus.RUNNING:
+                        engine.store.set_status(review_id, ReviewStatus.FAILED, run_env.clock.now())
+                    self.channel.emit(failed_event(review_id, error))
+                    return
+            if status is ReviewStatus.READY_TO_CHECK:
+                self.channel.emit(ReviewReady(review_id=review_id))
+        finally:
+            with self._run_lock:
+                self.run_review = None
+                self.run_flag = None
+                self.run_thread = None
 
 
 def _nowhere() -> TextIO:

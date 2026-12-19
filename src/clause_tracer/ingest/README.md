@@ -295,6 +295,18 @@ id, number, heading, level, parent, span and sentences. A blank text gives no
 clauses. When no marker is accepted, the text is split by paragraph. No errors
 and no side effects.
 
+### `split_clauses_with_fixes`
+
+`split_clauses_with_fixes(document: Document, fixes: Sequence[ClauseFix]) -> tuple[Clause, ...]`
+
+Replays the user's fixes in order on the clause starts, then builds the
+clauses. A `JOIN` at an offset removes the start there, so that clause joins
+the one before. A `SPLIT` at an offset adds a start inside the clause that
+holds it, with the id `manual-<offset>`. With no fixes it returns the normal
+split. It raises `ValueError` for a fix that does not fit: a join where no
+clause starts, a join of the first clause, a split at a clause edge or
+outside every clause, and any fix when the split has no numbered clause.
+
 ## Limits
 `ingest/limits.py` holds the input limits of Spec 9 and the caps of stage 5.
 Each value marked `[Assumption]` is tuned in testing.
@@ -364,8 +376,8 @@ above. Any kind adds `lookalike_letters` when the text holds a flagged word.
 
 `split_clauses` returns `Clause` shapes, each with `Sentence` shapes in
 `sentences`. `numbering_source` is `NUMBERING_NUMBERS` (`"numbers"`) when a
-marker opens the clauses, and `NUMBERING_PARAGRAPHS` (`"paragraphs"`) when no
-marker is accepted.
+marker opens the clauses, `NUMBERING_PARAGRAPHS` (`"paragraphs"`) when no
+marker is accepted, and `"manual"` for a clause the user made with a split fix.
 
 A text that does not look English carries the warning `not_english`
 (`WARNING_NOT_ENGLISH`). Lingua names the language of the text, and the warning

@@ -4,7 +4,8 @@ The `find` step is version 4 (stage 10: it releases the role words and the
 side words), `group` is version 2 (stage 9: it applies the saved changes
 to the list), `sent_text` is version 2 (stage 8: it keeps both maps of
 the sent text), and `read` is version 2 (stage 8: its output can hold the
-look-alike warning). The other steps are version 1. A Draft runs read, split,
+look-alike warning). `split` is version 2 (stage 12a: it applies the clause
+fixes). The other steps are version 1. A Draft runs read, split,
 links, find and group; a sent review adds anonymise, which reads the
 confirmed privacy list, sent_text, which builds the text that leaves the
 computer, and match, the AI step that matches the positions against it.
@@ -40,6 +41,7 @@ from clause_tracer.core import (
     CallInputs,
     CheckedValue,
     Clause,
+    ClauseFix,
     ClauseId,
     ClauseTypes,
     Document,
@@ -83,7 +85,7 @@ from clause_tracer.core import (
     values_deciding_first,
 )
 from clause_tracer.core.scans import NUMBER_PATTERN, PLACEHOLDER_PATTERN
-from clause_tracer.ingest import read_file, split_clauses
+from clause_tracer.ingest import read_file, split_clauses_with_fixes
 from clause_tracer.links import map_links
 from clause_tracer.privacy import (
     PrivacyInput,
@@ -145,15 +147,19 @@ def split_step() -> StepSpec:
     """Split the document into clauses."""
 
     def run(call: StepCall) -> tuple[Clause, ...]:
-        return split_clauses(_document(call.outputs["read"]))
+        fixes = tuple(
+            decode(payload, ClauseFix, part="clause_fix")
+            for payload in call.raw[RawKind.CLAUSE_FIX]
+        )
+        return split_clauses_with_fixes(_document(call.outputs["read"]), fixes)
 
     return StepSpec(
         name="split",
-        version=1,
+        version=2,
         output_shape=Clause,
         output_many=True,
         prompt_hash=None,
-        raw_inputs=(),
+        raw_inputs=(RawKind.CLAUSE_FIX,),
         step_inputs=("read",),
         run=run,
     )

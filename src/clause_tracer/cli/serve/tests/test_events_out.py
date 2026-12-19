@@ -6,6 +6,7 @@ from clause_tracer.cli.events import (
     CallFinished,
     ReviewFailed,
     ReviewInterrupted,
+    ReviewReady,
     StepFinished,
     StepStarted,
     event_json,
@@ -92,6 +93,11 @@ def test_step_finished() -> None:
         "total": 3,
         "from_store": True,
     }
+
+
+def test_review_ready_in_serve_has_the_type_and_name() -> None:
+    result = serve_event(ReviewReady(review_id=ReviewId("r1")))
+    assert result == {"type": "event", "event": "review_ready", "review_id": "r1"}
 
 
 def test_money_check_finds_a_nested_key() -> None:

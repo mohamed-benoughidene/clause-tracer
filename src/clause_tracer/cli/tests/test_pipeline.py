@@ -29,6 +29,8 @@ from clause_tracer.cli.tests.steps_for_tests import (
 )
 from clause_tracer.core import (
     Clause,
+    ClauseFix,
+    ClauseFixKind,
     ClauseId,
     Document,
     FileKind,
@@ -250,6 +252,29 @@ def test_entities_are_the_group_output() -> None:
     assert all(isinstance(entity, PlaceholderEntity) for entity in entities)
 
 
+def test_split_step_changes_its_cache_key_when_a_fix_is_saved() -> None:
+    store, _ = _make_review()
+    deps = make_deps(store)
+    before = _run_draft(store, CountingReader(), deps=deps)
+    clauses = before["split"]
+    assert isinstance(clauses, tuple)
+    offset = clauses[1].span.start + 1
+    store.save_raw(
+        RawRecord(
+            record_id=RecordId("raw-fix"),
+            schema_version=1,
+            review_id=REVIEW,
+            kind=RawKind.CLAUSE_FIX,
+            payload=encode(ClauseFix(kind=ClauseFixKind.SPLIT, offset=offset)),
+            saved_at=NOW,
+        )
+    )
+
+    after = _run_draft(store, CountingReader(), deps=deps)
+
+    assert len(after["split"]) == len(clauses) + 1  # type: ignore[arg-type]
+
+
 def test_the_find_step_is_version_4() -> None:
     steps = draft_steps(
         source_name="developer-agreement.txt",
@@ -269,7 +294,7 @@ def test_other_steps_stay_version_1() -> None:
     versions = {spec.name: spec.version for spec in steps}
     assert versions == {
         "read": 2,
-        "split": 1,
+        "split": 2,
         "links": 1,
         "find": 4,
         "group": 2,

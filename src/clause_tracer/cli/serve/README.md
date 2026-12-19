@@ -30,6 +30,13 @@ The requests of this milestone:
 | Method | Params | Result |
 | --- | --- | --- |
 | `hello` | `{"app_version"}` | `{"protocol_version", "app_version", "store"}` where `store` is `"ready"` or `"created"` |
+| `list_reviews` | `{}` | `{"reviews": [one entry for each review]}` |
+| `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review |
+| `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
+| `create_draft` | `{"review_id", "path", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
+| `update_draft` | `{"review_id", ...}` | the same result as `create_draft` |
+| `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
+| `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
 
 The events carry no money field of any kind:
 
@@ -52,7 +59,12 @@ The plan stays the source of the format until stage 12a closes: [the stage 12a p
 | --- | --- | --- |
 | `command.py` | The command environment, or none. | `serve(env)` takes over the streams, runs one `Session` and returns its exit code. |
 | `session.py` | The binary reader, a `Channel` and the method table. | `Session.run(reader)` returns an exit code. It starts the reader thread, opens the engine after `hello`, and answers one request at a time. `Context` holds the engine, the env, the channel and the session. |
-| `methods.py` | A method name and a `Context`. | `METHODS` maps a method name to its handler. This milestone holds `hello`. |
+| `methods.py` | A method name and a `Context`. | `METHODS` maps a method name to its handler. |
+| `params.py` | The params of one request. | `need_str`, `need_review_id`, `optional_str` and `optional_int` give one value, or raise `Fault` with `-32602` and the field. |
+| `handlers_read.py` | A `Context` and its params. | `list_reviews`, `get_review` and `restore_text`. |
+| `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. |
+| `handlers_run.py` | A `Context` and its params. | `start_review`, `resume_review` and `rerun_review`: one run on the run thread. |
+| `runs.py` | A review id and the error that ended a run. | `RUN_JOIN_SECONDS` and `failed_event(review_id, error)`, with no step and no money. |
 | `wire.py` | One line of bytes, or one message. | `parse_line(line)` gives a `Request` or an `Answer`, or raises `Fault` with a framing code and a short context. `encode_line(message)` gives one sorted-key ASCII JSON line and a newline. |
 | `errors.py` | An exception. | `error_body(error)` gives `{"code", "context"}` for the window. `ServeRefusal` is a refusal only the window can meet, and `ReviewRunning` is the second run of a review. |
 | `events_out.py` | One engine `Event`. | `serve_event(event)` gives its protocol message, with no `cost_usd`, `known_usd` or `unpriced_calls`. `has_money_key(value)` is true when a dict or list, at any depth, holds one of `MONEY_KEYS`. |

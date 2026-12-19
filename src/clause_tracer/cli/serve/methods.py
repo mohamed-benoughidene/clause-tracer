@@ -7,6 +7,9 @@ Effects: none. Milestones 3 to 5 add the other handlers.
 
 from collections.abc import Mapping
 
+from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
+from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
+from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
 from clause_tracer.cli.serve.session import Context, Handler
 
 
@@ -14,4 +17,14 @@ def _hello(context: Context, params: Mapping[str, object]) -> Mapping[str, objec
     return {}
 
 
-METHODS: Mapping[str, Handler] = {"hello": _hello}
+METHODS: Mapping[str, Handler] = {
+    "hello": _hello,
+    "list_reviews": list_reviews,
+    "get_review": get_review,
+    "restore_text": restore_text,
+    "create_draft": create_draft,
+    "update_draft": update_draft,
+    "start_review": start_review,
+    "resume_review": resume_review,
+    "rerun_review": rerun_review,
+}
