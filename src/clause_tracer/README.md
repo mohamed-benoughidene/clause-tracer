@@ -12,7 +12,7 @@ Each module has one purpose, a README with its input and output shapes, its own 
 | `writing` | Rewrite a clause (step 12). |
 | `outputs` | The message and the report (steps 13-14). |
 | `adapters` | The edge: `storage` (the encrypted store) and `keyring` (the system password store) are built; `presidio` is built; `openrouter` has its client and its tests with no network (stage 9, milestones 4 to 6); a first real run was made on 13 Dec 2026 with the owner's paid tool, `cli/paid.py`. |
-| `cli` | Command-line entry point: the commands, the runner, settings, words and exit codes, and the `.ctplaybook` reader. Wires everything together. Also reads a file in a child process with limits. |
+| `cli` | Command-line entry point: the commands, the runner, settings, words and exit codes, and the `.ctplaybook` reader. Wires everything together. Also reads a file in a child process with limits. `cli/serve` is the engine protocol (`serve --stdio`, stage 12a): see its README. |
 
 ## Allowed dependency direction
 

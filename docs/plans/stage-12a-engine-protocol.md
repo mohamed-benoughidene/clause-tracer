@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12a, the engine protocol (the first of three parts of stage 12: 12a engine, 12b shell, 12c packaging and release) |
-| Status | Accepted |
+| Status | Done (19 Dec 2026) |
 | Branch | `feat/engine-protocol-mN-short-name`, one branch for each milestone. See [the README](README.md), "Branches and pull requests" |
 | Accepted on | 19 Dec 2026 (the owner told the planner to set the plan to Accepted after the outside review and the fixes) |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -618,7 +618,7 @@ When this milestone is done, a window can delete one review or all reviews, mana
 
 When this milestone is done, the contract suite passes against both engines, a window that dies in the middle of a run leaves a review that can be resumed, the docs of the stage say what was built, and the hand-over to 12b is written.
 
-- [ ] **S12A-M6-T1: The whole contract suite on the real engine over real pipes**
+- [x] **S12A-M6-T1: The whole contract suite on the real engine over real pipes**
   - **Build:** Add to `tests/protocol/launchers.py` a third launcher, `ProcessLauncher`, that starts `python -m clause_tracer.cli serve --stdio [--saved-replies FILE]` as a child process with the temporary folders of `test_stdout_clean.py`, and make the fixture `launcher` run every contract test for `fake`, `real` (in-process) and `process`. Tests that need a field of the in-process launcher (a passphrase backend) are marked `@pytest.mark.launchers("fake", "real")`. Add the lines `"launchers: the launchers a contract test runs on (S12A-M6-T1)"` and `"real_only: a contract test that compares values; skipped on the fake engine (S12A-M2-T8)"` to `markers` in `pyproject.toml` (lines 110 to 114), and in `tests/protocol/conftest.py` a `pytest_runtest_setup` hook that skips a test whose `launchers` marker does not list the name of the current launcher. Add `tests/protocol/test_contract_journey.py` with one test that runs the whole journey on the `real` and `process` launchers: `hello`, `create_draft` for the Spec 14.5 sample (`path` to the sample file in the temporary folder), `update_draft` with parties and `confirm`, `start_review` (with saved replies from `scripts/make_saved_replies.py`), wait for `review_ready`, `get_review`, `set_label` for every position, `mark_read`, see `status` `done`, `undo_label` and see `ready_to_check`, `build_message`, `build_report`, `delete_review`, `list_reviews` empty, close input, exit code 0; and the same journey without saved replies, which ends at `start_review` with `sending_closed`.
   - **Files:** `tests/protocol/launchers.py`, `tests/protocol/conftest.py`, `tests/protocol/test_contract_journey.py`, `pyproject.toml`.
   - **Tests first:** the journey test itself, marked `real_only` (it runs on `real` and `process`). The fake needs no new request for it.
@@ -626,7 +626,7 @@ When this milestone is done, the contract suite passes against both engines, a w
   - **Rules:** Testing strategy section 9. Owner, 19 Dec 2026 (Done when of 12a).
   - **Depends on:** S12A-M5-T8
 
-- [ ] **S12A-M6-T2: The lifecycle: the window dies in the middle of a run**
+- [x] **S12A-M6-T2: The lifecycle: the window dies in the middle of a run**
   - **Build:** Add `tests/protocol/test_lifecycle.py`, for the `process` launcher only. `test_killing_the_window_mid_run_leaves_an_interrupted_review`: start the engine with saved replies of a scripted client that waits (`--saved-replies` cannot wait; use the env hook `CLAUSE_TRACER_TEST_SLOW_AI_MS`, honoured by `serve` only when `PYTEST_CURRENT_TEST` is set, which adds a `time.sleep` of that many milliseconds inside the replay client's `complete`; add that hook in `saved_replies.py`), make and confirm a Draft, `start_review`, wait for the first `step_started`, close stdin (the window dies), wait for the process to end (within `RUN_JOIN_SECONDS + 5`), then start the engine again on the same folder and `get_review`: the status is `interrupted`; `resume_review` with saved replies ends `review_ready`. `test_killing_the_engine_hard_leaves_a_review_the_next_start_interrupts` (SIGKILL on POSIX, `terminate` on Windows): the next start's `sweep_running` makes the review `interrupted`. `test_a_second_engine_on_the_same_folder_is_engine_busy` (the second `hello` gets the error `engine_busy`; the first one still works). `test_the_cli_says_engine_busy_while_the_app_is_open` (`list` as a CLI command in a child process exits with the code of `engine_busy`).
   - **Files:** `tests/protocol/test_lifecycle.py`, `src/clause_tracer/cli/serve/saved_replies.py`.
   - **Tests first:** the four tests above.
@@ -634,7 +634,7 @@ When this milestone is done, the contract suite passes against both engines, a w
   - **Rules:** System design 8.1, 8.3. Owner, 19 Dec 2026 (closing the app pauses the review).
   - **Depends on:** S12A-M6-T1
 
-- [ ] **S12A-M6-T3: Move the wire format into system design and the README**
+- [x] **S12A-M6-T3: Move the wire format into system design and the README**
   - **Build:** Copy the wire format of part 3 of this plan (the message table, the rules, the request table, the events, the asks) into `docs/system-design.md` section 6.1 in place of the short table, keeping the sentences of 6.1 that are still true. Check that the text of 6.4 lists `review_running` as a code of the protocol only. Replace the copy in `src/clause_tracer/cli/serve/README.md` by a link to section 6.1. The plan's own commit (see "Docs changed in the plan's own commit") already changed 6.1 to say there is no money in serve mode and 15.12 to say the stage is in three parts; do not repeat those.
   - **Files:** `docs/system-design.md`, `src/clause_tracer/cli/serve/README.md`.
   - **Tests first:** None.
@@ -642,7 +642,7 @@ When this milestone is done, the contract suite passes against both engines, a w
   - **Rules:** WRITING_DOCS.md section 2 and 9.
   - **Depends on:** S12A-M6-T2
 
-- [ ] **S12A-M6-T4: Close the stage**
+- [x] **S12A-M6-T4: Close the stage**
   - **Build:** Run the checklist of the plans README for a finished stage: tick every task; fill part 9 (notes for 12b: the request table, the asks, the events, the saved-replies switch, the words the window needs from the owner, the view model for each screen is still to be built from `get_review`, pasted text is not built, `review_running` words); fill part 10 (every deviation, or "None"); change the status line to Done and the line in `AGENTS.md` "Where the project stands" (one sentence: build stage 12a is done, with the date and a link to this plan); add the row for 12a in `docs/plans/README.md`; update `src/clause_tracer/README.md` (the `cli/serve` folder).
   - **Files:** `docs/plans/stage-12a-engine-protocol.md`, `docs/plans/README.md`, `AGENTS.md`, `src/clause_tracer/README.md`. The planner, not the implementer, updates the memory notes.
   - **Tests first:** None.
@@ -689,7 +689,18 @@ When this milestone is done, the contract suite passes against both engines, a w
 
 ## 9. Notes for the next stage
 
-Not filled in yet.
+What 12a built: `python -m clause_tracer.cli serve --stdio` talks NDJSON over the standard streams ([system design 6.1](../system-design.md)). It has the requests for drafts, runs, labels, notes, ticks, clause rewrite, message, report, delete, playbooks, customers, settings and the key. It sends the events `step_started`, `review_ready`, `auto_deleted` and the others in 6.1, and asks the window once for the passphrase. A contract suite in `tests/protocol/` runs on a fake engine, on the real engine in a thread, and on the real engine in a child process.
+
+What 12b needs to know:
+
+- **Sending is closed.** `start_review`, `resume_review`, `rerun_review` and the AI rewrites refuse with `sending_closed`, unless the engine starts with `--saved-replies FILE`. No option builds a client that sends. Serve mode has no money field in any event.
+- **One run at a time.** A second start gets `review_running`. Closing a tab does not stop a run. Only Cancel, or closing the app, does. A window that dies leaves an `interrupted` review that `resume_review` continues.
+- **Protocol-only codes:** `review_running`, `bad_fix`, `not_ready_to_check` and `response_too_large` are not in the core error tree. The window needs words for them from the owner (ux-copy is the owner's table).
+- **View model.** The window builds the view model of each screen from `get_review`. It is not built in 12a.
+- **Pasted text is not built.** `create_draft` takes a file path.
+- **"Add a clause from a Missing list item"** is not built (question 8).
+- **Settings:** `theme`, `text_size`, `notify_when_done`, `private_mode_default` and `auto_delete_days` apply now. The others apply at the next start. The engine deletes expired reviews once an hour while it is idle.
+- **Test hook:** the contract suite's child process runs the real `serve` code through `tests/protocol/child_engine.py`, with the test environment, because the real command builds the Presidio detector and the saved replies are recorded without it. The frozen-build proof of `--read-child` is 12c.
 
 ## 10. Deviations from the plan
 
@@ -716,3 +727,6 @@ Not filled in yet.
 | 19 Dec 2026 | S12A-M5-T2 | The handler maps `StarterPlaybookError` to `PlaybookFormatError({"reason": "starter"})`; `read_playbook_file` has a new keyword `check: bool = True` so `check_playbook` lists problems without saving | The store raises its own error for the starter; the editor needs the problems without a refusal | No |
 | 19 Dec 2026 | S12A-M5-T4 | `RealEngineLauncher` keeps its settings file and password backend between two starts on one folder; the `real_only` hook reads the launcher name from the callspec | The restart contract test needs the same folder and key | No |
 | 19 Dec 2026 | S12A-M5 (review) | The auto-delete timer reads `auto_delete_days` from the settings file, not from `engine.settings` | Without it the timer undid a saved change and deleted reviews too early | Yes: fewer wrong deletions |
+| 19 Dec 2026 | S12A-M6-T1 | The child process runs `serve` through `tests/protocol/child_engine.py` with the test env, not `python -m clause_tracer.cli serve --stdio`; tests that need a gate object or the shared in-memory password backend are marked `launchers("fake", "real")` | The real command builds the Presidio detector, so the saved replies of the test env do not match | No |
+| 19 Dec 2026 | S12A-M6-T2 | The hard-kill test waits for the status `running` before it kills | The kill came before the run thread set the status | No |
+| 19 Dec 2026 | S12A-M6-T3 | The events table keeps the `auto_deleted` row; 6.4 names `review_running`, `bad_fix` and `not_ready_to_check` as protocol-only; the request table has no Milestone column | `auto_delete` came after part 3 was written | No |
