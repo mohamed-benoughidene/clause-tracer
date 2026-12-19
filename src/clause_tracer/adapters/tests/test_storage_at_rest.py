@@ -121,6 +121,9 @@ def test_no_canary_after_a_clean_close(side_folders: tuple[Path, Path]) -> None:
         assert playbook.name == CANARY
         assert playbook.positions[0].topic == CANARY
         assert SqlCipherSecretStore(reopened).get_secret("openrouter") == CANARY
+        customers = store.list_customers()
+        assert len(customers) == 1
+        assert customers[0].name == CANARY
     finally:
         reopened.close()
 

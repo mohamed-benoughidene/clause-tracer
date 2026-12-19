@@ -27,6 +27,7 @@ from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
     make_derived_record,
     make_message_state,
+    make_not_covered_read,
     make_playbook,
     make_position_check,
     make_raw_record,
@@ -146,6 +147,7 @@ def test_review_without_its_key_is_swept_at_open(tmp_path: Path) -> None:
     store.save_position_check(make_position_check("review-1", "p1", NOW))
     store.save_suggestion(make_suggestion("review-1", "c1", NOW))
     store.save_message_state(make_message_state("review-1", NOW))
+    store.save_not_covered_read(make_not_covered_read("review-1", NOW))
     database.execute("DELETE FROM review_keys WHERE review_id = ?", ("review-1",))
     database.close()
 
@@ -153,7 +155,14 @@ def test_review_without_its_key_is_swept_at_open(tmp_path: Path) -> None:
     try:
         swept = _store(reopened)
         assert swept.list_reviews() == ()
-        for table in ("records", "position_checks", "suggestions", "message_states", "reviews"):
+        for table in (
+            "records",
+            "position_checks",
+            "suggestions",
+            "message_states",
+            "not_covered_reads",
+            "reviews",
+        ):
             rows = reopened.execute(
                 f"SELECT count(*) FROM {table} WHERE review_id = ?", ("review-1",)
             )

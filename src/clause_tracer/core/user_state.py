@@ -77,6 +77,23 @@ class Suggestion:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class NotCoveredRead:
+    """The tick "I've read the N not-covered parts", when the review showed `count` parts.
+
+    A review with no record is a review whose tick is not set.
+    """
+
+    review_id: ReviewId
+    schema_version: int
+    count: int
+    changed_at: datetime
+
+    def __post_init__(self) -> None:
+        if self.count < 0:
+            raise ValueError("count must be 0 or more")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class MessageState:
     """The message the user keeps: its ticks, tone, names, text and the labels it came from."""
 

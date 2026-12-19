@@ -26,6 +26,7 @@ from clause_tracer.core import (
 )
 from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
+    make_customer,
     make_derived_record,
     make_message_state,
     make_playbook,
@@ -45,7 +46,7 @@ NOW = datetime(2026, 11, 16, 9, 0, 0, tzinfo=UTC)
 
 
 def fill_store(folder: Path) -> Database:
-    """Save the canary in all twelve places, and return the open database."""
+    """Save the canary in all thirteen places, and return the open database."""
 
     database = create_database(folder, MASTER_KEY, KEY_SOURCE)
     store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
@@ -106,6 +107,7 @@ def fill_store(folder: Path) -> Database:
     )
 
     SqlCipherSecretStore(database).put_secret("openrouter", CANARY)
+    store.save_customer(dataclasses.replace(make_customer("cust-1"), name=CANARY))
     return database
 
 

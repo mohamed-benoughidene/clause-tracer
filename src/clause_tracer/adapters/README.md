@@ -7,7 +7,7 @@ Fit real outside tools (OpenRouter, Presidio, storage, keyring) to the ports def
 `docs/spec.md` sections 8 and 9.
 
 ## Shapes
-Each adapter folder's README gives its shapes: [storage](storage/README.md), [keyring](keyring/README.md), [presidio](presidio/README.md). `openrouter` is not built yet.
+Each adapter folder's README gives its shapes: [storage](storage/README.md), [keyring](keyring/README.md), [presidio](presidio/README.md). `openrouter` is not built yet. The storage adapter keeps the reviews and their records, the user state (the checks, the suggestions, the message and the not-covered tick), the playbooks, the customers, the auto-delete policy and the secrets; its README lists its tables and its three migrations.
 
 ## Depends on
 core only.

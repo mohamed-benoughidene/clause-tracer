@@ -10,8 +10,11 @@ from clause_tracer.core import (
     AutoDeletePolicy,
     ClauseId,
     Clock,
+    Customer,
+    CustomerId,
     DerivedRecord,
     MessageState,
+    NotCoveredRead,
     PiiDetector,
     PiiSuggestion,
     Playbook,
@@ -54,6 +57,13 @@ PORT_METHODS: dict[type, frozenset[str]] = {
             "load_playbook",
             "list_playbooks",
             "delete_playbook",
+            "save_customer",
+            "load_customer",
+            "list_customers",
+            "delete_customer",
+            "save_not_covered_read",
+            "load_not_covered_read",
+            "delete_not_covered_read",
             "load_auto_delete_policy",
             "save_auto_delete_policy",
             "list_reviews",
@@ -141,6 +151,15 @@ class _StubReviewStore:
     def load_message_state(self, review_id: ReviewId) -> MessageState | None:
         raise NotImplementedError
 
+    def save_not_covered_read(self, state: NotCoveredRead) -> None:
+        raise NotImplementedError
+
+    def load_not_covered_read(self, review_id: ReviewId) -> NotCoveredRead | None:
+        raise NotImplementedError
+
+    def delete_not_covered_read(self, review_id: ReviewId) -> None:
+        raise NotImplementedError
+
     def save_playbook(self, playbook: Playbook) -> None:
         raise NotImplementedError
 
@@ -151,6 +170,18 @@ class _StubReviewStore:
         raise NotImplementedError
 
     def delete_playbook(self, playbook_id: PlaybookId) -> None:
+        raise NotImplementedError
+
+    def save_customer(self, customer: Customer) -> None:
+        raise NotImplementedError
+
+    def load_customer(self, customer_id: CustomerId) -> Customer | None:
+        raise NotImplementedError
+
+    def list_customers(self) -> tuple[Customer, ...]:
+        raise NotImplementedError
+
+    def delete_customer(self, customer_id: CustomerId) -> None:
         raise NotImplementedError
 
     def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
