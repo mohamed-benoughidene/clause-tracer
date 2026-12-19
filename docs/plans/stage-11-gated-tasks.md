@@ -28,7 +28,7 @@ Every check below waits for all of these:
 - **What it settles:** whether the real model returns edits that apply, and a rewrite that passes the checks of the new wording, for the clauses where a rewrite is allowed. The scripted fake cannot show this.
 - **Run:** one rewrite for each clause that holds a walk-away or unsure position, with no instruction, then one with the instruction `Shorten it.` for one clause.
 - **Pass condition:** for each rewrite, the saved state is `CHECKED` or `UNSURE` with a named flag, no edit text is outside the clause, and no placeholder is cut. The count of `EDIT_NOT_APPLIED` and `SCAN_FAILED` flags is written down.
-- **Result:** Not run.
+- **Result:** Run on 19 Dec 2026 with the limit $0.07, by the planner, on the owner's word ("just run them yourself"). Review `efeef165` (contract-03 of the stage 10 set), not the sample: the sample reviews of 13 and 16 Dec had stale steps, and the tool refused them with `sending_closed` and spent nothing. Three rewrites were saved (two clauses, and one `Shorten it.` call): all three `CHECKED`. `EDIT_NOT_APPLIED`: 0. `SCAN_FAILED`: 0. Some calls needed a second or third try. Pass.
 
 ### 3.2 The message rewrite
 
@@ -36,14 +36,14 @@ Every check below waits for all of these:
 - **What it settles:** whether a real reply for the message rewrite passes the scan for new facts, names, numbers and clause references (the ADR 0016 scan), for each of the two tones, friendly and formal.
 - **Run:** one message rewrite for each tone, on the sample with every label ticked.
 - **Pass condition:** each rewrite is saved, or refused by the scan with a named reason. A saved message holds no new number, name or clause reference. The count of refused rewrites is written down.
-- **Result:** Not run.
+- **Result:** Run on 19 Dec 2026 with the limit $0.03, on the same review. The formal tone was saved. The friendly tone was refused with the named reasons `filler_phrase` and `added_sentence`, after its retry. No saved message holds a new number, name or clause reference. Pass (a refusal with a named reason is a pass).
 
 ## 4. Spend
 
 | Run | Planned spend | Decided by |
 | --- | --- | --- |
-| 3.1 The rewrite set | Run limit $0.07 (accepted by the owner, 19 Dec 2026) | Owner |
-| 3.2 The message rewrite | Run limit $0.03 (accepted by the owner, 19 Dec 2026) | Owner |
+| 3.1 The rewrite set | Run limit $0.07 (accepted by the owner, 19 Dec 2026; run, passed) | Owner |
+| 3.2 The message rewrite | Run limit $0.03 (accepted by the owner, 19 Dec 2026; run, passed) | Owner |
 
 The two limits add up to $0.10, the owner's cap for the whole stage 11 test (18 Dec 2026). A run that reaches its limit stops, and its result is partial.
 
