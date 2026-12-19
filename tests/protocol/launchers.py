@@ -5,8 +5,9 @@ Output:  a running engine, with the protocol methods.
 Effects: starts a thread and two pipes; `stop` closes them.
 """
 
+import json
 import os
-import select
+import queue
 import threading
 from collections.abc import Mapping
 from pathlib import Path
@@ -49,11 +50,33 @@ class Launcher(Protocol):
 class _Running:
     """A thread, an input pipe and an output pipe."""
 
-    def __init__(self, thread: threading.Thread, in_w: int, out: BinaryIO, exit: list[int]) -> None:
+    def __init__(
+        self,
+        thread: threading.Thread,
+        in_w: int,
+        out: BinaryIO,
+        exit: list[int],
+        writer: BinaryIO,
+    ) -> None:
         self._thread = thread
+        self._writer = writer
         self._in_w: int | None = in_w
         self._out = out
         self._exit = exit
+        self._lines: queue.Queue[bytes] = queue.Queue()
+        self._pump_thread = threading.Thread(target=self._pump, daemon=True)
+        self._pump_thread.start()
+
+    def _pump(self) -> None:
+        # select does not work on pipes on Windows, so a thread reads the lines.
+        while True:
+            try:
+                line = self._out.readline()
+            except (OSError, ValueError):
+                line = b""
+            self._lines.put(line)
+            if not line:
+                return
 
     def send(self, message: Mapping[str, object]) -> None:
         self.send_raw(encode_line(message))
@@ -64,13 +87,12 @@ class _Running:
         os.write(self._in_w, line)
 
     def read(self, timeout: float = 5.0) -> dict[str, object]:
-        import json
-
-        ready, _, _ = select.select([self._out], [], [], timeout)
-        if not ready:
-            raise TimeoutError("no protocol line")
-        line = self._out.readline()
+        try:
+            line = self._lines.get(timeout=timeout)
+        except queue.Empty:
+            raise TimeoutError("no protocol line") from None
         if not line:
+            self._lines.put(line)
             raise TimeoutError("the engine closed its output")
         return json.loads(line)
 
@@ -98,6 +120,8 @@ class _Running:
     def stop(self) -> None:
         self.close_input()
         self._thread.join(timeout=5)
+        self._writer.close()
+        self._pump_thread.join(timeout=5)
         self._out.close()
 
 
@@ -117,7 +141,7 @@ class FakeEngineLauncher:
             target=lambda: exit.append(fake.serve(reader, writer)), daemon=True
         )
         thread.start()
-        return _Running(thread, in_w, os.fdopen(out_r, "rb", buffering=0), exit)
+        return _Running(thread, in_w, os.fdopen(out_r, "rb", buffering=0), exit, writer)
 
 
 class RealEngineLauncher:
@@ -127,10 +151,11 @@ class RealEngineLauncher:
         env = make_env(tmp_path)
         in_r, in_w = os.pipe()
         out_r, out_w = os.pipe()
-        channel = Channel(os.fdopen(out_w, "wb"))
+        channel_writer = os.fdopen(out_w, "wb")
+        channel = Channel(channel_writer)
         session = Session(env=env, channel=channel, methods=METHODS)
         reader = os.fdopen(in_r, "rb")
         exit: list[int] = []
         thread = threading.Thread(target=lambda: exit.append(session.run(reader)), daemon=True)
         thread.start()
-        return _Running(thread, in_w, os.fdopen(out_r, "rb", buffering=0), exit)
+        return _Running(thread, in_w, os.fdopen(out_r, "rb", buffering=0), exit, channel_writer)

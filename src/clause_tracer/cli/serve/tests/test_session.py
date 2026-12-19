@@ -2,7 +2,7 @@
 
 import json
 import os
-import select
+import queue
 import threading
 from collections.abc import Mapping
 from decimal import Decimal
@@ -43,7 +43,8 @@ class Harness:
         self.env = env or make_env(tmp_path)
         in_r, self.in_w = os.pipe()
         out_r, out_w = os.pipe()
-        self.channel = Channel(os.fdopen(out_w, "wb"))
+        self._writer = os.fdopen(out_w, "wb")
+        self.channel = Channel(self._writer)
         self.session = Session(
             env=self.env,
             channel=self.channel,
@@ -51,11 +52,25 @@ class Harness:
         )
         self._reader: BinaryIO = os.fdopen(in_r, "rb")
         self._out: BinaryIO = os.fdopen(out_r, "rb", buffering=0)
+        self._lines: queue.Queue[bytes] = queue.Queue()
+        self._pump_thread = threading.Thread(target=self._pump, daemon=True)
+        self._pump_thread.start()
         self.exit: list[int] = []
         self._thread = threading.Thread(
-            target=lambda: self.exit.append(self.session.run(self._reader))
+            target=lambda: self.exit.append(self.session.run(self._reader)), daemon=True
         )
         self._thread.start()
+
+    def _pump(self) -> None:
+        # select does not work on pipes on Windows, so a thread reads the lines.
+        while True:
+            try:
+                line = self._out.readline()
+            except (OSError, ValueError):
+                line = b""
+            self._lines.put(line)
+            if not line:
+                return
 
     def send(self, message: Mapping[str, object]) -> None:
         os.write(self.in_w, encode_line(message))
@@ -64,9 +79,10 @@ class Harness:
         os.write(self.in_w, line)
 
     def read(self) -> dict[str, object]:
-        ready, _, _ = select.select([self._out], [], [], 5)
-        assert ready, "the session wrote no line"
-        line = self._out.readline()
+        try:
+            line = self._lines.get(timeout=5)
+        except queue.Empty:
+            raise AssertionError("the session wrote no line") from None
         assert line, "the session closed its output"
         parsed = cast(dict[str, object], json.loads(line))
         assert not has_money_key(parsed)
@@ -82,6 +98,8 @@ class Harness:
         self._thread.join(timeout=10)
         assert not self._thread.is_alive()
         self._reader.close()
+        self._writer.close()
+        self._pump_thread.join(timeout=5)
         self._out.close()
         return self.exit[0]
 

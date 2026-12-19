@@ -13,7 +13,8 @@ COMMAND = [sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio"]
 
 
 def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
-    config = tmp_path / "config" / "clause-tracer"
+    name = "Clause Tracer" if sys.platform == "win32" else "clause-tracer"
+    config = tmp_path / "config" / name
     config.mkdir(parents=True)
     (config / "settings.json").write_text(
         json.dumps({"default_model": "m1", "data_dir": str(tmp_path / "data")}),
@@ -24,7 +25,7 @@ def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
         {
             "XDG_CONFIG_HOME": str(tmp_path / "config"),
             "XDG_DATA_HOME": str(tmp_path),
-            "APPDATA": str(tmp_path),
+            "APPDATA": str(tmp_path / "config"),
             "LOCALAPPDATA": str(tmp_path),
         }
     )
