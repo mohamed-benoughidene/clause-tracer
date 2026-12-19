@@ -9,8 +9,9 @@ from datetime import datetime
 from typing import Protocol
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
+from clause_tracer.core.customer import Customer
 from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
-from clause_tracer.core.ids import ClauseId, PlaybookId, ReviewId
+from clause_tracer.core.ids import ClauseId, CustomerId, PlaybookId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.store_records import (
@@ -20,7 +21,7 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
-from clause_tracer.core.user_state import MessageState, Suggestion
+from clause_tracer.core.user_state import MessageState, NotCoveredRead, Suggestion
 
 # Returns True once the user has cancelled.
 CancelCheck = Callable[[], bool]
@@ -283,6 +284,41 @@ class ReviewStore(Protocol):
         """
         ...
 
+    def save_not_covered_read(self, state: NotCoveredRead) -> None:
+        """Store the review's not-covered tick.
+
+        Input: the record, which holds the number of parts the user saw.
+        Output: None.
+        Raises: ValueError("datetime must be timezone-aware") for a naive
+            changed_at, checked first, and nothing is stored;
+            ReviewNotFoundError when the review has no row.
+            The encrypted store raises ValueError for a value it could not read back.
+        Side effects: replaces the stored record of the review, and sets last_change
+            to the later of its old value and changed_at.
+        """
+        ...
+
+    def load_not_covered_read(self, review_id: ReviewId) -> NotCoveredRead | None:
+        """Load the review's not-covered tick.
+
+        Input: the review id.
+        Output: the record, or None when the tick is not set.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def delete_not_covered_read(self, review_id: ReviewId) -> None:
+        """Remove the review's not-covered tick.
+
+        Input: the review id.
+        Output: None.
+        Raises: None.
+        Side effects: the record is removed; a missing record or review does
+            nothing (I8). last_change does not change.
+        """
+        ...
+
     def save_playbook(self, playbook: Playbook) -> None:
         """Store a playbook.
 
@@ -327,6 +363,48 @@ class ReviewStore(Protocol):
         """
         ...
 
+    def save_customer(self, customer: Customer) -> None:
+        """Store a customer.
+
+        Input: the customer.
+        Output: None.
+        Raises: The encrypted store raises ValueError for a value it could not read back.
+        Side effects: replaces the stored customer with the same id.
+        """
+        ...
+
+    def load_customer(self, customer_id: CustomerId) -> Customer | None:
+        """Load one customer.
+
+        Input: the customer id.
+        Output: the customer, or None.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def list_customers(self) -> tuple[Customer, ...]:
+        """List every stored customer.
+
+        Input: None.
+        Output: the customers, sorted by name.casefold(), then by id.
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def delete_customer(self, customer_id: CustomerId) -> None:
+        """Remove one customer.
+
+        Input: the customer id.
+        Output: None.
+        Raises: None.
+        Side effects: the customer is removed and, in the same step, every stored
+            playbook that holds it is saved with customer_id None (the playbooks
+            stay). A missing customer does nothing (I8).
+        """
+        ...
+
     def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
         """Load the store's auto-delete policy.
 
@@ -358,14 +436,15 @@ class ReviewStore(Protocol):
         ...
 
     def delete_review(self, review_id: ReviewId) -> None:
-        """Remove one review, its records, its checks, its suggestions and its message.
+        """Remove one review, its records, its checks, its suggestions, its message
+        and its not-covered record.
 
         Input: the review id to remove.
         Output: None.
         Raises: None.
-        Side effects: the review, its records, its checks, its suggestions and its
-            message state are removed, and the ids of all its records are freed;
-            a missing review does nothing (I8).
+        Side effects: the review, its records, its checks, its suggestions, its
+            message state and its not-covered record are removed, and the ids of
+            all its records are freed; a missing review does nothing (I8).
         """
         ...
 

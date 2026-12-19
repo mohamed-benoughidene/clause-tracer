@@ -1,5 +1,6 @@
 """The detector, secret store and clock fakes (S1-M4-T4)."""
 
+import dataclasses
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -16,9 +17,13 @@ from clause_tracer.core import (
 )
 from clause_tracer.core.enums import PiiSource, PlaceholderKind
 from clause_tracer.core.fakes import FakePiiDetector
+from clause_tracer.core.ids import CustomerId, PlaybookId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.tests.shapes_for_tests import (
+    make_customer,
     make_message_state,
+    make_not_covered_read,
+    make_playbook,
     make_review_row,
     make_suggestion,
 )
@@ -109,3 +114,40 @@ def test_fake_delete_review_removes_suggestions_and_message() -> None:
     store.delete_review(ReviewId("r1"))
     assert store.load_suggestions(ReviewId("r1")) == ()
     assert store.load_message_state(ReviewId("r1")) is None
+
+
+def test_fake_customer_round_trip() -> None:
+    store = InMemoryReviewStore()
+    customer = make_customer("c1")
+    store.save_customer(customer)
+    assert store.load_customer(CustomerId("c1")) == customer
+
+
+def test_fake_customers_list_sorted_by_name() -> None:
+    store = InMemoryReviewStore()
+    for customer_id, name in (("c3", "beta"), ("c2", "Alpha"), ("c1", "alpha")):
+        store.save_customer(dataclasses.replace(make_customer(customer_id), name=name))
+    assert tuple(customer.id for customer in store.list_customers()) == ("c1", "c2", "c3")
+
+
+def test_fake_delete_customer_unlinks_its_playbooks() -> None:
+    store = InMemoryReviewStore()
+    store.save_customer(make_customer("c1"))
+    store.save_playbook(dataclasses.replace(make_playbook("pb-1"), customer_id=CustomerId("c1")))
+    store.delete_customer(CustomerId("c1"))
+    playbook = store.load_playbook(PlaybookId("pb-1"))
+    assert playbook is not None and playbook.customer_id is None
+
+
+def test_fake_not_covered_round_trip() -> None:
+    store = _store_with_a_review()
+    state = make_not_covered_read("r1", NOW)
+    store.save_not_covered_read(state)
+    assert store.load_not_covered_read(ReviewId("r1")) == state
+
+
+def test_fake_delete_review_removes_not_covered() -> None:
+    store = _store_with_a_review()
+    store.save_not_covered_read(make_not_covered_read("r1", NOW))
+    store.delete_review(ReviewId("r1"))
+    assert store.load_not_covered_read(ReviewId("r1")) is None

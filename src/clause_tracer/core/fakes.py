@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
 from clause_tracer.core.auto_delete import is_due
+from clause_tracer.core.customer import Customer
 from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
 from clause_tracer.core.errors import (
     DuplicateRecordError,
@@ -19,7 +20,7 @@ from clause_tracer.core.errors import (
     SecretStoreUnavailableError,
     StarterPlaybookError,
 )
-from clause_tracer.core.ids import ClauseId, PlaybookId, PositionId, RecordId, ReviewId
+from clause_tracer.core.ids import ClauseId, CustomerId, PlaybookId, PositionId, RecordId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.request_hash import request_sha256
@@ -31,7 +32,7 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
-from clause_tracer.core.user_state import MessageState, Suggestion
+from clause_tracer.core.user_state import MessageState, NotCoveredRead, Suggestion
 
 
 class UnrecordedRequest(AssertionError):
@@ -142,6 +143,8 @@ class InMemoryReviewStore:
         self._messages: dict[ReviewId, MessageState] = {}
         self._record_ids: set[RecordId] = set()
         self._playbooks: dict[PlaybookId, Playbook] = {}
+        self._customers: dict[CustomerId, Customer] = {}
+        self._not_covered: dict[ReviewId, NotCoveredRead] = {}
         self._auto_delete_policy: AutoDeletePolicy | None = None
 
     def create_review(self, row: ReviewRow) -> None:
@@ -309,6 +312,26 @@ class InMemoryReviewStore:
 
         return self._messages.get(review_id)
 
+    def save_not_covered_read(self, state: NotCoveredRead) -> None:
+        """Store the review's not-covered tick, replacing any stored record."""
+
+        self._check_aware(state.changed_at)
+        row = self._require_review(state.review_id)
+        self._not_covered[state.review_id] = state
+        self._rows[state.review_id] = dataclasses.replace(
+            row, last_change=max(row.last_change, state.changed_at)
+        )
+
+    def load_not_covered_read(self, review_id: ReviewId) -> NotCoveredRead | None:
+        """Return the not-covered record, or None."""
+
+        return self._not_covered.get(review_id)
+
+    def delete_not_covered_read(self, review_id: ReviewId) -> None:
+        """Remove the record; a missing one or review does nothing (I8), and the clock stays."""
+
+        self._not_covered.pop(review_id, None)
+
     def save_playbook(self, playbook: Playbook) -> None:
         """Store a playbook; a starter cannot be changed (Q-B5)."""
 
@@ -339,6 +362,31 @@ class InMemoryReviewStore:
             raise StarterPlaybookError({"playbook_id": playbook_id})
         del self._playbooks[playbook_id]
 
+    def save_customer(self, customer: Customer) -> None:
+        """Store a customer, replacing the one with the same id."""
+
+        self._customers[customer.id] = customer
+
+    def load_customer(self, customer_id: CustomerId) -> Customer | None:
+        """Return the customer, or None."""
+
+        return self._customers.get(customer_id)
+
+    def list_customers(self) -> tuple[Customer, ...]:
+        """Return every customer, sorted by folded name, then by id."""
+
+        return tuple(
+            sorted(self._customers.values(), key=lambda item: (item.name.casefold(), item.id))
+        )
+
+    def delete_customer(self, customer_id: CustomerId) -> None:
+        """Remove the customer and unlink its playbooks; a missing id does nothing (I8)."""
+
+        self._customers.pop(customer_id, None)
+        for playbook_id, playbook in list(self._playbooks.items()):
+            if playbook.customer_id == customer_id:
+                self._playbooks[playbook_id] = dataclasses.replace(playbook, customer_id=None)
+
     def load_auto_delete_policy(self) -> AutoDeletePolicy | None:
         """Return the stored policy, or None when none was saved."""
 
@@ -367,6 +415,7 @@ class InMemoryReviewStore:
         self._checks.pop(review_id, None)
         self._suggestions.pop(review_id, None)
         self._messages.pop(review_id, None)
+        self._not_covered.pop(review_id, None)
 
     def purge_expired(self, now: datetime, auto_delete_days: int) -> tuple[ReviewId, ...]:
         """Delete every review due under the auto-delete rules; return their ids, sorted.
