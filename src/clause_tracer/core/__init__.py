@@ -280,6 +280,7 @@ from clause_tracer.core.store_records import (
 from clause_tracer.core.units import convert_to_unit
 from clause_tracer.core.user_state import (
     MessageState,
+    NotCoveredRead,
     Suggestion,
     SuggestionFlag,
     SuggestionLevel,
@@ -380,6 +381,7 @@ __all__: list[str] = [
     "NoCreditError",
     "NoPrivateModelError",
     "NotCoveredClause",
+    "NotCoveredRead",
     "NotTextError",
     "NotUtf8Error",
     "NothingFound",

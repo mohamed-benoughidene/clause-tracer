@@ -34,6 +34,7 @@ from clause_tracer.core.store_records import (
 )
 from clause_tracer.core.user_state import (
     MessageState,
+    NotCoveredRead,
     Suggestion,
     SuggestionLevel,
     SuggestionState,
@@ -208,6 +209,17 @@ def make_message_state(review_id: str, changed_at: datetime) -> MessageState:
         text=Wording(text="Hello.", written_by=WrittenBy.CODE),
         original=None,
         labels_digest="0" * 64,
+        changed_at=changed_at,
+    )
+
+
+def make_not_covered_read(review_id: str, changed_at: datetime) -> NotCoveredRead:
+    """One fixed NotCoveredRead of 37 parts."""
+
+    return NotCoveredRead(
+        review_id=ReviewId(review_id),
+        schema_version=1,
+        count=37,
         changed_at=changed_at,
     )
 

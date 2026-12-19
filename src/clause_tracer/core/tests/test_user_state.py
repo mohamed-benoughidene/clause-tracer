@@ -8,6 +8,7 @@ import pytest
 from clause_tracer.core import (
     Level,
     MessageState,
+    NotCoveredRead,
     PositionId,
     Suggestion,
     SuggestionFlag,
@@ -16,7 +17,11 @@ from clause_tracer.core import (
     Wording,
     WrittenBy,
 )
-from clause_tracer.core.tests.shapes_for_tests import make_message_state, make_suggestion
+from clause_tracer.core.tests.shapes_for_tests import (
+    make_message_state,
+    make_not_covered_read,
+    make_suggestion,
+)
 
 CHANGED_AT = datetime(2026, 12, 18, 9, 0, tzinfo=UTC)
 
@@ -135,3 +140,28 @@ def test_shapes_are_frozen() -> None:
         _suggestion().state = SuggestionState.UNSURE  # type: ignore[misc]
     with pytest.raises(dataclasses.FrozenInstanceError):
         _message().text = Wording(text="Bye.", written_by=WrittenBy.CODE)  # type: ignore[misc]
+
+
+def _not_covered(**changes: object) -> NotCoveredRead:
+    return dataclasses.replace(
+        make_not_covered_read("r1", CHANGED_AT),
+        **changes,  # type: ignore[arg-type]
+    )
+
+
+def test_not_covered_read_builds() -> None:
+    assert _not_covered().count == 37
+
+
+def test_zero_count_builds() -> None:
+    assert _not_covered(count=0).count == 0
+
+
+def test_negative_count_raises() -> None:
+    with pytest.raises(ValueError, match="count must be 0 or more"):
+        _not_covered(count=-1)
+
+
+def test_not_covered_read_is_frozen() -> None:
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        _not_covered().count = 1  # type: ignore[misc]
