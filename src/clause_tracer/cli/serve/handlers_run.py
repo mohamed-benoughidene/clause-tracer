@@ -19,6 +19,7 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import rerun_in
 from clause_tracer.cli.rewrite import recheck_suggestions
 from clause_tracer.cli.runner import check_steps, run_sent_review, run_steps
+from clause_tracer.cli.serve.errors import ReviewRunning
 from clause_tracer.cli.serve.handlers_draft import _parties
 from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
@@ -45,6 +46,15 @@ def _row(engine: Engine, review_id: ReviewId) -> ReviewRow:
 def _gate(context: Context, engine: Engine, row: ReviewRow) -> None:
     steps = sent_steps_for(context.env, engine, row)
     _require_ai_client(context.env, engine, steps)
+
+
+def _refuse_while_running(context: Context, review_id: ReviewId) -> None:
+    """Refuse a second request for the review that runs now, before its status check."""
+
+    session = context.session
+    thread = session.run_thread
+    if thread is not None and thread.is_alive() and session.run_review == review_id:
+        raise ReviewRunning(review_id)
 
 
 def _work(context: Context, review_id: ReviewId) -> object:
@@ -102,6 +112,7 @@ def start_review(context: Context, params: Mapping[str, object]) -> Mapping[str,
     """Send a confirmed Draft, on the run thread."""
 
     review_id = need_review_id(params)
+    _refuse_while_running(context, review_id)
     engine = context.engine
     row = _row(engine, review_id)
     prepare_send(context.env, engine, row)
@@ -114,6 +125,7 @@ def resume_review(context: Context, params: Mapping[str, object]) -> Mapping[str
     """Carry on an interrupted or failed review, on the run thread."""
 
     review_id = need_review_id(params)
+    _refuse_while_running(context, review_id)
     engine = context.engine
     row = _row(engine, review_id)
     if row.status not in _RESUME_STATUSES:
@@ -130,6 +142,7 @@ def rerun_review(context: Context, params: Mapping[str, object]) -> Mapping[str,
     """Run a ready review again on the playbook as it is now, on the run thread."""
 
     review_id = need_review_id(params)
+    _refuse_while_running(context, review_id)
     parties = _parties(params, review_id)
     engine = context.engine
     planned = rerun_in(context.env, engine, review_id, parties)

@@ -6,7 +6,8 @@ Effects: writes protocol lines; keeps drafts and reviews in memory.
 """
 
 import json
-from typing import BinaryIO
+import threading
+from typing import BinaryIO, Protocol
 
 from clause_tracer import __version__
 from clause_tracer.cli.serve.errors import error_body
@@ -26,18 +27,32 @@ from clause_tracer.cli.serve.wire import (
 class FakeEngine:
     """Answers the requests of the plan from fixed in-memory values."""
 
-    def __init__(self, *, passphrase: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        passphrase: str | None = None,
+        saved_replies: bool = False,
+        gate: "_Gate | None" = None,
+    ) -> None:
         self._passphrase = passphrase
+        self._saved_replies = saved_replies
+        self._gate = gate
         self._drafts: dict[str, dict[str, object]] = {}
         self._reviews: dict[str, dict[str, object]] = {}
+        self._statuses: dict[str, str] = {}
         self._next_ask = 1
         self._reader: BinaryIO | None = None
         self._writer: BinaryIO | None = None
+        self._write_lock = threading.Lock()
+        self._run_lock = threading.Lock()
+        self._run_review: str | None = None
+        self._run_cancel = threading.Event()
 
     def _write(self, message: dict[str, object]) -> None:
-        assert self._writer is not None
-        self._writer.write(encode_line(message))
-        self._writer.flush()
+        with self._write_lock:
+            assert self._writer is not None
+            self._writer.write(encode_line(message))
+            self._writer.flush()
 
     def _fail(self, request_id: str | None, body: dict[str, object]) -> None:
         self._write({"type": "error", "id": request_id, "error": body})
@@ -61,6 +76,71 @@ class FakeEngine:
                 return value if isinstance(value, str) else None
             if isinstance(message, Request) and message.method == "cancel":
                 self._write({"type": "response", "id": message.id, "result": {"cancelling": False}})
+
+    def _cancel(self, request_id: str, params: dict[str, object]) -> None:
+        review_id = params.get("review_id")
+        with self._run_lock:
+            running = self._run_review
+        if running is None or review_id != running:
+            self._write({"type": "response", "id": request_id, "result": {"cancelling": False}})
+            return
+        self._run_cancel.set()
+        self._statuses[running] = "interrupted"
+        if self._gate is not None:
+            self._gate.open()
+        self._write({"type": "response", "id": request_id, "result": {"cancelling": True}})
+
+    def _start_run(self, request_id: str, method: str, review_id: str) -> None:
+        with self._run_lock:
+            running = self._run_review
+            if running is not None:
+                self._fail(
+                    request_id, {"code": "review_running", "context": {"review_id": running}}
+                )
+                return
+            if not self._saved_replies:
+                self._fail(request_id, {"code": "sending_closed", "context": {}})
+                return
+            if method == "resume_review" and self._statuses.get(review_id) != "interrupted":
+                self._fail(request_id, {"code": "not_interrupted", "context": {"id": review_id}})
+                return
+            self._run_review = review_id
+            self._run_cancel.clear()
+        self._write({"type": "response", "id": request_id, "result": {"started": True}})
+        threading.Thread(target=self._run, args=(review_id,), daemon=True).start()
+
+    def _run(self, review_id: str) -> None:
+        if self._gate is not None:
+            self._gate.wait()
+        cancelled = self._run_cancel.is_set()
+        with self._run_lock:
+            if self._run_review == review_id:
+                self._run_review = None
+        if cancelled:
+            self._write(
+                {
+                    "type": "event",
+                    "event": "review_interrupted",
+                    "review_id": review_id,
+                    "code": "review_cancelled",
+                    "step": "match",
+                    "index": 2,
+                }
+            )
+            return
+        for index, step in enumerate(("split", "match", "text"), start=1):
+            self._write(
+                {
+                    "type": "event",
+                    "event": "step_started",
+                    "review_id": review_id,
+                    "step": step,
+                    "index": index,
+                    "total": 3,
+                }
+            )
+        self._statuses[review_id] = "ready_to_check"
+        self._write({"type": "event", "event": "review_ready", "review_id": review_id})
 
     def serve(self, reader: BinaryIO, writer: BinaryIO) -> int:
         """Read lines until the end of input, and answer them."""
@@ -86,7 +166,7 @@ class FakeEngine:
                 )
                 continue
             if message.method == "cancel":
-                self._write({"type": "response", "id": message.id, "result": {"cancelling": False}})
+                self._cancel(message.id, message.params)
                 continue
             if first is None:
                 first = message
@@ -169,7 +249,7 @@ class FakeEngine:
                 if not _is_review_id(review_id):
                     self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
                     continue
-                self._fail(message.id, {"code": "sending_closed", "context": {}})
+                self._start_run(message.id, message.method, str(review_id))
                 continue
             if message.method == "update_draft":
                 review_id = message.params.get("review_id")
@@ -205,6 +285,14 @@ class FakeEngine:
                     "context": {"method": message.method[:40]},
                 },
             )
+
+
+class _Gate(Protocol):
+    """The test's gate: a run waits at it until the test opens it."""
+
+    def wait(self) -> None: ...
+
+    def open(self) -> None: ...
 
 
 def _is_review_id(value: object) -> bool:
