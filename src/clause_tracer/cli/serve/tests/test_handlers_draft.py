@@ -1,0 +1,306 @@
+"""Tests for the draft handlers (S12A-M3-T7)."""
+
+import dataclasses
+import io
+import shutil
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+
+from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.serve.channel import Channel
+from clause_tracer.cli.serve.errors import ServeRefusal
+from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
+from clause_tracer.cli.serve.session import Context, Session
+from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+from clause_tracer.cli.tests.env_for_tests import make_env
+from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
+from clause_tracer.core import (
+    RawKind,
+    ReviewId,
+    ReviewStatus,
+    UnreadableFileError,
+)
+
+
+@contextmanager
+def _context(tmp_path: Path, *, yes_no: bool = False, line: str | None = None) -> Iterator[Context]:
+    env = dataclasses.replace(
+        make_env(tmp_path),
+        ask_yes_no=lambda text: yes_no,
+        read_line=lambda prompt: line,
+    )
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        yield Context(engine=engine, env=env, channel=channel, session=session)
+
+
+def _file(tmp_path: Path) -> Path:
+    path = tmp_path / "contract.txt"
+    shutil.copyfile(SAMPLE_CONTRACT, path)
+    return path
+
+
+def _new_id() -> str:
+    return uuid.uuid4().hex
+
+
+def _parties(name: str = "Zebulon Quillfeather") -> list[dict[str, object]]:
+    return [{"name": name, "address": None, "yours": True}]
+
+
+def test_create_draft_makes_a_draft_with_counts(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        result = create_draft(context, {"review_id": _new_id(), "path": str(_file(tmp_path))})
+
+    assert result["status"] == ReviewStatus.DRAFT.value
+    assert result["clauses"] > 0  # type: ignore[operator]
+
+
+def test_create_draft_twice_makes_one_review(tmp_path: Path) -> None:
+    review_id = _new_id()
+    params = {"review_id": review_id, "path": str(_file(tmp_path))}
+    with _context(tmp_path) as context:
+        first = create_draft(context, params)
+        second = create_draft(context, params)
+        count = len(context.engine.store.list_reviews())
+
+    assert first == second
+    assert count == 1
+
+
+def test_create_draft_with_a_bad_id_is_32602(tmp_path: Path) -> None:
+    with _context(tmp_path) as context, pytest.raises(Fault) as raised:
+        create_draft(context, {"review_id": "nope", "path": str(_file(tmp_path))})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+
+
+def test_create_draft_missing_file_is_unreadable_file(tmp_path: Path) -> None:
+    with _context(tmp_path) as context, pytest.raises(UnreadableFileError):
+        create_draft(context, {"review_id": _new_id(), "path": str(tmp_path / "none.txt")})
+
+
+def test_create_draft_with_unknown_playbook_is_pick_playbook(tmp_path: Path) -> None:
+    with _context(tmp_path) as context, pytest.raises(CommandRefused) as raised:
+        create_draft(
+            context,
+            {"review_id": _new_id(), "path": str(_file(tmp_path)), "playbook_id": "nope"},
+        )
+
+    assert raised.value.key == "pick_playbook"
+
+
+def test_create_draft_with_parties_saves_them(tmp_path: Path) -> None:
+    review_id = _new_id()
+    with _context(tmp_path) as context:
+        create_draft(
+            context,
+            {"review_id": review_id, "path": str(_file(tmp_path)), "parties": _parties()},
+        )
+        saved = context.engine.store.load_raw(ReviewId(review_id), RawKind.PARTY_DETAILS)
+
+    assert len(saved) == 1
+
+
+def test_parties_with_no_name_is_party_needs_name(tmp_path: Path) -> None:
+    with _context(tmp_path) as context, pytest.raises(CommandRefused) as raised:
+        create_draft(
+            context,
+            {
+                "review_id": _new_id(),
+                "path": str(_file(tmp_path)),
+                "parties": _parties("   "),
+            },
+        )
+
+    assert raised.value.key == "party_needs_name"
+
+
+def test_parties_with_two_yours_is_refused(tmp_path: Path) -> None:
+    parties = [
+        {"name": "One", "address": None, "yours": True},
+        {"name": "Two", "address": None, "yours": True},
+    ]
+    with _context(tmp_path) as context, pytest.raises(CommandRefused):
+        create_draft(
+            context,
+            {"review_id": _new_id(), "path": str(_file(tmp_path)), "parties": parties},
+        )
+
+
+def _draft(context: Context, tmp_path: Path) -> str:
+    review_id = _new_id()
+    create_draft(context, {"review_id": review_id, "path": str(_file(tmp_path))})
+    return review_id
+
+
+def test_update_changes_the_playbook(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(
+            context,
+            {
+                "review_id": review_id,
+                "playbook_id": str(context.engine.store.list_playbooks()[0].id),
+            },
+        )
+        snapshots = context.engine.store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT)
+
+    assert snapshots
+
+
+def test_private_mode_off_asks_and_a_no_keeps_it(tmp_path: Path) -> None:
+    with _context(tmp_path, yes_no=False) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "private_mode": "off"})
+        row = context.engine.store.load_review(ReviewId(review_id))
+
+    assert row is not None
+    assert row.privacy_mode.value == "on"
+
+
+def test_private_mode_off_asks_and_a_yes_changes_it(tmp_path: Path) -> None:
+    with _context(tmp_path, yes_no=True) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "private_mode": "off"})
+        row = context.engine.store.load_review(ReviewId(review_id))
+
+    assert row is not None
+    assert row.privacy_mode.value == "off"
+
+
+def test_clause_fixes_change_the_clause_count(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        before = update_draft(context, {"review_id": review_id})["clauses"]
+        split = context.engine.store.load_latest_derived(ReviewId(review_id), "split")
+        assert split is not None
+        from clause_tracer.adapters.storage.codec import decode
+        from clause_tracer.core import Clause
+
+        clauses = decode(split.output, tuple[Clause, ...], part="derived")
+        offset = clauses[1].span.start + 1
+        after = update_draft(
+            context,
+            {"review_id": review_id, "clause_fixes": [{"kind": "split", "offset": offset}]},
+        )["clauses"]
+        joined = update_draft(
+            context,
+            {"review_id": review_id, "clause_fixes": [{"kind": "join", "offset": offset}]},
+        )["clauses"]
+
+    assert after == before + 1  # type: ignore[operator]
+    assert joined == before
+
+
+def test_a_bad_fix_is_bad_fix_and_saves_nothing(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        with pytest.raises(ServeRefusal) as raised:
+            update_draft(
+                context,
+                {"review_id": review_id, "clause_fixes": [{"kind": "join", "offset": 1}]},
+            )
+        saved = context.engine.store.load_raw(ReviewId(review_id), RawKind.CLAUSE_FIX)
+
+    assert raised.value.code == "bad_fix"
+    assert saved == ()
+
+
+def test_privacy_change_adds_an_item(tmp_path: Path) -> None:
+    with _context(tmp_path, line="payment") as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(
+            context,
+            {
+                "review_id": review_id,
+                "privacy_changes": [{"action": "add", "kind": "person"}],
+            },
+        )
+        saved = context.engine.store.load_raw(ReviewId(review_id), RawKind.PRIVACY_CORRECTION)
+
+    assert saved
+
+
+def test_confirm_then_a_change_makes_confirm_stale_on_the_next_confirm(tmp_path: Path) -> None:
+    with _context(tmp_path, line="payment") as context:
+        review_id = _new_id()
+        create_draft(
+            context,
+            {"review_id": review_id, "path": str(_file(tmp_path)), "parties": _parties()},
+        )
+        update_draft(context, {"review_id": review_id, "confirm": True})
+        update_draft(
+            context,
+            {
+                "review_id": review_id,
+                "privacy_changes": [{"action": "add", "kind": "person"}],
+            },
+        )
+        with pytest.raises(CommandRefused) as raised:
+            update_draft(context, {"review_id": review_id, "confirm": True})
+
+    assert raised.value.key == "confirm_stale"
+
+
+def test_update_of_a_ready_review_is_not_a_draft(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        context = Context(
+            engine=engine,
+            env=env,
+            channel=channel,
+            session=Session(env=env, channel=channel, methods={}),
+        )
+        with pytest.raises(CommandRefused) as raised:
+            update_draft(context, {"review_id": str(review_id)})
+
+    assert raised.value.key == "not_a_draft"
+
+
+def test_unknown_param_is_32602(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        with pytest.raises(Fault) as raised:
+            update_draft(context, {"review_id": review_id, "nope": 1})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+
+
+def test_order_of_effects(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _new_id()
+        create_draft(
+            context,
+            {"review_id": review_id, "path": str(_file(tmp_path)), "parties": _parties()},
+        )
+        split = context.engine.store.load_latest_derived(ReviewId(review_id), "split")
+        assert split is not None
+        from clause_tracer.adapters.storage.codec import decode
+        from clause_tracer.core import Clause
+
+        clauses = decode(split.output, tuple[Clause, ...], part="derived")
+        update_draft(
+            context,
+            {
+                "review_id": review_id,
+                "parties": _parties("Another Name"),
+                "clause_fixes": [{"kind": "split", "offset": clauses[1].span.start + 1}],
+                "confirm": True,
+            },
+        )
+        confirmed = context.engine.store.load_raw(
+            ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS
+        )
+        group = context.engine.store.load_latest_derived(ReviewId(review_id), "group")
+
+    assert confirmed
+    assert group is not None
+    assert confirmed[-1].payload == group.output

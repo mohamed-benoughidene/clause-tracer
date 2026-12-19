@@ -142,6 +142,55 @@ class FakeEngine:
                     {"code": "review_not_found", "context": {"review_id": review_id}},
                 )
                 continue
+            if message.method == "create_draft":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
+                    continue
+                self._drafts.setdefault(
+                    str(review_id),
+                    {"clauses": 1, "items": 1, "warnings": 0},
+                )
+                draft = self._drafts[str(review_id)]
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "review_id": review_id,
+                            "status": "draft",
+                            **draft,
+                        },
+                    }
+                )
+                continue
+            if message.method == "update_draft":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
+                    continue
+                if str(review_id) not in self._drafts:
+                    self._fail(
+                        message.id,
+                        {"code": "review_not_found", "context": {"review_id": review_id}},
+                    )
+                    continue
+                draft = self._drafts[str(review_id)]
+                fixes = message.params.get("clause_fixes")
+                if isinstance(fixes, list):
+                    draft["clauses"] = int(draft["clauses"]) + len(fixes)  # type: ignore[arg-type]
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "review_id": review_id,
+                            "status": "draft",
+                            **draft,
+                        },
+                    }
+                )
+                continue
             self._fail(
                 message.id,
                 {
