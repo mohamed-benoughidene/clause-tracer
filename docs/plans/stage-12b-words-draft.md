@@ -8,8 +8,8 @@ Voice rules used (ux-copy 1): the app never says "I"; an error is calm, says not
 
 | # | Decision | Recommendation | Why |
 | --- | --- | --- | --- |
-| A1 | Rate limit with a wait time or without (deck 4.6 has both). The events `review_interrupted` and `review_failed` carry `code`, `step` and `index` only; the wait in seconds is not sent. | The code `rate_limited` always shows the "no wait time" words. The words with a wait time wait for 12c, when the event can carry `retry_after_seconds`. | The page may not show a wait that it does not know. |
-| A2 | What the first stage shows (question 5). The engine runs 12 steps with the names `read`, `split`, `links`, `find`, `group`, `anonymise`, `sent_text`, `match`, `extract`, `judge`, `text`, `types`. | The page shows the four stages of the deck (4.6) and maps each step to one stage, table B. The first stage always reads "Reading the pages". The "(step 5)" of Spec 14.1 is not shown. | The deck's sub-lines already match these steps. |
+| A1 | Rate limit with a wait time or without (deck 4.6 has both). The events `review_interrupted` and `review_failed` carry `code`, `step` and `index` only; the wait in seconds is not sent. | The code `rate_limited` always shows the "no wait time" words. The words with a wait time wait for 12c, when the event can carry `retry_after_seconds`. If approved, the plan changes: S12B-M4-T3 maps five codes to states (not six), its test `test_failure_code_to_state` checks five, and the `rate-limit` element is never shown in 12b. | The page may not show a wait that it does not know. |
+| A2 | What the first stage shows (question 5). The engine runs 12 steps with the names `read`, `split`, `links`, `find`, `group`, `anonymise`, `sent_text`, `match`, `extract`, `judge`, `text`, `types`. | The page shows the four stages of the deck (4.6) and maps each step to one stage, table B. The first stage always reads "Reading the pages". | The deck's sub-lines already match these steps. This replaces the plan's recommendation for question 5 ("show the step name the engine reports"): if approved, part 6 question 5 changes to match, in the same commit. |
 | A3 | Which failure codes pick which running state. | Table C. Any other code opens the error page with that code. | Only these codes have words in the deck. |
 
 ## B. Steps to the four stages (running screen)
@@ -57,7 +57,7 @@ The heading, "Your files are safe" line, details block and way out stay as ux-co
 | `bad_fix` | That change doesn't fit this contract's text. Open the contract check again. |
 | `not_ready_to_check` | This review isn't ready for that yet. Open it from Reviews. |
 | `response_too_large` | The answer was too large to show. Nothing was lost. Click Try again. |
-| any code not in this table | Something went wrong. Nothing was lost. |
+| any code not in this table | No extra line. The heading, the reassurance and the code in the details block of ux-copy 4.16 are enough. |
 
 Sources: the codes of `src/clause_tracer/cli/serve/errors.py`, `session.py` (`response_too_large`), `handlers_draft.py` (`bad_fix`), `handlers_user.py` and `handlers_write.py` (`not_ready_to_check`), and the shell's own refusals (`bad_url`, `unknown_method`, `bad_params`, `request_too_large`, `paste_too_large`, `timeout`, `engine_gone`; plan S12B-M1-T4 to T6, S12B-M3-T0).
 
@@ -72,30 +72,34 @@ These go with the "blocks" and "warns" rows of ux-copy 4.3.
 | Pasted text too long to send (`paste_too_large`) | blocks | This text is too long to paste in one go. Paste only the pages you want reviewed. |
 | PDF over 400,000 characters of text | blocks | This PDF has 520,000 characters of text. The limit is 400,000. Paste only the pages you want reviewed. |
 | Over 50,000 hidden items | blocks | This file has 62,000 hidden items, such as hidden words and the places they are shown. The limit is 50,000. Choose another file, or paste the text. |
-| PDF with form fields | warns (small line) | Page 3 has form fields with text in them. Clause Tracer reads that text as part of the contract. |
-| PDF with comments or additions | warns (small line) | Page 3 has a comment, a text box, a stamp or a drawing. Clause Tracer reads their text as part of the contract. Check that page yourself. |
+| PDF with form fields (`pdf_form_fields`) | warns (small line) | Page 3 has filled form fields. Text typed into them isn't read, so check those fields yourself. |
+| PDF with comments or additions (`pdf_annotations`) | warns (small line) | Page 3 has comments or other additions, such as text boxes or stamps. Their words aren't read, so check them yourself. |
 
 The numbers in the rows are examples; the page fills in the real ones from the error's context (`words`, `chars`, `hidden_items`, and the page from the warning).
+
+The two PDF lines are the deck's own command-line words (ux-copy 4.19, the rows `pdf_form_fields` and `pdf_annotations`), used on the screen unchanged. They match `ingest/README.md`, Known limits: the text of a form field and the words of an addition are not in the document.
 
 Sources: `src/clause_tracer/ingest/limits.py` (50,000 words, 400,000 PDF characters, 50,000 hidden items), `_hidden_items.py` (what an item is), `ingest/README.md` (warnings `pdf_form_fields`, `pdf_annotations`), `_word_body.py` (`word_alt_chunk`), ux-copy 4.3 (the wording pattern "The limit is ...", "Paste only the pages you want reviewed").
 
 ## F. Privacy list refusals (privacy-check page)
 
+The deck's command-line words (ux-copy 4.19) are the source. The deck calls a row an "item" and joining two rows "join", so the screen does the same. The command text is taken out.
+
 | Code | Words |
 | --- | --- |
-| `keep_party` | Your party and the other party's name are replaced in every review, so they can't be left as they are. |
-| `bad_row` | That row isn't in the list any more. The list is shown again. |
-| `same_kind` | Two rows can only be joined when both are the same kind, for example two people. |
-| `same_row` | Pick two different rows to join. |
-| `split_one` | This row has one name only, so there is nothing to split. |
-| `bad_variant` | That spelling isn't in this row any more. The list is shown again. |
-| `confirm_stale` | The list changed while you were looking at it. Check it again, then start the review. |
+| `keep_party` | Item [row] comes from the party details, so it's always replaced. |
+| `bad_row` | There is no item [row] in the list. |
+| `same_kind` | Items [first] and [second] are different kinds, so they can't be joined. Join two items of the same kind. |
+| `same_row` | Both are the same item. Pick two different items. |
+| `split_one` | Item [row] has only one name, so it can't be split. Pick an item with two names or more. |
+| `bad_variant` | Item [row] has no such name. |
+| `confirm_stale` | The list changed while you were looking at it. Check it again, then start the review. (The page reads the list again.) |
 | `party_needs_name` | Each party needs a name. Add the name the contract uses. |
 
-Sources: the refusal codes of `update_draft` in `src/clause_tracer/cli/serve/handlers_draft.py` and the plan S12B-M4-T2. Check each against the code before approval: the strings above describe the behaviour the plan names, not a message the engine sends (the engine sends codes only).
+Sources: ux-copy 4.19 rows `keep_party`, `bad_row`, `same_kind`, `same_row`, `split_one`, `bad_variant`; the codes in `src/clause_tracer/cli/commands.py`. `confirm_stale` and `party_needs_name` are new on screen (the deck has command-line words for them, ux-copy 4.19; the owner may prefer those without the command text). Only `confirm_stale` makes the page read the list again, as S12B-M4-T2 says.
 
 ## G. What the owner can say
 
 - Approve all, or name a row to change.
-- Decide A1 and A2 (yes or no each).
+- Decide A1 and A2 (yes or no each). A2 also edits Spec 14.1 (drop "(step 5)") and the deck 4.6, which loses the two lines the engine does not report: "Checking each quote against the contract" and "Picking labels from the numbers" (the owner commit makes these edits, so the deck, the page and the spec match).
 - After approval: the lead agent moves the rows into `docs/ux-copy.md` and `shell/pages/js/words.js` in one owner-approved commit, runs `scripts/copy_lint.py`, and ticks S12B-M3-T2.
