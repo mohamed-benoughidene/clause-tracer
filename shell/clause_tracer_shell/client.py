@@ -78,6 +78,7 @@ class EngineClient:
         self._process: subprocess.Popen[bytes] | None = None
         self._reader: threading.Thread | None = None
         self._lock = threading.Lock()
+        self._write_lock = threading.Lock()
         self._condition = threading.Condition()
         self._next_id = 0
         self._waiters: dict[str, _Waiter] = {}
@@ -116,14 +117,17 @@ class EngineClient:
         timeout: float = 120.0,
     ) -> Mapping[str, object]:
         """Send one request and return its result."""
-        with self._lock:
-            if self._process is None or self._process.poll() is not None:
-                raise EngineError("engine_gone", {})
-            self._next_id += 1
-            request_id = f"c{self._next_id}"
-            waiter = _Waiter()
-            self._waiters[request_id] = waiter
-            self._write_locked(encode_request(request_id, method, params))
+        with self._condition:
+            gone = self._gone
+            with self._lock:
+                if gone or self._process is None or self._process.poll() is not None:
+                    raise EngineError("engine_gone", {})
+                self._next_id += 1
+                request_id = f"c{self._next_id}"
+                waiter = _Waiter()
+                self._waiters[request_id] = waiter
+        with self._write_lock:
+            self._write(encode_request(request_id, method, params))
         if not waiter.done.wait(timeout):
             with self._lock:
                 self._waiters.pop(request_id, None)
@@ -180,7 +184,8 @@ class EngineClient:
     def hello_result(self) -> Mapping[str, object]:
         return self._hello
 
-    def _write_locked(self, line: bytes) -> None:
+    def _write(self, line: bytes) -> None:
+        """Write one line; the caller holds `_write_lock`."""
         process = self._process
         if process is None or process.stdin is None:
             raise EngineError("engine_gone", {})
@@ -248,16 +253,12 @@ class EngineClient:
         if handler is None:
             result: Mapping[str, object] = {"cancelled": True}
         else:
-            result = handler(kind, body)
-        with self._lock:
-            process = self._process
-            if process is None or process.stdin is None:
-                return
             try:
-                process.stdin.write(encode_answer(ask_id, result))
-                process.stdin.flush()
-            except (OSError, ValueError):
-                return
+                result = handler(kind, body)
+            except Exception:
+                result = {"cancelled": True}
+        with self._write_lock, contextlib.suppress(EngineError):
+            self._write(encode_answer(ask_id, result))
 
     def _start_ask(self, body: Mapping[str, object]) -> None:
         ask_id = body.get("id")

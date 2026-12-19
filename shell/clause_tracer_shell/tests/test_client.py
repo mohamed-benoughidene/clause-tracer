@@ -2,7 +2,8 @@
 
 import sys
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,60 @@ while True:
         body = {"type": "error", "id": None, "error": error}
     sys.stdout.write(json.dumps({"protocol_version": "1.0.0", **body}) + "\\n")
     sys.stdout.flush()
+"""
+
+
+# An engine that answers `hello`, closes its output and stays alive.
+_END_WITHOUT_EXIT_ENGINE = """
+import json, os, sys, time
+line = sys.stdin.buffer.readline()
+message = json.loads(line)
+result = {"protocol_version": "1.0.0", "app_version": "t", "store": "ready"}
+body = {"protocol_version": "1.0.0", "type": "response", "id": message["id"], "result": result}
+sys.stdout.write(json.dumps(body) + "\\n")
+sys.stdout.flush()
+os.close(1)
+time.sleep(60)
+"""
+
+# An engine that writes two large replies while a large request is being written.
+_FLOOD_ENGINE = """
+import json, sys
+
+_BIG = "x" * 200_000
+
+
+def _write(message):
+    message["protocol_version"] = "1.0.0"
+    sys.stdout.write(json.dumps(message) + "\\n")
+    sys.stdout.flush()
+
+
+while True:
+    line = sys.stdin.buffer.readline()
+    if not line:
+        break
+    message = json.loads(line)
+    if message.get("type") != "request":
+        continue
+    request_id = message["id"]
+    method = message["method"]
+    if method == "hello":
+        result = {"protocol_version": "1.0.0", "app_version": "t", "store": "ready"}
+        _write({"type": "response", "id": request_id, "result": result})
+    elif method == "flood_on_next":
+        _write({"type": "event", "event": "started", "data": {}})
+        first = sys.stdin.buffer.read(1)
+        _write({"type": "response", "id": "unknown", "result": {"data": _BIG}})
+        _write({"type": "response", "id": "unknown", "result": {"data": _BIG}})
+        rest = sys.stdin.buffer.readline()
+        big = json.loads(first + rest)
+        length = len(big["params"]["text"])
+        _write({"type": "response", "id": big["id"], "result": {"length": length}})
+        _write({"type": "response", "id": request_id, "result": {}})
+    else:
+        error = {"code": -32601, "context": {"method": method}}
+        _write({"type": "error", "id": request_id, "error": error})
 """
 
 
@@ -169,11 +224,38 @@ def test_ask_is_answered() -> None:
         client.close()
 
 
+def _raise_handler(_kind: str, _body: Mapping[str, object]) -> Mapping[str, object]:
+    raise RuntimeError("the handler failed")
+
+
+def test_ask_handler_exception_answers_cancelled() -> None:
+    client = EngineClient(fake_engine_command(), on_ask=_raise_handler)
+    client.start("t")
+    try:
+        assert client.call("ask_me", {}, timeout=5) == {"echo": {"cancelled": True}}
+    finally:
+        client.close()
+
+
 def test_engine_death_wakes_a_call(client: EngineClient) -> None:
     with pytest.raises(EngineError) as raised:
         client.call("die", {})
 
     assert raised.value.code == "engine_gone"
+
+
+def test_call_after_the_reader_saw_the_end_raises_engine_gone(tmp_path: Path) -> None:
+    command = _script_command(tmp_path, _END_WITHOUT_EXIT_ENGINE)
+    client = EngineClient(command)
+    client.start("t")
+    try:
+        events, _last = client.events_after(0, 5)
+        assert [event["event"] for event in events] == ["engine_gone"]
+        with pytest.raises(EngineError) as raised:
+            client.call("get_settings", {}, timeout=5)
+        assert raised.value.code == "engine_gone"
+    finally:
+        client.close(grace=0.5)
 
 
 def test_close_ends_the_process() -> None:
@@ -210,3 +292,32 @@ def test_two_calls_from_two_threads(client: EngineClient) -> None:
         thread.join()
 
     assert problems == []
+
+
+def test_large_request_during_a_large_reply_does_not_stall(tmp_path: Path) -> None:
+    command = _script_command(tmp_path, _FLOOD_ENGINE)
+    client = EngineClient(command)
+    client.start("t")
+    flood = threading.Thread(target=client.call, args=("flood_on_next", {}), daemon=True)
+    big = threading.Thread(
+        target=client.call,
+        args=("echo_big", {"text": "x" * 200_000}),
+        daemon=True,
+    )
+    try:
+        flood.start()
+        events, _last = client.events_after(0, 5)
+        assert [event["event"] for event in events] == ["started"]
+        started = time.monotonic()
+        big.start()
+        big.join(10)
+        flood.join(10)
+        assert not big.is_alive()
+        assert not flood.is_alive()
+        assert time.monotonic() - started < 10
+    finally:
+        if big.is_alive() or flood.is_alive():
+            process = client._process
+            if process is not None:
+                process.kill()
+        client.close(grace=0.5)
