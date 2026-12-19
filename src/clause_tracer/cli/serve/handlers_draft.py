@@ -23,7 +23,7 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.pipeline import draft_steps
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve.errors import ServeRefusal
-from clause_tracer.cli.serve.params import need_review_id, need_str, optional_str
+from clause_tracer.cli.serve.params import need_review_id, optional_str
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.starter import STARTER_ID
@@ -47,10 +47,10 @@ from clause_tracer.core import (
     ReviewStatus,
     UnreadableFileError,
 )
-from clause_tracer.ingest import split_clauses_with_fixes
+from clause_tracer.ingest import read_pasted_text, split_clauses_with_fixes
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
 
-_CREATE_KEYS = frozenset({"review_id", "path", "playbook_id", "parties"})
+_CREATE_KEYS = frozenset({"review_id", "path", "text", "playbook_id", "parties"})
 _UPDATE_KEYS = frozenset(
     {
         "review_id",
@@ -106,6 +106,13 @@ def _read_source(env: CliEnv, path: Path) -> tuple[bytes, str, Document]:
     return data, name, env.reader(data, name=name)
 
 
+def _read_pasted(env: CliEnv, text: str) -> tuple[bytes, str, Document]:
+    data = text.encode("utf-8")
+    if len(data) > MAX_FILE_BYTES:
+        raise InputTooLargeError({"size_bytes": len(data), "limit_bytes": MAX_FILE_BYTES})
+    return data, "", read_pasted_text(text)
+
+
 def _latest(engine: Engine, review_id: ReviewId, step: str, shape: object) -> object | None:
     record = engine.store.load_latest_derived(review_id, step)
     if record is None:
@@ -154,7 +161,10 @@ def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
 
     _check_keys(params, _CREATE_KEYS)
     review_id = need_review_id(params)
-    path = Path(need_str(params, "path"))
+    path = optional_str(params, "path")
+    text = optional_str(params, "text")
+    if (path is None) == (text is None):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "path"})
     playbook_id = PlaybookId(optional_str(params, "playbook_id") or str(STARTER_ID))
     parties = _parties(params, review_id)
     engine = context.engine
@@ -163,7 +173,11 @@ def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
         return _draft_result(engine, review_id)
     if engine.store.load_playbook(playbook_id) is None:
         raise CommandRefused("pick_playbook", {"id": review_id})
-    data, name, document = _read_source(env, path)
+    if path is not None:
+        data, name, document = _read_source(env, Path(path))
+    else:
+        assert text is not None
+        data, name, document = _read_pasted(env, text)
     make_draft(
         env,
         engine,
