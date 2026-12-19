@@ -265,7 +265,12 @@ class FakeEngine:
                 draft = self._drafts[str(review_id)]
                 fixes = message.params.get("clause_fixes")
                 if isinstance(fixes, list):
-                    draft["clauses"] = int(draft["clauses"]) + len(fixes)  # type: ignore[arg-type]
+                    for fix in fixes:
+                        is_join = isinstance(fix, dict) and fix.get("kind") == "join"
+                        if is_join:
+                            draft["clauses"] = max(1, int(draft["clauses"]) - 1)  # type: ignore[arg-type]
+                        else:
+                            draft["clauses"] = int(draft["clauses"]) + 1  # type: ignore[arg-type]
                 self._write(
                     {
                         "type": "response",

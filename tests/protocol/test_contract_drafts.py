@@ -5,6 +5,7 @@ from pathlib import Path
 
 from clause_tracer.cli.serve.wire import PROTOCOL_VERSION
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
+from clause_tracer.ingest import read_file, split_clauses
 from tests.protocol.launchers import Launcher
 
 
@@ -70,5 +71,38 @@ def test_update_draft_refuses_a_missing_review_with_review_not_found(
         running.send(_request("r1", "update_draft", {"review_id": uuid.uuid4().hex}))
         response, _ = running.read_until_response("r1")
         assert response["error"]["code"] == "review_not_found"  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+def _a_split_offset() -> int:
+    data = SAMPLE_CONTRACT.read_bytes()
+    document = read_file(data, name=SAMPLE_CONTRACT.name)
+    clauses = split_clauses(document)
+    return clauses[0].span.start + 1
+
+
+def test_clause_fix_changes_the_counts(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        review_id = uuid.uuid4().hex
+        first = _create(running, review_id, _file(tmp_path))
+        before = first["result"]
+        assert isinstance(before, dict)
+        running.send(
+            _request(
+                "r2",
+                "update_draft",
+                {
+                    "review_id": review_id,
+                    "clause_fixes": [{"kind": "split", "offset": _a_split_offset()}],
+                },
+            )
+        )
+        response, _ = running.read_until_response("r2")
+        after = response["result"]
+        assert isinstance(after, dict)
+        assert after["clauses"] == before["clauses"] + 1  # type: ignore[operator]
     finally:
         running.stop()
