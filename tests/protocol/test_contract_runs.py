@@ -4,6 +4,8 @@ import time
 import uuid
 from pathlib import Path
 
+import pytest
+
 from clause_tracer.cli.serve.events_out import has_money_key
 from clause_tracer.cli.serve.wire import PROTOCOL_VERSION
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
@@ -134,6 +136,7 @@ def test_a_review_runs_to_ready_and_the_events_arrive_in_order(
         running.stop()
 
 
+@pytest.mark.launchers("fake", "real")
 def test_second_start_is_review_running(launcher: Launcher, tmp_path: Path) -> None:
     gate = RunGate()
     running = launcher.start(tmp_path, saved_replies=True, gate=gate)
@@ -151,6 +154,7 @@ def test_second_start_is_review_running(launcher: Launcher, tmp_path: Path) -> N
         running.stop()
 
 
+@pytest.mark.launchers("fake", "real")
 def test_cancel_stops_a_run(launcher: Launcher, tmp_path: Path) -> None:
     gate = RunGate()
     running = launcher.start(tmp_path, saved_replies=True, gate=gate)
@@ -168,6 +172,7 @@ def test_cancel_stops_a_run(launcher: Launcher, tmp_path: Path) -> None:
         running.stop()
 
 
+@pytest.mark.launchers("fake", "real")
 def test_resume_after_cancel_finishes(launcher: Launcher, tmp_path: Path) -> None:
     gate = RunGate()
     running = launcher.start(tmp_path, saved_replies=True, gate=gate)

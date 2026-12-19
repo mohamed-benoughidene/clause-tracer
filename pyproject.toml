@@ -111,6 +111,8 @@ markers = [
     "timing: a measurement, not a check; run with -m timing (S5-M4-T3)",
     "real_keyring: uses this computer's real password store; run only with -m real_keyring and CLAUSE_TRACER_REAL_KEYRING=1 (S6-M2-T5)",
     "real_model: loads the spaCy model and runs Presidio; run only with -m real_model (S7-M2-T2)",
+    "launchers: the launchers a contract test runs on (S12A-M6-T1)",
+    "real_only: a contract test that compares values; skipped on the fake engine (S12A-M2-T8)",
 ]
 
 [tool.importlinter]
