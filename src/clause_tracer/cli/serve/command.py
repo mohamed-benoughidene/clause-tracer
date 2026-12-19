@@ -5,12 +5,19 @@ Output:  the exit code of the session.
 Effects: takes over the process streams, then runs the engine session.
 """
 
+import os
+from pathlib import Path
+
 from clause_tracer.cli._wiring import build_cli_env
 from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.methods import METHODS
 from clause_tracer.cli.serve.session import Session
 from clause_tracer.cli.serve.streams import take_over_streams
+from clause_tracer.cli.settings_file import load_settings
+
+_STRAY_PRINT = "CLAUSE_TRACER_TEST_STRAY_PRINT"
 
 
 def serve(env: CliEnv | None = None) -> int:
@@ -18,5 +25,28 @@ def serve(env: CliEnv | None = None) -> int:
 
     protocol = take_over_streams()
     chosen = env if env is not None else build_cli_env()
+    stray = _stray_print_hook()
+    if stray:
+        print("stray")
+        os.write(1, b"stray fd\n")
     channel = Channel(protocol.writer)
-    return int(Session(env=chosen, channel=channel, methods=METHODS).run(protocol.reader))
+    code = int(Session(env=chosen, channel=channel, methods=METHODS).run(protocol.reader))
+    if stray:
+        _write_to_log(chosen, "stray hook ran")
+    return code
+
+
+def _stray_print_hook() -> bool:
+    """True only in a test that asks for a stray print (never in a real run)."""
+
+    asked = os.environ.get(_STRAY_PRINT) == "1"
+    under_test = "PYTEST_CURRENT_TEST" in os.environ
+    return asked and under_test
+
+
+def _write_to_log(env: CliEnv, text: str) -> None:
+    data_dir = Path(load_settings(env.settings_path).data_dir)
+    log = data_dir / LOG_DIR_NAME / LOG_FILE_NAME
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as file:
+        file.write(text + "\n")
