@@ -107,5 +107,15 @@
     if (window.CT && window.CT.toast) window.CT.toast(text);
   }
 
+  function goToError(code) {
+    window.location.href = "error.html?code=" + encodeURIComponent(code);
+  }
+
+  // A rejection that no page handled still ends on the error page, with its code.
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    goToError(reason && reason.code ? String(reason.code) : "unknown");
+  });
+
   window.CT_LIVE = { render, on, setStates, toast };
 })();
