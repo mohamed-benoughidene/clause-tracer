@@ -39,6 +39,7 @@ from clause_tracer.core.tests.shapes_for_tests import (
     make_customer,
     make_derived_record,
     make_message_state,
+    make_not_covered_read,
     make_playbook,
     make_position_check,
     make_raw_record,
@@ -916,3 +917,73 @@ def test_delete_customer_keeps_other_customers(review_store: ReviewStore) -> Non
     review_store.save_customer(second)
     review_store.delete_customer(CustomerId("c1"))
     assert review_store.list_customers() == (second,)
+
+
+def test_not_covered_read_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    state = make_not_covered_read("review-1", NOW)
+    review_store.save_not_covered_read(state)
+    assert review_store.load_not_covered_read(ReviewId("review-1")) == state
+
+
+def test_missing_not_covered_read_is_none(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    assert review_store.load_not_covered_read(ReviewId("review-1")) is None
+
+
+def test_saving_a_not_covered_read_again_replaces_it(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_not_covered_read(make_not_covered_read("review-1", NOW))
+    changed = dataclasses.replace(
+        make_not_covered_read("review-1", NOW + timedelta(minutes=1)), count=36
+    )
+    review_store.save_not_covered_read(changed)
+    assert review_store.load_not_covered_read(ReviewId("review-1")) == changed
+
+
+def test_not_covered_read_restarts_the_clock(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_not_covered_read(make_not_covered_read("review-1", NOW + timedelta(days=2)))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=2)
+
+
+def test_not_covered_read_for_a_missing_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_not_covered_read(make_not_covered_read("review-1", NOW))
+
+
+def test_not_covered_read_with_a_naive_time_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    naive = NOW.replace(tzinfo=None)
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.save_not_covered_read(make_not_covered_read("review-1", naive))
+    assert review_store.load_not_covered_read(ReviewId("review-1")) is None
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_delete_not_covered_read_removes_it_and_keeps_the_clock(
+    review_store: ReviewStore,
+) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_not_covered_read(make_not_covered_read("review-1", NOW + timedelta(days=2)))
+    review_store.delete_not_covered_read(ReviewId("review-1"))
+    assert review_store.load_not_covered_read(ReviewId("review-1")) is None
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None and row.last_change == NOW + timedelta(days=2)
+
+
+def test_delete_missing_not_covered_read_does_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    before = review_store.load_review(ReviewId("review-1"))
+    review_store.delete_not_covered_read(ReviewId("review-1"))
+    review_store.delete_not_covered_read(ReviewId("no-such-review"))
+    assert review_store.load_review(ReviewId("review-1")) == before
+
+
+def test_delete_review_removes_the_not_covered_read(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_not_covered_read(make_not_covered_read("review-1", NOW))
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_not_covered_read(ReviewId("review-1")) is None

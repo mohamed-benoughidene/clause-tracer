@@ -30,6 +30,7 @@ from clause_tracer.core import (
     DerivedRecord,
     DuplicateRecordError,
     MessageState,
+    NotCoveredRead,
     Playbook,
     PlaybookId,
     PositionCheck,
@@ -62,7 +63,14 @@ class SqlCipherReviewStore:
                 str(row[0])
                 for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
             }
-            for table in ("records", "position_checks", "suggestions", "message_states", "reviews"):
+            for table in (
+                "records",
+                "position_checks",
+                "suggestions",
+                "message_states",
+                "not_covered_reads",
+                "reviews",
+            ):
                 if table not in stored_tables:
                     continue
                 database.execute(
@@ -446,6 +454,62 @@ class SqlCipherReviewStore:
             part="message_state",
         )
 
+    def save_not_covered_read(self, state: NotCoveredRead) -> None:
+        """Store the review's not-covered tick, replacing any stored record."""
+
+        self._check_aware(state.changed_at)
+        with self._database.transaction():
+            review_key = self._require_key(state.review_id)
+            row = self._require_row(state.review_id)
+            new_row = dataclasses.replace(row, last_change=max(row.last_change, state.changed_at))
+            blob = self._seal(
+                review_key,
+                "not_covered_reads",
+                state.review_id,
+                "not_covered_read",
+                state.schema_version,
+                state,
+            )
+            self._database.execute(
+                "INSERT INTO not_covered_reads (review_id, schema_version, blob) "
+                "VALUES (?, ?, ?) "
+                "ON CONFLICT (review_id) DO UPDATE SET "
+                "schema_version = excluded.schema_version, blob = excluded.blob",
+                (state.review_id, state.schema_version, blob),
+            )
+            self._write_row(review_key, new_row)
+
+    def load_not_covered_read(self, review_id: ReviewId) -> NotCoveredRead | None:
+        """Return the not-covered record, or None."""
+
+        review_key = self._key(review_id)
+        if review_key is None:
+            return None
+        rows = self._database.execute(
+            "SELECT schema_version, blob FROM not_covered_reads WHERE review_id = ?",
+            (review_id,),
+        )
+        if not rows:
+            return None
+        return decode(
+            open_sealed(
+                review_key,
+                associated_data(
+                    "not_covered_reads", review_id, "not_covered_read", int(rows[0][0])
+                ),
+                bytes(rows[0][1]),
+            ),
+            NotCoveredRead,
+            part="not_covered_read",
+        )
+
+    def delete_not_covered_read(self, review_id: ReviewId) -> None:
+        """Remove the record; a missing one or review does nothing (I8), and the clock stays."""
+
+        if not self._has_key(review_id):
+            return
+        self._database.execute("DELETE FROM not_covered_reads WHERE review_id = ?", (review_id,))
+
     def save_playbook(self, playbook: Playbook) -> None:
         """Store a playbook; a starter cannot be changed (Q-B5)."""
 
@@ -608,7 +672,14 @@ class SqlCipherReviewStore:
         self._database.execute("DELETE FROM review_keys WHERE review_id = ?", (review_id,))
 
     def _delete_rows(self, review_id: ReviewId) -> None:
-        for table in ("records", "position_checks", "suggestions", "message_states", "reviews"):
+        for table in (
+            "records",
+            "position_checks",
+            "suggestions",
+            "message_states",
+            "not_covered_reads",
+            "reviews",
+        ):
             self._database.execute(f"DELETE FROM {table} WHERE review_id = ?", (review_id,))
 
     def _derived_rows(
