@@ -172,6 +172,14 @@ def _say_to(env: CliEnv) -> Callable[[str], None]:
 
 
 def _events_to(env: CliEnv, logger: logging.Logger) -> EventSink:
+    given = env.event_sink
+    if given is not None:
+
+        def to_sink(event: Event) -> None:
+            given(event)
+            log_event(logger, event)
+
+        return to_sink
     to_stream = stream_sink(env.stderr)
 
     def sink(event: Event) -> None:

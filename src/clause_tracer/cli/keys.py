@@ -9,7 +9,7 @@ import getpass
 import sys
 import warnings
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from clause_tracer.adapters.keyring import (
@@ -58,6 +58,7 @@ class OpenedStore:
     store: SqlCipherReviewStore
     secrets: SecretStore
     key_source: KeySourceRecord
+    master_key: bytes = field(repr=False)
 
 
 def terminal_passphrase(prompt: str) -> str:
@@ -122,7 +123,13 @@ def open_or_create_store(
         )
     key, record = _new_store_record(keyring_store=keyring_store, ask=ask, say=say)
     database = create_database(data_dir, key, record)
-    return _opened(database, record, keyring_store=keyring_store, input_classes=input_classes)
+    return _opened(
+        database,
+        record,
+        keyring_store=keyring_store,
+        input_classes=input_classes,
+        master_key=key,
+    )
 
 
 def _new_store_record(
@@ -189,7 +196,13 @@ def _open_existing(
         _check_passphrase(typed)
         key = unwrap_master_key(wrap, typed)
     database = open_database(data_dir, key)
-    return _opened(database, record, keyring_store=keyring_store, input_classes=input_classes)
+    return _opened(
+        database,
+        record,
+        keyring_store=keyring_store,
+        input_classes=input_classes,
+        master_key=key,
+    )
 
 
 def _opened(
@@ -198,12 +211,14 @@ def _opened(
     *,
     keyring_store: KeyringSecretStore,
     input_classes: Mapping[str, type[StepInputs]],
+    master_key: bytes,
 ) -> OpenedStore:
     return OpenedStore(
         database=database,
         store=SqlCipherReviewStore(database, input_classes=input_classes),
         secrets=secret_store_for(record, keyring_store=keyring_store, database=database),
         key_source=record,
+        master_key=master_key,
     )
 
 
