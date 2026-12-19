@@ -25,6 +25,7 @@ from clause_tracer.cli.logs import is_closed_output, report_error
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_command import report
 from clause_tracer.cli.rerun import rerun
+from clause_tracer.cli.serve.command import serve
 from clause_tracer.cli.words import message_line
 from clause_tracer.core import (
     ClauseTracerError,
@@ -42,6 +43,8 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
     if args.command is None:
         parser.print_help()
         return 0
+    if args.command == "serve":
+        return serve(env)
     chosen = env or build_cli_env()
     review_id = ReviewId(getattr(args, "review", None) or "")
     try:
@@ -198,6 +201,8 @@ def _parser() -> argparse.ArgumentParser:
     report_command.add_argument("--include-notes", action="store_true")
     report_command.add_argument("--format", choices=("summary", "full"), default="summary")
     commands.add_parser("list")
+    serve_command = commands.add_parser("serve")
+    serve_command.add_argument("--stdio", action="store_true", required=True)
     return parser
 
 
