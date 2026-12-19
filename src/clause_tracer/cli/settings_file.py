@@ -68,6 +68,9 @@ class _SettingsFile(BaseModel):
     auto_delete_days: Literal[7, 30, 90] = 30
     data_dir: str | None = None
     log_level: Literal["error", "warning", "info", "debug"] = "info"
+    theme: Literal["system", "light", "dark"] = "system"
+    text_size: Literal[100, 125, 150, 200] = 100
+    notify_when_done: bool = True
 
 
 def load_settings(path: Path) -> Settings:
@@ -87,6 +90,9 @@ def load_settings(path: Path) -> Settings:
         auto_delete_days=file.auto_delete_days,
         data_dir=file.data_dir or str(default_data_dir()),
         log_level=file.log_level,
+        theme=file.theme,
+        text_size=file.text_size,
+        notify_when_done=file.notify_when_done,
     )
 
 

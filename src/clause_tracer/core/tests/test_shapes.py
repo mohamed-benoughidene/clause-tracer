@@ -253,6 +253,9 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
         "auto_delete_days",
         "data_dir",
         "log_level",
+        "theme",
+        "text_size",
+        "notify_when_done",
     ),
     ReviewRow: (
         "review_id",

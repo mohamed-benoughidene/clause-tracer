@@ -44,6 +44,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "Settings.step_models",
         "Settings.data_dir",
         "Settings.log_level",
+        "Settings.theme",
         # The AI's raw reply and the prompt, kept exactly (D8).
         "AiReply.text",
         "PromptMessage.role",

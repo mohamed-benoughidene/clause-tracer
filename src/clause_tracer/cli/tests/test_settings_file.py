@@ -1,5 +1,6 @@
 """The settings file (S6-M4-T5, open question 8)."""
 
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -73,6 +74,29 @@ def test_values_are_read(folders: Path) -> None:
         data_dir=str(folders / "store"),
         log_level="debug",
     )
+
+
+def test_new_settings_are_read(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"theme": "dark", "text_size": 150, "notify_when_done": False})
+    expected = dataclasses.replace(_defaults(), theme="dark", text_size=150, notify_when_done=False)
+    assert load_settings(path) == expected
+
+
+def test_theme_not_offered_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"theme": "blue"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "theme"}
+
+
+def test_text_size_as_a_string_is_refused(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"text_size": "150"})
+    with pytest.raises(ConfigError) as raised:
+        load_settings(path)
+    assert raised.value.context == {"setting": "text_size"}
 
 
 def test_unknown_setting_is_refused(folders: Path) -> None:
