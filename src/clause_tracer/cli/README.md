@@ -4,7 +4,7 @@ Wires the modules together and is the only place that reads files, prints and st
 
 ## Commands
 
-`main` in `__main__.py` parses eight subcommands and returns an exit code. `build_cli_env` in `_wiring.py` builds the real `CliEnv`, and a test passes its own `CliEnv` instead.
+`main` in `__main__.py` parses nine subcommands and returns an exit code. `build_cli_env` in `_wiring.py` builds the real `CliEnv`, and a test passes its own `CliEnv` instead.
 
 | Command | Flags | What it does |
 | --- | --- | --- |
@@ -16,8 +16,11 @@ Wires the modules together and is the only place that reads files, prints and st
 | `report` | `--review <id>`, `--output <file>`, `--force`, `--include-notes`, `--format <summary or full>` | Saves the report of a finished review as a PDF (`report_command.py`). The default `summary` format is the summary report; `full` is the whole contract with its confirmed quotes highlighted, a key of the labels, then the Missing, Not covered and Suggestions lists (`report_full_input.py`, `report_full.py`). `review_parts.py` loads its saved steps, `report_input.py` builds the input with the real names put back, and `report_file.py` writes the file safely. It makes no AI call and needs no key. It prints `report_saved` on standard output, and the unencrypted-file notice, the unchecked notice and the missing-character notice on standard error. It refuses with `report_not_ready` when a step is missing, and with `report_exists` or `report_folder_missing` before it writes. |
 | `list` | none | Prints one line per review, sorted by id, and changes nothing. The name appears only on a terminal. |
 | `key` | `set` or `check` | `set` asks for the OpenRouter key and saves it in the system password store. `check` asks OpenRouter whether it accepts the saved key, and reads the HTTP status only: no account detail is shown. |
+| `serve` | `--stdio` | Runs the engine of the desktop app over standard input and output, one JSON message per line (`serve/`). It takes over standard output, so only protocol lines reach the window. `--stdio` is required. |
 
 The commands print no cost. In the `clause-tracer` command, `send` and `resume` refuse with `sending_closed` until the owner says go; the owner's paid tool, below, sends behind the spend guard.
+
+Every command takes the engine lock for its whole life. While the app is open, a CLI command answers `engine_busy`. `serve` holds the lock while it runs.
 
 | File | What it does |
 | --- | --- |
@@ -261,6 +264,8 @@ python -m clause_tracer.cli.set_build --folder F rewordings
 ## Start-up
 
 `open_engine(env)` opens the settings, the data folder, the engine lock, the log, the store and the starter, sweeps a Running review to Interrupted, then applies auto-delete. `Engine` holds the settings, the data folder, the logger, the `OpenedStore` and the runner's `RunDeps`. A data folder the app cannot use gives the `data_dir` settings error (`ConfigError`), and a failed start releases the lock.
+
+`CliEnv.event_sink` is a `Callable[[Event], None] | None`. When it is set, the runner's events go to it and to the log, and not to standard error; serve mode sets it to the channel's `emit`.
 
 `build_cli_env` in `_wiring.py` passes `PresidioDetector()` and its pinned `IDENTITY` to the environment. The Presidio package is imported inside that function only, so a command that never finds personal data loads no model (S7-M4-T5).
 

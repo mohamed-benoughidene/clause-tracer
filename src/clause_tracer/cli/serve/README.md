@@ -1,0 +1,63 @@
+# `cli/serve`
+
+The engine of the desktop app: `clause-tracer serve --stdio` runs it as a child process. A window, or a test, sends one JSON object per line and gets replies and events back.
+
+## The wire format
+
+Every message is one UTF-8 JSON object on one line, written with `ensure_ascii=True`, `allow_nan=False` and no spaces after `,` and `:`. A line is at most `MAX_LINE_BYTES = 1_048_576` bytes. Every message holds `protocol_version` (a string, `"1.0.0"`) and `type`. The six types are:
+
+| `type` | Sent by | Other keys | Meaning |
+| --- | --- | --- | --- |
+| `request` | window | `id` (string), `method` (string), `params` (object) | Ask the engine to do one thing |
+| `response` | engine | `id`, `result` (object) | The one answer to a request |
+| `error` | engine | `id` (the request id, or `null` when the line had none), `error` (object with `code` and `context`) | The one failure of a request, or a fault of the framing |
+| `event` | engine | `event` (string), then the fields of the event | Progress of a run. Never answers a request |
+| `ask` | engine | `id` (string), `ask` (string), `params` (object) | The engine needs one answer from the window |
+| `answer` | window | `id` (the ask id), `result` (object) | The one answer to an ask |
+
+Rules of the format:
+
+- A request gets exactly one `response` or exactly one `error`, with its own `id`. Ids are strings the window chooses. An ask id starts with `a`, and the engine counts them from `a1`.
+- `error.code` is a string for a failure of the work (the codes of system design 6.4, the refusal keys of `cli/refusals.py`, and `review_running`) and a negative number only for a fault of the framing: `-32700` the line is not JSON, `-32600` the line is not a message of this format (including a line longer than the limit and a wrong or missing `protocol_version`), `-32601` the method is unknown, `-32602` the params are wrong, `-32001` the first number of `protocol_version` differs from the engine's. `error.context` holds ids, counts and short codes only, never contract text, a name, a path or a passphrase (Spec 8.3).
+- The first number of `protocol_version` is the compatibility number. The engine refuses any message whose first number differs, with `-32001` and `context` `{"engine": "1.0.0", "window": <their value>}`, and then the session ends with `ExitCode.USAGE`. The version is only in the envelope of each message; `hello` has no second copy of it in its params. The second and third numbers may differ.
+- The first message the window sends is `hello`. Any other first message gets `-32600` with `context` `{"reason": "hello_first"}`.
+- A request that changes data is safe to repeat (system design 6.1). Where a repeat could make a second item, the request carries the id of the item (`create_draft` carries `review_id`).
+- A line the engine cannot read does not stop the engine. It sends one `error`, skips to the next line and goes on.
+- The engine writes protocol lines only on standard output. Everything else goes to the log.
+
+The requests of this milestone:
+
+| Method | Params | Result |
+| --- | --- | --- |
+| `hello` | `{"app_version"}` | `{"protocol_version", "app_version", "store"}` where `store` is `"ready"` or `"created"` |
+
+The events carry no money field of any kind:
+
+| `event` | Fields |
+| --- | --- |
+| `step_started` | `review_id`, `step`, `index`, `total` |
+| `call_finished` | `review_id`, `step`, `attempt`, `input_tokens`, `cached_input_tokens`, `output_tokens` |
+| `step_finished` | `review_id`, `step`, `index`, `total`, `from_store` |
+| `review_ready` | `review_id` |
+| `review_interrupted` | `review_id`, `code`, `step`, `index` |
+| `review_failed` | `review_id`, `code`, `step`, `index` |
+
+The asks: `passphrase` (params `{}`, answer `{"passphrase": string}`), `new_passphrase` (params `{}`, answer `{"first": string, "second": string}`), `yes_no` (params `{"text": string}`, answer `{"yes": boolean}`).
+
+The plan stays the source of the format until stage 12a closes: [the stage 12a plan](../../../../docs/plans/stage-12a-engine-protocol.md), part 3.
+
+## Modules
+
+| File | Input | Output |
+| --- | --- | --- |
+| `command.py` | The command environment, or none. | `serve(env)` takes over the streams, runs one `Session` and returns its exit code. |
+| `session.py` | The binary reader, a `Channel` and the method table. | `Session.run(reader)` returns an exit code. It starts the reader thread, opens the engine after `hello`, and answers one request at a time. `Context` holds the engine, the env, the channel and the session. |
+| `methods.py` | A method name and a `Context`. | `METHODS` maps a method name to its handler. This milestone holds `hello`. |
+| `wire.py` | One line of bytes, or one message. | `parse_line(line)` gives a `Request` or an `Answer`, or raises `Fault` with a framing code and a short context. `encode_line(message)` gives one sorted-key ASCII JSON line and a newline. |
+| `errors.py` | An exception. | `error_body(error)` gives `{"code", "context"}` for the window. `ServeRefusal` is a refusal only the window can meet, and `ReviewRunning` is the second run of a review. |
+| `events_out.py` | One engine `Event`. | `serve_event(event)` gives its protocol message, with no `cost_usd`, `known_usd` or `unpriced_calls`. `has_money_key(value)` is true when a dict or list, at any depth, holds one of `MONEY_KEYS`. |
+| `streams.py` | The process streams. | `take_over_streams()` saves the real reader and writer in a `Protocol` and sends every other output to the null device. `read_line(reader)` reads one line, or `None` at the end, and drops the rest of a line over the limit. |
+| `channel.py` | The binary writer. | `Channel` writes whole lines under one lock, sends responses, errors and events, and asks the window one question with `ask`. `deliver(answer)` gives the one answer, or returns false for an unknown id. `close()` wakes every waiting ask. It never logs an ask's result. |
+| `threads.py` | A base `Engine` and a `CliEnv`. | `thread_engine(base, env)` is a context manager that opens one database connection for this thread, builds its store, secrets and run deps, and closes it at the end. |
+
+The tests in `tests/` are the unit tests of these modules. The contract suite for the fake and the real engine is in `tests/protocol/` at the repo root.
