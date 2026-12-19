@@ -38,7 +38,7 @@
           calls.openLink.push(url);
           return { ok: true };
         },
-        app_info: () => ({ app_version: "t", protocol_version: "1.0.0" }),
+        app_info: () => (TABLE && TABLE.app_info) || { app_version: "t", protocol_version: "1.0.0" },
       },
     };
   }
