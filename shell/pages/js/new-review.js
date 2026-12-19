@@ -11,6 +11,7 @@
     playbooks: [],
     chosen: null,
   };
+  const partyRows = [];
   let pasteMode = false;
 
   function sync() {
@@ -132,6 +133,115 @@
     }
   }
 
+  function field(grid, index, labelText, value) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const input = document.createElement("input");
+    input.className = "input";
+    input.id = "party-" + labelText.toLowerCase() + "-" + index;
+    input.type = "text";
+    input.value = value;
+    const label = document.createElement("label");
+    label.htmlFor = input.id;
+    label.textContent = labelText;
+    wrap.append(label, input);
+    grid.append(wrap);
+    return input;
+  }
+
+  function syncPartyValues() {
+    for (const party of partyRows) {
+      if (party.nameInput) party.name = party.nameInput.value;
+      if (party.addressInput) party.address = party.addressInput.value;
+    }
+  }
+
+  function renderParties() {
+    syncPartyValues();
+    const list = document.getElementById("party-list");
+    list.textContent = "";
+    partyRows.forEach(function (party, index) {
+      const block = document.createElement("div");
+      block.className = "party-block";
+      block.setAttribute("role", "group");
+
+      const option = document.createElement("label");
+      option.className = "check party-option";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "party";
+      radio.checked = party.yours;
+      radio.addEventListener("change", function () {
+        partyRows.forEach(function (one, place) {
+          one.yours = place === index;
+        });
+        list.querySelectorAll(".party-option input").forEach(function (input, place) {
+          input.checked = place === index;
+        });
+        list.querySelectorAll(".party-tag").forEach(function (tag, place) {
+          tag.textContent = place === index ? "Your party" : "Other side";
+        });
+      });
+      const who = document.createElement("span");
+      who.className = "party-who";
+      const label = document.createElement("span");
+      label.textContent =
+        index === 0 ? "Your name" : index === 1 ? "Their name" : "Party " + (index + 1);
+      const tag = document.createElement("span");
+      tag.className = "party-tag";
+      tag.textContent = party.yours ? "Your party" : "Other side";
+      who.append(label, tag);
+      option.append(radio, who);
+
+      const grid = document.createElement("div");
+      grid.className = "party-grid";
+      party.nameInput = field(grid, index, "Name", party.name);
+      party.addressInput = field(grid, index, "Address", party.address || "");
+
+      block.append(option, grid);
+      list.append(block);
+    });
+  }
+
+  function addParty(name, address) {
+    partyRows.push({ name: name, address: address, yours: false });
+    renderParties();
+  }
+
+  function parties() {
+    return partyRows.map(function (party) {
+      const address = party.addressInput.value.trim();
+      return {
+        name: party.nameInput.value.trim(),
+        address: address || null,
+        yours: party.yours,
+      };
+    });
+  }
+
+  function refusalWords(code, context) {
+    const table = (window.CT_TEXT && window.CT_TEXT.privacy_refusals) || {};
+    let text = table[code] || code;
+    for (const [key, value] of Object.entries(context || {})) {
+      text = text.split("[" + key + "]").join(String(value));
+    }
+    return text;
+  }
+
+  function showRefusal(code, context) {
+    const stack = document.querySelector(".notices");
+    const notice = document.createElement("div");
+    notice.className = "notice warn";
+    notice.setAttribute("role", "note");
+    const body = document.createElement("div");
+    body.className = "notice-body";
+    const line = document.createElement("p");
+    line.textContent = refusalWords(code, context);
+    body.append(line);
+    notice.append(body);
+    stack.append(notice);
+  }
+
   CT_LIVE.on("pick-file", function () {
     void (async function () {
       const path = await CT_BRIDGE.pickFile();
@@ -151,12 +261,36 @@
     if (dialog) dialog.showModal();
   });
 
+  CT_LIVE.on("add-party-ok", function () {
+    const name = document.getElementById("add-name").value.trim();
+    if (!name) return;
+    addParty(name, document.getElementById("add-address").value.trim());
+  });
+
   CT_LIVE.on("continue", function () {
     void (async function () {
-      if (!pasteMode) return;
-      const text = document.getElementById("paste-inline").value;
-      if (!text.trim()) return;
-      await makeDraft({ text: text });
+      if (pasteMode) {
+        const text = document.getElementById("paste-inline").value;
+        if (!text.trim()) return;
+        await makeDraft({ text: text });
+        return;
+      }
+      if (!state.reviewId) return;
+      try {
+        await CT_BRIDGE.call("update_draft", {
+          review_id: state.reviewId,
+          playbook_id: document.getElementById("playbook").value,
+          parties: parties(),
+          confirm: false,
+        });
+        window.location.href = "contract-check.html?review=" + state.reviewId;
+      } catch (error) {
+        if (error.code === "party_needs_name") {
+          showRefusal(error.code, error.context || {});
+          return;
+        }
+        applyError(error.code, error.context || {});
+      }
     })();
   });
 
@@ -175,13 +309,39 @@
     sync();
   });
 
-  void (async function () {
+  function startParties() {
+    partyRows.length = 0;
+    partyRows.push({ name: "", address: "", yours: true });
+    partyRows.push({ name: "", address: "", yours: false });
+    renderParties();
+  }
+
+  async function main() {
     await CT_BRIDGE.ready();
     const key = await CT_BRIDGE.call("check_key");
     state.noKey = !(key && key.has_key);
     const list = await CT_BRIDGE.call("list_playbooks");
     state.playbooks = (list && list.playbooks) || [];
     fillPlaybooks();
+    if (state.reviewId) {
+      try {
+        const review = await CT_BRIDGE.call("get_review", { review_id: state.reviewId });
+        applyDraft(review);
+      } catch (error) {
+        applyError(error.code, error.context || {});
+        return;
+      }
+    }
     sync();
-  })();
+  }
+
+  startParties();
+  const reviewQuery = new URLSearchParams(window.location.search).get("review");
+  const reviewIdIsBad = reviewQuery !== null && !/^[0-9a-f]{32}$/.test(reviewQuery);
+  if (reviewIdIsBad) {
+    window.location.href = "error.html?code=unknown";
+  } else {
+    if (reviewQuery !== null) state.reviewId = reviewQuery;
+    void main();
+  }
 })();
