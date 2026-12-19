@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 11, `writing` and the rest of `outputs` |
-| Status | Draft until the owner accepts section 5 (18 Dec 2026). Nothing here runs without the owner's yes for that run |
+| Status | Accepted on 19 Dec 2026 (section 5, with the limits $0.07 and $0.03). Nothing here runs without the owner's yes for that run |
 | Source | [Stage 11 plan](stage-11-writing-and-report.md), part 6 (open questions 2 and 12) |
 | Rules | [AGENTS.md](../../AGENTS.md), "Paid AI runs have a hard budget"; [testing strategy](../testing-strategy.md) section 7.5 |
 
@@ -42,8 +42,8 @@ Every check below waits for all of these:
 
 | Run | Planned spend | Decided by |
 | --- | --- | --- |
-| 3.1 The rewrite set | Run limit $0.07 (proposed 18 Dec 2026; the owner confirms) | Owner |
-| 3.2 The message rewrite | Run limit $0.03 (proposed 18 Dec 2026; the owner confirms) | Owner |
+| 3.1 The rewrite set | Run limit $0.07 (accepted by the owner, 19 Dec 2026) | Owner |
+| 3.2 The message rewrite | Run limit $0.03 (accepted by the owner, 19 Dec 2026) | Owner |
 
 The two limits add up to $0.10, the owner's cap for the whole stage 11 test (18 Dec 2026). A run that reaches its limit stops, and its result is partial.
 
