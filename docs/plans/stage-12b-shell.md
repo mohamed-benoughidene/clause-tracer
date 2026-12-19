@@ -172,6 +172,14 @@ You can see it work in tests: a Python object starts the fake engine and the rea
   - **Rules:** ADR 0013 (no network), the 12a plan part 10 (M6-T1 deviation).
   - **Depends on:** S12B-M1-T4
 
+- [ ] **S12B-M1-T9: three fixes to `EngineClient` (from the high review of M1)**
+  - **Build:** In `shell/clause_tracer_shell/client.py`: (1) in `_answer_ask`, call the handler inside `try`/`except Exception`; on an exception the answer is `{"cancelled": True}`. (2) In `call`, under the lock, raise `EngineError("engine_gone", {})` also when `self._gone` is true (read it under `self._condition`). (3) Use a new `self._write_lock = threading.Lock()` for every write to the engine's stdin (`call` and `_answer_ask`); `self._lock` guards only `_waiters`, `_next_id` and the process check, and is never held during a write. Take `_write_lock` after the waiter is registered and release `_lock` first.
+  - **Files:** `shell/clause_tracer_shell/client.py`, `shell/clause_tracer_shell/tests/test_client.py`.
+  - **Tests first:** `test_ask_handler_exception_answers_cancelled` (the fake engine receives `{"cancelled": true}`); `test_call_after_the_reader_saw_the_end_raises_engine_gone` (the fake closes its output but stays alive; the call raises `engine_gone` at once); `test_large_request_during_a_large_reply_does_not_stall` (a request of 200,000 bytes while the fake sends a reply of 200,000 bytes; both finish within 10 s).
+  - **Done when:** `.venv/bin/uv run pytest shell -q` passes; ruff, mypy and lint-imports are clean.
+  - **Rules:** System design 6.1 (the asks and the framing).
+  - **Depends on:** S12B-M1-T4
+
 ### M2: the page runtime and the page test harness
 
 You can see it work in a browser test: a page loads in Chromium and WebKit with a fake `window.pywebview.api`, its text is set by the binding layer, an engine error shows the error page, and text with markup stays inert.
@@ -602,6 +610,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 19 Dec 2026 | The plan is written as a Draft: milestones 1 to 4 in full, 5 to 8 as outlines. | The late milestones need the real data shapes of M3 and M4 (README, "One milestone at a time") |
 | 19 Dec 2026 | Owner answers to questions 11 to 16 recorded (all accepted as recommended). | Owner, 19 Dec 2026 |
 | 19 Dec 2026 | Tasks of M5 to M8 written in full (owner request). Found that `get_review` holds no final label: added S12B-M5-T0 (`get_review_view`) and S12B-M6-T0 (`rebuilt`), questions 11 to 16. | The shell may not make a label (Spec 8.4); the late milestones need these engine changes |
+| 19 Dec 2026 | Added S12B-M1-T9: three fixes to `EngineClient` from the high review of M1 (an ask handler that raises, a call after the reader saw the end, one lock for waiters and writes). | The review found them in the built M1; each has a test. | Lead agent |
 | 19 Dec 2026 | Owner answers to questions 1, 2, 7 and 9 recorded. S12B-M1-T2 is now a test, with no new import contract. S12B-M3-T0 added (pasted text). Events are numbered and buffered (`events_after`, `next_events(after)`, `event_position`). The warning and error tables of S12B-M3-T5 are written from the real codes. | Owner answers; two faults found in review (lost events on a page change, and a warning table the implementer would have had to invent) |
 
 ## 9. Notes for the next stage
