@@ -108,13 +108,18 @@ def test_days_below_one_raises() -> None:
 
 # Milestone 5 of stage 12a: the count that auto-delete uses.
 
-from clause_tracer.core import InMemoryReviewStore, ReviewStatus, would_delete  # noqa: E402
+from clause_tracer.core import (  # noqa: E402
+    InMemoryReviewStore,
+    ReviewRow,
+    ReviewStatus,
+    would_delete,
+)
 from clause_tracer.core.tests.shapes_for_tests import make_review_row  # noqa: E402
 
 _NOW = datetime(2026, 12, 19, tzinfo=UTC)
 
 
-def _row(review_id: str, days_ago: int, status: ReviewStatus = ReviewStatus.DRAFT) -> object:
+def _row(review_id: str, days_ago: int, status: ReviewStatus = ReviewStatus.DRAFT) -> ReviewRow:
     row = make_review_row(review_id, _NOW - timedelta(days=days_ago))
     return dataclasses.replace(row, status=status)
 
@@ -152,10 +157,10 @@ def test_would_delete_agrees_with_purge_expired(
     for index, age in enumerate(ages):
         review_id = f"{index:032x}"
         row = _row(review_id, age)
-        store.create_review(row)  # type: ignore[arg-type]
+        store.create_review(row)
         if running[index]:
-            store.set_status(row.review_id, ReviewStatus.RUNNING, _NOW)  # type: ignore[attr-defined]
+            store.set_status(row.review_id, ReviewStatus.RUNNING, _NOW)
             row = dataclasses.replace(row, status=ReviewStatus.RUNNING)
         rows.append(row)
     expected = store.purge_expired(_NOW, days)
-    assert tuple(sorted(would_delete(rows, _NOW, days))) == expected  # type: ignore[arg-type]
+    assert tuple(sorted(would_delete(rows, _NOW, days))) == expected

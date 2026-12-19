@@ -6,13 +6,14 @@ import shutil
 import threading
 import time
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
 from clause_tracer.cli.serve.channel import Channel
@@ -23,7 +24,7 @@ from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.cli.tests.steps_for_tests import NOW
-from clause_tracer.core import ReviewId, ReviewStatus
+from clause_tracer.core import PlaybookId, ReviewId, ReviewStatus
 
 
 @contextmanager
@@ -65,11 +66,11 @@ def _wait_for_the_run(session: Session) -> None:
     raise AssertionError("the run did not finish")
 
 
-def _waiting_work(stop: threading.Event):
+def _waiting_work(stop: threading.Event) -> Callable[[Engine, Callable[[], bool]], ReviewStatus]:
     """A run that ends when its cancel flag is set, or when the test opens `stop`."""
 
-    def work(engine: object, flag: object) -> ReviewStatus:
-        while not flag() and not stop.is_set():  # type: ignore[operator]
+    def work(engine: Engine, flag: Callable[[], bool]) -> ReviewStatus:
+        while not flag() and not stop.is_set():
             time.sleep(0.005)
         return ReviewStatus.INTERRUPTED
 
@@ -93,7 +94,7 @@ def test_delete_review_twice_succeeds(tmp_path: Path) -> None:
 def test_delete_review_of_the_running_review_stops_it_first(tmp_path: Path) -> None:
     with _context(tmp_path) as context:
         review_id = _draft(context, tmp_path)
-        context.session.start_run(review_id, _waiting_work(threading.Event()))  # type: ignore[arg-type]
+        context.session.start_run(review_id, _waiting_work(threading.Event()))
         assert delete_review(context, {"review_id": review_id}) == {"deleted": 1}
         _wait_for_the_run(context.session)
         assert context.engine.store.load_review(review_id) is None
@@ -104,7 +105,7 @@ def test_delete_review_of_another_review_leaves_the_run_alone(tmp_path: Path) ->
         running_id = _draft(context, tmp_path)
         other_id = _draft(context, tmp_path)
         stop = threading.Event()
-        context.session.start_run(running_id, _waiting_work(stop))  # type: ignore[arg-type]
+        context.session.start_run(running_id, _waiting_work(stop))
         assert delete_review(context, {"review_id": other_id}) == {"deleted": 1}
         assert context.session.run_thread is not None
         assert context.session.run_thread.is_alive()
@@ -136,7 +137,7 @@ def test_delete_all_removes_the_log_files_and_the_engine_still_logs_after(
         delete_all(context, {})
         log_dir = context.engine.data_dir / LOG_DIR_NAME
         assert list(log_dir.iterdir()) == []
-        logger = context.session.engine.logger  # type: ignore[union-attr]
+        logger = context.engine.logger
         logger.info("still logging")
         for handler in logger.handlers:
             handler.flush()
@@ -154,11 +155,11 @@ def test_delete_all_with_a_run_that_does_not_stop_is_review_running(
         review_id = _draft(context, tmp_path)
         release = threading.Event()
 
-        def work(engine: object, flag: object) -> ReviewStatus:
+        def work(engine: Engine, flag: Callable[[], bool]) -> ReviewStatus:
             release.wait(10)
             return ReviewStatus.INTERRUPTED
 
-        context.session.start_run(review_id, work)  # type: ignore[arg-type]
+        context.session.start_run(review_id, work)
         with pytest.raises(ReviewRunning):
             delete_all(context, {})
         release.set()
@@ -269,8 +270,8 @@ def test_import_playbook_reads_a_file(tmp_path: Path) -> None:
     with _context(tmp_path) as context:
         summary = import_playbook(context, {"path": str(path)})
         assert summary["starter"] is False
-        assert summary["positions"] > 0
-        assert context.engine.store.load_playbook(summary["id"]) is not None  # type: ignore[arg-type]
+        assert summary["positions"] > 0  # type: ignore[operator]
+        assert context.engine.store.load_playbook(PlaybookId(str(summary["id"]))) is not None
 
 
 def test_import_of_a_missing_file_is_playbook_format_error_unreadable(
@@ -295,9 +296,11 @@ def test_export_writes_a_file_the_import_reads_back_equal(tmp_path: Path) -> Non
         export_playbook(context, {"playbook_id": "pb-1", "path": str(out)})
         assert out.read_text(encoding="utf-8") == text
         summary = import_playbook(context, {"path": str(out)})
-        imported = context.engine.store.load_playbook(summary["id"])  # type: ignore[arg-type]
+        imported = context.engine.store.load_playbook(PlaybookId(str(summary["id"])))
         assert imported is not None
-        assert imported.name == context.engine.store.load_playbook("pb-1").name  # type: ignore[arg-type]
+        original = context.engine.store.load_playbook(PlaybookId("pb-1"))
+        assert original is not None
+        assert imported.name == original.name
 
 
 def test_export_over_an_existing_file_is_refused(tmp_path: Path) -> None:
@@ -343,7 +346,7 @@ def test_a_review_keeps_its_snapshot_when_the_playbook_changes(tmp_path: Path) -
         before = context.engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
         assert before
         saved = save_playbook(context, {"playbook_id": "pb-9", "file": _starter_file_text()})
-        assert saved["positions"] > 0
+        assert saved["positions"] > 0  # type: ignore[operator]
         after = context.engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
         assert [record.payload for record in after] == [record.payload for record in before]
 
@@ -397,7 +400,9 @@ def test_link_counts_one(tmp_path: Path) -> None:
         _save(context, "pb-1", _starter_file_text())
         link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
         assert context.engine.store.list_customers()[0].id == made["id"]
-        assert context.engine.store.load_playbook("pb-1").customer_id == made["id"]  # type: ignore[union-attr]
+        linked = context.engine.store.load_playbook(PlaybookId("pb-1"))
+        assert linked is not None
+        assert linked.customer_id == made["id"]
 
 
 def test_unlink_with_null(tmp_path: Path) -> None:
@@ -408,7 +413,9 @@ def test_unlink_with_null(tmp_path: Path) -> None:
         _save(context, "pb-1", _starter_file_text())
         link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
         link_playbook(context, {"playbook_id": "pb-1", "customer_id": None})
-        assert context.engine.store.load_playbook("pb-1").customer_id is None  # type: ignore[union-attr]
+        linked = context.engine.store.load_playbook(PlaybookId("pb-1"))
+        assert linked is not None
+        assert linked.customer_id is None
 
 
 def test_link_to_a_missing_customer_is_32602(tmp_path: Path) -> None:
@@ -435,8 +442,9 @@ def test_delete_customer_unlinks_and_keeps_the_playbooks_and_reports_the_count(
         link_playbook(context, {"playbook_id": "pb-2", "customer_id": made["id"]})
         assert delete_customer(context, {"customer_id": made["id"]}) == {"unlinked": 2}
         assert context.engine.store.list_customers() == ()
-        assert context.engine.store.load_playbook("pb-1") is not None
-        assert context.engine.store.load_playbook("pb-1").customer_id is None  # type: ignore[union-attr]
+        kept = context.engine.store.load_playbook(PlaybookId("pb-1"))
+        assert kept is not None
+        assert kept.customer_id is None
 
 
 def test_delete_customer_twice_succeeds(tmp_path: Path) -> None:
@@ -512,10 +520,10 @@ def test_set_settings_with_a_bad_value_is_config_error_with_the_setting_name(
 # Milestone 5, task 5: auto-delete.
 
 
-def _at(context: Context, now: object) -> Context:
+def _at(context: Context, now: datetime) -> Context:
     from clause_tracer.core import FixedClock
 
-    env = dataclasses.replace(context.env, clock=FixedClock(now))  # type: ignore[arg-type]
+    env = dataclasses.replace(context.env, clock=FixedClock(now))
     context.session.env = env
     return dataclasses.replace(context, env=env)
 
@@ -613,7 +621,9 @@ def test_timer_sends_nothing_when_nothing_is_deleted(tmp_path: Path) -> None:
 CANARY_KEY = "sk-or-v1-canary-2222222222222222"
 
 
-def _key_context(tmp_path: Path, check: object = None) -> Iterator[Context]:
+def _key_context(
+    tmp_path: Path, check: Callable[[str], bool] | None = None
+) -> AbstractContextManager[Context]:
     env = dataclasses.replace(make_env(tmp_path), check_key=check)
     return _context_of(env, io.BytesIO())
 
