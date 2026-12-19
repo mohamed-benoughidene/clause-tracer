@@ -14,7 +14,7 @@ HERE: Final = Path(__file__).resolve().parent
 PAGES_DIR: Final = HERE.parent / "pages"
 
 # Each page task adds its page name here.
-PAGES: Final = ("boot.html", "error.html", "index.html")
+PAGES: Final = ("boot.html", "error.html", "index.html", "home.html")
 
 HOSTILE: Final[tuple[str, ...]] = (
     "<img src=x onerror=window.hit=1>",
@@ -30,6 +30,20 @@ FIXTURES: Final[dict[str, Any]] = {
     "app_info": {"app_version": "0.0.0", "protocol_version": "1.0.0"},
     "get_settings": {"settings": {"theme": "dark", "text_size": 150}},
     "check_key": {"has_key": True},
+    "list_reviews": {
+        "reviews": [
+            {
+                "review_id": "00000000000000000000000000000001",
+                "name": "Contract",
+                "status": "draft",
+                "playbook_id": "starter-freelancer-v1",
+                "privacy_mode": "on",
+                "created_at": "2026-11-16T09:00:00+00:00",
+                "last_change": "2026-11-16T09:00:00+00:00",
+                "auto_delete_at": "2026-12-16T09:00:00+00:00",
+            }
+        ]
+    },
 }
 EVENTS: Final[list[dict[str, Any]]] = [
     {"seq": 1, "event": "progress", "text": "Reading"},
