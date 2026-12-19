@@ -25,7 +25,7 @@ Rules of the format:
 - A line the engine cannot read does not stop the engine. It sends one `error`, skips to the next line and goes on.
 - The engine writes protocol lines only on standard output. Everything else goes to the log.
 
-The requests of this milestone:
+The requests:
 
 | Method | Params | Result |
 | --- | --- | --- |
@@ -37,6 +37,16 @@ The requests of this milestone:
 | `update_draft` | `{"review_id", ...}` | the same result as `create_draft` |
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
 | `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
+| `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
+| `rewrite_clause` | `{"review_id", "clause_id", "instruction"?}` | `{"result": "saved", "suggestion"}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "count"}` |
+| `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
+| `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}}` |
+| `edit_message` | `{"review_id", "text"}` | `{"message": {...}}` |
+| `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}}` |
+| `rewrite_message` | `{"review_id"}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "count"}` |
+| `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
+
+`needs_confirmation` means that a new personal item is in the instruction or the new wording. The engine saves nothing and cannot confirm the item yet: no item text is returned, because it may be a real name.
 
 The events carry no money field of any kind:
 
@@ -64,6 +74,8 @@ The plan stays the source of the format until stage 12a closes: [the stage 12a p
 | `handlers_read.py` | A `Context` and its params. | `list_reviews`, `get_review` and `restore_text`. |
 | `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. |
 | `handlers_run.py` | A `Context` and its params. | `start_review`, `resume_review` and `rerun_review`: one run on the run thread. |
+| `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note` and `mark_read`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
+| `handlers_write.py` | A `Context` and its params. | `rewrite_clause`, `discard_suggestion`, `get_message`, `edit_message`, `build_message`, `rewrite_message` and `build_report`. |
 | `runs.py` | A review id and the error that ended a run. | `RUN_JOIN_SECONDS` and `failed_event(review_id, error)`, with no step and no money. |
 | `wire.py` | One line of bytes, or one message. | `parse_line(line)` gives a `Request` or an `Answer`, or raises `Fault` with a framing code and a short context. `encode_line(message)` gives one sorted-key ASCII JSON line and a newline. |
 | `errors.py` | An exception. | `error_body(error)` gives `{"code", "context"}` for the window. `ServeRefusal` is a refusal only the window can meet, and `ReviewRunning` is the second run of a review. |
