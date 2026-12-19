@@ -256,7 +256,7 @@ You can see it work in page tests and in the real engine: the first launch asks 
   - **Rules:** Constitution T11 (regenerate only with the named command), testing strategy section 10.
   - **Depends on:** S12B-M1-T8
 
-- [ ] **S12B-M3-T2: the words, part 1 (Owner)**
+- [x] **S12B-M3-T2: the words, part 1 (Owner)**
   - **Build:** Owner only. `docs/ux-copy.md` gets the words for these cases, which the screens below need and the deck lacks: the four protocol-only codes (`review_running`, `bad_fix`, `not_ready_to_check`, `response_too_large`); the refused Word file with imported content (reason `word_alt_chunk`); a paste over the limits; a PDF over 400,000 characters; over 50,000 hidden items; form fields, comments and additions in a PDF; what the first stage of the running screen shows (question 5); the error-page words for the codes `engine_gone`, `timeout`, `bad_url`, `unknown_method`, `bad_params`, `request_too_large`, `paste_too_large`, `review_running`, `bad_fix`, `not_ready_to_check`, `response_too_large`; the words of the six running-failure states and the code that picks each; and the privacy-list refusals `keep_party`, `bad_row`, `same_kind`, `same_row`, `split_one`, `bad_variant`, `confirm_stale` and the party refusal `party_needs_name`. The lead agent prepares a draft with sources, has a second model read it, and shows it to the owner (README, "Owner tasks"). The implementer does not write these words. After the owner approves, `shell/pages/js/words.js` is filled from the deck by the owner-approved commit.
   - **Files:** `docs/ux-copy.md`, `shell/pages/js/words.js`, `tests/tables/` where the deck has a table.
   - **Done when:** the owner says so, and `scripts/copy_lint.py` passes.

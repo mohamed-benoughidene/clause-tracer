@@ -1,6 +1,6 @@
 # Stage 12b: draft words for S12B-M3-T2 (owner task)
 
-Status: **Draft. Decisions A1 and A2 approved by the owner on 19 Dec 2026; the words are not yet approved.** Nothing here is in `docs/ux-copy.md`, `words.py` or `shell/pages/js/words.js` yet. The owner approves each table; then an owner commit with the footer `Owner-Approved-Tables: yes` adds the words (Constitution T11).
+Status: **Approved by the owner on 19 Dec 2026 (A1, A2 and all the words). Added to `docs/ux-copy.md`; `shell/pages/js/words.js` is filled on the M2 branch.** Nothing here is in `docs/ux-copy.md`, `words.py` or `shell/pages/js/words.js` yet. The owner approves each table; then an owner commit with the footer `Owner-Approved-Tables: yes` adds the words (Constitution T11).
 
 Voice rules used (ux-copy 1): the app never says "I"; an error is calm, says nothing is lost, then gives the fix; plain words; no "client"; "click", not "tap". British English.
 
