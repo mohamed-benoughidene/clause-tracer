@@ -13,6 +13,7 @@ from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, st
 from clause_tracer.cli.serve.handlers_user import mark_read, set_label, set_note, undo_label
 from clause_tracer.cli.serve.handlers_write import (
     build_message,
+    build_report,
     discard_suggestion,
     edit_message,
     get_message,
@@ -46,4 +47,5 @@ METHODS: Mapping[str, Handler] = {
     "edit_message": edit_message,
     "build_message": build_message,
     "rewrite_message": rewrite_message,
+    "build_report": build_report,
 }

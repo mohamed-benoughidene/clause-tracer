@@ -76,3 +76,55 @@ def test_discard_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -> None:
         assert second["result"] == {}
     finally:
         running.stop()
+
+
+def _events_until(running: Running, name: str) -> None:
+    while True:
+        line = running.read(timeout=60)
+        if line.get("type") == "event" and line.get("event") == name:
+            return
+
+
+def _ready_review(running: Running, tmp_path: Path) -> str:
+    _hello(running)
+    review_id = uuid.uuid4().hex
+    response = _send(
+        running,
+        "r1",
+        "create_draft",
+        {
+            "review_id": review_id,
+            "path": str(_file(tmp_path)),
+            "parties": [{"name": "Zebulon Quillfeather", "address": None, "yours": True}],
+        },
+    )
+    assert "result" in response
+    response = _send(running, "r2", "update_draft", {"review_id": review_id, "confirm": True})
+    assert "result" in response
+    response = _send(running, "r3", "start_review", {"review_id": review_id})
+    assert response["result"] == {"started": True}
+    _events_until(running, "review_ready")
+    return review_id
+
+
+def test_build_report_works_with_no_client(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        response = _send(
+            running,
+            "r9",
+            "build_report",
+            {
+                "review_id": review_id,
+                "output": str(tmp_path / "report.pdf"),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+        result = response["result"]
+        assert isinstance(result, dict)
+        assert set(result) == {"path", "notices"}
+    finally:
+        running.stop()

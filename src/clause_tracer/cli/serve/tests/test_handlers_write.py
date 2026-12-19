@@ -4,6 +4,7 @@ import dataclasses
 import io
 import threading
 import time
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal
@@ -21,6 +22,7 @@ from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ReviewRunning, ServeRefusal
 from clause_tracer.cli.serve.handlers_write import (
     build_message,
+    build_report,
     discard_suggestion,
     edit_message,
     get_message,
@@ -28,6 +30,7 @@ from clause_tracer.cli.serve.handlers_write import (
     rewrite_message,
 )
 from clause_tracer.cli.serve.session import Context, Session
+from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.core import (
     AiReply,
@@ -36,8 +39,10 @@ from clause_tracer.core import (
     PiiSource,
     PiiSuggestion,
     PlaceholderKind,
+    PrivacyMode,
     ReviewCancelled,
     ReviewId,
+    ReviewRow,
     ReviewStatus,
     Span,
     Usage,
@@ -376,3 +381,157 @@ def test_build_message_gives_the_same_text_twice(tmp_path: Path) -> None:
         second = build_message(context, params)
 
     assert first == second
+
+
+def test_build_report_writes_a_file_and_returns_its_path(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "report.pdf"
+        result = build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(output),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert result["path"] == str(output)
+    assert output.exists()
+
+
+def test_build_report_full_format(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "full.pdf"
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(output),
+                "force": False,
+                "include_notes": False,
+                "format": "full",
+            },
+        )
+
+    assert output.exists()
+
+
+def test_build_report_that_exists_is_report_exists(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "report.pdf"
+        output.write_bytes(b"already here")
+        with pytest.raises(CommandRefused) as raised:
+            build_report(
+                context,
+                {
+                    "review_id": str(review_id),
+                    "output": str(output),
+                    "force": False,
+                    "include_notes": False,
+                    "format": "summary",
+                },
+            )
+
+    assert raised.value.key == "report_exists"
+
+
+def test_build_report_with_force_overwrites(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        output = tmp_path / "report.pdf"
+        output.write_bytes(b"already here")
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(output),
+                "force": True,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert output.read_bytes() != b"already here"
+
+
+def test_build_report_to_a_missing_folder_is_report_folder_missing(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai), pytest.raises(CommandRefused) as raised:
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(tmp_path / "missing" / "report.pdf"),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert raised.value.key == "report_folder_missing"
+
+
+def test_build_report_of_a_review_that_has_not_run_is_report_not_ready(tmp_path: Path) -> None:
+    draft_id = ReviewId(uuid.uuid4().hex)
+    with _ready(tmp_path) as (context, _review_id, _ai):
+        context.engine.store.create_review(
+            ReviewRow(
+                review_id=draft_id,
+                schema_version=1,
+                name="Draft",
+                status=ReviewStatus.DRAFT,
+                playbook_id=context.engine.store.list_playbooks()[0].id,
+                privacy_mode=PrivacyMode.ON,
+                created_at=context.env.clock.now(),
+                last_change=context.env.clock.now(),
+            )
+        )
+        with pytest.raises(CommandRefused) as raised:
+            build_report(
+                context,
+                {
+                    "review_id": str(draft_id),
+                    "output": str(tmp_path / "report.pdf"),
+                    "force": False,
+                    "include_notes": False,
+                    "format": "summary",
+                },
+            )
+
+    assert raised.value.key == "report_not_ready"
+
+
+def test_build_report_with_a_relative_path_is_32602(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai), pytest.raises(Fault) as raised:
+        build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": "report.pdf",
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert raised.value.context == {"field": "output"}
+
+
+def test_report_notices_are_keys_not_words(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = build_report(
+            context,
+            {
+                "review_id": str(review_id),
+                "output": str(tmp_path / "report.pdf"),
+                "force": False,
+                "include_notes": False,
+                "format": "summary",
+            },
+        )
+
+    notices = result["notices"]
+    assert isinstance(notices, list)
+    assert "report_notice" in notices
+    assert all(" " not in notice for notice in notices)

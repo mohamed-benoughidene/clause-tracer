@@ -26,6 +26,7 @@ from clause_tracer.cli.message_state import (
     edit_message_text,
     labels_changed,
 )
+from clause_tracer.cli.report_command import build_report_file
 from clause_tracer.cli.review_parts import (
     ReviewParts,
     load_review_parts,
@@ -349,3 +350,35 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
     if isinstance(result, MessageRewriteFailed):
         return {"result": "failed"}
     return {"result": "needs_confirmation", "count": len(result.items)}
+
+
+def _flag(params: Mapping[str, object], key: str) -> bool:
+    value = params.get(key)
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": key})
+    return value
+
+
+def build_report(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Write the summary or full report of one review and return its path."""
+
+    review_id = need_review_id(params)
+    output_text = need_str(params, "output")
+    output = Path(output_text)
+    if not output.is_absolute():
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "output"})
+    format_text = need_str(params, "format")
+    if format_text not in ("summary", "full"):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "format"})
+    outcome = build_report_file(
+        context.env,
+        context.engine,
+        review_id=review_id,
+        output=output,
+        force=_flag(params, "force"),
+        include_notes=_flag(params, "include_notes"),
+        full=format_text == "full",
+    )
+    return {"path": str(outcome.path), "notices": list(outcome.notices)}

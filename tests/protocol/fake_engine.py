@@ -335,6 +335,16 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "build_report":
+                output = message.params.get("output")
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"path": output, "notices": ["report_notice"]},
+                    }
+                )
+                continue
             if message.method == "create_draft":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id):
