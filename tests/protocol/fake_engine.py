@@ -164,6 +164,13 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method in ("start_review", "resume_review", "rerun_review"):
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id):
+                    self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
+                    continue
+                self._fail(message.id, {"code": "sending_closed", "context": {}})
+                continue
             if message.method == "update_draft":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id):
