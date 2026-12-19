@@ -145,10 +145,9 @@ def rerun_review(context: Context, params: Mapping[str, object]) -> Mapping[str,
     _refuse_while_running(context, review_id)
     parties = _parties(params, review_id)
     engine = context.engine
+    # Gate first: a refused Re-run must not reset the checks or save a snapshot.
+    _gate(context, engine, _row(engine, review_id))
     planned = rerun_in(context.env, engine, review_id, parties)
-    row = planned["row"]
-    assert isinstance(row, ReviewRow)
-    _gate(context, engine, row)
     context.session.start_run(
         review_id,
         _rerun_work(context, review_id, planned),  # type: ignore[arg-type]

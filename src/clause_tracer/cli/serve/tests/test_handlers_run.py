@@ -1,5 +1,6 @@
 """Tests for the run handlers (S12A-M3-T8)."""
 
+import dataclasses
 import io
 import json
 import shutil
@@ -209,6 +210,33 @@ def test_rerun_keeps_the_checks_that_still_apply(tmp_path: Path) -> None:
     assert suggestions[0].levels == (
         SuggestionLevel(position_id=PositionId("1"), level=Level.ACCEPTABLE),
     )
+
+
+def test_refused_rerun_does_not_reset_the_checks(tmp_path: Path) -> None:
+    client = RerunClient()
+    env, review_id = _reviewed(tmp_path, client)
+    with open_engine(env) as engine:
+        engine.store.save_position_check(
+            PositionCheck(
+                review_id=review_id,
+                position_id=PositionId("1"),
+                schema_version=1,
+                decision=CheckDecision.CHANGED,
+                your_label=Level.PREFERRED,
+                note=None,
+                changed_at=NOW,
+            )
+        )
+    _change_limit(env, review_id)
+    closed = dataclasses.replace(env, ai_client=None)
+    with _context_for(closed) as context, pytest.raises(CommandRefused) as raised:
+        rerun_review(context, {"review_id": str(review_id)})
+
+    with open_engine(env) as engine:
+        checks = engine.store.load_position_checks(review_id)
+
+    assert raised.value.key == "sending_closed"
+    assert checks[0].decision is CheckDecision.CHANGED
 
 
 def _events(out: io.BytesIO) -> list[dict[str, object]]:

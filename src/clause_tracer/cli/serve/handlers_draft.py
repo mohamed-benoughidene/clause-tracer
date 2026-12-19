@@ -218,18 +218,23 @@ def _privacy_changes(params: Mapping[str, object]) -> tuple[ListChange, ...]:
         if action not in ("add", "keep", "restore", "merge", "split"):
             raise Fault(FRAMING_BAD_PARAMS, {"field": "privacy_changes"})
         rows = one.get("rows", [])
-        if not isinstance(rows, list) or not all(isinstance(row, int) for row in rows):
+        if not isinstance(rows, list) or not all(
+            isinstance(row, int) and not isinstance(row, bool) for row in rows
+        ):
             raise Fault(FRAMING_BAD_PARAMS, {"field": "privacy_changes"})
         kind = one.get("kind")
         name = one.get("name")
-        changes.append(
-            ListChange(
-                action=CorrectionAction(action),
-                kind=PlaceholderKind(kind) if isinstance(kind, str) else None,
-                rows=tuple(rows),
-                name=name if isinstance(name, int) else None,
+        try:
+            changes.append(
+                ListChange(
+                    action=CorrectionAction(action),
+                    kind=PlaceholderKind(kind) if isinstance(kind, str) else None,
+                    rows=tuple(rows),
+                    name=name if isinstance(name, int) else None,
+                )
             )
-        )
+        except ValueError:
+            raise Fault(FRAMING_BAD_PARAMS, {"field": "privacy_changes"}) from None
     return tuple(changes)
 
 
@@ -252,12 +257,32 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
         raise CommandRefused("not_a_draft", {"id": review_id, "status": row.status.value})
     changed = False
 
+    # Check every param before the first effect, so a bad param saves nothing.
     playbook_id = optional_str(params, "playbook_id")
+    selected = None
     if playbook_id is not None:
-        chosen = PlaybookId(playbook_id)
-        selected = engine.store.load_playbook(chosen)
+        selected = engine.store.load_playbook(PlaybookId(playbook_id))
         if selected is None:
             raise CommandRefused("pick_playbook", {"id": review_id})
+    private_mode = optional_str(params, "private_mode")
+    if private_mode is not None and private_mode not in ("on", "off"):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "private_mode"})
+    parties = _parties(params, review_id)
+    fixes = _clause_fixes(params)
+    changes = _privacy_changes(params)
+    confirm = params.get("confirm")
+    if confirm is not None and not isinstance(confirm, bool):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "confirm"})
+    if fixes:
+        read = _latest(engine, review_id, "read", Document)
+        if not isinstance(read, Document):
+            raise ReviewNotFoundError({"review_id": review_id})
+        try:
+            split_clauses_with_fixes(read, (*_saved_fixes(engine, review_id), *fixes))
+        except ValueError:
+            raise ServeRefusal("bad_fix", {"review_id": review_id}) from None
+
+    if selected is not None:
         # The store has no method to change a review's playbook id; save it as
         # the newest snapshot so the choice is kept.
         engine.store.save_raw(
@@ -271,29 +296,17 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
             )
         )
 
-    private_mode = optional_str(params, "private_mode")
     if private_mode is not None:
-        if private_mode not in ("on", "off"):
-            raise Fault(FRAMING_BAD_PARAMS, {"field": "private_mode"})
         before = row.privacy_mode
         set_private_mode(env, engine, review_id, PrivacyMode(private_mode))
         row = _row(engine, review_id)
         changed = changed or row.privacy_mode is not before
 
-    parties = _parties(params, review_id)
     if parties is not None:
         save_parties(env, engine, review_id, parties)
         changed = True
 
-    fixes = _clause_fixes(params)
     if fixes:
-        read = _latest(engine, review_id, "read", Document)
-        if not isinstance(read, Document):
-            raise ReviewNotFoundError({"review_id": review_id})
-        try:
-            split_clauses_with_fixes(read, (*_saved_fixes(engine, review_id), *fixes))
-        except ValueError:
-            raise ServeRefusal("bad_fix", {"review_id": review_id}) from None
         for fix in fixes:
             engine.store.save_raw(
                 RawRecord(
@@ -307,7 +320,6 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
             )
         changed = True
 
-    changes = _privacy_changes(params)
     for change in changes:
         apply_list_change(env, engine, review_id, change)
         changed = True
@@ -315,14 +327,10 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
     if changed:
         _run_draft(env, engine, _row(engine, review_id))
 
-    confirm = params.get("confirm")
-    if confirm is not None:
-        if not isinstance(confirm, bool):
-            raise Fault(FRAMING_BAD_PARAMS, {"field": "confirm"})
-        if confirm:
-            saved = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
-            group = _latest(engine, review_id, "group", tuple[PlaceholderEntity, ...])
-            if saved and group is not None and encode(group) != saved[-1].payload:
-                raise CommandRefused("confirm_stale", {"id": review_id})
-            confirm_draft(env, engine, review_id)
+    if confirm:
+        saved = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
+        group = _latest(engine, review_id, "group", tuple[PlaceholderEntity, ...])
+        if saved and group is not None and encode(group) != saved[-1].payload:
+            raise CommandRefused("confirm_stale", {"id": review_id})
+        confirm_draft(env, engine, review_id)
     return _draft_result(engine, review_id)

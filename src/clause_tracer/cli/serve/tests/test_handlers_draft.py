@@ -17,6 +17,7 @@ from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.core import (
@@ -272,6 +273,25 @@ def test_unknown_param_is_32602(tmp_path: Path) -> None:
             update_draft(context, {"review_id": review_id, "nope": 1})
 
     assert raised.value.code == FRAMING_BAD_PARAMS
+
+
+def test_a_bad_param_saves_nothing_before_it(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        before = len(context.engine.store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT))
+        with pytest.raises(Fault) as raised:
+            update_draft(
+                context,
+                {
+                    "review_id": review_id,
+                    "playbook_id": str(STARTER_ID),
+                    "privacy_changes": [{"action": "add", "kind": "not_a_kind", "rows": []}],
+                },
+            )
+        after = len(context.engine.store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT))
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert after == before
 
 
 def test_order_of_effects(tmp_path: Path) -> None:
