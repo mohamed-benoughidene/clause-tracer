@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest, PromptMessage, StepInputs, Usage
 from clause_tracer.core.checks import ScanContext
+from clause_tracer.core.customer import Customer
 from clause_tracer.core.enums import (
     CheckDecision,
     Level,
@@ -15,7 +16,14 @@ from clause_tracer.core.enums import (
     Tone,
     WrittenBy,
 )
-from clause_tracer.core.ids import ClauseId, PlaybookId, PositionId, RecordId, ReviewId
+from clause_tracer.core.ids import (
+    ClauseId,
+    CustomerId,
+    PlaybookId,
+    PositionId,
+    RecordId,
+    ReviewId,
+)
 from clause_tracer.core.playbook import Playbook, Position, WordsRule
 from clause_tracer.core.request_hash import request_sha256
 from clause_tracer.core.store_records import (
@@ -92,6 +100,16 @@ def make_reply(text: str = "{}") -> AiReply:
         provider_used="test-provider",
         usage=Usage(input_tokens=10, cached_input_tokens=0, output_tokens=5, cost_usd=None),
         generation_id="gen-1",
+    )
+
+
+def make_customer(customer_id: str) -> Customer:
+    """One fixed Customer."""
+
+    return Customer(
+        id=CustomerId(customer_id),
+        schema_version=1,
+        name="Atlas Media",
     )
 
 

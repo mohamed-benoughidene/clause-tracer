@@ -29,6 +29,7 @@ from clause_tracer.core.checks import (
     ScanContext,
 )
 from clause_tracer.core.cost import total_cost
+from clause_tracer.core.customer import MAX_CUSTOMER_NAME, Customer
 from clause_tracer.core.document import (
     Clause,
     Document,
@@ -313,6 +314,7 @@ __all__: list[str] = [
     "CorrectionAction",
     "CostTotal",
     "CrossReference",
+    "Customer",
     "CustomerId",
     "DefinedTerm",
     "DerivedRecord",
@@ -369,6 +371,7 @@ __all__: list[str] = [
     "MatchOutcome",
     "MatchResult",
     "MatchUnconfirmed",
+    "MAX_CUSTOMER_NAME",
     "MessageState",
     "ModelReplyInvalidError",
     "ModelServiceError",

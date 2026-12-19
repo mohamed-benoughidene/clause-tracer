@@ -89,6 +89,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "WordsRule.walk_away",
         "YesNoRule.question",
         # Names the user typed, or a file name.
+        "Customer.name",
         "Party.name",
         "Party.address",
         "ReviewRow.name",
