@@ -7,7 +7,17 @@ Effects: none. Milestones 3 to 5 add the other handlers.
 
 from collections.abc import Mapping
 
-from clause_tracer.cli.serve.handlers_data import delete_all, delete_review
+from clause_tracer.cli.serve.handlers_data import (
+    check_playbook,
+    delete_all,
+    delete_playbook,
+    delete_review,
+    export_playbook,
+    get_playbook,
+    import_playbook,
+    list_playbooks,
+    save_playbook,
+)
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
 from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
@@ -51,4 +61,11 @@ METHODS: Mapping[str, Handler] = {
     "build_report": build_report,
     "delete_review": delete_review,
     "delete_all": delete_all,
+    "list_playbooks": list_playbooks,
+    "get_playbook": get_playbook,
+    "save_playbook": save_playbook,
+    "delete_playbook": delete_playbook,
+    "import_playbook": import_playbook,
+    "export_playbook": export_playbook,
+    "check_playbook": check_playbook,
 }

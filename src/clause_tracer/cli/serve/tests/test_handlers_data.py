@@ -20,7 +20,7 @@ from clause_tracer.cli.serve.handlers_data import delete_all, delete_review
 from clause_tracer.cli.serve.handlers_draft import create_draft
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.env_for_tests import make_env
-from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
+from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.core import ReviewId, ReviewStatus
 
 
@@ -166,3 +166,177 @@ def test_delete_all_counts(tmp_path: Path) -> None:
             _draft(context, tmp_path)
         assert delete_all(context, {}) == {"deleted": 3}
         assert delete_all(context, {}) == {"deleted": 0}
+
+
+# Milestone 5, task 2: playbooks.
+
+
+def _starter_file_text() -> str:
+    from clause_tracer.cli.playbook_file import playbook_file_bytes
+    from clause_tracer.cli.starter import load_starter
+
+    return playbook_file_bytes(load_starter()).decode("utf-8")
+
+
+def _save(context: Context, playbook_id: str, text: str) -> dict[str, object]:
+    from clause_tracer.cli.serve.handlers_data import save_playbook
+
+    return dict(save_playbook(context, {"playbook_id": playbook_id, "file": text}))
+
+
+def test_list_playbooks_has_the_starter(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import list_playbooks
+    from clause_tracer.cli.starter import STARTER_ID
+
+    with _context(tmp_path) as context:
+        entries = list_playbooks(context, {})["playbooks"]
+        assert isinstance(entries, list)
+        starter = [entry for entry in entries if entry["id"] == str(STARTER_ID)]
+        assert len(starter) == 1
+        assert starter[0]["starter"] is True
+        assert starter[0]["positions"] > 0
+
+
+def test_save_then_get_round_trips(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import get_playbook
+
+    with _context(tmp_path) as context:
+        text = _starter_file_text()
+        _save(context, "pb-1", text)
+        assert get_playbook(context, {"playbook_id": "pb-1"}) == {"file": text}
+
+
+def test_saving_a_bad_playbook_is_playbook_format_error_with_its_reason(
+    tmp_path: Path,
+) -> None:
+    from clause_tracer.core import PlaybookFormatError
+
+    with _context(tmp_path) as context:
+        with pytest.raises(PlaybookFormatError) as raised:
+            _save(context, "pb-1", "{not json")
+        assert raised.value.context["reason"] == "not_json"
+
+
+def test_saving_the_starter_is_refused(tmp_path: Path) -> None:
+    from clause_tracer.cli.starter import STARTER_ID
+    from clause_tracer.core import PlaybookFormatError
+
+    with _context(tmp_path) as context:
+        with pytest.raises(PlaybookFormatError) as raised:
+            _save(context, str(STARTER_ID), _starter_file_text())
+        assert raised.value.context == {"reason": "starter"}
+
+
+def test_delete_playbook(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_playbook
+    from clause_tracer.core import PlaybookId
+
+    with _context(tmp_path) as context:
+        _save(context, "pb-1", _starter_file_text())
+        delete_playbook(context, {"playbook_id": "pb-1"})
+        assert context.engine.store.load_playbook(PlaybookId("pb-1")) is None
+
+
+def test_delete_the_starter_is_refused(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_playbook
+    from clause_tracer.cli.starter import STARTER_ID
+    from clause_tracer.core import StarterPlaybookError
+
+    with _context(tmp_path) as context, pytest.raises(StarterPlaybookError):
+        delete_playbook(context, {"playbook_id": str(STARTER_ID)})
+
+
+def test_delete_twice_succeeds(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_playbook
+
+    with _context(tmp_path) as context:
+        _save(context, "pb-1", _starter_file_text())
+        delete_playbook(context, {"playbook_id": "pb-1"})
+        delete_playbook(context, {"playbook_id": "pb-1"})
+
+
+def test_import_playbook_reads_a_file(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import import_playbook
+
+    path = tmp_path / "one.ctplaybook"
+    path.write_bytes(_starter_file_text().encode("utf-8"))
+    with _context(tmp_path) as context:
+        summary = import_playbook(context, {"path": str(path)})
+        assert summary["starter"] is False
+        assert summary["positions"] > 0
+        assert context.engine.store.load_playbook(summary["id"]) is not None  # type: ignore[arg-type]
+
+
+def test_import_of_a_missing_file_is_playbook_format_error_unreadable(
+    tmp_path: Path,
+) -> None:
+    from clause_tracer.cli.serve.handlers_data import import_playbook
+    from clause_tracer.core import PlaybookFormatError
+
+    with _context(tmp_path) as context:
+        with pytest.raises(PlaybookFormatError) as raised:
+            import_playbook(context, {"path": str(tmp_path / "missing.ctplaybook")})
+        assert raised.value.context["reason"] == "unreadable"
+
+
+def test_export_writes_a_file_the_import_reads_back_equal(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import export_playbook, import_playbook
+
+    out = tmp_path / "exported.ctplaybook"
+    with _context(tmp_path) as context:
+        text = _starter_file_text()
+        _save(context, "pb-1", text)
+        export_playbook(context, {"playbook_id": "pb-1", "path": str(out)})
+        assert out.read_text(encoding="utf-8") == text
+        summary = import_playbook(context, {"path": str(out)})
+        imported = context.engine.store.load_playbook(summary["id"])  # type: ignore[arg-type]
+        assert imported is not None
+        assert imported.name == context.engine.store.load_playbook("pb-1").name  # type: ignore[arg-type]
+
+
+def test_export_over_an_existing_file_is_refused(tmp_path: Path) -> None:
+    from clause_tracer.cli.refusals import CommandRefused
+    from clause_tracer.cli.serve.handlers_data import export_playbook
+
+    out = tmp_path / "there.ctplaybook"
+    out.write_text("old", encoding="utf-8")
+    with _context(tmp_path) as context:
+        _save(context, "pb-1", _starter_file_text())
+        with pytest.raises(CommandRefused) as raised:
+            export_playbook(context, {"playbook_id": "pb-1", "path": str(out)})
+        assert raised.value.key == "report_exists"
+        assert out.read_text(encoding="utf-8") == "old"
+
+
+def test_check_playbook_lists_problems_and_saves_nothing(tmp_path: Path) -> None:
+    import json
+
+    from clause_tracer.cli.serve.handlers_data import check_playbook
+    from clause_tracer.core import PlaybookId
+
+    plain = json.loads(_starter_file_text())
+    for position in plain["positions"]:
+        if position["type"] == "yes_no":
+            position["yes_level"] = "walk_away"
+            position["no_level"] = "acceptable"
+            break
+    with _context(tmp_path) as context:
+        before = context.engine.store.list_playbooks()
+        problems = check_playbook(context, {"file": json.dumps(plain)})["problems"]
+        assert isinstance(problems, list) and problems
+        assert context.engine.store.list_playbooks() == before
+        assert context.engine.store.load_playbook(PlaybookId("pb-1")) is None
+
+
+def test_a_review_keeps_its_snapshot_when_the_playbook_changes(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import save_playbook
+    from clause_tracer.core import RawKind
+
+    env, review_id = run_sample(tmp_path)
+    with _context_of(env, io.BytesIO()) as context:
+        before = context.engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+        assert before
+        saved = save_playbook(context, {"playbook_id": "pb-9", "file": _starter_file_text()})
+        assert saved["positions"] > 0
+        after = context.engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+        assert [record.payload for record in after] == [record.payload for record in before]

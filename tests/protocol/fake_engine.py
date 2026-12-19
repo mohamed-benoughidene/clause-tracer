@@ -43,6 +43,8 @@ class FakeEngine:
         self._positions: dict[str, list[str]] = {}
         self._decisions: dict[str, dict[str, str]] = {}
         self._ticks: set[str] = set()
+        self._playbooks: dict[str, dict[str, object]] = {}
+        self._customers: dict[str, str] = {}
         self._not_covered = 1
         self._next_ask = 1
         self._reader: BinaryIO | None = None
@@ -347,6 +349,74 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "list_playbooks":
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"playbooks": list(self._playbooks.values())},
+                    }
+                )
+                continue
+            if message.method == "get_playbook":
+                playbook_id = message.params.get("playbook_id")
+                stored = self._playbooks.get(str(playbook_id))
+                if stored is None:
+                    self._fail(
+                        message.id,
+                        {"code": "pick_playbook", "context": {"id": playbook_id}},
+                    )
+                    continue
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {"file": stored["file"]},
+                    }
+                )
+                continue
+            if message.method == "save_playbook":
+                playbook_id = message.params.get("playbook_id")
+                text = message.params.get("file")
+                if not isinstance(playbook_id, str) or not isinstance(text, str):
+                    self._fail(message.id, {"code": -32602, "context": {}})
+                    continue
+                try:
+                    plain = json.loads(text)
+                except ValueError:
+                    self._fail(
+                        message.id,
+                        {"code": "playbook_format", "context": {"reason": "not_json"}},
+                    )
+                    continue
+                if not isinstance(plain, dict):
+                    self._fail(
+                        message.id,
+                        {"code": "playbook_format", "context": {"reason": "wrong_format"}},
+                    )
+                    continue
+                entry = {
+                    "id": playbook_id,
+                    "name": plain.get("name"),
+                    "side": plain.get("side"),
+                    "starter": False,
+                    "customer_id": None,
+                    "positions": len(plain.get("positions", [])),
+                    "file": text,
+                }
+                self._playbooks[playbook_id] = entry
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {key: value for key, value in entry.items() if key != "file"},
+                    }
+                )
+                continue
+            if message.method == "delete_playbook":
+                self._playbooks.pop(str(message.params.get("playbook_id")), None)
+                self._write({"type": "response", "id": message.id, "result": {}})
+                continue
             if message.method == "delete_review":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id):
@@ -369,9 +439,7 @@ class FakeEngine:
                 self._positions.clear()
                 self._decisions.clear()
                 self._ticks.clear()
-                self._write(
-                    {"type": "response", "id": message.id, "result": {"deleted": count}}
-                )
+                self._write({"type": "response", "id": message.id, "result": {"deleted": count}})
                 continue
             if message.method == "build_report":
                 output = message.params.get("output")

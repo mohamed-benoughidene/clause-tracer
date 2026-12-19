@@ -6,14 +6,32 @@ Effects: deletes reviews, saves playbooks, customers, settings and the key.
 """
 
 import dataclasses
+import uuid
 from collections.abc import Mapping
+from pathlib import Path
 
 from clause_tracer.cli.engine import delete_all_reviews
 from clause_tracer.cli.logs import open_log
+from clause_tracer.cli.playbook_file import (
+    MAX_PLAYBOOK_BYTES,
+    playbook_file_bytes,
+    read_playbook_file,
+)
+from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve.errors import ReviewRunning
-from clause_tracer.cli.serve.params import need_review_id
+from clause_tracer.cli.serve.params import need_review_id, need_str
 from clause_tracer.cli.serve.runs import RUN_JOIN_SECONDS
 from clause_tracer.cli.serve.session import Context
+from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+from clause_tracer.core import (
+    Playbook,
+    PlaybookFormatError,
+    PlaybookId,
+    StarterPlaybookError,
+)
+from clause_tracer.core import (
+    check_playbook as check_playbook_problems,
+)
 
 
 def _stop_the_run(context: Context, *, only_review: object = None) -> None:
@@ -56,3 +74,114 @@ def delete_all(context: Context, params: Mapping[str, object]) -> Mapping[str, o
     new_logger = open_log(engine.data_dir, engine.settings.log_level)
     session.engine = dataclasses.replace(engine, logger=new_logger)
     return {"deleted": count}
+
+
+def _entry(playbook: Playbook, playbooks: tuple[Playbook, ...]) -> Mapping[str, object]:
+    return {
+        "id": str(playbook.id),
+        "name": playbook.name,
+        "side": playbook.side,
+        "starter": playbook.starter,
+        "customer_id": None if playbook.customer_id is None else str(playbook.customer_id),
+        "positions": len(playbook.positions),
+    }
+
+
+def _playbook(context: Context, playbook_id: str) -> Playbook:
+    playbook = context.engine.store.load_playbook(PlaybookId(playbook_id))
+    if playbook is None:
+        raise CommandRefused("pick_playbook", {"id": playbook_id})
+    return playbook
+
+
+def list_playbooks(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Every playbook, with its counts."""
+
+    playbooks = context.engine.store.list_playbooks()
+    return {"playbooks": [_entry(playbook, playbooks) for playbook in playbooks]}
+
+
+def get_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """One playbook as the text of a playbook file."""
+
+    playbook = _playbook(context, need_str(params, "playbook_id"))
+    return {"file": playbook_file_bytes(playbook).decode("utf-8")}
+
+
+def save_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Save the text of one playbook file, after the same checks as an import."""
+
+    playbook_id = PlaybookId(need_str(params, "playbook_id"))
+    text = need_str(params, "file")
+    stored = context.engine.store.load_playbook(playbook_id)
+    if stored is not None and stored.starter:
+        raise PlaybookFormatError({"reason": "starter"})
+    playbook = read_playbook_file(text.encode("utf-8"), playbook_id=playbook_id)
+    try:
+        context.engine.store.save_playbook(playbook)
+    except StarterPlaybookError:
+        raise PlaybookFormatError({"reason": "starter"}) from None
+    return _entry(playbook, context.engine.store.list_playbooks())
+
+
+def delete_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Delete one playbook; a missing one is not an error (I8)."""
+
+    context.engine.store.delete_playbook(PlaybookId(need_str(params, "playbook_id")))
+    return {}
+
+
+def import_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Read one playbook file, save it (or its equal), and return its summary."""
+
+    path = Path(need_str(params, "path"))
+    try:
+        with path.open("rb") as handle:
+            data = handle.read(MAX_PLAYBOOK_BYTES + 1)
+    except OSError:
+        raise PlaybookFormatError({"reason": "unreadable"}) from None
+    imported = read_playbook_file(data, playbook_id=PlaybookId(uuid.uuid4().hex))
+    store = context.engine.store
+    for playbook in store.list_playbooks():
+        same = dataclasses.replace(playbook, id=imported.id) == imported
+        if not playbook.starter and same:
+            return _entry(playbook, store.list_playbooks())
+    store.save_playbook(imported)
+    return _entry(imported, store.list_playbooks())
+
+
+def export_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Write one playbook file, and refuse an existing file."""
+
+    playbook = _playbook(context, need_str(params, "playbook_id"))
+    raw_path = need_str(params, "path")
+    path = Path(raw_path)
+    if not path.is_absolute():
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "path"})
+    if path.exists():
+        raise CommandRefused("report_exists", {"folder": str(path.parent), "file": path.name})
+    try:
+        with path.open("xb") as handle:
+            handle.write(playbook_file_bytes(playbook))
+    except FileExistsError:
+        raise CommandRefused(
+            "report_exists", {"folder": str(path.parent), "file": path.name}
+        ) from None
+    return {"path": str(path)}
+
+
+def check_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """The problems of one playbook file, without saving it."""
+
+    text = need_str(params, "file")
+    playbook = read_playbook_file(
+        text.encode("utf-8"),
+        playbook_id=PlaybookId("check-only"),
+        check=False,
+    )
+    return {
+        "problems": [
+            {"position_id": str(problem.position_id), "code": problem.code.value}
+            for problem in check_playbook_problems(playbook)
+        ]
+    }

@@ -67,3 +67,39 @@ def test_delete_all_of_an_empty_store_is_zero(launcher: Launcher, tmp_path: Path
         assert response["result"] == {"deleted": 0}
     finally:
         running.stop()
+
+
+def _playbook_text() -> str:
+    from clause_tracer.cli.playbook_file import playbook_file_bytes
+    from clause_tracer.cli.starter import load_starter
+
+    return playbook_file_bytes(load_starter()).decode("utf-8")
+
+
+def test_playbook_round_trip(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        text = _playbook_text()
+        saved = _send(running, "r1", "save_playbook", {"playbook_id": "pb-1", "file": text})
+        assert saved["result"]["id"] == "pb-1"  # type: ignore[index]
+        got = _send(running, "r2", "get_playbook", {"playbook_id": "pb-1"})
+        assert got["result"] == {"file": text}
+        listed = _send(running, "r3", "list_playbooks")
+        ids = [entry["id"] for entry in listed["result"]["playbooks"]]  # type: ignore[index]
+        assert "pb-1" in ids
+    finally:
+        running.stop()
+
+
+def test_delete_playbook_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        _send(running, "r1", "save_playbook", {"playbook_id": "pb-1", "file": _playbook_text()})
+        first = _send(running, "r2", "delete_playbook", {"playbook_id": "pb-1"})
+        second = _send(running, "r3", "delete_playbook", {"playbook_id": "pb-1"})
+        assert first["result"] == {}
+        assert second["result"] == {}
+    finally:
+        running.stop()
