@@ -11,7 +11,14 @@ from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
 from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
 from clause_tracer.cli.serve.handlers_user import mark_read, set_label, set_note, undo_label
-from clause_tracer.cli.serve.handlers_write import discard_suggestion, rewrite_clause
+from clause_tracer.cli.serve.handlers_write import (
+    build_message,
+    discard_suggestion,
+    edit_message,
+    get_message,
+    rewrite_clause,
+    rewrite_message,
+)
 from clause_tracer.cli.serve.session import Context, Handler
 
 
@@ -35,4 +42,8 @@ METHODS: Mapping[str, Handler] = {
     "mark_read": mark_read,
     "rewrite_clause": rewrite_clause,
     "discard_suggestion": discard_suggestion,
+    "get_message": get_message,
+    "edit_message": edit_message,
+    "build_message": build_message,
+    "rewrite_message": rewrite_message,
 }

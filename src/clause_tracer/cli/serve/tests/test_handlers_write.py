@@ -18,8 +18,15 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rewrite import NotAllowed, NotRewritable
 from clause_tracer.cli.serve import handlers_write
 from clause_tracer.cli.serve.channel import Channel
-from clause_tracer.cli.serve.errors import ReviewRunning
-from clause_tracer.cli.serve.handlers_write import discard_suggestion, rewrite_clause
+from clause_tracer.cli.serve.errors import ReviewRunning, ServeRefusal
+from clause_tracer.cli.serve.handlers_write import (
+    build_message,
+    discard_suggestion,
+    edit_message,
+    get_message,
+    rewrite_clause,
+    rewrite_message,
+)
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.core import (
@@ -34,6 +41,7 @@ from clause_tracer.core import (
     ReviewStatus,
     Span,
     Usage,
+    WrittenBy,
 )
 
 REPLY = '{"edits":[{"old":"reasonable expenses","new":"costs it approved"}]}'
@@ -243,3 +251,128 @@ def test_cancel_during_a_rewrite_stops_it(tmp_path: Path) -> None:
         saved = engine.store.load_suggestions(review_id)
 
     assert saved == ()
+
+
+def test_get_message_builds_from_the_labels(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = get_message(context, {"review_id": str(review_id)})
+        message = result["message"]
+
+    assert isinstance(message, dict)
+    assert message["text"]
+    assert message["tone"]
+    assert message["ticks"]
+
+
+def test_edit_message_keeps_the_text_and_marks_it_edited(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.text == "My own words."
+    assert state.text.written_by is WrittenBy.USER
+
+
+def test_build_message_is_not_gated(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        context = Context(
+            engine=engine,
+            env=env,
+            channel=channel,
+            session=Session(env=env, channel=channel, methods={}),
+        )
+        result = build_message(
+            context,
+            {
+                "review_id": str(review_id),
+                "to_name": "Dana Smith",
+                "from_name": "Alex Jones",
+                "tone": "formal",
+                "ticks": [],
+            },
+        )
+
+    message = result["message"]
+    assert isinstance(message, dict)
+    assert message["text"]
+
+
+def test_build_message_holds_no_ai_wording(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = build_message(
+            context,
+            {
+                "review_id": str(review_id),
+                "to_name": None,
+                "from_name": None,
+                "tone": "friendly",
+                "ticks": [],
+            },
+        )
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.written_by is WrittenBy.CODE
+    assert state.original is None
+    message = result["message"]
+    assert isinstance(message, dict)
+    assert message["text"]
+
+
+def test_rewrite_message_without_a_client_is_sending_closed(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        context = Context(
+            engine=engine,
+            env=env,
+            channel=channel,
+            session=Session(env=env, channel=channel, methods={}),
+        )
+        with pytest.raises(CommandRefused) as raised:
+            rewrite_message(context, {"review_id": str(review_id)})
+
+    assert raised.value.key == "sending_closed"
+
+
+def test_rewrite_message_that_fails_a_check_changes_nothing(tmp_path: Path) -> None:
+    with _ready(tmp_path, replies={"message_rewrite": ["nope", "nope"]}) as (
+        context,
+        review_id,
+        _ai,
+    ):
+        get_message(context, {"review_id": str(review_id)})
+        before = context.engine.store.load_message_state(review_id)
+        result = rewrite_message(context, {"review_id": str(review_id)})
+        after = context.engine.store.load_message_state(review_id)
+
+    assert result == {"result": "failed"}
+    assert after == before
+
+
+def test_message_of_a_running_review_is_not_ready_to_check(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        context.engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
+        with pytest.raises(ServeRefusal):
+            get_message(context, {"review_id": str(review_id)})
+
+
+def test_build_message_gives_the_same_text_twice(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        params = {
+            "review_id": str(review_id),
+            "to_name": "Dana Smith",
+            "from_name": "Alex Jones",
+            "tone": "formal",
+            "ticks": [],
+        }
+        first = build_message(context, params)
+        second = build_message(context, params)
+
+    assert first == second

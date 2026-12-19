@@ -8,9 +8,24 @@ Effects: AI calls for a rewrite, and saved suggestions or message state.
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
+import clause_tracer.outputs
 from clause_tracer.cli._wiring import CancelFlag
+from clause_tracer.cli.ask_items import ask_items
 from clause_tracer.cli.commands import _detector_for, _latest_parties, require_ai, sent_steps_for
+from clause_tracer.cli.message_items import message_items
+from clause_tracer.cli.message_rewrite import (
+    MessageNotAllowed,
+    MessageRewriteFailed,
+    MessageRewritten,
+    rewrite_message_with_ai,
+)
+from clause_tracer.cli.message_state import (
+    build_message_state,
+    edit_message_text,
+    labels_changed,
+)
 from clause_tracer.cli.review_parts import (
     ReviewParts,
     load_review_parts,
@@ -32,15 +47,21 @@ from clause_tracer.core import (
     ClauseId,
     Level,
     MatchOutcome,
+    MessageState,
     Party,
     PositionId,
     ReviewId,
     ReviewNotFoundError,
     ReviewStatus,
+    Tone,
     canonical_json_bytes,
 )
+from clause_tracer.outputs import AskItem, MessageTemplates, load_message_templates
 
 _MAX_INSTRUCTION = 1_000
+_MAX_MESSAGE = 50_000
+TEMPLATES_FILE = Path(clause_tracer.outputs.__file__).parent / "templates" / "message.toml"
+_UNSET: object = object()
 
 
 def _to_json(value: object) -> object:
@@ -146,3 +167,185 @@ def discard_suggestion(context: Context, params: Mapping[str, object]) -> Mappin
         raise ReviewNotFoundError({"review_id": review_id})
     context.engine.store.delete_suggestion(review_id, clause_id)
     return {}
+
+
+def _templates() -> MessageTemplates:
+    return load_message_templates(TEMPLATES_FILE)
+
+
+def _ready_parts(context: Context, review_id: ReviewId) -> ReviewParts:
+    store = context.engine.store
+    row = store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    if row.status not in (ReviewStatus.READY_TO_CHECK, ReviewStatus.DONE):
+        raise ServeRefusal(
+            "not_ready_to_check", {"review_id": str(review_id), "status": row.status.value}
+        )
+    parts = load_review_parts(store, review_id)
+    if parts is None:
+        raise ServeRefusal(
+            "not_ready_to_check", {"review_id": str(review_id), "status": row.status.value}
+        )
+    return parts
+
+
+def _checklist(
+    context: Context, parts: ReviewParts
+) -> tuple[tuple[AskItem, ...], tuple[AskItem, ...]]:
+    store = context.engine.store
+    label_items = ask_items(inputs=parts.inputs, labels=parts.labels, clauses=parts.clauses)
+    items = message_items(
+        label_items=label_items,
+        suggestions=store.load_suggestions(parts.row.review_id),
+        clauses=parts.clauses,
+        text_of=lambda text: text,
+    )
+    return label_items, items
+
+
+def _ticks(params: Mapping[str, object]) -> frozenset[str] | None:
+    value = params.get("ticks")
+    if value is None:
+        return None
+    if not isinstance(value, list) or not all(isinstance(tick, str) for tick in value):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "ticks"})
+    return frozenset(value)
+
+
+def _tone(params: Mapping[str, object], fallback: Tone) -> Tone:
+    value = params.get("tone")
+    if value is None:
+        return fallback
+    if not isinstance(value, str):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "tone"})
+    try:
+        return Tone(value)
+    except ValueError:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "tone"}) from None
+
+
+def _message_json(state: MessageState) -> dict[str, object]:
+    value = _to_json(state)
+    assert isinstance(value, dict)
+    value["ticks"] = value.pop("ticked")
+    return value
+
+
+def _state(
+    context: Context,
+    parts: ReviewParts,
+    *,
+    tone: Tone | None = None,
+    ticks: frozenset[str] | None = None,
+    to_name: str | None | object = _UNSET,
+    from_name: str | None | object = _UNSET,
+) -> MessageState:
+    store = context.engine.store
+    review_id = parts.row.review_id
+    stored = store.load_message_state(review_id)
+    _label_items, items = _checklist(context, parts)
+    asked_change = any(
+        (tone is not None, ticks is not None, to_name is not _UNSET, from_name is not _UNSET)
+    )
+    stale = stored is None or labels_changed(stored, items)
+    if stored is not None and not stale and not asked_change:
+        return stored
+    stored_to_name = stored.to_name if stored is not None else None
+    stored_from_name = stored.from_name if stored is not None else None
+    chosen_to_name = to_name if isinstance(to_name, str) or to_name is None else stored_to_name
+    chosen_from_name = (
+        from_name if isinstance(from_name, str) or from_name is None else stored_from_name
+    )
+    try:
+        state = build_message_state(
+            review_id=review_id,
+            items=items,
+            ticked=ticks if ticks is not None else (frozenset(stored.ticked) if stored else None),
+            tone=tone if tone is not None else (stored.tone if stored else Tone.FRIENDLY),
+            to_name=chosen_to_name,
+            from_name=chosen_from_name,
+            contract_name=parts.row.name,
+            templates=_templates(),
+            now=context.env.clock.now(),
+        )
+    except ValueError:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "ticks"}) from None
+    store.save_message_state(state)
+    return state
+
+
+def get_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """The saved message, or one built again when its labels changed."""
+
+    review_id = need_review_id(params)
+    parts = _ready_parts(context, review_id)
+    stored = context.engine.store.load_message_state(review_id)
+    fallback = stored.tone if stored is not None else Tone.FRIENDLY
+    state = _state(context, parts, tone=_tone(params, fallback))
+    return {"message": _message_json(state)}
+
+
+def edit_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Save the text the user typed in the message box."""
+
+    review_id = need_review_id(params)
+    text = need_str(params, "text")
+    if len(text) > _MAX_MESSAGE:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
+    parts = _ready_parts(context, review_id)
+    state = _state(context, parts)
+    edited = edit_message_text(state, text, context.env.clock.now())
+    context.engine.store.save_message_state(edited)
+    return {"message": _message_json(edited)}
+
+
+def build_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Build the message by code from the stored state and the given choices."""
+
+    review_id = need_review_id(params)
+    parts = _ready_parts(context, review_id)
+    stored = context.engine.store.load_message_state(review_id)
+    fallback = stored.tone if stored is not None else Tone.FRIENDLY
+    state = _state(
+        context,
+        parts,
+        tone=_tone(params, fallback),
+        ticks=_ticks(params),
+        to_name=optional_str(params, "to_name"),
+        from_name=optional_str(params, "from_name"),
+    )
+    return {"message": _message_json(state)}
+
+
+def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Reword the message with the AI, when a client can be used."""
+
+    review_id = need_review_id(params)
+    require_ai(context.env, context.engine)
+    gathered = _gather(context, review_id)
+    label_items, _items = _checklist(context, gathered.parts)
+    state = _state(context, gathered.parts)
+    result = rewrite_message_with_ai(
+        review_id=review_id,
+        label_items=label_items,
+        suggestions=context.engine.store.load_suggestions(review_id),
+        ticked=frozenset(state.ticked),
+        tone=state.tone,
+        to_name=state.to_name,
+        from_name=state.from_name,
+        contract_name=gathered.parts.row.name,
+        templates=_templates(),
+        outputs=gathered.outputs,
+        parties=gathered.parties,
+        deps=context.engine.deps,
+        detector=_detector_for(context.env, context.engine, review_id),
+        cancel=context.env.new_cancel_flag(),
+    )
+    if isinstance(result, MessageRewritten):
+        return {"result": "rewritten", "before": result.before, "after": result.after}
+    if isinstance(result, MessageNotAllowed):
+        return {"result": "not_allowed", "reason": result.reason.value}
+    if isinstance(result, MessageRewriteFailed):
+        return {"result": "failed"}
+    return {"result": "needs_confirmation", "count": len(result.items)}
