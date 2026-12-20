@@ -55,9 +55,9 @@
   $$('[data-state-hide]').forEach(el => { if (named(el, 'data-state-hide')) el.hidden = true; });
 
   // ---------------------------------------------------------- window shell: set before the page paints
-  // The tab strip is on every page except First launch and the prototype map. The sidebar may be folded (Ctrl+B).
+  // The tab strip is on every page except First launch and the prototype map, and on no shell page (data-no-tabs on <body>). The sidebar may be folded (Ctrl+B).
   const PAGE = location.pathname.split('/').pop() || 'index.html';
-  const HAS_TABS = PAGE !== 'index.html' && PAGE !== 'states.html' && location.protocol !== 'data:';
+  const HAS_TABS = PAGE !== 'index.html' && PAGE !== 'states.html' && location.protocol !== 'data:' && !document.body.hasAttribute('data-no-tabs');
   if (HAS_TABS) document.documentElement.classList.add('has-wintabs');
   if (store.get('ct-sidebar') === 'collapsed' || STATE === 'sidebar-collapsed') document.documentElement.dataset.sidebar = 'collapsed';
 

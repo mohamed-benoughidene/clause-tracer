@@ -362,6 +362,14 @@ You can see it work in the real engine: a draft passes the two checks, `start_re
   - **Rules:** Testing strategy section 9 ("Engine protocol", contract suite).
   - **Depends on:** S12B-M4-T3
 
+- [ ] **S12B-M4-T5: no window tabs in the shell**
+  - **Build:** `prototype/app.js`: `HAS_TABS` also needs `!document.body.hasAttribute('data-no-tabs')`, and the header comment says so. Copy it with `scripts/sync_shell_assets.py`. Every `<body>` tag in `shell/pages/*.html` gets `data-no-tabs`, and `prototype/README.md` names the attribute. The prototype pages do not get it, so the prototype keeps its tabs.
+  - **Files:** `prototype/app.js`, `prototype/README.md`, `shell/pages/assets/app.js`, `shell/pages/*.html`, `tests/test_shell_pages.py`, `shell/page_tests/test_no_window_tabs.py`.
+  - **Tests first:** `test_every_page_has_no_tabs` (every page's `<body>` tag holds `data-no-tabs`, so the pages of M5 to M8 need it too); `test_no_tab_strip_and_nothing_stored` (Chromium and WebKit: on `contract-check.html` with the fake api, there is no `.wintabs` element and `window.name` is empty).
+  - **Done when:** both tests pass; `scripts/sync_shell_assets.py --check` prints nothing.
+  - **Rules:** system design 6.1; the "no `window.name`" rule of S12B-M2-T3.
+  - **Depends on:** S12B-M4-T4
+
 ### M5: the review screen
 
 You can see it work on the real engine: a finished review opens, the contract shows as text sheets with a pin on each clause, the label column groups the positions, a click shows the panel, and the user can set, change, undo and note a label until the review is Done.
@@ -392,7 +400,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
   - **Tests first:** `test_view_has_every_key`; `test_positions_are_in_playbook_order`; `test_groups_hold_every_position_once`; `test_counts_match_groups`; `test_unsure_heavy_is_more_than_half` (3 of 6 is false, 4 of 6 is true); `test_labels_equal_label_all` (the level of each position equals `label_all` on the same stored inputs); `test_pencilled_only_for_ai_labels`; `test_check_is_null_until_a_label_is_set` and `test_check_holds_the_note`; `test_law_line_is_written_by_code`; `test_law_line_names_two_places` (a review with two governing-law clauses, from the sample); `test_not_covered_first_line_is_cut_at_a_space`; `test_missing_lists_nothing_found_positions`; `test_read_first_hidden_text` (a sample with hidden text); `test_view_of_a_running_review_is_not_ready_to_check`; `test_view_has_no_money_key`; `test_view_is_the_same_twice`; `test_banner_is_playbook_changed_when_the_stored_playbook_differs`; `test_banner_is_null_when_they_match`; and in the contract suite (fake and real): `test_view_after_review_ready`, `test_view_after_set_label_holds_the_check`.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/serve tests/protocol shell -q` passes; `ruff`, `mypy`, `lint-imports` and `copy_lint` are clean.
   - **Rules:** Spec 8.4 and 5 (code picks labels), system design 6.1, Constitution I3 (one bundle), I13.
-  - **Depends on:** S12B-M4-T4, and the owner's yes to question 11.
+  - **Depends on:** S12B-M4-T5, and the owner's yes to question 11.
 
 - [ ] **S12B-M5-T1: the sheets of the contract**
   - **Build:** `shell/pages/review.html` (the prototype's `review.html` copied; the named ids stay: `title-pie`, `thumbs`, `pages-toggle`, `page-counter`, `zoom-btn`, `side`, `side-list`, `checked-pie`, `checked-text`, `next-unchecked`, `all-checked`, `review-done`, `tab-labels`, `tab-grey`, `tab-missing`) and `shell/pages/js/review.js`. On load it reads the `review` query (32 hex characters, else `error.html?code=unknown`), calls `get_review` and `get_review_view`, and builds the sheets from `get_review`: for each entry of `review.derived.split` in order, one block `<p class="clause" id="c-ID">` (the id is the clause id with every character outside `A-Za-z0-9.()_-` replaced by `_`; the real id is kept in `data-id`), whose text is `review.derived.read.text` from the clause `span.start` to `span.end` (set with `textContent`); the heading and number come from the entry. Sheets break every 40 clauses, each in a `<section class="page" id="page-N">`. A pin `<button class="pin" data-id="POSITION">` sits in the block of the first clause of each position (`clause_ids[0]`), and a wash class `wash-walk` or `wash-unsure` is set on the blocks of the clauses of the positions of that level. Hidden text spans (`read.hidden[].span`) get the class `hidden-text`. The pages toggle shows or hides `thumbs`; `zoom-btn` cycles 100, 125, 150 percent by a class on the sheets (page only; the text size of Settings is separate). The page keeps no contract text outside the DOM and puts none in a URL.
@@ -606,6 +614,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 16 | Settings has "Remove key" but the engine has no request for it. Hide it in 12b? | S12B-M7-T5 | Hide it; list it for 12c | Accepted: hidden in 12b; listed for 12c | Owner, 19 Dec 2026 |
 | 17 | Fonts: the prototype loads IBM Plex from Google Fonts, which the page policy and the no-remote rule remove. 12b uses the fallback fonts. May the plan add the IBM Plex files (OFL licence) to `shell/pages/assets/`, with the licence text in the third-party page of 12c? | S12B-M2-T1 | Yes, in 12c with the packaging; 12b uses the fallback fonts | | Owner |
 | 18 | The prototype has no control for a clause fix (cut or join), and 12b hides these engine abilities: clause fixes, "add a text" and "replace a text" on the privacy list, the Schedules row, and ticking a row again after a reload. May they wait for 12c? | S12B-M4-T1, S12B-M4-T2 | Accept; list them for 12c | | Owner |
+| 19 | Spec 9 has window tabs, one for each open review. The shell hides them (S12B-M4-T5). Where does the app keep the list of open reviews, and which stage builds the tabs? | A later stage | Hidden until a later stage builds them with the list kept in Python | | Owner |
 | 10 | The words of S12B-M3-T2. | S12B-M3-T2 | The lead agent prepares the draft | | Owner |
 
 ## 7. Done when
@@ -629,6 +638,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 19 Dec 2026 | Added S12B-M1-T9: three fixes to `EngineClient` from the high review of M1 (an ask handler that raises, a call after the reader saw the end, one lock for waiters and writes). | The review found them in the built M1; each has a test. | Lead agent |
 | 20 Dec 2026 | Removed `window.name` from the shell: the event position goes in the address (`after`), and every page reads theme and text size with `CT_BRIDGE.applySettings()`. Touches S12B-M2-T3, M3-T3, M3-T4, M4-T2, M4-T3, M5 re-run, M7 settings and part 3 and 6. | WebKit clears `window.name` on a `file://` navigation (found in M3). Owner yes, 20 Dec 2026. | Owner |
 | 19 Dec 2026 | Owner answers to questions 1, 2, 7 and 9 recorded. S12B-M1-T2 is now a test, with no new import contract. S12B-M3-T0 added (pasted text). Events are numbered and buffered (`events_after`, `next_events(after)`, `event_position`). The warning and error tables of S12B-M3-T5 are written from the real codes. | Owner answers; two faults found in review (lost events on a page change, and a warning table the implementer would have had to invent) |
+| 20 Dec 2026 | Added S12B-M4-T5 (no window tabs in the shell) and question 19. The live pages showed the prototype's demo tab. | Owner, 20 Dec 2026 |
 
 ## 9. Notes for the next stage
 
