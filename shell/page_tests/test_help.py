@@ -56,3 +56,27 @@ def test_no_article_50_denial(page: Page, fake: Any) -> None:
         around = text[max(0, place - 80) : place + 80]
         assert "does not apply" not in around
         start = place + 1
+
+
+AI_ACT_SENTENCE = (
+    "The EU AI Act's Article 50 sets transparency duties for AI systems. "
+    "Clause Tracer's working position is that it is a provider, so Article 50 applies to it "
+    "from the first release. Labels that the AI judged are marked as AI judgment."
+)
+
+
+def test_sample_and_key_guide_buttons_are_not_offered(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    text = page.evaluate("() => document.querySelector('main').innerText")
+
+    assert page.locator("main a, main button", has_text="Try a sample contract").count() == 0
+    assert page.locator("main a, main button", has_text="Open the key guide").count() == 0
+    assert "sample contract" not in text
+    assert "key guide" not in text
+
+
+def test_ai_act_paragraph_is_the_approved_text(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    paragraphs = page.locator("#legal p").all_text_contents()
+
+    assert AI_ACT_SENTENCE in paragraphs
