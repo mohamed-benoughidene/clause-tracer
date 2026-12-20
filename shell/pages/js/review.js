@@ -48,6 +48,8 @@
     readRows: new Set(),
     // The clause of the rewrite dialog, the saved suggestions and the one to remove.
     rewriteClause: null,
+    // True once a rewrite of the open dialog returned saved; only then does Cancel discard.
+    rewriteSaved: false,
     suggestions: [],
     removeClause: null,
   };
@@ -856,6 +858,7 @@
 
   function openRewrite(clauseId) {
     state.rewriteClause = clauseId;
+    state.rewriteSaved = false;
     const clause = clauseOf(clauseId);
     byId("rewrite-t").textContent =
       clause && clause.number ? "Rewrite § " + clause.number : "Rewrite";
@@ -892,6 +895,8 @@
         const shown = await restoreTexts([after]);
         byId("rw-before").textContent = clauseText(clauseId);
         byId("rw-after").textContent = shown[0];
+        state.rewriteSaved = true;
+        keepSuggestion(clauseId, suggestion);
         drawRewriteLevels(suggestion.levels || []);
         const unsure = suggestion.state === "unsure";
         setState("rewrite-failed", unsure);
@@ -903,7 +908,7 @@
         else showRewriteError(text);
       } else if (answer.result === "needs_confirmation") {
         byId("rewrite-count").textContent =
-          "[" + answer.count + "] new personal details. This version cannot confirm them.";
+          answer.count + " new personal details. This version cannot confirm them.";
         byId("rewrite-count").hidden = false;
       }
     } catch (error) {
@@ -915,25 +920,40 @@
     }
   }
 
+  // Puts a saved suggestion in the list, in place of the one with the same clause.
+  function keepSuggestion(clauseId, suggestion) {
+    const index = state.suggestions.findIndex(one => one.clause_id === clauseId);
+    if (index === -1) state.suggestions.push(suggestion);
+    else state.suggestions[index] = suggestion;
+  }
+
   async function cancelRewrite() {
     const clauseId = state.rewriteClause;
+    const saved = state.rewriteSaved;
+    state.rewriteSaved = false;
     byId("rewrite").close();
-    if (!clauseId) return;
+    if (!clauseId || !saved) return;
     try {
       await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
     } catch (_) {
       // A suggestion that is not there is not an error.
     }
+    state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
   }
 
-  function drawSuggestions() {
+  async function drawSuggestions() {
+    const suggestions = state.suggestions.slice();
+    const texts = suggestions.map(one =>
+      one.after && one.after.text ? one.after.text : ""
+    );
+    const shown = await restoreTexts(texts);
     const list = byId("sug-list");
     list.replaceChildren();
-    byId("sug-t").textContent = "Suggestions · " + state.suggestions.length;
-    for (const suggestion of state.suggestions) {
+    byId("sug-t").textContent = "Suggestions · " + suggestions.length;
+    suggestions.forEach((suggestion, index) => {
       const card = make("div", "card stack sug-card");
       const quote = make("p", "quote");
-      quote.textContent = suggestion.after && suggestion.after.text ? suggestion.after.text : "";
+      quote.textContent = shown[index];
       const row = make("div", "row");
       const written = make("span", "small faint");
       const byAi = suggestion.after && suggestion.after.written_by === "ai";
@@ -955,7 +975,7 @@
       row.append(written, make("span", "spacer"), edit, remove);
       card.append(quote, row);
       list.append(card);
-    }
+    });
   }
 
   async function removeSuggestion() {
@@ -964,7 +984,7 @@
     if (!clauseId) return;
     await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
     state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
-    drawSuggestions();
+    await drawSuggestions();
   }
 
   function closePanel() {
@@ -1001,7 +1021,7 @@
       button.textContent = text;
       button.addEventListener("click", () => {
         menu.hidden = true;
-        if (dialog === "suggestions") drawSuggestions();
+        if (dialog === "suggestions") void drawSuggestions();
         byId(dialog).showModal();
       });
       menu.append(button);

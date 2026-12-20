@@ -274,9 +274,126 @@ def test_hostile_suggestion_stays_text(page: Page, fake: Any, pages_root: Path) 
     hostile = "<img src=x onerror=window.hit=1><script>window.hit=1</script>"
     review = _ready()
     review["review"]["suggestions"] = [_suggestion(hostile)]
-    _open(page, fake, pages_root, review=review)
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"restore_text": {"texts": [hostile]}},
+        review=review,
+    )
     _open_suggestions(page)
 
     assert page.evaluate("() => window.hit") is None
     assert page.locator("#sug-list img").count() == 0
     assert hostile in page.inner_text("#sug-list")
+
+
+def test_cancel_without_a_run_sends_no_discard(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+
+    page.click("#rewrite-cancel")
+    page.wait_for_timeout(200)
+
+    assert _last(page, "discard_suggestion") is None
+
+
+def _clause_id() -> str:
+    return str(_ready()["review"]["derived"]["split"][0]["id"])
+
+
+def _saved_table() -> dict[str, Any]:
+    suggestion = {**_suggestion(), "clause_id": _clause_id()}
+    return {"rewrite_clause": {"result": "saved", "suggestion": suggestion}}
+
+
+def test_saved_rewrite_is_listed(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, table=_saved_table())
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+    page.click("#rewrite-use")
+
+    _open_suggestions(page)
+
+    assert "Suggestions · 1" in page.inner_text("#sug-t")
+    assert "New wording" in page.inner_text("#sug-list")
+
+
+def test_saved_rewrite_replaces_the_suggestion_of_its_clause(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    review = _ready()
+    review["review"]["suggestions"] = [{**_suggestion("Old wording"), "clause_id": _clause_id()}]
+    _open(page, fake, pages_root, table=_saved_table(), review=review)
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+    page.click("#rewrite-use")
+
+    _open_suggestions(page)
+
+    assert "Suggestions · 1" in page.inner_text("#sug-t")
+    assert "New wording" in page.inner_text("#sug-list")
+    assert "Old wording" not in page.inner_text("#sug-list")
+
+
+def test_cancel_after_a_saved_rewrite_removes_it(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, table=_saved_table())
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    page.click("#rewrite-cancel")
+    page.wait_for_timeout(200)
+    _open_suggestions(page)
+
+    assert "Suggestions · 0" in page.inner_text("#sug-t")
+    assert page.locator("#sug-list .sug-card").count() == 0
+
+
+def test_suggestion_cards_show_the_real_names(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    review["review"]["suggestions"] = [_suggestion("Party 1 wording")]
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"restore_text": {"texts": ["Zebulon Quillfeather wording"]}},
+        review=review,
+    )
+
+    _open_suggestions(page)
+
+    assert "Zebulon Quillfeather wording" in page.inner_text("#sug-list")
+    assert "Party 1 wording" not in page.inner_text("#sug-list")
+
+
+def test_opening_the_list_twice_does_not_duplicate_cards(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root, review=_with_suggestions(_ready()))
+    _open_suggestions(page)
+    page.keyboard.press("Escape")
+    _open_suggestions(page)
+
+    assert page.locator("#sug-list .sug-card").count() == 2
+
+
+def test_needs_confirmation_says_the_count_in_words(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rewrite_clause": {"result": "needs_confirmation", "count": 2}},
+    )
+    _open_rewrite(page)
+
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-count:not([hidden])")
+
+    assert page.inner_text("#rewrite-count") == (
+        "2 new personal details. This version cannot confirm them."
+    )
