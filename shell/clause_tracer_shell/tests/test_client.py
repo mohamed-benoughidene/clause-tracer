@@ -246,6 +246,9 @@ def test_engine_death_wakes_a_call(client: EngineClient) -> None:
 
 def test_call_after_the_reader_saw_the_end_raises_engine_gone(tmp_path: Path) -> None:
     command = _script_command(tmp_path, _END_WITHOUT_EXIT_ENGINE)
+    # On Windows the venv's python.exe is a launcher that holds its own copy of
+    # the output pipe, so closing stdout in the script would not end the pipe.
+    command[0] = getattr(sys, "_base_executable", sys.executable)
     client = EngineClient(command)
     client.start("t")
     try:
