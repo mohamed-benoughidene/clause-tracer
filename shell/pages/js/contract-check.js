@@ -48,10 +48,12 @@
       .sort((a, b) => a[0] - b[0]);
     let cursor = start;
     for (const [from, to] of hidden) {
-      if (from > cursor) text.append(document.createTextNode(source.slice(cursor, from)));
+      const begin = Math.max(from, cursor);
+      if (to <= begin) continue;
+      if (begin > cursor) text.append(document.createTextNode(source.slice(cursor, begin)));
       const mark = document.createElement("mark");
       mark.className = "hidden-text";
-      mark.textContent = source.slice(from, to);
+      mark.textContent = source.slice(begin, to);
       text.append(mark);
       cursor = to;
     }

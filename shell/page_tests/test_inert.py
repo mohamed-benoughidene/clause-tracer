@@ -22,6 +22,7 @@ PAGES: Final = (
     "new-review.html",
     "contract-check.html",
     "privacy-check.html",
+    "running.html",
 )
 
 HOSTILE: Final[tuple[str, ...]] = (

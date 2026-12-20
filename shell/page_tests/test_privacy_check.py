@@ -305,3 +305,20 @@ def test_hostile_names_stay_text(page: Page, fake: Any) -> None:
     assert page.evaluate("() => window.hit") is None
     assert page.locator("#repl-list img").count() == 0
     assert page.locator(_row(page, 1) + " .val").inner_text() == hostile
+
+
+def test_reload_clears_a_half_finished_merge(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.click(_row(page, 2) + ' [data-act="merge"]')
+    page.click(_row(page, 1) + ' [data-act="split"]')
+    _wait_call(page, "update_draft")
+    _wait_call(page, "get_review", 2)
+    page.click(_row(page, 3) + ' [data-act="merge"]')
+    page.wait_for_timeout(200)
+
+    merges = [
+        call
+        for call in _calls(page, "update_draft")
+        if call["params"]["privacy_changes"][0]["action"] == "merge"
+    ]
+    assert merges == []

@@ -176,3 +176,15 @@ def test_failed_review_goes_home(page: Page, fake: Any, pages_root: Path) -> Non
     _open(page, fake, [], pages_root, after=None, table=table)
 
     page.wait_for_url("**/home.html")
+
+
+def test_event_text_stays_text(page: Page, fake: Any, pages_root: Path) -> None:
+    hostile_step = "<img src=x onerror=window.hit=1><script>window.hit=1</script>"
+    events = [_event(1, "step_started", step=hostile_step, index=1, total=4)]
+    _open(page, fake, events, pages_root)
+    page.wait_for_selector('#live-pie[data-index="1"]')
+    page.wait_for_timeout(200)
+
+    assert page.evaluate("() => window.hit") is None
+    assert page.evaluate("() => document.querySelectorAll('#live-sub *, #live-log *').length") == 3
+    assert hostile_step in page.inner_text("#live-sub")

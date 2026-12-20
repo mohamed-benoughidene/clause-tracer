@@ -134,3 +134,19 @@ def test_hostile_clause_text_stays_text(page: Page, fake: Any) -> None:
     assert page.evaluate("() => window.hit") is None
     assert page.locator(".boxes img").count() == 0
     assert hostile in page.inner_text(".boxes")
+
+
+def test_overlapping_hidden_spans_do_not_repeat_text(page: Page, fake: Any) -> None:
+    review = _ready()
+    read = review["review"]["derived"]["read"]
+    clause = review["review"]["derived"]["split"][0]
+    start = clause["span"]["start"]
+    read["hidden"] = [
+        {"span": {"start": start, "end": start + 10}, "reason": "white_text", "boxes": []},
+        {"span": {"start": start + 5, "end": start + 20}, "reason": "white_text", "boxes": []},
+    ]
+    _open(page, fake, review)
+
+    paragraph = page.locator(".boxes li.box").first.locator("p.box-text")
+    expected = read["text"][clause["span"]["start"] : clause["span"]["end"]]
+    assert paragraph.evaluate("el => el.textContent") == expected

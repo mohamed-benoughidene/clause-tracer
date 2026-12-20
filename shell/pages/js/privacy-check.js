@@ -123,6 +123,7 @@
   }
 
   function render(review) {
+    pendingMerge = null;
     const one = (review && review.review) || {};
     const derived = one.derived || {};
     const read = derived.read || {};
