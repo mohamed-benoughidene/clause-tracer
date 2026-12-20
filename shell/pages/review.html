@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css"></head>
+<body data-no-tabs>
+<div class="review is-still">
+  <header class="appbar">
+    <a class="icon-btn" href="home.html" aria-label="Back to reviews"><svg class="icon"><use href="#i-arrow-left"/></svg></a>
+    <svg class="pie pie-lg" id="title-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
+    <div class="title"><strong id="review-name"></strong><small id="review-subtitle"></small></div>
+    <span class="spacer"></span>
+    <button class="icon-btn" type="button" id="more" aria-label="More actions" data-menu="review-more" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-dots"/></svg></button>
+    <a class="btn btn-primary btn-sm" id="output-button" href="#" hidden>Output<svg class="icon"><use href="#i-arrow-right"/></svg></a>
+  </header>
+  <div class="review-banners">
+    <div class="banner" data-state="playbook-changed" id="banner-playbook-changed" hidden><svg class="icon"><use href="#i-refresh"/></svg><span>Your playbook changed after this review ran. The labels use the old limits.</span><span class="spacer"></span><button class="btn btn-sm" type="button" id="banner-rerun">Re-run</button></div>
+  </div>
+  <div class="review-body">
+    <nav class="thumbs" id="thumbs" aria-label="Pages" hidden></nav>
+    <section class="viewer" aria-label="Contract">
+      <div class="viewer-bar">
+        <button class="btn btn-sm btn-ghost pages-toggle" type="button" id="pages-toggle" aria-pressed="false" aria-controls="thumbs"><svg class="icon"><use href="#i-doc"/></svg>Pages</button>
+        <span class="file-name" id="file-name"></span><span class="spacer"></span>
+        <span class="mono page-counter" id="page-counter">1 / 1</span>
+        <button class="btn btn-sm" type="button" id="zoom-btn" aria-haspopup="true" aria-expanded="false">100% ▾</button>
+      </div>
+      <div id="sheets"></div>
+    </section>
+    <aside class="side" id="side" aria-label="Checking">
+      <div class="side-view" id="side-list">
+        <div class="progress-block">
+          <div class="row progress-line">
+            <svg class="pie pie-sm" id="checked-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
+            <p class="small" id="checked-text" aria-live="polite"></p>
+            <span class="spacer"></span>
+            <button class="btn btn-sm" type="button" id="next-unchecked" data-key="J">Next unchecked <kbd>J</kbd></button>
+          </div>
+          <p class="note-s" id="all-checked" hidden>To finish, read the not-covered parts, then tick the box in Not covered.</p>
+          <p class="note-s" id="review-done" hidden>You can write the message now.</p>
+        </div>
+        <div class="card stack" data-state="unsure-heavy" style="padding:14px 16px"><p class="note-s">More than half of these labels are unsure. Read the unsure ones first.</p></div>
+        <div class="tabs" role="tablist" aria-label="Lists">
+          <button role="tab" id="tab-button-labels" aria-selected="true" aria-controls="tab-labels">Labels</button>
+          <button role="tab" id="tab-button-grey" aria-selected="false" aria-controls="tab-grey">Not covered</button>
+          <button role="tab" id="tab-button-missing" aria-selected="false" aria-controls="tab-missing">Missing</button>
+        </div>
+        <div id="tab-labels" role="tabpanel">
+          <section class="group" id="group-walk" aria-labelledby="g-walk">
+            <div class="group-head"><h3 id="g-walk"><span class="stamp walk"><span class="mark"><svg><use href="#i-x"/></svg></span><span class="word">Walk-away</span></span><span class="count" id="count-walk">0</span></h3></div>
+            <ul class="label-list" id="list-walk"></ul>
+          </section>
+          <section class="group" id="group-unsure" aria-labelledby="g-unsure">
+            <div class="group-head"><h3 id="g-unsure"><span class="stamp unsure"><span class="mark"><svg><use href="#i-help"/></svg></span><span class="word">Unsure</span></span><span class="count" id="count-unsure">0</span></h3></div>
+            <ul class="label-list" id="list-unsure"></ul>
+          </section>
+          <section class="group" id="group-acceptable" aria-labelledby="g-acceptable">
+            <div class="group-head"><h3 id="g-acceptable"><span class="stamp acceptable"><span class="mark"><svg><use href="#i-approx"/></svg></span><span class="word">Acceptable</span></span><span class="count" id="count-acceptable">0</span></h3></div>
+            <ul class="label-list" id="list-acceptable"></ul>
+          </section>
+          <section class="group" id="group-preferred" aria-labelledby="g-preferred">
+            <div class="group-head"><h3 id="g-preferred"><span class="stamp preferred"><span class="mark"><svg><use href="#i-check"/></svg></span><span class="word">Preferred</span></span><span class="count" id="count-preferred">0</span></h3></div>
+            <ul class="label-list" id="list-preferred"></ul>
+          </section>
+          <p class="law-line small faint" id="law-line"></p>
+        </div>
+        <ul class="label-list" id="tab-grey" role="tabpanel" hidden></ul>
+        <div id="tab-missing" role="tabpanel" hidden></div>
+      </div>
+      <section class="detail" id="detail" aria-labelledby="detail-title" hidden>
+        <div class="detail-head"><div class="row"><button class="link" type="button" id="detail-back"><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button><span class="spacer"></span><button class="btn btn-sm" type="button" id="detail-next">Next unchecked <kbd>J</kbd></button></div><h2 class="h3" id="detail-title" tabindex="-1"></h2></div>
+        <div class="detail-body" id="detail-body"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+<dialog id="change" aria-labelledby="change-title">
+  <form method="dialog">
+    <h2 class="h3" id="change-title">Change the label</h2>
+    <div class="stack" id="change-levels"></div>
+    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="change-save">Save</button></div>
+  </form>
+</dialog>
+<dialog id="rerun" aria-labelledby="rerun-title">
+  <form method="dialog">
+    <h2 class="h3" id="rerun-title">Run this review again?</h2>
+    <p class="small">The labels and the message are made again. Your notes stay.</p>
+    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="rerun-yes">Run it again</button></div>
+  </form>
+</dialog>
+<dialog id="start-over" aria-labelledby="start-over-title">
+  <form method="dialog">
+    <h2 class="h3" id="start-over-title">Start over?</h2>
+    <p class="small">This deletes the review, its labels and its message. This cannot be undone.</p>
+    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="start-over-yes">Delete it</button></div>
+  </form>
+</dialog>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/review.js"></script>
+</body></html>

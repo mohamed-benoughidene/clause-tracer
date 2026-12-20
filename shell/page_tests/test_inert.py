@@ -23,6 +23,7 @@ PAGES: Final = (
     "contract-check.html",
     "privacy-check.html",
     "running.html",
+    "review.html",
 )
 
 HOSTILE: Final[tuple[str, ...]] = (
@@ -62,6 +63,51 @@ FIXTURES: Final[dict[str, Any]] = {
                 "auto_delete_at": "2026-12-16T09:00:00+00:00",
             }
         ]
+    },
+    "get_review": {
+        "review": {
+            "row": {"name": "Contract", "status": "ready_to_check"},
+            "derived": {
+                "read": {"text": "A clause", "hidden": []},
+                "split": [{"id": "p1", "number": None, "span": {"start": 0, "end": 8}}],
+            },
+        }
+    },
+    "get_review_view": {
+        "view": {
+            "positions": [
+                {
+                    "position_id": "1",
+                    "topic": "Topic",
+                    "type": "number",
+                    "level": "walk_away",
+                    "reasons": [],
+                    "written_by": "code",
+                    "pencilled": False,
+                    "clause_ids": ["p1"],
+                    "clause_number": None,
+                    "evidence": [],
+                    "panel": [],
+                    "check": None,
+                }
+            ],
+            "groups": {"walk_away": ["1"], "unsure": [], "acceptable": [], "preferred": []},
+            "counts": {"walk_away": 1, "unsure": 0, "acceptable": 0, "preferred": 0},
+            "checked": 0,
+            "total": 1,
+            "unsure_heavy": False,
+            "law_line": {"text": "Law", "written_by": "code"},
+            "not_covered": [],
+            "not_covered_read": False,
+            "missing": [],
+            "read_first": {
+                "hidden_text": False,
+                "unloaded_documents": [],
+                "unedited_starter": False,
+            },
+            "banner": None,
+            "labels_digest": "0" * 64,
+        }
     },
 }
 EVENTS: Final[list[dict[str, Any]]] = [
