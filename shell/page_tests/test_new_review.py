@@ -69,10 +69,12 @@ def _open(page: Page, fake: Any, table: dict[str, Any]) -> None:
 
 
 def _state_on(page: Page, name: str) -> bool:
-    return page.evaluate(
-        f"""() => [...document.querySelectorAll('[data-state]')].some(
-            element => element.getAttribute('data-state').split(/\\s+/).includes("{name}")
-                && element.classList.contains("on"))"""
+    return bool(
+        page.evaluate(
+            f"""() => [...document.querySelectorAll('[data-state]')].some(
+                element => element.getAttribute('data-state').split(/\\s+/).includes("{name}")
+                    && element.classList.contains("on"))"""
+        )
     )
 
 
