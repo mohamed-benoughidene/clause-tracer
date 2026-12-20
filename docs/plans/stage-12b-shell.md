@@ -672,3 +672,7 @@ Filled in when the stage is done.
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
 | 20 Dec 2026 | S12B-M2-T3 | Folding the sidebar (Ctrl+B) still writes `window.name` through the shared `prototype/app.js` | The shell uses the file as it is | On Windows the fold is kept from page to page; on Linux it may not be |
+| 20 Dec 2026 | S12B-M5-T0 | `read_first.unedited_starter` reads `playbook.starter`, not a stored `unedited_starter` | No step stores that record | A copy of the starter shows no warning row; M7 must handle it |
+| 20 Dec 2026 | S12B-M5-T0 | `not_covered.first_line` holds the read text with real names, not placeholder text | It is cut from the read document | None on screen; the sheets show the same text |
+| 20 Dec 2026 | S12B-M5-T2 | `mark_read` sends the first `position_id` | The allow-list requires it; the engine ignores it | None |
+| 20 Dec 2026 | S12B-M5-T5 | The journey checks 11 positions, not 10 | The sample has 11 | None |

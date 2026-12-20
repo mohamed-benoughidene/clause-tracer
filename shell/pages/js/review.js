@@ -376,7 +376,9 @@
       const what = make("span", "what");
       const type = make("strong");
       type.textContent = item.clause_type;
-      what.append(type, document.createTextNode(" · “" + item.first_line + "”"));
+      const line = String(item.first_line);
+      const skip = CT_LIVE.bodyStart(line, 0, line.length, clause && clause.number, []);
+      what.append(type, document.createTextNode(" · “" + line.slice(skip) + "”"));
       link.append(number, what);
       row.append(link);
       list.append(row);

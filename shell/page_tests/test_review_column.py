@@ -305,3 +305,15 @@ def test_read_first_row_has_an_icon_and_a_wide_label(
     label = row.locator("button:not(.btn)").bounding_box()
     assert read_button is not None and label is not None
     assert label["width"] > 2 * read_button["width"]
+
+
+def test_not_covered_row_shows_the_number_once(page: Page, fake: Any, pages_root: Path) -> None:
+    view = _view(_ready())
+    view["view"]["not_covered"] = [
+        {"clause_id": "1.1", "clause_type": "Definitions", "first_line": "1.1 In this Agreement"}
+    ]
+    _open(page, fake, pages_root, view)
+
+    row = str(page.locator("#tab-grey li a").text_content())
+    assert row.count("1.1") == 1
+    assert "In this Agreement" in row
