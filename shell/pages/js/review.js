@@ -670,6 +670,7 @@
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
+    setDone(answer.status === "done");
     await refreshView();
     if (state.open) {
       const position = positionOf(state.open);
@@ -702,6 +703,68 @@
     if (next) selectPosition(next.position_id);
   }
 
+  function setDone(done) {
+    byId("review-done").hidden = !done;
+    const output = byId("output-button");
+    output.hidden = !done;
+    if (done) output.setAttribute("href", "output.html?review=" + reviewId);
+    setState("playbook-changed", Boolean(state.view.banner === "playbook_changed"));
+  }
+
+  function buildMenu() {
+    const menu = make("div", "menu");
+    menu.id = "review-more";
+    menu.hidden = true;
+    for (const [id, text, dialog] of [
+      ["menu-rerun", "Re-run…", "rerun"],
+      ["menu-start-over", "Start over…", "start-over"],
+    ]) {
+      const button = make("button");
+      button.type = "button";
+      button.id = id;
+      button.textContent = text;
+      button.addEventListener("click", () => {
+        menu.hidden = true;
+        byId(dialog).showModal();
+      });
+      menu.append(button);
+    }
+    const more = byId("more");
+    more.parentElement.insertBefore(menu, more.nextSibling);
+  }
+
+  function rerunWords() {
+    const entry = (window.CT_WORDS && window.CT_WORDS.review_running) || {};
+    return entry.body || entry.title || "review_running";
+  }
+
+  function showRerunError() {
+    let line = byId("rerun-error");
+    if (!line) {
+      line = make("p", "notice");
+      line.id = "rerun-error";
+      byId("rerun").append(line);
+    }
+    line.textContent = rerunWords();
+    line.hidden = false;
+  }
+
+  async function rerun() {
+    const position = await window.pywebview.api.event_position();
+    try {
+      await CT_BRIDGE.call("rerun_review", { review_id: reviewId });
+    } catch (error) {
+      showRerunError();
+      return;
+    }
+    window.location.href = "running.html?review=" + reviewId + "&after=" + position;
+  }
+
+  async function startOver() {
+    await CT_BRIDGE.call("delete_review", { review_id: reviewId });
+    window.location.href = "home.html";
+  }
+
   async function load() {
     const review = await CT_BRIDGE.call("get_review", { review_id: reviewId });
     const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
@@ -713,6 +776,7 @@
     byId("file-name").textContent = row.name || "";
     drawSheets();
     drawColumn();
+    setDone(row.status === "done");
   }
 
   async function main() {
@@ -739,6 +803,16 @@
     byId("change").close();
     void decideLabel("changed", chosenLevel);
   });
+  byId("rerun-yes").addEventListener("click", () => {
+    void rerun();
+  });
+  byId("start-over-yes").addEventListener("click", () => {
+    void startOver();
+  });
+  byId("banner-rerun").addEventListener("click", () => {
+    byId("rerun").showModal();
+  });
+  buildMenu();
 
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";

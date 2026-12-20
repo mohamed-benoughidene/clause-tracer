@@ -1,0 +1,215 @@
+"""Page tests for Done, Re-run and Start over (S12B-M5-T4)."""
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from playwright.sync_api import Page
+
+HERE = Path(__file__).resolve().parent
+PAGES_DIR = HERE.parent / "pages"
+FIXTURES = HERE / "fixtures"
+REVIEW_ID = "00000000000000000000000000000001"
+STUB = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Next</title></head>'
+    "<body></body></html>"
+)
+
+
+@pytest.fixture
+def pages_root(tmp_path: Path) -> Path:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    for name in ("home.html", "running.html", "output.html"):
+        (root / name).write_bytes(STUB.encode("utf-8"))
+    return root
+
+
+def _ready() -> dict[str, Any]:
+    return cast(
+        dict[str, Any], json.loads((FIXTURES / "get_review_ready.json").read_text(encoding="utf-8"))
+    )
+
+
+def _view(review: dict[str, Any]) -> dict[str, Any]:
+    levels = ["walk_away", "unsure", "acceptable", "preferred"]
+    split = review["review"]["derived"]["split"]
+    positions = []
+    for index, clause in enumerate(split[:4]):
+        start = clause["span"]["start"]
+        positions.append(
+            {
+                "position_id": str(index + 1),
+                "topic": "Topic " + str(index + 1),
+                "type": "number",
+                "level": levels[index],
+                "reasons": [],
+                "written_by": "code",
+                "pencilled": False,
+                "clause_ids": [clause["id"]],
+                "clause_number": clause.get("number"),
+                "evidence": [{"clause_id": clause["id"], "start": start, "end": start + 5}],
+                "panel": [{"part": "lead", "text": "Lead text", "written_by": "code"}],
+                "check": None,
+            }
+        )
+    groups: dict[str, list[str]] = {name: [] for name in levels}
+    for position in positions:
+        groups[position["level"]].append(position["position_id"])
+    return {
+        "view": {
+            "positions": positions,
+            "groups": groups,
+            "counts": {name: len(ids) for name, ids in groups.items()},
+            "checked": 0,
+            "total": len(positions),
+            "unsure_heavy": False,
+            "law_line": {"text": "Governed by England and Wales.", "written_by": "code"},
+            "not_covered": [],
+            "not_covered_read": False,
+            "missing": [],
+            "read_first": {
+                "hidden_text": False,
+                "unloaded_documents": [],
+                "unedited_starter": False,
+            },
+            "banner": None,
+            "labels_digest": "0" * 64,
+        }
+    }
+
+
+def _open(
+    page: Page,
+    fake: Any,
+    pages_root: Path,
+    status: str = "ready_to_check",
+    view: dict[str, Any] | None = None,
+    table: dict[str, Any] | None = None,
+) -> None:
+    review = _ready()
+    review["review"]["row"]["status"] = status
+    data = _view(review) if view is None else view
+    whole = {"get_review": review, "get_review_view": data}
+    whole.update(table or {})
+    fake(page, whole, [])
+    page.goto((pages_root / "review.html").as_uri() + "?review=" + REVIEW_ID)
+    page.wait_for_selector("#list-walk li")
+    page.wait_for_timeout(100)
+
+
+def _calls(page: Page) -> list[dict[str, Any]]:
+    return cast(list[dict[str, Any]], page.evaluate("() => window.__fake.calls"))
+
+
+def _last(page: Page, method: str) -> dict[str, Any] | None:
+    found = [call for call in _calls(page) if call["method"] == method]
+    return found[-1] if found else None
+
+
+def _record(page: Page) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    page.expose_function(
+        "__record", lambda method, params: records.append({"method": method, "params": params})
+    )
+    page.evaluate(
+        """() => {
+            const api = window.pywebview.api;
+            const start = api.call;
+            api.call = (method, params) => {
+                window.__record(method, params);
+                return start(method, params);
+            };
+        }"""
+    )
+    return records
+
+
+def test_done_status_shows_output_button(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, status="done")
+
+    assert page.locator("#output-button").is_visible()
+    assert page.get_attribute("#output-button", "href") == "output.html?review=" + REVIEW_ID
+
+
+def test_undo_hides_output_button(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        status="done",
+        table={"undo_label": {"status": "ready_to_check", "checked": 0, "total": 4}},
+    )
+    page.click("#list-walk li a")
+    page.wait_for_selector("#change-undo")
+
+    page.click("#change-undo")
+    page.wait_for_timeout(300)
+    assert page.locator("#output-button").is_hidden()
+
+
+def test_rerun_asks_then_calls(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, table={"rerun_review": {}})
+    records = _record(page)
+
+    page.click("#more")
+    page.click("#menu-rerun")
+    assert page.locator("#rerun").is_visible()
+    page.click("#rerun-yes")
+    page.wait_for_timeout(300)
+    calls = [record for record in records if record["method"] == "rerun_review"]
+    assert calls
+    assert calls[-1]["params"] == {"review_id": REVIEW_ID}
+
+
+def test_rerun_goes_to_running_with_saved_position(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, table={"rerun_review": {}})
+
+    page.click("#more")
+    page.click("#menu-rerun")
+    page.click("#rerun-yes")
+    page.wait_for_url("**/running.html?review=" + REVIEW_ID + "&after=0")
+
+
+def test_rerun_refused_while_running_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rerun_review": {"error": {"code": "review_running", "context": {}}}},
+    )
+
+    page.click("#more")
+    page.click("#menu-rerun")
+    page.click("#rerun-yes")
+    page.wait_for_selector("#rerun-error:not([hidden])")
+    assert "running now" in page.inner_text("#rerun-error")
+
+
+def test_start_over_deletes_and_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, table={"delete_review": {}})
+    records = _record(page)
+
+    page.click("#more")
+    page.click("#menu-start-over")
+    page.click("#start-over-yes")
+    page.wait_for_url("**/home.html")
+    calls = [record for record in records if record["method"] == "delete_review"]
+    assert calls
+    assert calls[-1]["params"] == {"review_id": REVIEW_ID}
+
+
+def test_banner_null_shows_none(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    assert page.locator("#banner-playbook-changed.on").count() == 0
+
+
+def test_playbook_changed_banner_shows(page: Page, fake: Any, pages_root: Path) -> None:
+    view = _view(_ready())
+    view["view"]["banner"] = "playbook_changed"
+    _open(page, fake, pages_root, view=view)
+
+    assert page.locator("#banner-playbook-changed.on").count() == 1
