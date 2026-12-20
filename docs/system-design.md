@@ -839,7 +839,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Done when** a review of the sample runs through the steps built so far, is saved encrypted, can be interrupted and resumed with no step run twice, and is deleted on schedule by a fixed clock.
 - **Tests, in the testing strategy.** Section 4 (the `adapters` and `cli` rows), section 3 (the contract suite against each fake and real adapter), section 8 (encryption at rest, deleting a review, auto-delete, storage settings, leaks in logs).
 - **Not yet decided:**
-  - **Several reviews open at once:** the engine part is decided (owner, 3 Dec 2026, Q-A1): one engine per data folder, held by a lock; the runner works per review; every event carries the review id; a Running review left by a crash becomes Interrupted at start-up. How many reviews run at once, and what a closed tab does, is decided in stage 12 (Spec 13).
+  - **Several reviews open at once:** the engine part is decided (owner, 3 Dec 2026, Q-A1): one engine per data folder, held by a lock; the runner works per review; every event carries the review id; a Running review left by a crash becomes Interrupted at start-up. One review runs at a time, a closed tab does not stop it (owner, 19 Dec 2026), and open tabs are not kept after a restart (owner, 20 Dec 2026).
 
 ### 15.7 Stage 7: the Presidio adapter
 
