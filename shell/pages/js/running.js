@@ -129,6 +129,7 @@
         window.location.href = "home.html";
         return;
       }
+      void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "running.html");
       position = await window.pywebview.api.event_position();
     }
     void CT_BRIDGE.startEvents(position);

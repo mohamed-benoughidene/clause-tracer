@@ -361,6 +361,7 @@
     const review = await call("get_review", { review_id: reviewId });
     state.reviewName = (((review || {}).review || {}).row || {}).name || "";
     byId("report-name").textContent = state.reviewName;
+    void CT_TABS.open(reviewId, state.reviewName, "output.html");
     const message = await call("get_message", { review_id: reviewId });
     await applyMessage(message, true, { names: true });
     drawUnchecked();

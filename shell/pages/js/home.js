@@ -68,11 +68,27 @@
       count_text: entries.length + (entries.length === 1 ? " review" : " reviews"),
     });
     showListState(empty);
+    return entries;
   }
 
   async function remove(reviewId) {
     await CT_BRIDGE.call("delete_review", { review_id: reviewId });
+    await CT_TABS.close(reviewId);
     await load();
+  }
+
+  // The auto-delete event names no review: close each open tab whose review is no longer listed.
+  async function closeGoneTabs(entries) {
+    const listed = new Set(entries.map(entry => String(entry.review_id || "")));
+    let open = [];
+    try {
+      open = (await CT_BRIDGE.listTabs()).tabs || [];
+    } catch (_) {
+      return;
+    }
+    for (const tab of open) {
+      if (!listed.has(tab.id)) await CT_TABS.close(tab.id);
+    }
   }
 
   CT_LIVE.on("delete", function (element, id) {
@@ -106,7 +122,7 @@
   });
 
   CT_BRIDGE.onEvent("auto_deleted", function () {
-    void load();
+    void load().then(closeGoneTabs);
   });
 
   window.addEventListener("online", function () {

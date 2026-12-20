@@ -106,5 +106,18 @@
     return api().app_info();
   }
 
-  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, pickFile, saveFile, openLink, appInfo };
+  // The window tabs: the list of open reviews, kept by the shell's Api.
+  function listTabs() {
+    return api().list_tabs();
+  }
+
+  function openTab(reviewId, title, page) {
+    return api().open_tab(reviewId, title, page);
+  }
+
+  function closeTab(reviewId) {
+    return api().close_tab(reviewId);
+  }
+
+  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
 })();

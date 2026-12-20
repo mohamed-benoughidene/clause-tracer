@@ -44,7 +44,9 @@
   }
 
   async function reload() {
-    render(await CT_BRIDGE.call("get_review", { review_id: reviewId }));
+    const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+    render(answer);
+    void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "privacy-check.html");
   }
 
   async function sendPrivacy(change) {
