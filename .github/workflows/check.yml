@@ -18,7 +18,8 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
-      - run: uv sync --locked --group dev
+      - run: uv sync --locked --group dev --group shell
+      - run: uv run playwright install --with-deps chromium webkit
       - run: scripts/check.sh
       - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
       - run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
@@ -39,7 +40,8 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
-      - run: uv sync --locked --group dev
+      - run: uv sync --locked --group dev --group shell
+      - run: uv run playwright install chromium webkit
       - run: scripts/check.sh
         shell: bash
         env:

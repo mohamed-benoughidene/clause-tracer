@@ -116,6 +116,40 @@ def _write_pyproject(folder: Path, *dependencies: str) -> Path:
     return pyproject
 
 
+def _write_pyproject_with_shell(folder: Path, *packages: str) -> Path:
+    listed = ", ".join(f"'{package}'" for package in packages)
+    pyproject = folder / "pyproject.toml"
+    pyproject.write_text(
+        f"[project]\ndependencies = []\n[dependency-groups]\nshell = [{listed}]\n",
+        encoding="utf-8",
+    )
+    return pyproject
+
+
+def test_shell_group_is_checked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(
+        licences.importlib.metadata,
+        "distribution",
+        lambda _name: _FakeInstalled([]),
+    )
+    pyproject = _write_pyproject_with_shell(tmp_path, "pywebview==6.2.1")
+
+    assert licences.runtime_packages(pyproject) == ("pywebview",)
+
+
+def test_missing_shell_package_is_an_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def missing(name: str) -> _FakeInstalled:
+        raise licences.importlib.metadata.PackageNotFoundError(name)
+
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", missing)
+    pyproject = _write_pyproject_with_shell(tmp_path, "pywebview==6.2.1")
+
+    with pytest.raises(SystemExit) as raised:
+        licences.runtime_packages(pyproject)
+
+    assert str(raised.value) == "licences: pywebview is not installed"
+
+
 def test_runtime_packages_follows_dependencies_and_extras(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -200,3 +234,12 @@ def test_hash_applies_only_to_named_packages(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
 
     assert licences.licence_text("other") == "unknown"
+
+
+def test_clr_loader_is_named_with_a_pinned_licence_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert licences.NAMED_EXCEPTIONS["clr-loader"] == "MIT"
+    assert len(licences.LICENCE_FILE_SHA256["clr-loader"]) == 64
+    fake = _fake_with_licence_file("Some other licence.\n")
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
+
+    assert licences.licence_text("clr-loader") == "unknown"

@@ -42,9 +42,15 @@ dev = [
     "pdfplumber==0.11.11",
     "pytest-socket==0.8.1",
     "faker==40.69.0",
+    "playwright==1.66.1",
 ]  # uv lives in .venv, so sync must keep it
+shell = [
+    "pywebview==6.2.1",
+]
 
 [tool.uv]
+# The groups that `uv sync` installs when no group is named.
+default-groups = ["dev", "shell"]
 # Keep everything inside the repo: the download cache, and the system Python (no managed downloads).
 cache-dir = ".cache/uv"
 python-preference = "only-system"
@@ -54,12 +60,12 @@ python-downloads = "never"
 en-core-web-md = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/clause_tracer"]
+packages = ["src/clause_tracer", "shell/clause_tracer_shell"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "tests", "shell"]
 
 [tool.ruff.format]
 exclude = ["*.md"]  # existing docs hold illustrative, non-formatted code blocks
@@ -69,7 +75,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
 strict = true
-files = ["src", "scripts"]
+files = ["src", "scripts", "shell"]
 
 [[tool.mypy.overrides]]
 module = ["pypdfium2", "pypdfium2.*"]
@@ -100,11 +106,11 @@ module = ["jeepney", "jeepney.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["src", "tests"]
+testpaths = ["src", "tests", "shell"]
 addopts = [
     "--import-mode=importlib",
     "-m",
-    "not timing and not real_keyring and not real_model",
+    "not timing and not real_keyring and not real_model and not window",
     "--disable-socket",
 ]
 markers = [
@@ -113,6 +119,8 @@ markers = [
     "real_model: loads the spaCy model and runs Presidio; run only with -m real_model (S7-M2-T2)",
     "launchers: the launchers a contract test runs on (S12A-M6-T1)",
     "real_only: a contract test that compares values; skipped on the fake engine (S12A-M2-T8)",
+    "pages: runs a page in a browser (S12B-M2)",
+    "window: opens the real window; run only with -m window (S12B-M8)",
 ]
 
 [tool.importlinter]
@@ -189,7 +197,7 @@ modules = [
 
 [tool.coverage.run]
 branch = true
-source = ["clause_tracer"]
+source = ["clause_tracer", "clause_tracer_shell"]
 
 [tool.coverage.report]
 exclude_also = ["if __name__ == .__main__.:"]

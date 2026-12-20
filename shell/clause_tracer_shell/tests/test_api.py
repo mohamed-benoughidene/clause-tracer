@@ -1,0 +1,209 @@
+"""Tests for `Api`: the one facade that a page calls through the bridge."""
+
+from collections.abc import Mapping
+from typing import cast
+
+import pytest
+
+from clause_tracer_shell.api import Api, Dialogs, Opener
+from clause_tracer_shell.client import EngineClient, EngineError
+
+
+class FakeClient:
+    """A stand-in engine client that records its calls."""
+
+    def __init__(
+        self,
+        result: Mapping[str, object] | None = None,
+        error: Exception | None = None,
+    ) -> None:
+        self.result: Mapping[str, object] = result or {}
+        self.error = error
+        self.calls: list[tuple[str, Mapping[str, object]]] = []
+        self.after: int | None = None
+        self.timeout: float | None = None
+        self.events: tuple[list[Mapping[str, object]], int] = ([], 0)
+        self.at = 0
+        self.hello_result: Mapping[str, object] = {
+            "app_version": "1.2.3",
+            "protocol_version": "1.0.0",
+        }
+
+    def call(
+        self,
+        method: str,
+        params: Mapping[str, object],
+        timeout: float = 120.0,
+    ) -> Mapping[str, object]:
+        self.calls.append((method, params))
+        if self.error is not None:
+            raise self.error
+        return self.result
+
+    def events_after(self, after: int, timeout: float) -> tuple[list[Mapping[str, object]], int]:
+        self.after = after
+        self.timeout = timeout
+        return self.events
+
+    def position(self) -> int:
+        return self.at
+
+
+class FakeDialogs:
+    """A stand-in for the file dialogs."""
+
+    def __init__(self) -> None:
+        self.picked = "a/contract.pdf"
+        self.saved: list[str] = []
+
+    def pick_file(self) -> str | None:
+        return self.picked
+
+    def save_file(self, suggested: str) -> str | None:
+        self.saved.append(suggested)
+        return "a/report.pdf"
+
+
+class FakeOpener:
+    """A stand-in for the system browser."""
+
+    def __init__(self) -> None:
+        self.urls: list[str] = []
+
+    def open_url(self, url: str) -> None:
+        self.urls.append(url)
+
+
+def _api(
+    client: FakeClient,
+    dialogs: FakeDialogs | None = None,
+    opener: FakeOpener | None = None,
+) -> Api:
+    return Api(
+        cast(EngineClient, client),
+        cast(Dialogs, dialogs or FakeDialogs()),
+        cast(Opener, opener or FakeOpener()),
+    )
+
+
+def test_call_forwards_and_wraps() -> None:
+    client = FakeClient(result={"a": 1})
+    api = _api(client)
+
+    assert api.call("list_reviews", {}) == {"ok": True, "result": {"a": 1}}
+    assert client.calls == [("list_reviews", {})]
+
+
+def test_call_refuses_unknown_method() -> None:
+    client = FakeClient()
+    api = _api(client)
+
+    answer = api.call("delete_everything", {})
+
+    assert answer == {
+        "ok": False,
+        "error": {"code": "unknown_method", "context": {"method": "delete_everything"}},
+    }
+    assert client.calls == []
+
+
+def test_engine_error_is_wrapped() -> None:
+    client = FakeClient(error=EngineError("review_running", {"review_id": "r1"}))
+    api = _api(client)
+
+    answer = api.call("start_review", {"review_id": "r1"})
+
+    assert answer == {
+        "ok": False,
+        "error": {"code": "review_running", "context": {"review_id": "r1"}},
+    }
+
+
+def test_engine_gone_is_wrapped() -> None:
+    client = FakeClient(error=EngineError("engine_gone", {}))
+    api = _api(client)
+
+    answer = api.call("list_reviews", {})
+
+    assert answer == {"ok": False, "error": {"code": "engine_gone", "context": {}}}
+
+
+def test_next_events_returns_events_and_last() -> None:
+    client = FakeClient()
+    client.events = ([{"seq": 1, "event": "progress"}], 1)
+    api = _api(client)
+
+    assert api.next_events(0) == {"events": [{"seq": 1, "event": "progress"}], "last": 1}
+    assert client.after == 0
+    assert client.timeout == 25.0
+
+
+@pytest.mark.parametrize("after", [-1, "3"])
+def test_next_events_refuses_a_bad_position(after: object) -> None:
+    client = FakeClient()
+    api = _api(client)
+
+    assert api.next_events(cast(int, after)) == {"events": [], "last": 0}
+    assert client.after is None
+
+
+def test_event_position() -> None:
+    client = FakeClient()
+    client.at = 7
+
+    assert _api(client).event_position() == 7
+
+
+def test_open_link_accepts_https() -> None:
+    opener = FakeOpener()
+
+    assert _api(FakeClient(), opener=opener).open_link("https://example.com/page") == {"ok": True}
+    assert opener.urls == ["https://example.com/page"]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "ftp://example.com",
+        "https://",
+        "https://example.com/a b",
+    ],
+)
+def test_open_link_refuses(url: str) -> None:
+    opener = FakeOpener()
+
+    answer = _api(FakeClient(), opener=opener).open_link(url)
+
+    assert answer == {"ok": False, "error": {"code": "bad_url", "context": {}}}
+    assert opener.urls == []
+
+
+def test_dialogs_are_forwarded() -> None:
+    dialogs = FakeDialogs()
+    api = _api(FakeClient(), dialogs=dialogs)
+
+    assert api.pick_file() == "a/contract.pdf"
+    assert api.save_file("report.pdf") == "a/report.pdf"
+    assert dialogs.saved == ["report.pdf"]
+
+
+def test_app_info_comes_from_hello() -> None:
+    answer = _api(FakeClient()).app_info()
+
+    assert answer == {"app_version": "1.2.3", "protocol_version": "1.0.0"}
+
+
+def test_public_methods_are_exactly_these() -> None:
+    names = {name for name in dir(Api) if not name.startswith("_")}
+
+    assert names == {
+        "call",
+        "next_events",
+        "event_position",
+        "pick_file",
+        "save_file",
+        "open_link",
+        "app_info",
+    }

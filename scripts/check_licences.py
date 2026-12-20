@@ -45,6 +45,7 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
     "typing-extensions": "PSF-2.0",
     "pypdfium2": "BSD-3-Clause, Apache-2.0, dependency licenses",
     "sqlcipher3": "Zlib",
+    "clr-loader": "MIT",
     "certifi": "MPL-2.0",
     "tqdm": "MPL-2.0 AND MIT",
     "reportlab": (
@@ -55,7 +56,10 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
 # SHA-256 of the package's LICENSE file, line endings normalised to LF (the
 # zlib licence; read from the 0.6.5 wheel, 3 Dec 2026).
 LICENCE_FILE_SHA256: Final[Mapping[str, str]] = {
-    "sqlcipher3": "fa23cf250126548e90008fe92de4ee76d485bfbb3592f5be8aa731775892a960"
+    "sqlcipher3": "fa23cf250126548e90008fe92de4ee76d485bfbb3592f5be8aa731775892a960",
+    # The MIT licence file of the 0.3.1 wheel (Windows only, a pywebview dependency;
+    # its metadata names no licence; read from the wheel of uv.lock, 20 Dec 2026).
+    "clr-loader": "dd6bdca10cdc3b24c6b0b6cef5fd611b7feb6917f127833283ddcdb310d3b453",
 }
 
 _LIST_PATTERN: Final[re.Pattern[str]] = re.compile(r"[,;]")
@@ -80,8 +84,11 @@ def _applies(requirement: Requirement, extras: frozenset[str]) -> bool:
 def runtime_packages(pyproject: Path) -> tuple[str, ...]:
     """Return the installed runtime packages, with their dependencies, sorted."""
     with pyproject.open("rb") as handle:
-        project = tomllib.load(handle)["project"]
+        document = tomllib.load(handle)
+    project = document["project"]
+    groups = document.get("dependency-groups", {})
     direct = [Requirement(text) for text in project["dependencies"]]
+    direct += [Requirement(text) for text in groups.get("shell", [])]
     pending = [requirement for requirement in direct if _applies(requirement, frozenset())]
     walked: set[tuple[str, frozenset[str]]] = set()
     while pending:
