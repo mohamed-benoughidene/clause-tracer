@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  .filter-row { margin: 24px 0 20px; flex-wrap: wrap; }
+  .playbook-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .playbook-grid > .card { margin-top: 0; display: flex; flex-direction: column; }
+  .playbook-name { display: flex; align-items: center; gap: 8px; }
+  .playbook-name h2 { margin: 0; min-width: 0; }
+  .playbook-delete { margin-left: auto; flex: none; }
+  #no-match { margin: 0; color: var(--text-2); }
+  .page-head > .row { flex-wrap: wrap; }
+  .is-filtered { display: none !important; }
+  .import-failed { margin-bottom: 20px; background: var(--unsure-bg); color: var(--unsure-fg); }
+  .page-head p { max-width: 60ch; }
+  .menu button[aria-checked="true"] { font-weight: 600; background: var(--bg-sunken); }
+  .facts { display: grid; gap: 6px; font-size: 13px; margin: 14px 0 12px; }
+  .facts div { display: grid; grid-template-columns: 84px 1fr; gap: 8px; }
+  .facts dt { color: var(--text-2); }
+  .facts dd { margin: 0; }
+  .playbook-actions { margin-top: auto; padding-top: 16px; gap: 6px; flex-wrap: wrap; }
+  .starter-card { display: flex; align-items: center; gap: 24px; margin-top: 24px; }
+  .starter-card > div { flex: 1; display: grid; gap: 4px; }
+  @media (max-width: 1100px) { .playbook-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 860px) { .playbook-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-no-tabs>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="home.html"><img class="on-light" src="assets/logo.svg" alt="Clause Tracer"><img class="on-dark" src="assets/logo-dark.svg" alt="Clause Tracer"></a>
+    <a class="logo-symbol" href="home.html"><img class="on-light" src="assets/symbol.svg" alt="Clause Tracer"><img class="on-dark" src="assets/symbol-dark.svg" alt="Clause Tracer"></a>
+    <a class="btn btn-primary btn-block" href="new-review.html"><svg class="icon"><use href="#i-plus"/></svg>New review</a>
+    <button class="search-commands" type="button"><svg class="icon"><use href="#i-search"/></svg><span>Search commands</span><kbd>Ctrl+K</kbd></button>
+    <nav class="nav" aria-label="Main">
+      <a href="home.html"><svg class="icon"><use href="#i-list"/></svg>Reviews</a>
+      <a href="playbooks.html" aria-current="page"><svg class="icon"><use href="#i-book"/></svg>Playbooks</a>
+      <a href="customers.html"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+      <a href="settings.html"><svg class="icon"><use href="#i-gear"/></svg>Settings</a>
+      <a href="help.html"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+    </nav>
+    <div class="sidebar-foot">
+      <p><svg class="icon"><use href="#i-key"/></svg>OpenRouter key saved</p>
+      <p><svg class="icon"><use href="#i-shield"/></svg>Private mode: On</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <h1 class="h1">Playbooks</h1>
+        <p>The positions you want in a contract. Each review keeps its own copy, so editing a playbook never changes past reviews.</p>
+      </div>
+      <div class="row">
+        <button class="btn" type="button" data-act="import"><svg class="icon"><use href="#i-upload"/></svg>Import</button>
+        <a class="btn" href="starter-preview.html"><svg class="icon"><use href="#i-copy"/></svg>Copy a starter</a>
+        <a class="btn btn-primary" href="playbook-editor.html"><svg class="icon"><use href="#i-plus"/></svg>Create blank</a>
+      </div>
+    </header>
+
+    <div class="notice import-failed" role="alert" data-state="import-failed">
+      <svg class="icon"><use href="#i-warn"/></svg>
+      <span data-bind="import_text"></span>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" type="button" data-act="import">Choose another file</button>
+    </div>
+
+    <div class="notice" role="alert" data-state="delete-failed">
+      <svg class="icon"><use href="#i-warn"/></svg>
+      <span data-bind="delete_text"></span>
+    </div>
+
+    <div class="row filter-row">
+      <div class="search" style="width:min(320px,100%)"><svg class="icon"><use href="#i-search"/></svg><input class="input" type="search" id="playbook-search" placeholder="Search positions" aria-label="Search positions"></div>
+      <button class="btn" type="button" aria-haspopup="menu" aria-expanded="false" id="customer-btn" data-act="customer-menu"><svg class="icon"><use href="#i-users"/></svg><span id="customer-label">Customer: All</span><svg class="icon"><use href="#i-chev-down"/></svg></button>
+    </div>
+
+    <section class="playbook-grid" aria-label="Your playbooks">
+      <template data-each="playbooks">
+        <article class="card" data-bind-attr="data-id:id">
+          <div class="playbook-name">
+            <svg class="icon"><use href="#i-book"/></svg>
+            <h2 class="h3" data-bind="name"></h2>
+            <button class="icon-btn playbook-delete" type="button" data-act="delete" data-show="can_delete" aria-label="Delete"><svg class="icon"><use href="#i-trash"/></svg></button>
+          </div>
+          <dl class="facts">
+            <div><dt>Side</dt><dd data-bind="side"></dd></div>
+            <div><dt>Customer</dt><dd data-bind="customer_text"></dd></div>
+            <div><dt>Positions</dt><dd data-bind="positions_text"></dd></div>
+          </dl>
+          <div class="row playbook-actions">
+            <a class="btn btn-sm" data-bind-attr="href:edit_href"><svg class="icon"><use href="#i-pencil"/></svg>Edit</a>
+            <button class="btn btn-sm btn-ghost" type="button" data-act="export"><svg class="icon"><use href="#i-download"/></svg>Export</button>
+          </div>
+        </article>
+      </template>
+    </section>
+
+    <p class="small" id="no-match" role="status" hidden></p>
+
+    <section class="card starter-card" id="starter-card" data-show="has_starter">
+      <div>
+        <p class="note">Want a place to start? The freelancer starter has 11 example positions. Copy it, then make the limits yours.</p>
+        <p class="small muted">Starter · Freelancer receiving a service agreement · read-only</p>
+      </div>
+      <a class="btn" href="starter-preview.html">Preview starter</a>
+    </section>
+  </main>
+</div>
+
+<div class="menu" id="customer-menu" role="menu" hidden>
+  <button type="button" role="menuitemradio" aria-checked="true" data-filter="all" data-act="filter">All customers</button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-filter="none" data-act="filter">None</button>
+  <template data-each="customers">
+    <button type="button" role="menuitemradio" aria-checked="false" data-bind-attr="data-id:id" data-bind="name" data-act="filter"></button>
+  </template>
+</div>
+
+<dialog id="delete-playbook" aria-labelledby="delete-playbook-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="delete-playbook-title"></h2>
+      <p class="muted">No reviews use this playbook. This can't be undone.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-act="confirm-delete">Delete playbook</button></div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/playbooks.js"></script>
+</body>
+</html>

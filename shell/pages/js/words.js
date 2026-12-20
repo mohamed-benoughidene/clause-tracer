@@ -113,4 +113,12 @@ window.CT_TEXT = {
   review: {
     checked: "[n] of [total] positions checked",
   },
+  playbooks: {
+    no_match: "No playbooks match \u201c[search]\u201d.",
+    customer: "Customer: [name]",
+    delete_title: "Delete \u201c[name]\u201d?",
+    starter_error: "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. Report the code below on GitHub. Code: starter_playbook",
+    import_failed: "That file isn't a Clause Tracer playbook, so it can't be imported. Playbook files end in .ctplaybook.",
+    starter_line: "Starter \u00b7 side: [side] \u00b7 example positions, edit them for your situation.",
+  },
 };
