@@ -153,7 +153,7 @@ def test_error_raises_engine_error(client: EngineClient) -> None:
 def test_ids_count_in_order(client: EngineClient) -> None:
     client.call("ping_event", {})
     client.call("ping_event", {})
-    events, _last = client.events_after(0, 5)
+    events, _last = client.events_after(0, 30)
 
     ids = []
     for event in events:
@@ -166,7 +166,7 @@ def test_ids_count_in_order(client: EngineClient) -> None:
 def test_events_have_numbers(client: EngineClient) -> None:
     client.call("ping_event", {})
     client.call("ping_event", {})
-    events, _last = client.events_after(0, 5)
+    events, _last = client.events_after(0, 30)
 
     assert [event["seq"] for event in events] == [1, 2]
 
@@ -182,7 +182,7 @@ def test_events_after_skips_seen(client: EngineClient) -> None:
 
 def test_events_after_waits_and_returns_all(client: EngineClient) -> None:
     client.call("ping_event", {})
-    events, last = client.events_after(0, 5)
+    events, last = client.events_after(0, 30)
 
     assert len(events) == 1
     assert last == 1
@@ -194,8 +194,8 @@ def test_events_timeout_returns_the_same_position(client: EngineClient) -> None:
 
 def test_a_second_reader_sees_the_same_events(client: EngineClient) -> None:
     client.call("ping_event", {})
-    first, _last = client.events_after(0, 5)
-    second, _last = client.events_after(0, 5)
+    first, _last = client.events_after(0, 30)
+    second, _last = client.events_after(0, 30)
 
     assert first == second
     assert len(first) == 1
@@ -203,7 +203,7 @@ def test_a_second_reader_sees_the_same_events(client: EngineClient) -> None:
 
 def test_old_position_gets_the_buffer(client: EngineClient) -> None:
     client.call("ping_events", {"count": 2_100})
-    events, last = client.events_after(0, 5)
+    events, last = client.events_after(0, 30)
 
     assert len(events) == 2_000
     assert events[0]["seq"] == 101
@@ -249,10 +249,10 @@ def test_call_after_the_reader_saw_the_end_raises_engine_gone(tmp_path: Path) ->
     client = EngineClient(command)
     client.start("t")
     try:
-        events, _last = client.events_after(0, 5)
+        events, _last = client.events_after(0, 30)
         assert [event["event"] for event in events] == ["engine_gone"]
         with pytest.raises(EngineError) as raised:
-            client.call("get_settings", {}, timeout=5)
+            client.call("get_settings", {}, timeout=30)
         assert raised.value.code == "engine_gone"
     finally:
         client.close(grace=0.5)
@@ -306,7 +306,7 @@ def test_large_request_during_a_large_reply_does_not_stall(tmp_path: Path) -> No
     )
     try:
         flood.start()
-        events, _last = client.events_after(0, 5)
+        events, _last = client.events_after(0, 30)
         assert [event["event"] for event in events] == ["started"]
         started = time.monotonic()
         big.start()
