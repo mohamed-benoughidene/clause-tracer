@@ -223,3 +223,169 @@ def test_hostile_playbook_text_stays_text(page: Page, fake: Any, pages_root: Pat
     assert page.input_value("#pb-name") == HOSTILE
     first = page.locator("#position-list [data-act='select-position']").first
     assert first.locator("[data-bind='topic']").text_content() == HOSTILE
+
+
+WORDS_POSITION: dict[str, Any] = {
+    "type": "words",
+    "id": "p3",
+    "topic": "Governing law",
+    "preferred": "England",
+    "acceptable": "Scotland",
+    "walk_away": "Nowhere",
+    "missing_level": "unsure",
+}
+FIELDS = [
+    "pos-topic",
+    "pos-unit",
+    "dir-label",
+    "n-pref",
+    "n-accept",
+    "n-walk",
+    "n-missing",
+    "yn-yes",
+    "yn-no",
+]
+
+
+def _visible_fields(page: Page) -> list[str]:
+    return [field for field in FIELDS if page.locator(f"label:has(#{field})").is_visible()]
+
+
+def _select(page: Page, position_id: str) -> None:
+    page.click(f"#position-list [data-id='{position_id}']")
+
+
+def _last_sent_positions(page: Page) -> list[dict[str, Any]]:
+    sent = _calls(page, "check_playbook")[-1]["params"]["file"]
+    return json.loads(sent)["positions"]
+
+
+def test_customer_select_shows_the_linked_customer(page: Page, fake: Any, pages_root: Path) -> None:
+    entries = [_entry(1, "My playbook")]
+    entries[0]["customer_id"] = "c1"
+    table = _table(
+        list_playbooks={"playbooks": entries},
+        list_customers={"customers": [{"id": "c1", "name": "Atlas Media", "playbooks": 1}]},
+    )
+    _open(page, fake, table, pages_root)
+
+    assert page.input_value("#pb-customer") == "c1"
+    assert _calls(page, "link_playbook") == []
+
+
+def test_number_position_shows_only_its_fields(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, _table(), pages_root)
+    _select(page, "p1")
+
+    assert sorted(_visible_fields(page)) == sorted(
+        ["pos-topic", "pos-unit", "dir-label", "n-pref", "n-accept", "n-missing"]
+    )
+
+
+def test_yes_no_position_shows_only_its_fields(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, _table(), pages_root)
+    _select(page, "p2")
+
+    assert sorted(_visible_fields(page)) == sorted(["pos-topic", "yn-yes", "yn-no", "n-missing"])
+
+
+def test_words_position_shows_only_its_fields(page: Page, fake: Any, pages_root: Path) -> None:
+    playbook = dict(PLAYBOOK, positions=[WORDS_POSITION])
+    _open(page, fake, _table(get_playbook={"file": _text(playbook)}), pages_root)
+    _select(page, "p3")
+
+    assert sorted(_visible_fields(page)) == sorted(
+        ["pos-topic", "n-pref", "n-accept", "n-walk", "n-missing"]
+    )
+
+
+def test_hidden_field_cannot_add_a_key_to_another_type(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, _table(), pages_root)
+    _select(page, "p2")
+    page.evaluate(
+        """() => {
+            const field = document.getElementById('pos-unit');
+            field.value = 'days';
+            field.dispatchEvent(new Event('input'));
+        }"""
+    )
+    page.wait_for_timeout(200)
+
+    yes_no = next(p for p in _last_sent_positions(page) if p["id"] == "p2")
+    assert "unit" not in yes_no
+
+
+def test_hidden_yes_field_cannot_add_a_key_to_a_number_position(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, _table(), pages_root)
+    _select(page, "p1")
+    page.evaluate(
+        """() => {
+            const field = document.getElementById('yn-yes');
+            field.value = 'preferred';
+            field.dispatchEvent(new Event('input'));
+        }"""
+    )
+    page.wait_for_timeout(200)
+
+    number = next(p for p in _last_sent_positions(page) if p["id"] == "p1")
+    assert "yes_level" not in number
+
+
+def test_problem_line_shows_for_a_hidden_field(page: Page, fake: Any, pages_root: Path) -> None:
+    table = _table(check_playbook={"problems": [{"position_id": "p2", "code": "limit_negative"}]})
+    _open(page, fake, table, pages_root)
+    _select(page, "p2")
+    page.fill("#pb-name", "A new name")
+    page.wait_for_function("() => document.getElementById('problems').textContent !== ''")
+
+    assert "limit_negative" in (page.locator("#problems").text_content() or "")
+    assert page.locator("label:has(#n-accept)").is_hidden()
+
+
+def test_export_is_disabled_while_changed(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, _table(), pages_root)
+    assert page.locator("#export-playbook").is_enabled()
+
+    page.fill("#pb-name", "A new name")
+    assert page.locator("#export-playbook").is_disabled()
+
+
+def test_export_writes_the_saved_playbook(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, _table(), pages_root)
+    page.fill("#pb-name", "Good name")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'check_playbook')"
+    )
+    page.click("#save")
+    page.wait_for_function("() => document.getElementById('export-playbook').disabled === false")
+    page.click("#export-playbook")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'export_playbook')"
+    )
+
+    assert _calls(page, "export_playbook")[0]["params"] == {
+        "playbook_id": f"{1:032x}",
+        "path": "/tmp/Good-name.ctplaybook",
+    }
+
+
+def test_export_over_an_existing_file_shows_the_notice(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = _table(
+        export_playbook={"error": {"code": "report_exists", "context": {}}},
+    )
+    _open(page, fake, table, pages_root)
+    page.click("#export-playbook")
+    page.wait_for_function(
+        """() => document.querySelector('[data-state="export-failed"]').classList.contains("on")"""
+    )
+
+    assert page.locator("#export-text").text_content() == (
+        "My-playbook.ctplaybook already exists. "
+        "Choose another name, or add `--force` to replace it."
+    )

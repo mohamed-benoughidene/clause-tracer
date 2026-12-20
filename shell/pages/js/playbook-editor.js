@@ -14,6 +14,23 @@
     limit_not_finite: "n-pref",
   };
 
+  const ALL_FIELDS = [
+    "pos-topic",
+    "pos-unit",
+    "dir-label",
+    "n-pref",
+    "n-accept",
+    "n-walk",
+    "n-missing",
+    "yn-yes",
+    "yn-no",
+  ];
+  const FIELDS_BY_TYPE = {
+    number: ["pos-topic", "pos-unit", "dir-label", "n-pref", "n-accept", "n-missing"],
+    yes_no: ["pos-topic", "yn-yes", "yn-no", "n-missing"],
+    words: ["pos-topic", "n-pref", "n-accept", "n-walk", "n-missing"],
+  };
+
   let playbookId = "";
   let model = null;
   let savedText = "";
@@ -80,11 +97,19 @@
     );
   }
 
+  function showFields(type) {
+    const shown = FIELDS_BY_TYPE[type] || [];
+    ALL_FIELDS.forEach(id => {
+      document.getElementById(id).closest("label").hidden = !shown.includes(id);
+    });
+  }
+
   function showForm() {
     const form = document.getElementById("position-form");
     const position = selected >= 0 ? model.positions[selected] : null;
     form.hidden = position === null;
     if (!position) return;
+    showFields(position.type);
     document.getElementById("form-title").textContent = "Position " + (selected + 1);
     document.getElementById("pos-topic").value = position.topic || "";
     document.getElementById("pos-unit").value = position.unit || "";
@@ -127,6 +152,7 @@
   }
 
   async function checkNow() {
+    updateExport();
     if (!model) return;
     const seq = ++checkSeq;
     try {
@@ -141,6 +167,17 @@
       if (error.code !== "playbook_format") throw error;
       showFormatError(error);
     }
+  }
+
+  function updateExport() {
+    document.getElementById("export-playbook").disabled = model === null || changed();
+  }
+
+  function cleanName(name) {
+    const clean = String(name)
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return clean || "playbook";
   }
 
   function touch() {
@@ -179,10 +216,10 @@
       position.topic = value;
     });
     on("pos-unit", (position, value) => {
-      position.unit = value;
+      if (position.type === "number") position.unit = value;
     });
     on("dir-label", (position, value) => {
-      position.direction = value;
+      if (position.type === "number") position.direction = value;
     });
     on("n-pref", (position, value) => {
       if (position.type === "number") position.preferred_limit = numberField(value);
@@ -199,10 +236,10 @@
       position.missing_level = value;
     });
     on("yn-yes", (position, value) => {
-      position.yes_level = value;
+      if (position.type === "yes_no") position.yes_level = value;
     });
     on("yn-no", (position, value) => {
-      position.no_level = value;
+      if (position.type === "yes_no") position.no_level = value;
     });
   }
 
@@ -250,6 +287,23 @@
     }
     savedText = fileText();
     CT_LIVE.setStates(["saved"]);
+    updateExport();
+  });
+
+  CT_LIVE.on("export-playbook", async function () {
+    if (document.getElementById("export-playbook").disabled) return;
+    const path = await CT_BRIDGE.saveFile(cleanName(model.name || "") + ".ctplaybook");
+    if (!path) return;
+    try {
+      await CT_BRIDGE.call("export_playbook", { playbook_id: playbookId, path: path });
+    } catch (error) {
+      if (error.code !== "report_exists") throw error;
+      const file = String(path).split(/[\\/]/).pop();
+      document.getElementById("export-text").textContent = String(
+        TEXT.file_exists || ""
+      ).replace("[file]", file);
+      CT_LIVE.setStates(["export-failed"]);
+    }
   });
 
   CT_LIVE.on("leave", function () {
@@ -294,10 +348,12 @@
     const playbooks = (list && list.playbooks) || [];
     const current = playbooks.find(one => one.id === playbookId);
     const starter = playbooks.find(one => one.starter);
+    customer.value = current && current.customer_id != null ? String(current.customer_id) : "";
     document.getElementById("pb-name").value = model.name || "";
     document.getElementById("pb-side").value = model.side || "";
     document.getElementById("editor-title").textContent = model.name || "";
     renderList();
+    updateExport();
     if (starter && current && !current.starter && current.name === model.name) {
       CT_LIVE.setStates(["copied"]);
     }

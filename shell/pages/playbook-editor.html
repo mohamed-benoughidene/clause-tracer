@@ -9,6 +9,7 @@
   .position-row .spacer { flex: 1; }
   .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .field-grid label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+  .field-grid label[hidden] { display: none; }
   [data-problem] { outline: 2px solid var(--walk-away); outline-offset: 2px; }
   #problems { display: grid; gap: 4px; margin-top: 16px; color: var(--walk-away); }
 </style>
@@ -42,8 +43,16 @@
         <p data-state="copied">Copied to your playbooks. These are example positions, so make the limits yours. Until you do, reviews say “by the example playbook”.</p>
         <p data-state="saved">Saved</p>
       </div>
-      <button class="btn btn-primary" type="button" id="save" data-act="save">Save</button>
+      <div class="row">
+        <button class="btn" type="button" id="export-playbook" data-act="export-playbook" disabled><svg class="icon"><use href="#i-download"/></svg>Export</button>
+        <button class="btn btn-primary" type="button" id="save" data-act="save">Save</button>
+      </div>
     </header>
+
+    <div class="notice warn" role="alert" data-state="export-failed">
+      <svg class="icon"><use href="#i-warn"/></svg>
+      <span id="export-text"></span>
+    </div>
 
     <div class="notice warn" role="alert" data-state="format-error">
       <svg class="icon"><use href="#i-warn"/></svg>
