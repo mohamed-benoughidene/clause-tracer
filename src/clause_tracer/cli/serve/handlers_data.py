@@ -120,6 +120,8 @@ def save_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str
     if stored is not None and stored.starter:
         raise PlaybookFormatError({"reason": "starter"})
     playbook = read_playbook_file(text.encode("utf-8"), playbook_id=playbook_id)
+    if stored is not None:
+        playbook = dataclasses.replace(playbook, customer_id=stored.customer_id)
     try:
         context.engine.store.save_playbook(playbook)
     except StarterPlaybookError:
