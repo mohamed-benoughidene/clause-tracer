@@ -5,6 +5,7 @@ Output:  one result object for each handler.
 Effects: AI calls for a rewrite, and saved suggestions or message state.
 """
 
+import dataclasses
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -309,11 +310,20 @@ def _listed_items(items: Sequence[AskItem]) -> list[dict[str, object]]:
     ]
 
 
+def _take_pending(context: Context) -> MessageState | None:
+    """The rewritten message the user has not accepted yet; it is cleared here."""
+
+    pending = context.session.pending_message
+    context.session.pending_message = None
+    return pending
+
+
 def get_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
     """The saved message, or one built again when its labels changed."""
 
     review_id = need_review_id(params)
     parts = _ready_parts(context, review_id)
+    _take_pending(context)
     stored = context.engine.store.load_message_state(review_id)
     fallback = stored.tone if stored is not None else Tone.FRIENDLY
     asked_tone = _tone(params, fallback) if params.get("tone") is not None else None
@@ -334,6 +344,17 @@ def edit_message(context: Context, params: Mapping[str, object]) -> Mapping[str,
     if len(text) > _MAX_MESSAGE:
         raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
     parts = _ready_parts(context, review_id)
+    pending = _take_pending(context)
+    if pending is not None and pending.review_id == review_id and text == pending.text.text:
+        # The user takes the rewritten text: only now is it saved, as the AI's wording.
+        taken = dataclasses.replace(pending, changed_at=context.env.clock.now())
+        context.engine.store.save_message_state(taken)
+        _label_items, items = _checklist(context, parts)
+        return {
+            "message": _message_json(taken),
+            "rebuilt": False,
+            "items": _listed_items(items),
+        }
     state, rebuilt = _state(context, parts)
     edited = edit_message_text(state, text, context.env.clock.now())
     context.engine.store.save_message_state(edited)
@@ -350,6 +371,7 @@ def build_message(context: Context, params: Mapping[str, object]) -> Mapping[str
 
     review_id = need_review_id(params)
     parts = _ready_parts(context, review_id)
+    _take_pending(context)
     stored = context.engine.store.load_message_state(review_id)
     fallback = stored.tone if stored is not None else Tone.FRIENDLY
     state, rebuilt = _state(
@@ -394,9 +416,12 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
         deps=context.engine.deps,
         detector=_detector_for(context.env, context.engine, review_id),
         cancel=context.env.new_cancel_flag(),
+        save=False,
     )
     if isinstance(result, MessageRewritten):
+        context.session.pending_message = result.state
         return {"result": "rewritten", "before": result.before, "after": result.after}
+    context.session.pending_message = None
     if isinstance(result, MessageNotAllowed):
         return {"result": "not_allowed", "reason": result.reason.value}
     if isinstance(result, MessageRewriteFailed):
