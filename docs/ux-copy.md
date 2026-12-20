@@ -504,6 +504,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Blank playbook (new) | New playbook · Not saved yet · Name placeholder: For example, Design retainer · Side placeholder: For example, service provider · Topic placeholder: For example, Days until I'm paid, from invoice date · Untitled position · Note placeholder: Optional. A line to remind you why you set this limit. · Leave dialog text: If you leave now, you'll lose this new playbook. · After a starter copy: Saved · not changed yet |
 | Leave dialog | Leave without saving? · If you leave now, you'll lose your changes to “[name]”. · Stay / Leave without saving |
 | Delete position | Delete “[position]”? · It's removed from this playbook when you save. Once you save, it can't be undone. The other positions stay. · Cancel / Delete position · toast: Position deleted |
+| Export (owner 20 Dec 2026) | Export · [file] already exists. Choose another name, or add `--force` to replace it. |
 
 ### 4.13 Customers (`customers.html`)
 
@@ -517,6 +518,10 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Add | Add customer · Customer name · e.g. Atlas Media · Cancel / Add customer · toast: Saved |
 | Rename | Rename “[name]” · Name · Cancel / Rename · toast: Saved |
 | Delete | Delete “[name]”? · Its 1 playbook stays / Its [n] playbooks stay, unlinked from this customer. This can't be undone. · No playbooks use this customer. This can't be undone. · Cancel / Delete customer · toast: Customer deleted |
+| Deleted notice (owner 20 Dec 2026) | 1 playbook stays, unlinked from this customer. · [n] playbooks stay, unlinked from this customer. |
+| Name empty (owner 20 Dec 2026) | Enter a name. |
+| Name unreadable (owner 20 Dec 2026) | The name holds characters Clause Tracer can't read. |
+| Name too long (owner 20 Dec 2026) | Enter a name of 100 characters or fewer. |
 
 ### 4.14 Settings (`settings.html`)
 
@@ -531,6 +536,10 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |
 | Appearance | Colours: Match system · Light · Dark · Follows your computer's setting. · Text size: 100% · 125% · 150% · 200% |
 | Storage | Delete reviews after no changes for: 7 days · 30 days · 90 days · 12 reviews on this computer · [Delete all reviews] · path line: ~/.local/share/clause-tracer (where files are kept) |
+| Restart note (owner 20 Dec 2026) | This applies after a restart: [setting name]. |
+| Deleted notice (singular, owner 20 Dec 2026) | 1 review was deleted. · [n] reviews were deleted. |
+| Lower auto-delete, one review (singular, owner 20 Dec 2026) | 1 review hasn't changed in [days] days. It'll be deleted, unless you change it first. |
+| Lower auto-delete, several (owner 20 Dec 2026) | [n] reviews haven't changed in [days] days. They'll be deleted, unless you change them first. |
 | Delete reviews | Delete all 12 reviews? · This removes every review on this computer, with its labels and notes. Your playbooks, customers and key stay. This can't be undone. · Cancel / Delete all reviews · toast: Reviews deleted |
 | Lower auto-delete | Lower auto-delete to 7 days? · 4 reviews haven't changed in 7 days. They'll be deleted on 8 Nov, in 3 days, unless you change them first. · Cancel / Lower to 7 days |
 | Data | Nothing is removed without asking first. · Everything · Reviews, playbooks, customers, settings and the key, all from this computer. · [Delete everything] |
@@ -552,6 +561,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | What's protected | Your reviews, playbooks and key are encrypted on this computer. That protects them from other people who use the computer, and from someone who takes the disk. · It doesn't protect them from harmful software running in your own account. Keep your system up to date, and keep its disk encryption on. · Deleting a review destroys its key, so it can't be read again. A backup of this computer made earlier may still hold it. |
 | Shortcuts | Ctrl+K Commands · J Next unchecked · ] / [ Next / previous label · 1 / 2 / 3 Decide on a walk-away or unsure label · Ctrl+F Find in contract · [See all shortcuts] · Ctrl+/ opens the full list. The card shows the five above. The full list opens in a “Keyboard shortcuts” dialog with a Close button and holds every shortcut: those five, then M Merge a box with the next one (Contract check) · S Split a box (Contract check) · Esc Close a dialog or menu · Ctrl+/ Open this list. |
 | Legal | Not legal advice · Clause Tracer isn't a lawyer, and this isn't legal advice. · Free to use, including for paid work. Source available under the Functional Source License, with no warranty. Each version becomes Apache 2.0 two years after its release. Sample contract: Dominic Fallows, CC BY-SA 4.0. · [Read the licence (opens in your browser)] |
+| EU AI Act (owner 20 Dec 2026) | The EU AI Act's Article 50 sets transparency duties for AI systems. Clause Tracer's working position is that it is a provider, so Article 50 applies to it from the first release. Labels that the AI judged are marked as AI judgment. |
 
 ### 4.16 Error (`error.html`)
 
