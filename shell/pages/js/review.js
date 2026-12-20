@@ -8,6 +8,12 @@
     acceptable: "acceptable",
     preferred: "preferred",
   };
+  const LEVEL_WORD = {
+    walk_away: "Walk-away",
+    unsure: "Unsure",
+    acceptable: "Acceptable",
+    preferred: "Preferred",
+  };
   const GROUPS = [
     ["walk_away", "group-walk", "list-walk", "count-walk"],
     ["unsure", "group-unsure", "list-unsure", "count-unsure"],
@@ -420,8 +426,269 @@
     state.open = positionId;
     byId("detail").hidden = false;
     byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
-    byId("detail-body").replaceChildren();
     byId("side-list").hidden = true;
+    void drawPanel(position);
+  }
+
+  const PART_ORDER = [
+    "lead",
+    "what_to_check",
+    "other_level",
+    "reason",
+    "reading_1",
+    "reading_2",
+    "question",
+    "missing_text",
+    "pencilled_line",
+    "law",
+    "note",
+  ];
+
+  function orderedParts(parts) {
+    const known = PART_ORDER.map(name => parts.filter(part => part.part === name)).flat();
+    const unknown = parts.filter(part => !PART_ORDER.includes(part.part) && part.part !== "source_line");
+    const source = parts.filter(part => part.part === "source_line");
+    return { known, unknown, source };
+  }
+
+  function partElement(part, text) {
+    const paragraph = make("p", "panel-part " + part);
+    paragraph.dataset.part = part;
+    if (part === "what_to_check") {
+      paragraph.className = "notice";
+      const icon = make("svg", "icon");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", "#i-search");
+      icon.append(use);
+      paragraph.append(icon);
+    }
+    if (part === "question") {
+      const strong = make("strong");
+      strong.textContent = "Question to ask: ";
+      paragraph.append(strong);
+    }
+    paragraph.append(document.createTextNode(text));
+    return paragraph;
+  }
+
+  async function drawPanel(position) {
+    const body = byId("detail-body");
+    body.replaceChildren();
+    const parts = position.panel || [];
+    let texts = parts.map(part => part.text);
+    const note = (position.check && position.check.note) || "";
+    texts = texts.concat([note]);
+    let shown = texts;
+    try {
+      const answer = await CT_BRIDGE.call("restore_text", { review_id: reviewId, texts });
+      if (answer && Array.isArray(answer.texts) && answer.texts.length === texts.length) {
+        shown = answer.texts;
+      }
+    } catch (error) {
+      shown = texts;
+    }
+    const restored = parts.map((part, index) => ({ part: part.part, text: shown[index] }));
+    const restoredNote = shown[shown.length - 1] || "";
+    const { known, unknown, source } = orderedParts(restored);
+
+    const card = make("div", "detail-card");
+    const evidenceBlock = make("div", "evidence");
+    for (const evidence of position.evidence || []) {
+      const clause = clauseOf(evidence.clause_id);
+      const line = make("p", "small faint");
+      line.textContent =
+        "§ " + (clause && clause.number ? clause.number : evidence.clause_id) +
+        (clause && clause.heading ? " · " + clause.heading : "");
+      const quote = make("blockquote", "quote " + (SHORT[position.level] || ""));
+      quote.textContent =
+        (state.review.derived.read.text || "").slice(evidence.start, evidence.end);
+      evidenceBlock.append(line, quote);
+    }
+    card.append(evidenceBlock);
+    for (const part of known) card.append(partElement(part.part, part.text));
+    for (const part of unknown) card.append(partElement(part.part, part.text));
+
+    const stampRow = make("div", "row");
+    const stamp = make("span", "stamp " + (SHORT[position.level] || ""));
+    const word = make("span", "word");
+    word.textContent = LEVEL_WORD[position.level] || position.level;
+    stamp.append(word);
+    stampRow.append(stamp);
+    if (position.pencilled) {
+      const pencil = make("p", "small muted");
+      pencil.textContent = "AI judgment";
+      stampRow.append(pencil);
+    }
+    card.append(stampRow);
+
+    const links = make("div", "row detail-links");
+    const show = make("button", "link");
+    show.type = "button";
+    show.textContent = "Show on the page";
+    show.addEventListener("click", () => {
+      const evidence = (position.evidence || [])[0];
+      if (evidence) markEvidence(evidence.clause_id, evidence.start, evidence.end);
+    });
+    links.append(show);
+    card.append(links);
+    body.append(card);
+
+    const decide = make("div", "decide");
+    for (const [text, decision] of [
+      ["Looks right", "looks_right"],
+      ["Ask about it", "ask_about_it"],
+      ["Doesn't matter", "does_not_matter"],
+    ]) {
+      const button = make("button");
+      button.type = "button";
+      button.textContent = text;
+      button.dataset.decision = decision;
+      button.addEventListener("click", () => {
+        void decideLabel(decision, null);
+      });
+      decide.append(button);
+    }
+    const change = make("button");
+    change.type = "button";
+    change.textContent = "Change it";
+    change.id = "change-it";
+    change.addEventListener("click", () => openChange());
+    decide.append(change);
+    body.append(decide);
+
+    const undo = make("button", "link");
+    undo.type = "button";
+    undo.id = "change-undo";
+    undo.textContent = "Undo";
+    undo.addEventListener("click", () => {
+      void decideUndo();
+    });
+    body.append(undo);
+
+    const noteLabel = make("label", "small");
+    noteLabel.textContent = "Note";
+    noteLabel.setAttribute("for", "note");
+    const noteBox = make("textarea", "input");
+    noteBox.id = "note";
+    noteBox.maxLength = 2000;
+    noteBox.value = restoredNote;
+    noteBox.addEventListener("blur", () => {
+      void saveNote(noteBox.value);
+    });
+    body.append(noteLabel, noteBox);
+
+    const more = make("details", "more");
+    const summary = make("summary");
+    summary.textContent = "More";
+    more.append(summary);
+    for (const part of source) more.append(partElement(part.part, part.text));
+    body.append(more);
+  }
+
+  function markEvidence(clauseId, start, end) {
+    const block = byId(clauseElementId(clauseId));
+    const clause = clauseOf(clauseId);
+    if (!block || !clause) return;
+    block.scrollIntoView();
+    const text = block.querySelector(".text");
+    if (!text) return;
+    const from = start - clause.span.start;
+    const to = end - clause.span.start;
+    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let cursor = 0;
+    for (const node of nodes) {
+      const length = node.textContent.length;
+      const begin = Math.max(from, cursor);
+      const finish = Math.min(to, cursor + length);
+      if (finish > begin) {
+        const range = document.createRange();
+        range.setStart(node, begin - cursor);
+        range.setEnd(node, finish - cursor);
+        const mark = make("mark", "evidence-mark");
+        range.surroundContents(mark);
+      }
+      cursor += length;
+    }
+  }
+
+  let chosenLevel = null;
+
+  function openChange() {
+    chosenLevel = null;
+    const box = byId("change-levels");
+    box.replaceChildren();
+    for (const [level, name] of [
+      ["walk_away", "Walk-away"],
+      ["unsure", "Unsure"],
+      ["acceptable", "Acceptable"],
+      ["preferred", "Preferred"],
+    ]) {
+      const label = make("label", "check");
+      const input = make("input");
+      input.type = "radio";
+      input.name = "change-level";
+      input.value = level;
+      input.addEventListener("change", () => {
+        chosenLevel = level;
+      });
+      const text = make("span");
+      text.textContent = name;
+      label.append(input, text);
+      box.append(label);
+    }
+    byId("change").showModal();
+  }
+
+  async function decideLabel(decision, yourLabel) {
+    const params = { review_id: reviewId, position_id: state.open, decision };
+    if (yourLabel !== null) params.your_label = yourLabel;
+    const answer = await CT_BRIDGE.call("set_label", params);
+    await afterDecision(answer);
+  }
+
+  async function decideUndo() {
+    const answer = await CT_BRIDGE.call("undo_label", {
+      review_id: reviewId,
+      position_id: state.open,
+    });
+    await afterDecision(answer);
+  }
+
+  async function saveNote(value) {
+    const note = value.slice(0, 2000);
+    const answer = await CT_BRIDGE.call("set_note", {
+      review_id: reviewId,
+      position_id: state.open,
+      note: note === "" ? null : note,
+    });
+    await afterDecision(answer);
+  }
+
+  async function afterDecision(answer) {
+    state.view.checked = answer.checked;
+    state.view.total = answer.total;
+    drawProgress();
+    await refreshView();
+    if (state.open) {
+      const position = positionOf(state.open);
+      if (position) {
+        byId("detail-body").replaceChildren();
+        void drawPanel(position);
+      }
+    }
+  }
+
+  async function refreshView() {
+    try {
+      const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
+      state.view = view.view || state.view;
+      state.positions = state.view.positions || state.positions;
+      drawColumn();
+    } catch (error) {
+      return;
+    }
   }
 
   function closePanel() {
@@ -467,6 +734,11 @@
   byId("tab-button-labels").addEventListener("click", () => showTab("labels"));
   byId("tab-button-grey").addEventListener("click", () => showTab("grey"));
   byId("tab-button-missing").addEventListener("click", () => showTab("missing"));
+  byId("change-save").addEventListener("click", () => {
+    if (chosenLevel === null) return;
+    byId("change").close();
+    void decideLabel("changed", chosenLevel);
+  });
 
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";
