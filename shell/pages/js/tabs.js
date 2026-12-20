@@ -17,6 +17,8 @@
   const currentId = PAGE === "new-review.html" ? NEW_TAB : REVIEW_PAGES.includes(PAGE) ? urlReview : null;
 
   const progress = new Map();   // review id -> { checked, total }, from CT_TABS.progress
+  const fetched = new Map();    // review id -> { checked, total }, from get_review_view
+  const asked = new Set();      // review ids whose get_review_view was asked, answered or not
   let stored = [];              // the open reviews, in opening order, from the Api
   let failed = false;           // true when a bridge method is missing or fails: Home and "+" only
   let strip = null;
@@ -28,7 +30,7 @@
   }
 
   function pieFor(reviewId) {
-    const share = progress.get(reviewId);
+    const share = progress.get(reviewId) || fetched.get(reviewId);
     if (!share) return icon("doc");
     const template = document.createElement("template");
     template.innerHTML =
@@ -100,6 +102,28 @@
     strip.append(add);
   }
 
+  // The pie of a stored tab comes from the review's own view. A failed answer keeps the doc icon.
+  async function askPie(reviewId) {
+    if (asked.has(reviewId)) return;
+    asked.add(reviewId);
+    let view = null;
+    try {
+      const answer = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
+      view = answer && answer.view ? answer.view : null;
+    } catch (_) {
+      return;
+    }
+    const checked = view ? view.checked : undefined;
+    const total = view ? view.total : undefined;
+    if (typeof checked !== "number" || typeof total !== "number" || !(total > 0)) return;
+    fetched.set(reviewId, { checked: checked, total: total });
+    render();
+  }
+
+  function askPies() {
+    stored.forEach(tab => void askPie(tab.id));
+  }
+
   async function apply(method, args) {
     try {
       stored = validTabs(await CT_BRIDGE[method](...args));
@@ -109,10 +133,13 @@
       failed = true;
     }
     render();
+    if (!failed) askPies();
   }
 
   async function open(reviewId, title, page) {
     if (!REVIEW_ID.test(reviewId)) return;
+    asked.delete(reviewId);
+    fetched.delete(reviewId);
     await apply("openTab", [reviewId, title, page]);
   }
 

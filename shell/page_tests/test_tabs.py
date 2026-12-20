@@ -125,3 +125,62 @@ def test_new_review_shows_an_unstored_current_tab(page: Page, fake: Any) -> None
 
     assert page.locator(".wintab.is-current .wintab-title").text_content() == "New review"
     assert _calls(page, "open_tab") == []
+
+
+def test_pie_comes_from_get_review_view(page: Page, fake: Any) -> None:
+    table = {"tabs": TABS, "get_review_view": {"view": {"checked": 3, "total": 10}}}
+    fake(page, table, [])
+    page.goto(HOME)
+    page.wait_for_selector(".pie[data-pie-id='" + REVIEW_ONE + "']")
+
+    offset = page.evaluate(
+        "() => document.querySelector(\".pie[data-pie-id='" + REVIEW_ONE + "'] .pie-fill\")"
+        ".style.strokeDashoffset"
+    )
+    asked = [call["params"]["review_id"] for call in _calls(page, "get_review_view")]
+
+    assert offset == f"{21.99 * 0.7:.2f}"
+    assert sorted(asked) == sorted([REVIEW_ONE, REVIEW_TWO])
+
+
+def test_tab_shows_doc_when_get_review_view_fails(page: Page, fake: Any) -> None:
+    table = {
+        "tabs": TABS,
+        "get_review_view": {"error": {"code": "review_not_ready", "context": {}}},
+    }
+    fake(page, table, [])
+    page.goto(HOME)
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(c => c.method === 'get_review_view').length >= 2"
+    )
+    page.wait_for_timeout(200)
+
+    assert page.locator(".pie").count() == 0
+    assert page.locator(".wintab-link use[href='#i-doc']").count() == 2
+
+
+def test_home_load_alone_closes_no_tab(page: Page, fake: Any) -> None:
+    reviews = json.loads((FIXTURES / "list_reviews.json").read_text(encoding="utf-8"))
+    fake(page, {"list_reviews": reviews, "tabs": TABS}, [])
+    page.goto(HOME)
+    page.wait_for_function(
+        "() => window.__fake.calls.some(c => c.method === 'list_reviews')"
+        " && window.__fake.calls.some(c => c.method === 'list_tabs')"
+    )
+    page.wait_for_timeout(300)
+
+    assert _calls(page, "close_tab") == []
+
+
+def test_auto_deleted_closes_gone_tabs(page: Page, fake: Any) -> None:
+    reviews = json.loads((FIXTURES / "list_reviews.json").read_text(encoding="utf-8"))
+    tabs = [
+        {"id": REVIEW_ONE, "title": "Listed", "page": "review.html"},
+        {"id": REVIEW_TWO, "title": "Gone", "page": "output.html"},
+    ]
+    events = [{"seq": 1, "event": "auto_deleted"}]
+    fake(page, {"list_reviews": reviews, "tabs": tabs}, events)
+    page.goto(HOME + "?after=0")
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'close_tab')")
+
+    assert [call["params"] for call in _calls(page, "close_tab")] == [{"review_id": REVIEW_TWO}]
