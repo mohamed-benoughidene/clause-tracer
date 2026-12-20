@@ -195,3 +195,124 @@ def test_hostile_clause_text_stays_text(page: Page, fake: Any, pages_root: Path)
     assert page.evaluate("() => window.hit") is None
     assert page.locator("#sheets .clause img").count() == 0
     assert page.locator("#sheets .clause script").count() == 0
+
+
+def test_sheet_pin_opens_the_panel(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    pin = page.locator("#sheets .pin[data-id='1']")
+    assert pin.get_attribute("aria-label") == "Label 1: Walk-away"
+    pin.click()
+    page.wait_for_selector("#detail-body .detail-card")
+    assert page.locator("#detail").is_visible()
+
+
+def test_pin_goes_in_the_slot_and_text_stays_wide(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    view = _view(review)
+    pinned = {position["clause_ids"][0] for position in view["view"]["positions"]}
+    bare = next(
+        clause["id"]
+        for clause in review["review"]["derived"]["split"]
+        if clause["id"] not in pinned
+    )
+    _open(page, fake, pages_root, review, view)
+
+    assert page.locator(f"[id='c-{bare}'] > .slot").count() == 1
+    assert page.locator(f"[id='c-{bare}'] > .slot > .pin").count() == 0
+    width = page.eval_on_selector(
+        f"[id='c-{bare}'] .text", "element => element.getBoundingClientRect().width"
+    )
+    assert width > 200
+
+
+def test_two_pins_on_one_clause_share_the_slot(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    first = review["review"]["derived"]["split"][0]["id"]
+    view = _view(review)
+    view["view"]["positions"][0]["clause_ids"] = [first]
+    view["view"]["positions"][1]["clause_ids"] = [first]
+    _open(page, fake, pages_root, review, view)
+
+    assert page.locator(f"[id='c-{first}'] > .slot > .pin").count() == 2
+    width = page.eval_on_selector(
+        f"[id='c-{first}'] .text", "element => element.getBoundingClientRect().width"
+    )
+    assert width > 200
+
+
+def test_walk_away_wins_over_unsure_on_one_block(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    first = review["review"]["derived"]["split"][0]["id"]
+    view = _view(review)
+    view["view"]["positions"][0]["clause_ids"] = [first]
+    view["view"]["positions"][1]["clause_ids"] = [first]
+    _open(page, fake, pages_root, review, view)
+
+    block = page.locator("#c-" + first)
+    assert block.get_attribute("class").split().count("walk") == 1
+    assert "unsure" not in block.get_attribute("class").split()
+    assert block.get_attribute("class").split().count("wash-unsure") == 1
+
+
+def test_sheets_and_washes_have_prototype_classes(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    split = review["review"]["derived"]["split"]
+    view = _view(review)
+    view["view"]["positions"][0]["clause_ids"] = [split[0]["id"]]
+    view["view"]["positions"][0]["level"] = "walk_away"
+    view["view"]["positions"][1]["clause_ids"] = [split[1]["id"]]
+    view["view"]["positions"][1]["level"] = "unsure"
+    _open(page, fake, pages_root, review, view)
+
+    assert page.locator("#sheets section.page.sheet").count() >= 1
+    assert page.locator("#c-" + split[0]["id"] + ".wash-walk.walk").count() == 1
+    assert page.locator("#c-" + split[1]["id"] + ".wash-unsure.unsure").count() == 1
+
+
+def test_zoom_button_sets_the_zoom_class(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    page.click("#zoom-btn")
+    assert page.locator("#sheets.zoom-125").count() == 1
+    assert page.eval_on_selector(".sheet", "element => getComputedStyle(element).zoom") == "1.25"
+    page.click("#zoom-btn")
+    assert page.locator("#sheets.zoom-150").count() == 1
+    assert page.eval_on_selector(".sheet", "element => getComputedStyle(element).zoom") == "1.5"
+
+
+def test_checked_position_pin_is_inked_after_a_refresh(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root)
+    page.evaluate(
+        """() => {
+            const api = window.pywebview.api;
+            const start = api.call;
+            api.call = (method, params) => {
+                if (method === "set_label") {
+                    return Promise.resolve({
+                        ok: true,
+                        result: { status: "ready_to_check", checked: 1, total: 4 },
+                    });
+                }
+                if (method !== "get_review_view") return start(method, params);
+                return start(method, params).then(answer => {
+                    answer.result.view.positions[0].check =
+                        { decision: "looks_right", your_label: null, note: null };
+                    return answer;
+                });
+            };
+        }"""
+    )
+    page.click("#sheets .pin[data-id='1']")
+    page.wait_for_selector("#detail-body .detail-card")
+    page.click("#detail-body button[data-decision='looks_right']")
+    page.wait_for_timeout(300)
+    assert page.locator("#sheets .pin[data-id='1'].inked").count() == 1
+
+
+def test_no_review_query_goes_to_the_error_page(page: Page, fake: Any, pages_root: Path) -> None:
+    fake(page, {}, [])
+    page.goto((pages_root / "review.html").as_uri())
+    page.wait_for_url("**/error.html?code=unknown")

@@ -213,3 +213,71 @@ def test_playbook_changed_banner_shows(page: Page, fake: Any, pages_root: Path) 
     _open(page, fake, pages_root, view=view)
 
     assert page.locator("#banner-playbook-changed.on").count() == 1
+
+
+def _all_checked(read: bool) -> dict[str, Any]:
+    view = _view(_ready())
+    for position in view["view"]["positions"]:
+        position["check"] = {"decision": "looks_right", "your_label": None, "note": None}
+    view["view"]["not_covered_read"] = read
+    return view
+
+
+def test_playbook_changed_banner_is_visible(page: Page, fake: Any, pages_root: Path) -> None:
+    view = _view(_ready())
+    view["view"]["banner"] = "playbook_changed"
+    _open(page, fake, pages_root, view=view)
+
+    assert page.locator("#banner-playbook-changed").is_visible()
+
+
+def test_no_banner_is_not_visible(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    assert not page.locator("#banner-playbook-changed").is_visible()
+
+
+def test_rerun_sending_closed_shows_the_line(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rerun_review": {"error": {"code": "sending_closed", "context": {}}}},
+    )
+
+    page.click("#more")
+    page.click("#menu-rerun")
+    page.click("#rerun-yes")
+    page.wait_for_selector("#rerun-error:not([hidden])")
+    text = page.eval_on_selector("#rerun-error", "element => element.textContent")
+    assert text == ("Sending to the AI service is not open in this version. Nothing was sent.")
+
+
+def test_rerun_other_error_goes_to_the_error_page(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rerun_review": {"error": {"code": "no_key", "context": {}}}},
+    )
+
+    page.click("#more")
+    page.click("#menu-rerun")
+    page.click("#rerun-yes")
+    page.wait_for_url("**/error.html?code=no_key")
+
+
+def test_all_checked_hidden_when_not_covered_is_read(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root, view=_all_checked(read=True))
+
+    assert page.locator("#all-checked").is_hidden()
+
+
+def test_all_checked_hidden_while_a_position_is_unchecked(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root)
+
+    assert page.locator("#all-checked").is_hidden()

@@ -286,3 +286,88 @@ def test_hostile_panel_and_note_stay_text(page: Page, fake: Any, pages_root: Pat
 
     assert page.evaluate("() => window.hit") is None
     assert page.locator("#detail-body img").count() == 0
+
+
+SVG_NS = "http://www.w3.org/2000/svg"
+
+
+def test_ai_label_is_dashed_on_pin_and_stamp(page: Page, fake: Any, pages_root: Path) -> None:
+    view = _view(_ready())
+    view["view"]["positions"][0]["pencilled"] = True
+    _open(page, fake, pages_root, view)
+
+    assert page.locator("#list-walk li .pin.pencilled").count() == 1
+    assert page.locator("#sheets .pin.pencilled").count() == 1
+    assert page.locator("#detail-body .stamp.pencilled").count() == 1
+
+
+def test_human_label_is_not_dashed(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    assert page.locator("#list-walk li .pin.pencilled").count() == 0
+    assert page.locator("#sheets .pin.pencilled").count() == 0
+    assert page.locator("#detail-body .stamp.pencilled").count() == 0
+
+
+def test_note_then_looks_right_makes_one_call_and_one_panel(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={
+            "set_note": {"status": "ready_to_check", "checked": 0, "total": 4},
+            "set_label": {"status": "ready_to_check", "checked": 1, "total": 4},
+        },
+    )
+
+    page.fill("#note", "A note")
+    page.click("#detail-body button[data-decision='looks_right']")
+    page.wait_for_timeout(400)
+    labels = [call for call in _calls(page) if call["method"] == "set_label"]
+    assert len(labels) == 1
+    assert page.locator("#note").count() == 1
+
+
+def test_stamp_and_what_to_check_icons_are_svg(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    icons = page.evaluate(
+        """() => {
+            const stamp = document.querySelector('#detail-body .stamp .mark svg');
+            const check = document.querySelector('#detail-body .notice svg.icon');
+            return {
+                stampNs: stamp.namespaceURI,
+                stampHref: stamp.querySelector('use').getAttribute('href'),
+                checkNs: check.namespaceURI,
+                checkHref: check.querySelector('use').getAttribute('href'),
+                checkClass: check.getAttribute('class'),
+            };
+        }"""
+    )
+    assert icons["stampNs"] == SVG_NS
+    assert icons["stampHref"] == "#i-x"
+    assert icons["checkNs"] == SVG_NS
+    assert icons["checkHref"] == "#i-search"
+    assert icons["checkClass"] == "icon"
+
+
+def test_emoji_before_a_clause_and_an_evidence_span(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    review = _ready()
+    review["review"]["derived"]["read"]["text"] = "😀 First. Second."
+    review["review"]["derived"]["read"]["hidden"] = []
+    review["review"]["derived"]["split"] = [
+        {"id": "a", "number": None, "heading": None, "span": {"start": 2, "end": 8}},
+        {"id": "b", "number": None, "heading": None, "span": {"start": 9, "end": 16}},
+    ]
+    view = _view(review)
+    view["view"]["positions"][0]["evidence"] = [{"clause_id": "b", "start": 9, "end": 16}]
+    _open(page, fake, pages_root, view, table={"get_review": review})
+
+    assert page.eval_on_selector("#c-a .text", "element => element.textContent") == "First."
+    assert page.eval_on_selector("#c-b .text", "element => element.textContent") == "Second."
+    quote = page.eval_on_selector("#detail-body blockquote.quote", "element => element.textContent")
+    assert quote == "Second."

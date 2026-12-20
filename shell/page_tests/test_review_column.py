@@ -256,3 +256,37 @@ def test_read_first_rows(page: Page, fake: Any, pages_root: Path) -> None:
 def test_no_label_is_made_in_the_page() -> None:
     source = (PAGES_DIR / "js" / "review.js").read_text(encoding="utf-8")
     assert not re.search(r"\blevel\s*=(?!=)", source)
+
+
+def test_checked_row_is_marked_inked(page: Page, fake: Any, pages_root: Path) -> None:
+    view = _view(_ready())
+    view["view"]["positions"][1]["check"] = {
+        "decision": "looks_right",
+        "your_label": None,
+        "note": None,
+    }
+    _open(page, fake, pages_root, view)
+
+    assert page.locator('#tab-labels li.checked.is-checked[data-pid="2"]').count() == 1
+    assert page.locator('#tab-labels li[data-pid="2"] .pin.inked').count() == 1
+    assert page.locator('#tab-labels li[data-pid="1"] .pin.inked').count() == 0
+
+
+def test_read_mark_survives_a_decision(page: Page, fake: Any, pages_root: Path) -> None:
+    view = _view(_ready())
+    view["view"]["read_first"]["hidden_text"] = True
+    _open(
+        page,
+        fake,
+        pages_root,
+        view,
+        {"set_label": {"status": "ready_to_check", "checked": 1, "total": 4}},
+    )
+
+    page.click("#read-first li button.btn-ghost")
+    assert page.locator("#read-first li.read.is-read").count() == 1
+    page.click("#list-walk li a")
+    page.click("#detail-body button[data-decision='looks_right']")
+    page.wait_for_timeout(300)
+    assert page.locator("#read-first li.read.is-read").count() == 1
+    assert page.eval_on_selector("#read-first li button.btn-ghost", "e => e.disabled") is True

@@ -1,4 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* review.html only (owner, 15 Nov 2026): a quieter column and a live progress pie. */
+
+  /* The pies (.pie) are shared and live in styles.css. This page starts still (.is-still), so the first paint shows the saved
+     state without moving. A pin that becomes checked fills in 300 ms too; reduced motion never moves. */
+  .review:not(.is-still) .pin { transition: background-color .3s ease-out, border-color .3s ease-out, color .3s ease-out; }
+  .review.is-still .pie * { transition: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .review .pin, .group-head .q { transition: none !important; }
+  }
+  .appbar > .pie-lg { margin-right: -4px; }
+
+  /* Group heads: the stamp says the level once. The count is quiet; the ? shows on hover and on keyboard focus. */
+  .group-head h3 .count { font: 400 12.5px/1.4 var(--sans); color: var(--text-3); }
+  .group-head h3 .also { font: 400 12.5px/1.4 var(--sans); color: var(--text-3); }
+  .group-head .q { opacity: 0; transition: opacity .15s ease-out; }
+  .group-head:hover .q, .group-head .q:focus-visible { opacity: 1; }
+
+  /* Rows: no rule between them, space and a hover tone instead. A row is its pin, the position's name and the clause
+     number. A filled pin already says checked, so the tick shows only on rows without a pin (Missing). */
+  .side .label-list li { border-bottom: 0; padding: 6px 6px; border-radius: var(--r); }
+  .side .label-list li:hover { background: var(--bg-hover); }
+  .side .label-list li.grey-confirm:hover { background: var(--bg-tone); }
+  .side .label-list .what { flex: 1; min-width: 0; color: var(--text); font-size: 13px; }
+  .side .label-list .ref { flex: none; font: 400 11.5px/1.4 var(--mono); color: var(--text-3); }
+  .side .label-list li.is-checked .what { color: var(--text-3); }
+  .side .label-list li:has(.pin) > .tick { display: none; }
+  .side .label-list .tick .icon { color: var(--text-3); }
+  #tab-grey li .what { color: var(--text-2); }
+  .group + .group .group-head { padding-top: 18px; }
+  #tab-missing details.more { margin-top: 16px; }
+  #tab-missing details.more .label-list { margin-top: 6px; }
+
+  /* Detail: one tone card holds the evidence and the label. The cards after it lose their tone and sit on a hairline,
+     so the column has one box and one prompt ("What to check"), not four. */
+  .detail-body > .card { background: none; border-radius: 0; padding: 12px 2px 0 !important; border-top: 1px solid var(--line); }
+  .detail-body > .card + .card { margin-top: 0; }
+
+  /* Viewer bar and the contract's table (moved from inline styles). */
+  .viewer-bar .find-box { width: 180px; }
+  .viewer-bar .find-box .input { height: 30px; }
+  .viewer-bar .page-counter { white-space: nowrap; }
+  .contract-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+  .contract-table th, .contract-table td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; }
+  #rewrite .quote[data-blank]:empty { min-height: 3.2em; }
+</style></head>
 <body data-no-tabs>
 <div class="review is-still">
   <header class="appbar">
@@ -10,7 +56,7 @@
     <a class="btn btn-primary btn-sm" id="output-button" href="#" hidden>Output<svg class="icon"><use href="#i-arrow-right"/></svg></a>
   </header>
   <div class="review-banners">
-    <div class="banner" data-state="playbook-changed" id="banner-playbook-changed" hidden><svg class="icon"><use href="#i-refresh"/></svg><span>Your playbook changed after this review ran. The labels use the old limits.</span><span class="spacer"></span><button class="btn btn-sm" type="button" id="banner-rerun">Re-run</button></div>
+    <div class="banner" data-state="playbook-changed" id="banner-playbook-changed"><svg class="icon"><use href="#i-refresh"/></svg><span>Your playbook changed after this review ran. The labels use the old limits.</span><span class="spacer"></span><button class="btn btn-sm" type="button" id="banner-rerun">Re-run</button></div>
   </div>
   <div class="review-body">
     <nav class="thumbs" id="thumbs" aria-label="Pages" hidden></nav>

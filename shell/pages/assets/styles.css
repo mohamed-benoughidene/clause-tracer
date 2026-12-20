@@ -227,6 +227,8 @@ textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: ver
 :root[data-theme="dark"] .sheet { color: #E8E4DC; }
 .sheet h2 { font: 700 17px/1.4 var(--contract); text-align: center; text-transform: uppercase; margin: 8px 0 4px; }
 .sheet h3 { font: 700 14.5px/1.6 var(--contract); text-transform: uppercase; margin: 14px 0 4px; }
+.zoom-125 .sheet { zoom: 1.25; }
+.zoom-150 .sheet { zoom: 1.5; }
 .clause { display: grid; grid-template-columns: 22px 40px 1fr; gap: 6px; margin: 6px 0; text-align: justify; }
 .clause .num { white-space: nowrap; }
 .clause.walk .text { background: var(--walk-bg); }

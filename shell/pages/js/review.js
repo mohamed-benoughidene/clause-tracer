@@ -2,6 +2,7 @@
 (function () {
   const REVIEW_ID = /^[0-9a-f]{32}$/;
   const SAFE_ID = /[^A-Za-z0-9.()_-]/g;
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const SHORT = {
     walk_away: "walk",
     unsure: "unsure",
@@ -14,6 +15,13 @@
     acceptable: "Acceptable",
     preferred: "Preferred",
   };
+  const ICONS = {
+    walk_away: "i-x",
+    unsure: "i-help",
+    acceptable: "i-approx",
+    preferred: "i-check",
+  };
+  const SENDING_CLOSED = "Sending to the AI service is not open in this version. Nothing was sent.";
   const GROUPS = [
     ["walk_away", "group-walk", "list-walk", "count-walk"],
     ["unsure", "group-unsure", "list-unsure", "count-unsure"],
@@ -32,6 +40,12 @@
     zoom: 0,
     open: null,
     states: new Set(),
+    // Engine offsets count code points; JS slices count UTF-16 units. Set once per load.
+    offsets: [0],
+    // Counts each panel draw, so a draw that was overtaken by a newer one does nothing.
+    draws: 0,
+    // The read warning rows the user has marked read, by row key.
+    readRows: new Set(),
   };
 
   function byId(id) {
@@ -42,6 +56,15 @@
     const element = document.createElement(tag);
     if (className) element.className = className;
     return element;
+  }
+
+  function svgIcon(id, className) {
+    const icon = document.createElementNS(SVG_NS, "svg");
+    if (className) icon.setAttribute("class", className);
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", "#" + id);
+    icon.append(use);
+    return icon;
   }
 
   function words(key, values) {
@@ -65,6 +88,23 @@
 
   function clauseElementId(clauseId) {
     return "c-" + String(clauseId).replace(SAFE_ID, "_");
+  }
+
+  // Build the map once per load: index k is the UTF-16 offset of code point k.
+  function buildOffsets(text) {
+    const map = [0];
+    let units = 0;
+    for (const character of text) {
+      units += character.length;
+      map.push(units);
+    }
+    return map;
+  }
+
+  // Turn an engine offset (code points) into a JS string offset (UTF-16 units).
+  function utf16(index) {
+    const last = state.offsets.length - 1;
+    return state.offsets[Math.min(Math.max(index, 0), last)];
   }
 
   function clauses() {
@@ -92,11 +132,12 @@
     const hidden = (read.hidden || [])
       .map(entry => entry.span)
       .filter(span => span)
+      .map(span => ({ start: utf16(span.start), end: utf16(span.end) }))
       .sort((a, b) => a.start - b.start);
     let section = null;
     clauses().forEach((clause, index) => {
       if (index % 40 === 0) {
-        section = make("section", "page");
+        section = make("section", "page sheet");
         section.id = "page-" + (Math.floor(index / 40) + 1);
         sheets.append(section);
       }
@@ -111,11 +152,12 @@
     const block = make("p", "clause");
     block.id = clauseElementId(clause.id);
     block.dataset.id = String(clause.id);
+    const slot = make("span", "slot");
     const number = make("span", "num");
     number.textContent = clause.number == null ? "" : String(clause.number);
     const text = make("span", "text");
-    const start = clause.span.start;
-    const end = clause.span.end;
+    const start = utf16(clause.span.start);
+    const end = utf16(clause.span.end);
     let cursor = start;
     for (const span of hidden) {
       if (span.end <= start || span.start >= end) continue;
@@ -129,7 +171,7 @@
       cursor = to;
     }
     text.append(document.createTextNode(source.slice(cursor, end)));
-    block.append(number, text);
+    block.append(slot, number, text);
     return block;
   }
 
@@ -144,23 +186,44 @@
     }
   }
 
+  // Remove the pins and the washes, so the sheets can be drawn again after a change.
+  function clearSheetMarks() {
+    for (const pin of document.querySelectorAll("#sheets .pin")) pin.remove();
+    for (const block of document.querySelectorAll("#sheets .clause")) {
+      block.classList.remove("wash-walk", "wash-unsure", "walk", "unsure");
+    }
+  }
+
   function drawPins() {
+    clearSheetMarks();
     for (const position of state.positions) {
       const first = (position.clause_ids || [])[0];
       if (!first) continue;
       const block = byId(clauseElementId(first));
       if (!block) continue;
+      const slot = block.querySelector(".slot");
       const pin = make("button", "pin " + (SHORT[position.level] || ""));
       pin.type = "button";
       pin.dataset.id = String(position.position_id);
       pin.textContent = String(position.position_id);
-      pin.setAttribute("aria-label", "Label " + position.position_id + ": " + position.level);
-      block.prepend(pin);
-      if (position.level === "walk_away" || position.level === "unsure") {
-        const wash = position.level === "walk_away" ? "wash-walk" : "wash-unsure";
-        for (const clauseId of position.clause_ids || []) {
-          const target = byId(clauseElementId(clauseId));
-          if (target) target.classList.add(wash);
+      pin.setAttribute(
+        "aria-label",
+        "Label " + position.position_id + ": " + (LEVEL_WORD[position.level] || position.level)
+      );
+      if (position.pencilled) pin.classList.add("pencilled");
+      if (isChecked(position)) pin.classList.add("inked");
+      pin.addEventListener("click", () => selectPosition(position.position_id));
+      if (slot) slot.append(pin);
+      for (const clauseId of position.clause_ids || []) {
+        const target = byId(clauseElementId(clauseId));
+        if (!target) continue;
+        // Walk-away wins: a block that holds a walk-away never shows the unsure wash.
+        if (position.level === "walk_away") {
+          target.classList.add("wash-walk", "walk");
+          target.classList.remove("unsure");
+        } else if (position.level === "unsure") {
+          target.classList.add("wash-unsure");
+          if (!target.classList.contains("walk")) target.classList.add("unsure");
         }
       }
     }
@@ -205,7 +268,7 @@
     drawPie(byId("title-pie"), checked, total);
     byId("checked-text").textContent = words("checked", { n: checked, total: total });
     const next = uncheckedInOrder();
-    byId("all-checked").hidden = next !== null;
+    byId("all-checked").hidden = next !== null || Boolean(state.view.not_covered_read);
     byId("next-unchecked").hidden = next === null;
     setState("unsure-heavy", Boolean(state.view.unsure_heavy));
   }
@@ -214,11 +277,13 @@
     const item = make("li");
     item.dataset.pid = position.position_id;
     if (position.pencilled) item.classList.add("pencilled");
-    if (isChecked(position)) item.classList.add("checked");
+    if (isChecked(position)) item.classList.add("checked", "is-checked");
     const link = make("a");
     link.href = "#detail";
     link.dataset.detail = position.position_id;
     const pin = make("span", "pin " + (SHORT[position.level] || ""));
+    if (position.pencilled) pin.classList.add("pencilled");
+    if (isChecked(position)) pin.classList.add("inked");
     pin.textContent = String(position.position_id);
     const what = make("span", "what");
     const hidden = make("span", "visually-hidden");
@@ -382,6 +447,11 @@
     return section;
   }
 
+  function markRead(row, read) {
+    row.classList.add("read", "is-read");
+    read.disabled = true;
+  }
+
   function drawReadFirst() {
     const section = readFirstSection();
     const list = byId("read-first");
@@ -395,6 +465,7 @@
     if (readFirst.unedited_starter) rows.push(["warn-starter", "Example playbook, unedited"]);
     for (const [stateName, text] of rows) {
       state.states.add(stateName);
+      const key = stateName + "|" + text;
       const row = make("li", "warn-row");
       row.dataset.state = stateName;
       const button = make("button");
@@ -405,9 +476,10 @@
       const read = make("button", "btn btn-sm btn-ghost");
       read.type = "button";
       read.textContent = "Read";
+      if (state.readRows.has(key)) markRead(row, read);
       read.addEventListener("click", () => {
-        row.classList.add("read");
-        read.disabled = true;
+        state.readRows.add(key);
+        markRead(row, read);
       });
       button.append(what, mark);
       row.append(button, read);
@@ -428,6 +500,7 @@
   function openPanel(positionId) {
     const position = positionOf(positionId);
     if (!position) return;
+    if (state.open !== positionId) byId("detail-body").replaceChildren();
     state.open = positionId;
     byId("detail").hidden = false;
     byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
@@ -461,11 +534,7 @@
     paragraph.dataset.part = part;
     if (part === "what_to_check") {
       paragraph.className = "notice";
-      const icon = make("svg", "icon");
-      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-      use.setAttribute("href", "#i-search");
-      icon.append(use);
-      paragraph.append(icon);
+      paragraph.append(svgIcon("i-search", "icon"));
     }
     if (part === "question") {
       const strong = make("strong");
@@ -477,8 +546,9 @@
   }
 
   async function drawPanel(position) {
-    const body = byId("detail-body");
-    body.replaceChildren();
+    state.draws += 1;
+    const draw = state.draws;
+    const positionId = position.position_id;
     const parts = position.panel || [];
     let texts = parts.map(part => part.text);
     const note = (position.check && position.check.note) || "";
@@ -492,9 +562,15 @@
     } catch (error) {
       shown = texts;
     }
+    // A newer draw has started, or another position is open: this draw is stale.
+    if (draw !== state.draws || state.open !== positionId) return;
+
+    const body = byId("detail-body");
+    body.replaceChildren();
     const restored = parts.map((part, index) => ({ part: part.part, text: shown[index] }));
     const restoredNote = shown[shown.length - 1] || "";
     const { known, unknown, source } = orderedParts(restored);
+    const readText = state.review.derived.read.text || "";
 
     const card = make("div", "detail-card");
     const evidenceBlock = make("div", "evidence");
@@ -505,8 +581,7 @@
         "§ " + (clause && clause.number ? clause.number : evidence.clause_id) +
         (clause && clause.heading ? " · " + clause.heading : "");
       const quote = make("blockquote", "quote " + (SHORT[position.level] || ""));
-      quote.textContent =
-        (state.review.derived.read.text || "").slice(evidence.start, evidence.end);
+      quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
       evidenceBlock.append(line, quote);
     }
     card.append(evidenceBlock);
@@ -515,9 +590,12 @@
 
     const stampRow = make("div", "row");
     const stamp = make("span", "stamp " + (SHORT[position.level] || ""));
+    if (position.pencilled) stamp.classList.add("pencilled");
+    const mark = make("span", "mark");
+    if (ICONS[position.level]) mark.append(svgIcon(ICONS[position.level], null));
     const word = make("span", "word");
     word.textContent = LEVEL_WORD[position.level] || position.level;
-    stamp.append(word);
+    stamp.append(mark, word);
     stampRow.append(stamp);
     if (position.pencilled) {
       const pencil = make("p", "small muted");
@@ -597,8 +675,9 @@
     block.scrollIntoView();
     const text = block.querySelector(".text");
     if (!text) return;
-    const from = start - clause.span.start;
-    const to = end - clause.span.start;
+    const origin = utf16(clause.span.start);
+    const from = utf16(start) - origin;
+    const to = utf16(end) - origin;
     const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -647,43 +726,50 @@
   }
 
   async function decideLabel(decision, yourLabel) {
-    const params = { review_id: reviewId, position_id: state.open, decision };
+    const positionId = state.open;
+    const params = { review_id: reviewId, position_id: positionId, decision };
     if (yourLabel !== null) params.your_label = yourLabel;
     const answer = await CT_BRIDGE.call("set_label", params);
-    await afterDecision(answer);
+    await afterDecision(answer, positionId);
   }
 
   async function decideUndo() {
+    const positionId = state.open;
     const answer = await CT_BRIDGE.call("undo_label", {
       review_id: reviewId,
-      position_id: state.open,
+      position_id: positionId,
     });
-    await afterDecision(answer);
+    await afterDecision(answer, positionId);
   }
 
   async function saveNote(value) {
+    const positionId = state.open;
+    const position = positionOf(positionId);
+    if (!position) return;
+    const stored = (position.check && position.check.note) || "";
     const note = value.slice(0, 2000);
+    if (note === stored) return;
     const answer = await CT_BRIDGE.call("set_note", {
       review_id: reviewId,
-      position_id: state.open,
+      position_id: positionId,
       note: note === "" ? null : note,
     });
-    await afterDecision(answer);
+    await applyAnswer(answer);
   }
 
-  async function afterDecision(answer) {
+  async function applyAnswer(answer) {
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
     setDone(answer.status === "done");
     await refreshView();
-    if (state.open) {
-      const position = positionOf(state.open);
-      if (position) {
-        byId("detail-body").replaceChildren();
-        void drawPanel(position);
-      }
-    }
+  }
+
+  async function afterDecision(answer, positionId) {
+    await applyAnswer(answer);
+    if (state.open !== positionId) return;
+    const position = positionOf(positionId);
+    if (position) void drawPanel(position);
   }
 
   async function refreshView() {
@@ -692,6 +778,7 @@
       state.view = view.view || state.view;
       state.positions = state.view.positions || state.positions;
       drawColumn();
+      drawPins();
     } catch (error) {
       return;
     }
@@ -743,14 +830,14 @@
     return entry.body || entry.title || "review_running";
   }
 
-  function showRerunError() {
+  function showRerunError(text) {
     let line = byId("rerun-error");
     if (!line) {
       line = make("p", "notice");
       line.id = "rerun-error";
       byId("rerun").append(line);
     }
-    line.textContent = rerunWords();
+    line.textContent = text;
     line.hidden = false;
   }
 
@@ -759,7 +846,10 @@
     try {
       await CT_BRIDGE.call("rerun_review", { review_id: reviewId });
     } catch (error) {
-      showRerunError();
+      const code = error && error.code;
+      if (code === "review_running") showRerunError(rerunWords());
+      else if (code === "sending_closed") showRerunError(SENDING_CLOSED);
+      else window.location.href = "error.html?code=" + encodeURIComponent(String(code || "unknown"));
       return;
     }
     window.location.href = "running.html?review=" + reviewId + "&after=" + position;
@@ -776,6 +866,8 @@
     state.review = review.review || {};
     state.view = view.view || {};
     state.positions = state.view.positions || [];
+    const derived = state.review.derived || {};
+    state.offsets = buildOffsets((derived.read || {}).text || "");
     const row = state.review.row || {};
     byId("review-name").textContent = row.name || "";
     byId("file-name").textContent = row.name || "";
@@ -819,9 +911,9 @@
   });
   buildMenu();
 
-  if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
+  if (reviewId === null || !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";
-  } else if (reviewId !== null) {
+  } else {
     void main();
   }
 })();
