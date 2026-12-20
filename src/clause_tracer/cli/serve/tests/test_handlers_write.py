@@ -2,6 +2,7 @@
 
 import dataclasses
 import io
+import json
 import threading
 import time
 import uuid
@@ -9,6 +10,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -46,6 +48,7 @@ from clause_tracer.core import (
     ReviewStatus,
     Span,
     Usage,
+    Wording,
     WrittenBy,
 )
 
@@ -419,6 +422,95 @@ def test_message_of_a_running_review_is_not_ready_to_check(tmp_path: Path) -> No
             get_message(context, {"review_id": str(review_id)})
 
 
+def test_get_message_first_view_is_not_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert result["rebuilt"] is False
+
+
+def test_get_message_after_a_label_change_is_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        stored = context.engine.store.load_message_state(review_id)
+        assert stored is not None
+        # The labels changed since the message was built: its saved digest is old.
+        context.engine.store.save_message_state(dataclasses.replace(stored, labels_digest="0" * 64))
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert result["rebuilt"] is True
+
+
+def test_get_message_twice_is_not_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert result["rebuilt"] is False
+
+
+def test_build_message_with_a_new_tone_is_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        result = build_message(context, {"review_id": str(review_id), "tone": "formal"})
+
+    assert result["rebuilt"] is True
+
+
+KEPT_TEXT = "The wording the user kept."
+
+
+def _text_of(result: Any) -> str:
+    return str(result["message"]["text"]["text"])
+
+
+def _stale_message(context: Context, review_id: ReviewId) -> None:
+    """Save a message whose labels changed since it was built, with its own wording."""
+
+    get_message(context, {"review_id": str(review_id)})
+    stored = context.engine.store.load_message_state(review_id)
+    assert stored is not None
+    stale = dataclasses.replace(
+        stored,
+        text=Wording(text=KEPT_TEXT, written_by=WrittenBy.CODE),
+        labels_digest="0" * 64,
+    )
+    context.engine.store.save_message_state(stale)
+
+
+def test_stale_message_keeps_the_old_text_on_each_view(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _stale_message(context, review_id)
+        first = get_message(context, {"review_id": str(review_id)})
+        second = get_message(context, {"review_id": str(review_id)})
+        stored = context.engine.store.load_message_state(review_id)
+
+    assert first["rebuilt"] is True
+    assert second["rebuilt"] is True
+    assert _text_of(first) == KEPT_TEXT
+    assert _text_of(second) == KEPT_TEXT
+    assert stored is not None
+    assert stored.labels_digest == "0" * 64
+
+
+def test_stale_message_edit_is_still_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _stale_message(context, review_id)
+        result = edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+
+    assert result["rebuilt"] is True
+    assert _text_of(result) == "My own words."
+
+
+def test_stale_message_with_a_tone_is_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _stale_message(context, review_id)
+        result = build_message(context, {"review_id": str(review_id), "tone": "formal"})
+
+    assert result["rebuilt"] is True
+    assert _text_of(result) != KEPT_TEXT
+
+
 def test_build_message_gives_the_same_text_twice(tmp_path: Path) -> None:
     with _ready(tmp_path) as (context, review_id, _ai):
         params = {
@@ -586,3 +678,91 @@ def test_report_notices_are_keys_not_words(tmp_path: Path) -> None:
     assert isinstance(notices, list)
     assert "report_notice" in notices
     assert all(" " not in notice for notice in notices)
+
+
+def _message_text(tmp_path: Path) -> str:
+    """The code-built message of the sample review, read from a separate store."""
+
+    tmp_path.mkdir()
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = get_message(context, {"review_id": str(review_id)})
+    message = result["message"]
+    assert isinstance(message, dict)
+    text = message["text"]
+    assert isinstance(text, dict)
+    return str(text["text"])
+
+
+def _rewritten_reply(text: str) -> str:
+    return json.dumps({"message": text.replace("Hi [TO],", "Good morning [TO],", 1)})
+
+
+def test_rewrite_message_saves_nothing(tmp_path: Path) -> None:
+    text = _message_text(tmp_path / "probe")
+    with _ready(tmp_path, replies={"message_rewrite": [_rewritten_reply(text)]}) as (
+        context,
+        review_id,
+        _ai,
+    ):
+        get_message(context, {"review_id": str(review_id)})
+        before = context.engine.store.load_message_state(review_id)
+        result = rewrite_message(context, {"review_id": str(review_id)})
+        after = context.engine.store.load_message_state(review_id)
+
+    assert result["result"] == "rewritten"
+    assert after == before
+
+
+def test_edit_with_the_rewritten_text_saves_the_ai_wording(tmp_path: Path) -> None:
+    text = _message_text(tmp_path / "probe")
+    with _ready(tmp_path, replies={"message_rewrite": [_rewritten_reply(text)]}) as (
+        context,
+        review_id,
+        _ai,
+    ):
+        get_message(context, {"review_id": str(review_id)})
+        rewritten = rewrite_message(context, {"review_id": str(review_id)})
+        assert isinstance(rewritten["after"], str)
+        edit_message(context, {"review_id": str(review_id), "text": rewritten["after"]})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.text == rewritten["after"]
+    assert state.text.written_by is WrittenBy.AI
+    assert state.original is not None
+    assert state.original.written_by is WrittenBy.CODE
+    assert state.original.text == text
+
+
+def test_edit_with_other_text_after_a_rewrite_saves_the_users_text(tmp_path: Path) -> None:
+    text = _message_text(tmp_path / "probe")
+    with _ready(tmp_path, replies={"message_rewrite": [_rewritten_reply(text)]}) as (
+        context,
+        review_id,
+        _ai,
+    ):
+        get_message(context, {"review_id": str(review_id)})
+        rewrite_message(context, {"review_id": str(review_id)})
+        edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.text == "My own words."
+    assert state.text.written_by is WrittenBy.USER
+
+
+def test_build_message_after_a_rewrite_drops_the_rewritten_text(tmp_path: Path) -> None:
+    text = _message_text(tmp_path / "probe")
+    with _ready(tmp_path, replies={"message_rewrite": [_rewritten_reply(text)]}) as (
+        context,
+        review_id,
+        _ai,
+    ):
+        get_message(context, {"review_id": str(review_id)})
+        rewritten = rewrite_message(context, {"review_id": str(review_id)})
+        build_message(context, {"review_id": str(review_id)})
+        edit_message(context, {"review_id": str(review_id), "text": rewritten["after"]})
+        state = context.engine.store.load_message_state(review_id)
+
+    assert state is not None
+    assert state.text.written_by is WrittenBy.USER

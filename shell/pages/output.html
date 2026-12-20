@@ -1,0 +1,203 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* output.html only: the ask-for checklist lines. */
+  .ask { display: grid; gap: 4px; }
+  .ask-line { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r); background: var(--bg-paper); cursor: pointer; }
+  .ask-line input { width: 16px; height: 16px; accent-color: var(--text); margin: 0; flex: none; }
+  .ask-line .item { flex: 1; }
+  .ask-line .left-out { display: none; font-size: 12.5px; color: var(--text-3); white-space: nowrap; }
+  .ask-line input:not(:checked) ~ .item { text-decoration: line-through; color: var(--text-2); }
+  .ask-line input:not(:checked) ~ .left-out { display: inline; }
+  .output-body { display: grid; gap: 16px; }
+  .output-body textarea { min-height: 240px; background: var(--bg-paper); font: 14.5px/1.65 var(--contract); }
+  .report-sheet { padding: 32px 40px; }
+</style></head>
+<body data-no-tabs>
+<div>
+  <header class="appbar">
+    <a class="btn btn-ghost btn-sm" href="review.html" id="back-to-review">Back to review</a>
+    <div class="title"><strong id="page-title">Output</strong></div>
+    <span class="spacer"></span>
+    <div class="tabs" role="tablist" aria-label="Output type">
+      <button type="button" role="tab" id="tab-message" aria-controls="panel-message" aria-selected="true">Message</button>
+      <button type="button" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false">Report</button>
+      <button type="button" role="tab" id="tab-both" aria-controls="panel-both" aria-selected="false">Both</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="notice" id="unchecked" data-state="unchecked">
+      <span id="unchecked-count"></span>
+      <span class="spacer"></span>
+      <button class="link" type="button" id="unchecked-why">What this means</button>
+      <a class="link" href="review.html" id="unchecked-back">Go back and check</a>
+    </div>
+
+    <p class="small muted">Not legal advice. Check every result yourself.</p>
+
+    <section id="panel-message" role="tabpanel" aria-labelledby="tab-message" class="output-body">
+      <div class="grid-2">
+        <div class="field">
+          <label for="to">To</label>
+          <input class="input" id="to" type="text">
+        </div>
+        <div class="field">
+          <label for="from">From</label>
+          <input class="input" id="from" type="text">
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:flex-end;align-items:flex-end">
+        <div class="field">
+          <span class="label" id="tone-label">Tone</span>
+          <div class="segmented" role="group" aria-labelledby="tone-label">
+            <button type="button" data-tone="friendly" aria-pressed="true">Friendly</button>
+            <button type="button" data-tone="formal" aria-pressed="false">Formal</button>
+          </div>
+        </div>
+      </div>
+
+      <fieldset id="ask-field" class="field">
+        <legend class="label">Ask for</legend>
+        <p class="hint">One line for each issue. Tick a line to send it, untick it to leave it out.</p>
+        <div class="ask" id="ask-list"></div>
+      </fieldset>
+
+      <div class="card" id="nothing-to-ask" data-state="nothing-to-ask">
+        <p><strong>Nothing to ask for from your playbook.</strong> This only means the contract matches your playbook. It doesn't mean it's safe to sign.</p>
+      </div>
+
+      <div class="notice" id="labels-changed" data-state="labels-changed">
+        <span><strong>Labels changed since this message.</strong> Regenerate to use the new labels. This replaces your current text.</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" id="labels-keep">Keep this message</button>
+        <button class="btn btn-sm" type="button" id="labels-regenerate">Regenerate</button>
+      </div>
+
+      <div class="field">
+        <label for="message-text">Message</label>
+        <textarea class="input" id="message-text" rows="12"></textarea>
+        <p class="hint">Contains your wording only, no placeholders.</p>
+      </div>
+
+      <footer class="flow-foot" style="position:static;padding:12px 0;background:none;border:0">
+        <span class="small muted">Saved with the review.</span>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="rewrite-ai" data-open="rewrite-ai-dialog">Rewrite with AI</button>
+        <button class="btn" type="button" id="regenerate">Regenerate</button>
+        <button class="btn btn-primary" type="button" id="copy-message">Copy message</button>
+      </footer>
+    </section>
+
+    <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" class="output-body" hidden>
+      <div class="row">
+        <div class="segmented" role="group" aria-label="Report length">
+          <button type="button" data-report="summary" aria-pressed="true">Summary</button>
+          <button type="button" data-report="full" aria-pressed="false">Full contract</button>
+        </div>
+        <span class="spacer"></span>
+        <label class="check"><input type="checkbox" id="include-notes">Include your notes</label>
+      </div>
+
+      <article class="sheet report-sheet" aria-label="Report preview">
+        <h2>Review report</h2>
+        <p class="small muted" id="report-name"></p>
+        <div id="report-notes" hidden>
+          <h3>Your notes</h3>
+          <p class="small">The notes you wrote are included in the PDF.</p>
+        </div>
+        <div id="report-full" hidden>
+          <h3>Full contract</h3>
+          <p class="small">Every line of the contract, with the quotes the labels rest on.</p>
+        </div>
+      </article>
+
+      <p class="notice" id="report-error" hidden></p>
+      <ul class="stack" id="report-lines"></ul>
+      <details id="report-details" hidden>
+        <summary>Details</summary>
+        <ul id="report-unknown"></ul>
+      </details>
+
+      <footer class="flow-foot" style="position:static;padding:12px 0;background:none;border:0">
+        <span class="small muted">Saved with the review.</span>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="button" id="save-pdf">Save PDF</button>
+      </footer>
+    </section>
+
+    <section id="panel-both" role="tabpanel" aria-labelledby="tab-both" class="output-body" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="h3">Message</h2>
+          <output id="both-message" class="small" style="display:block;white-space:pre-line"></output>
+          <p class="hint">Edit the text on the Message tab.</p>
+        </div>
+        <div class="card">
+          <h2 class="h3">Report</h2>
+          <p class="small muted">Summary of the points asked for, with the review labels. Includes your notes only when you turn that on.</p>
+          <div class="row">
+            <button class="btn btn-primary" type="button" id="both-save-pdf">Save PDF</button>
+            <button class="link" type="button" id="open-report">Open the report</button>
+          </div>
+        </div>
+      </div>
+      <p class="small muted">Not legal advice. Check every result yourself.</p>
+    </section>
+  </main>
+</div>
+
+<dialog id="unchecked-dialog" aria-labelledby="unchecked-title">
+  <form method="dialog">
+    <h2 class="h3" id="unchecked-title"></h2>
+    <p class="small">Unchecked items are marked in the report and the checklist, never in the message.</p>
+    <div class="row">
+      <a class="btn" href="review.html">Go back and check</a>
+      <span class="spacer"></span>
+      <button class="btn btn-primary" type="button" id="unchecked-continue">Continue anyway</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="rewrite-ai-dialog" class="wide" aria-labelledby="rewrite-ai-t">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="rewrite-ai-t">Rewrite with AI</h2>
+      <p class="muted">The message was built from your ticked lines. The AI can reword it. The points, quotes and numbers stay the same.</p>
+      <p class="small muted" id="rewrite-wait" data-state="checking">Checking the rewrite.</p>
+      <div class="grid-2">
+        <div class="card stack"><span class="h3">Before</span><p class="quote" id="rewrite-before"></p></div>
+        <div class="card stack"><span class="h3">After</span><p class="quote" id="rewrite-after"></p>
+          <p class="small faint">Every quote and number was checked against the contract; the wording was written by AI.</p></div>
+      </div>
+      <p class="notice" id="rewrite-error" hidden></p>
+      <p class="notice" id="rewrite-failed" hidden></p>
+      <p class="notice" id="rewrite-count" hidden></p>
+      <p class="notice"><span>Only the message text is sent, with names swapped for placeholders. Your acceptable limits are never sent.</span></p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" value="cancel">Keep the current message</button>
+      <button class="btn btn-primary" type="button" id="rewrite-use" hidden>Use it</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="replace-report" aria-labelledby="replace-report-title">
+  <form method="dialog">
+    <h2 class="h3" id="replace-report-title">Replace it?</h2>
+    <p class="small">A file with that name is already there. Replace it?</p>
+    <div class="row">
+      <button class="btn" type="submit" value="cancel">Cancel</button>
+      <span class="spacer"></span>
+      <button class="btn btn-primary" type="button" id="replace-report-yes">Replace it</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/output.js"></script>
+</body></html>

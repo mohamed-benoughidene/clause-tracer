@@ -110,6 +110,7 @@ def rewrite_message_with_ai(
     deps: RunDeps,
     detector: PiiDetector,
     cancel: CancelCheck,
+    save: bool = True,
 ) -> MessageRewritten | MessageNotAllowed | MessageRewriteFailed | GateNeedsConfirmation:
     """Reword the message with the AI, check it, and save it when it passes.
 
@@ -117,9 +118,10 @@ def rewrite_message_with_ai(
     placeholder form; stop with `NOTHING_TO_ASK` when it lists no item; gate
     its text (known names replaced, new personal items stop the rewrite, as in
     the rewrite of a clause); ask the AI, twice at most; check the reply (T4);
-    put the real names into the placeholders and into `[TO]` and `[FROM]`; save
+    put the real names into the placeholders and into `[TO]` and `[FROM]`; build
     a state whose text is written by the AI and whose original is the message
-    that code built, with the same names.
+    that code built, with the same names. The state is saved only when `save`
+    is True; the caller saves it once the user uses the rewritten text.
     """
 
     document, placeholder, clauses = _as_outputs(outputs)
@@ -189,5 +191,6 @@ def rewrite_message_with_ai(
         labels_digest=labels_digest(real_items),
         changed_at=now,
     )
-    deps.store.save_message_state(state)
+    if save:
+        deps.store.save_message_state(state)
     return MessageRewritten(before=before, after=after, state=state)

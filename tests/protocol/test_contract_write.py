@@ -107,6 +107,93 @@ def _ready_review(running: Running, tmp_path: Path) -> str:
     return review_id
 
 
+def test_rebuilt_after_set_label(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        _send(running, "r10", "get_message", {"review_id": review_id})
+        review = _send(running, "r11", "get_review", {"review_id": review_id})
+        result = review["result"]
+        assert isinstance(result, dict)
+        inner = result["review"]
+        assert isinstance(inner, dict)
+        snapshot = inner["playbook_snapshot"]
+        assert isinstance(snapshot, dict)
+        positions = snapshot["positions"]
+        assert isinstance(positions, list)
+        position_id = str(positions[0]["id"])
+        _send(
+            running,
+            "r12",
+            "set_label",
+            {
+                "review_id": review_id,
+                "position_id": position_id,
+                "decision": "changed",
+                "your_label": "walk_away",
+            },
+        )
+        kept = _send(running, "r13", "get_message", {"review_id": review_id})
+        assert kept["result"]["rebuilt"] is False  # type: ignore[index]
+        changed = _send(running, "r14", "build_message", {"review_id": review_id, "tone": "formal"})
+        assert changed["result"]["rebuilt"] is True  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+def _items(running: Running, review_id: str) -> list[dict[str, object]]:
+    response = _send(running, "r20", "get_message", {"review_id": review_id})
+    result = response["result"]
+    assert isinstance(result, dict)
+    items = result["items"]
+    assert isinstance(items, list)
+    return items
+
+
+def test_items_hold_each_listed_key(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        items = _items(running, review_id)
+        keys = [item["key"] for item in items]
+        assert keys
+        assert len(keys) == len(set(keys))
+        for item in items:
+            assert set(item) == {
+                "key",
+                "kind",
+                "position_id",
+                "clause_id",
+                "clause_number",
+                "document",
+                "topic",
+                "level",
+            }
+    finally:
+        running.stop()
+
+
+def test_items_leave_out_preferred_labels(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        for item in _items(running, review_id):
+            assert item["kind"] == "suggestion" or item["level"] != "preferred"
+    finally:
+        running.stop()
+
+
+def test_every_item_key_is_accepted_as_a_tick(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        ticks = [item["key"] for item in _items(running, review_id)]
+        response = _send(running, "r21", "build_message", {"review_id": review_id, "ticks": ticks})
+        assert "result" in response
+    finally:
+        running.stop()
+
+
 def test_build_report_works_with_no_client(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path, saved_replies=True)
     try:
