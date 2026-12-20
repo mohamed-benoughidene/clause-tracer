@@ -18,6 +18,12 @@ HEADLESS = [sys.executable, "-m", "clause_tracer_shell.tests.headless"]
 LISTEN_STATE = "0A"
 
 
+def _kill_hard(pid: int) -> None:
+    """Send SIGKILL; the platform test keeps mypy from reading it as missing on Windows."""
+    if sys.platform == "linux":
+        os.kill(pid, signal.SIGKILL)
+
+
 def _wait_for(predicate: Callable[[], bool], seconds: float) -> None:
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -98,13 +104,13 @@ def test_killing_the_shell_ends_the_engine(tmp_path: Path) -> None:
     process = _start_headless(tmp_path)
     engine = int((tmp_path / "engine.pid").read_text(encoding="utf-8"))
     try:
-        os.kill(process.pid, signal.SIGKILL)
+        _kill_hard(process.pid)
         process.wait()
 
         _wait_for(lambda: not Path(f"/proc/{engine}").exists(), 15)
     finally:
         if Path(f"/proc/{engine}").exists():
-            os.kill(engine, signal.SIGKILL)
+            _kill_hard(engine)
         if process.poll() is None:
             process.kill()
             process.wait()
