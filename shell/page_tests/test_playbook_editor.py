@@ -257,7 +257,8 @@ def _select(page: Page, position_id: str) -> None:
 
 def _last_sent_positions(page: Page) -> list[dict[str, Any]]:
     sent = _calls(page, "check_playbook")[-1]["params"]["file"]
-    return json.loads(sent)["positions"]
+    positions: list[dict[str, Any]] = json.loads(sent)["positions"]
+    return positions
 
 
 def test_customer_select_shows_the_linked_customer(page: Page, fake: Any, pages_root: Path) -> None:
