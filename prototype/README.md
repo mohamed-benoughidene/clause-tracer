@@ -83,6 +83,7 @@ This prototype replaces the FigCraft one (`Prototyping/clause-tracer/build/`), w
    - `.segmented > button[aria-pressed]` is a one-choice group.
    - `data-theme-set="light|dark|system"` switches the colours, and `data-text-set="125"` the text size (100, 125, 150 or 200). Both are remembered on every page.
    - Page scripts can call `window.CT.toast(text)` and `window.CT.applyTheme()`.
+   - `data-no-tabs` on `<body>` hides the window tab strip. Every shell page carries it (`shell/pages/*.html`); the prototype pages do not, so the prototype keeps its tabs.
    - A page linked as `page.html#dialog-id` opens that dialog on load.
 
    A short inline `<script>` is fine only for something specific to the page.

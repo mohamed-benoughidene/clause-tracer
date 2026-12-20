@@ -96,3 +96,12 @@ def test_app_js_demo_features_are_not_used() -> None:
     for page in _pages():
         html = page.read_text(encoding="utf-8")
         assert [name for name in DEMO_FEATURES if name in html] == [], page.name
+
+
+def test_every_page_has_no_tabs() -> None:
+    # The shell has no window tab strip (S12B-M4-T5); the prototype keeps its tabs.
+    for page in _pages():
+        html = page.read_text(encoding="utf-8")
+        body = re.search(r"<body\b[^>]*>", html, re.IGNORECASE)
+        assert body is not None, page.name
+        assert "data-no-tabs" in body.group(0), page.name
