@@ -1,6 +1,7 @@
 """Page tests for Contract check (S12B-M4-T1)."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any, cast
@@ -150,3 +151,12 @@ def test_overlapping_hidden_spans_do_not_repeat_text(page: Page, fake: Any) -> N
     paragraph = page.locator(".boxes li.box").first.locator("p.box-text")
     expected = read["text"][clause["span"]["start"] : clause["span"]["end"]]
     assert paragraph.evaluate("el => el.textContent") == expected
+
+
+def test_printed_number_is_not_shown_twice(page: Page, fake: Any) -> None:
+    _open(page, fake, _ready())
+
+    box = page.locator(".boxes li.box").filter(
+        has=page.locator(".box-num", has_text=re.compile(r"^1\.1$"))
+    )
+    assert str(box.locator("p.box-text").text_content()).startswith("In this Agreement")

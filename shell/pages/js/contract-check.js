@@ -38,12 +38,12 @@
     }
     const text = document.createElement("p");
     text.className = "box-text";
-    const start = clause.span.start;
     const end = clause.span.end;
     const source = read.text || "";
-    const hidden = (read.hidden || [])
-      .map(entry => entry.span)
-      .filter(span => span && span.end > start && span.start < end)
+    const spans = (read.hidden || []).map(entry => entry.span).filter(span => span);
+    const start = CT_LIVE.bodyStart(source, clause.span.start, end, clause.number, spans);
+    const hidden = spans
+      .filter(span => span.end > start && span.start < end)
       .map(span => [Math.max(span.start, start), Math.min(span.end, end)])
       .sort((a, b) => a[0] - b[0]);
     let cursor = start;

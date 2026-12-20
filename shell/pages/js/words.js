@@ -110,4 +110,7 @@ window.CT_TEXT = {
       rate_limited: "rate-limit-no-wait",
     },
   },
+  review: {
+    checked: "[n] of [total] positions checked",
+  },
 };

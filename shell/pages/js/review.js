@@ -1,0 +1,929 @@
+// Review: the sheets of the contract, the label column, the detail panel and Done.
+(function () {
+  const REVIEW_ID = /^[0-9a-f]{32}$/;
+  const SAFE_ID = /[^A-Za-z0-9.()_-]/g;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SHORT = {
+    walk_away: "walk",
+    unsure: "unsure",
+    acceptable: "acceptable",
+    preferred: "preferred",
+  };
+  const LEVEL_WORD = {
+    walk_away: "Walk-away",
+    unsure: "Unsure",
+    acceptable: "Acceptable",
+    preferred: "Preferred",
+  };
+  const ICONS = {
+    walk_away: "i-x",
+    unsure: "i-help",
+    acceptable: "i-approx",
+    preferred: "i-check",
+  };
+  const SENDING_CLOSED = "Sending to the AI service is not open in this version. Nothing was sent.";
+  const GROUPS = [
+    ["walk_away", "group-walk", "list-walk", "count-walk"],
+    ["unsure", "group-unsure", "list-unsure", "count-unsure"],
+    ["acceptable", "group-acceptable", "list-acceptable", "count-acceptable"],
+    ["preferred", "group-preferred", "list-preferred", "count-preferred"],
+  ];
+  const ZOOMS = [100, 125, 150];
+  const PIE_CIRCUIT = 21.99;
+  const reviewId = new URLSearchParams(window.location.search).get("review");
+  const state = {
+    review: null,
+    view: null,
+    positions: [],
+    selected: null,
+    unticked: [],
+    zoom: 0,
+    open: null,
+    states: new Set(),
+    // Engine offsets count code points; JS slices count UTF-16 units. Set once per load.
+    offsets: [0],
+    // Counts each panel draw, so a draw that was overtaken by a newer one does nothing.
+    draws: 0,
+    // The read warning rows the user has marked read, by row key.
+    readRows: new Set(),
+  };
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function make(tag, className) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    return element;
+  }
+
+  function svgIcon(id, className) {
+    const icon = document.createElementNS(SVG_NS, "svg");
+    if (className) icon.setAttribute("class", className);
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", "#" + id);
+    icon.append(use);
+    return icon;
+  }
+
+  function words(key, values) {
+    const table = (window.CT_TEXT && window.CT_TEXT.review) || {};
+    let text = table[key] || "";
+    for (const [name, value] of Object.entries(values || {})) {
+      text = text.split("[" + name + "]").join(String(value));
+    }
+    return text;
+  }
+
+  function applyStates() {
+    CT_LIVE.setStates([...state.states]);
+  }
+
+  function setState(name, on) {
+    if (on) state.states.add(name);
+    else state.states.delete(name);
+    applyStates();
+  }
+
+  function clauseElementId(clauseId) {
+    return "c-" + String(clauseId).replace(SAFE_ID, "_");
+  }
+
+  // Build the map once per load: index k is the UTF-16 offset of code point k.
+  function buildOffsets(text) {
+    const map = [0];
+    let units = 0;
+    for (const character of text) {
+      units += character.length;
+      map.push(units);
+    }
+    return map;
+  }
+
+  // Turn an engine offset (code points) into a JS string offset (UTF-16 units).
+  function utf16(index) {
+    const last = state.offsets.length - 1;
+    return state.offsets[Math.min(Math.max(index, 0), last)];
+  }
+
+  function clauses() {
+    return (state.review && state.review.derived && state.review.derived.split) || [];
+  }
+
+  function clauseOf(clauseId) {
+    return clauses().find(clause => clause.id === clauseId) || null;
+  }
+
+  // "§ 4.1 · Fees", or only the heading when the clause has no number. Never the internal id.
+  function clauseTitle(clause) {
+    if (!clause) return "";
+    const number = clause.number ? "§ " + clause.number : "";
+    return [number, clause.heading || ""].filter(Boolean).join(" · ");
+  }
+
+  function positionOf(positionId) {
+    return state.positions.find(position => position.position_id === positionId) || null;
+  }
+
+  function isChecked(position) {
+    return Boolean(position.check && position.check.decision);
+  }
+
+  // The sheets: one block for each clause, in order, 40 to a page.
+  function drawSheets() {
+    const sheets = byId("sheets");
+    sheets.replaceChildren();
+    const read = state.review.derived.read || {};
+    const source = read.text || "";
+    const hidden = (read.hidden || [])
+      .map(entry => entry.span)
+      .filter(span => span)
+      .map(span => ({ start: utf16(span.start), end: utf16(span.end) }))
+      .sort((a, b) => a.start - b.start);
+    let section = null;
+    clauses().forEach((clause, index) => {
+      if (index % 40 === 0) {
+        section = make("section", "page sheet");
+        section.id = "page-" + (Math.floor(index / 40) + 1);
+        sheets.append(section);
+      }
+      section.append(clauseBlock(clause, source, hidden));
+    });
+    byId("page-counter").textContent = "1 / " + (sheets.children.length || 1);
+    drawThumbs();
+    drawPins();
+  }
+
+  function clauseBlock(clause, source, hidden) {
+    const block = make("p", "clause");
+    block.id = clauseElementId(clause.id);
+    block.dataset.id = String(clause.id);
+    const slot = make("span", "slot");
+    const number = make("span", "num");
+    number.textContent = clause.number == null ? "" : String(clause.number);
+    const text = make("span", "text");
+    const end = utf16(clause.span.end);
+    const start = CT_LIVE.bodyStart(source, utf16(clause.span.start), end, clause.number, hidden);
+    block.dataset.start = String(start);
+    let cursor = start;
+    for (const span of hidden) {
+      if (span.end <= start || span.start >= end) continue;
+      const from = Math.max(span.start, start);
+      const to = Math.min(span.end, end);
+      if (to <= Math.max(from, cursor)) continue;
+      if (from > cursor) text.append(document.createTextNode(source.slice(cursor, from)));
+      const mark = make("mark", "hidden-text");
+      mark.textContent = source.slice(from, to);
+      text.append(mark);
+      cursor = to;
+    }
+    text.append(document.createTextNode(source.slice(cursor, end)));
+    block.append(slot, number, text);
+    return block;
+  }
+
+  function drawThumbs() {
+    const thumbs = byId("thumbs");
+    thumbs.replaceChildren();
+    for (const section of byId("sheets").children) {
+      const link = make("a");
+      link.href = "#" + section.id;
+      link.textContent = String(section.id).replace("page-", "");
+      thumbs.append(link);
+    }
+  }
+
+  // Remove the pins and the washes, so the sheets can be drawn again after a change.
+  function clearSheetMarks() {
+    for (const pin of document.querySelectorAll("#sheets .pin")) pin.remove();
+    for (const block of document.querySelectorAll("#sheets .clause")) {
+      block.classList.remove("wash-walk", "wash-unsure", "walk", "unsure");
+    }
+  }
+
+  function drawPins() {
+    clearSheetMarks();
+    for (const position of state.positions) {
+      const first = (position.clause_ids || [])[0];
+      if (!first) continue;
+      const block = byId(clauseElementId(first));
+      if (!block) continue;
+      const slot = block.querySelector(".slot");
+      const pin = make("button", "pin " + (SHORT[position.level] || ""));
+      pin.type = "button";
+      pin.dataset.id = String(position.position_id);
+      pin.textContent = String(position.position_id);
+      pin.setAttribute(
+        "aria-label",
+        "Label " + position.position_id + ": " + (LEVEL_WORD[position.level] || position.level)
+      );
+      if (position.pencilled) pin.classList.add("pencilled");
+      if (isChecked(position)) pin.classList.add("inked");
+      pin.addEventListener("click", () => selectPosition(position.position_id));
+      if (slot) slot.append(pin);
+      for (const clauseId of position.clause_ids || []) {
+        const target = byId(clauseElementId(clauseId));
+        if (!target) continue;
+        // Walk-away wins: a block that holds a walk-away never shows the unsure wash.
+        if (position.level === "walk_away") {
+          target.classList.add("wash-walk", "walk");
+          target.classList.remove("unsure");
+        } else if (position.level === "unsure") {
+          target.classList.add("wash-unsure");
+          if (!target.classList.contains("walk")) target.classList.add("unsure");
+        }
+      }
+    }
+  }
+
+  function toggleThumbs() {
+    const thumbs = byId("thumbs");
+    const toggle = byId("pages-toggle");
+    thumbs.hidden = !thumbs.hidden;
+    toggle.setAttribute("aria-pressed", thumbs.hidden ? "false" : "true");
+  }
+
+  function cycleZoom() {
+    state.zoom = (state.zoom + 1) % ZOOMS.length;
+    const sheets = byId("sheets");
+    sheets.classList.remove("zoom-125", "zoom-150");
+    if (ZOOMS[state.zoom] !== 100) sheets.classList.add("zoom-" + ZOOMS[state.zoom]);
+    byId("zoom-btn").textContent = ZOOMS[state.zoom] + "% ▾";
+  }
+
+  function drawPie(pie, done, total) {
+    if (!pie) return;
+    const share = total ? done / total : 0;
+    const fill = pie.querySelector(".pie-fill");
+    if (fill) fill.style.strokeDashoffset = (PIE_CIRCUIT * (1 - share)).toFixed(2);
+    pie.classList.toggle("is-full", total > 0 && done === total);
+  }
+
+  function uncheckedInOrder() {
+    for (const [groupLevel] of GROUPS) {
+      for (const position of state.positions) {
+        if (position.level === groupLevel && !isChecked(position)) return position;
+      }
+    }
+    return null;
+  }
+
+  function drawProgress() {
+    const checked = Number(state.view.checked || 0);
+    const total = Number(state.view.total || 0);
+    drawPie(byId("checked-pie"), checked, total);
+    drawPie(byId("title-pie"), checked, total);
+    byId("checked-text").textContent = words("checked", { n: checked, total: total });
+    const next = uncheckedInOrder();
+    byId("all-checked").hidden = next !== null || Boolean(state.view.not_covered_read);
+    byId("next-unchecked").hidden = next === null;
+    setState("unsure-heavy", Boolean(state.view.unsure_heavy));
+  }
+
+  function labelRow(position) {
+    const item = make("li");
+    item.dataset.pid = position.position_id;
+    if (position.pencilled) item.classList.add("pencilled");
+    if (isChecked(position)) item.classList.add("checked", "is-checked");
+    const link = make("a");
+    link.href = "#detail";
+    link.dataset.detail = position.position_id;
+    const pin = make("span", "pin " + (SHORT[position.level] || ""));
+    if (position.pencilled) pin.classList.add("pencilled");
+    if (isChecked(position)) pin.classList.add("inked");
+    pin.textContent = String(position.position_id);
+    const what = make("span", "what");
+    const hidden = make("span", "visually-hidden");
+    hidden.textContent = "Position " + position.position_id + " · ";
+    what.append(hidden, document.createTextNode(position.topic || ""));
+    const ref = make("span", "ref");
+    ref.textContent = position.clause_number == null ? "" : "§ " + position.clause_number;
+    link.append(pin, what, ref);
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      selectPosition(position.position_id);
+    });
+    item.append(link);
+    return item;
+  }
+
+  function drawColumn() {
+    for (const [groupLevel, groupId, listId, countId] of GROUPS) {
+      const list = byId(listId);
+      list.replaceChildren();
+      const ids = (state.view.groups && state.view.groups[groupLevel]) || [];
+      byId(countId).textContent = String(ids.length);
+      byId(groupId).dataset.count = String(ids.length);
+      for (const id of ids) {
+        const position = positionOf(id);
+        if (position) list.append(labelRow(position));
+      }
+    }
+    byId("law-line").textContent = (state.view.law_line && state.view.law_line.text) || "";
+    drawProgress();
+    drawNotCovered();
+    drawMissing();
+    drawReadFirst();
+    drawTabNames();
+  }
+
+  function drawTabNames() {
+    const missing = (state.view.missing || []).length;
+    const grey = (state.view.not_covered || []).length;
+    byId("tab-button-labels").textContent = "Labels " + state.positions.length;
+    byId("tab-button-grey").textContent = "Not covered " + grey;
+    byId("tab-button-missing").textContent = "Missing " + missing;
+  }
+
+  function showTab(name) {
+    for (const [tab, panel] of [
+      ["labels", "tab-labels"],
+      ["grey", "tab-grey"],
+      ["missing", "tab-missing"],
+    ]) {
+      const on = tab === name;
+      byId(panel).hidden = !on;
+      byId("tab-button-" + tab).setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function drawNotCovered() {
+    const list = byId("tab-grey");
+    list.replaceChildren();
+    const items = state.view.not_covered || [];
+    const tick = make("li", "grey-confirm");
+    const label = make("label", "check");
+    const box = make("input");
+    box.type = "checkbox";
+    box.id = "grey-read";
+    box.checked = Boolean(state.view.not_covered_read);
+    box.addEventListener("change", () => {
+      void markNotCovered(box.checked);
+    });
+    const text = make("span");
+    text.textContent = "I've read the " + items.length + " not-covered parts";
+    label.append(box, text);
+    tick.append(label);
+    list.append(tick);
+    for (const item of items) {
+      const row = make("li");
+      const link = make("a");
+      link.href = "#" + clauseElementId(item.clause_id);
+      const number = make("span", "mono");
+      const clause = clauseOf(item.clause_id);
+      number.textContent = clause && clause.number ? "§ " + clause.number : (clause && clause.heading) || "";
+      const what = make("span", "what");
+      const type = make("strong");
+      type.textContent = item.clause_type;
+      const line = String(item.first_line);
+      const skip = CT_LIVE.bodyStart(line, 0, line.length, clause && clause.number, []);
+      what.append(type, document.createTextNode(" · “" + line.slice(skip) + "”"));
+      link.append(number, what);
+      row.append(link);
+      list.append(row);
+    }
+  }
+
+  async function markNotCovered(read) {
+    const answer = await CT_BRIDGE.call("mark_read", {
+      review_id: reviewId,
+      position_id: state.positions.length ? state.positions[0].position_id : "",
+      read: read,
+    });
+    state.view.not_covered_read = Boolean(read);
+    state.view.checked = answer.checked;
+    state.view.total = answer.total;
+    drawProgress();
+    setDone(answer.status === "done");
+  }
+
+  function drawMissing() {
+    const box = byId("tab-missing");
+    box.replaceChildren();
+    const missing = state.view.missing || [];
+    const section = make("section", "group");
+    const head = make("div", "group-head");
+    const title = make("h3");
+    title.textContent = "Missing";
+    head.append(title);
+    section.append(head);
+    const list = make("ul", "label-list");
+    for (const item of missing) {
+      const row = make("li");
+      row.dataset.pid = item.position_id;
+      const link = make("a");
+      link.href = "#detail";
+      link.dataset.detail = item.position_id;
+      const what = make("span", "what");
+      what.textContent = item.topic || "";
+      link.append(what);
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        selectPosition(item.position_id);
+      });
+      row.append(link);
+      list.append(row);
+      const searches = make("details", "more");
+      const summary = make("summary");
+      summary.textContent = "Searched, nothing found · " + (item.searches || []).length;
+      searches.append(summary);
+      const wordsList = make("ul", "label-list");
+      for (const search of item.searches || []) {
+        const one = make("li");
+        one.textContent = search;
+        wordsList.append(one);
+      }
+      searches.append(wordsList);
+      list.append(searches);
+    }
+    section.append(list);
+    box.append(section);
+  }
+
+  function readFirstSection() {
+    let section = byId("group-read");
+    if (!section) {
+      section = make("section", "group");
+      section.id = "group-read";
+      const title = make("h3", "group-title");
+      title.id = "g-read";
+      title.textContent = "Read first";
+      const list = make("ul", "label-list read-first");
+      list.id = "read-first";
+      section.append(title, list);
+      byId("tab-labels").prepend(section);
+    }
+    return section;
+  }
+
+  function markRead(row, read) {
+    row.classList.add("read", "is-read");
+    read.disabled = true;
+  }
+
+  function drawReadFirst() {
+    const section = readFirstSection();
+    const list = byId("read-first");
+    list.replaceChildren();
+    const readFirst = state.view.read_first || {};
+    const rows = [];
+    if (readFirst.hidden_text) rows.push(["warn-hidden", "1 piece of hidden text", "i-eye-off"]);
+    for (const name of readFirst.unloaded_documents || []) {
+      rows.push(["doc-missing", name + " not loaded", "i-doc"]);
+    }
+    if (readFirst.unedited_starter) rows.push(["warn-starter", "Example playbook, unedited", "i-book"]);
+    for (const [stateName, text, icon] of rows) {
+      state.states.add(stateName);
+      const key = stateName + "|" + text;
+      const row = make("li", "warn-row");
+      row.dataset.state = stateName;
+      const button = make("button");
+      button.type = "button";
+      const what = make("span", "what");
+      what.textContent = text;
+      const mark = make("span", "tick");
+      const read = make("button", "btn btn-sm btn-ghost");
+      read.type = "button";
+      read.textContent = "Read";
+      if (state.readRows.has(key)) markRead(row, read);
+      read.addEventListener("click", () => {
+        state.readRows.add(key);
+        markRead(row, read);
+      });
+      button.append(svgIcon(icon, "icon"), what, mark);
+      row.append(button, read);
+      list.append(row);
+    }
+    byId("group-read").hidden = rows.length === 0;
+    applyStates();
+  }
+
+  function selectPosition(positionId) {
+    state.selected = positionId;
+    for (const row of document.querySelectorAll(".label-list li")) {
+      row.classList.toggle("selected", row.dataset.pid === positionId);
+    }
+    openPanel(positionId);
+  }
+
+  function openPanel(positionId) {
+    const position = positionOf(positionId);
+    if (!position) return;
+    if (state.open !== positionId) byId("detail-body").replaceChildren();
+    state.open = positionId;
+    byId("detail").hidden = false;
+    byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
+    byId("side-list").hidden = true;
+    void drawPanel(position);
+  }
+
+  const PART_ORDER = [
+    "lead",
+    "what_to_check",
+    "other_level",
+    "reason",
+    "reading_1",
+    "reading_2",
+    "question",
+    "missing_text",
+    "pencilled_line",
+    "law",
+    "note",
+  ];
+
+  function orderedParts(parts) {
+    const known = PART_ORDER.map(name => parts.filter(part => part.part === name)).flat();
+    const unknown = parts.filter(part => !PART_ORDER.includes(part.part) && part.part !== "source_line");
+    const source = parts.filter(part => part.part === "source_line");
+    return { known, unknown, source };
+  }
+
+  function partElement(part, text) {
+    const paragraph = make("p", "panel-part " + part);
+    paragraph.dataset.part = part;
+    if (part === "what_to_check") {
+      paragraph.className = "notice";
+      paragraph.append(svgIcon("i-search", "icon"));
+    }
+    if (part === "question") {
+      const strong = make("strong");
+      strong.textContent = "Question to ask: ";
+      paragraph.append(strong);
+    }
+    paragraph.append(document.createTextNode(text));
+    return paragraph;
+  }
+
+  async function drawPanel(position) {
+    state.draws += 1;
+    const draw = state.draws;
+    const positionId = position.position_id;
+    const parts = position.panel || [];
+    let texts = parts.map(part => part.text);
+    const note = (position.check && position.check.note) || "";
+    texts = texts.concat([note]);
+    let shown = texts;
+    try {
+      const answer = await CT_BRIDGE.call("restore_text", { review_id: reviewId, texts });
+      if (answer && Array.isArray(answer.texts) && answer.texts.length === texts.length) {
+        shown = answer.texts;
+      }
+    } catch (error) {
+      shown = texts;
+    }
+    // A newer draw has started, or another position is open: this draw is stale.
+    if (draw !== state.draws || state.open !== positionId) return;
+
+    const body = byId("detail-body");
+    body.replaceChildren();
+    const restored = parts.map((part, index) => ({ part: part.part, text: shown[index] }));
+    const restoredNote = shown[shown.length - 1] || "";
+    const { known, unknown, source } = orderedParts(restored);
+    const readText = state.review.derived.read.text || "";
+
+    const card = make("div", "detail-card");
+    const evidenceBlock = make("div", "evidence");
+    for (const evidence of position.evidence || []) {
+      const clause = clauseOf(evidence.clause_id);
+      const line = make("p", "small faint");
+      line.textContent = clauseTitle(clause);
+      const quote = make("blockquote", "quote " + (SHORT[position.level] || ""));
+      quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
+      if (line.textContent) evidenceBlock.append(line);
+      evidenceBlock.append(quote);
+    }
+    card.append(evidenceBlock);
+    for (const part of known) card.append(partElement(part.part, part.text));
+    for (const part of unknown) card.append(partElement(part.part, part.text));
+
+    const stampRow = make("div", "row");
+    const stamp = make("span", "stamp " + (SHORT[position.level] || ""));
+    if (position.pencilled) stamp.classList.add("pencilled");
+    const mark = make("span", "mark");
+    if (ICONS[position.level]) mark.append(svgIcon(ICONS[position.level], null));
+    const word = make("span", "word");
+    word.textContent = LEVEL_WORD[position.level] || position.level;
+    stamp.append(mark, word);
+    stampRow.append(stamp);
+    if (position.pencilled) {
+      const pencil = make("p", "small muted");
+      pencil.textContent = "AI judgment";
+      stampRow.append(pencil);
+    }
+    card.append(stampRow);
+
+    const links = make("div", "row detail-links");
+    const show = make("button", "link");
+    show.type = "button";
+    show.textContent = "Show on the page";
+    show.addEventListener("click", () => {
+      const evidence = (position.evidence || [])[0];
+      if (evidence) markEvidence(evidence.clause_id, evidence.start, evidence.end);
+    });
+    links.append(show);
+    card.append(links);
+    body.append(card);
+
+    const decide = make("div", "decide");
+    for (const [text, decision] of [
+      ["Looks right", "looks_right"],
+      ["Ask about it", "ask_about_it"],
+      ["Doesn't matter", "does_not_matter"],
+    ]) {
+      const button = make("button");
+      button.type = "button";
+      button.textContent = text;
+      button.dataset.decision = decision;
+      button.addEventListener("click", () => {
+        void decideLabel(decision, null);
+      });
+      decide.append(button);
+    }
+    const change = make("button");
+    change.type = "button";
+    change.textContent = "Change it";
+    change.id = "change-it";
+    change.addEventListener("click", () => openChange());
+    decide.append(change);
+    body.append(decide);
+
+    const undo = make("button", "link");
+    undo.type = "button";
+    undo.id = "change-undo";
+    undo.textContent = "Undo";
+    undo.addEventListener("click", () => {
+      void decideUndo();
+    });
+    body.append(undo);
+
+    const noteLabel = make("label", "small");
+    noteLabel.textContent = "Note";
+    noteLabel.setAttribute("for", "note");
+    const noteBox = make("textarea", "input");
+    noteBox.id = "note";
+    noteBox.maxLength = 2000;
+    noteBox.value = restoredNote;
+    noteBox.addEventListener("blur", () => {
+      void saveNote(noteBox.value);
+    });
+    body.append(noteLabel, noteBox);
+
+    const more = make("details", "more");
+    const summary = make("summary");
+    summary.textContent = "More";
+    more.append(summary);
+    for (const part of source) more.append(partElement(part.part, part.text));
+    body.append(more);
+  }
+
+  function markEvidence(clauseId, start, end) {
+    const block = byId(clauseElementId(clauseId));
+    const clause = clauseOf(clauseId);
+    if (!block || !clause) return;
+    block.scrollIntoView();
+    const text = block.querySelector(".text");
+    if (!text) return;
+    // The first character the block shows, which may come after the printed number.
+    const origin = Number(block.dataset.start);
+    const from = utf16(start) - origin;
+    const to = utf16(end) - origin;
+    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let cursor = 0;
+    for (const node of nodes) {
+      const length = node.textContent.length;
+      const begin = Math.max(from, cursor);
+      const finish = Math.min(to, cursor + length);
+      if (finish > begin) {
+        const range = document.createRange();
+        range.setStart(node, begin - cursor);
+        range.setEnd(node, finish - cursor);
+        const mark = make("mark", "evidence-mark");
+        range.surroundContents(mark);
+      }
+      cursor += length;
+    }
+  }
+
+  let chosenLevel = null;
+
+  function openChange() {
+    chosenLevel = null;
+    const box = byId("change-levels");
+    box.replaceChildren();
+    for (const [level, name] of [
+      ["walk_away", "Walk-away"],
+      ["unsure", "Unsure"],
+      ["acceptable", "Acceptable"],
+      ["preferred", "Preferred"],
+    ]) {
+      const label = make("label", "check");
+      const input = make("input");
+      input.type = "radio";
+      input.name = "change-level";
+      input.value = level;
+      input.addEventListener("change", () => {
+        chosenLevel = level;
+      });
+      const text = make("span");
+      text.textContent = name;
+      label.append(input, text);
+      box.append(label);
+    }
+    byId("change").showModal();
+  }
+
+  async function decideLabel(decision, yourLabel) {
+    const positionId = state.open;
+    const params = { review_id: reviewId, position_id: positionId, decision };
+    if (yourLabel !== null) params.your_label = yourLabel;
+    const answer = await CT_BRIDGE.call("set_label", params);
+    await afterDecision(answer, positionId);
+  }
+
+  async function decideUndo() {
+    const positionId = state.open;
+    const answer = await CT_BRIDGE.call("undo_label", {
+      review_id: reviewId,
+      position_id: positionId,
+    });
+    await afterDecision(answer, positionId);
+  }
+
+  async function saveNote(value) {
+    const positionId = state.open;
+    const position = positionOf(positionId);
+    if (!position) return;
+    const stored = (position.check && position.check.note) || "";
+    const note = value.slice(0, 2000);
+    if (note === stored) return;
+    const answer = await CT_BRIDGE.call("set_note", {
+      review_id: reviewId,
+      position_id: positionId,
+      note: note === "" ? null : note,
+    });
+    await applyAnswer(answer);
+  }
+
+  async function applyAnswer(answer) {
+    state.view.checked = answer.checked;
+    state.view.total = answer.total;
+    drawProgress();
+    setDone(answer.status === "done");
+    await refreshView();
+  }
+
+  async function afterDecision(answer, positionId) {
+    await applyAnswer(answer);
+    if (state.open !== positionId) return;
+    const position = positionOf(positionId);
+    if (position) void drawPanel(position);
+  }
+
+  async function refreshView() {
+    try {
+      const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
+      state.view = view.view || state.view;
+      state.positions = state.view.positions || state.positions;
+      drawColumn();
+      drawPins();
+    } catch (error) {
+      return;
+    }
+  }
+
+  function closePanel() {
+    state.open = null;
+    byId("detail").hidden = true;
+    byId("side-list").hidden = false;
+  }
+
+  function nextUnchecked() {
+    const next = uncheckedInOrder();
+    if (next) selectPosition(next.position_id);
+  }
+
+  function setDone(done) {
+    byId("review-done").hidden = !done;
+    const output = byId("output-button");
+    output.hidden = !done;
+    if (done) output.setAttribute("href", "output.html?review=" + reviewId);
+    setState("playbook-changed", Boolean(state.view.banner === "playbook_changed"));
+  }
+
+  function buildMenu() {
+    const menu = make("div", "menu");
+    menu.id = "review-more";
+    menu.hidden = true;
+    for (const [id, text, dialog] of [
+      ["menu-rerun", "Re-run…", "rerun"],
+      ["menu-start-over", "Start over…", "start-over"],
+    ]) {
+      const button = make("button");
+      button.type = "button";
+      button.id = id;
+      button.textContent = text;
+      button.addEventListener("click", () => {
+        menu.hidden = true;
+        byId(dialog).showModal();
+      });
+      menu.append(button);
+    }
+    const more = byId("more");
+    more.parentElement.insertBefore(menu, more.nextSibling);
+  }
+
+  function rerunWords() {
+    const entry = (window.CT_WORDS && window.CT_WORDS.review_running) || {};
+    return entry.body || entry.title || "review_running";
+  }
+
+  function showRerunError(text) {
+    let line = byId("rerun-error");
+    if (!line) {
+      line = make("p", "notice");
+      line.id = "rerun-error";
+      byId("rerun").append(line);
+    }
+    line.textContent = text;
+    line.hidden = false;
+  }
+
+  async function rerun() {
+    const position = await window.pywebview.api.event_position();
+    try {
+      await CT_BRIDGE.call("rerun_review", { review_id: reviewId });
+    } catch (error) {
+      const code = error && error.code;
+      if (code === "review_running") showRerunError(rerunWords());
+      else if (code === "sending_closed") showRerunError(SENDING_CLOSED);
+      else window.location.href = "error.html?code=" + encodeURIComponent(String(code || "unknown"));
+      return;
+    }
+    window.location.href = "running.html?review=" + reviewId + "&after=" + position;
+  }
+
+  async function startOver() {
+    await CT_BRIDGE.call("delete_review", { review_id: reviewId });
+    window.location.href = "home.html";
+  }
+
+  async function load() {
+    const review = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+    const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
+    state.review = review.review || {};
+    state.view = view.view || {};
+    state.positions = state.view.positions || [];
+    const derived = state.review.derived || {};
+    state.offsets = buildOffsets((derived.read || {}).text || "");
+    const row = state.review.row || {};
+    byId("review-name").textContent = row.name || "";
+    byId("file-name").textContent = row.name || "";
+    drawSheets();
+    drawColumn();
+    setDone(row.status === "done");
+  }
+
+  async function main() {
+    await CT_BRIDGE.applySettings();
+    await CT_BRIDGE.ready();
+    try {
+      await load();
+    } catch (error) {
+      window.location.href =
+        "error.html?code=" + encodeURIComponent(String((error && error.code) || "unknown"));
+    }
+  }
+
+  byId("pages-toggle").addEventListener("click", toggleThumbs);
+  byId("zoom-btn").addEventListener("click", cycleZoom);
+  byId("next-unchecked").addEventListener("click", nextUnchecked);
+  byId("detail-back").addEventListener("click", closePanel);
+  byId("detail-next").addEventListener("click", nextUnchecked);
+  byId("tab-button-labels").addEventListener("click", () => showTab("labels"));
+  byId("tab-button-grey").addEventListener("click", () => showTab("grey"));
+  byId("tab-button-missing").addEventListener("click", () => showTab("missing"));
+  byId("change-save").addEventListener("click", () => {
+    if (chosenLevel === null) return;
+    byId("change").close();
+    void decideLabel("changed", chosenLevel);
+  });
+  byId("rerun-yes").addEventListener("click", () => {
+    void rerun();
+  });
+  byId("start-over-yes").addEventListener("click", () => {
+    void startOver();
+  });
+  byId("banner-rerun").addEventListener("click", () => {
+    byId("rerun").showModal();
+  });
+  buildMenu();
+
+  if (reviewId === null || !REVIEW_ID.test(reviewId)) {
+    window.location.href = "error.html?code=unknown";
+  } else {
+    void main();
+  }
+})();

@@ -298,6 +298,80 @@ class FakeEngine:
             if message.method == "list_reviews":
                 self._write({"type": "response", "id": message.id, "result": {"reviews": []}})
                 continue
+            if message.method == "get_review_view":
+                review_id = message.params.get("review_id")
+                if not _is_review_id(review_id) or str(review_id) not in self._positions:
+                    self._fail(
+                        message.id,
+                        {"code": "review_not_found", "context": {"review_id": review_id}},
+                    )
+                    continue
+                if self._review_status(str(review_id)) not in ("ready_to_check", "done"):
+                    self._fail(message.id, {"code": "not_ready_to_check", "context": {}})
+                    continue
+                positions = self._positions[str(review_id)]
+                decisions = self._decisions.get(str(review_id), {})
+                groups: dict[str, list[str]] = {
+                    "walk_away": [],
+                    "unsure": [],
+                    "acceptable": [],
+                    "preferred": [],
+                }
+                entries: list[dict[str, object]] = []
+                for position in positions:
+                    groups["acceptable"].append(position)
+                    decision = decisions.get(position)
+                    entries.append(
+                        {
+                            "position_id": position,
+                            "topic": f"Topic {position}",
+                            "type": "number",
+                            "level": "acceptable",
+                            "reasons": [],
+                            "written_by": "code",
+                            "pencilled": False,
+                            "clause_ids": ["1"],
+                            "clause_number": "1",
+                            "evidence": [{"clause_id": "1", "start": 0, "end": 5}],
+                            "panel": [{"part": "lead", "text": "Lead", "written_by": "code"}],
+                            "check": (
+                                None
+                                if decision is None
+                                else {"decision": decision, "your_label": None, "note": None}
+                            ),
+                        }
+                    )
+                self._write(
+                    {
+                        "type": "response",
+                        "id": message.id,
+                        "result": {
+                            "view": {
+                                "positions": entries,
+                                "groups": groups,
+                                "counts": {name: len(ids) for name, ids in groups.items()},
+                                "checked": sum(1 for one in positions if one in decisions),
+                                "total": len(positions),
+                                "unsure_heavy": False,
+                                "law_line": {
+                                    "text": "Governed by England and Wales.",
+                                    "written_by": "code",
+                                },
+                                "not_covered": [],
+                                "not_covered_read": False,
+                                "missing": [],
+                                "read_first": {
+                                    "hidden_text": False,
+                                    "unloaded_documents": [],
+                                    "unedited_starter": False,
+                                },
+                                "banner": None,
+                                "labels_digest": "0" * 64,
+                            }
+                        },
+                    }
+                )
+                continue
             if message.method == "get_review":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id):
