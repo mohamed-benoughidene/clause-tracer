@@ -1,30 +1,11 @@
 // The bridge between a live page and the shell: window.pywebview.api.
 // It also polls the engine's events, so a page change loses none.
 (function () {
-  const SEQ_KEY = "ct-seq";
   const handlers = new Map();
   let last = 0;
 
   function api() {
     return window.pywebview.api;
-  }
-
-  // window.name is the tab's small store: a JSON object, shared with app.js.
-  function readName() {
-    try {
-      const value = JSON.parse(window.name || "{}");
-      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function writeName(key, value) {
-    const name = readName();
-    name[key] = value;
-    try {
-      window.name = JSON.stringify(name);
-    } catch (_) {}
   }
 
   function ready() {
@@ -63,14 +44,7 @@
   }
 
   async function startEvents(after) {
-    let position;
-    if (typeof after === "number") {
-      position = after;
-    } else {
-      const saved = readName()[SEQ_KEY];
-      position = typeof saved === "number" ? saved : await api().event_position();
-    }
-    writeName(SEQ_KEY, position);
+    let position = after;
     for (;;) {
       let answer;
       try {
@@ -95,6 +69,27 @@
     return last;
   }
 
+  // The event position to start from, when the address carries one.
+  function afterFromUrl() {
+    const value = new URLSearchParams(window.location.search).get("after");
+    if (value === null || !/^\d+$/.test(value)) return null;
+    const number = Number(value);
+    return number <= 2000000000 ? number : null;
+  }
+
+  async function applySettings() {
+    try {
+      await ready();
+      const answer = await call("get_settings");
+      const settings = answer.settings;
+      window.CT.applyTheme(settings.theme);
+      document.documentElement.dataset.text = String(settings.text_size);
+      document.body.style.zoom = settings.text_size === 100 ? "" : String(settings.text_size / 100);
+    } catch (_) {
+      // Keep the defaults of the page.
+    }
+  }
+
   function pickFile() {
     return api().pick_file();
   }
@@ -111,5 +106,5 @@
     return api().app_info();
   }
 
-  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, pickFile, saveFile, openLink, appInfo };
+  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, pickFile, saveFile, openLink, appInfo };
 })();

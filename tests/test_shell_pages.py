@@ -80,6 +80,18 @@ def test_no_inline_scripts() -> None:
         assert all(src is not None for src in _scripts(page.read_text(encoding="utf-8"))), page.name
 
 
+def test_every_page_script_applies_settings() -> None:
+    page_names = {page.stem for page in _pages()}
+    scripts = [
+        script for script in sorted((PAGES / "js").glob("*.js")) if script.stem in page_names
+    ]
+
+    assert scripts
+    for script in scripts:
+        source = script.read_text(encoding="utf-8")
+        assert "CT_BRIDGE.applySettings()" in source, script.name
+
+
 def test_app_js_demo_features_are_not_used() -> None:
     for page in _pages():
         html = page.read_text(encoding="utf-8")

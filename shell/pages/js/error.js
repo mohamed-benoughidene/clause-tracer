@@ -16,7 +16,7 @@
   }
 
   async function main() {
-    await CT_BRIDGE.ready();
+    await CT_BRIDGE.applySettings();
     const code = safe(param("code"));
     const step = safe(param("step"));
     const info = await CT_BRIDGE.appInfo();

@@ -91,7 +91,6 @@ def test_page_change_loses_no_event(page: Page, fake: Any) -> None:
     _open(page, fake, {}, events)
     page.evaluate(
         """() => {
-            window.name = JSON.stringify({ "ct-theme": "dark" });
             window.seenA = [];
             CT_BRIDGE.onEvent("progress", event => window.seenA.push(event.seq));
             void CT_BRIDGE.startEvents(0);
@@ -99,20 +98,82 @@ def test_page_change_loses_no_event(page: Page, fake: Any) -> None:
     )
     page.wait_for_function("() => window.seenA.length === 3")
 
-    saved = page.evaluate("() => JSON.parse(window.name)")
-    assert saved["ct-seq"] == 0
-    assert saved["ct-theme"] == "dark"
-
-    # Page B starts from the saved position and sees the same events again.
+    # Page B opens with ?after=0 and sees the same events again: nothing is taken away.
+    page.goto(BLANK + "?after=0")
     page.evaluate(
         """() => {
             window.seenB = [];
             CT_BRIDGE.onEvent("progress", event => window.seenB.push(event.seq));
-            void CT_BRIDGE.startEvents();
+            void CT_BRIDGE.startEvents(CT_BRIDGE.afterFromUrl());
         }"""
     )
     page.wait_for_function("() => window.seenB.length === 3")
     assert page.evaluate("() => window.seenB") == [1, 2, 3]
+
+
+def test_after_from_url(page: Page, fake: Any) -> None:
+    _open(page, fake, {}, [])
+
+    def read(query: str) -> Any:
+        page.goto(BLANK + query)
+        return page.evaluate("() => CT_BRIDGE.afterFromUrl()")
+
+    assert read("?after=12") == 12
+    assert read("?after=0") == 0
+    for query in ("?after=-1", "?after=x", "?after=3000000000", ""):
+        assert read(query) is None
+
+
+def test_apply_settings_sets_theme_and_size(page: Page, fake: Any) -> None:
+    settings = {"theme": "dark", "text_size": 150}
+    _open(page, fake, {"get_settings": {"settings": settings}}, [])
+    page.evaluate(
+        """async () => {
+            window.CT = { applyTheme: mode => { document.documentElement.dataset.theme = mode; } };
+            await CT_BRIDGE.applySettings();
+        }"""
+    )
+
+    assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
+    assert page.evaluate("() => document.documentElement.dataset.text") == "150"
+
+
+def test_apply_settings_survives_a_rejection(page: Page, fake: Any) -> None:
+    error = {"code": "engine_gone", "context": {}}
+    _open(page, fake, {"get_settings": {"error": error}}, [])
+    text = page.evaluate(
+        """async () => {
+            document.documentElement.dataset.text = "100";
+            await CT_BRIDGE.applySettings();
+            return document.documentElement.dataset.text;
+        }"""
+    )
+
+    assert text == "100"
+
+
+def test_window_name_is_not_used(page: Page, fake: Any) -> None:
+    table = {"get_settings": {"settings": {"theme": "dark", "text_size": 100}}, "get_review": {}}
+    _open(page, fake, table, [])
+    page.evaluate(
+        """async () => {
+            window.CT = { applyTheme: () => {} };
+            const args = {
+                call: ["get_review", {}],
+                onEvent: ["progress", () => {}],
+                startEvents: [0],
+                saveFile: ["picked.txt"],
+                openLink: ["https://example.test"],
+            };
+            for (const [name, method] of Object.entries(CT_BRIDGE)) {
+                const answer = method(...(args[name] || []));
+                if (name === "startEvents") continue;
+                await answer;
+            }
+        }"""
+    )
+
+    assert page.evaluate("() => window.name") == ""
 
 
 def test_engine_gone_goes_to_the_error_page(page: Page, fake: Any) -> None:

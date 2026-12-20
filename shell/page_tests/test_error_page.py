@@ -27,6 +27,15 @@ def test_error_page_shows_code(page: Page, fake: Any) -> None:
     assert page.text_content("h1") == "The review couldn't be opened"
 
 
+def test_error_page_applies_settings(page: Page, fake: Any) -> None:
+    settings = {"theme": "dark", "text_size": 150}
+    fake(page, {"get_settings": {"settings": settings}}, [])
+    page.goto(ERROR_PAGE + "?code=engine_gone")
+
+    page.wait_for_function("() => document.documentElement.dataset.text === '150'")
+    assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
+
+
 def _reject_to_error_event(page: Page, method: str) -> None:
     """Make a real rejected bridge call, then fire the event the browser would.
 
