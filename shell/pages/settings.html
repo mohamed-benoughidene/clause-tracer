@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  .set-layout { display: grid; gap: 18px; max-width: 760px; }
+  .srow { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .srow:last-child { border-bottom: 0; }
+  .srow .text { flex: 1; min-width: 0; }
+  .srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; }
+  .mono-path { font: 500 12px/1.4 var(--mono); color: var(--text-2); }
+  .set-note { margin-top: 12px; }
+  #restart-text, #delete-count { color: var(--text-2); }
+</style>
+</head>
+<body data-no-tabs>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="home.html"><img class="on-light" src="assets/logo.svg" alt="Clause Tracer"><img class="on-dark" src="assets/logo-dark.svg" alt="Clause Tracer"></a>
+    <a class="logo-symbol" href="home.html"><img class="on-light" src="assets/symbol.svg" alt="Clause Tracer"><img class="on-dark" src="assets/symbol-dark.svg" alt="Clause Tracer"></a>
+    <a class="btn btn-primary btn-block" href="new-review.html"><svg class="icon"><use href="#i-plus"/></svg>New review</a>
+    <button class="search-commands" type="button"><svg class="icon"><use href="#i-search"/></svg><span>Search commands</span><kbd>Ctrl+K</kbd></button>
+    <nav class="nav" aria-label="Main">
+      <a href="home.html"><svg class="icon"><use href="#i-list"/></svg>Reviews</a>
+      <a href="playbooks.html"><svg class="icon"><use href="#i-book"/></svg>Playbooks</a>
+      <a href="customers.html"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+      <a href="settings.html" aria-current="page"><svg class="icon"><use href="#i-gear"/></svg>Settings</a>
+      <a href="help.html"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+    </nav>
+    <div class="sidebar-foot">
+      <p><svg class="icon"><use href="#i-key"/></svg>OpenRouter key saved</p>
+      <p><svg class="icon"><use href="#i-shield"/></svg>Private mode: On</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head"><div><h1 class="h1">Settings</h1></div></header>
+
+    <div class="notice" role="status" data-state="saved">Saved</div>
+    <div class="notice" role="status" data-state="restart"><span id="restart-text"></span></div>
+    <div class="notice warn" role="alert" data-state="model-cant"><svg class="icon"><use href="#i-warn"/></svg><span>This model can't do this step. Pick another model.</span></div>
+
+    <div class="set-layout">
+      <section class="card" id="general">
+        <h2 class="h2">General</h2>
+        <p class="small muted lede">How the app looks and when it speaks up.</p>
+        <div class="srow">
+          <div class="text"><p class="h3">Colours</p><p class="small muted">Follows your computer's setting.</p></div>
+          <div class="ctl">
+            <select class="input" id="theme" aria-label="Colours">
+              <option value="system">Match system</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+        </div>
+        <div class="srow">
+          <div class="text"><p class="h3">Text size</p></div>
+          <div class="ctl">
+            <select class="input" id="text-size" aria-label="Text size">
+              <option value="100">100%</option>
+              <option value="125">125%</option>
+              <option value="150">150%</option>
+              <option value="200">200%</option>
+            </select>
+          </div>
+        </div>
+        <div class="srow">
+          <div class="text"><label class="h3" for="notify-done">Notify when a review finishes</label><p class="small muted">Shows a notification when a review is done, even if you're in another window.</p></div>
+          <div class="ctl"><input class="toggle" type="checkbox" id="notify-done"></div>
+        </div>
+      </section>
+
+      <section class="card" id="ai">
+        <h2 class="h2">AI and key</h2>
+        <p class="small muted lede">The OpenRouter key, and which model does each step.</p>
+        <div class="srow">
+          <div class="text">
+            <p class="h3">OpenRouter key</p>
+            <p class="mono-path">saved in your password store</p>
+          </div>
+          <div class="ctl">
+            <button class="btn btn-sm" type="button" id="change-key" data-act="change-key">Change</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="remove-key" hidden>Remove</button>
+          </div>
+        </div>
+        <div class="srow">
+          <div class="text"><label class="h3" for="default-model">Model</label><p class="small muted">Which AI model does each step. The recommended one is already picked.</p></div>
+          <div class="ctl"><input class="input" id="default-model"></div>
+        </div>
+        <details id="models-details" class="set-note">
+          <summary>One model for each step</summary>
+          <div id="step-models"></div>
+        </details>
+      </section>
+
+      <section class="card" id="privacy">
+        <h2 class="h2">Privacy</h2>
+        <p class="small muted lede">What may leave this computer.</p>
+        <div class="srow">
+          <div class="text"><label class="h3" for="private-default">Private mode for new reviews</label><p class="small muted">Only providers that don't keep your contract. Reviews you've already started keep their own setting.</p></div>
+          <div class="ctl"><input class="toggle" type="checkbox" id="private-default"></div>
+        </div>
+        <div class="srow">
+          <div class="text"><label class="h3" for="send-notes">Send “why this matters” notes to the AI</label><p class="small muted">Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes.</p></div>
+          <div class="ctl"><input class="toggle" type="checkbox" id="send-notes"></div>
+        </div>
+      </section>
+
+      <section class="card" id="storage">
+        <h2 class="h2">Storage and data</h2>
+        <p class="small muted lede">Nothing is removed without asking first.</p>
+        <div class="srow">
+          <div class="text"><label class="h3" for="auto-delete-days">Delete reviews after no changes for</label></div>
+          <div class="ctl"><input class="input" type="number" min="1" id="auto-delete-days"> days</div>
+        </div>
+        <div class="srow">
+          <div class="text"><p class="h3">Where files are kept</p><p class="mono-path" id="data-dir"></p></div>
+        </div>
+        <div class="srow">
+          <div class="text"><p class="h3">Log level</p><p class="mono-path" id="log-level"></p></div>
+        </div>
+        <div class="srow">
+          <div class="text"><p class="h3">All reviews</p><p class="small muted">Playbooks, customers and the key stay.</p></div>
+          <div class="ctl"><button class="btn btn-sm" type="button" id="delete-all" data-act="delete-all">Delete all reviews</button></div>
+        </div>
+        <p id="delete-count"></p>
+      </section>
+
+      <section class="card" id="about">
+        <h2 class="h2">About</h2>
+        <p>Clause Tracer <span id="about-version"></span> · Functional Source License · Not legal advice.</p>
+        <button class="link" type="button" id="check-updates" data-act="check-updates">Check for updates (opens the release page in your browser)</button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="lower-autodelete" aria-labelledby="lower-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="lower-title"></h2>
+      <p class="muted" id="lower-count"></p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" id="lower-yes" data-act="lower-yes">Lower it</button></div>
+  </form>
+</dialog>
+
+<dialog id="delete-all-dialog" aria-labelledby="delete-all-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="delete-all-title">Delete every review?</h2>
+      <p class="muted">This removes every review on this computer, with its labels and notes. Your playbooks, customers and key stay. This can't be undone.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="delete-all-yes" data-act="delete-all-yes">Delete all reviews</button></div>
+  </form>
+</dialog>
+
+<dialog id="key-dialog" aria-labelledby="key-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="key-title">Change the OpenRouter key</h2>
+      <div class="field"><label for="key-input">New key</label><input class="input" id="key-input" type="password" autocomplete="off"><p class="small muted">It's checked with OpenRouter, then replaces the old one in your password store.</p></div>
+      <p id="key-error" role="alert"></p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="key-save" data-act="key-save">Check and save</button></div>
+  </form>
+</dialog>
+
+<dialog id="update-warning" aria-labelledby="update-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="update-title">Open a link?</h2>
+      <p class="muted">This link opens in your browser, outside Clause Tracer.</p>
+      <p class="mono-path">https://github.com/mohamed-benoughidene/clause-tracer/releases</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="update-continue" data-act="update-continue">Open link</button></div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/settings.js"></script>
+</body>
+</html>

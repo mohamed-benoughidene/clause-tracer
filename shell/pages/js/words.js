@@ -139,4 +139,8 @@ window.CT_TEXT = {
     name_unreadable: "The name holds characters Clause Tracer can't read.",
     name_too_long: "Enter a name of 100 characters or fewer.",
   },
+  settings: {
+    key_empty: "Paste your key first. It starts with sk-or-.",
+    key_rejected: "OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-.",
+  },
 };
