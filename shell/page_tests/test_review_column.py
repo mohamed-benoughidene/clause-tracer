@@ -290,3 +290,18 @@ def test_read_mark_survives_a_decision(page: Page, fake: Any, pages_root: Path) 
     page.wait_for_timeout(300)
     assert page.locator("#read-first li.read.is-read").count() == 1
     assert page.eval_on_selector("#read-first li button.btn-ghost", "e => e.disabled") is True
+
+
+def test_read_first_row_has_an_icon_and_a_wide_label(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    view = _view(_ready())
+    view["view"]["read_first"]["unedited_starter"] = True
+    _open(page, fake, pages_root, view)
+
+    row = page.locator("#read-first .warn-row")
+    assert row.locator("use").first.get_attribute("href") == "#i-book"
+    read_button = row.locator("button.btn").bounding_box()
+    label = row.locator("button:not(.btn)").bounding_box()
+    assert read_button is not None and label is not None
+    assert label["width"] > 2 * read_button["width"]

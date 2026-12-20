@@ -316,3 +316,23 @@ def test_no_review_query_goes_to_the_error_page(page: Page, fake: Any, pages_roo
     fake(page, {}, [])
     page.goto((pages_root / "review.html").as_uri())
     page.wait_for_url("**/error.html?code=unknown")
+
+
+def test_printed_number_is_not_shown_twice(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    split = review["review"]["derived"]["split"]
+    _open(page, fake, pages_root, review)
+
+    numbered = next(clause for clause in split if clause["number"] == "1.1")
+    block = page.locator("#c-1\\.1")
+    assert block.locator(".num").text_content() == numbered["number"]
+    assert str(block.locator(".text").text_content()).startswith("In this Agreement")
+
+
+def test_number_with_a_full_stop_is_not_shown_twice(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root)
+
+    text = page.locator("#c-1 .text").text_content()
+    assert str(text).startswith("Definitions and interpretation")

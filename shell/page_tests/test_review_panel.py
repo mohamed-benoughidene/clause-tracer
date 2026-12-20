@@ -371,3 +371,12 @@ def test_emoji_before_a_clause_and_an_evidence_span(
     assert page.eval_on_selector("#c-b .text", "element => element.textContent") == "Second."
     quote = page.eval_on_selector("#detail-body blockquote.quote", "element => element.textContent")
     assert quote == "Second."
+
+
+def test_clause_without_a_number_shows_only_its_heading(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root)
+
+    line = page.locator("#detail-body .evidence p").first.text_content()
+    assert line == "Development Services Agreement"

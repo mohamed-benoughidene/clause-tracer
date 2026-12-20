@@ -117,5 +117,19 @@
     goToError(reason && reason.code ? String(reason.code) : "unknown");
   });
 
-  window.CT_LIVE = { render, on, setStates, toast };
+  // A clause span often starts with the printed number, which the pages show in their own column.
+  // Give the index where the words start, or `start` when the span does not begin with the number.
+  // Hidden text is never skipped. Indexes are positions in the JavaScript string.
+  function bodyStart(source, start, end, number, hidden) {
+    const printed = number == null ? "" : String(number);
+    const text = source.slice(start, end);
+    if (!printed || !text.startsWith(printed)) return start;
+    const rest = /^[.):]?(?:\s+|$)/.exec(text.slice(printed.length));
+    if (!rest) return start;
+    const body = start + printed.length + rest[0].length;
+    const hides = (hidden || []).some(span => span.start < body && span.end > start);
+    return hides ? start : body;
+  }
+
+  window.CT_LIVE = { render, on, setStates, toast, bodyStart };
 })();

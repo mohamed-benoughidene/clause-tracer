@@ -401,6 +401,7 @@ html:is([data-text="150"], [data-text="200"]) {
 .label-list a[aria-current="true"] .what { color: var(--text); }
 .warn-row button { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; border: 0; padding: 0; background: none;
   text-align: left; cursor: pointer; color: var(--text); }
+.warn-row button.btn { flex: none; }
 .warn-row button > .icon:first-child { color: var(--unsure); }
 .warn-row .what { flex: 1; color: var(--text); }
 .warn-row.is-read .what, .warn-row.is-read button > .icon:first-child { color: var(--text-3); }

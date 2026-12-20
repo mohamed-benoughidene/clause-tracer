@@ -115,6 +115,13 @@
     return clauses().find(clause => clause.id === clauseId) || null;
   }
 
+  // "§ 4.1 · Fees", or only the heading when the clause has no number. Never the internal id.
+  function clauseTitle(clause) {
+    if (!clause) return "";
+    const number = clause.number ? "§ " + clause.number : "";
+    return [number, clause.heading || ""].filter(Boolean).join(" · ");
+  }
+
   function positionOf(positionId) {
     return state.positions.find(position => position.position_id === positionId) || null;
   }
@@ -156,8 +163,9 @@
     const number = make("span", "num");
     number.textContent = clause.number == null ? "" : String(clause.number);
     const text = make("span", "text");
-    const start = utf16(clause.span.start);
     const end = utf16(clause.span.end);
+    const start = CT_LIVE.bodyStart(source, utf16(clause.span.start), end, clause.number, hidden);
+    block.dataset.start = String(start);
     let cursor = start;
     for (const span of hidden) {
       if (span.end <= start || span.start >= end) continue;
@@ -364,7 +372,7 @@
       link.href = "#" + clauseElementId(item.clause_id);
       const number = make("span", "mono");
       const clause = clauseOf(item.clause_id);
-      number.textContent = "§ " + (clause && clause.number ? clause.number : item.clause_id);
+      number.textContent = clause && clause.number ? "§ " + clause.number : (clause && clause.heading) || "";
       const what = make("span", "what");
       const type = make("strong");
       type.textContent = item.clause_type;
@@ -458,12 +466,12 @@
     list.replaceChildren();
     const readFirst = state.view.read_first || {};
     const rows = [];
-    if (readFirst.hidden_text) rows.push(["warn-hidden", "1 piece of hidden text"]);
+    if (readFirst.hidden_text) rows.push(["warn-hidden", "1 piece of hidden text", "i-eye-off"]);
     for (const name of readFirst.unloaded_documents || []) {
-      rows.push(["doc-missing", name + " not loaded"]);
+      rows.push(["doc-missing", name + " not loaded", "i-doc"]);
     }
-    if (readFirst.unedited_starter) rows.push(["warn-starter", "Example playbook, unedited"]);
-    for (const [stateName, text] of rows) {
+    if (readFirst.unedited_starter) rows.push(["warn-starter", "Example playbook, unedited", "i-book"]);
+    for (const [stateName, text, icon] of rows) {
       state.states.add(stateName);
       const key = stateName + "|" + text;
       const row = make("li", "warn-row");
@@ -481,7 +489,7 @@
         state.readRows.add(key);
         markRead(row, read);
       });
-      button.append(what, mark);
+      button.append(svgIcon(icon, "icon"), what, mark);
       row.append(button, read);
       list.append(row);
     }
@@ -577,12 +585,11 @@
     for (const evidence of position.evidence || []) {
       const clause = clauseOf(evidence.clause_id);
       const line = make("p", "small faint");
-      line.textContent =
-        "§ " + (clause && clause.number ? clause.number : evidence.clause_id) +
-        (clause && clause.heading ? " · " + clause.heading : "");
+      line.textContent = clauseTitle(clause);
       const quote = make("blockquote", "quote " + (SHORT[position.level] || ""));
       quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
-      evidenceBlock.append(line, quote);
+      if (line.textContent) evidenceBlock.append(line);
+      evidenceBlock.append(quote);
     }
     card.append(evidenceBlock);
     for (const part of known) card.append(partElement(part.part, part.text));
@@ -675,7 +682,8 @@
     block.scrollIntoView();
     const text = block.querySelector(".text");
     if (!text) return;
-    const origin = utf16(clause.span.start);
+    // The first character the block shows, which may come after the printed number.
+    const origin = Number(block.dataset.start);
     const from = utf16(start) - origin;
     const to = utf16(end) - origin;
     const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
