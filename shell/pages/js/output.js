@@ -11,7 +11,8 @@
     ticks: new Set(),
     tone: "friendly",
     states: new Set(),
-    report: { format: "summary" },
+    report: { format: "summary", path: "" },
+    reviewName: "",
   };
 
   function byId(id) {
@@ -243,6 +244,95 @@
     byId("rewrite-ai-dialog").close();
   }
 
+  function setFormat(name) {
+    state.report.format = name;
+    for (const button of document.querySelectorAll("[data-report]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.report === name));
+    }
+    byId("report-full").hidden = name !== "full";
+  }
+
+  function suggestedName() {
+    const cleaned = String(state.reviewName || "review")
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    const name = cleaned || "review";
+    return name + (state.report.format === "full" ? "-full.pdf" : "-summary.pdf");
+  }
+
+  function noticeWords(notice) {
+    if (notice === "report_notice") return words("report_notice");
+    if (notice === "report_unchecked") {
+      const left = Math.max(Number(state.view.total || 0) - Number(state.view.checked || 0), 0);
+      return words("report_unchecked", { count: left });
+    }
+    if (notice === "report_glyphs") return words("report_glyphs");
+    return null;
+  }
+
+  function showReport(answer) {
+    CT.toast("Saved");
+    const lines = byId("report-lines");
+    const unknown = byId("report-unknown");
+    lines.replaceChildren();
+    unknown.replaceChildren();
+    for (const notice of answer.notices || []) {
+      const text = noticeWords(notice);
+      const row = make("li");
+      if (text === null) {
+        row.textContent = String(notice);
+        unknown.append(row);
+      } else {
+        row.textContent = text;
+        lines.append(row);
+      }
+    }
+    byId("report-details").hidden = unknown.children.length === 0;
+  }
+
+  function showReportError(code) {
+    const line = byId("report-error");
+    if (code === "report_not_ready") {
+      line.textContent = words("report_not_ready", { id: reviewId });
+    } else {
+      const path = state.report.path;
+      const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : path;
+      line.textContent = words("report_folder_missing", { folder });
+    }
+    line.hidden = false;
+  }
+
+  async function buildReport(path, force) {
+    try {
+      const answer = await call("build_report", {
+        review_id: reviewId,
+        output: path,
+        format: state.report.format,
+        include_notes: byId("include-notes").checked,
+        force,
+      });
+      if (answer) showReport(answer);
+    } catch (error) {
+      const code = error && error.code;
+      if (code === "report_exists" && !force) {
+        state.report.path = path;
+        byId("replace-report").showModal();
+        return;
+      }
+      if (code === "report_folder_missing" || code === "report_not_ready") {
+        showReportError(code);
+        return;
+      }
+      goToError(code || "unknown");
+    }
+  }
+
+  async function saveReport() {
+    const path = await CT_BRIDGE.saveFile(suggestedName());
+    if (!path) return;
+    await buildReport(String(path), false);
+  }
+
   function drawUnchecked() {
     const checked = Number(state.view.checked || 0);
     const total = Number(state.view.total || 0);
@@ -256,6 +346,9 @@
   async function load() {
     const view = await call("get_review_view", { review_id: reviewId });
     state.view = (view && view.view) || {};
+    const review = await call("get_review", { review_id: reviewId });
+    state.reviewName = (((review || {}).review || {}).row || {}).name || "";
+    byId("report-name").textContent = state.reviewName;
     const message = await call("get_message", { review_id: reviewId });
     await applyMessage(message, true, { names: true });
     drawUnchecked();
@@ -301,6 +394,27 @@
     });
     byId("rewrite-use").addEventListener("click", () => {
       void useRewrite();
+    });
+    for (const button of document.querySelectorAll("[data-report]")) {
+      button.addEventListener("click", () => {
+        setFormat(button.dataset.report);
+      });
+    }
+    byId("include-notes").addEventListener("change", () => {
+      byId("report-notes").hidden = !byId("include-notes").checked;
+    });
+    byId("save-pdf").addEventListener("click", () => {
+      void saveReport();
+    });
+    byId("both-save-pdf").addEventListener("click", () => {
+      void saveReport();
+    });
+    byId("open-report").addEventListener("click", () => {
+      byId("tab-report").click();
+    });
+    byId("replace-report-yes").addEventListener("click", () => {
+      byId("replace-report").close();
+      void buildReport(state.report.path, true);
     });
   }
 

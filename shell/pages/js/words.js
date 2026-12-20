@@ -117,5 +117,10 @@ window.CT_TEXT = {
     unchecked: "[n] positions aren't checked yet.",
     rewrite_failed: "The rewrite didn't pass the check. The message stays as it is.",
     rewrite_count: "[n] new personal details. Check them on the Review screen first.",
+    report_notice: "This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.",
+    report_unchecked: "Not checked yet: [count].",
+    report_glyphs: "The report font can't draw some of the characters in this report. They show as a replacement mark.",
+    report_not_ready: "Review [id] hasn't finished its steps, so it has no report yet.",
+    report_folder_missing: "The folder [folder] doesn't exist. Make it first, or choose another file.",
   },
 };
