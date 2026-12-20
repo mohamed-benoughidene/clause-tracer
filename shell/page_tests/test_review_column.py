@@ -218,7 +218,11 @@ def test_not_covered_tick_calls_mark_read(page: Page, fake: Any, pages_root: Pat
     page.check("#grey-read")
     page.wait_for_timeout(100)
     calls = [call for call in _calls(page) if call["method"] == "mark_read"]
-    assert calls and calls[-1]["params"] == {"review_id": REVIEW_ID, "read": True}
+    assert calls and calls[-1]["params"] == {
+        "review_id": REVIEW_ID,
+        "position_id": "1",
+        "read": True,
+    }
 
 
 def test_missing_tab_lists_searches(page: Page, fake: Any, pages_root: Path) -> None:

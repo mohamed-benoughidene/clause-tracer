@@ -311,11 +311,16 @@
   }
 
   async function markNotCovered(read) {
-    const answer = await CT_BRIDGE.call("mark_read", { review_id: reviewId, read: read });
+    const answer = await CT_BRIDGE.call("mark_read", {
+      review_id: reviewId,
+      position_id: state.positions.length ? state.positions[0].position_id : "",
+      read: read,
+    });
     state.view.not_covered_read = Boolean(read);
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
+    setDone(answer.status === "done");
   }
 
   function drawMissing() {
