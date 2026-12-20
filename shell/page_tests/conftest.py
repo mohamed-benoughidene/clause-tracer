@@ -16,8 +16,11 @@ Fake = Callable[[Page, Any, list[dict[str, Any]]], None]
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     # Every test here runs a page in a browser, and Playwright reaches its
-    # browser over a socket, which `--disable-socket` would stop.
+    # browser over a socket, which `--disable-socket` would stop. This hook gets
+    # every collected test of the session, so only the tests of this folder are marked.
     for item in items:
+        if HERE not in Path(str(item.path)).resolve().parents:
+            continue
         item.add_marker(pytest.mark.pages)
         item.add_marker(pytest.mark.enable_socket)
 
