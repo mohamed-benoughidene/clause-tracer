@@ -158,8 +158,13 @@ def test_every_bound_element_stays_text(page: Page, fake: Any, name: str) -> Non
     fake(page, hostile(FIXTURES), hostile(EVENTS))
     page.add_init_script(HOLD_CHECK_KEY)
     stay_on_the_first_page(page)
-    page.goto((PAGES_DIR / name).as_uri())
+    # The review page leaves for the error page while it still loads when it has no
+    # review id, which WebKit never reports as loaded. With an id it also draws the data.
+    query = "?review=00000000000000000000000000000001" if name == "review.html" else ""
+    page.goto((PAGES_DIR / name).as_uri() + query)
     page.wait_for_timeout(300)
+    if name == "review.html":
+        assert page.locator("#sheets .clause").count() == 1
 
     assert page.evaluate("() => window.hit") is None
     assert (
