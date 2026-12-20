@@ -8,16 +8,20 @@ Effects: starts the engine, opens the window and stops the engine at the end.
 
 import argparse
 import sys
-from collections.abc import Sequence
+import threading
+import time
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final
 
+from clause_tracer_shell import selftest
 from clause_tracer_shell.api import Api
 from clause_tracer_shell.client import EngineClient
 from clause_tracer_shell.lifecycle import Shell, engine_command
 from clause_tracer_shell.window import BrowserOpener, PortDialogs, PywebviewWindow
 
 PAGES_ROOT: Final = Path(__file__).resolve().parents[1] / "pages"
+SELFTEST_WAIT_SECONDS: Final = 90.0
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -28,6 +32,21 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--saved-replies", type=Path, help="run on saved replies instead of AI")
     parser.add_argument("--data-dir", type=Path, help="keep the app's data in this folder")
     return parser.parse_args(argv)
+
+
+def _constant(value: str) -> Callable[[], str]:
+    return lambda: value
+
+
+def _selftest_when_ready(api: Api, port: PywebviewWindow) -> None:
+    """Run the self test once the boot page is the page in the window (a test hook)."""
+    deadline = time.monotonic() + SELFTEST_WAIT_SECONDS
+    while time.monotonic() < deadline:
+        url = port.current_url()
+        if url.endswith("boot.html"):
+            selftest.run(api, url=_constant(url), close=port.destroy)
+            return
+        time.sleep(0.1)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -49,6 +68,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     def run() -> None:
         nonlocal code
+        if selftest.enabled(args.saved_replies):
+            threading.Thread(target=_selftest_when_ready, args=(api, port), daemon=True).start()
         code = shell.run()
 
     webview.start(run, http_server=False, private_mode=True, debug=False)

@@ -1,0 +1,102 @@
+"""The self test that the real-window test drives through the same bridge as the page.
+
+Input:   the bridge facade, and the environment: CT_SHELL_SELFTEST_OUT (the result
+         file) and CT_SHELL_SELFTEST_CONTRACT (the contract to read).
+Output:  `{"ok": true}` in the result file, or `{"ok": false, "error": ...}`.
+Raises:  nothing: a failed step is written to the result file.
+Effects: runs a whole review on saved replies and writes one file.
+"""
+
+import json
+import os
+import time
+import uuid
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Final
+
+from clause_tracer_shell.api import Api
+
+RUN_SECONDS: Final = 180.0
+
+
+def enabled(saved_replies: Path | None) -> bool:
+    """True only when the test asks for it and the engine runs on saved replies."""
+    return saved_replies is not None and os.environ.get("CT_SHELL_SELFTEST") == "1"
+
+
+def _call(api: Api, method: str, params: dict[str, object]) -> Mapping[str, object]:
+    answer = api.call(method, params)
+    if not answer.get("ok"):
+        raise RuntimeError(f"{method}: {answer.get('error')}")
+    result = answer.get("result")
+    return result if isinstance(result, Mapping) else {}
+
+
+def _wait_ready(api: Api, after: int) -> int:
+    deadline = time.monotonic() + RUN_SECONDS
+    while True:
+        if time.monotonic() > deadline:
+            raise RuntimeError("no review_ready event")
+        answer = api.next_events(after)
+        events = answer.get("events")
+        last = answer.get("last")
+        after = last if isinstance(last, int) else after
+        if isinstance(events, list) and any(
+            isinstance(event, Mapping) and event.get("event") == "review_ready"
+            for event in events
+        ):
+            return after
+
+
+def _journey(api: Api) -> None:
+    contract = os.environ.get("CT_SHELL_SELFTEST_CONTRACT")
+    if contract is None:
+        raise RuntimeError("CT_SHELL_SELFTEST_CONTRACT is not set")
+    review_id = uuid.uuid4().hex
+    _call(api, "create_draft", {"review_id": review_id, "path": contract})
+    _call(api, "update_draft", {"review_id": review_id, "confirm": True})
+    _call(api, "start_review", {"review_id": review_id})
+    _wait_ready(api, 0)
+    view = _call(api, "get_review_view", {"review_id": review_id}).get("view")
+    if not isinstance(view, Mapping):
+        raise RuntimeError("get_review_view gave no view")
+    positions = view.get("positions")
+    for position in positions if isinstance(positions, list) else []:
+        if not isinstance(position, Mapping):
+            continue
+        _call(
+            api,
+            "set_label",
+            {
+                "review_id": review_id,
+                "position_id": position["position_id"],
+                "decision": "looks_right",
+            },
+        )
+    checked_view = _call(api, "get_review_view", {"review_id": review_id}).get("view")
+    if not isinstance(checked_view, Mapping) or checked_view.get("total") != checked_view.get(
+        "checked"
+    ):
+        raise RuntimeError("not every position is checked")
+
+
+def run(
+    api: Api,
+    *,
+    url: Callable[[], str] | None = None,
+    close: Callable[[], None] | None = None,
+) -> None:
+    """Run the journey, write the result, and close the window."""
+    out = Path(os.environ["CT_SHELL_SELFTEST_OUT"])
+    try:
+        _journey(api)
+        result: dict[str, object] = {"ok": True}
+        if url is not None:
+            result["url"] = url()
+    except Exception as error:
+        result = {"ok": False, "error": str(error)}
+    finally:
+        out.write_bytes(json.dumps(result).encode("utf-8"))
+        if close is not None:
+            close()

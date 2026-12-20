@@ -95,6 +95,9 @@ class PywebviewWindow:
     def show_when_ready(self, timeout: float) -> bool:
         return self._ready.wait(timeout)
 
+    def current_url(self) -> str:
+        return str(self._window.get_current_url() or "")
+
     def destroy(self) -> None:
         self._window.destroy()
 
