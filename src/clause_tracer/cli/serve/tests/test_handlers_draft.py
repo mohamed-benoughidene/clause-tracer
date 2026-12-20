@@ -107,6 +107,17 @@ def test_neither_is_refused(tmp_path: Path) -> None:
     assert raised.value.context == {"field": "path"}
 
 
+@pytest.mark.parametrize(("params", "field"), [({"path": ""}, "path"), ({"text": ""}, "text")])
+def test_empty_path_or_text_is_bad_params(
+    tmp_path: Path, params: dict[str, object], field: str
+) -> None:
+    with _context(tmp_path) as context, pytest.raises(Fault) as raised:
+        create_draft(context, {"review_id": _new_id(), **params})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert raised.value.context == {"field": field}
+
+
 def test_pasted_text_over_the_word_limit_is_refused(tmp_path: Path) -> None:
     text = "word " * 50_001
     with _context(tmp_path) as context, pytest.raises(InputTooLargeError) as raised:

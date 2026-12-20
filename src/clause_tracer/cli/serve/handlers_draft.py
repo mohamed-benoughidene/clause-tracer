@@ -165,6 +165,8 @@ def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
     text = optional_str(params, "text")
     if (path is None) == (text is None):
         raise Fault(FRAMING_BAD_PARAMS, {"field": "path"})
+    if path == "" or text == "":
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "path" if path == "" else "text"})
     playbook_id = PlaybookId(optional_str(params, "playbook_id") or str(STARTER_ID))
     parties = _parties(params, review_id)
     engine = context.engine

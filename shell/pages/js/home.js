@@ -120,6 +120,8 @@
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     await load();
-    void CT_BRIDGE.startEvents(CT_BRIDGE.afterFromUrl() ?? 0);
+    const fromUrl = CT_BRIDGE.afterFromUrl();
+    const after = fromUrl === null ? await window.pywebview.api.event_position() : fromUrl;
+    void CT_BRIDGE.startEvents(after);
   })();
 })();

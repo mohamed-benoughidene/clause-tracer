@@ -97,6 +97,7 @@
     window.location.href = "error.html?code=" + encodeURIComponent(String(code));
   }
 
+  // Returns true when the draft was made, false when it ended in an error state.
   async function makeDraft(source) {
     state.reviewId = makeReviewId();
     const params = Object.assign({ review_id: state.reviewId }, source);
@@ -105,9 +106,20 @@
       await CT_BRIDGE.call("create_draft", params);
       const review = await CT_BRIDGE.call("get_review", { review_id: state.reviewId });
       applyDraft(review);
+      return true;
     } catch (error) {
       applyError(error.code, error.context || {});
+      return false;
     }
+  }
+
+  // After a pasted draft is made, the page shows the file, as after a picked file.
+  function leavePasteAfterDraft() {
+    pasteMode = false;
+    document.getElementById("paste-panel").hidden = true;
+    document.querySelector(".dropzone").hidden = true;
+    document.getElementById("file-panel").hidden = false;
+    sync();
   }
 
   function showPaste(on) {
@@ -272,7 +284,8 @@
       if (pasteMode) {
         const text = document.getElementById("paste-inline").value;
         if (!text.trim()) return;
-        await makeDraft({ text: text });
+        const made = await makeDraft({ text: text });
+        if (made) leavePasteAfterDraft();
         return;
       }
       if (!state.reviewId) return;

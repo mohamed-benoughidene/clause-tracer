@@ -16,8 +16,9 @@ from clause_tracer_shell.wire import encode_request
 
 EVENT_WAIT_SECONDS: Final = 25.0
 MAX_EVENT_POSITION: Final = 2_000_000_000
-# Only the line's length matters here, so the id is short and fixed.
-_PROBE_REQUEST_ID: Final = "probe"
+# Only the line's length matters here. The id is longer than any real client id
+# (those look like "c123456"), so a line that passes the probe also fits on the wire.
+_PROBE_REQUEST_ID: Final = "c" + "9" * 12
 
 
 class Dialogs(Protocol):

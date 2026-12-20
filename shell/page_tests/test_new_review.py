@@ -1,12 +1,18 @@
 """Page tests for New review: the file, the playbook and the warnings (S12B-M3-T5)."""
 
+import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
 from playwright.sync_api import Page
 
-PAGE = (Path(__file__).resolve().parent.parent / "pages" / "new-review.html").as_uri()
+PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
+PAGE = (PAGES_DIR / "new-review.html").as_uri()
+CHECK_STUB = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Check</title></head>'
+    "<body></body></html>"
+)
 STARTER = {
     "id": "starter-freelancer-v1",
     "name": "Freelancer service agreement",
@@ -174,6 +180,28 @@ def test_paste_tab_sends_text(page: Page, fake: Any) -> None:
 
     calls = _calls(page, "create_draft")
     assert calls[0]["params"]["text"] == "A contract, pasted."
+
+
+def test_paste_continue_then_continue_confirms_the_draft(
+    tmp_path: Path, page: Page, fake: Any
+) -> None:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    (root / "contract-check.html").write_text(CHECK_STUB, encoding="utf-8")
+    fake(page, _table(), [])
+    page.goto((root / "new-review.html").as_uri())
+    page.wait_for_selector('[data-state~="no-file"].on')
+
+    page.click('.segmented [data-act="mode-paste"]')
+    page.fill("#paste-inline", "A contract, pasted.")
+    page.click('[data-act="continue"]')
+    page.wait_for_function("() => !document.getElementById('file-panel').hidden")
+
+    review_id = _calls(page, "create_draft")[0]["params"]["review_id"]
+    assert len(_calls(page, "create_draft")) == 1
+    page.click('[data-act="continue"]')
+    # The page leaves only after update_draft succeeds, so the call log is gone by then.
+    page.wait_for_url("**/contract-check.html?review=" + review_id)
 
 
 def test_offline_state(page: Page, fake: Any) -> None:

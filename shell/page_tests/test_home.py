@@ -108,6 +108,14 @@ def test_resume_goes_to_running_with_the_saved_position(
     page.wait_for_url("**/running.html?review=00000000000000000000000000000001&after=7")
 
 
+def test_home_starts_events_at_the_current_position(page: Page, fake: Any) -> None:
+    events = [{"seq": 7, "event": "auto_deleted"}]
+    _open(page, fake, [_entry(1, "draft")], events)
+    page.wait_for_function("() => window.__fake.nextEvents.length > 0")
+
+    assert page.evaluate("() => window.__fake.nextEvents[0]") == 7
+
+
 def test_offline_state(page: Page, fake: Any) -> None:
     _open(page, fake, [_entry(1, "draft")])
     page.context.set_offline(True)
@@ -128,7 +136,7 @@ def test_auto_delete_notice_within_three_days(page: Page, fake: Any) -> None:
 def test_auto_deleted_event_reloads_the_list(page: Page, fake: Any) -> None:
     events = [{"seq": 1, "event": "auto_deleted"}]
     fake(page, {"list_reviews": {"reviews": [_entry(1, "draft")]}}, events)
-    page.goto(HOME)
+    page.goto(HOME + "?after=0")
 
     page.wait_for_function(
         "() => window.__fake.calls.filter(call => call.method === 'list_reviews').length >= 2"
