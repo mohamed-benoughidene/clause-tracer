@@ -26,7 +26,9 @@
       can_delete: !entry.starter,
       customer_text: customerName(entry.customer_id),
       positions_text: positions + (positions === 1 ? " position" : " positions"),
-      edit_href: "playbook-editor.html?id=" + encodeURIComponent(String(entry.id)),
+      edit_href: entry.starter
+        ? "starter-preview.html"
+        : "playbook-editor.html?id=" + encodeURIComponent(String(entry.id)),
     });
   }
 
@@ -117,9 +119,7 @@
       CT_LIVE.setStates(["import-failed"]);
       return;
     }
-    await load();
-    CT_LIVE.render(document.body, { imported_text: "Imported " + String(entry.name) });
-    CT_LIVE.setStates(["imported"]);
+    window.location.href = "import-preview.html?id=" + encodeURIComponent(String(entry.id));
   });
 
   CT_LIVE.on("export", async function (element, id) {
@@ -167,9 +167,18 @@
     show();
   });
 
+  function importedId() {
+    return new URLSearchParams(window.location.search).get("imported") || "";
+  }
+
   void (async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     await Promise.all([load(), loadCustomers()]);
+    const id = importedId();
+    const entry = id ? entries.find(one => one.id === id) : null;
+    if (!entry) return;
+    CT_LIVE.render(document.body, { imported_text: "Imported " + String(entry.name) });
+    CT_LIVE.setStates(["imported"]);
   })();
 })();

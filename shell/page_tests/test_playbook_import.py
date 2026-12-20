@@ -64,12 +64,24 @@ def test_import_calls_the_engine_with_the_path(page: Page, fake: Any) -> None:
         {"list_playbooks": {"playbooks": []}, "import_playbook": _entry()},
         (PAGES_DIR / "playbooks.html").as_uri(),
     )
-    page.click('.page-head [data-act="import"]')
-    page.wait_for_function(
-        "() => window.__fake.calls.some(call => call.method === 'import_playbook')"
+    sent: list[tuple[str, Any]] = []
+    page.expose_function("record_call", lambda method, params: sent.append((method, params)))
+    page.evaluate(
+        """() => {
+            const bridge = window.CT_BRIDGE;
+            const original = bridge.call;
+            bridge.call = async (method, params) => {
+                await window.record_call(method, params);
+                return original(method, params);
+            };
+        }"""
     )
+    page.click('.page-head [data-act="import"]')
+    page.wait_for_url(lambda url: "import-preview.html" in url)
 
-    assert _calls(page, "import_playbook")[0]["params"] == {"path": "/tmp/picked.txt"}
+    assert [params for method, params in sent if method == "import_playbook"] == [
+        {"path": "/tmp/picked.txt"}
+    ]
 
 
 def test_import_ok_state(page: Page, fake: Any) -> None:
@@ -80,12 +92,59 @@ def test_import_ok_state(page: Page, fake: Any) -> None:
         (PAGES_DIR / "playbooks.html").as_uri(),
     )
     page.click('.page-head [data-act="import"]')
+    page.wait_for_url(lambda url: "import-preview.html?id=" + f"{1:032x}" in url)
+
+    assert page.url.endswith("import-preview.html?id=" + f"{1:032x}")
+
+
+def test_imported_state_shows_on_the_list(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry()]}, "list_customers": {"customers": []}},
+        (PAGES_DIR / "playbooks.html").as_uri() + f"?imported={1:032x}",
+    )
     page.wait_for_function(
         """() => document.querySelector('[data-state="imported"]').classList.contains("on")"""
     )
 
-    assert "Design retainer" in (page.locator('[data-state="imported"]').text_content() or "")
-    assert len(_calls(page, "list_playbooks")) == 2
+    text = page.locator('[data-state="imported"]').text_content() or ""
+    assert "Imported Design retainer" in text
+
+
+def test_keep_it_leads_to_the_list_with_the_imported_state(page: Page, fake: Any) -> None:
+    table = {"get_playbook": {"file": json.dumps(PLAYBOOK)}}
+    _open(page, fake, table, (PAGES_DIR / "import-preview.html").as_uri() + f"?id={1:032x}")
+    page.wait_for_selector("tbody tr")
+
+    assert page.get_attribute("#import-button", "href") == (
+        "playbooks.html?imported=" + f"{1:032x}"
+    )
+
+
+def test_starter_edit_opens_the_preview(page: Page, fake: Any) -> None:
+    starter = dict(_entry("Freelancer starter", 9), starter=True)
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [starter]}, "list_customers": {"customers": []}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+    page.wait_for_selector(f'article[data-id="{9:032x}"]')
+
+    edit = page.locator(f'article[data-id="{9:032x}"] a.btn-sm')
+    assert edit.get_attribute("href") == "starter-preview.html"
+
+
+def test_create_blank_is_not_offered(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": []}, "list_customers": {"customers": []}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+
+    assert page.locator("a", has_text="Create blank").count() == 0
 
 
 def test_playbook_format_error_state(page: Page, fake: Any) -> None:

@@ -81,6 +81,10 @@
       positions.length +
       (positions.length === 1 ? " position" : " positions");
     CT_LIVE.render(document.body, { positions: positions.map(shape) });
+    document.getElementById("import-button").setAttribute(
+      "href",
+      "playbooks.html?imported=" + encodeURIComponent(id)
+    );
   }
 
   void (async function () {
