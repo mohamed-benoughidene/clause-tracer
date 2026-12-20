@@ -5,8 +5,9 @@ Output:  one result object for each handler.
 Effects: AI calls for a rewrite, and saved suggestions or message state.
 """
 
+import dataclasses
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -57,7 +58,13 @@ from clause_tracer.core import (
     Tone,
     canonical_json_bytes,
 )
-from clause_tracer.outputs import AskItem, MessageTemplates, load_message_templates
+from clause_tracer.outputs import (
+    AskItem,
+    AskKind,
+    MessageTemplates,
+    item_key,
+    load_message_templates,
+)
 
 _MAX_INSTRUCTION = 1_000
 _MAX_MESSAGE = 50_000
@@ -246,7 +253,7 @@ def _state(
     ticks: frozenset[str] | None = None,
     to_name: str | None | object = _UNSET,
     from_name: str | None | object = _UNSET,
-) -> MessageState:
+) -> tuple[MessageState, bool]:
     store = context.engine.store
     review_id = parts.row.review_id
     stored = store.load_message_state(review_id)
@@ -255,8 +262,11 @@ def _state(
         (tone is not None, ticks is not None, to_name is not _UNSET, from_name is not _UNSET)
     )
     stale = stored is None or labels_changed(stored, items)
-    if stored is not None and not stale and not asked_change:
-        return stored
+    if stored is not None and not asked_change:
+        # No choice from the user: keep the saved text. A stale one is shown
+        # with rebuilt True, and is not saved, until the user chooses.
+        return stored, stale
+    rebuilt = stale or asked_change
     stored_to_name = stored.to_name if stored is not None else None
     stored_from_name = stored.from_name if stored is not None else None
     chosen_to_name = to_name if isinstance(to_name, str) or to_name is None else stored_to_name
@@ -278,7 +288,34 @@ def _state(
     except ValueError:
         raise Fault(FRAMING_BAD_PARAMS, {"field": "ticks"}) from None
     store.save_message_state(state)
-    return state
+    return state, rebuilt
+
+
+def _listed_items(items: Sequence[AskItem]) -> list[dict[str, object]]:
+    """The items the message can list: every suggestion, and the rest that are not preferred."""
+
+    return [
+        {
+            "key": item_key(item),
+            "kind": item.kind.value,
+            "position_id": str(item.position_id),
+            "clause_id": item.clause_id,
+            "clause_number": item.clause_number,
+            "document": item.document,
+            "topic": item.topic,
+            "level": item.level.value,
+        }
+        for item in items
+        if item.kind is AskKind.SUGGESTION or item.level is not Level.PREFERRED
+    ]
+
+
+def _take_pending(context: Context) -> MessageState | None:
+    """The rewritten message the user has not accepted yet; it is cleared here."""
+
+    pending = context.session.pending_message
+    context.session.pending_message = None
+    return pending
 
 
 def get_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -286,11 +323,17 @@ def get_message(context: Context, params: Mapping[str, object]) -> Mapping[str, 
 
     review_id = need_review_id(params)
     parts = _ready_parts(context, review_id)
+    _take_pending(context)
     stored = context.engine.store.load_message_state(review_id)
     fallback = stored.tone if stored is not None else Tone.FRIENDLY
     asked_tone = _tone(params, fallback) if params.get("tone") is not None else None
-    state = _state(context, parts, tone=asked_tone)
-    return {"message": _message_json(state)}
+    state, rebuilt = _state(context, parts, tone=asked_tone)
+    _label_items, items = _checklist(context, parts)
+    return {
+        "message": _message_json(state),
+        "rebuilt": rebuilt and stored is not None,
+        "items": _listed_items(items),
+    }
 
 
 def edit_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -301,10 +344,26 @@ def edit_message(context: Context, params: Mapping[str, object]) -> Mapping[str,
     if len(text) > _MAX_MESSAGE:
         raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
     parts = _ready_parts(context, review_id)
-    state = _state(context, parts)
+    pending = _take_pending(context)
+    if pending is not None and pending.review_id == review_id and text == pending.text.text:
+        # The user takes the rewritten text: only now is it saved, as the AI's wording.
+        taken = dataclasses.replace(pending, changed_at=context.env.clock.now())
+        context.engine.store.save_message_state(taken)
+        _label_items, items = _checklist(context, parts)
+        return {
+            "message": _message_json(taken),
+            "rebuilt": False,
+            "items": _listed_items(items),
+        }
+    state, rebuilt = _state(context, parts)
     edited = edit_message_text(state, text, context.env.clock.now())
     context.engine.store.save_message_state(edited)
-    return {"message": _message_json(edited)}
+    _label_items, items = _checklist(context, parts)
+    return {
+        "message": _message_json(edited),
+        "rebuilt": rebuilt,
+        "items": _listed_items(items),
+    }
 
 
 def build_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -312,9 +371,10 @@ def build_message(context: Context, params: Mapping[str, object]) -> Mapping[str
 
     review_id = need_review_id(params)
     parts = _ready_parts(context, review_id)
+    _take_pending(context)
     stored = context.engine.store.load_message_state(review_id)
     fallback = stored.tone if stored is not None else Tone.FRIENDLY
-    state = _state(
+    state, rebuilt = _state(
         context,
         parts,
         tone=_tone(params, fallback),
@@ -322,7 +382,12 @@ def build_message(context: Context, params: Mapping[str, object]) -> Mapping[str
         to_name=optional_str(params, "to_name") if "to_name" in params else _UNSET,
         from_name=optional_str(params, "from_name") if "from_name" in params else _UNSET,
     )
-    return {"message": _message_json(state)}
+    _label_items, items = _checklist(context, parts)
+    return {
+        "message": _message_json(state),
+        "rebuilt": rebuilt,
+        "items": _listed_items(items),
+    }
 
 
 def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -335,7 +400,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
     require_ai(context.env, context.engine)
     gathered = _gather(context, review_id)
     label_items, _items = _checklist(context, gathered.parts)
-    state = _state(context, gathered.parts)
+    state, _rebuilt = _state(context, gathered.parts)
     result = rewrite_message_with_ai(
         review_id=review_id,
         label_items=label_items,
@@ -351,9 +416,12 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
         deps=context.engine.deps,
         detector=_detector_for(context.env, context.engine, review_id),
         cancel=context.env.new_cancel_flag(),
+        save=False,
     )
     if isinstance(result, MessageRewritten):
+        context.session.pending_message = result.state
         return {"result": "rewritten", "before": result.before, "after": result.after}
+    context.session.pending_message = None
     if isinstance(result, MessageNotAllowed):
         return {"result": "not_allowed", "reason": result.reason.value}
     if isinstance(result, MessageRewriteFailed):

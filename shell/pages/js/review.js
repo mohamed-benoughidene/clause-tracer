@@ -46,6 +46,12 @@
     draws: 0,
     // The read warning rows the user has marked read, by row key.
     readRows: new Set(),
+    // The clause of the rewrite dialog, the saved suggestions and the one to remove.
+    rewriteClause: null,
+    // True once a rewrite of the open dialog returned saved; only then does Cancel discard.
+    rewriteSaved: false,
+    suggestions: [],
+    removeClause: null,
   };
 
   function byId(id) {
@@ -622,6 +628,15 @@
       if (evidence) markEvidence(evidence.clause_id, evidence.start, evidence.end);
     });
     links.append(show);
+    const clauseId = (position.clause_ids || [])[0];
+    if (clauseId) {
+      const rewrite = make("button", "link");
+      rewrite.type = "button";
+      rewrite.id = "rewrite-clause";
+      rewrite.textContent = "Rewrite this clause";
+      rewrite.addEventListener("click", () => openRewrite(clauseId));
+      links.append(rewrite);
+    }
     card.append(links);
     body.append(card);
 
@@ -794,6 +809,184 @@
     }
   }
 
+  function goToError(code) {
+    window.location.href = "error.html?code=" + encodeURIComponent(String(code));
+  }
+
+  function clauseText(clauseId) {
+    const clause = clauseOf(clauseId);
+    if (!clause) return "";
+    const source = (state.review.derived.read || {}).text || "";
+    const start = utf16(clause.span.start);
+    const end = utf16(clause.span.end);
+    return source.slice(CT_LIVE.bodyStart(source, start, end, clause.number, []), end);
+  }
+
+  async function restoreTexts(texts) {
+    try {
+      const answer = await CT_BRIDGE.call("restore_text", { review_id: reviewId, texts });
+      if (answer && Array.isArray(answer.texts) && answer.texts.length === texts.length) {
+        return answer.texts;
+      }
+    } catch (_) {
+      // The stored text is still safe to show.
+    }
+    return texts;
+  }
+
+  function rewriteReasonWords(reason) {
+    const table = (window.CT_TEXT && window.CT_TEXT.review && window.CT_TEXT.review.rewrite_reasons) || {};
+    return table[reason] || null;
+  }
+
+  function showRewriteError(text) {
+    const line = byId("rewrite-error");
+    line.textContent = text;
+    line.hidden = false;
+  }
+
+  function drawRewriteLevels(levels) {
+    const list = byId("rw-levels");
+    list.replaceChildren();
+    for (const entry of levels) {
+      const row = make("li");
+      row.textContent =
+        "Position " + entry.position_id + ": " + (LEVEL_WORD[entry.level] || entry.level);
+      list.append(row);
+    }
+  }
+
+  function openRewrite(clauseId) {
+    state.rewriteClause = clauseId;
+    state.rewriteSaved = false;
+    const clause = clauseOf(clauseId);
+    byId("rewrite-t").textContent =
+      clause && clause.number ? "Rewrite § " + clause.number : "Rewrite";
+    byId("rw-instr").value = "";
+    byId("rw-before").textContent = "";
+    byId("rw-after").textContent = "";
+    byId("rw-levels").replaceChildren();
+    byId("rewrite-error").hidden = true;
+    byId("rewrite-count").hidden = true;
+    byId("rewrite-use").hidden = true;
+    byId("rewrite-unsure").hidden = true;
+    setState("rewrite-failed", false);
+    const affected = state.positions.filter(position =>
+      (position.clause_ids || []).includes(clauseId)
+    );
+    byId("rw-positions").textContent = affected
+      .map(position => position.position_id + " " + (position.topic || ""))
+      .join(", ");
+    byId("rewrite").showModal();
+  }
+
+  async function runRewrite() {
+    const clauseId = state.rewriteClause;
+    if (!clauseId) return;
+    const instruction = byId("rw-instr").value.trim();
+    const params = { review_id: reviewId, clause_id: clauseId };
+    if (instruction) params.instruction = instruction;
+    byId("rewrite-run").disabled = true;
+    try {
+      const answer = await CT_BRIDGE.call("rewrite_clause", params);
+      if (answer.result === "saved") {
+        const suggestion = answer.suggestion || {};
+        const after = suggestion.after && suggestion.after.text ? suggestion.after.text : "";
+        const shown = await restoreTexts([after]);
+        byId("rw-before").textContent = clauseText(clauseId);
+        byId("rw-after").textContent = shown[0];
+        state.rewriteSaved = true;
+        keepSuggestion(clauseId, suggestion);
+        drawRewriteLevels(suggestion.levels || []);
+        const unsure = suggestion.state === "unsure";
+        setState("rewrite-failed", unsure);
+        byId("rewrite-use").hidden = unsure;
+        byId("rewrite-unsure").hidden = !unsure;
+      } else if (answer.result === "not_allowed") {
+        const text = rewriteReasonWords(answer.reason);
+        if (text === null) goToError(answer.reason);
+        else showRewriteError(text);
+      } else if (answer.result === "needs_confirmation") {
+        byId("rewrite-count").textContent =
+          answer.count + " new personal details. This version cannot confirm them.";
+        byId("rewrite-count").hidden = false;
+      }
+    } catch (error) {
+      if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
+      else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
+      else goToError(error && error.code ? error.code : "unknown");
+    } finally {
+      byId("rewrite-run").disabled = false;
+    }
+  }
+
+  // Puts a saved suggestion in the list, in place of the one with the same clause.
+  function keepSuggestion(clauseId, suggestion) {
+    const index = state.suggestions.findIndex(one => one.clause_id === clauseId);
+    if (index === -1) state.suggestions.push(suggestion);
+    else state.suggestions[index] = suggestion;
+  }
+
+  async function cancelRewrite() {
+    const clauseId = state.rewriteClause;
+    const saved = state.rewriteSaved;
+    state.rewriteSaved = false;
+    byId("rewrite").close();
+    if (!clauseId || !saved) return;
+    try {
+      await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
+    } catch (_) {
+      // A suggestion that is not there is not an error.
+    }
+    state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
+  }
+
+  async function drawSuggestions() {
+    const suggestions = state.suggestions.slice();
+    const texts = suggestions.map(one =>
+      one.after && one.after.text ? one.after.text : ""
+    );
+    const shown = await restoreTexts(texts);
+    const list = byId("sug-list");
+    list.replaceChildren();
+    byId("sug-t").textContent = "Suggestions · " + suggestions.length;
+    suggestions.forEach((suggestion, index) => {
+      const card = make("div", "card stack sug-card");
+      const quote = make("p", "quote");
+      quote.textContent = shown[index];
+      const row = make("div", "row");
+      const written = make("span", "small faint");
+      const byAi = suggestion.after && suggestion.after.written_by === "ai";
+      written.textContent =
+        (byAi ? "Written with AI" : "Written by you") + " · label is information only";
+      const edit = make("button", "btn btn-sm edit");
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => {
+        // Not built in 12b: the text is shown only (question 15).
+      });
+      const remove = make("button", "btn btn-sm remove");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => {
+        state.removeClause = suggestion.clause_id;
+        byId("remove-sug").showModal();
+      });
+      row.append(written, make("span", "spacer"), edit, remove);
+      card.append(quote, row);
+      list.append(card);
+    });
+  }
+
+  async function removeSuggestion() {
+    const clauseId = state.removeClause;
+    byId("remove-sug").close();
+    if (!clauseId) return;
+    await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
+    state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
+    await drawSuggestions();
+  }
+
   function closePanel() {
     state.open = null;
     byId("detail").hidden = true;
@@ -818,6 +1011,7 @@
     menu.id = "review-more";
     menu.hidden = true;
     for (const [id, text, dialog] of [
+      ["menu-suggestions", "Suggestions", "suggestions"],
       ["menu-rerun", "Re-run…", "rerun"],
       ["menu-start-over", "Start over…", "start-over"],
     ]) {
@@ -827,6 +1021,7 @@
       button.textContent = text;
       button.addEventListener("click", () => {
         menu.hidden = true;
+        if (dialog === "suggestions") void drawSuggestions();
         byId(dialog).showModal();
       });
       menu.append(button);
@@ -874,6 +1069,7 @@
     const review = await CT_BRIDGE.call("get_review", { review_id: reviewId });
     const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
     state.review = review.review || {};
+    state.suggestions = state.review.suggestions || [];
     state.view = view.view || {};
     state.positions = state.view.positions || [];
     const derived = state.review.derived || {};
@@ -918,6 +1114,21 @@
   });
   byId("banner-rerun").addEventListener("click", () => {
     byId("rerun").showModal();
+  });
+  byId("rewrite-run").addEventListener("click", () => {
+    void runRewrite();
+  });
+  byId("rewrite-cancel").addEventListener("click", () => {
+    void cancelRewrite();
+  });
+  byId("rewrite-use").addEventListener("click", () => {
+    byId("rewrite").close();
+  });
+  byId("rewrite-unsure").addEventListener("click", () => {
+    byId("rewrite").close();
+  });
+  byId("remove-sug-yes").addEventListener("click", () => {
+    void removeSuggestion();
   });
   buildMenu();
 

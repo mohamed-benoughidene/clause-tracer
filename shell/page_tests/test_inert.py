@@ -24,6 +24,7 @@ PAGES: Final = (
     "privacy-check.html",
     "running.html",
     "review.html",
+    "output.html",
 )
 
 HOSTILE: Final[tuple[str, ...]] = (
@@ -109,6 +110,33 @@ FIXTURES: Final[dict[str, Any]] = {
             "labels_digest": "0" * 64,
         }
     },
+    "get_message": {
+        "message": {
+            "review_id": "00000000000000000000000000000001",
+            "schema_version": 1,
+            "ticks": ["1"],
+            "tone": "friendly",
+            "to_name": "Sarah Jones",
+            "from_name": "Karim Benali",
+            "text": {"text": "A message", "written_by": "code"},
+            "original": None,
+            "labels_digest": "0" * 64,
+            "changed_at": "2026-11-16T09:00:00+00:00",
+        },
+        "rebuilt": False,
+        "items": [
+            {
+                "key": "1",
+                "kind": "label",
+                "position_id": "1",
+                "clause_id": "p1",
+                "clause_number": None,
+                "document": None,
+                "topic": "Topic",
+                "level": "walk_away",
+            }
+        ],
+    },
 }
 EVENTS: Final[list[dict[str, Any]]] = [
     {"seq": 1, "event": "progress", "text": "Reading"},
@@ -158,9 +186,11 @@ def test_every_bound_element_stays_text(page: Page, fake: Any, name: str) -> Non
     fake(page, hostile(FIXTURES), hostile(EVENTS))
     page.add_init_script(HOLD_CHECK_KEY)
     stay_on_the_first_page(page)
-    # The review page leaves for the error page while it still loads when it has no
-    # review id, which WebKit never reports as loaded. With an id it also draws the data.
-    query = "?review=00000000000000000000000000000001" if name == "review.html" else ""
+    # The review and output pages leave for the error page while they still load when
+    # they have no review id, which WebKit never reports as loaded. With an id they
+    # also draw the data.
+    needs_review_id = name in ("review.html", "output.html")
+    query = "?review=00000000000000000000000000000001" if needs_review_id else ""
     page.goto((PAGES_DIR / name).as_uri() + query)
     page.wait_for_timeout(300)
     if name == "review.html":

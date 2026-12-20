@@ -328,3 +328,28 @@ def test_names_are_not_sent() -> None:
     texts = _request_texts(ai)
     assert texts
     assert all("Dana" not in text and "Alex" not in text for text in texts)
+
+
+def test_a_rewrite_with_save_off_returns_the_state_and_saves_nothing() -> None:
+    store = _store()
+    ai = ScriptedAi({"message_rewrite": [_good()]})
+    result = rewrite_message_with_ai(
+        review_id=REVIEW,
+        label_items=[_number_item(), _words_item()],
+        suggestions=[_suggestion()],
+        ticked=None,
+        tone=Tone.FORMAL,
+        to_name=TO,
+        from_name=FROM,
+        contract_name="development agreement",
+        templates=_templates(),
+        outputs=_outputs(),
+        parties=(),
+        deps=make_deps(store, ai_client=ai),
+        detector=FakePiiDetector({}),
+        cancel=never_cancelled,
+        save=False,
+    )
+    assert isinstance(result, MessageRewritten)
+    assert result.state.text.written_by is WrittenBy.AI
+    assert store.load_message_state(REVIEW) is None
