@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* Error only: a centred card with no sidebar. */
+  .topbar { position: absolute; top: calc(var(--wintabs-h) + 16px); right: 24px; }
+  .topbar .search-commands { width: 232px; margin: 0; white-space: nowrap; }
+  .solo { min-height: calc(100vh - var(--wintabs-h)); display: grid; place-items: center; padding: 72px 16px 32px; }
+  .error-card { width: min(540px, 100%); padding: 32px 36px; }
+  .error-head { display: flex; align-items: center; gap: 10px; }
+  .error-head h1 { margin: 0; }
+  .error-head .icon { color: var(--unsure); flex-shrink: 0; }
+  /* the reading log, as on running.html: a mono timestamp and an upright serif line; a stopped line keeps its Unsure colour */
+  .log { display: grid; gap: 10px; margin-top: 14px; }
+  .log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+  .log li.stop span { color: var(--unsure-fg); font-weight: 500; }
+  .log time { font: 500 12px/1.5 var(--mono); color: var(--text-3); }
+  .log span { font: 15px/1.45 var(--serif); }
+  .error-card .reassure { margin-top: 18px; }
+  .error-card .details-h { margin-top: 20px; }
+  .error-card .code { margin-top: 4px; white-space: pre-wrap; }
+  .error-card .details-note { margin-top: 4px; }
+  .error-card .row { margin-top: 20px; flex-wrap: wrap; }
+  @media (max-width: 480px) {
+    .error-card { padding: 24px 20px; }
+    .error-card .row .link { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="search-commands" type="button"><svg class="icon"><use href="#i-search"/></svg><span>Search commands</span><kbd>Ctrl+K</kbd></button>
+</header>
+
+<main class="solo">
+  <section class="card error-card" aria-labelledby="error-title">
+    <div class="error-head">
+      <svg class="icon" aria-hidden="true"><use href="#i-warn"/></svg>
+      <h1 class="h2" id="error-title" data-bind="error.title"></h1>
+    </div>
+
+    <ol class="log">
+      <li class="stop"><time>0:00</time><span>Tried to open your review.</span></li>
+    </ol>
+
+    <p class="note reassure" data-bind="error.body"></p>
+
+    <p class="small details-h"><strong>Details</strong></p>
+    <pre class="mono code" data-bind="error.details"></pre>
+    <p class="small muted details-note">The details hold only the app version, the step and this code. No contract text.</p>
+
+    <div class="row">
+      <button class="btn btn-primary" type="button" data-act="copy-details"><svg class="icon"><use href="#i-copy"/></svg>Copy the details</button>
+      <button class="btn" type="button" data-act="try-again">Try again</button>
+      <a class="link" href="home.html">Back to reviews</a>
+    </div>
+  </section>
+</main>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/error.js"></script>
+</body>
+</html>

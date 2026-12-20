@@ -15,6 +15,7 @@ fi
 
 run python scripts/check_owner_tables.py
 run python scripts/check_licences.py
+run python scripts/sync_shell_assets.py --check
 run ruff check
 run ruff format --check
 run mypy

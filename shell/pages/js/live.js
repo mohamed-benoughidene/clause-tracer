@@ -1,0 +1,121 @@
+// The binding layer of the live pages: it sets text and attributes from engine data.
+// Every piece of text goes through textContent; this file builds no markup.
+(function () {
+  const ALLOWED_ATTRIBUTES = new Set([
+    "href", "value", "title", "aria-label", "data-id", "aria-pressed", "aria-valuenow", "style-width",
+  ]);
+  const PAGE_HREF = /^[a-z-]+\.html(\?[A-Za-z0-9=&_-]*)?$/;
+  const handlers = new Map();
+
+  function getPath(data, path) {
+    return path.split(".").reduce((value, key) => (value == null ? undefined : value[key]), data);
+  }
+
+  function asText(value) {
+    return value == null ? "" : String(value);
+  }
+
+  function bindAttribute(element, spec, data) {
+    const cut = spec.indexOf(":");
+    if (cut < 0) return;
+    const name = spec.slice(0, cut).trim();
+    const value = getPath(data, spec.slice(cut + 1).trim());
+    if (!ALLOWED_ATTRIBUTES.has(name)) return;
+    if (name === "href") {
+      if (typeof value === "string" && PAGE_HREF.test(value)) element.setAttribute("href", value);
+      else element.removeAttribute("href");
+      return;
+    }
+    if (name === "style-width") {
+      const number = typeof value === "number" ? value : Number(value);
+      if (Number.isFinite(number) && number >= 0 && number <= 100) element.style.width = number + "%";
+      return;
+    }
+    element.setAttribute(name, asText(value));
+  }
+
+  function bindElement(element, data) {
+    if (element.hasAttribute("data-bind")) {
+      element.textContent = asText(getPath(data, element.getAttribute("data-bind")));
+    }
+    const attributes = element.getAttribute("data-bind-attr");
+    if (attributes) {
+      attributes.split(";").forEach(spec => {
+        if (spec.trim()) bindAttribute(element, spec.trim(), data);
+      });
+    }
+    if (element.hasAttribute("data-show")) {
+      element.hidden = !getPath(data, element.getAttribute("data-show"));
+    }
+    if (element.hasAttribute("data-hide")) {
+      element.hidden = !!getPath(data, element.getAttribute("data-hide"));
+    }
+  }
+
+  function renderEach(template, data) {
+    const list = getPath(data, template.getAttribute("data-each"));
+    let next = template.nextElementSibling;
+    while (next && next.hasAttribute("data-each-item")) {
+      const after = next.nextElementSibling;
+      next.remove();
+      next = after;
+    }
+    if (!Array.isArray(list)) return;
+    let anchor = template;
+    for (const item of list) {
+      const fragment = template.content.cloneNode(true);
+      const nodes = Array.from(fragment.children);
+      nodes.forEach(node => node.setAttribute("data-each-item", ""));
+      anchor.parentNode.insertBefore(fragment, anchor.nextSibling);
+      if (nodes.length) anchor = nodes[nodes.length - 1];
+      nodes.forEach(node => render(node, item));
+    }
+  }
+
+  function render(root, data) {
+    [root, ...root.querySelectorAll("*")].forEach(element => bindElement(element, data));
+    root.querySelectorAll("template[data-each]").forEach(template => renderEach(template, data));
+  }
+
+  function on(name, handler) {
+    if (!handlers.has(name)) handlers.set(name, []);
+    handlers.get(name).push(handler);
+  }
+
+  document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const element = event.target.closest("[data-act]");
+    if (!element) return;
+    const holder = element.closest("[data-id]");
+    const id = holder ? holder.getAttribute("data-id") : undefined;
+    (handlers.get(element.getAttribute("data-act")) || []).forEach(handler => handler(element, id));
+  });
+
+  function setStates(names) {
+    const wanted = new Set(names);
+    document.querySelectorAll("[data-state]").forEach(element => {
+      const tokens = element.getAttribute("data-state").split(/\s+/);
+      element.classList.toggle("on", tokens.some(token => wanted.has(token)));
+    });
+    document.querySelectorAll("[data-state-hide]").forEach(element => {
+      const tokens = element.getAttribute("data-state-hide").split(/\s+/);
+      element.hidden = tokens.some(token => wanted.has(token));
+    });
+  }
+
+  function toast(text) {
+    if (window.CT && window.CT.toast) window.CT.toast(text);
+  }
+
+  function goToError(code) {
+    window.location.href = "error.html?code=" + encodeURIComponent(code);
+  }
+
+  // A rejection that no page handled still ends on the error page, with its code.
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    goToError(reason && reason.code ? String(reason.code) : "unknown");
+  });
+
+  window.CT_LIVE = { render, on, setStates, toast };
+})();
