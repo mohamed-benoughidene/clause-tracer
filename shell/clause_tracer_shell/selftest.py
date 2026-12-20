@@ -7,6 +7,7 @@ Raises:  nothing: a failed step is written to the result file.
 Effects: runs a whole review on saved replies and writes one file.
 """
 
+import contextlib
 import json
 import os
 import time
@@ -85,11 +86,9 @@ def write_failure(error: str, close: Callable[[], None] | None = None) -> None:
     out = Path(os.environ["CT_SHELL_SELFTEST_OUT"])
     out.write_bytes(json.dumps({"ok": False, "error": error}).encode("utf-8"))
     if close is not None:
-        try:
+        # The window may never have started; the result file is what the test reads.
+        with contextlib.suppress(Exception):
             close()
-        except Exception:
-            # The window may never have started; the result file is what the test reads.
-            pass
 
 
 def run(
