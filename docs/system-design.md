@@ -440,6 +440,7 @@ The requests:
 | `hello` | `{"app_version"}` | `{"protocol_version", "app_version", "store"}` where `store` is `"ready"` or `"created"` |
 | `list_reviews` | `{}` | `{"reviews": [one entry for each review]}` |
 | `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review |
+| `get_review_view` | `{"review_id"}` | `{"view": {...}}`, the labels, groups, counts, law line and other facts the review screen shows |
 | `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
 | `create_draft` | `{"review_id", "path" or "text", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
 | `update_draft` | `{"review_id", ...}` | the same result as `create_draft` |
