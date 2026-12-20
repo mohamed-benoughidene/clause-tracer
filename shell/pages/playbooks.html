@@ -63,6 +63,16 @@
       <button class="btn btn-sm" type="button" data-act="import">Choose another file</button>
     </div>
 
+    <div class="notice" role="status" data-state="imported">
+      <svg class="icon"><use href="#i-check"/></svg>
+      <span data-bind="imported_text"></span>
+    </div>
+
+    <div class="notice warn" role="alert" data-state="export-failed">
+      <svg class="icon"><use href="#i-warn"/></svg>
+      <span data-bind="export_text"></span>
+    </div>
+
     <div class="notice" role="alert" data-state="delete-failed">
       <svg class="icon"><use href="#i-warn"/></svg>
       <span data-bind="delete_text"></span>
