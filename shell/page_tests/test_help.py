@@ -1,0 +1,58 @@
+"""Page tests for Help and its links (S12B-M7-T6)."""
+
+from pathlib import Path
+from typing import Any
+
+from playwright.sync_api import Page
+
+PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
+HELP = (PAGES_DIR / "help.html").as_uri()
+LICENCE = "https://fsl.software/"
+
+
+def _open(page: Page, fake: Any) -> None:
+    fake(page, {}, [])
+    page.goto(HELP)
+
+
+def test_every_help_section_is_present(page: Page, fake: Any) -> None:
+    _open(page, fake)
+
+    for name in ("how", "words", "key", "sent", "protected", "shortcuts", "legal", "all-shortcuts"):
+        assert page.locator("#" + name).count() == 1, name
+
+
+def test_links_go_through_the_warning(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.click('[data-act="open-licence"]')
+
+    assert page.evaluate("() => document.getElementById('link-warning').open")
+    assert page.evaluate("() => window.__fake.openLink") == []
+
+    page.click('[data-act="open-link"]')
+    page.wait_for_function("() => window.__fake.openLink.length === 1")
+    assert page.evaluate("() => window.__fake.openLink[0]") == LICENCE
+
+
+def test_no_remote_resource_is_loaded(page: Page, fake: Any) -> None:
+    requested: list[str] = []
+    page.on("request", lambda request: requested.append(request.url))
+    _open(page, fake)
+    page.wait_for_timeout(200)
+
+    assert requested
+    assert [url for url in requested if not url.startswith("file:")] == []
+
+
+def test_no_article_50_denial(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    text = page.evaluate("() => document.body.innerText")
+
+    start = 0
+    while True:
+        place = text.find("Article 50", start)
+        if place < 0:
+            break
+        around = text[max(0, place - 80) : place + 80]
+        assert "does not apply" not in around
+        start = place + 1
