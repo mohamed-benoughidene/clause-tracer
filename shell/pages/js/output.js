@@ -1,0 +1,255 @@
+// Output: the message, its ask list, the names and the tone.
+(function () {
+  const REVIEW_ID = /^[0-9a-f]{32}$/;
+  const reviewId = new URLSearchParams(window.location.search).get("review");
+  const state = {
+    view: {},
+    message: null,
+    items: [],
+    ticks: new Set(),
+    tone: "friendly",
+    states: new Set(),
+    report: { format: "summary" },
+  };
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function make(tag, className) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    return element;
+  }
+
+  function words(key, values) {
+    const table = (window.CT_TEXT && window.CT_TEXT.output) || {};
+    let text = table[key] || "";
+    for (const [name, value] of Object.entries(values || {})) {
+      text = text.split("[" + name + "]").join(String(value));
+    }
+    return text;
+  }
+
+  function setState(name, on) {
+    if (on) state.states.add(name);
+    else state.states.delete(name);
+    CT_LIVE.setStates([...state.states]);
+  }
+
+  function goToError(code) {
+    window.location.href = "error.html?code=" + encodeURIComponent(String(code));
+  }
+
+  async function call(method, params) {
+    try {
+      return await CT_BRIDGE.call(method, params);
+    } catch (error) {
+      if (error && error.code === "not_ready_to_check") {
+        goToError("not_ready_to_check");
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  // The real names back, when the engine can do it; the stored text otherwise.
+  async function restore(texts) {
+    if (texts.length === 0) return texts;
+    try {
+      const answer = await call("restore_text", { review_id: reviewId, texts });
+      if (answer && Array.isArray(answer.texts) && answer.texts.length === texts.length) {
+        return answer.texts;
+      }
+    } catch (_) {
+      // The stored text is still safe to show.
+    }
+    return texts;
+  }
+
+  function textOf(message) {
+    const text = message && message.text;
+    if (text && typeof text === "object") return String(text.text == null ? "" : text.text);
+    return text == null ? "" : String(text);
+  }
+
+  function itemLine(item) {
+    let line = String(item.topic == null ? "" : item.topic);
+    if (item.clause_number != null && item.clause_number !== "") {
+      line += " (clause " + item.clause_number + ")";
+    }
+    if (item.document != null && item.document !== "") line += " · " + item.document;
+    if (item.kind === "suggestion") line += " · suggestion";
+    return line;
+  }
+
+  function drawItems() {
+    const list = byId("ask-list");
+    list.replaceChildren();
+    for (const item of state.items) {
+      const label = make("label", "ask-line");
+      const box = make("input");
+      box.type = "checkbox";
+      box.checked = state.ticks.has(item.key);
+      box.setAttribute("data-key", String(item.key));
+      box.addEventListener("change", () => {
+        void sendTicks();
+      });
+      const text = make("span", "item");
+      text.textContent = itemLine(item);
+      const left = make("span", "left-out");
+      left.textContent = "Left out";
+      label.append(box, text, left);
+      list.append(label);
+    }
+    byId("ask-field").hidden = state.items.length === 0;
+    setState("nothing-to-ask", state.items.length === 0);
+  }
+
+  async function applyMessage(answer, showNotice, options) {
+    if (!answer || !answer.message) return;
+    const settings = options || {};
+    const message = answer.message;
+    state.message = message;
+    if (Array.isArray(answer.items)) state.items = answer.items;
+    state.ticks = new Set(message.ticks || []);
+    state.tone = message.tone || state.tone;
+    if (settings.names) {
+      byId("to").value = message.to_name || "";
+      byId("from").value = message.from_name || "";
+    }
+    const shown = (await restore([textOf(message)]))[0];
+    byId("message-text").value = shown;
+    byId("both-message").textContent = shown;
+    for (const button of document.querySelectorAll("[data-tone]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.tone === state.tone));
+    }
+    if (settings.items !== false) drawItems();
+    if (showNotice) setState("labels-changed", Boolean(answer.rebuilt));
+  }
+
+  function drawnTicks() {
+    return [...byId("ask-list").querySelectorAll("input[type=checkbox]")]
+      .filter(box => box.checked)
+      .map(box => box.getAttribute("data-key"));
+  }
+
+  async function sendTicks() {
+    const answer = await call("build_message", { review_id: reviewId, ticks: drawnTicks() });
+    await applyMessage(answer, false, { items: false });
+  }
+
+  async function sendTone(tone) {
+    const answer = await call("build_message", { review_id: reviewId, tone });
+    await applyMessage(answer, false);
+  }
+
+  async function sendNames() {
+    const answer = await call("build_message", {
+      review_id: reviewId,
+      to_name: byId("to").value,
+      from_name: byId("from").value,
+    });
+    await applyMessage(answer, false);
+  }
+
+  async function saveText() {
+    const answer = await call("edit_message", {
+      review_id: reviewId,
+      text: byId("message-text").value,
+    });
+    await applyMessage(answer, false);
+  }
+
+  async function regenerate() {
+    const answer = await call("build_message", {
+      review_id: reviewId,
+      tone: state.tone,
+      ticks: drawnTicks(),
+    });
+    await applyMessage(answer, false);
+    setState("labels-changed", false);
+    CT.toast("Message regenerated");
+  }
+
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(byId("message-text").value);
+      CT.toast("Copied");
+    } catch (_) {
+      CT.toast("Couldn't copy");
+    }
+  }
+
+  function drawUnchecked() {
+    const checked = Number(state.view.checked || 0);
+    const total = Number(state.view.total || 0);
+    const left = Math.max(total - checked, 0);
+    const line = words("unchecked", { n: left });
+    byId("unchecked-count").textContent = line;
+    byId("unchecked-title").textContent = line;
+    setState("unchecked", left > 0);
+  }
+
+  async function load() {
+    const view = await call("get_review_view", { review_id: reviewId });
+    state.view = (view && view.view) || {};
+    const message = await call("get_message", { review_id: reviewId });
+    await applyMessage(message, true, { names: true });
+    drawUnchecked();
+  }
+
+  function wire() {
+    for (const button of document.querySelectorAll("[data-tone]")) {
+      button.addEventListener("click", () => {
+        void sendTone(button.dataset.tone);
+      });
+    }
+    byId("to").addEventListener("blur", () => {
+      void sendNames();
+    });
+    byId("from").addEventListener("blur", () => {
+      void sendNames();
+    });
+    byId("message-text").addEventListener("blur", () => {
+      void saveText();
+    });
+    byId("copy-message").addEventListener("click", () => {
+      void copyMessage();
+    });
+    byId("regenerate").addEventListener("click", () => {
+      void regenerate();
+    });
+    byId("labels-keep").addEventListener("click", () => {
+      setState("labels-changed", false);
+      CT.toast("Message kept");
+    });
+    byId("labels-regenerate").addEventListener("click", () => {
+      void regenerate();
+    });
+    byId("unchecked-why").addEventListener("click", () => {
+      byId("unchecked-dialog").showModal();
+    });
+    byId("unchecked-continue").addEventListener("click", () => {
+      byId("unchecked-dialog").close();
+      CT.toast("Continuing with unchecked positions");
+    });
+  }
+
+  async function main() {
+    await CT_BRIDGE.applySettings();
+    await CT_BRIDGE.ready();
+    try {
+      await load();
+    } catch (error) {
+      goToError(error && error.code ? error.code : "unknown");
+    }
+  }
+
+  wire();
+  if (reviewId === null || !REVIEW_ID.test(reviewId)) {
+    goToError("unknown");
+  } else {
+    void main();
+  }
+})();

@@ -113,4 +113,7 @@ window.CT_TEXT = {
   review: {
     checked: "[n] of [total] positions checked",
   },
+  output: {
+    unchecked: "[n] positions aren't checked yet.",
+  },
 };
