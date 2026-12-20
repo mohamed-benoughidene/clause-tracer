@@ -120,5 +120,18 @@ window.CT_TEXT = {
     starter_error: "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. Report the code below on GitHub. Code: starter_playbook",
     import_failed: "That file isn't a Clause Tracer playbook, so it can't be imported. Playbook files end in .ctplaybook.",
     starter_line: "Starter \u00b7 side: [side] \u00b7 example positions, edit them for your situation.",
+    file_exists: "[file] already exists. Choose another name, or add `--force` to replace it.",
+    import_words: {
+      too_large: "That file isn't a Clause Tracer playbook, so it can't be used. It is larger than 256 KB, the limit for a playbook file.",
+      not_json: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
+      duplicate_key: "That file isn't a Clause Tracer playbook, so it can't be used. It names the same field twice, so what it says isn't clear.",
+      wrong_format: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
+      newer_version: "That file isn't a Clause Tracer playbook, so it can't be used. It was saved by a newer version of Clause Tracer. Install that version to use it.",
+      bad_content: "That file isn't a Clause Tracer playbook, so it can't be used. A field is missing, too long, or holds a value Clause Tracer doesn't accept.",
+      hidden_characters: "That file isn't a Clause Tracer playbook, so it can't be used. It holds hidden characters, which can change what its text says.",
+      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, and only the starter playbook may have them.",
+      playbook_problem: "That file isn't a Clause Tracer playbook, so it can't be used. One of its positions can't be checked, such as two positions with the same id or limits in the wrong order.",
+      unreadable: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
+    },
   },
 };

@@ -89,11 +89,52 @@
           : fill(TEXT.customer, { name: customerName(customer) });
     document.getElementById("customer-label").textContent = label;
     document
-      .querySelectorAll("#customer-menu [data-filter]")
+      .querySelectorAll("#customer-menu [data-filter], #customer-menu [data-id]")
       .forEach(button => button.setAttribute("aria-checked", String(button === element)));
     document.getElementById("customer-menu").hidden = true;
     document.getElementById("customer-btn").setAttribute("aria-expanded", "false");
     show();
+  });
+
+  function cleanName(name) {
+    const clean = String(name)
+      .replace(/[^A-Za-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+    return clean || "playbook";
+  }
+
+  CT_LIVE.on("import", async function () {
+    const path = await CT_BRIDGE.pickFile();
+    if (!path) return;
+    let entry;
+    try {
+      entry = await CT_BRIDGE.call("import_playbook", { path: path });
+    } catch (error) {
+      if (error.code !== "playbook_format") throw error;
+      const reason = String((error.context && error.context.reason) || "");
+      const words = (TEXT.import_words || {})[reason] || TEXT.import_failed;
+      CT_LIVE.render(document.body, { import_text: words });
+      CT_LIVE.setStates(["import-failed"]);
+      return;
+    }
+    await load();
+    CT_LIVE.render(document.body, { imported_text: "Imported " + String(entry.name) });
+    CT_LIVE.setStates(["imported"]);
+  });
+
+  CT_LIVE.on("export", async function (element, id) {
+    const entry = entries.find(one => one.id === id);
+    if (!entry) return;
+    const path = await CT_BRIDGE.saveFile(cleanName(entry.name) + ".ctplaybook");
+    if (!path) return;
+    try {
+      await CT_BRIDGE.call("export_playbook", { playbook_id: id, path: path });
+    } catch (error) {
+      if (error.code !== "report_exists") throw error;
+      const file = String(path).split(/[\\/]/).pop();
+      CT_LIVE.render(document.body, { export_text: fill(TEXT.file_exists, { file: file }) });
+      CT_LIVE.setStates(["export-failed"]);
+    }
   });
 
   CT_LIVE.on("delete", function (element, id) {
