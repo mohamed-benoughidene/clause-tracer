@@ -14,7 +14,7 @@ HERE: Final = Path(__file__).resolve().parent
 PAGES_DIR: Final = HERE.parent / "pages"
 
 # Each page task adds its page name here.
-PAGES: Final = ("boot.html", "error.html")
+PAGES: Final = ("boot.html", "error.html", "index.html", "home.html", "new-review.html")
 
 HOSTILE: Final[tuple[str, ...]] = (
     "<img src=x onerror=window.hit=1>",
@@ -28,6 +28,32 @@ HOSTILE: Final[tuple[str, ...]] = (
 # static table holds the values that the pages of this task read.
 FIXTURES: Final[dict[str, Any]] = {
     "app_info": {"app_version": "0.0.0", "protocol_version": "1.0.0"},
+    "get_settings": {"settings": {"theme": "dark", "text_size": 150}},
+    "check_key": {"has_key": True},
+    "list_playbooks": {
+        "playbooks": [
+            {
+                "id": "starter-freelancer-v1",
+                "name": "Starter",
+                "starter": True,
+                "customer_id": None,
+            }
+        ]
+    },
+    "list_reviews": {
+        "reviews": [
+            {
+                "review_id": "00000000000000000000000000000001",
+                "name": "Contract",
+                "status": "draft",
+                "playbook_id": "starter-freelancer-v1",
+                "privacy_mode": "on",
+                "created_at": "2026-11-16T09:00:00+00:00",
+                "last_change": "2026-11-16T09:00:00+00:00",
+                "auto_delete_at": "2026-12-16T09:00:00+00:00",
+            }
+        ]
+    },
 }
 EVENTS: Final[list[dict[str, Any]]] = [
     {"seq": 1, "event": "progress", "text": "Reading"},
@@ -43,6 +69,17 @@ def hostile(value: Any) -> Any:
     if isinstance(value, dict):
         return {key: hostile(item) for key, item in value.items()}
     return value
+
+
+# The boot page leaves for Home, or the first launch, after its key check. Here
+# the check never answers, so the page under test stays where it is.
+HOLD_CHECK_KEY: Final = """
+(() => {
+  const start = window.pywebview.api.call;
+  window.pywebview.api.call = (method, params) =>
+    method === "check_key" ? new Promise(() => {}) : start(method, params);
+})();
+"""
 
 
 def stay_on_the_first_page(page: Page) -> None:
@@ -64,6 +101,7 @@ def stay_on_the_first_page(page: Page) -> None:
 @pytest.mark.parametrize("name", PAGES)
 def test_every_bound_element_stays_text(page: Page, fake: Any, name: str) -> None:
     fake(page, hostile(FIXTURES), hostile(EVENTS))
+    page.add_init_script(HOLD_CHECK_KEY)
     stay_on_the_first_page(page)
     page.goto((PAGES_DIR / name).as_uri())
     page.wait_for_timeout(300)

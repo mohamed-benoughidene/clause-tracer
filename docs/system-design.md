@@ -441,7 +441,7 @@ The requests:
 | `list_reviews` | `{}` | `{"reviews": [one entry for each review]}` |
 | `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review |
 | `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
-| `create_draft` | `{"review_id", "path", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
+| `create_draft` | `{"review_id", "path" or "text", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
 | `update_draft` | `{"review_id", ...}` | the same result as `create_draft` |
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
 | `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |

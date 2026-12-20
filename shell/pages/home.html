@@ -1,0 +1,168 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* Review status (Spec 14.4): a 16px gauge and a next step, no pill. Status never uses red. */
+  .gauge { width: 16px; height: 16px; flex: none; color: var(--text-2); }
+  .gauge-ready { color: var(--text); }
+  .gauge-done { color: var(--grey); }
+  .status-done { color: var(--grey-fg); }
+  /* Ready to check is the only row in bold. */
+  tr.is-ready td { color: var(--text); font-weight: 600; }
+  tr.is-ready td.name small { font-weight: 400; }
+
+  /* Empty state (Spec 14.2) */
+  .empty-block { display: grid; gap: 12px; justify-items: start; max-width: 560px; padding: 32px; }
+  .empty-block p { color: var(--text-2); }
+  .empty-actions { flex-wrap: wrap; margin-top: 4px; }
+  .row-actions { display: flex; gap: 12px; align-items: center; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="g-draft" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.6 2.2"/></symbol>
+  <symbol id="g-running" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75A6.25 6.25 0 0 1 8 14.25Z" fill="currentColor"/></symbol>
+  <symbol id="g-interrupted" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="5.6" y="5" width="1.8" height="6" rx=".4" fill="currentColor"/><rect x="8.6" y="5" width="1.8" height="6" rx=".4" fill="currentColor"/></symbol>
+  <symbol id="g-failed" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.6v4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1" fill="currentColor"/></symbol>
+  <symbol id="g-done" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8.3l2.1 2.1L11 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-ready" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="currentColor"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="home.html"><img class="on-light" src="assets/logo.svg" alt="Clause Tracer"><img class="on-dark" src="assets/logo-dark.svg" alt="Clause Tracer"></a>
+    <a class="logo-symbol" href="home.html"><img class="on-light" src="assets/symbol.svg" alt="Clause Tracer"><img class="on-dark" src="assets/symbol-dark.svg" alt="Clause Tracer"></a>
+    <a class="btn btn-primary btn-block" href="new-review.html"><svg class="icon"><use href="#i-plus"/></svg>New review</a>
+    <button class="search-commands" type="button"><svg class="icon"><use href="#i-search"/></svg><span>Search commands</span><kbd>Ctrl+K</kbd></button>
+    <nav class="nav" aria-label="Main">
+      <a href="home.html" aria-current="page"><svg class="icon"><use href="#i-list"/></svg>Reviews</a>
+      <a href="playbooks.html"><svg class="icon"><use href="#i-book"/></svg>Playbooks</a>
+      <a href="customers.html"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+      <a href="settings.html"><svg class="icon"><use href="#i-gear"/></svg>Settings</a>
+      <a href="help.html"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+    </nav>
+    <div class="sidebar-foot">
+      <p><svg class="icon"><use href="#i-key"/></svg>OpenRouter key saved</p>
+      <p><svg class="icon"><use href="#i-shield"/></svg>Private mode: On</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <h1 class="h1">Reviews</h1>
+        <p>Saved on this computer, encrypted. Each one deletes itself after 30 days without changes.</p>
+      </div>
+    </header>
+
+    <div class="notice" id="offline" role="status" data-state="offline">
+      <svg class="icon"><use href="#i-cloud-off"/></svg>
+      <span>You're offline. Saved reviews still open, and you can prepare drafts. Running a review needs the internet.</span>
+    </div>
+
+    <div class="row" style="margin:24px 0 20px" data-state-hide="empty">
+      <span class="spacer"></span>
+      <span class="small muted" data-bind="count_text"></span>
+    </div>
+
+    <table class="table reviews" data-state-hide="empty">
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Edited</th><th scope="col">Status</th><th scope="col">Next step</th><th scope="col">Auto-delete</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        <template data-each="groups.draft">
+          <tr data-group="draft" data-bind-attr="data-id:review_id">
+            <td class="name" data-bind="name"></td>
+            <td data-bind="edited_text"></td>
+            <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-draft"/></svg><span data-bind="status_word"></span></span></td>
+            <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
+            <td data-bind="auto_delete_text"></td>
+            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+          </tr>
+        </template>
+        <template data-each="groups.running">
+          <tr class="is-running" data-group="running" data-bind-attr="data-id:review_id">
+            <td class="name" data-bind="name"></td>
+            <td data-bind="edited_text"></td>
+            <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-running"/></svg><span data-bind="status_word"></span></span></td>
+            <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
+            <td data-bind="auto_delete_text"></td>
+            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+          </tr>
+        </template>
+        <template data-each="groups.interrupted">
+          <tr data-group="interrupted" data-bind-attr="data-id:review_id">
+            <td class="name" data-bind="name"></td>
+            <td data-bind="edited_text"></td>
+            <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-interrupted"/></svg><span data-bind="status_word"></span></span></td>
+            <td><button class="link" type="button" data-act="resume" data-bind="next_text"></button></td>
+            <td data-bind="auto_delete_text"></td>
+            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+          </tr>
+        </template>
+        <template data-each="groups.failed">
+          <tr data-group="failed" data-bind-attr="data-id:review_id">
+            <td class="name" data-bind="name"></td>
+            <td data-bind="edited_text"></td>
+            <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-failed"/></svg><span data-bind="status_word"></span></span></td>
+            <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
+            <td data-bind="auto_delete_text"></td>
+            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+          </tr>
+        </template>
+        <template data-each="groups.done">
+          <tr data-group="done" data-bind-attr="data-id:review_id">
+            <td class="name" data-bind="name"></td>
+            <td data-bind="edited_text"></td>
+            <td><span class="status status-done"><svg class="gauge gauge-done" aria-hidden="true"><use href="#g-done"/></svg><span data-bind="status_word"></span></span></td>
+            <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
+            <td>
+              <div class="row" style="gap:12px">
+                <span class="warn-text" data-show="delete_soon"><svg class="icon" style="color:inherit"><use href="#i-clock"/></svg> <span data-bind="auto_delete_text"></span></span>
+                <a class="link" href="settings.html" data-show="delete_soon">Keep it</a>
+                <button class="link" type="button" data-act="delete-now" data-show="delete_soon">Delete now</button>
+              </div>
+            </td>
+            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+          </tr>
+        </template>
+        <template data-each="groups.ready">
+          <tr class="is-ready" data-group="ready" data-bind-attr="data-id:review_id">
+            <td class="name" data-bind="name"></td>
+            <td data-bind="edited_text"></td>
+            <td><span class="status"><svg class="gauge gauge-ready" aria-hidden="true"><use href="#g-ready"/></svg><span data-bind="status_word"></span></span></td>
+            <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
+            <td data-bind="auto_delete_text"></td>
+            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+
+    <section class="card empty-block" aria-labelledby="empty-title" data-state="empty">
+      <h2 class="h2" id="empty-title">No reviews yet</h2>
+      <p>Check a contract against your playbook. It takes about 3 minutes.</p>
+      <div class="row empty-actions">
+        <a class="btn btn-primary" href="new-review.html">Start your first review</a>
+        <a class="btn" href="review.html?sample">Try a sample contract</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="delete-running" aria-labelledby="delete-running-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="delete-running-title">Delete this review?</h2>
+      <p class="muted">This review is running. It will be stopped first. This removes the review, its labels and your notes from this computer. This can't be undone.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-act="confirm-delete">Delete review</button></div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

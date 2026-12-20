@@ -1,0 +1,164 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* First launch only: the picture is the screen, and the controls are a sheet of paper lying on it. */
+  body { background: var(--bg-paper); }
+  .launch { position: relative; height: 100vh; min-height: 0; overflow: hidden; }
+  .launch-art { position: absolute; inset: 0; margin: 0; }
+  .launch-art > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+  :root[data-theme="dark"] .launch-art > img { filter: brightness(.82); }
+  .launch-card { position: absolute; left: 56px; top: 50%; transform: translateY(-50%); width: 440px; max-width: calc(100% - 32px);
+    min-height: min(var(--card-h, 600px), calc(100vh - 64px)); max-height: calc(100vh - 64px); overflow: auto; padding: 40px; background: var(--bg-paper); border-radius: var(--r-lg);
+    box-shadow: 0 1px 2px rgba(27,26,23,.08), 0 6px 18px rgba(27,26,23,.10); }
+  .launch-logo { display: inline-block; margin-bottom: 28px; }
+  .launch-logo { --logo-w: 190px; }
+  .launch-logo img { width: 190px; }
+  .launch-card .display { font-size: clamp(32px, 2.2vw + 14px, 42px); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 12px; }
+  .launch-card h1.h1 { margin: 14px 0 8px; }
+  .launch-card [tabindex="-1"]:focus { outline: none; }
+  .lede { margin: 0 0 22px; font-size: 14.5px; line-height: 1.55; color: var(--text-2); }
+  .launch-card .btn-block { width: 100%; }
+  .first-action { display: grid; gap: 8px; margin-bottom: 12px; }
+  .first-action .btn .icon { transition: transform 150ms ease-out; }
+  .first-action .btn:hover .icon, .first-action .btn:focus-visible .icon { transform: translateX(2px); }
+  @media (prefers-reduced-motion: reduce) { .first-action .btn .icon { transition: none; } .first-action .btn:hover .icon, .first-action .btn:focus-visible .icon { transform: none; } }
+  .running-head { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 24px; padding-bottom: 6px; border-bottom: 1px solid var(--line-strong);
+    font: 11px/1.4 var(--contract); letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+  /* The words a label rests on, marked the way the app marks quoted evidence. */
+  .quoted { font-weight: 600; text-decoration: underline 1.5px var(--red); text-underline-offset: 3px; }
+  .launch-foot { display: block; margin: 24px 0 0 !important; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--text-2); }
+  .back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; }
+  .back .icon { color: currentColor; }
+  .view-key > p { margin: 0 0 16px; }
+  .launch-card label { display: block; margin-bottom: 8px; font-weight: 500; }
+  .key-input { position: relative; }
+  .key-input .input { padding-right: 84px; }
+  .key-input .btn { position: absolute; right: 6px; top: 5px; height: 28px; padding: 0 8px; font-size: 12.5px; }
+  .key-actions { flex-wrap: wrap; margin-top: 12px; }
+  .key-actions #save-key { min-width: 110px; }
+  /* How to get a key: folded, so a returning user isn't made to read it. */
+  .more { margin-top: 18px; }
+  .key-how { margin: 0; }
+  .key-how summary { cursor: pointer; font-weight: 500; list-style: none; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .key-how summary::-webkit-details-marker { display: none; }
+  .key-steps { display: grid; gap: 12px; margin: 14px 0 4px; }
+  .key-steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: start; }
+  .key-n { font: 600 15px/1.35 var(--serif); color: var(--text-2); }
+  .key-steps .btn { height: 26px; padding: 0 8px; font-size: 12px; }
+  /* Key check (states: checking, key-ok, key-error). Red is for walk-away only, so the error uses the unsure colour. */
+  .save-busy { display: inline-flex; align-items: center; gap: 8px; }
+  .save-busy .icon { color: currentColor; }
+  .key-line { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+  .key-line .icon { margin-top: 2px; }
+  .key-line.ok .icon { color: var(--ok); }
+  .key-line.error { color: var(--text); }
+  .key-line.error .icon { color: var(--unsure); }
+  .field:has(.key-error.on) .input { outline: 2px solid var(--unsure); outline-offset: 2px; }
+  /* Onboarding motion (owner, 15 Nov 2026). Each part is a transition of 150-300 ms on opacity and transform only,
+     and none of it runs under reduced motion or on a ?state= page. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* the welcome arrives in beats: logo, headline, line, buttons */
+    html.beats #view-welcome :is(.launch-logo, #launch-title, .lede, .first-action, #to-key) { transition: opacity 300ms ease-out, transform 300ms ease-out; }
+    html.beats #view-welcome :is(.launch-logo, #launch-title, .lede, .first-action, #to-key):not(.in) { opacity: 0; transform: translateY(8px); }
+    /* the two views slide: the old one leaves, the new one comes in from the side it is on */
+    .view-welcome, .view-key { transition: opacity 150ms ease-out, transform 150ms ease-out; }
+    .view-welcome.v-out, .view-key.v-out { opacity: 0; transform: translateX(calc(var(--dx, 1) * -16px)); }
+    .view-welcome.v-pre, .view-key.v-pre { opacity: 0; transform: translateX(calc(var(--dx, 1) * 16px)); }
+    /* the key check resolves: the line rises in and the check grows into place */
+    .key-line.ok { transition: opacity 250ms ease-out, transform 250ms ease-out; }
+    .key-line.ok .icon { transition: transform 250ms ease-out; }
+    .key-line.ok.live:not(.is-in) { opacity: 0; transform: translateY(4px); }
+    .key-line.ok.live:not(.is-in) .icon { transform: scale(.5); }
+  }
+  /* Narrow window, and text size 150% and 200%: the picture is a band, the card sits under it. */
+  @media (max-width: 900px) {
+    .launch { height: auto; overflow: visible; }
+    .launch-art { position: relative; inset: auto; height: 220px; }
+    .launch-card { position: static; transform: none; width: auto; max-width: none; max-height: none; overflow: visible; box-shadow: none; border-radius: 0; padding: 24px 16px 28px; }
+  }
+  html:is([data-text="150"], [data-text="200"]) .launch { height: auto; overflow: visible; }
+  html:is([data-text="150"], [data-text="200"]) .launch-art { position: relative; inset: auto; height: 220px; }
+  html:is([data-text="150"], [data-text="200"]) .launch-card { position: static; transform: none; width: auto; max-width: none; max-height: none; overflow: visible; box-shadow: none; border-radius: 0; padding: 24px 16px 28px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="launch">
+    <figure class="launch-art">
+      <img src="assets/hero-butterflies.webp" width="1536" height="1024" alt="A page of black-and-white etched butterflies on aged paper. In the middle, one butterfly is red, with four eyespots: three black and one red.">
+    </figure>
+
+    <div class="launch-card">
+      <section class="view-welcome" id="view-welcome" aria-labelledby="launch-title">
+        <div class="running-head"><span>Clause Tracer</span><span>Runs on this computer</span></div>
+        <span class="logo launch-logo"><img class="on-light" src="assets/logo.svg" alt="Clause Tracer"><img class="on-dark" src="assets/logo-dark.svg" alt="Clause Tracer"></span>
+        <h1 class="display" id="launch-title" tabindex="-1">Check a contract against your own rules.</h1>
+        <p class="lede">Every label shows <span class="quoted">the exact words</span> it rests on, so you can check it yourself.</p>
+        <div class="first-action">
+          <a class="btn btn-primary btn-block" href="review.html?sample">Open the free sample contract<svg class="icon"><use href="#i-arrow-right"/></svg></a>
+        </div>
+        <button class="btn btn-block" id="to-key" type="button" data-act="to-key" aria-controls="view-key">Check your own contract</button>
+        <p class="note launch-foot">Not legal advice. Check every result yourself.</p>
+      </section>
+
+      <section class="view-key" id="view-key" aria-labelledby="key-title" hidden>
+        <div class="running-head"><span>Clause Tracer</span><span>Runs on this computer</span></div>
+        <button class="link back" id="to-welcome" type="button" data-act="to-welcome" aria-controls="view-welcome"><svg class="icon"><use href="#i-arrow-left"/></svg>Back</button>
+        <h1 class="h1" id="key-title" tabindex="-1">Add your OpenRouter key</h1>
+        <p class="small muted">It runs on your computer with your own OpenRouter key, the account that pays for the AI.</p>
+        <div class="field">
+          <label for="key">OpenRouter key</label>
+          <div class="key-input">
+            <input class="input" id="key" type="password" placeholder="sk-or-…" autocomplete="off" spellcheck="false" aria-describedby="key-error">
+            <button class="btn btn-ghost btn-sm" id="show-key" type="button" data-act="show-key" aria-controls="key" aria-pressed="false"><svg class="icon"><use href="#i-eye-off"/></svg><span class="show-label">Show</span></button>
+          </div>
+          <p class="key-line ok" data-state="key-ok" role="status"><svg class="icon"><use href="#i-check"/></svg><span>Key works. Opening your reviews…</span></p>
+          <p class="key-line error key-error" id="key-error" data-state="key-error" role="alert"><svg class="icon"><use href="#i-help"/></svg><span>OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-.</span></p>
+        </div>
+        <div class="row key-actions">
+          <button class="btn btn-primary" id="save-key" type="button" data-act="save-key" data-state-hide="key-ok">
+            <span class="save-idle" data-state-hide="checking">Save key</span>
+            <span class="save-busy" data-state="checking"><svg class="icon"><use href="#i-clock"/></svg>Checking key…</span>
+          </button>
+          <a class="btn btn-ghost" href="home.html" data-state-hide="key-ok">Skip for now</a>
+          <span class="small muted" id="key-status" role="status"></span>
+        </div>
+        <div class="more">
+          <details class="key-how">
+          <summary>No key yet? Get one in 4 steps</summary>
+          <ol class="key-steps">
+            <li>
+              <span class="key-n">1</span>
+              <div><p class="h3">Create an OpenRouter account</p><p class="small muted">openrouter.ai · free to sign up</p></div>
+              <button class="btn" type="button" data-act="open-openrouter">Open site<span class="visually-hidden"> (opens in your browser)</span><svg class="icon"><use href="#i-arrow-right"/></svg></button>
+            </li>
+            <li>
+              <span class="key-n">2</span>
+              <div><p class="h3">Add credit</p></div>
+              <span></span>
+            </li>
+            <li>
+              <span class="key-n">3</span>
+              <div><p class="h3">Turn off Safety Retention</p><p class="small muted">In OpenRouter: Settings › Privacy. Then providers don't keep your contract, except for legally required safety screening.</p></div>
+              <button class="btn" type="button" data-act="open-privacy">Open privacy settings<span class="visually-hidden"> (opens in your browser)</span></button>
+            </li>
+            <li>
+              <span class="key-n">4</span>
+              <div><p class="h3">Create a key and paste it above</p><p class="small muted">It starts with sk-or-.</p></div>
+              <span></span>
+            </li>
+          </ol>
+        </details>
+        </div>
+        <p class="note launch-foot">Not legal advice. Check every result yourself.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/index.js"></script>
+</body>
+</html>

@@ -62,6 +62,20 @@ def test_create_draft_result_has_the_counts(launcher: Launcher, tmp_path: Path) 
         running.stop()
 
 
+def test_create_draft_from_text_on_fake_and_real(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        text = SAMPLE_CONTRACT.read_text(encoding="utf-8")
+        running.send(_request("r1", "create_draft", {"review_id": uuid.uuid4().hex, "text": text}))
+        response, _ = running.read_until_response("r1")
+        result = response["result"]
+        assert isinstance(result, dict)
+        assert result["clauses"] > 0  # type: ignore[operator]
+    finally:
+        running.stop()
+
+
 def test_update_draft_refuses_a_missing_review_with_review_not_found(
     launcher: Launcher, tmp_path: Path
 ) -> None:

@@ -1,0 +1,2550 @@
+{
+  "review": {
+    "checks": [],
+    "derived": {
+      "find": [
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "company",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 105,
+            "start": 84
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "id",
+          "source": "pattern",
+          "span": {
+            "__type__": "Span",
+            "end": 177,
+            "start": 169
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "address",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 241,
+            "start": 209
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "person",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 274,
+            "start": 262
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "address",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 324,
+            "start": 278
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "email",
+          "source": "pattern",
+          "span": {
+            "__type__": "Span",
+            "end": 2486,
+            "start": 2459
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "person",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 5468,
+            "start": 5460
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "company",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 5613,
+            "start": 5592
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "person",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 5628,
+            "start": 5617
+          }
+        },
+        {
+          "__type__": "PiiSuggestion",
+          "kind": "person",
+          "source": "rule",
+          "span": {
+            "__type__": "Span",
+            "end": 5662,
+            "start": 5650
+          }
+        }
+      ],
+      "group": [
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "company-1",
+          "kind": "company",
+          "number": 1,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 105,
+              "start": 84
+            },
+            {
+              "__type__": "Span",
+              "end": 5613,
+              "start": 5592
+            }
+          ]
+        },
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "id-1",
+          "kind": "id",
+          "number": 1,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 177,
+              "start": 169
+            }
+          ]
+        },
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "address-1",
+          "kind": "address",
+          "number": 1,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 241,
+              "start": 209
+            }
+          ]
+        },
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "person-1",
+          "kind": "person",
+          "number": 1,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 274,
+              "start": 262
+            },
+            {
+              "__type__": "Span",
+              "end": 5662,
+              "start": 5650
+            }
+          ]
+        },
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "address-2",
+          "kind": "address",
+          "number": 2,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 324,
+              "start": 278
+            }
+          ]
+        },
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "email-1",
+          "kind": "email",
+          "number": 1,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 2486,
+              "start": 2459
+            }
+          ]
+        },
+        {
+          "__type__": "PlaceholderEntity",
+          "id": "person-2",
+          "kind": "person",
+          "number": 2,
+          "spans": [
+            {
+              "__type__": "Span",
+              "end": 5468,
+              "start": 5460
+            },
+            {
+              "__type__": "Span",
+              "end": 5628,
+              "start": 5617
+            }
+          ]
+        }
+      ],
+      "links": {
+        "__type__": "LinkMap",
+        "outside_documents": [
+          {
+            "__type__": "OutsideDocument",
+            "evidence": {
+              "__type__": "Span",
+              "end": 4327,
+              "start": 4311
+            },
+            "name": "Master Agreement"
+          }
+        ],
+        "overrides": [
+          {
+            "__type__": "Override",
+            "clause_id": "14.2",
+            "evidence": {
+              "__type__": "Span",
+              "end": 5134,
+              "start": 5062
+            },
+            "overrides_target": true,
+            "target": "S1"
+          }
+        ],
+        "references": [
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 768,
+              "start": 758
+            },
+            "target": "S1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 1049,
+              "start": 1039
+            },
+            "target": "S1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 1112,
+              "start": 1102
+            },
+            "target": "S1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 1366,
+              "start": 1357
+            },
+            "target": "12"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 1838,
+              "start": 1828
+            },
+            "target": "S1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 2027,
+              "start": 2017
+            },
+            "target": "S1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 2336,
+              "start": 2326
+            },
+            "target": "S1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 3565,
+              "start": 3555
+            },
+            "target": "8.1"
+          },
+          {
+            "__type__": "CrossReference",
+            "source": {
+              "__type__": "Span",
+              "end": 5099,
+              "start": 5089
+            },
+            "target": "S1"
+          }
+        ],
+        "terms": [
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 257,
+              "start": 80
+            },
+            "term": "Agency",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 369,
+                "start": 363
+              },
+              {
+                "__type__": "Span",
+                "end": 952,
+                "start": 946
+              },
+              {
+                "__type__": "Span",
+                "end": 1739,
+                "start": 1733
+              },
+              {
+                "__type__": "Span",
+                "end": 2352,
+                "start": 2346
+              },
+              {
+                "__type__": "Span",
+                "end": 2455,
+                "start": 2449
+              },
+              {
+                "__type__": "Span",
+                "end": 2597,
+                "start": 2591
+              },
+              {
+                "__type__": "Span",
+                "end": 2855,
+                "start": 2849
+              },
+              {
+                "__type__": "Span",
+                "end": 2884,
+                "start": 2878
+              },
+              {
+                "__type__": "Span",
+                "end": 3132,
+                "start": 3126
+              },
+              {
+                "__type__": "Span",
+                "end": 3362,
+                "start": 3356
+              },
+              {
+                "__type__": "Span",
+                "end": 3847,
+                "start": 3841
+              },
+              {
+                "__type__": "Span",
+                "end": 4079,
+                "start": 4073
+              },
+              {
+                "__type__": "Span",
+                "end": 4514,
+                "start": 4508
+              },
+              {
+                "__type__": "Span",
+                "end": 5205,
+                "start": 5199
+              },
+              {
+                "__type__": "Span",
+                "end": 5788,
+                "start": 5782
+              },
+              {
+                "__type__": "Span",
+                "end": 6169,
+                "start": 6163
+              }
+            ]
+          },
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 343,
+              "start": 258
+            },
+            "term": "Developer",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 454,
+                "start": 445
+              },
+              {
+                "__type__": "Span",
+                "end": 528,
+                "start": 519
+              },
+              {
+                "__type__": "Span",
+                "end": 815,
+                "start": 806
+              },
+              {
+                "__type__": "Span",
+                "end": 1558,
+                "start": 1549
+              },
+              {
+                "__type__": "Span",
+                "end": 1674,
+                "start": 1665
+              },
+              {
+                "__type__": "Span",
+                "end": 1768,
+                "start": 1759
+              },
+              {
+                "__type__": "Span",
+                "end": 1885,
+                "start": 1876
+              },
+              {
+                "__type__": "Span",
+                "end": 2431,
+                "start": 2422
+              },
+              {
+                "__type__": "Span",
+                "end": 2945,
+                "start": 2936
+              },
+              {
+                "__type__": "Span",
+                "end": 3181,
+                "start": 3172
+              },
+              {
+                "__type__": "Span",
+                "end": 3301,
+                "start": 3292
+              },
+              {
+                "__type__": "Span",
+                "end": 3348,
+                "start": 3339
+              },
+              {
+                "__type__": "Span",
+                "end": 3783,
+                "start": 3774
+              },
+              {
+                "__type__": "Span",
+                "end": 3977,
+                "start": 3968
+              },
+              {
+                "__type__": "Span",
+                "end": 4218,
+                "start": 4209
+              },
+              {
+                "__type__": "Span",
+                "end": 5153,
+                "start": 5144
+              },
+              {
+                "__type__": "Span",
+                "end": 5485,
+                "start": 5476
+              },
+              {
+                "__type__": "Span",
+                "end": 5713,
+                "start": 5704
+              }
+            ]
+          },
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 769,
+              "start": 722
+            },
+            "term": "Charges",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 2229,
+                "start": 2222
+              },
+              {
+                "__type__": "Span",
+                "end": 2263,
+                "start": 2256
+              },
+              {
+                "__type__": "Span",
+                "end": 2386,
+                "start": 2379
+              },
+              {
+                "__type__": "Span",
+                "end": 2781,
+                "start": 2774
+              },
+              {
+                "__type__": "Span",
+                "end": 5696,
+                "start": 5689
+              },
+              {
+                "__type__": "Span",
+                "end": 5865,
+                "start": 5858
+              }
+            ]
+          },
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 894,
+              "start": 770
+            },
+            "term": "Deliverables",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 1725,
+                "start": 1713
+              },
+              {
+                "__type__": "Span",
+                "end": 3225,
+                "start": 3213
+              },
+              {
+                "__type__": "Span",
+                "end": 3408,
+                "start": 3396
+              },
+              {
+                "__type__": "Span",
+                "end": 4003,
+                "start": 3991
+              }
+            ]
+          },
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 986,
+              "start": 895
+            },
+            "term": "Master Agreement",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 4327,
+                "start": 4311
+              }
+            ]
+          },
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 1050,
+              "start": 987
+            },
+            "term": "Milestone",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 1818,
+                "start": 1809
+              },
+              {
+                "__type__": "Span",
+                "end": 2311,
+                "start": 2302
+              },
+              {
+                "__type__": "Span",
+                "end": 2506,
+                "start": 2497
+              },
+              {
+                "__type__": "Span",
+                "end": 5845,
+                "start": 5836
+              }
+            ]
+          },
+          {
+            "__type__": "DefinedTerm",
+            "definition": {
+              "__type__": "Span",
+              "end": 1113,
+              "start": 1051
+            },
+            "term": "Services",
+            "uses": [
+              {
+                "__type__": "Span",
+                "end": 20,
+                "start": 12
+              },
+              {
+                "__type__": "Span",
+                "end": 592,
+                "start": 584
+              },
+              {
+                "__type__": "Span",
+                "end": 850,
+                "start": 842
+              },
+              {
+                "__type__": "Span",
+                "end": 1028,
+                "start": 1020
+              },
+              {
+                "__type__": "Span",
+                "end": 1313,
+                "start": 1305
+              },
+              {
+                "__type__": "Span",
+                "end": 1540,
+                "start": 1532
+              },
+              {
+                "__type__": "Span",
+                "end": 1584,
+                "start": 1576
+              },
+              {
+                "__type__": "Span",
+                "end": 1923,
+                "start": 1915
+              },
+              {
+                "__type__": "Span",
+                "end": 2151,
+                "start": 2143
+              },
+              {
+                "__type__": "Span",
+                "end": 2280,
+                "start": 2272
+              },
+              {
+                "__type__": "Span",
+                "end": 4145,
+                "start": 4137
+              },
+              {
+                "__type__": "Span",
+                "end": 5060,
+                "start": 5052
+              },
+              {
+                "__type__": "Span",
+                "end": 5684,
+                "start": 5676
+              },
+              {
+                "__type__": "Span",
+                "end": 6202,
+                "start": 6194
+              }
+            ]
+          }
+        ],
+        "undefined_terms": [
+          {
+            "__type__": "Span",
+            "end": 226,
+            "start": 212
+          },
+          {
+            "__type__": "Span",
+            "end": 300,
+            "start": 281
+          },
+          {
+            "__type__": "Span",
+            "end": 3014,
+            "start": 3001
+          },
+          {
+            "__type__": "Span",
+            "end": 5468,
+            "start": 5460
+          }
+        ]
+      },
+      "read": {
+        "__type__": "Document",
+        "char_map": [],
+        "furniture": [],
+        "glyphs": [],
+        "hidden": [],
+        "pages": [],
+        "schema_version": 2,
+        "side_text": [],
+        "source": {
+          "__type__": "SourceFile",
+          "kind": "text",
+          "name": "contract.txt",
+          "sha256": "RECORDRECORD",
+          "size": 6212
+        },
+        "text": "Development Services Agreement\nThis Agreement is dated 5 November 2026.\nParties\n(1) Brightline Studio Ltd, a company registered in England and Wales with company number 09876543, whose registered office is at 14 Harbour Street, Leeds LS1 4AB (\"the Agency\").\n(2) Karim Benali of 27 Rue Didouche Mourad, Algiers 16000, Algeria (\"the Developer\").\nBackground\n(A) The Agency designs and builds websites for its own customers and wishes to engage the Developer to carry out development work on one of those projects.\n(B) The Developer is an independent contractor and agrees to provide the Services on the terms of this Agreement.\n1. Definitions and interpretation\n1.1 In this Agreement the following words have these meanings:\n\"Charges\" means the fees set out in Schedule 1.\n\"Deliverables\" means everything the Developer hands over as part of the Services, including code, designs and documentation.\n\"Master Agreement\" means the agreement between the Agency and its customer for the project.\n\"Milestone\" means a stage of the Services listed in Schedule 1.\n\"Services\" means the development work described in Schedule 1.\n1.2 Headings do not affect the meaning of this Agreement. Words in the singular include the plural.\n2. Start and term\n2.1 This Agreement starts on the date at the top and continues until the Services are complete, unless it ends earlier under clause 12.\n2.2 This Agreement renews automatically for further 12-month periods unless either party gives 30 days' written notice before the end of the current period.\n3. The Services\n3.1 The Developer will provide the Services with reasonable skill and care and in line with good industry practice.\n3.2 The Developer will make reasonable revisions to the Deliverables at the Agency's request.\n3.3 The Developer will use reasonable efforts to meet the Milestone dates in Schedule 1. Time is not of the essence.\n3.4 The Developer may decide how and where the Services are carried out, and may use their own equipment.\n4. Changes and extra work\n4.1 Work outside Schedule 1 must be agreed in writing and will be paid at the hourly rate of \u00a345.\n4.2 Either party may ask for a change to the Services. A change only takes effect when both parties agree it in writing.\n5. Charges and payment\n5.1 The total Charges for the Services are \u00a39,600, split by Milestone as set out in Schedule 1.\n5.2 The Agency will pay 25% of the total Charges on signing this Agreement.\n5.3 The Developer will invoice the Agency at accounts@brightline.example when each Milestone is delivered.\n5.4 Invoices will be paid within 60 days of the invoice date.\n5.5 The Agency will repay reasonable expenses that it has approved in writing before they are incurred, as set out in its expenses policy at https://docs.example.com/expenses-policy.\n5.6 All Charges are exclusive of VAT, which will be added where it applies.\n6. The Agency's obligations\n6.1 The Agency will provide the content, logins and approvals the Developer reasonably needs, and will reply to questions within 3 Business Days.\n7. Ownership of the work\n7.1 All work created under this Agreement is a work made for hire and belongs to the Agency from the moment it is created.\n7.2 The Developer waives any moral rights in the Deliverables to the extent allowed.\n7.3 Tools, code libraries and know-how the Developer owned before this Agreement stay the Developer's. The Agency may use any that are part of the Deliverables for the project.\n8. Confidentiality\n8.1 Each party will keep the other's confidential information private and use it only for this Agreement.\n8.2 Clause 8.1 does not apply to information that is public, that the receiving party already knew, or that the law requires it to share.\n9. Non-compete and non-solicitation\n9.1 For 12 months after this Agreement ends, the Developer will not provide similar services to any customer of the Agency.\n9.2 For 12 months after this Agreement ends, neither party will try to hire the other's staff.\n10. Warranties\n10.1 The Developer confirms the Deliverables will be their own original work, except for third-party material the Agency has approved.\n10.2 No other promises are given about the Services except those written in this Agreement.\n11. Liability\n11.1 The Developer's total liability is capped at the fees paid under this Agreement, except as set out in the Master Agreement.\n11.2 Neither party is liable for loss of profit or any indirect loss.\n12. Ending this Agreement\n12.1 Either party may end this Agreement with 14 days' written notice.\n12.2 If the Agency ends this Agreement, no payment is due for work in progress.\n12.3 Either party may end this Agreement at once by written notice if the other seriously breaks it and does not fix the breach within 14 days of being asked to.\n12.4 When this Agreement ends, each party will return the other's materials and confidential information.\n13. Data protection\n13.1 Each party will comply with data protection law when handling personal data under this Agreement.\n14. General\n14.1 This Agreement is the whole agreement between the parties about the Services.\n14.2 If this Agreement and Schedule 1 conflict, this Agreement prevails.\n14.3 The Developer will not work for a direct competitor of the Agency for 6 to 9 months after this Agreement ends.\n14.4 Neither party may transfer this Agreement to anyone else without the other's written consent.\n14.5 Notices must be in writing and sent by email to the addresses each party gives the other, with a copy to Ms Jones at the Developer's address.\n14.6 This Agreement is governed by the laws of England and Wales.\n\nSigned for and on behalf of Brightline Studio Ltd by Sarah Jones, Director\n\nSigned by Karim Benali\nSchedule 1 \u00b7 Services and Charges\n1. The Developer will build the front end and content management integration for the Agency's customer website, from the approved designs.\nMilestone\tWork\tTarget\tCharges\n1 Discovery\tReview designs, plan the build\tWeek 2\t\u00a31,600\n2 Build\tTemplates and components\tWeek 6\t\u00a33,200\n3 Integration\tContent management and forms\tWeek 9\t\u00a33,200\n4 Launch\tTesting, fixes and go-live\tWeek 11\t\u00a31,600\n\tTotal\t\t\u00a39,600\n2. Hosting, domain names and third-party licences are provided by the Agency and are not part of the Services.\n",
+        "tracked_changes": [],
+        "undecodable": [],
+        "warnings": []
+      },
+      "split": [
+        {
+          "__type__": "Clause",
+          "heading": "Development Services Agreement",
+          "id": "p1",
+          "level": 1,
+          "number": null,
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "p1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 31,
+                "start": 0
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "p1.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 72,
+                "start": 31
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 72,
+            "start": 0
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Parties",
+          "id": "p2",
+          "level": 1,
+          "number": null,
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "p2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 80,
+                "start": 72
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 80,
+            "start": 72
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "(1)",
+          "level": 1,
+          "number": "(1)",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "(1).s1",
+              "span": {
+                "__type__": "Span",
+                "end": 258,
+                "start": 80
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 258,
+            "start": 80
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "(2)",
+          "level": 1,
+          "number": "(2)",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "(2).s1",
+              "span": {
+                "__type__": "Span",
+                "end": 344,
+                "start": 258
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 344,
+            "start": 258
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Background",
+          "id": "p3",
+          "level": 1,
+          "number": null,
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "p3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 355,
+                "start": 344
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 355,
+            "start": 344
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "(A)",
+          "level": 1,
+          "number": "(A)",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "(A).s1",
+              "span": {
+                "__type__": "Span",
+                "end": 511,
+                "start": 355
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 511,
+            "start": 355
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "(B)",
+          "level": 1,
+          "number": "(B)",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "(B).s1",
+              "span": {
+                "__type__": "Span",
+                "end": 625,
+                "start": 511
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 625,
+            "start": 511
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Definitions and interpretation",
+          "id": "1",
+          "level": 1,
+          "number": "1",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 659,
+                "start": 625
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 659,
+            "start": 625
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "1.1",
+          "level": 2,
+          "number": "1.1",
+          "numbering_source": "numbers",
+          "parent_id": "1",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "1.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 722,
+                "start": 659
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "1.1.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 770,
+                "start": 722
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "1.1.s3",
+              "span": {
+                "__type__": "Span",
+                "end": 895,
+                "start": 770
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "1.1.s4",
+              "span": {
+                "__type__": "Span",
+                "end": 987,
+                "start": 895
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "1.1.s5",
+              "span": {
+                "__type__": "Span",
+                "end": 1051,
+                "start": 987
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "1.1.s6",
+              "span": {
+                "__type__": "Span",
+                "end": 1114,
+                "start": 1051
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1114,
+            "start": 659
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "1.2",
+          "level": 2,
+          "number": "1.2",
+          "numbering_source": "numbers",
+          "parent_id": "1",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "1.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1172,
+                "start": 1114
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "1.2.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 1214,
+                "start": 1172
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1214,
+            "start": 1114
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Start and term",
+          "id": "2",
+          "level": 1,
+          "number": "2",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1232,
+                "start": 1214
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1232,
+            "start": 1214
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "2.1",
+          "level": 2,
+          "number": "2.1",
+          "numbering_source": "numbers",
+          "parent_id": "2",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "2.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1368,
+                "start": 1232
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1368,
+            "start": 1232
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "2.2",
+          "level": 2,
+          "number": "2.2",
+          "numbering_source": "numbers",
+          "parent_id": "2",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "2.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1525,
+                "start": 1368
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1525,
+            "start": 1368
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "The Services",
+          "id": "3",
+          "level": 1,
+          "number": "3",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1541,
+                "start": 1525
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1541,
+            "start": 1525
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "3.1",
+          "level": 2,
+          "number": "3.1",
+          "numbering_source": "numbers",
+          "parent_id": "3",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "3.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1657,
+                "start": 1541
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1657,
+            "start": 1541
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "3.2",
+          "level": 2,
+          "number": "3.2",
+          "numbering_source": "numbers",
+          "parent_id": "3",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "3.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1751,
+                "start": 1657
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1751,
+            "start": 1657
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "3.3",
+          "level": 2,
+          "number": "3.3",
+          "numbering_source": "numbers",
+          "parent_id": "3",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "3.3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1840,
+                "start": 1751
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "3.3.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 1868,
+                "start": 1840
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1868,
+            "start": 1751
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "3.4",
+          "level": 2,
+          "number": "3.4",
+          "numbering_source": "numbers",
+          "parent_id": "3",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "3.4.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 1974,
+                "start": 1868
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 1974,
+            "start": 1868
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Changes and extra work",
+          "id": "4",
+          "level": 1,
+          "number": "4",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "4.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2000,
+                "start": 1974
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2000,
+            "start": 1974
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "4.1",
+          "level": 2,
+          "number": "4.1",
+          "numbering_source": "numbers",
+          "parent_id": "4",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "4.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2098,
+                "start": 2000
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2098,
+            "start": 2000
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "4.2",
+          "level": 2,
+          "number": "4.2",
+          "numbering_source": "numbers",
+          "parent_id": "4",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "4.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2153,
+                "start": 2098
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "4.2.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 2219,
+                "start": 2153
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2219,
+            "start": 2098
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Charges and payment",
+          "id": "5",
+          "level": 1,
+          "number": "5",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2242,
+                "start": 2219
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2242,
+            "start": 2219
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "5.1",
+          "level": 2,
+          "number": "5.1",
+          "numbering_source": "numbers",
+          "parent_id": "5",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2338,
+                "start": 2242
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2338,
+            "start": 2242
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "5.2",
+          "level": 2,
+          "number": "5.2",
+          "numbering_source": "numbers",
+          "parent_id": "5",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2414,
+                "start": 2338
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2414,
+            "start": 2338
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "5.3",
+          "level": 2,
+          "number": "5.3",
+          "numbering_source": "numbers",
+          "parent_id": "5",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2521,
+                "start": 2414
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2521,
+            "start": 2414
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "5.4",
+          "level": 2,
+          "number": "5.4",
+          "numbering_source": "numbers",
+          "parent_id": "5",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.4.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2583,
+                "start": 2521
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2583,
+            "start": 2521
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "5.5",
+          "level": 2,
+          "number": "5.5",
+          "numbering_source": "numbers",
+          "parent_id": "5",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.5.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2766,
+                "start": 2583
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2766,
+            "start": 2583
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "5.6",
+          "level": 2,
+          "number": "5.6",
+          "numbering_source": "numbers",
+          "parent_id": "5",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "5.6.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2842,
+                "start": 2766
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2842,
+            "start": 2766
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "The Agency's obligations",
+          "id": "6",
+          "level": 1,
+          "number": "6",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "6.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 2870,
+                "start": 2842
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 2870,
+            "start": 2842
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "6.1",
+          "level": 2,
+          "number": "6.1",
+          "numbering_source": "numbers",
+          "parent_id": "6",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "6.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3016,
+                "start": 2870
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3016,
+            "start": 2870
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Ownership of the work",
+          "id": "7",
+          "level": 1,
+          "number": "7",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "7.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3041,
+                "start": 3016
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3041,
+            "start": 3016
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "7.1",
+          "level": 2,
+          "number": "7.1",
+          "numbering_source": "numbers",
+          "parent_id": "7",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "7.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3164,
+                "start": 3041
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3164,
+            "start": 3041
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "7.2",
+          "level": 2,
+          "number": "7.2",
+          "numbering_source": "numbers",
+          "parent_id": "7",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "7.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3249,
+                "start": 3164
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3249,
+            "start": 3164
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "7.3",
+          "level": 2,
+          "number": "7.3",
+          "numbering_source": "numbers",
+          "parent_id": "7",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "7.3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3352,
+                "start": 3249
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "7.3.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 3426,
+                "start": 3352
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3426,
+            "start": 3249
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Confidentiality",
+          "id": "8",
+          "level": 1,
+          "number": "8",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "8.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3445,
+                "start": 3426
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3445,
+            "start": 3426
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "8.1",
+          "level": 2,
+          "number": "8.1",
+          "numbering_source": "numbers",
+          "parent_id": "8",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "8.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3551,
+                "start": 3445
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3551,
+            "start": 3445
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "8.2",
+          "level": 2,
+          "number": "8.2",
+          "numbering_source": "numbers",
+          "parent_id": "8",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "8.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3689,
+                "start": 3551
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3689,
+            "start": 3551
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Non-compete and non-solicitation",
+          "id": "9",
+          "level": 1,
+          "number": "9",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "9.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3725,
+                "start": 3689
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3725,
+            "start": 3689
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "9.1",
+          "level": 2,
+          "number": "9.1",
+          "numbering_source": "numbers",
+          "parent_id": "9",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "9.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3849,
+                "start": 3725
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3849,
+            "start": 3725
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "9.2",
+          "level": 2,
+          "number": "9.2",
+          "numbering_source": "numbers",
+          "parent_id": "9",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "9.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3944,
+                "start": 3849
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3944,
+            "start": 3849
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Warranties",
+          "id": "10",
+          "level": 1,
+          "number": "10",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "10.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 3959,
+                "start": 3944
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 3959,
+            "start": 3944
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "10.1",
+          "level": 2,
+          "number": "10.1",
+          "numbering_source": "numbers",
+          "parent_id": "10",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "10.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4094,
+                "start": 3959
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4094,
+            "start": 3959
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "10.2",
+          "level": 2,
+          "number": "10.2",
+          "numbering_source": "numbers",
+          "parent_id": "10",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "10.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4186,
+                "start": 4094
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4186,
+            "start": 4094
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Liability",
+          "id": "11",
+          "level": 1,
+          "number": "11",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "11.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4200,
+                "start": 4186
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4200,
+            "start": 4186
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "11.1",
+          "level": 2,
+          "number": "11.1",
+          "numbering_source": "numbers",
+          "parent_id": "11",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "11.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4329,
+                "start": 4200
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4329,
+            "start": 4200
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "11.2",
+          "level": 2,
+          "number": "11.2",
+          "numbering_source": "numbers",
+          "parent_id": "11",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "11.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4399,
+                "start": 4329
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4399,
+            "start": 4329
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Ending this Agreement",
+          "id": "12",
+          "level": 1,
+          "number": "12",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "12.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4425,
+                "start": 4399
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4425,
+            "start": 4399
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "12.1",
+          "level": 2,
+          "number": "12.1",
+          "numbering_source": "numbers",
+          "parent_id": "12",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "12.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4496,
+                "start": 4425
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4496,
+            "start": 4425
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "12.2",
+          "level": 2,
+          "number": "12.2",
+          "numbering_source": "numbers",
+          "parent_id": "12",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "12.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4576,
+                "start": 4496
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4576,
+            "start": 4496
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "12.3",
+          "level": 2,
+          "number": "12.3",
+          "numbering_source": "numbers",
+          "parent_id": "12",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "12.3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4738,
+                "start": 4576
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4738,
+            "start": 4576
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "12.4",
+          "level": 2,
+          "number": "12.4",
+          "numbering_source": "numbers",
+          "parent_id": "12",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "12.4.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4844,
+                "start": 4738
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4844,
+            "start": 4738
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Data protection",
+          "id": "13",
+          "level": 1,
+          "number": "13",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "13.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4864,
+                "start": 4844
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4864,
+            "start": 4844
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "13.1",
+          "level": 2,
+          "number": "13.1",
+          "numbering_source": "numbers",
+          "parent_id": "13",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "13.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4967,
+                "start": 4864
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4967,
+            "start": 4864
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "General",
+          "id": "14",
+          "level": 1,
+          "number": "14",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 4979,
+                "start": 4967
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 4979,
+            "start": 4967
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "14.1",
+          "level": 2,
+          "number": "14.1",
+          "numbering_source": "numbers",
+          "parent_id": "14",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5062,
+                "start": 4979
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5062,
+            "start": 4979
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "14.2",
+          "level": 2,
+          "number": "14.2",
+          "numbering_source": "numbers",
+          "parent_id": "14",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5135,
+                "start": 5062
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5135,
+            "start": 5062
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "14.3",
+          "level": 2,
+          "number": "14.3",
+          "numbering_source": "numbers",
+          "parent_id": "14",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.3.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5251,
+                "start": 5135
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5251,
+            "start": 5135
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "14.4",
+          "level": 2,
+          "number": "14.4",
+          "numbering_source": "numbers",
+          "parent_id": "14",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.4.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5350,
+                "start": 5251
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5350,
+            "start": 5251
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "14.5",
+          "level": 2,
+          "number": "14.5",
+          "numbering_source": "numbers",
+          "parent_id": "14",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.5.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5497,
+                "start": 5350
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5497,
+            "start": 5350
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "14.6",
+          "level": 2,
+          "number": "14.6",
+          "numbering_source": "numbers",
+          "parent_id": "14",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "14.6.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5564,
+                "start": 5497
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5564,
+            "start": 5497
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Signed for and on behalf of Brightline Studio Ltd by Sarah Jones, Director",
+          "id": "p4",
+          "level": 1,
+          "number": null,
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "p4.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5640,
+                "start": 5564
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5640,
+            "start": 5564
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Signed by Karim Benali",
+          "id": "p5",
+          "level": 1,
+          "number": null,
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "p5.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5663,
+                "start": 5640
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5663,
+            "start": 5640
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": "Services and Charges",
+          "id": "S1",
+          "level": 1,
+          "number": "Schedule 1",
+          "numbering_source": "numbers",
+          "parent_id": null,
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "S1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5697,
+                "start": 5663
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 5697,
+            "start": 5663
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "S1.1",
+          "level": 2,
+          "number": "1",
+          "numbering_source": "numbers",
+          "parent_id": "S1",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 5836,
+                "start": 5697
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s2",
+              "span": {
+                "__type__": "Span",
+                "end": 5866,
+                "start": 5836
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s3",
+              "span": {
+                "__type__": "Span",
+                "end": 5923,
+                "start": 5866
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s4",
+              "span": {
+                "__type__": "Span",
+                "end": 5970,
+                "start": 5923
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s5",
+              "span": {
+                "__type__": "Span",
+                "end": 6027,
+                "start": 5970
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s6",
+              "span": {
+                "__type__": "Span",
+                "end": 6078,
+                "start": 6027
+              }
+            },
+            {
+              "__type__": "Sentence",
+              "id": "S1.1.s7",
+              "span": {
+                "__type__": "Span",
+                "end": 6093,
+                "start": 6078
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 6093,
+            "start": 5697
+          }
+        },
+        {
+          "__type__": "Clause",
+          "heading": null,
+          "id": "S1.2",
+          "level": 2,
+          "number": "2",
+          "numbering_source": "numbers",
+          "parent_id": "S1",
+          "sentences": [
+            {
+              "__type__": "Sentence",
+              "id": "S1.2.s1",
+              "span": {
+                "__type__": "Span",
+                "end": 6204,
+                "start": 6093
+              }
+            }
+          ],
+          "span": {
+            "__type__": "Span",
+            "end": 6204,
+            "start": 6093
+          }
+        }
+      ]
+    },
+    "message_state": null,
+    "not_covered_read": null,
+    "parties_given": 1,
+    "playbook_snapshot": null,
+    "row": {
+      "auto_delete_at": "2026-12-16T09:00:00+00:00",
+      "created_at": "2026-11-16T09:00:00+00:00",
+      "last_change": "2026-11-16T09:00:00+00:00",
+      "name": "contract.txt",
+      "playbook_id": "starter-freelancer-v1",
+      "privacy_mode": "on",
+      "review_id": "00000000000000000000000000000001",
+      "status": "draft"
+    },
+    "suggestions": []
+  }
+}

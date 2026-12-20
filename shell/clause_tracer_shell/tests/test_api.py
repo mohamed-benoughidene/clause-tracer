@@ -7,6 +7,7 @@ import pytest
 
 from clause_tracer_shell.api import Api, Dialogs, Opener
 from clause_tracer_shell.client import EngineClient, EngineError
+from clause_tracer_shell.wire import MAX_LINE_BYTES, encode_request
 
 
 class FakeClient:
@@ -126,6 +127,44 @@ def test_engine_gone_is_wrapped() -> None:
     answer = api.call("list_reviews", {})
 
     assert answer == {"ok": False, "error": {"code": "engine_gone", "context": {}}}
+
+
+def test_paste_too_large_is_refused_by_the_facade() -> None:
+    client = FakeClient()
+    api = _api(client)
+
+    answer = api.call("create_draft", {"review_id": "r1", "text": "a" * 1_100_000})
+
+    assert answer == {"ok": False, "error": {"code": "paste_too_large", "context": {}}}
+    assert client.calls == []
+
+
+def test_paste_that_fits_only_with_a_short_id_is_refused() -> None:
+    # A real id is longer than "c1", so a paste that is 5 bytes under the limit
+    # with "c1" can still be too large on the wire.
+    text_length = (
+        MAX_LINE_BYTES
+        - len(encode_request("c1", "create_draft", {"review_id": "x", "text": ""}))
+        - 5
+    )
+    client = FakeClient()
+
+    answer = _api(client).call("create_draft", {"review_id": "x", "text": "a" * text_length})
+
+    assert answer == {"ok": False, "error": {"code": "paste_too_large", "context": {}}}
+    assert client.calls == []
+
+
+def test_paste_with_non_ascii_counts_wire_bytes() -> None:
+    refused_client = FakeClient()
+    refused = _api(refused_client).call("create_draft", {"review_id": "r1", "text": "é" * 180_000})
+    sent_client = FakeClient(result={"review_id": "r1"})
+    sent = _api(sent_client).call("create_draft", {"review_id": "r1", "text": "é" * 100_000})
+
+    assert refused == {"ok": False, "error": {"code": "paste_too_large", "context": {}}}
+    assert refused_client.calls == []
+    assert sent == {"ok": True, "result": {"review_id": "r1"}}
+    assert len(sent_client.calls) == 1
 
 
 def test_next_events_returns_events_and_last() -> None:

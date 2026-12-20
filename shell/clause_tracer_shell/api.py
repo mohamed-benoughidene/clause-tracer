@@ -12,9 +12,13 @@ from urllib.parse import urlsplit
 
 from clause_tracer_shell.allowed import BridgeRefusal, check_call
 from clause_tracer_shell.client import EngineClient, EngineError
+from clause_tracer_shell.wire import encode_request
 
 EVENT_WAIT_SECONDS: Final = 25.0
 MAX_EVENT_POSITION: Final = 2_000_000_000
+# Only the line's length matters here. The id is longer than any real client id
+# (those look like "c123456"), so a line that passes the probe also fits on the wire.
+_PROBE_REQUEST_ID: Final = "c" + "9" * 12
 
 
 class Dialogs(Protocol):
@@ -54,8 +58,17 @@ class Api:
         """Run an engine request, or return the refusal as data."""
         try:
             check_call(method, params)
+        except BridgeRefusal as error:
+            return {"ok": False, "error": {"code": error.code, "context": dict(error.context)}}
+        try:
+            encode_request(_PROBE_REQUEST_ID, method, params)
+        except ValueError:
+            is_paste = method == "create_draft" and "text" in params
+            code = "paste_too_large" if is_paste else "request_too_large"
+            return {"ok": False, "error": {"code": code, "context": {}}}
+        try:
             result = self._client.call(method, params)
-        except (BridgeRefusal, EngineError) as error:
+        except EngineError as error:
             return {"ok": False, "error": {"code": error.code, "context": dict(error.context)}}
         return {"ok": True, "result": dict(result)}
 

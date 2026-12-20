@@ -1,0 +1,12 @@
+{
+  "playbooks": [
+    {
+      "customer_id": null,
+      "id": "starter-freelancer-v1",
+      "name": "Freelancer receiving a service agreement from the other side",
+      "positions": 11,
+      "side": "service provider",
+      "starter": true
+    }
+  ]
+}

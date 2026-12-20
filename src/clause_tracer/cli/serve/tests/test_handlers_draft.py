@@ -22,6 +22,7 @@ from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.core import (
+    InputTooLargeError,
     PlaybookId,
     RawKind,
     ReviewId,
@@ -76,6 +77,98 @@ def test_create_draft_twice_makes_one_review(tmp_path: Path) -> None:
 
     assert first == second
     assert count == 1
+
+
+def test_create_draft_from_text_makes_a_draft(tmp_path: Path) -> None:
+    text = SAMPLE_CONTRACT.read_text(encoding="utf-8")
+    with _context(tmp_path) as context:
+        result = create_draft(context, {"review_id": _new_id(), "text": text})
+
+    assert result["status"] == ReviewStatus.DRAFT.value
+    assert result["clauses"] > 0  # type: ignore[operator]
+
+
+def test_text_and_path_together_are_refused(tmp_path: Path) -> None:
+    with _context(tmp_path) as context, pytest.raises(Fault) as raised:
+        create_draft(
+            context,
+            {"review_id": _new_id(), "path": str(_file(tmp_path)), "text": "Some text."},
+        )
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert raised.value.context == {"field": "path"}
+
+
+def test_neither_is_refused(tmp_path: Path) -> None:
+    with _context(tmp_path) as context, pytest.raises(Fault) as raised:
+        create_draft(context, {"review_id": _new_id()})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert raised.value.context == {"field": "path"}
+
+
+@pytest.mark.parametrize(("params", "field"), [({"path": ""}, "path"), ({"text": ""}, "text")])
+def test_empty_path_or_text_is_bad_params(
+    tmp_path: Path, params: dict[str, object], field: str
+) -> None:
+    with _context(tmp_path) as context, pytest.raises(Fault) as raised:
+        create_draft(context, {"review_id": _new_id(), **params})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+    assert raised.value.context == {"field": field}
+
+
+def test_pasted_text_over_the_word_limit_is_refused(tmp_path: Path) -> None:
+    text = "word " * 50_001
+    with _context(tmp_path) as context, pytest.raises(InputTooLargeError) as raised:
+        create_draft(context, {"review_id": _new_id(), "text": text})
+
+    assert "words" in raised.value.context
+
+
+def test_pasted_text_has_no_name(tmp_path: Path) -> None:
+    text = SAMPLE_CONTRACT.read_text(encoding="utf-8")
+    review_id = _new_id()
+    with _context(tmp_path) as context:
+        create_draft(context, {"review_id": review_id, "text": text})
+        row = context.engine.store.load_review(ReviewId(review_id))
+        listed = context.engine.store.list_reviews()
+
+    assert row is not None
+    assert row.name == ""
+    assert listed == (ReviewId(review_id),)
+
+
+def test_same_review_id_twice_gives_one_draft(tmp_path: Path) -> None:
+    text = SAMPLE_CONTRACT.read_text(encoding="utf-8")
+    review_id = _new_id()
+    params = {"review_id": review_id, "text": text}
+    with _context(tmp_path) as context:
+        first = create_draft(context, params)
+        second = create_draft(context, params)
+        count = len(context.engine.store.list_reviews())
+
+    assert first == second
+    assert count == 1
+
+
+def test_update_draft_on_a_pasted_draft_keeps_the_source_kind(tmp_path: Path) -> None:
+    text = SAMPLE_CONTRACT.read_text(encoding="utf-8")
+    review_id = _new_id()
+    with _context(tmp_path) as context:
+        create_draft(context, {"review_id": review_id, "text": text})
+        update_draft(context, {"review_id": review_id, "parties": _parties()})
+        result = get_review(context, {"review_id": review_id})
+        review = result["review"]
+        assert isinstance(review, dict)
+        derived = review["derived"]
+        assert isinstance(derived, dict)
+        read = derived["read"]
+        assert isinstance(read, dict)
+        source = read["source"]
+
+    assert isinstance(source, dict)
+    assert source["kind"] == "pasted"
 
 
 def test_create_draft_with_a_bad_id_is_32602(tmp_path: Path) -> None:

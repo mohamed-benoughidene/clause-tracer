@@ -602,6 +602,11 @@ class FakeEngine:
                 if not _is_review_id(review_id):
                     self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
                     continue
+                has_path = message.params.get("path") is not None
+                has_text = message.params.get("text") is not None
+                if has_path == has_text:
+                    self._fail(message.id, {"code": -32602, "context": {"field": "path"}})
+                    continue
                 self._drafts.setdefault(
                     str(review_id),
                     {"clauses": 1, "items": 1, "warnings": 0},

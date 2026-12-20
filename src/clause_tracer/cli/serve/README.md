@@ -15,7 +15,7 @@ The format, the requests, the events and the asks are in [system design 6.1](../
 | `methods.py` | A method name and a `Context`. | `METHODS` maps a method name to its handler. |
 | `params.py` | The params of one request. | `need_str`, `need_review_id`, `optional_str` and `optional_int` give one value, or raise `Fault` with `-32602` and the field. |
 | `handlers_read.py` | A `Context` and its params. | `list_reviews`, `get_review` and `restore_text`. |
-| `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. |
+| `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. `create_draft` reads one file path or one pasted text. |
 | `handlers_run.py` | A `Context` and its params. | `start_review`, `resume_review` and `rerun_review`: one run on the run thread. |
 | `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note` and `mark_read`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
 | `handlers_data.py` | A `Context` and its params. | `delete_review`, `delete_all`, the playbook, customer, settings and key requests, and `auto_delete_preview`. |
