@@ -94,3 +94,11 @@ def test_before_load_hook_keeps_an_own_page(tmp_path: Path) -> None:
     window.before_load_hook(tmp_path)(fake)
 
     assert fake.loaded == []
+
+
+def test_before_load_hook_names_its_parameter_window(tmp_path: Path) -> None:
+    """pywebview passes the window to a handler only when a parameter is named `window`."""
+    import inspect
+
+    parameters = inspect.signature(window.before_load_hook(tmp_path)).parameters
+    assert "window" in parameters

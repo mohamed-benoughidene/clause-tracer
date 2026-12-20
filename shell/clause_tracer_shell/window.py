@@ -44,11 +44,14 @@ class _BrowserWindow(Protocol):
 
 
 def before_load_hook(pages_root: Path) -> Callable[[_BrowserWindow], None]:
-    """A before_load handler that sends any page but the shell's own back to the start page."""
+    """A before_load handler that sends any page but the shell's own back to the start page.
 
-    def hook(target: _BrowserWindow) -> None:
-        if not guard.is_own_page(target.get_current_url(), pages_root):
-            target.load_url(guard.allowed_start_url(pages_root, START_PAGE))
+    The parameter must be named `window`: pywebview passes the window only then.
+    """
+
+    def hook(window: _BrowserWindow) -> None:
+        if not guard.is_own_page(window.get_current_url(), pages_root):
+            window.load_url(guard.allowed_start_url(pages_root, START_PAGE))
 
     return hook
 
