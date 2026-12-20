@@ -1,12 +1,27 @@
 """Page tests for Home (S12B-M3-T4)."""
 
+import shutil
 from pathlib import Path
 from typing import Any
 
+import pytest
 from playwright.sync_api import Page
 
-HOME = (Path(__file__).resolve().parent.parent / "pages" / "home.html").as_uri()
+PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
+HOME = (PAGES_DIR / "home.html").as_uri()
 AUTO_DELETE = "2026-12-16T09:00:00+00:00"
+RUNNING_STUB = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Running</title></head>'
+    "<body></body></html>"
+)
+
+
+@pytest.fixture
+def pages_root(tmp_path: Path) -> Path:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    (root / "running.html").write_bytes(RUNNING_STUB.encode("utf-8"))
+    return root
 
 
 def _entry(
@@ -27,9 +42,15 @@ def _entry(
     }
 
 
-def _open(page: Page, fake: Any, reviews: list[dict[str, Any]], events: Any = None) -> None:
+def _open(
+    page: Page,
+    fake: Any,
+    reviews: list[dict[str, Any]],
+    events: Any = None,
+    url: str = HOME,
+) -> None:
     fake(page, {"list_reviews": {"reviews": reviews}}, events or [])
-    page.goto(HOME)
+    page.goto(url)
     page.wait_for_function(
         """() => document.querySelectorAll("tbody tr").length > 0
             || document.querySelector('[data-state="empty"]').classList.contains("on")"""
@@ -77,6 +98,16 @@ def test_delete_running_asks_first(page: Page, fake: Any) -> None:
     assert _calls(page, "delete_review") == []
 
 
+def test_resume_goes_to_running_with_the_saved_position(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [{"seq": 1, "event": "auto_deleted"}, {"seq": 7, "event": "auto_deleted"}]
+    _open(page, fake, [_entry(1, "interrupted")], events, (pages_root / "home.html").as_uri())
+    page.click('tr[data-group="interrupted"] [data-act="resume"]')
+
+    page.wait_for_url("**/running.html?review=00000000000000000000000000000001&after=7")
+
+
 def test_offline_state(page: Page, fake: Any) -> None:
     _open(page, fake, [_entry(1, "draft")])
     page.context.set_offline(True)
@@ -97,7 +128,6 @@ def test_auto_delete_notice_within_three_days(page: Page, fake: Any) -> None:
 def test_auto_deleted_event_reloads_the_list(page: Page, fake: Any) -> None:
     events = [{"seq": 1, "event": "auto_deleted"}]
     fake(page, {"list_reviews": {"reviews": [_entry(1, "draft")]}}, events)
-    page.add_init_script("window.name = JSON.stringify({ 'ct-seq': 0 });")
     page.goto(HOME)
 
     page.wait_for_function(

@@ -317,6 +317,7 @@
   }
 
   async function main() {
+    await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
     const key = await CT_BRIDGE.call("check_key");
     state.noKey = !(key && key.has_key);

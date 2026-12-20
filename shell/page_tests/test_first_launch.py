@@ -1,6 +1,5 @@
 """Page tests for the boot page and the first-launch screens (S12B-M3-T3)."""
 
-import json
 import shutil
 from pathlib import Path
 from typing import Any
@@ -17,8 +16,6 @@ HOME_STUB = (
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Home</title></head>'
     '<body><script src="assets/app.js"></script></body></html>'
 )
-# WebKit clears window.name on a file:// navigation (checked 19 Dec 2026), so the
-# home page of these tests gets the same value put back before it loads.
 HOLD_CHECK_KEY = """
 (() => {
   const start = window.pywebview.api.call;
@@ -72,15 +69,23 @@ def test_boot_applies_theme_and_text_size(page: Page, fake: Any, pages_root: Pat
     fake(page, {**_settings("dark", 150), "check_key": {"has_key": True}}, [])
     page.add_init_script(HOLD_CHECK_KEY)
     page.goto((pages_root / "boot.html").as_uri())
-    page.wait_for_function("() => window.__releaseCheckKey && window.name.includes('ct-theme')")
-    merged = page.evaluate("() => window.name")
-    page.add_init_script(f"window.name = {json.dumps(merged)};")
+    page.wait_for_function(
+        """() => window.__releaseCheckKey
+            && document.documentElement.dataset.theme === "dark"
+            && document.documentElement.dataset.text === "150" """
+    )
     page.evaluate("() => window.__releaseCheckKey()")
 
     _goes_to(page, "home.html")
 
-    assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
-    assert page.evaluate("() => document.documentElement.dataset.text") == "150"
+
+def test_boot_does_not_use_window_name(page: Page, fake: Any, pages_root: Path) -> None:
+    fake(page, {**_settings(), "check_key": {"has_key": True}}, [])
+    page.goto((pages_root / "boot.html").as_uri())
+
+    assert page.evaluate("() => window.name") == ""
+    _goes_to(page, "home.html")
+    assert page.evaluate("() => window.name") == ""
 
 
 def test_key_saved_goes_home(page: Page, fake: Any, pages_root: Path) -> None:

@@ -47,23 +47,6 @@
     return { draft: [], running: [], interrupted: [], failed: [], done: [], ready: [] };
   }
 
-  function readName() {
-    try {
-      const value = JSON.parse(window.name || "{}");
-      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  async function savePosition() {
-    const name = readName();
-    name["ct-seq"] = await window.pywebview.api.event_position();
-    try {
-      window.name = JSON.stringify(name);
-    } catch (_) {}
-  }
-
   function showListState(empty) {
     const states = [];
     if (empty) states.push("empty");
@@ -116,9 +99,9 @@
 
   CT_LIVE.on("resume", function (element, id) {
     void (async function () {
+      const after = await window.pywebview.api.event_position();
       await CT_BRIDGE.call("resume_review", { review_id: id });
-      await savePosition();
-      window.location.href = "running.html?review=" + id;
+      window.location.href = "running.html?review=" + id + "&after=" + after;
     })();
   });
 
@@ -135,7 +118,8 @@
 
   void (async function () {
     await CT_BRIDGE.ready();
+    await CT_BRIDGE.applySettings();
     await load();
-    void CT_BRIDGE.startEvents();
+    void CT_BRIDGE.startEvents(CT_BRIDGE.afterFromUrl() ?? 0);
   })();
 })();

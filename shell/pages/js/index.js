@@ -1,5 +1,9 @@
 // The first-launch page: the welcome, the key field and its states.
 (function () {
+  void (async function () {
+    await CT_BRIDGE.applySettings();
+  })();
+
   function keyField() {
     return document.getElementById("key");
   }
