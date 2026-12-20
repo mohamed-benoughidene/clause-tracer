@@ -674,7 +674,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 Filled in when the stage is done.
 | 20 Dec 2026 | M6 and M7 tasks checked against the code before the build: error codes, result shapes, limits and file names corrected; owner answers 20 and 21 | Plan |
 | 20 Dec 2026 | Review fixes of M6: the saved message stays until the user chooses; a rewritten message is saved only when used; question 24 added | Review of M6 | Owner |
-| 21 Dec 2026 | M8 tasks checked against the code and pywebview 6.2.1: engine data folder (settings file, not an environment variable), `AskHandler` signature, `settings.js` in T2, CI install flags and pinned actions, T1 test without removing the group; owner agreed | Plan |
+| 20 Dec 2026 | M8 tasks checked against the code and pywebview 6.2.1: engine data folder (settings file, not an environment variable), `AskHandler` signature, `settings.js` in T2, CI install flags and pinned actions, T1 test without removing the group; owner agreed | Plan |
 
 ## 10. Deviations from the plan
 
