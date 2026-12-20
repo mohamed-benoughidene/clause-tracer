@@ -1,0 +1,229 @@
+"""Page tests for Settings (S12B-M7-T5)."""
+
+from pathlib import Path
+from typing import Any
+
+from playwright.sync_api import Page
+
+PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
+SETTINGS_PAGE = (PAGES_DIR / "settings.html").as_uri()
+RELEASES = "https://github.com/mohamed-benoughidene/clause-tracer/releases"
+SETTINGS: dict[str, Any] = {
+    "default_model": "sonnet",
+    "step_models": {"match": "sonnet", "judge": "haiku"},
+    "private_mode_default": True,
+    "send_why_notes": False,
+    "auto_delete_days": 30,
+    "data_dir": "/home/user/.local/share/clause-tracer",
+    "log_level": "warning",
+    "theme": "system",
+    "text_size": 100,
+    "notify_when_done": True,
+}
+
+
+def _answer(**overrides: Any) -> dict[str, Any]:
+    answer: dict[str, Any] = {
+        "settings": SETTINGS,
+        "applies_now": [],
+        "applies_at_restart": [],
+    }
+    answer.update(overrides)
+    return answer
+
+
+def _open(page: Page, fake: Any, **overrides: Any) -> None:
+    table: dict[str, Any] = {
+        "get_settings": {"settings": SETTINGS},
+        "set_settings": _answer(),
+        "app_info": {"app_version": "1.0.0", "protocol_version": "1.0.0"},
+        "auto_delete_preview": {"days": 7, "would_delete": 4},
+        "delete_all": {"deleted": 12},
+        "set_key": {"saved": True},
+    }
+    table.update(overrides)
+    fake(page, table, [])
+    page.goto(SETTINGS_PAGE)
+    page.wait_for_function("() => document.getElementById('theme').value === 'system'")
+
+
+def _calls(page: Page, method: str) -> list[dict[str, Any]]:
+    calls = page.evaluate("() => window.__fake.calls")
+    return [call for call in calls if call["method"] == method]
+
+
+def _wait_call(page: Page, method: str) -> None:
+    page.wait_for_function(f"() => window.__fake.calls.some(call => call.method === '{method}')")
+
+
+def test_values_come_from_get_settings(page: Page, fake: Any) -> None:
+    _open(page, fake)
+
+    assert page.input_value("#theme") == "system"
+    assert page.input_value("#text-size") == "100"
+    assert page.is_checked("#notify-done")
+    assert page.is_checked("#private-default")
+    assert not page.is_checked("#send-notes")
+    assert page.input_value("#auto-delete-days") == "30"
+    assert page.locator("#data-dir").text_content() == "/home/user/.local/share/clause-tracer"
+    assert page.locator("#log-level").text_content() == "warning"
+
+
+def test_theme_saves_and_applies(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.select_option("#theme", "dark")
+    _wait_call(page, "set_settings")
+
+    assert _calls(page, "set_settings")[0]["params"] == {"theme": "dark"}
+    assert page.evaluate("() => document.documentElement.dataset.theme") == "dark"
+
+
+def test_text_size_saves_and_applies(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.select_option("#text-size", "150")
+    _wait_call(page, "set_settings")
+
+    assert _calls(page, "set_settings")[0]["params"] == {"text_size": 150}
+    assert page.evaluate("() => document.documentElement.dataset.text") == "150"
+    assert page.evaluate("() => document.body.style.zoom") == "1.5"
+
+
+def test_each_control_sends_one_key(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.uncheck("#notify-done")
+    page.uncheck("#private-default")
+    page.check("#send-notes")
+    page.fill("#default-model", "haiku")
+    page.press("#default-model", "Tab")
+    page.fill("#auto-delete-days", "90")
+    page.press("#auto-delete-days", "Tab")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(call => call.method === 'set_settings').length >= 5"
+    )
+
+    calls = _calls(page, "set_settings")
+    assert all(len(call["params"]) == 1 for call in calls)
+    keys = {next(iter(call["params"])) for call in calls}
+    assert keys == {
+        "notify_when_done",
+        "private_mode_default",
+        "send_why_notes",
+        "default_model",
+        "auto_delete_days",
+    }
+
+
+def test_lower_autodelete_asks_with_the_count(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.fill("#auto-delete-days", "7")
+    page.press("#auto-delete-days", "Tab")
+    _wait_call(page, "auto_delete_preview")
+
+    assert _calls(page, "set_settings") == []
+    assert page.evaluate("() => document.getElementById('lower-autodelete').open")
+    assert "4" in (page.locator("#lower-count").text_content() or "")
+
+    page.click("#lower-yes")
+    _wait_call(page, "set_settings")
+    assert _calls(page, "set_settings")[0]["params"] == {"auto_delete_days": 7}
+
+
+def test_raising_autodelete_asks_nothing(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.fill("#auto-delete-days", "90")
+    page.press("#auto-delete-days", "Tab")
+    _wait_call(page, "set_settings")
+
+    assert _calls(page, "auto_delete_preview") == []
+    assert not page.evaluate("() => document.getElementById('lower-autodelete').open")
+
+
+def test_restart_note(page: Page, fake: Any) -> None:
+    _open(page, fake, set_settings=_answer(applies_at_restart=["default_model"]))
+    page.fill("#default-model", "haiku")
+    page.press("#default-model", "Tab")
+    _wait_call(page, "set_settings")
+
+    assert "default_model" in (page.locator("#restart-text").text_content() or "")
+
+
+def test_change_key_is_not_in_the_url_or_toast(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.click("#change-key")
+    page.fill("#key-input", "sk-or-secret-123")
+    page.click("#key-save")
+    _wait_call(page, "set_key")
+
+    assert _calls(page, "set_key")[0]["params"] == {"key": "sk-or-secret-123"}
+    assert "sk-or-secret-123" not in page.url
+    assert "sk-or-secret-123" not in page.evaluate("() => document.body.innerText")
+
+
+def test_delete_all_asks_then_calls(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.click("#delete-all")
+
+    assert page.evaluate("() => document.getElementById('delete-all-dialog').open")
+    assert _calls(page, "delete_all") == []
+
+    page.click("#delete-all-yes")
+    _wait_call(page, "delete_all")
+    assert "12" in (page.locator("#delete-count").text_content() or "")
+
+
+def test_check_for_updates_opens_the_warning_first(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.click("#check-updates")
+
+    assert page.evaluate("() => document.getElementById('update-warning').open")
+    assert page.evaluate("() => window.__fake.openLink") == []
+
+    page.click("#update-continue")
+    page.wait_for_function("() => window.__fake.openLink.length === 1")
+    assert page.evaluate("() => window.__fake.openLink[0]") == RELEASES
+
+
+def test_model_cant_state(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        set_settings={"error": {"code": "config", "context": {"setting": "default_model"}}},
+    )
+    page.fill("#default-model", "some-model")
+    page.press("#default-model", "Tab")
+    _wait_call(page, "set_settings")
+
+    assert page.evaluate(
+        """() => document.querySelector('[data-state="model-cant"]').classList.contains("on")"""
+    )
+
+
+def test_delete_all_one_review_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, delete_all={"deleted": 1})
+    page.click("#delete-all")
+    page.click("#delete-all-yes")
+    _wait_call(page, "delete_all")
+    page.wait_for_function("() => document.getElementById('delete-count').textContent !== ''")
+
+    assert page.locator("#delete-count").text_content() == "1 review was deleted."
+
+
+def test_a_setting_that_deletes_one_review_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, set_settings=_answer(deleted=1))
+    page.fill("#default-model", "haiku")
+    page.press("#default-model", "Tab")
+    _wait_call(page, "set_settings")
+    page.wait_for_function("() => document.getElementById('delete-count').textContent !== ''")
+
+    assert page.locator("#delete-count").text_content() == "1 review was deleted."
+
+
+def test_lower_autodelete_one_review_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, auto_delete_preview={"days": 7, "would_delete": 1})
+    page.fill("#auto-delete-days", "7")
+    page.press("#auto-delete-days", "Tab")
+    _wait_call(page, "auto_delete_preview")
+
+    assert page.locator("#lower-count").text_content() == (
+        "1 review hasn't changed in 7 days. It'll be deleted, unless you change it first."
+    )

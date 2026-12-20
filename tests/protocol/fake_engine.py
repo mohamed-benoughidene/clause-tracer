@@ -698,12 +698,13 @@ class FakeEngine:
                         {"code": "playbook_format", "context": {"reason": "wrong_format"}},
                     )
                     continue
+                earlier = self._playbooks.get(playbook_id) or {}
                 entry = {
                     "id": playbook_id,
                     "name": plain.get("name"),
                     "side": plain.get("side"),
                     "starter": False,
-                    "customer_id": None,
+                    "customer_id": earlier.get("customer_id"),
                     "positions": len(plain.get("positions", [])),
                     "file": text,
                 }

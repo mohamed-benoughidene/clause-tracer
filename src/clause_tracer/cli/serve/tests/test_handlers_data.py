@@ -382,6 +382,31 @@ def test_rename_keeps_the_links(tmp_path: Path) -> None:
         assert list_customers(context, {})["customers"] == [renamed]
 
 
+def test_saving_a_playbook_keeps_its_customer_link(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import (
+        get_playbook,
+        link_playbook,
+        list_customers,
+        save_customer,
+    )
+
+    with _context(tmp_path) as context:
+        made = save_customer(context, {"name": "Atlas Media"})
+        _save(context, "pb-1", _starter_file_text())
+        link_playbook(context, {"playbook_id": "pb-1", "customer_id": made["id"]})
+        _save(context, "pb-1", _starter_file_text())
+        listed = list_customers(context, {})["customers"]
+        assert isinstance(listed, list)
+        assert listed[0]["playbooks"] == 1
+        assert get_playbook(context, {"playbook_id": "pb-1"}) == {"file": _starter_file_text()}
+        from clause_tracer.core import PlaybookId
+
+        stored = context.engine.store.load_playbook(PlaybookId("pb-1"))
+        assert stored is not None
+        assert stored.customer_id is not None
+        assert str(stored.customer_id) == made["id"]
+
+
 def test_blank_name_is_32602(tmp_path: Path) -> None:
     from clause_tracer.cli.serve.handlers_data import save_customer
     from clause_tracer.cli.serve.wire import Fault

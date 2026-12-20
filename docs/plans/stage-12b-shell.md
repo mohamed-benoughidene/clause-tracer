@@ -638,6 +638,8 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 19 | Spec 9 has window tabs, one for each open review. The shell hides them (S12B-M4-T5). Where does the app keep the list of open reviews, and which stage builds the tabs? | A later stage | Hidden until a later stage builds them with the list kept in Python | The list is kept in memory in the shell's `Api`; open tabs are gone after a restart. Built by S12B-M7-T8 | Owner, 20 Dec 2026 |
 | 20 | Output needs the list of items that can be ticked, and no request gives it. A third engine change? | S12B-M6-T0 | Yes: `get_message`, `edit_message` and `build_message` return `items` | Yes | Owner, 20 Dec 2026 |
 | 21 | The playbook editor has a why note field, but the engine refuses a user playbook with why notes. Hide it in 12b? | S12B-M7-T3 | Hide it; list it for 12c | Yes: hidden in 12b, listed for 12c | Owner, 20 Dec 2026 |
+| 22 | "Create blank" on the Playbooks page: the editor cannot make a blank playbook in this stage. Hide it in 12b? | S12B-M7 | Hide it in 12b; list it for a later stage | Yes: hidden in 12b, listed for a later stage | Owner, 20 Dec 2026 |
+| 23 | The Help buttons "Try a sample contract" and "Open the key guide". Hide them in 12b? | S12B-M7 | Hide them in 12b | Yes: hidden in 12b | Owner, 20 Dec 2026 |
 | 24 | Clause rewrite: a new rewrite replaces the saved suggestion at once, so Cancel after it removes the new text and the earlier one does not come back. A fix needs a new engine request. May it wait for 12c? | S12B-M6-T2, M6-T4 | Accept for 12b; list it for 12c | Accepted for 12b; listed for 12c | Owner, 20 Dec 2026 |
 | 10 | The words of S12B-M3-T2. | S12B-M3-T2 | The lead agent prepares the draft | | Owner |
 
@@ -665,6 +667,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 20 Dec 2026 | Added S12B-M4-T5 (no window tabs in the shell) and question 19. The live pages showed the prototype's demo tab. | Owner, 20 Dec 2026 |
 | 20 Dec 2026 | Owner answers to questions 17 to 19. Added S12B-M7-T7 (fonts) and S12B-M7-T8 (window tabs). S12B-M5-T1 names `data-no-tabs`. | Owner, 20 Dec 2026 |
 | 20 Dec 2026 | S12B-M5-T1 and S12B-M4-T1: a clause block leaves out the printed number at the start of its text; a clause with no number shows no id | The number showed twice, and an internal id showed on screen (the owner's yes) |
+| 20 Dec 2026 | Review fixes of M7: the engine keeps the customer link on save; the starter's Edit opens the starter preview; Import opens the import preview, and Keep it returns to the list with the imported state; the EU AI Act sentence is the approved text; plural forms of the counts | Review of the M7 branch, approved by the owner, 20 Dec 2026 |
 
 ## 9. Notes for the next stage
 

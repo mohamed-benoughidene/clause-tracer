@@ -1,0 +1,230 @@
+"""Page tests for the playbook list and the starter preview (S12B-M7-T1)."""
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+from playwright.sync_api import Page
+
+PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
+HOSTILE = "<img src=x onerror=window.hit=1>"
+STARTER = "starter-freelancer-v1"
+STARTER_FILE = {
+    "format": "clause-tracer-playbook",
+    "version": 1,
+    "name": "Freelancer receiving a service agreement",
+    "side": "service provider",
+    "positions": [
+        {
+            "type": "yes_no",
+            "id": "p1",
+            "topic": "Late payment fee exists",
+            "question": "Is there a late payment fee?",
+            "yes_level": "preferred",
+            "no_level": "acceptable",
+            "missing_level": "acceptable",
+        },
+        {
+            "type": "number",
+            "id": "p2",
+            "topic": "Days until I'm paid",
+            "unit": "days",
+            "direction": "lower_is_better",
+            "preferred_limit": "15",
+            "acceptable_limit": "30",
+            "missing_level": "unsure",
+        },
+    ],
+}
+
+
+def _entry(
+    number: int,
+    name: str,
+    starter: bool = False,
+    customer_id: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": f"{number:032x}",
+        "name": name,
+        "side": "service provider",
+        "starter": starter,
+        "customer_id": customer_id,
+        "positions": 2,
+    }
+
+
+@pytest.fixture
+def pages_root(tmp_path: Path) -> Path:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    editor = (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editor</title></head>'
+        "<body></body></html>"
+    )
+    (root / "playbook-editor.html").write_bytes(editor.encode("utf-8"))
+    return root
+
+
+def _open(page: Page, fake: Any, table: dict[str, Any], url: str) -> None:
+    fake(page, table, [])
+    page.goto(url)
+
+
+def _calls(page: Page, method: str) -> list[dict[str, Any]]:
+    calls = page.evaluate("() => window.__fake.calls")
+    return [call for call in calls if call["method"] == method]
+
+
+def _visible_cards(page: Page) -> list[str]:
+    names: list[str] = page.evaluate(
+        "() => [...document.querySelectorAll('.playbook-grid article')]"
+        ".filter(card => !card.classList.contains('is-filtered'))"
+        ".map(card => card.querySelector('h2').textContent)"
+    )
+    return names
+
+
+def test_list_shows_each_playbook(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, "First"), _entry(2, "Second")]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+
+    assert page.locator(".playbook-grid article").count() == 2
+    assert _visible_cards(page) == ["First", "Second"]
+
+
+def test_search_filters(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, "First"), _entry(2, "Second")]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+    page.fill("#playbook-search", "sec")
+
+    assert _visible_cards(page) == ["Second"]
+
+
+def test_no_match_state(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, "First")]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+    page.fill("#playbook-search", "zzz")
+
+    note = page.locator("#no-match")
+    assert note.is_visible()
+    assert note.text_content() == "No playbooks match \u201czzz\u201d."
+
+
+def test_customer_filter(page: Page, fake: Any) -> None:
+    table = {
+        "list_playbooks": {
+            "playbooks": [
+                _entry(1, "Loose"),
+                _entry(2, "Atlas one", customer_id=f"{9:032x}"),
+            ]
+        },
+        "list_customers": {
+            "customers": [{"id": f"{9:032x}", "name": "Atlas Media", "playbooks": 1}]
+        },
+    }
+    _open(page, fake, table, (PAGES_DIR / "playbooks.html").as_uri())
+    page.click("#customer-btn")
+    page.click('#customer-menu [data-id="' + f"{9:032x}" + '"]')
+
+    assert _visible_cards(page) == ["Atlas one"]
+    assert page.locator("#customer-label").text_content() == "Customer: Atlas Media"
+
+
+def test_starter_has_no_delete(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, "Starter", starter=True), _entry(2, "Mine")]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+
+    starter = page.locator(f'article[data-id="{1:032x}"]')
+    assert starter.locator(".playbook-delete").count() == 0
+    assert page.locator(f'article[data-id="{2:032x}"] .playbook-delete').count() == 1
+
+
+def test_delete_asks_then_calls(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(2, "Mine")]}, "delete_playbook": {}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+    page.click(f'article[data-id="{2:032x}"] .playbook-delete')
+
+    assert page.evaluate("() => document.getElementById('delete-playbook').open")
+    assert _calls(page, "delete_playbook") == []
+
+    page.click('#delete-playbook [data-act="confirm-delete"]')
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'delete_playbook')"
+    )
+
+    assert _calls(page, "delete_playbook")[0]["params"] == {"playbook_id": f"{2:032x}"}
+
+
+def test_copy_starter_saves_a_new_id_and_opens_the_editor(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    file_text = json.dumps(STARTER_FILE)
+    table = {
+        "list_playbooks": {"playbooks": [_entry(1, "Starter", starter=True)]},
+        "get_playbook": {"file": file_text},
+        "save_playbook": {"id": "new", "name": STARTER_FILE["name"]},
+    }
+    _open(page, fake, table, (pages_root / "starter-preview.html").as_uri())
+
+    page.wait_for_selector("tbody tr")
+    assert page.locator("tbody tr").count() == 2
+
+    # Hold the save answer, so the test can read what the page sent before it leaves.
+    page.evaluate(
+        """() => {
+          const original = window.pywebview.api.call;
+          window.pywebview.api.call = (method, params) => {
+            if (method !== "save_playbook") return original(method, params);
+            window.__saved = params;
+            return new Promise(resolve => {
+              window.__release = () => resolve(original(method, params));
+            });
+          };
+        }"""
+    )
+    page.click("#copy-starter")
+    page.wait_for_function("() => window.__saved !== undefined")
+
+    saved = page.evaluate("() => window.__saved")
+    new_id = saved["playbook_id"]
+    assert len(new_id) == 32 and all(character in "0123456789abcdef" for character in new_id)
+    assert saved["file"] == file_text
+
+    page.evaluate("() => window.__release()")
+    page.wait_for_url("**/playbook-editor.html?id=" + new_id)
+
+
+def test_hostile_names_stay_text(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, HOSTILE)]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+
+    assert page.evaluate("() => window.hit") is None
+    assert page.locator(".playbook-grid h2").text_content() == HOSTILE
+    assert page.locator(".playbook-grid article img").count() == 0

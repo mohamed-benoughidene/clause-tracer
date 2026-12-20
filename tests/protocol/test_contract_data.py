@@ -94,6 +94,27 @@ def test_playbook_round_trip(launcher: Launcher, tmp_path: Path) -> None:
         running.stop()
 
 
+def test_saving_a_playbook_keeps_its_customer_link(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        made = _send(running, "r1", "save_customer", {"name": "Atlas Media"})
+        customer_id = made["result"]["id"]  # type: ignore[index]
+        _send(running, "r2", "save_playbook", {"playbook_id": "pb-1", "file": _playbook_text()})
+        _send(
+            running,
+            "r3",
+            "link_playbook",
+            {"playbook_id": "pb-1", "customer_id": customer_id},
+        )
+        _send(running, "r4", "save_playbook", {"playbook_id": "pb-1", "file": _playbook_text()})
+        listed = _send(running, "r5", "list_playbooks")
+        entries = listed["result"]["playbooks"]  # type: ignore[index]
+        assert [entry["customer_id"] for entry in entries if entry["id"] == "pb-1"] == [customer_id]
+    finally:
+        running.stop()
+
+
 def test_delete_playbook_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path)
     try:

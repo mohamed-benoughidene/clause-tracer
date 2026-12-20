@@ -1,0 +1,160 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  .back-link { margin-bottom: 16px; }
+  .editor-grid { display: grid; gap: 10px; max-width: 520px; }
+  .editor-grid label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+  .position-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .position-row:last-child { border-bottom: 0; }
+  .position-row.is-selected { background: var(--bg-sunken); }
+  .position-row .spacer { flex: 1; }
+  .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .field-grid label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+  .field-grid label[hidden] { display: none; }
+  [data-problem] { outline: 2px solid var(--walk-away); outline-offset: 2px; }
+  #problems { display: grid; gap: 4px; margin-top: 16px; color: var(--walk-away); }
+</style>
+</head>
+<body data-no-tabs>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="home.html"><img class="on-light" src="assets/logo.svg" alt="Clause Tracer"><img class="on-dark" src="assets/logo-dark.svg" alt="Clause Tracer"></a>
+    <a class="logo-symbol" href="home.html"><img class="on-light" src="assets/symbol.svg" alt="Clause Tracer"><img class="on-dark" src="assets/symbol-dark.svg" alt="Clause Tracer"></a>
+    <a class="btn btn-primary btn-block" href="new-review.html"><svg class="icon"><use href="#i-plus"/></svg>New review</a>
+    <button class="search-commands" type="button"><svg class="icon"><use href="#i-search"/></svg><span>Search commands</span><kbd>Ctrl+K</kbd></button>
+    <nav class="nav" aria-label="Main">
+      <a href="home.html"><svg class="icon"><use href="#i-list"/></svg>Reviews</a>
+      <a href="playbooks.html" aria-current="page"><svg class="icon"><use href="#i-book"/></svg>Playbooks</a>
+      <a href="customers.html"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+      <a href="settings.html"><svg class="icon"><use href="#i-gear"/></svg>Settings</a>
+      <a href="help.html"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+    </nav>
+    <div class="sidebar-foot">
+      <p><svg class="icon"><use href="#i-key"/></svg>OpenRouter key saved</p>
+      <p><svg class="icon"><use href="#i-shield"/></svg>Private mode: On</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <a class="btn btn-ghost btn-sm back-link" id="back-link" href="playbooks.html"><svg class="icon"><use href="#i-arrow-left"/></svg><span>Playbooks</span></a>
+
+    <header class="page-head">
+      <div>
+        <h1 class="h1" id="editor-title"></h1>
+        <p data-state="copied">Copied to your playbooks. These are example positions, so make the limits yours. Until you do, reviews say “by the example playbook”.</p>
+        <p data-state="saved">Saved</p>
+      </div>
+      <div class="row">
+        <button class="btn" type="button" id="export-playbook" data-act="export-playbook" disabled><svg class="icon"><use href="#i-download"/></svg>Export</button>
+        <button class="btn btn-primary" type="button" id="save" data-act="save">Save</button>
+      </div>
+    </header>
+
+    <div class="notice warn" role="alert" data-state="export-failed">
+      <svg class="icon"><use href="#i-warn"/></svg>
+      <span id="export-text"></span>
+    </div>
+
+    <div class="notice warn" role="alert" data-state="format-error">
+      <svg class="icon"><use href="#i-warn"/></svg>
+      <span id="format-error-text"></span>
+    </div>
+
+    <section class="card">
+      <div class="editor-grid">
+        <label>Name <input class="input" id="pb-name"></label>
+        <label>Side <input class="input" id="pb-side"></label>
+        <label>Customer <select class="input" id="pb-customer"><option value="">None</option></select></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <h2 class="h2">Positions <span class="muted" id="position-count"></span></h2>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" id="add-position" data-act="add-position"><svg class="icon"><use href="#i-plus"/></svg>Add</button>
+      </div>
+      <div id="position-list">
+        <template data-each="positions">
+          <div class="position-row" data-bind-attr="data-id:id" data-act="select-position">
+            <span data-bind="topic"></span>
+            <span class="spacer"></span>
+            <button class="icon-btn" type="button" data-act="delete-position" aria-label="Delete position"><svg class="icon"><use href="#i-trash"/></svg></button>
+          </div>
+        </template>
+      </div>
+    </section>
+
+    <section class="card" id="position-form" hidden>
+      <h2 class="h2" id="form-title">Position</h2>
+      <div class="field-grid">
+        <label>Topic <input class="input" id="pos-topic"></label>
+        <label>Unit <input class="input" id="pos-unit"></label>
+        <label>Direction
+          <select class="input" id="dir-label">
+            <option value="lower_is_better">Lower is better</option>
+            <option value="higher_is_better">Higher is better</option>
+          </select>
+        </label>
+        <label>Preferred limit <input class="input" id="n-pref"></label>
+        <label>Acceptable limit <input class="input" id="n-accept"></label>
+        <label>Walk-away <input class="input" id="n-walk"></label>
+        <label>Missing level
+          <select class="input" id="n-missing">
+            <option value="preferred">Preferred</option>
+            <option value="acceptable">Acceptable</option>
+            <option value="walk_away">Walk-away</option>
+            <option value="unsure">Unsure</option>
+          </select>
+        </label>
+        <label>If the answer is yes
+          <select class="input" id="yn-yes">
+            <option value="preferred">Preferred</option>
+            <option value="acceptable">Acceptable</option>
+            <option value="walk_away">Walk-away</option>
+            <option value="unsure">Unsure</option>
+          </select>
+        </label>
+        <label>If no, unclear or missing
+          <select class="input" id="yn-no">
+            <option value="preferred">Preferred</option>
+            <option value="acceptable">Acceptable</option>
+            <option value="walk_away">Walk-away</option>
+            <option value="unsure">Unsure</option>
+          </select>
+        </label>
+      </div>
+      <label id="pos-why-label" hidden>Why this matters to me <textarea class="input" id="pos-why" hidden></textarea></label>
+    </section>
+
+    <div id="problems" role="status"></div>
+  </main>
+</div>
+
+<dialog id="delete-position" aria-labelledby="delete-position-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="delete-position-title"></h2>
+      <p class="muted">It's removed from this playbook when you save. Once you save, it can't be undone. The other positions stay.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-act="confirm-delete-position">Delete position</button></div>
+  </form>
+</dialog>
+
+<dialog id="leave-dialog" aria-labelledby="leave-dialog-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="leave-dialog-title">Leave without saving?</h2>
+      <p class="muted" id="leave-text"></p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Stay</button><button class="btn btn-primary" value="ok" data-act="leave">Leave without saving</button></div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/playbook-editor.js"></script>
+</body>
+</html>
