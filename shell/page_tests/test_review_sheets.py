@@ -250,9 +250,10 @@ def test_walk_away_wins_over_unsure_on_one_block(page: Page, fake: Any, pages_ro
     _open(page, fake, pages_root, review, view)
 
     block = page.locator("#c-" + first)
-    assert block.get_attribute("class").split().count("walk") == 1
-    assert "unsure" not in block.get_attribute("class").split()
-    assert block.get_attribute("class").split().count("wash-unsure") == 1
+    classes = str(block.get_attribute("class")).split()
+    assert classes.count("walk") == 1
+    assert "unsure" not in classes
+    assert classes.count("wash-unsure") == 1
 
 
 def test_sheets_and_washes_have_prototype_classes(page: Page, fake: Any, pages_root: Path) -> None:
