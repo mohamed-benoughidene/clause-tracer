@@ -638,6 +638,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 19 | Spec 9 has window tabs, one for each open review. The shell hides them (S12B-M4-T5). Where does the app keep the list of open reviews, and which stage builds the tabs? | A later stage | Hidden until a later stage builds them with the list kept in Python | The list is kept in memory in the shell's `Api`; open tabs are gone after a restart. Built by S12B-M7-T8 | Owner, 20 Dec 2026 |
 | 20 | Output needs the list of items that can be ticked, and no request gives it. A third engine change? | S12B-M6-T0 | Yes: `get_message`, `edit_message` and `build_message` return `items` | Yes | Owner, 20 Dec 2026 |
 | 21 | The playbook editor has a why note field, but the engine refuses a user playbook with why notes. Hide it in 12b? | S12B-M7-T3 | Hide it; list it for 12c | Yes: hidden in 12b, listed for 12c | Owner, 20 Dec 2026 |
+| 24 | Clause rewrite: a new rewrite replaces the saved suggestion at once, so Cancel after it removes the new text and the earlier one does not come back. A fix needs a new engine request. May it wait for 12c? | S12B-M6-T2, M6-T4 | Accept for 12b; list it for 12c | Accepted for 12b; listed for 12c | Owner, 20 Dec 2026 |
 | 10 | The words of S12B-M3-T2. | S12B-M3-T2 | The lead agent prepares the draft | | Owner |
 
 ## 7. Done when
@@ -669,6 +670,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 
 Filled in when the stage is done.
 | 20 Dec 2026 | M6 and M7 tasks checked against the code before the build: error codes, result shapes, limits and file names corrected; owner answers 20 and 21 | Plan |
+| 20 Dec 2026 | Review fixes of M6: the saved message stays until the user chooses; a rewritten message is saved only when used; question 24 added | Review of M6 | Owner |
 
 ## 10. Deviations from the plan
 
