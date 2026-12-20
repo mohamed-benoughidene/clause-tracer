@@ -237,6 +237,14 @@ You can see it work in a browser test: a page loads in Chromium and WebKit with 
   - **Rules:** Testing strategy section 9, Spec 8.4.
   - **Depends on:** S12B-M2-T5
 
+- [ ] **S12B-M2-T7: no `window.name`: the address and the engine settings (change of 20 Dec 2026)**
+  - **Build:** In `shell/pages/js/bridge.js`: delete `SEQ_KEY`, `readName`, `writeName` and every use of them; `startEvents(after)` takes the number it is given (no read of `window.name`); add `afterFromUrl()` and `applySettings()` exactly as the task S12B-M2-T3 now says; `CT_BRIDGE.savePosition` (if it exists) is deleted. In `shell/pages/js/error.js`: call `await CT_BRIDGE.applySettings()` first. In `shell/page_tests/test_bridge.py`: replace the test that reads `ct-seq` from `window.name` by `test_after_from_url`, and add `test_apply_settings_sets_theme_and_size`, `test_apply_settings_survives_a_rejection`, `test_window_name_is_not_used`, all as S12B-M2-T3 now lists them. In `tests/test_shell_pages.py`: add `test_every_page_script_applies_settings` (S12B-M2-T2).
+  - **Files:** `shell/pages/js/bridge.js`, `shell/pages/js/error.js`, `shell/page_tests/test_bridge.py`, `shell/page_tests/test_error_page.py` (one test: the settings are applied), `tests/test_shell_pages.py`.
+  - **Tests first:** the five tests named above; each fails before the code change.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_bridge.py shell/page_tests/test_error_page.py tests/test_shell_pages.py -q` passes; ruff, mypy and lint-imports are clean.
+  - **Rules:** ADR 0009 (preferences stay in Python); the owner's yes of 20 Dec 2026.
+  - **Depends on:** S12B-M2-T6
+
 ### M3: start-up, key, home and new review
 
 You can see it work in page tests and in the real engine: the first launch asks for a key, Home lists reviews, and New review reads a file and makes a draft with its warnings.
@@ -310,6 +318,14 @@ You can see it work in page tests and in the real engine: the first launch asks 
   - **Done when:** the file passes.
   - **Rules:** Spec 4.2, system design 6.1 (`update_draft`).
   - **Depends on:** S12B-M3-T5
+
+- [ ] **S12B-M3-T7: no `window.name` on the first pages (change of 20 Dec 2026)**
+  - **Build:** In `shell/pages/js/boot.js`: delete `readName` and `mergeName`; call `await CT_BRIDGE.applySettings()` as the plan of S12B-M3-T3 now says. In `shell/pages/js/home.js`: delete `readName` and the write of `ct-seq`; the Resume button reads `await window.pywebview.api.event_position()` before `resume_review` and goes to `running.html?review=ID&after=N`; call `await CT_BRIDGE.applySettings()` first. In `shell/pages/js/index.js` and `shell/pages/js/new-review.js`: call `await CT_BRIDGE.applySettings()` first. In the tests: `test_first_launch.py` loses the code that puts `window.name` back by hand (the comment about WebKit and the `add_init_script` with `merged`); `test_boot_applies_theme_and_text_size` and `test_boot_does_not_use_window_name` are as S12B-M3-T3 now says; `test_home.py` loses its `window.name` init script and checks that the Resume address has `after=N`.
+  - **Files:** `shell/pages/js/boot.js`, `shell/pages/js/home.js`, `shell/pages/js/index.js`, `shell/pages/js/new-review.js`, `shell/page_tests/test_first_launch.py`, `shell/page_tests/test_home.py`.
+  - **Tests first:** the changed tests above; each fails before the code change.
+  - **Done when:** `.venv/bin/uv run pytest shell tests/test_shell_pages.py -q` passes in both browsers; ruff, mypy and lint-imports are clean.
+  - **Rules:** ADR 0009; the owner's yes of 20 Dec 2026.
+  - **Depends on:** S12B-M2-T7, S12B-M3-T6
 
 ### M4: contract check, privacy check, and the running screen
 
