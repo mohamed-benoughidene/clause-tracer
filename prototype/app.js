@@ -241,6 +241,7 @@
     const FLOW_AFTER_NEW = ['contract-check.html', 'privacy-check.html', 'running.html'];
     const REVIEW_PAGES = ['review.html', 'output.html'].concat(FLOW_AFTER_NEW);
     const DEFAULT_TABS = [{ id: 'brightline', title: 'Brightline web build', href: 'review.html' }];
+    const TAB_PAGES = ['review.html', 'new-review.html'];   // the only pages a tab opens
     const readTabs = () => {
       try { const a = JSON.parse(store.get('ct-tabs')); if (Array.isArray(a)) return a.filter(t => t && t.id && t.title && t.href); } catch (_) {}
       return DEFAULT_TABS.slice();
@@ -268,7 +269,7 @@
       const p = prog[id];
       if (!p) return icon('doc');
       const off = (PIE_C * (1 - p.checked / p.total)).toFixed(2);
-      return '<svg class="pie pie-tab' + (p.checked === p.total ? ' is-full' : '') + '" data-pie-id="' + id + '" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:' + off + '"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>';
+      return '<svg class="pie pie-tab' + (p.checked === p.total ? ' is-full' : '') + '" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:' + off + '"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>';
     };
     const icon = name => '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
     document.body.insertAdjacentHTML('afterbegin', '<nav class="wintabs" aria-label="Open reviews"></nav>');
@@ -279,8 +280,15 @@
         const on = !!cur && cur.id === t.id;
         const tab = document.createElement('div');
         tab.className = 'wintab' + (on ? ' is-current' : '');
-        tab.innerHTML = '<a class="wintab-link" href="' + t.href + '"' + (on ? ' aria-current="page"' : '') + '>' + tabPie(t.id) + '<span class="wintab-title"></span></a>' +
-          '<button class="wintab-close" type="button" data-tab="' + t.id + '">' + icon('x') + '</button>';
+        // Stored tab values go in with setAttribute, never into the markup string.
+        tab.innerHTML = '<a class="wintab-link">' + tabPie(t.id) + '<span class="wintab-title"></span></a>' +
+          '<button class="wintab-close" type="button">' + icon('x') + '</button>';
+        const link = $('.wintab-link', tab);
+        link.setAttribute('href', TAB_PAGES.find(page => page === t.href) || 'home.html');
+        if (on) link.setAttribute('aria-current', 'page');
+        const pie = $('.pie-tab', link);
+        if (pie) pie.setAttribute('data-pie-id', t.id);
+        $('.wintab-close', tab).setAttribute('data-tab', t.id);
         $('.wintab-title', tab).textContent = t.title;
         $('.wintab-close', tab).setAttribute('aria-label', 'Close tab, ' + t.title);
         strip.appendChild(tab);
