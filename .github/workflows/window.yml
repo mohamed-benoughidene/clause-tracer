@@ -1,0 +1,32 @@
+name: window
+on:
+  push:
+    branches: [main]
+    paths:
+      - "shell/**"
+      - "src/clause_tracer/cli/serve/**"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "shell/**"
+      - "src/clause_tracer/cli/serve/**"
+      - "pyproject.toml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  window:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 python3-gi gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config
+      - run: uv sync --locked --group dev --group shell
+      - run: xvfb-run -a .venv/bin/uv run pytest shell/window_tests -m window -q
