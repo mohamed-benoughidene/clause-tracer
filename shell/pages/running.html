@@ -1,0 +1,187 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
+<style>
+  /* Review running (screen 6): the contract area on the left, progress and the reading log on the right. */
+  .flow { min-height: 100%; display: flex; flex-direction: column; }
+  .work { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+  .doc { padding: 24px 32px 48px; min-width: 0; }
+  .doc-caption { text-align: center; font-size: 12.5px; color: var(--text-2); margin-bottom: 16px; }
+  .doc .sheet { margin: 0 auto; max-width: 600px; padding: 40px 48px; font-size: 14px; }
+  .doc .sheet h2 { text-align: left; text-transform: none; font: 700 15px/1.4 var(--contract); margin: 0 0 6px; }
+  .cl { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px; margin: 10px 0; text-align: justify; }
+  .cl .num { font: 500 12px/1.9 var(--mono); color: #55524C; }
+  .margin { background: var(--bg-surface); border-left: 1px solid var(--line); padding: 24px; display: flex; flex-direction: column;
+    gap: 16px; min-height: 0; }
+  .margin h2 { font: 600 14px/1.4 var(--sans); }
+  .stage-head { display: flex; align-items: center; gap: 12px; }
+  .stage-head .pie { width: 28px; height: 28px; }
+  .stage-head h2 { margin: 0; }
+  .stage-head p { margin: 2px 0 0; }
+  .pie.is-stop circle { stroke: var(--unsure); }
+  .pie.is-stop .pie-done { fill: var(--unsure); }
+  .stage-list { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+  .stage-list li { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--text-2); }
+  .stage-list li.running { color: var(--text); font-weight: 600; }
+  .stage-list li.done { color: var(--text-2); }
+  .log { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+  .log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+  .log li span { color: var(--text); }
+  .log li.running span { color: var(--pencil); font-style: italic; }
+  .log li.stop span { color: var(--unsure-fg); font-weight: 500; }
+  .log time { font: 500 12px/1.5 var(--mono); color: var(--text-3); }
+  .log span { font: 15px/1.45 var(--serif); }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .margin-foot { margin-top: auto; display: grid; gap: 12px; }
+  .stage { display: grid; gap: 4px; }
+  .notice .actions { margin-top: 10px; }
+  @media (max-width: 860px) {
+    .work { grid-template-columns: 1fr; }
+    .margin { border-left: 0; border-top: 1px solid var(--line); }
+    .doc { padding: 16px; }
+    .doc .sheet { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="flow">
+
+  <header class="appbar">
+    <a class="btn btn-ghost btn-sm" href="home.html"><svg class="icon"><use href="#i-arrow-left"/></svg>Home</a>
+    <span class="h3">Review</span>
+    <span class="status small" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit-no-wait"><svg class="icon"><use href="#i-clock"/></svg>Running</span>
+    <span class="status small warn-text" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait"><svg class="icon"><use href="#i-pause"/></svg>Interrupted</span>
+    <span class="status small" data-state="done"><svg class="icon" style="color:var(--pref)"><use href="#i-check"/></svg>Done</span>
+    <span class="spacer"></span>
+    <ol class="steps" aria-label="Review steps" data-step="4">
+      <li class="is-done"><span class="step"><span class="name">Contract<span class="visually-hidden">, done</span></span><span class="dot" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span></span></li>
+      <li class="is-done"><span class="step"><span class="name">Contract check<span class="visually-hidden">, done</span></span><span class="dot" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span></span></li>
+      <li class="is-done"><span class="step"><span class="name">Privacy check<span class="visually-hidden">, done</span></span><span class="dot" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span></span></li>
+      <li aria-current="step"><span class="step"><span class="name">Review</span><span class="dot" aria-hidden="true"></span></span></li>
+    </ol>
+  </header>
+
+  <div class="work">
+    <main class="doc" aria-label="Contract being read">
+      <p class="doc-caption">Reading the contract on this computer</p>
+      <article class="sheet">
+        <h2>Your contract</h2>
+        <p class="cl"><span class="num"></span><span>The contract is read on this computer. Its text stays here, and only the parts the review needs are sent.</span></p>
+      </article>
+    </main>
+
+    <aside class="margin" aria-label="Review progress">
+
+      <div class="stage" id="live-stage" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit-no-wait">
+        <div class="stage-head">
+          <svg class="pie pie-stage" id="live-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-index="0" data-total="0"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:21.99"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
+          <div><h2 class="h3" id="live-step" aria-live="polite">Reading the pages</h2><p class="small muted" id="live-sub"></p></div>
+        </div>
+        <ol class="stage-list" id="stage-list"></ol>
+      </div>
+
+      <div class="stage" data-state="wrong-key">
+        <div class="notice warn" role="note">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div>
+            <p>OpenRouter turned down your key. Check it in Settings, then resume.</p>
+            <div class="actions">
+              <a class="btn btn-sm" href="settings.html#ai-key">Open key settings</a>
+              <a class="btn btn-primary btn-sm" href="home.html">Resume</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" data-state="no-internet">
+        <div class="notice warn" role="note">
+          <svg class="icon"><use href="#i-cloud-off"/></svg>
+          <div>
+            <p>The internet dropped. Resume picks up from the first unfinished step.</p>
+            <div class="actions"><a class="btn btn-primary btn-sm" href="home.html">Resume</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" data-state="no-credit">
+        <div class="notice warn" role="note">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div>
+            <p>Your OpenRouter credit ran out. Add credit, then resume. Nothing done so far is lost.</p>
+            <div class="actions">
+              <button class="btn btn-sm" type="button" data-act="open-credit">Add credit</button>
+              <a class="btn btn-primary btn-sm" href="home.html">Resume</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" data-state="rate-limit-no-wait">
+        <div class="notice warn" role="note">
+          <svg class="icon"><use href="#i-clock"/></svg>
+          <div>
+            <p>The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step.</p>
+            <div class="actions"><a class="btn btn-primary btn-sm" href="home.html">Resume</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" data-state="no-private-model">
+        <div class="notice warn" role="note">
+          <svg class="icon"><use href="#i-shield"/></svg>
+          <div>
+            <p>No private-mode model is available right now. Wait and resume, or turn private mode off for this review.</p>
+            <div class="actions"><a class="btn btn-primary btn-sm" href="home.html">Resume</a></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" data-state="done">
+        <div class="stage-head">
+          <svg class="pie pie-stage is-full" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:0"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
+          <div><h2 class="h3">Your review is ready</h2></div>
+        </div>
+      </div>
+
+      <section aria-labelledby="log-h">
+        <h3 class="h3" id="log-h">Reading log</h3>
+        <ol class="log" id="live-log"></ol>
+      </section>
+
+      <div class="margin-foot">
+        <div class="actions" data-state-hide="done wrong-key no-credit no-internet no-private-model rate-limit-no-wait">
+          <button class="btn" type="button" data-act="cancel">Cancel</button>
+        </div>
+        <p class="small muted" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit-no-wait">You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="flow-foot">
+    <span class="small muted" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait">Paused</span>
+    <span class="spacer"></span>
+    <span class="small muted">Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span>
+  </footer>
+
+</div>
+
+<dialog id="cancel-review" aria-labelledby="cancel-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="cancel-title">Cancel this review?</h2>
+      <p class="muted">Finished steps are kept, so you won't pay for them again.</p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" value="cancel">Keep running</button>
+      <button class="btn btn-primary" value="ok" data-act="cancel-ok">Cancel review</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="assets/icons.js"></script>
+<script src="assets/app.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/live.js"></script>
+<script src="js/words.js"></script>
+<script src="js/running.js"></script>
+</body>
+</html>
