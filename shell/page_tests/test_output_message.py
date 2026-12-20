@@ -234,3 +234,38 @@ def test_hostile_message_stays_text(page: Page, fake: Any, pages_root: Path) -> 
     assert page.input_value("#message-text") == hostile
     assert page.evaluate("() => window.hit") is None
     assert page.locator("#panel-message img").count() == 0
+
+
+def _count(page: Page, method: str) -> int:
+    return len([call for call in _calls(page) if call["method"] == method])
+
+
+def test_back_links_name_this_review(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    target = "review.html?review=" + REVIEW_ID
+    assert page.get_attribute("#back-to-review", "href") == target
+    assert page.get_attribute("#unchecked-back", "href") == target
+    assert page.get_attribute("#unchecked-dialog a", "href") == target
+
+
+def test_names_blur_without_a_change_sends_nothing(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    before = _count(page, "build_message")
+
+    page.click("#to")
+    page.click("#from")
+    page.wait_for_timeout(200)
+
+    assert _count(page, "build_message") == before
+
+
+def test_text_blur_without_a_change_sends_nothing(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    before = _count(page, "edit_message")
+
+    page.click("#message-text")
+    page.click("#to")
+    page.wait_for_timeout(200)
+
+    assert _count(page, "edit_message") == before

@@ -7,6 +7,7 @@
   const state = {
     view: {},
     message: null,
+    shownText: null,
     items: [],
     ticks: new Set(),
     tone: "friendly",
@@ -124,6 +125,7 @@
     const shown = (await restore([textOf(message)]))[0];
     byId("message-text").value = shown;
     byId("both-message").textContent = shown;
+    state.shownText = shown;
     for (const button of document.querySelectorAll("[data-tone]")) {
       button.setAttribute("aria-pressed", String(button.dataset.tone === state.tone));
     }
@@ -147,9 +149,18 @@
     await applyMessage(answer, false);
   }
 
+  // The name the last applied message was built with; empty when there was none.
+  function appliedName(field) {
+    const message = state.message || {};
+    const name = field === "to" ? message.to_name : message.from_name;
+    return String(name || "").trim();
+  }
+
   async function sendNames() {
     const to = byId("to").value.trim();
     const from = byId("from").value.trim();
+    const namesChanged = to !== appliedName("to") || from !== appliedName("from");
+    if (!namesChanged) return;
     const answer = await call("build_message", {
       review_id: reviewId,
       to_name: to === "" ? null : byId("to").value,
@@ -159,10 +170,9 @@
   }
 
   async function saveText() {
-    const answer = await call("edit_message", {
-      review_id: reviewId,
-      text: byId("message-text").value,
-    });
+    const text = byId("message-text").value;
+    if (text === state.shownText) return;
+    const answer = await call("edit_message", { review_id: reviewId, text });
     await applyMessage(answer, false);
   }
 
@@ -430,10 +440,20 @@
     }
   }
 
+  // The three links back to the review name this review, so they open it.
+  function linkBackToReview() {
+    const link = "review.html?review=" + encodeURIComponent(reviewId);
+    const dialogLink = byId("unchecked-dialog").querySelector("a");
+    for (const element of [byId("back-to-review"), byId("unchecked-back"), dialogLink]) {
+      element.setAttribute("href", link);
+    }
+  }
+
   wire();
   if (reviewId === null || !REVIEW_ID.test(reviewId)) {
     goToError("unknown");
   } else {
+    linkBackToReview();
     void main();
   }
 })();
