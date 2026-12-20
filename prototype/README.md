@@ -36,6 +36,7 @@ This prototype replaces the FigCraft one (`Prototyping/clause-tracer/build/`), w
 | `symbol.svg`, `symbol-dark.svg` | The butterfly symbol alone, for light and dark. Unchanged copies of `clause-tracer-symbol.svg` and `clause-tracer-symbol-reversed.svg` in `assets/`. Shown as the logo in the folded sidebar. |
 | `serve.py` | The preview server. It sends `Cache-Control: no-store`, so the browser never shows an old stylesheet or script. |
 | `hero-butterflies.webp` | The First launch picture. The full-size original is in `assets/`. |
+| `fonts/` | The IBM Plex font files (`woff2`) that `styles.css` loads with `@font-face`, and `OFL.txt` (SIL Open Font License 1.1). The shell copies them to `shell/pages/assets/fonts/`. |
 | `home.html` | **The reference page.** Copy its head, sidebar and script tags. |
 
 ## Pages

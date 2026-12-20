@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12b, the shell: the pywebview window, the live pages and the real-window proof |
-| Status | Accepted |
+| Status | In progress |
 | Branch | `feat/shell-mN-short-name`, one branch for each milestone (see [the README](README.md), "Branches and pull requests") |
 | Accepted on | 19 Dec 2026 (owner, in words: "Yes, accept plan"; the review fixes of that day follow in part 8) |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -446,7 +446,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
 
 You can see it work on the real engine: Output builds the message from the ticks, the tone and the names, the message can be edited and rewritten with the AI (on saved replies), the report PDF is saved to a path the user picks, and a clause can be rewritten into a checked suggestion.
 
-- [ ] **S12B-M6-T0: `get_message` says when it rebuilt the message (an engine change)**
+- [x] **S12B-M6-T0: `get_message` says when it rebuilt the message (an engine change)**
   - **Build:** In `src/clause_tracer/cli/serve/handlers_write.py`, `_state` also returns whether it rebuilt (`stale` was true or the request asked a change): change its return to `tuple[MessageState, bool]` and add the key `"rebuilt": rebuilt` to the result of `get_message`, `edit_message` and `build_message` (`{"message": ..., "rebuilt": bool}`). `rebuilt` is true for `get_message` only when the stored message was stale (the labels changed) and not when it was missing for a first view. Update `docs/system-design.md` 6.1, the serve README and `tests/protocol/fake_engine.py`. Owner decision needed with question 11 (the same kind of change). The same three results also gain the key `"items"` (question 20): the items of `_checklist` that the message can list (every suggestion, and every other item whose level is not `preferred`), in that order, each `{"key": item_key(item), "kind", "position_id", "clause_id", "clause_number", "document", "topic", "level"}`. `item_key` comes from `outputs`.
   - **Files:** `src/clause_tracer/cli/serve/handlers_write.py`, its tests, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `src/clause_tracer/cli/serve/README.md`.
   - **Tests first:** `test_get_message_first_view_is_not_rebuilt`; `test_get_message_after_a_label_change_is_rebuilt`; `test_get_message_twice_is_not_rebuilt`; `test_build_message_with_a_new_tone_is_rebuilt`; contract (fake and real): `test_rebuilt_after_set_label`; `test_items_hold_each_listed_key`; `test_items_leave_out_preferred_labels`; `test_every_item_key_is_accepted_as_a_tick`.
@@ -454,7 +454,7 @@ You can see it work on the real engine: Output builds the message from the ticks
   - **Rules:** Spec 4.7 ("labels changed" notice), system design 6.1.
   - **Depends on:** S12B-M5-T5, and the owner's yes to question 11.
 
-- [ ] **S12B-M6-T1: Output, the message**
+- [x] **S12B-M6-T1: Output, the message**
   - **Build:** `shell/pages/output.html` and `shell/pages/js/output.js`. On load: `get_review_view` (for `positions`, `groups`, `checked`, `total`) and `get_message`. The tabs `tab-message`, `tab-report`, `tab-both`. Message tab: the fields `to` and `from` (names; saved with `build_message {review_id, to_name, from_name}` on blur), the tone choice (`tone-label`; `build_message {review_id, tone}`), the ask list `ask-list` with one checkbox for each entry of `items` (S12B-M6-T0), checked when its `key` is in `ticks`; the page never builds a key (it asks `build_message {review_id, ticks}` with the full list after each change), and the text box `message-text` (editable; saved on blur with `edit_message {review_id, text}`; the text is shown through `restore_text`, and the typed text goes back to the engine as typed). States: `labels-changed` when `rebuilt` is true (a notice; S12B-M6-T0); `nothing-to-ask` when the ask list is empty; `unchecked` (a warning with the count `total - checked` and "Continue anyway"; the unchecked items are never named in the message text, Spec 4.7). The copy button uses `navigator.clipboard.writeText` and shows the toast. The message has no AI wording unless `rewrite-ai` ran. An error `not_ready_to_check` (any request of M6) goes to `error.html?code=not_ready_to_check`.
   - **Files:** `shell/pages/output.html`, `shell/pages/js/output.js`, `shell/page_tests/test_output_message.py`, `PAGES` gains `output.html`.
   - **Tests first:** `test_message_is_shown_as_text`; `test_names_save_on_blur`; `test_tone_change_rebuilds`; `test_untick_sends_the_new_tick_list`; `test_edit_saves_on_blur`; `test_labels_changed_notice`; `test_nothing_to_ask_state`; `test_unchecked_warning_counts`; `test_copy_uses_the_clipboard`; `test_hostile_message_stays_text`.
@@ -462,7 +462,7 @@ You can see it work on the real engine: Output builds the message from the ticks
   - **Rules:** Spec 4.7, 14.1 row 8.
   - **Depends on:** S12B-M6-T0
 
-- [ ] **S12B-M6-T2: Output, rewrite the message with the AI**
+- [x] **S12B-M6-T2: Output, rewrite the message with the AI**
   - **Build:** The button `rewrite-ai` opens its dialog (`rewrite-ai-t`) and calls `rewrite_message {review_id}`. Results by `result`: `rewritten` shows `before` and `after` side by side as text and "Use it" (`edit_message {review_id, text: after}`); `not_allowed` shows the owner's words for the `reason` (a `reason` with no words goes to `error.html?code=reason`); `failed` shows the failed state; `needs_confirmation` shows the count and a "Yes, continue" that calls `update_draft`-free: it is **not built** here (the count only is shown with the words; question 15). An error `sending_closed` shows the words of S12B-M3-T2. The wait shows the state `checking`.
   - **Files:** `shell/pages/js/output.js`, `shell/page_tests/test_output_rewrite.py`.
   - **Tests first:** `test_rewritten_shows_before_and_after`; `test_use_it_saves_the_after_text`; `test_not_allowed_shows_words`; `test_failed_state`; `test_needs_confirmation_shows_count`; `test_sending_closed_shows_words`.
@@ -470,7 +470,7 @@ You can see it work on the real engine: Output builds the message from the ticks
   - **Rules:** Spec 4.6 and 4.7, Spec 6 (the AI writes only listed text).
   - **Depends on:** S12B-M6-T1
 
-- [ ] **S12B-M6-T3: Output, the report**
+- [x] **S12B-M6-T3: Output, the report**
   - **Build:** Report tab (`panel-report`): the options `include-notes`, `report-notes`, `report-full`; the button `save-pdf` calls `CT_BRIDGE.saveFile(suggested)` (the suggested name is `REVIEWNAME-summary.pdf` or `-full.pdf`, the name cleaned to letters, digits, `-` and `_`), and with a path calls `build_report {review_id, output: path, format: "summary"|"full", include_notes, force: false}`. An error `report_exists` shows a dialog "Replace it?" and, on yes, calls again with `force: true`. The errors `report_folder_missing` and `report_not_ready` show the deck's words. The notice codes are `report_notice` (always), `report_unchecked` and `report_glyphs`. The answer `{path, notices}` shows the toast and one line for each notice (the words by `notice`; an unknown notice shows no line and goes in the details). The `both` tab (`panel-both`) holds the message and the report on one page. The mark "written by" for AI wording is in the PDF's metadata (stage 11); the page shows nothing about it.
   - **Files:** `shell/pages/js/output.js`, `shell/page_tests/test_output_report.py`.
   - **Tests first:** `test_save_asks_for_a_path`; `test_cancelled_dialog_builds_nothing`; `test_summary_sends_format_summary`; `test_full_sends_format_full`; `test_notes_flag`; `test_existing_file_asks_then_forces`; `test_notices_show_lines`; `test_suggested_name_is_clean` (a review name with `/` and `"`).
@@ -478,7 +478,7 @@ You can see it work on the real engine: Output builds the message from the ticks
   - **Rules:** Spec 4.7, system design 6.1 (`build_report` needs an absolute path).
   - **Depends on:** S12B-M6-T1
 
-- [ ] **S12B-M6-T4: suggestions and "Rewrite this clause"**
+- [x] **S12B-M6-T4: suggestions and "Rewrite this clause"**
   - **Build:** On the review page: a "Rewrite" button on a clause opens `rewrite` (the dialog): the positions the clause affects (`rw-positions`, from `view.positions` where `clause_ids` holds the clause), the instruction box `rw-instr` (`maxlength="1000"`, the engine's `_MAX_INSTRUCTION`), "Rewrite" calls `rewrite_clause {review_id, clause_id, instruction}`. Results by `result`: `saved` fills `rw-before` and `rw-after` from the clause text and `suggestion` (after `restore_text`) and shows "Use as suggestion" (the engine has already saved it: the button closes the dialog) with the re-check labels for information only. "Cancel" calls `discard_suggestion`. `not_allowed` shows the deck's words for the `reason` (`clause_not_found`, `hidden_text`, `nothing_to_aim_at`; a reason with no words in the deck goes to `error.html?code=reason`); `needs_confirmation` shows the count (question 15). An error `sending_closed` shows the words of S12B-M3-T2. The "Suggestions" item of the More menu opens `suggestions` (`sug-t`): the list from `get_review` `suggestions`, each with "Edit" (`rewrite_clause`-free: it is not built; the text is shown only; question 15) and "Remove" (`discard_suggestion {review_id, clause_id}` after the `remove-sug` dialog). There is no `failed` result: the state `rewrite-failed` (and the button "Save as unsure", which only closes) shows when `result` is `saved` and `suggestion.state` is `unsure`. "Add a clause from a Missing list item" is **hidden** (owner, 19 Dec 2026): the Missing tab has no such button, with a test.
   - **Files:** `shell/pages/js/review.js`, `shell/page_tests/test_review_suggestions.py`.
   - **Tests first:** `test_rewrite_lists_the_affected_positions`; `test_rewrite_sends_instruction`; `test_saved_shows_before_and_after`; `test_not_allowed_shows_words`; `test_unsure_suggestion_shows_the_failed_state`; `test_cancel_discards_the_suggestion`; `test_sending_closed_shows_words`; `test_suggestions_list`; `test_remove_asks_then_discards`; `test_missing_tab_has_no_add_clause_button`; `test_hostile_suggestion_stays_text`.
@@ -486,7 +486,7 @@ You can see it work on the real engine: Output builds the message from the ticks
   - **Rules:** Spec 4.6, the owner's decision of 19 Dec 2026 (question 9).
   - **Depends on:** S12B-M5-T5
 
-- [ ] **S12B-M6-T5: the output journey on the real engine**
+- [x] **S12B-M6-T5: the output journey on the real engine**
   - **Build:** `shell/page_tests/test_journey_output.py`: from a Done review on saved replies, open Output, tick and untick, edit the message, build the summary PDF to a temporary path through the fake file dialog, and check the file starts with `%PDF`; then rewrite one clause (saved replies) and see the suggestion.
   - **Files:** `shell/page_tests/test_journey_output.py`.
   - **Done when:** the test passes in both browsers.
@@ -497,7 +497,7 @@ You can see it work on the real engine: Output builds the message from the ticks
 
 You can see it work on the real engine: the user lists, previews, imports, edits, saves, exports and deletes playbooks, manages customers, and changes every setting the engine has, and Help and the error page show the owner's words.
 
-- [ ] **S12B-M7-T1: the playbook list and the starter preview**
+- [x] **S12B-M7-T1: the playbook list and the starter preview**
   - **Build:** `shell/pages/playbooks.html`, `starter-preview.html` and `js/playbooks.js`. The list from `list_playbooks` (`id`, `name`, `side`, `starter`, `customer_id`, `positions`), a search box `playbook-search` (page-side filter on the name; the state `no-match`), the customer filter (`customer-btn`, `customer-menu`, from `list_customers`; a filter in the page), a delete dialog for each non-starter playbook (`delete_playbook {playbook_id}`; the starter has no delete button; an engine error `starter_playbook` shows the words), "Use a copy of the starter" (`starter-preview.html`: `get_playbook {playbook_id: STARTER}` shows its positions as text, then `copy-starter` calls `save_playbook {playbook_id: <new id>, file}` with the same file text (the copy has the starter's name, and no why notes), and goes to `playbook-editor.html?id=NEW`; the new id is 32 hex characters made from `crypto.getRandomValues(new Uint8Array(16))` (`randomUUID` needs a secure context, which a `file://` page may not have)). The starter's id is the `id` of the entry with `starter` true.
   - **Files:** `shell/pages/playbooks.html`, `shell/pages/starter-preview.html`, `shell/pages/js/playbooks.js`, `shell/page_tests/test_playbooks.py`.
   - **Tests first:** `test_list_shows_each_playbook`; `test_search_filters`; `test_no_match_state`; `test_customer_filter`; `test_starter_has_no_delete`; `test_delete_asks_then_calls`; `test_copy_starter_saves_a_new_id_and_opens_the_editor`; `test_hostile_names_stay_text`.
@@ -505,7 +505,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** Spec 14.1 rows 9 and 10.
   - **Depends on:** S12B-M5-T5
 
-- [ ] **S12B-M7-T2: import and export**
+- [x] **S12B-M7-T2: import and export**
   - **Build:** `playbooks.html` "Import" calls `CT_BRIDGE.pickFile()` and `import_playbook {path}`; the answer is the entry; the states `imported` and `import-failed` (an error `playbook_format` gives `import-failed` with the owner's words; any other error goes to the error page). The words depend on `context.reason`: `too_large`, `not_json`, `duplicate_key`, `wrong_format`, `newer_version`, `bad_content`, `hidden_characters`, `why_notes`, `playbook_problem`, `unreadable` (ux-copy, the table of `playbook_format`). `import-preview.html?id=ID` shows the entry's `get_playbook` positions as text, with `import-button` ("Keep it": goes to the list) and the playbook's name (the page does not keep the file path). "Export" (the editor and the list) calls `CT_BRIDGE.saveFile(name + ".ctplaybook")` (the name cleaned as in S12B-M6-T3) then `export_playbook {playbook_id, path}`; it never overwrites, so an error `report_exists` shows the deck's words. An imported playbook is marked as untrusted text: every field is shown as text only (Spec 8.4).
   - **Files:** `shell/pages/import-preview.html`, `shell/pages/js/playbooks.js`, `shell/page_tests/test_playbook_import.py`.
   - **Tests first:** `test_import_calls_the_engine_with_the_path`; `test_import_ok_state`; `test_playbook_format_error_state`; `test_cancelled_dialog_imports_nothing`; `test_export_asks_for_a_path`; `test_hostile_imported_field_stays_text`.
@@ -513,7 +513,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** Spec 4.8, Spec 8.4 (imported playbooks are untrusted).
   - **Depends on:** S12B-M7-T1
 
-- [ ] **S12B-M7-T3: the playbook editor**
+- [x] **S12B-M7-T3: the playbook editor**
   - **Build:** `shell/pages/playbook-editor.html` and `js/playbook-editor.js`. It loads `get_playbook {playbook_id}`, parses the file text with `JSON.parse` into the page's model (the format is the one `read_playbook_file` reads; the keys are the pydantic models in `cli/playbook_file.py`: `format`, `version`, `name`, `side`, `positions`; the implementer writes a table of the keys into `shell/README.md` in the same commit), and shows the fields `pb-name`, `pb-side`, `pb-customer`, the position list and the position form (`pos-topic`, `pos-unit`, `dir-label`, the levels `n-pref`, `n-accept`, `n-walk`, `n-missing`, the yes-or-no controls `yn-yes`, `yn-no`). The control `pos-why` is hidden (question 21). An error `playbook_format` from `check_playbook` or `save_playbook` (a blank topic, a bad limit or a hidden character, which are normal while the user types) shows the words of its `reason` on the form, keeps Save disabled and never goes to the error page. It never validates by itself: every edit calls `check_playbook {file}` (the file text built from the model with `JSON.stringify`, keys in the stored order) and shows each returned `{position_id, code}` problem on the field the code names (a table of codes to fields is written from `core/playbook_checks.py` in the same commit, with the words of the deck). "Save" calls `save_playbook {playbook_id, file}` and is disabled while `problems` is not empty. The leave dialog (`leave-dialog`) asks when the model differs from the saved file. "Delete position" asks (`delete-position`) and removes it from the model only.
   - **Files:** `shell/pages/playbook-editor.html`, `shell/pages/js/playbook-editor.js`, `shell/page_tests/test_playbook_editor.py`.
   - **Tests first:** `test_editor_loads_the_playbook`; `test_edit_calls_check_playbook`; `test_problem_marks_the_field`; `test_format_refusal_stays_on_the_form`; `test_why_note_field_is_hidden`; `test_save_disabled_with_problems`; `test_save_calls_save_playbook`; `test_leave_asks_when_changed`; `test_leave_does_not_ask_when_unchanged`; `test_add_position_adds_a_row`; `test_delete_position_asks`; `test_starter_copy_state_copied`; `test_hostile_playbook_text_stays_text`.
@@ -521,7 +521,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** Spec 4.8, system design 6.1 (`check_playbook`, `save_playbook`).
   - **Depends on:** S12B-M7-T2
 
-- [ ] **S12B-M7-T4: customers**
+- [x] **S12B-M7-T4: customers**
   - **Build:** `shell/pages/customers.html` and `js/customers.js` from `list_customers` (`id`, `name`, `playbooks`): add (`save_customer {name}`), rename (`save_customer {customer_id, name}`), delete with its dialog (`delete_customer {customer_id}`; the answer `{unlinked}` shows the count of playbooks that lost their link), link and unlink from the editor (`link_playbook`). The state `empty`.
   - **Files:** `shell/pages/customers.html`, `shell/pages/js/customers.js`, `shell/page_tests/test_customers.py`.
   - **Tests first:** `test_list_and_counts`; `test_empty_state`; `test_add_calls_save_customer`; `test_rename_sends_the_id`; `test_delete_asks_and_shows_unlinked`; `test_name_over_the_limit_shows_words` (`bad_params` with `context.field` `name`; the input has `maxlength="100"`; blank names and control characters are refused too); `test_hostile_name_stays_text`.
@@ -529,7 +529,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** Spec 14.1 row 11.
   - **Depends on:** S12B-M7-T1
 
-- [ ] **S12B-M7-T5: Settings**
+- [x] **S12B-M7-T5: Settings**
   - **Build:** `shell/pages/settings.html` and `js/settings.js` from `get_settings`. Every control saves at once with `set_settings {key: value}` for one key: `theme` and `text_size` (also call `CT.applyTheme` for a theme, and set `data-text` and the zoom as `CT_BRIDGE.applySettings()` does for a text size, so the page changes without reload), `notify_when_done`, `private_mode_default`, `auto_delete_days` (a lower value first calls `auto_delete_preview {days}` and the dialog `lower-autodelete` shows `would_delete`; "Yes" calls `set_settings`; the answer `deleted` shows the toast), `default_model`, `step_models` (the details `models-details`: one model, or one for each step), `send_why_notes` (`send-notes`). The answer's `applies_at_restart` list shows a one-line note that names the key. "Change key" calls `set_key {key}` (the key never in a URL, a log or a toast; the errors `key_empty` and `key_rejected` show the deck's words); "Remove key" is not built (the engine has no request; question 16). "Delete all reviews" asks, then `delete_all`, and shows the count. `data_dir` and `log_level` are shown (read only) with no control in 12b. The About block shows `app_info()` and the "Check for updates" link: it opens the release page of the project through `open_link` after the Spec 4.3 dialog; the app never contacts GitHub (Spec 8.1). The page's own error states `model-cant` come from the engine's `config` error with the words of the deck.
   - **Files:** `shell/pages/settings.html`, `shell/pages/js/settings.js`, `shell/page_tests/test_settings.py`.
   - **Tests first:** `test_values_come_from_get_settings`; `test_theme_saves_and_applies`; `test_text_size_saves_and_applies`; `test_each_control_sends_one_key`; `test_lower_autodelete_asks_with_the_count`; `test_raising_autodelete_asks_nothing`; `test_restart_note`; `test_change_key_is_not_in_the_url_or_toast`; `test_delete_all_asks_then_calls`; `test_check_for_updates_opens_the_warning_first`; `test_model_cant_state`.
@@ -537,7 +537,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** Spec 14.1 row 12, Spec 4.3, Spec 8.1, ADR 0009 (Python saves theme and text size).
   - **Depends on:** S12B-M7-T4
 
-- [ ] **S12B-M7-T6: Help, and the contract links**
+- [x] **S12B-M7-T6: Help, and the contract links**
   - **Build:** `shell/pages/help.html` is the prototype's page with its sections as they are (static text from the deck; the sections `how`, `words`, `key`, `sent`, `protected`, `shortcuts`, `legal`, `all-shortcuts`); the legal links open through `open_link` after the Spec 4.3 dialog; `legal` shows the EU AI Act working position as the deck words it (ADR 0016; never says Article 50 does not apply). The third-party licences page is **not** here (12c). Shortcuts: the page script registers the keys that `prototype/app.js` already has (`data-key`) and no more.
   - **Files:** `shell/pages/help.html`, `shell/page_tests/test_help.py`.
   - **Tests first:** `test_every_help_section_is_present`; `test_links_go_through_the_warning`; `test_no_remote_resource_is_loaded` (a request log of the page shows no request that is not `file:`); `test_no_article_50_denial` (the page text has no "does not apply" within 80 characters of "Article 50").
@@ -545,7 +545,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** Spec 4.3, ADR 0016.
   - **Depends on:** S12B-M7-T5
 
-- [ ] **S12B-M7-T7: the IBM Plex fonts**
+- [x] **S12B-M7-T7: the IBM Plex fonts**
   - **Before the build:** the lead asks the owner before the download (file names, source `github.com/IBM/plex`, size), downloads the `woff2` files and `OFL.txt` into `prototype/fonts/`, and writes the file names here. The implementer downloads nothing. The owner approved the download on 20 Dec 2026; the lead downloaded 11 `woff2` files and `OFL.txt` (728 268 bytes in all) from `github.com/IBM/plex`, commit `ba3013d72a8419a22c758cc51c44e04ac7ea565b`, into `prototype/fonts/`: `IBMPlexMono-Regular`, `IBMPlexMono-Medium`, `IBMPlexSans-Regular`, `IBMPlexSans-Medium`, `IBMPlexSans-SemiBold`, `IBMPlexSans-Bold`, `IBMPlexSans-Italic`, `IBMPlexSerif-Regular`, `IBMPlexSerif-SemiBold`, `IBMPlexSerif-Bold` and `IBMPlexSerif-Italic` (each with the extension `.woff2`); `OFL.txt` is the repository's `LICENSE.txt`. The faces are the ones the prototype asks Google for: Mono 400 and 500; Sans 400, 500, 600, 700 and 400 italic; Serif 400, 600, 700 and 400 italic.
   - **Build:** one `@font-face` rule for each file in `prototype/styles.css` (family names `IBM Plex Mono`, `IBM Plex Sans`, `IBM Plex Serif`; `src: url("fonts/NAME.woff2")`; `font-display: swap`). `scripts/sync_shell_assets.py` adds the files and `OFL.txt` to `ASSET_NAMES` as `fonts/NAME` and makes the target folder `fonts/`. The prototype pages keep their Google link.
   - **Files:** `prototype/fonts/`, `prototype/styles.css`, `scripts/sync_shell_assets.py`, `tests/test_sync_shell_assets.py`, `shell/pages/assets/`, `shell/page_tests/test_fonts.py`.
@@ -554,7 +554,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
   - **Rules:** ADR 0004; the licences page of 12c lists OFL.
   - **Depends on:** S12B-M7-T6, and the owner's yes to the download.
 
-- [ ] **S12B-M7-T8: window tabs, kept in memory**
+- [x] **S12B-M7-T8: window tabs, kept in memory**
   - **Build, Python:** `Api` gets three public methods (no engine request, no row in `allowed.py`), each returning `{"tabs": [{"id", "title", "page"}]}` in opening order: `list_tabs()`; `open_tab(review_id, title, page)`, which adds the tab or updates the title and page of an open one, and changes nothing when `review_id` is not 32 hex characters or `page` is not one of `contract-check.html`, `privacy-check.html`, `running.html`, `review.html`, `output.html` (the title is cut at 120 characters); `close_tab(review_id)`. The list lives only in the `Api` object.
   - **Build, bridge:** `bridge.js` adds `listTabs()`, `openTab(reviewId, title, page)` and `closeTab(reviewId)` to `window.CT_BRIDGE`, each returning `api().list_tabs()`, `api().open_tab(...)` or `api().close_tab(...)`; `tabs.js` reaches `Api` only through them. `shell/page_tests/fake_api.js` answers the three methods from a list kept in the page.
   - **Build, page:** `shell/pages/js/tabs.js`, loaded by every shell page after `js/words.js` and before the page script. It does nothing on `boot.html` and `index.html`. On the other pages it waits for `CT_BRIDGE.ready()`, adds the class `has-wintabs` to `html` and builds the strip of `prototype/app.js` (same elements, classes, icons and aria labels) with `createElement`; titles go in with `textContent`; a link is `PAGE?review=ID` with `ID` checked against `^[0-9a-f]{32}$`; no markup string holds a stored value. `window.CT_TABS` has `open(reviewId, title, page)`, `close(reviewId)` and `progress(reviewId, checked, total)` (updates the pie). When a method of the bridge is missing or fails, the strip shows Home and "+" only. A tab of a review that `get_review_view` accepts shows the pie of `checked` and `total`; every other tab shows the `doc` icon. `new-review.html` shows one more, current, tab "New review" that is not stored.
@@ -569,7 +569,7 @@ You can see it work on the real engine: the user lists, previews, imports, edits
 
 You can see it work on a screen: `python -m clause_tracer_shell --saved-replies FILE` opens a window, runs a whole review on saved replies, and closing the window ends the engine. Linux only (owner, 19 Dec 2026); Windows is 12c.
 
-- [ ] **S12B-M8-T1: the window port and the pywebview adapter**
+- [x] **S12B-M8-T1: the window port and the pywebview adapter**
   - **Build:** `shell/clause_tracer_shell/window.py`. `class WindowPort(Protocol)` with `load(self, url: str) -> None`, `file_dialog(self, kind: Literal["open", "save"], suggested: str) -> str | None`, `show_when_ready(self, timeout: float) -> bool`, `destroy(self) -> None`, `on_closing(self, handler: Callable[[], bool]) -> None`. `class PywebviewWindow` implements it with `import webview` **inside the methods and `__init__`**, never at module level (so the tests run without it): `webview.settings["ALLOW_FILE_URLS"] = False` (see the check in part 4: if the page does not load, stop and ask), `webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True`, `webview.settings["ALLOW_DOWNLOADS"] = False`, `webview.settings["OPEN_DEVTOOLS_IN_DEBUG"] = False`; `create_window("Clause Tracer", url, js_api=api, width=1280, height=800, min_size=(1000, 650))`; `window.events.before_load += hook` where `hook(window)` reads `window.get_current_url()` and calls `window.load_url(own start page)` when `guard.is_own_page(url, root)` is false; `show_when_ready` waits on a `threading.Event` that the `shown` and `loaded` handlers both set (the two events; the wait is `timeout` seconds and returns false on a timeout); `file_dialog` calls `window.create_file_dialog(webview.FileDialog.OPEN or SAVE, save_filename=suggested)` and returns the first path or `None`. A `FakeWindow` in `tests/` implements the same port for tests. `Dialogs` and `Opener` of S12B-M1-T6 are built on the port: `PortDialogs(port)` and `BrowserOpener()` (`webbrowser.open(url)`, new tab, no other call).
   - **Files:** `shell/clause_tracer_shell/window.py`, `shell/clause_tracer_shell/tests/fake_window.py`, `shell/clause_tracer_shell/tests/test_window.py`.
   - **Tests first:** `test_fake_window_records_the_loaded_url`; `test_show_when_ready_times_out`; `test_port_dialogs_forward`; `test_opener_calls_webbrowser_once` (patched); `test_module_import_does_not_import_webview` (`import clause_tracer_shell.window` leaves `"webview"` out of `sys.modules`); `test_before_load_hook_sends_a_foreign_url_back` (the hook with a fake window whose URL is `https://x.test` calls `load_url` with the start page); `test_before_load_hook_keeps_an_own_page`.
@@ -577,7 +577,7 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
   - **Rules:** ADR 0009 amendments (13 Nov 2026 table), Spec 8.4.
   - **Depends on:** S12B-M1-T7, S12B-M1-T6
 
-- [ ] **S12B-M8-T2: the life cycle, the engine command and the passphrase ask**
+- [x] **S12B-M8-T2: the life cycle, the engine command and the passphrase ask**
   - **Build:** `shell/clause_tracer_shell/lifecycle.py`. `def engine_command(saved_replies: Path | None, data_dir: Path | None) -> tuple[list[str], dict[str, str] | None]`: the command is `[sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio"]` plus `["--saved-replies", str(path)]` when given. The engine has no environment variable for its data folder: it reads `data_dir` from its settings file, which it finds through `XDG_CONFIG_HOME` (Linux) or `APPDATA` (Windows). So when `data_dir` is given the second value is `os.environ` copied with `XDG_CONFIG_HOME=<data_dir>/config`, `XDG_DATA_HOME=<data_dir>`, `APPDATA=<data_dir>/config` and `LOCALAPPDATA=<data_dir>`, and the function first writes `<data_dir>/config/clause-tracer/settings.json` (Windows: `Clause Tracer`) holding `{"data_dir": "<data_dir>/data"}` plus `"default_model": "m1"` when `saved_replies` is given, merged over any file that is already there; the code is the one of `shell/clause_tracer_shell/tests/real_engine.py` (`_settings_path`, `_process_env`, `_write_settings`), moved into `lifecycle.py` so the tests and the shell share it. Without `data_dir` the second value is `None` and the engine uses the user's own settings (owner, 20 Dec 2026). `class Shell` with `__init__(self, port: WindowPort, client: EngineClient, api: Api, pages_root: Path)`, `run(self) -> int`: starts the client (`start(app_version)`), loads `boot.html` through `allowed_start_url`, calls `show_when_ready(90.0)` (false: close the engine, return 2 with the error text printed to stderr), sets `on_closing` to a handler that returns true (the window closes; a run is not asked about in 12b: the owner's rule, "closing the app ends the run", is kept by `close`), and on the end of the window calls `client.close(grace=10.0)` and returns its exit code mapped to 0 when the engine ended cleanly, else 1. The ask path: `EngineClient`'s `on_ask` of this app is `Shell._on_ask(kind, body)` (the client's `AskHandler` gets the kind of the ask and its body, not its id; it runs in its own thread, so it may block). It makes an `ask_id` (`uuid.uuid4().hex`), and puts the event `{"event": "ask_passphrase" or "ask_new_passphrase" or "ask_yes_no" (by `kind`), "ask_id": ..., "context": ...}` in the client's buffer (`EngineClient.post_local(event)`, a new small method added here with its test) and blocks on a `threading.Event` for up to 300 seconds; `Api.answer_ask(ask_id: str, result: dict) -> dict` (a new public method; `test_public_methods_are_exactly_these` gains it) sets the answer. A timeout answers `{"cancelled": true}`. The page side: `boot.js` and `settings.js` listen for the three events and open `<dialog id="passphrase">` (two fields for `new_passphrase`), and call `answer_ask`. Windows job object: **not built** (12c).
   - **Files:** `shell/clause_tracer_shell/lifecycle.py`, `shell/clause_tracer_shell/client.py` (`post_local`), `shell/clause_tracer_shell/api.py` (`answer_ask`), `shell/pages/js/boot.js`, `shell/pages/js/settings.js`, `shell/pages/index.html`, `shell/pages/settings.html`, and tests `test_lifecycle.py`, `test_client.py`, `test_api.py`, `shell/page_tests/test_passphrase_dialog.py`.
   - **Tests first:** `test_command_without_saved_replies`; `test_command_with_saved_replies`; `test_data_dir_writes_the_settings_file_and_the_environment`; `test_data_dir_keeps_other_settings`; `test_run_starts_loads_and_closes` (fake window, the fake engine of M1); `test_slow_window_returns_2_and_stops_the_engine`; `test_close_returns_0_on_a_clean_exit`; `test_ask_reaches_the_page_and_the_answer_returns` (the fake engine's `ask_me`; a thread plays the page); `test_ask_times_out_as_cancelled` (the wait is set to 0.2 s in the test through a constructor argument `ask_timeout`); `test_post_local_gets_a_seq`; `test_answer_ask_for_an_unknown_id_is_refused`; page tests: `test_passphrase_dialog_opens_on_the_event`, `test_new_passphrase_needs_two_equal_fields`, `test_passphrase_is_not_in_the_url_or_the_toast`.
@@ -585,14 +585,15 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
   - **Rules:** ADR 0009 (child, stdin end-of-file), system design 6.1 (asks).
   - **Depends on:** S12B-M8-T1
 
-- [ ] **S12B-M8-T3: the start command and the no-port, no-navigation and kill tests**
+- [x] **S12B-M8-T3: the start command and the no-port, no-navigation and kill tests**
   - **Build:** `shell/clause_tracer_shell/__main__.py` and `app.py`: `main(argv: Sequence[str] | None = None) -> int` with the options `--saved-replies FILE` and `--data-dir DIR` (`argparse`; no other option; it gives `engine_command` its `data_dir`, see S12B-M8-T2); it builds the real parts (`PywebviewWindow`, `EngineClient`, `Api`) and calls `Shell.run()` inside `webview.start(func, http_server=False, private_mode=True, debug=False)`: `webview.start` runs on the main thread and the shell's `run` is its `func`. Without `--saved-replies` the window runs and sending stays closed. Tests that need only the fake window: `test_main_without_pywebview_prints_how_to_install` (patch the import to fail; exit code 2 and one line on stderr). Process tests (no window): `test_no_listening_socket` (start the engine and the `Api` in a child, list its sockets with `psutil`-free `/proc/net/tcp` and `/proc/net/tcp6` parsing on Linux; the child's inodes hold no `LISTEN` entry; the test is skipped on other systems with the reason printed), `test_killing_the_shell_ends_the_engine` (start `python -m clause_tracer_shell.tests.headless` (a 30-line script that starts the real engine through `EngineClient` and sleeps), `SIGKILL` it, and assert the engine process is gone within 15 seconds: the engine ends when its stdin reaches end-of-file), `test_every_navigation_hook_case` (already in T1).
   - **Files:** `shell/clause_tracer_shell/__main__.py`, `shell/clause_tracer_shell/app.py`, `shell/clause_tracer_shell/tests/headless.py`, `shell/clause_tracer_shell/tests/test_app.py`, `shell/clause_tracer_shell/tests/test_processes.py`.
   - **Done when:** the two process tests pass on Linux and skip with a reason elsewhere.
   - **Rules:** Spec 8.4, ADR 0009 (no port), testing strategy section 9.
   - **Depends on:** S12B-M8-T2
 
-- [ ] **S12B-M8-T4: the real-window smoke test**
+- [x] **S12B-M8-T4: the real-window smoke test**
+  - **Result (20 Dec 2026):** pending. The window job has not run on CI yet; its result is recorded here when it is known, and the "Done when" below is not yet shown.
   - **Build:** `shell/window_tests/test_real_window.py` (marked `window`, run only with `-m window`, skipped when `DISPLAY` is not set or `import webview` fails): it starts `python -m clause_tracer_shell --saved-replies FILE --data-dir TMP` as a child under the display, with the debug port **off** (pywebview's own setting), and drives the page through the **engine only** (the window cannot be clicked from outside without a debug port): the test also starts a second `EngineClient` on the same data folder? No: the data folder is locked by the first engine, so the test instead asks the shell for a test hook that exists only in this test run: environment variable `CT_SHELL_SELFTEST=1` makes `app.main` run `selftest.run(api)` after the first page loads, a function in `shell/clause_tracer_shell/selftest.py` that, through the same `Api` the page uses, runs the whole journey (the 12a helper steps: `set_key`-free on saved replies, `create_draft`, `update_draft` with `confirm`, `start_review`, `next_events` until `review_ready`, `set_label` for every position, `get_review_view` shows `total == checked`), writes `{"ok": true}` to a result file named by `CT_SHELL_SELFTEST_OUT`, and then closes the window. The test asserts the result file, the child's exit code 0 and that the engine process is gone. The variable is read only when `--saved-replies` is given (so a normal window ignores it), and a test proves it: `test_selftest_is_ignored_without_saved_replies`. A second test, `test_the_first_page_is_the_boot_page`, uses `window.get_current_url()` through the same hook to write the URL into the result file and asserts it ends with `/shell/pages/boot.html` or `/pages/boot.html` and starts with `file://`. Screenshots are **not** taken (owner: how CI drives the window is 12c).
   - **Files:** `shell/window_tests/test_real_window.py`, `shell/clause_tracer_shell/selftest.py`, `shell/clause_tracer_shell/tests/test_selftest.py`.
   - **Tests first:** `test_selftest_runs_the_journey_on_the_fake_engine`; `test_selftest_is_ignored_without_saved_replies`; `test_selftest_writes_the_result_file`.
@@ -600,14 +601,15 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
   - **Rules:** System design 15.12 (done when for 12b), memory rule: heavy runs go to CI.
   - **Depends on:** S12B-M8-T3
 
-- [ ] **S12B-M8-T5: the CI job**
+- [x] **S12B-M8-T5: the CI job**
+  - **Result (20 Dec 2026):** pending. The job has not run on the pull request yet; its result is recorded here when it is known.
   - **Build:** `.github/workflows/window.yml`: runs on `pull_request` and `push` to `main` for the paths `shell/**`, `src/clause_tracer/cli/serve/**` and `pyproject.toml`, and by hand; one job on `ubuntu-24.04`: `apt-get install -y xvfb libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 python3-gi gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config`, the Python and uv setup steps of `.github/workflows/check.yml` with the same pinned `uses:` lines and `permissions: contents: read`, `uv sync --locked --group dev --group shell` (`dev` holds `pytest`), then `xvfb-run -a .venv/bin/uv run pytest shell/window_tests -m window -q`. The job is **not** in the required checks until the owner says so. The Windows job is 12c.
   - **Files:** `.github/workflows/window.yml`.
   - **Done when:** the job is green on the pull request of this milestone (the lead agent reads it with `gh run`).
   - **Rules:** Constitution (CI runs the checks), memory (heavy runs on CI).
   - **Depends on:** S12B-M8-T4
 
-- [ ] **S12B-M8-T6: the docs and the close**
+- [x] **S12B-M8-T6: the docs and the close**
   - **Build:** Update, in the same change: `shell/README.md` (how to start the window: `.venv/bin/uv run --group shell python -m clause_tracer_shell --saved-replies FILE`), `shell/clause_tracer_shell/README.md` (every file and shape), `docs/system-design.md` 3.2 and 15.12 (12b done; the text-sheets decision), `README.md` and `AGENTS.md` (the status lines), `docs/testing-strategy.md` section 13, `docs/plans/README.md` (this plan's row and the open lists), the memory files `stage12-planning-status.md`, and part 9 and part 10 of this plan. List in part 9 what 12c needs: PyInstaller with `shell/pages` in `_internal/`, the Windows job object, the Windows window driving, the uninstall flow, the licences page, the code signing, the page pictures, "Add a clause from a Missing list item", `rename_review`, the read marks of the Read first rows, the why note field of the playbook editor.
   - **Files:** as listed.
   - **Done when:** `scripts/copy_lint.py` passes and the owner has been told what was built and what 12c needs.
@@ -645,14 +647,14 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors (CI runs it).
-- [ ] Each touched README records its shapes (Constitution S3): `shell/README.md`, `shell/clause_tracer_shell/README.md`, `scripts/README.md`, `prototype/README.md` (one line: the shell copies the assets).
-- [ ] Every promise the stage touches has its test (Constitution T13): untrusted text stays inert (S12B-M2-T4, T6), navigation is refused (S12B-M1-T7, M8), no port is opened (M8), no money figure on the running screen (S12B-M4-T3), sending stays closed (M8).
-- [ ] The real window runs a review on saved replies on Linux under a virtual display (system design 15.12, "Done when" for 12b).
-- [ ] The lines that state the project's status are updated (AGENTS.md, README.md, testing strategy section 13, [the README's lists](README.md#open-questions-gaps-and-known-limits)).
+- [ ] Every task above is ticked. (Not yet: the tasks of M5 are on `main` and are not ticked in this change; see part 9.)
+- [ ] `scripts/check.sh` passes with no errors (CI runs it). (Not run for this change; CI runs it.)
+- [x] Each touched README records its shapes (Constitution S3): `shell/README.md`, `shell/clause_tracer_shell/README.md`, `scripts/README.md`, `prototype/README.md` (one line: the shell copies the assets).
+- [x] Every promise the stage touches has its test (Constitution T13): untrusted text stays inert (S12B-M2-T4, T6), navigation is refused (S12B-M1-T7, M8), no port is opened (M8), no money figure on the running screen (S12B-M4-T3), sending stays closed (M8).
+- [ ] The real window runs a review on saved replies on Linux under a virtual display (system design 15.12, "Done when" for 12b). Pending: the window job (`.github/workflows/window.yml`) runs on the pull request, and its result is recorded when it is known (S12B-M8-T4, T5).
+- [x] The lines that state the project's status are updated (AGENTS.md, README.md, testing strategy section 13, [the README's lists](README.md#open-questions-gaps-and-known-limits)).
 - [ ] The owner has been told what was built, and what 12c should know.
-- [ ] Every deviation is recorded in part 10, and part 9 sums them up.
+- [x] Every deviation is recorded in part 10, and part 9 sums them up.
 
 ## 8. Change log
 
@@ -668,13 +670,42 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 20 Dec 2026 | Owner answers to questions 17 to 19. Added S12B-M7-T7 (fonts) and S12B-M7-T8 (window tabs). S12B-M5-T1 names `data-no-tabs`. | Owner, 20 Dec 2026 |
 | 20 Dec 2026 | S12B-M5-T1 and S12B-M4-T1: a clause block leaves out the printed number at the start of its text; a clause with no number shows no id | The number showed twice, and an internal id showed on screen (the owner's yes) |
 | 20 Dec 2026 | Review fixes of M7: the engine keeps the customer link on save; the starter's Edit opens the starter preview; Import opens the import preview, and Keep it returns to the list with the imported state; the EU AI Act sentence is the approved text; plural forms of the counts | Review of the M7 branch, approved by the owner, 20 Dec 2026 |
+| 20 Dec 2026 | M6 and M7 tasks checked against the code before the build: error codes, result shapes, limits and file names corrected; owner answers 20 and 21 | Plan |
+| 20 Dec 2026 | Review fixes of M6: the saved message stays until the user chooses; a rewritten message is saved only when used; question 24 added | Review of M6, owner |
+| 20 Dec 2026 | M8 tasks checked against the code and pywebview 6.2.1: engine data folder (settings file, not an environment variable), `AskHandler` signature, `settings.js` in T2, CI install flags and pinned actions, T1 test without removing the group; owner agreed | Plan |
+| 20 Dec 2026 | S12B-M8-T6: the docs and the close. The plan is In progress; the tasks S12B-M6-T0 to T5, S12B-M7-T1 to T8 and S12B-M8-T1 to T6 are ticked; part 9 lists what 12c needs; part 10 records the deviations of M7 and M8; the status lines of the repo are updated | The window job has not run yet, so the close is written with its result pending |
 
 ## 9. Notes for the next stage
 
-Filled in when the stage is done.
-| 20 Dec 2026 | M6 and M7 tasks checked against the code before the build: error codes, result shapes, limits and file names corrected; owner answers 20 and 21 | Plan |
-| 20 Dec 2026 | Review fixes of M6: the saved message stays until the user chooses; a rewritten message is saved only when used; question 24 added | Review of M6 | Owner |
-| 20 Dec 2026 | M8 tasks checked against the code and pywebview 6.2.1: engine data folder (settings file, not an environment variable), `AskHandler` signature, `settings.js` in T2, CI install flags and pinned actions, T1 test without removing the group; owner agreed | Plan |
+Written on 20 Dec 2026 with the close of 12b on its branch. The window job result is pending (S12B-M8-T4 and T5).
+
+**For 12c** (the list of S12B-M8-T6, and the items below):
+
+- PyInstaller, one folder, with `shell/pages` in `_internal/`.
+- The Windows job object.
+- The Windows window driving: how CI drives the window.
+- The uninstall flow (Spec 8.3).
+- The licences page. The IBM Plex fonts (`shell/pages/assets/fonts/`) are under the SIL Open Font License 1.1, with `OFL.txt` in the same folder; the page must list them. No shell page lists them yet.
+- The code signing.
+- The page pictures: 12b shows the contract as text sheets (owner, 19 Dec 2026).
+- "Add a clause from a Missing list item" (Spec 4.6): a short stage after 12c (owner, 19 Dec 2026).
+- `rename_review`: the engine has no request, so the Rename control of Home is hidden (question 6).
+- `mark_warning_read`: the Read marks of the Read first rows are kept on the page only (question 14).
+- The why note field of the playbook editor: the engine refuses it, so it is hidden (question 21).
+- The clause-rewrite loss (question 24): a new rewrite replaces the saved suggestion at once, so Cancel after it does not bring the earlier text back.
+- Question 15: a new personal item in a rewrite is shown as a count only; a saved suggestion cannot be edited; a review cannot be renamed.
+- Question 12: the `mixed` banner of the privacy settings is not built.
+- Question 16: "Remove key" in Settings is hidden; the engine has no request for it.
+- Question 18: clause fixes (cut or join), "add a text" and "replace a text" on the privacy list, the Schedules row, and ticking a row again after a reload are hidden.
+- Questions 22 and 23: "Create blank" on Playbooks, and the Help buttons "Try a sample contract" and "Open the key guide", are hidden.
+- Question 19: the window tabs are kept in memory, so a restart clears them.
+
+**Checks and facts not yet shown**
+
+- `ALLOW_FILE_URLS` (part 4): the real window must load the start page from a `file://` address with the setting off. This is not yet seen; the window job is its first check. If the page does not load, stop and ask the owner.
+- The lock file has no PyGObject. The window job installs `pygobject==3.50.0` with `uv pip install` (deviation 6 in part 10). A change to `uv.lock` is left for the owner.
+- The tasks of M5 (S12B-M5-T0 to T5) are on `main` and are not ticked in this change. The owner decides whether to tick them.
+- `scripts/check.sh` was not run for this change; CI runs it.
 
 ## 10. Deviations from the plan
 
@@ -685,3 +716,12 @@ Filled in when the stage is done.
 | 20 Dec 2026 | S12B-M5-T0 | `not_covered.first_line` holds the read text with real names, not placeholder text | It is cut from the read document | None on screen; the sheets show the same text |
 | 20 Dec 2026 | S12B-M5-T2 | `mark_read` sends the first `position_id` | The allow-list requires it; the engine ignores it | None |
 | 20 Dec 2026 | S12B-M5-T5 | The journey checks 11 positions, not 10 | The sample has 11 | None |
+| 20 Dec 2026 | S12B-M8-T2 | `PortDialogs` takes an optional port and has `use(port)`. `Api` needs the dialogs and the window needs `Api`, so the port is given once both exist. `PortDialogs(port)` still works | `Api` and the window depend on each other | None |
+| 20 Dec 2026 | S12B-M8-T2 | `boot.html` already had the `passphrase` dialog (from M3). `boot.js` answers the engine's asks through it by its id, and calls `preventDefault()` on its OK and Cancel buttons, because they submit the form. `settings.html` has its own `passphrase` dialog with its own ids, driven by `settings.js`. In this branch `boot.html` changes one line only: the script tag of `js/tabs.js` (S12B-M7-T8) | The plan puts the passphrase dialog on `boot.html`, whose buttons submit the form, so the submit is stopped. The Settings page also answers asks (its comment in `settings.js` says so), so it has its own dialog | The passphrase dialog opens on the event; no change for the user |
+| 20 Dec 2026 | S12B-M8-T3 | The message "pywebview is not installed. Install it with: uv sync --group shell" is a developer message in `app.py`. It is not in `docs/ux-copy.md` | A developer runs the shell from the project; the app's words do not cover this | A developer sees it when pywebview is missing; no screen shows it |
+| 20 Dec 2026 | S12B-M8-T4 | `app.py` and `window.py` changed beyond the task's file list. `app.main` calls `selftest.enabled`, which reads the variable `CT_SHELL_SELFTEST`, and starts the self test when it is `1` and saved replies are given. `PywebviewWindow.current_url()` is added | The real-window test needs the self test to start and needs the page's address | None without the variable |
+| 20 Dec 2026 | S12B-M8-T4 | The self test reads its contract from `CT_SHELL_SELFTEST_CONTRACT`. The saved replies are keyed by the requests of that contract | The plan did not say where the contract comes from | None; only the test sets the variable |
+| 20 Dec 2026 | S12B-M8-T5 | The job installs `pygobject==3.50.0` with `uv pip install` after `uv sync`, because pywebview's GTK window needs PyGObject inside the venv and the lock holds none. 3.50.0 is the last version that builds against libgirepository 1.0 on Ubuntu 24.04. The lock file is not changed | The lock has no PyGObject; a change to the lock is left for the owner | The window job only |
+| 20 Dec 2026 | S12B-M7-T7 | `tests/test_sync_shell_assets.py`: `_make_source` creates the parent folder of the `fonts/` names. No expected value changed | The font files are in a subfolder of the source | None |
+| 20 Dec 2026 | S12B-M7-T8 | `fake_api.js` calls `window.__record(method)` when a test exposes it, and accepts `TABLE.tabs` and `TABLE.without_tab_methods`. One extra test, `test_new_review_shows_an_unstored_current_tab` (in `shell/page_tests/test_tabs.py`) | The tests need to see the calls after a navigation, and the new-review tab needs its own test | None; test code only |
+| 20 Dec 2026 | S12B-M7-T8 | The running page reads the review with `get_review` (it has the name) to open its tab on the event-position path. `get_review_view` has no name | The tab needs the review's name | None |
