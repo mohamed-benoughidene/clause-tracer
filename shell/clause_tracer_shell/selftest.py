@@ -43,8 +43,7 @@ def _wait_ready(api: Api, after: int) -> int:
         last = answer.get("last")
         after = last if isinstance(last, int) else after
         if isinstance(events, list) and any(
-            isinstance(event, Mapping) and event.get("event") == "review_ready"
-            for event in events
+            isinstance(event, Mapping) and event.get("event") == "review_ready" for event in events
         ):
             return after
 

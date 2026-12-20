@@ -29,4 +29,6 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y xvfb libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 python3-gi gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config
       - run: uv sync --locked --group dev --group shell
-      - run: xvfb-run -a .venv/bin/uv run pytest shell/window_tests -m window -q
+      # pywebview's GTK window needs PyGObject inside the venv; 3.50 is the last one for libgirepository 1.0.
+      - run: .venv/bin/uv pip install "pygobject==3.50.0"
+      - run: xvfb-run -a .venv/bin/uv run --no-sync pytest shell/window_tests -m window -q
