@@ -49,10 +49,18 @@ def _is_web_url(url: str) -> bool:
 class Api:
     """The public methods of the bridge: they are the only ones a page sees."""
 
-    def __init__(self, client: EngineClient, dialogs: Dialogs, opener: Opener) -> None:
+    def __init__(
+        self,
+        client: EngineClient,
+        dialogs: Dialogs,
+        opener: Opener,
+        *,
+        poll_seconds: float = EVENT_WAIT_SECONDS,
+    ) -> None:
         self._client = client
         self._dialogs = dialogs
         self._opener = opener
+        self._poll_seconds = poll_seconds
 
     def call(self, method: str, params: dict[str, object]) -> dict[str, object]:
         """Run an engine request, or return the refusal as data."""
@@ -76,7 +84,7 @@ class Api:
         """Wait for events after `after`, then return them and the last number."""
         if not isinstance(after, int) or not 0 <= after <= MAX_EVENT_POSITION:
             return {"events": [], "last": 0}
-        events, last = self._client.events_after(after, EVENT_WAIT_SECONDS)
+        events, last = self._client.events_after(after, self._poll_seconds)
         return {"events": [dict(event) for event in events], "last": last}
 
     def event_position(self) -> int:
