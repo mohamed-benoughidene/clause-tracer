@@ -134,4 +134,9 @@ window.CT_TEXT = {
       unreadable: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
     },
   },
+  customers: {
+    name_empty: "Enter a name.",
+    name_unreadable: "The name holds characters Clause Tracer can't read.",
+    name_too_long: "Enter a name of 100 characters or fewer.",
+  },
 };

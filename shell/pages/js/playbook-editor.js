@@ -256,6 +256,14 @@
     window.location.href = "playbooks.html";
   });
 
+  document.getElementById("pb-customer").addEventListener("change", async function (event) {
+    if (!model) return;
+    await CT_BRIDGE.call("link_playbook", {
+      playbook_id: playbookId,
+      customer_id: event.target.value || null,
+    });
+  });
+
   document.getElementById("back-link").addEventListener("click", event => {
     if (!changed()) return;
     event.preventDefault();
