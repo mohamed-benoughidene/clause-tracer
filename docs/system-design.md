@@ -449,9 +449,9 @@ The requests:
 | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
 | `rewrite_clause` | `{"review_id", "clause_id", "instruction"?}` | `{"result": "saved", "suggestion"}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "count"}` |
 | `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
-| `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}}` |
-| `edit_message` | `{"review_id", "text"}` | `{"message": {...}}` |
-| `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}}` |
+| `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}, "rebuilt": bool, "items": [...]}` |
+| `edit_message` | `{"review_id", "text"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
+| `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
 | `rewrite_message` | `{"review_id"}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "count"}` |
 | `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
 | `delete_review` | `{"review_id"}` | `{"deleted": 0 or 1}`; a run of that review is cancelled first |

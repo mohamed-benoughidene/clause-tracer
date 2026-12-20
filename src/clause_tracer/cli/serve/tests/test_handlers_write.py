@@ -419,6 +419,41 @@ def test_message_of_a_running_review_is_not_ready_to_check(tmp_path: Path) -> No
             get_message(context, {"review_id": str(review_id)})
 
 
+def test_get_message_first_view_is_not_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert result["rebuilt"] is False
+
+
+def test_get_message_after_a_label_change_is_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        stored = context.engine.store.load_message_state(review_id)
+        assert stored is not None
+        # The labels changed since the message was built: its saved digest is old.
+        context.engine.store.save_message_state(dataclasses.replace(stored, labels_digest="0" * 64))
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert result["rebuilt"] is True
+
+
+def test_get_message_twice_is_not_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert result["rebuilt"] is False
+
+
+def test_build_message_with_a_new_tone_is_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        get_message(context, {"review_id": str(review_id)})
+        result = build_message(context, {"review_id": str(review_id), "tone": "formal"})
+
+    assert result["rebuilt"] is True
+
+
 def test_build_message_gives_the_same_text_twice(tmp_path: Path) -> None:
     with _ready(tmp_path) as (context, review_id, _ai):
         params = {

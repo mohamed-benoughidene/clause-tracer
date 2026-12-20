@@ -8,6 +8,7 @@ Effects: writes protocol lines; keeps drafts and reviews in memory.
 import json
 import threading
 import uuid
+from collections.abc import Mapping
 from typing import BinaryIO, Protocol
 
 from clause_tracer import __version__
@@ -44,6 +45,7 @@ class FakeEngine:
         self._positions: dict[str, list[str]] = {}
         self._decisions: dict[str, dict[str, str]] = {}
         self._ticks: set[str] = set()
+        self._messages: dict[str, dict[str, object]] = {}
         self._playbooks: dict[str, dict[str, object]] = {}
         self._customers: dict[str, str] = {}
         self._key: str | None = None
@@ -193,6 +195,7 @@ class FakeEngine:
         self._positions.pop(review_id, None)
         self._decisions.pop(review_id, None)
         self._ticks.discard(review_id)
+        self._messages.pop(review_id, None)
         return existed
 
     def _review_status(self, review_id: str) -> str:
@@ -213,6 +216,83 @@ class FakeEngine:
             "checked": sum(1 for position in positions if position in decisions),
             "total": len(positions),
         }
+
+    def _message_items(self, review_id: str) -> list[dict[str, object]]:
+        positions = self._positions.get(review_id, [])
+        items: list[dict[str, object]] = []
+        for index, position in enumerate(positions):
+            level = "preferred" if index == len(positions) - 1 else "acceptable"
+            items.append(
+                {
+                    "key": position,
+                    "kind": "label",
+                    "position_id": position,
+                    "clause_id": "1",
+                    "clause_number": "1",
+                    "document": None,
+                    "topic": f"Topic {position}",
+                    "level": level,
+                }
+            )
+        return [item for item in items if item["level"] != "preferred"]
+
+    def _message(self, request_id: str, method: str, params: Mapping[str, object]) -> None:
+        review_id = params.get("review_id")
+        if not _is_review_id(review_id) or str(review_id) not in self._positions:
+            self._fail(request_id, {"code": "review_not_found", "context": {}})
+            return
+        rid = str(review_id)
+        if self._review_status(rid) not in ("ready_to_check", "done"):
+            self._fail(request_id, {"code": "not_ready_to_check", "context": {}})
+            return
+        items = self._message_items(rid)
+        digest = json.dumps(items, sort_keys=True)
+        stored = self._messages.get(rid)
+        had_stored = stored is not None
+        stale = stored is not None and stored.get("digest") != digest
+        asked = any(key in params for key in ("tone", "ticks", "to_name", "from_name"))
+        rebuilt = stale or asked
+        if method == "get_message":
+            rebuilt = rebuilt and had_stored
+        if not had_stored or rebuilt:
+            base: dict[str, object] = dict(stored or {})
+            tone = str(params.get("tone") or base.get("tone") or "friendly")
+            raw_ticks = params.get("ticks")
+            if raw_ticks is None:
+                raw_ticks = base.get("ticks", [item["key"] for item in items])
+            ticks = [str(tick) for tick in raw_ticks] if isinstance(raw_ticks, list) else []
+            text = str(base.get("text") or "Hi,\n\nPlease look at these points.\n\nThanks,")
+            if method == "edit_message":
+                text = str(params.get("text", text))
+            elif method == "build_message":
+                text = "Hi,\n\n" + "\n".join(ticks) + "\n\nThanks,"
+            stored = {
+                "text": text,
+                "tone": tone,
+                "ticks": ticks,
+                "to_name": params.get("to_name", base.get("to_name")),
+                "from_name": params.get("from_name", base.get("from_name")),
+                "digest": digest,
+            }
+            self._messages[rid] = stored
+        assert stored is not None
+        self._write(
+            {
+                "type": "response",
+                "id": request_id,
+                "result": {
+                    "message": {
+                        "text": stored["text"],
+                        "tone": stored["tone"],
+                        "ticks": stored["ticks"],
+                        "to_name": stored["to_name"],
+                        "from_name": stored["from_name"],
+                    },
+                    "rebuilt": rebuilt,
+                    "items": items,
+                },
+            }
+        )
 
     def _ready_position(self, message: Request) -> str | None:
         review_id = message.params.get("review_id")
@@ -401,6 +481,9 @@ class FakeEngine:
                         },
                     }
                 )
+                continue
+            if message.method in ("get_message", "edit_message", "build_message"):
+                self._message(message.id, message.method, message.params)
                 continue
             if message.method == "set_label":
                 review_id = self._ready_position(message)
