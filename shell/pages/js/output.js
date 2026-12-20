@@ -148,10 +148,12 @@
   }
 
   async function sendNames() {
+    const to = byId("to").value.trim();
+    const from = byId("from").value.trim();
     const answer = await call("build_message", {
       review_id: reviewId,
-      to_name: byId("to").value,
-      from_name: byId("from").value,
+      to_name: to === "" ? null : byId("to").value,
+      from_name: from === "" ? null : byId("from").value,
     });
     await applyMessage(answer, false);
   }
