@@ -157,6 +157,13 @@ class EngineClient:
         with self._condition:
             return self._next_seq
 
+    def post_local(self, event: Mapping[str, object]) -> int:
+        """Put a shell-made event in the buffer, as if the engine sent it; return its number."""
+        with self._condition:
+            self._add_event_locked(event)
+            self._condition.notify_all()
+            return self._next_seq
+
     def close(self, grace: float = 10.0) -> int:
         """Close the input, then stop the engine if it does not end in time."""
         process = self._process

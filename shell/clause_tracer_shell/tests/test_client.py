@@ -215,6 +215,19 @@ def test_position_is_zero_at_start(client: EngineClient) -> None:
     assert client.position() == 0
 
 
+def test_post_local_gets_a_seq(client: EngineClient) -> None:
+    assert client.post_local({"event": "ask_passphrase", "ask_id": "a1"}) == 1
+    assert client.post_local({"event": "ask_yes_no", "ask_id": "a2"}) == 2
+
+    events, last = client.events_after(0, 5)
+
+    assert events == [
+        {"event": "ask_passphrase", "ask_id": "a1", "seq": 1},
+        {"event": "ask_yes_no", "ask_id": "a2", "seq": 2},
+    ]
+    assert last == 2
+
+
 def test_ask_is_answered() -> None:
     client = EngineClient(fake_engine_command(), on_ask=lambda _kind, _body: {"passphrase": "x"})
     client.start("t")

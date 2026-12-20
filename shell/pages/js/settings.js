@@ -177,6 +177,72 @@
     document.getElementById("update-warning").close();
   });
 
+  // The engine's asks: the passphrase dialog answers them (M8).
+  let ask = null;
+
+  function openAsk(askId, kind, text) {
+    ask = { id: askId, kind: kind };
+    const dialog = document.getElementById("passphrase");
+    const firstField = document.getElementById("passphrase-first-field");
+    const secondField = document.getElementById("passphrase-second-field");
+    const message = document.getElementById("passphrase-text");
+    const title = document.getElementById("passphrase-title");
+    const firstLabel = document.getElementById("passphrase-first-label");
+    document.getElementById("passphrase-first").value = "";
+    document.getElementById("passphrase-second").value = "";
+    firstField.hidden = kind === "yes_no";
+    secondField.hidden = kind !== "new_passphrase";
+    message.hidden = kind !== "yes_no";
+    message.textContent = text || "";
+    if (kind === "new_passphrase") {
+      title.textContent = "Choose a passphrase:";
+      firstLabel.textContent = "Choose a passphrase:";
+    } else {
+      title.textContent = "Passphrase for your reviews:";
+      firstLabel.textContent = "Passphrase for your reviews:";
+    }
+    if (!dialog.open) dialog.showModal();
+    if (kind !== "yes_no") document.getElementById("passphrase-first").focus();
+  }
+
+  function answerAsk(result) {
+    if (ask === null) return;
+    const pending = ask;
+    ask = null;
+    document.getElementById("passphrase").close();
+    window.pywebview.api.answer_ask(pending.id, result);
+  }
+
+  document.getElementById("passphrase-ok").addEventListener("click", function () {
+    if (ask === null) return;
+    if (ask.kind === "yes_no") {
+      answerAsk({ yes: true });
+      return;
+    }
+    const first = document.getElementById("passphrase-first").value;
+    if (first === "") return;
+    if (ask.kind === "passphrase") {
+      answerAsk({ passphrase: first });
+      return;
+    }
+    const second = document.getElementById("passphrase-second").value;
+    if (second !== first) return;
+    answerAsk({ first: first, second: second });
+  });
+
+  document.getElementById("passphrase-cancel").addEventListener("click", function () {
+    if (ask === null) return;
+    answerAsk(ask.kind === "yes_no" ? { yes: false } : { cancelled: true });
+  });
+
+  CT_BRIDGE.onEvent("ask_passphrase", event => openAsk(event.ask_id, "passphrase", ""));
+  CT_BRIDGE.onEvent("ask_new_passphrase", event =>
+    openAsk(event.ask_id, "new_passphrase", "")
+  );
+  CT_BRIDGE.onEvent("ask_yes_no", event =>
+    openAsk(event.ask_id, "yes_no", (event.context || {}).text || "")
+  );
+
   void (async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();

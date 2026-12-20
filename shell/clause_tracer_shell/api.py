@@ -7,6 +7,7 @@ Effects: sends requests to the engine, opens file dialogs and opens a link.
 """
 
 import re
+import threading
 from collections.abc import Mapping
 from typing import Final, Protocol
 from urllib.parse import urlsplit
@@ -41,6 +42,14 @@ class Opener(Protocol):
     def open_url(self, url: str) -> None: ...
 
 
+class _PendingAsk:
+    """One ask that waits for the page's answer."""
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.result: dict[str, object] | None = None
+
+
 def _is_web_url(url: str) -> bool:
     """True for an http or https URL with a host and no space or control character."""
     has_bad_character = any(
@@ -69,6 +78,8 @@ class Api:
         self._poll_seconds = poll_seconds
         # The open review tabs, in opening order. The list lives only in this object.
         self._tabs: dict[str, tuple[str, str]] = {}
+        # The asks that wait for the page's answer, by ask id.
+        self._asks: dict[str, _PendingAsk] = {}
 
     def call(self, method: str, params: dict[str, object]) -> dict[str, object]:
         """Run an engine request, or return the refusal as data."""
@@ -145,3 +156,22 @@ class Api:
             "app_version": hello.get("app_version", ""),
             "protocol_version": hello.get("protocol_version", ""),
         }
+
+    def answer_ask(self, ask_id: str, result: dict[str, object]) -> dict[str, object]:
+        """Give the answer of the page to the ask that waits for it."""
+        pending = self._asks.get(ask_id) if isinstance(ask_id, str) else None
+        if pending is None:
+            return {"ok": False, "error": {"code": "bad_params", "context": {"field": "ask_id"}}}
+        if not isinstance(result, dict):
+            return {"ok": False, "error": {"code": "bad_params", "context": {"field": "result"}}}
+        pending.result = dict(result)
+        pending.done.set()
+        return {"ok": True}
+
+    def _open_ask(self, ask_id: str) -> _PendingAsk:
+        pending = _PendingAsk()
+        self._asks[ask_id] = pending
+        return pending
+
+    def _close_ask(self, ask_id: str) -> None:
+        self._asks.pop(ask_id, None)

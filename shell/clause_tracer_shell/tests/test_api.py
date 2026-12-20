@@ -258,7 +258,25 @@ def test_public_methods_are_exactly_these() -> None:
         "list_tabs",
         "open_tab",
         "close_tab",
+        "answer_ask",
     }
+
+
+def test_answer_ask_returns_the_result() -> None:
+    api = _api(FakeClient())
+    pending = api._open_ask("a1")
+
+    answer = api.answer_ask("a1", {"passphrase": "x"})
+
+    assert answer == {"ok": True}
+    assert pending.done.wait(1)
+    assert pending.result == {"passphrase": "x"}
+
+
+def test_answer_ask_for_an_unknown_id_is_refused() -> None:
+    answer = _api(FakeClient()).answer_ask("no-such-ask", {})
+
+    assert answer == {"ok": False, "error": {"code": "bad_params", "context": {"field": "ask_id"}}}
 
 
 REVIEW_A = "a" * 32
