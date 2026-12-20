@@ -1,4 +1,4 @@
-"""Page test for the shell without window tabs (S12B-M4-T5)."""
+"""Page test for the shell without the prototype's demo tabs (S12B-M4-T5, S12B-M7-T8)."""
 
 import json
 from pathlib import Path
@@ -18,5 +18,5 @@ def test_no_tab_strip_and_nothing_stored(page: Page, fake: Any) -> None:
     page.goto(PAGE + "?review=" + REVIEW_ID)
     page.wait_for_timeout(200)
 
-    assert page.locator(".wintabs").count() == 0
+    assert page.locator(".wintab-title", has_text="Brightline web build").count() == 0
     assert page.evaluate("window.name") == ""

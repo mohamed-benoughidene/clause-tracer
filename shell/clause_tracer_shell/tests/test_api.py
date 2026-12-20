@@ -255,4 +255,64 @@ def test_public_methods_are_exactly_these() -> None:
         "save_file",
         "open_link",
         "app_info",
+        "list_tabs",
+        "open_tab",
+        "close_tab",
     }
+
+
+REVIEW_A = "a" * 32
+REVIEW_B = "b" * 32
+
+
+def test_open_tab_adds_and_updates() -> None:
+    api = _api(FakeClient())
+
+    api.open_tab(REVIEW_A, "First contract", "review.html")
+    api.open_tab(REVIEW_B, "Second contract", "running.html")
+    answer = api.open_tab(REVIEW_A, "Renamed", "output.html")
+
+    assert answer == {
+        "tabs": [
+            {"id": REVIEW_A, "title": "Renamed", "page": "output.html"},
+            {"id": REVIEW_B, "title": "Second contract", "page": "running.html"},
+        ]
+    }
+    assert api.list_tabs() == answer
+
+
+@pytest.mark.parametrize(
+    ("review_id", "page"),
+    [
+        ("A" * 32, "review.html"),
+        ("a" * 31, "review.html"),
+        ("g" * 32, "review.html"),
+        (REVIEW_A, "home.html"),
+        (REVIEW_A, "../review.html"),
+    ],
+)
+def test_open_tab_refuses_bad_id_and_page(review_id: str, page: str) -> None:
+    api = _api(FakeClient())
+
+    answer = api.open_tab(review_id, "Title", page)
+
+    assert answer == {"tabs": []}
+
+
+def test_open_tab_cuts_the_title_at_120_characters() -> None:
+    api = _api(FakeClient())
+
+    answer = api.open_tab(REVIEW_A, "x" * 200, "review.html")
+
+    tabs = cast(list[dict[str, str]], answer["tabs"])
+    assert tabs[0]["title"] == "x" * 120
+
+
+def test_close_tab_removes() -> None:
+    api = _api(FakeClient())
+    api.open_tab(REVIEW_A, "First", "review.html")
+    api.open_tab(REVIEW_B, "Second", "review.html")
+
+    answer = api.close_tab(REVIEW_A)
+
+    assert answer == {"tabs": [{"id": REVIEW_B, "title": "Second", "page": "review.html"}]}
