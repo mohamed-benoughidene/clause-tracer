@@ -234,3 +234,12 @@ def test_hash_applies_only_to_named_packages(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
 
     assert licences.licence_text("other") == "unknown"
+
+
+def test_clr_loader_is_named_with_a_pinned_licence_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert licences.NAMED_EXCEPTIONS["clr-loader"] == "MIT"
+    assert len(licences.LICENCE_FILE_SHA256["clr-loader"]) == 64
+    fake = _fake_with_licence_file("Some other licence.\n")
+    monkeypatch.setattr(licences.importlib.metadata, "distribution", lambda _name: fake)
+
+    assert licences.licence_text("clr-loader") == "unknown"
