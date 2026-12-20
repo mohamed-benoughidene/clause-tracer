@@ -917,7 +917,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
   - **Licences:** the third-party licences page, a build test that `pikepdf` and PyGObject ship unchanged, and the `pikepdf` source archive on each release.
   - **Release chain:** signed `SHA256SUMS`, build attestations, an SBOM and a reproducible Linux build.
   - Done and Undo (Spec 6.3) are built here (owner, 3 Dec 2026).
-  - From stage 11: "Add a clause from a Missing list item" (Spec 4.6), the `rewrite` and `message` commands, the confirm step for a new personal item in an instruction or typed wording, and the screens that show a suggestion, a message or the report. The third-party licences page also lists the Bitstream Vera licence of the report font (stage 11).
+  - From stage 11: "Add a clause from a Missing list item" (Spec 4.6; owner, 19 Dec 2026: a short stage after 12c, before the first public release), the `rewrite` and `message` commands, the confirm step for a new personal item in an instruction or typed wording, and the screens that show a suggestion, a message or the report. The third-party licences page also lists the Bitstream Vera licence of the report font (stage 11).
   - How many reviews run at once and what closing a tab does (Q-A1, interface part): decided, see above. The window must show one run at a time; a second start gets `review_running`.
 - **Shell rules from the trial builds** (ADR 0009, amendments of 12 and 13 Nov 2026):
   - Load pages from a `file://` address, never a bare path, with the built-in server off and `ALLOW_FILE_URLS` off. Load them from `_internal/`.
