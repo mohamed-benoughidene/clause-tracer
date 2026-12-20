@@ -9,6 +9,10 @@
     return count + (count === 1 ? " playbook" : " playbooks");
   }
 
+  function staysVerb(count) {
+    return count === 1 ? " stays" : " stay";
+  }
+
   function show() {
     CT_LIVE.render(document.body, {
       customers: customers.map(customer =>
@@ -78,7 +82,7 @@
     document.getElementById("delete-customer-body").textContent =
       count === 0
         ? "No playbooks use this customer. This can't be undone."
-        : "Its " + countText(count) + " stay, unlinked from this customer. This can't be undone.";
+        : "Its " + countText(count) + staysVerb(count) + ", unlinked from this customer. This can't be undone.";
     document.getElementById("delete-customer").showModal();
   });
 
@@ -89,7 +93,7 @@
     await load();
     const unlinked = Number((answer && answer.unlinked) || 0);
     document.getElementById("delete-count").textContent =
-      countText(unlinked) + " stay, unlinked from this customer.";
+      countText(unlinked) + staysVerb(unlinked) + ", unlinked from this customer.";
     CT_LIVE.setStates(customers.length === 0 ? ["unlinked", "empty"] : ["unlinked"]);
   });
 

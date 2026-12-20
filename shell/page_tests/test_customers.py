@@ -150,3 +150,17 @@ def test_editor_links_a_customer(page: Page, fake: Any) -> None:
         "playbook_id": f"{1:032x}",
         "customer_id": f"{2:032x}",
     }
+
+
+def test_delete_one_playbook_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "Atlas Media", 1)], delete_customer={"unlinked": 1})
+    page.click(f'tr[data-id="{1:032x}"] [data-act="delete"]')
+
+    body = page.locator("#delete-customer-body").text_content()
+    assert body == "Its 1 playbook stays, unlinked from this customer. This can't be undone."
+
+    page.click('#delete-customer [data-act="confirm-delete-customer"]')
+    page.wait_for_function("() => document.getElementById('delete-count').textContent !== ''")
+    assert page.locator("#delete-count").text_content() == (
+        "1 playbook stays, unlinked from this customer."
+    )

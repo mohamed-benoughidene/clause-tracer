@@ -10,6 +10,10 @@
     document.body.style.zoom = size === 100 ? "" : String(size / 100);
   }
 
+  function deletedText(count) {
+    return count === 1 ? "1 review was deleted." : String(count) + " reviews were deleted.";
+  }
+
   async function save(key, value) {
     try {
       const answer = await CT_BRIDGE.call("set_settings", { [key]: value });
@@ -25,8 +29,7 @@
         CT_LIVE.setStates(["saved"]);
       }
       if (answer && answer.deleted !== undefined) {
-        document.getElementById("delete-count").textContent =
-          String(answer.deleted) + " reviews were deleted.";
+        document.getElementById("delete-count").textContent = deletedText(Number(answer.deleted));
       }
       if (answer && answer.settings) settings = Object.assign(settings, answer.settings);
     } catch (error) {
@@ -109,11 +112,14 @@
       pendingDays = days;
       document.getElementById("lower-title").textContent =
         "Lower auto-delete to " + days + " days?";
+      const would = Number(answer.would_delete);
       document.getElementById("lower-count").textContent =
-        String(answer.would_delete) +
-        " reviews haven't changed in " +
-        days +
-        " days. They'll be deleted, unless you change them first.";
+        would === 1
+          ? "1 review hasn't changed in " + days + " days. It'll be deleted, unless you change it first."
+          : String(would) +
+            " reviews haven't changed in " +
+            days +
+            " days. They'll be deleted, unless you change them first.";
       document.getElementById("lower-autodelete").showModal();
       return;
     }
@@ -156,8 +162,9 @@
 
   CT_LIVE.on("delete-all-yes", async function () {
     const answer = await CT_BRIDGE.call("delete_all");
-    document.getElementById("delete-count").textContent =
-      String((answer && answer.deleted) || 0) + " reviews were deleted.";
+    document.getElementById("delete-count").textContent = deletedText(
+      Number((answer && answer.deleted) || 0)
+    );
     document.getElementById("delete-all-dialog").close();
   });
 

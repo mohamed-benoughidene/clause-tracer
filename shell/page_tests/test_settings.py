@@ -196,3 +196,34 @@ def test_model_cant_state(page: Page, fake: Any) -> None:
     assert page.evaluate(
         """() => document.querySelector('[data-state="model-cant"]').classList.contains("on")"""
     )
+
+
+def test_delete_all_one_review_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, delete_all={"deleted": 1})
+    page.click("#delete-all")
+    page.click("#delete-all-yes")
+    _wait_call(page, "delete_all")
+    page.wait_for_function("() => document.getElementById('delete-count').textContent !== ''")
+
+    assert page.locator("#delete-count").text_content() == "1 review was deleted."
+
+
+def test_a_setting_that_deletes_one_review_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, set_settings=_answer(deleted=1))
+    page.fill("#default-model", "haiku")
+    page.press("#default-model", "Tab")
+    _wait_call(page, "set_settings")
+    page.wait_for_function("() => document.getElementById('delete-count').textContent !== ''")
+
+    assert page.locator("#delete-count").text_content() == "1 review was deleted."
+
+
+def test_lower_autodelete_one_review_uses_the_singular(page: Page, fake: Any) -> None:
+    _open(page, fake, auto_delete_preview={"days": 7, "would_delete": 1})
+    page.fill("#auto-delete-days", "7")
+    page.press("#auto-delete-days", "Tab")
+    _wait_call(page, "auto_delete_preview")
+
+    assert page.locator("#lower-count").text_content() == (
+        "1 review hasn't changed in 7 days. It'll be deleted, unless you change it first."
+    )
