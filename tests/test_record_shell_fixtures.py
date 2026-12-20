@@ -2,7 +2,7 @@
 
 import importlib.util
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "record_shell_fixtures.py"
 
@@ -31,3 +31,11 @@ def test_recording_twice_gives_the_same_bytes(tmp_path: Path) -> None:
     assert tuple(sorted(one.name for one in first.iterdir())) == NAMES
     for name in NAMES:
         assert (first / name).read_bytes() == (second / name).read_bytes()
+
+
+def test_a_windows_folder_is_replaced_in_the_json_text() -> None:
+    folder = PureWindowsPath(r"C:\Temp\run1")
+
+    text = recorder._as_text({"data_dir": str(folder / "data")}, folder)
+
+    assert '"DATA"' in text

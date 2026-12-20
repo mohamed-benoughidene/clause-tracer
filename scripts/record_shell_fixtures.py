@@ -88,8 +88,9 @@ def _run_the_review(folder: Path) -> dict[str, object]:
 
 def _as_text(value: object, folder: Path) -> str:
     text = json.dumps(value, indent=2, sort_keys=True)
-    text = text.replace(str(folder / "data"), "DATA")
-    text = text.replace(str(folder), "TMP")
+    # JSON escapes the backslashes of a Windows path, so look for the escaped form.
+    text = text.replace(json.dumps(str(folder / "data"))[1:-1], "DATA")
+    text = text.replace(json.dumps(str(folder))[1:-1], "TMP")
     text = _HEX32.sub(lambda one: one.group(0) if one.group(0) == REVIEW_ID else "RECORD", text)
     return text + "\n"
 
