@@ -115,5 +115,7 @@ window.CT_TEXT = {
   },
   output: {
     unchecked: "[n] positions aren't checked yet.",
+    rewrite_failed: "The rewrite didn't pass the check. The message stays as it is.",
+    rewrite_count: "[n] new personal details. Check them on the Review screen first.",
   },
 };

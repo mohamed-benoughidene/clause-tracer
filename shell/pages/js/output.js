@@ -1,6 +1,8 @@
 // Output: the message, its ask list, the names and the tone.
 (function () {
   const REVIEW_ID = /^[0-9a-f]{32}$/;
+  const SENDING_CLOSED =
+    "Sending to the AI service is not open in this version. Nothing was sent.";
   const reviewId = new URLSearchParams(window.location.search).get("review");
   const state = {
     view: {},
@@ -181,6 +183,66 @@
     }
   }
 
+  function clearRewrite() {
+    byId("rewrite-before").textContent = "";
+    byId("rewrite-after").textContent = "";
+    byId("rewrite-use").hidden = true;
+    byId("rewrite-error").hidden = true;
+    byId("rewrite-count").hidden = true;
+    byId("rewrite-failed").hidden = true;
+    byId("rewrite-failed").textContent = "";
+  }
+
+  function showRewriteError(text) {
+    const line = byId("rewrite-error");
+    line.textContent = text;
+    line.hidden = false;
+  }
+
+  function reasonWords(reason) {
+    if (reason === "nothing_to_ask") {
+      return "Nothing to ask for from your playbook. This only means the contract matches your playbook. It doesn't mean it's safe to sign.";
+    }
+    return null;
+  }
+
+  async function rewriteWithAi() {
+    clearRewrite();
+    setState("checking", true);
+    try {
+      const answer = await call("rewrite_message", { review_id: reviewId });
+      if (!answer) return;
+      if (answer.result === "rewritten") {
+        byId("rewrite-before").textContent = String(answer.before == null ? "" : answer.before);
+        byId("rewrite-after").textContent = String(answer.after == null ? "" : answer.after);
+        byId("rewrite-use").hidden = false;
+      } else if (answer.result === "not_allowed") {
+        const text = reasonWords(answer.reason);
+        if (text === null) goToError(answer.reason);
+        else showRewriteError(text);
+      } else if (answer.result === "failed") {
+        byId("rewrite-failed").textContent = words("rewrite_failed");
+        byId("rewrite-failed").hidden = false;
+      } else if (answer.result === "needs_confirmation") {
+        byId("rewrite-count").textContent = words("rewrite_count", { n: answer.count });
+        byId("rewrite-count").hidden = false;
+      }
+    } catch (error) {
+      if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
+      else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
+      else goToError(error && error.code ? error.code : "unknown");
+    } finally {
+      setState("checking", false);
+    }
+  }
+
+  async function useRewrite() {
+    const after = byId("rewrite-after").textContent;
+    const answer = await call("edit_message", { review_id: reviewId, text: after });
+    await applyMessage(answer, false);
+    byId("rewrite-ai-dialog").close();
+  }
+
   function drawUnchecked() {
     const checked = Number(state.view.checked || 0);
     const total = Number(state.view.total || 0);
@@ -233,6 +295,12 @@
     byId("unchecked-continue").addEventListener("click", () => {
       byId("unchecked-dialog").close();
       CT.toast("Continuing with unchecked positions");
+    });
+    byId("rewrite-ai").addEventListener("click", () => {
+      void rewriteWithAi();
+    });
+    byId("rewrite-use").addEventListener("click", () => {
+      void useRewrite();
     });
   }
 
