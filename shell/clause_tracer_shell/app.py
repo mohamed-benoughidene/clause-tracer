@@ -43,7 +43,11 @@ def _selftest_when_ready(api: Api, port: PywebviewWindow) -> None:
     """Run the self test once the boot page is the page in the window (a test hook)."""
     deadline = time.monotonic() + SELFTEST_WAIT_SECONDS
     while time.monotonic() < deadline:
-        url = port.current_url()
+        try:
+            url = port.current_url()
+        except Exception as error:
+            selftest.write_failure(f"the window gave no address: {error}", port.destroy)
+            return
         if url.endswith("boot.html"):
             selftest.run(api, url=_constant(url), close=port.destroy)
             return

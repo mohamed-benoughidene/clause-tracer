@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
+
 from clause_tracer_shell import selftest
 from clause_tracer_shell.api import Api
 
@@ -93,3 +95,30 @@ def test_selftest_writes_the_result_file(tmp_path: Path, monkeypatch: Any) -> No
     result = _result(tmp_path)
     assert result["ok"] is False
     assert "error" in result
+
+
+def test_write_failure_writes_the_result_and_closes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = tmp_path / "result.json"
+    monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(out))
+    closed: list[bool] = []
+
+    selftest.write_failure("no address", lambda: closed.append(True))
+
+    assert json.loads(out.read_text(encoding="utf-8")) == {"ok": False, "error": "no address"}
+    assert closed == [True]
+
+
+def test_write_failure_survives_a_close_that_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out = tmp_path / "result.json"
+    monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(out))
+
+    def broken() -> None:
+        raise RuntimeError("no window")
+
+    selftest.write_failure("no address", broken)
+
+    assert json.loads(out.read_text(encoding="utf-8"))["ok"] is False

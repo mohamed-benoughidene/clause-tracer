@@ -41,6 +41,7 @@ def _run(tmp_path: Path) -> tuple[subprocess.CompletedProcess[bytes], dict[str, 
     env.update(
         {
             "CT_SHELL_SELFTEST": "1",
+            "PYWEBVIEW_LOG": "debug",
             "CT_SHELL_SELFTEST_OUT": str(out),
             "CT_SHELL_SELFTEST_CONTRACT": str(SAMPLE_CONTRACT),
         }

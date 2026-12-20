@@ -80,6 +80,18 @@ def _journey(api: Api) -> None:
         raise RuntimeError("not every position is checked")
 
 
+def write_failure(error: str, close: Callable[[], None] | None = None) -> None:
+    """Write a failed result when the self test cannot start, and close the window."""
+    out = Path(os.environ["CT_SHELL_SELFTEST_OUT"])
+    out.write_bytes(json.dumps({"ok": False, "error": error}).encode("utf-8"))
+    if close is not None:
+        try:
+            close()
+        except Exception:
+            # The window may never have started; the result file is what the test reads.
+            pass
+
+
 def run(
     api: Api,
     *,
