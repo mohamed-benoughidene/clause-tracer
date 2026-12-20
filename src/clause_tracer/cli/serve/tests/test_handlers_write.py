@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -46,6 +47,7 @@ from clause_tracer.core import (
     ReviewStatus,
     Span,
     Usage,
+    Wording,
     WrittenBy,
 )
 
@@ -452,6 +454,60 @@ def test_build_message_with_a_new_tone_is_rebuilt(tmp_path: Path) -> None:
         result = build_message(context, {"review_id": str(review_id), "tone": "formal"})
 
     assert result["rebuilt"] is True
+
+
+KEPT_TEXT = "The wording the user kept."
+
+
+def _text_of(result: Any) -> str:
+    return str(result["message"]["text"]["text"])
+
+
+def _stale_message(context: Context, review_id: ReviewId) -> None:
+    """Save a message whose labels changed since it was built, with its own wording."""
+
+    get_message(context, {"review_id": str(review_id)})
+    stored = context.engine.store.load_message_state(review_id)
+    assert stored is not None
+    stale = dataclasses.replace(
+        stored,
+        text=Wording(text=KEPT_TEXT, written_by=WrittenBy.CODE),
+        labels_digest="0" * 64,
+    )
+    context.engine.store.save_message_state(stale)
+
+
+def test_stale_message_keeps_the_old_text_on_each_view(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _stale_message(context, review_id)
+        first = get_message(context, {"review_id": str(review_id)})
+        second = get_message(context, {"review_id": str(review_id)})
+        stored = context.engine.store.load_message_state(review_id)
+
+    assert first["rebuilt"] is True
+    assert second["rebuilt"] is True
+    assert _text_of(first) == KEPT_TEXT
+    assert _text_of(second) == KEPT_TEXT
+    assert stored is not None
+    assert stored.labels_digest == "0" * 64
+
+
+def test_stale_message_edit_is_still_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _stale_message(context, review_id)
+        result = edit_message(context, {"review_id": str(review_id), "text": "My own words."})
+
+    assert result["rebuilt"] is True
+    assert _text_of(result) == "My own words."
+
+
+def test_stale_message_with_a_tone_is_rebuilt(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _stale_message(context, review_id)
+        result = build_message(context, {"review_id": str(review_id), "tone": "formal"})
+
+    assert result["rebuilt"] is True
+    assert _text_of(result) != KEPT_TEXT
 
 
 def test_build_message_gives_the_same_text_twice(tmp_path: Path) -> None:

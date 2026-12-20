@@ -261,9 +261,11 @@ def _state(
         (tone is not None, ticks is not None, to_name is not _UNSET, from_name is not _UNSET)
     )
     stale = stored is None or labels_changed(stored, items)
+    if stored is not None and not asked_change:
+        # No choice from the user: keep the saved text. A stale one is shown
+        # with rebuilt True, and is not saved, until the user chooses.
+        return stored, stale
     rebuilt = stale or asked_change
-    if stored is not None and not stale and not asked_change:
-        return stored, rebuilt
     stored_to_name = stored.to_name if stored is not None else None
     stored_from_name = stored.from_name if stored is not None else None
     chosen_to_name = to_name if isinstance(to_name, str) or to_name is None else stored_to_name
