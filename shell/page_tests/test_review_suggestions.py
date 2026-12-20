@@ -1,0 +1,282 @@
+"""Page tests for suggestions and Rewrite this clause (S12B-M6-T4)."""
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+from playwright.sync_api import Page
+
+HERE = Path(__file__).resolve().parent
+PAGES_DIR = HERE.parent / "pages"
+FIXTURES = HERE / "fixtures"
+REVIEW_ID = "00000000000000000000000000000001"
+SENDING_CLOSED = "Sending to the AI service is not open in this version. Nothing was sent."
+
+
+@pytest.fixture
+def pages_root(tmp_path: Path) -> Path:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    return root
+
+
+def _ready() -> dict[str, Any]:
+    return cast(
+        dict[str, Any], json.loads((FIXTURES / "get_review_ready.json").read_text(encoding="utf-8"))
+    )
+
+
+def _view(review: dict[str, Any]) -> dict[str, Any]:
+    levels = ["walk_away", "unsure", "acceptable", "preferred"]
+    split = review["review"]["derived"]["split"]
+    positions = []
+    for index, clause in enumerate(split[:4]):
+        start = clause["span"]["start"]
+        positions.append(
+            {
+                "position_id": str(index + 1),
+                "topic": "Topic " + str(index + 1),
+                "type": "number",
+                "level": levels[index],
+                "reasons": [],
+                "written_by": "code",
+                "pencilled": False,
+                "clause_ids": [clause["id"]],
+                "clause_number": clause.get("number"),
+                "evidence": [{"clause_id": clause["id"], "start": start, "end": start + 5}],
+                "panel": [{"part": "lead", "text": "Lead text", "written_by": "code"}],
+                "check": None,
+            }
+        )
+    groups: dict[str, list[str]] = {name: [] for name in levels}
+    for position in positions:
+        groups[position["level"]].append(position["position_id"])
+    return {
+        "view": {
+            "positions": positions,
+            "groups": groups,
+            "counts": {name: len(ids) for name, ids in groups.items()},
+            "checked": 0,
+            "total": len(positions),
+            "unsure_heavy": False,
+            "law_line": {"text": "Governed by England and Wales.", "written_by": "code"},
+            "not_covered": [],
+            "not_covered_read": False,
+            "missing": [],
+            "read_first": {
+                "hidden_text": False,
+                "unloaded_documents": [],
+                "unedited_starter": False,
+            },
+            "banner": None,
+            "labels_digest": "0" * 64,
+        }
+    }
+
+
+def _suggestion(after: str = "New wording", state: str = "checked") -> dict[str, Any]:
+    return {
+        "review_id": REVIEW_ID,
+        "clause_id": "c1",
+        "schema_version": 1,
+        "instruction": None,
+        "after": {"text": after, "written_by": "ai"},
+        "affected": ["1"],
+        "levels": [],
+        "state": state,
+        "flags": [] if state != "unsure" else ["scan_failed"],
+        "changed_at": "2026-12-20T10:00:00+00:00",
+    }
+
+
+def _open(
+    page: Page,
+    fake: Any,
+    pages_root: Path,
+    table: dict[str, Any] | None = None,
+    review: dict[str, Any] | None = None,
+) -> None:
+    whole_review = _ready() if review is None else review
+    whole: dict[str, Any] = {
+        "get_review": whole_review,
+        "get_review_view": _view(whole_review),
+        "restore_text": {"texts": ["New wording"]},
+        "rewrite_clause": {"result": "saved", "suggestion": _suggestion()},
+        "discard_suggestion": {},
+    }
+    whole.update(table or {})
+    fake(page, whole, [])
+    page.goto((pages_root / "review.html").as_uri() + "?review=" + REVIEW_ID)
+    page.wait_for_selector("#list-walk li")
+    page.wait_for_timeout(100)
+
+
+def _calls(page: Page) -> list[dict[str, Any]]:
+    return cast(list[dict[str, Any]], page.evaluate("() => window.__fake.calls"))
+
+
+def _last(page: Page, method: str) -> dict[str, Any] | None:
+    found = [call for call in _calls(page) if call["method"] == method]
+    return found[-1] if found else None
+
+
+def _open_rewrite(page: Page) -> None:
+    page.click("#list-walk li a")
+    page.wait_for_selector("#rewrite-clause")
+    page.click("#rewrite-clause")
+    page.wait_for_selector("#rewrite[open]")
+
+
+def test_rewrite_lists_the_affected_positions(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+
+    text = page.inner_text("#rw-positions")
+    assert "1" in text
+    assert "Topic 1" in text
+
+
+def test_rewrite_sends_instruction(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+
+    page.fill("#rw-instr", "Make it shorter")
+    page.click("#rewrite-run")
+    page.wait_for_timeout(200)
+
+    call = _last(page, "rewrite_clause")
+    assert call is not None
+    assert call["params"]["clause_id"] == _ready()["review"]["derived"]["split"][0]["id"]
+    assert call["params"]["instruction"] == "Make it shorter"
+
+
+def test_saved_shows_before_and_after(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    assert page.inner_text("#rw-before")
+    assert page.inner_text("#rw-after") == "New wording"
+
+
+def test_not_allowed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rewrite_clause": {"result": "not_allowed", "reason": "hidden_text"}},
+    )
+    _open_rewrite(page)
+
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-error:not([hidden])")
+
+    assert page.inner_text("#rewrite-error")
+
+
+def test_unsure_suggestion_shows_the_failed_state(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rewrite_clause": {"result": "saved", "suggestion": _suggestion(state="unsure")}},
+    )
+    _open_rewrite(page)
+
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-failed.on")
+
+    assert page.locator("#rewrite-unsure").is_visible()
+    assert page.locator("#rewrite-use").is_hidden()
+
+
+def test_cancel_discards_the_suggestion(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    page.click("#rewrite-cancel")
+    page.wait_for_timeout(200)
+
+    call = _last(page, "discard_suggestion")
+    assert call is not None
+    assert call["params"]["clause_id"] == _ready()["review"]["derived"]["split"][0]["id"]
+
+
+def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rewrite_clause": {"error": {"code": "sending_closed", "context": {}}}},
+    )
+    _open_rewrite(page)
+
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-error:not([hidden])")
+
+    assert page.inner_text("#rewrite-error") == SENDING_CLOSED
+
+
+def _with_suggestions(review: dict[str, Any]) -> dict[str, Any]:
+    review["review"]["suggestions"] = [
+        _suggestion("First new wording"),
+        _suggestion("Second new wording"),
+    ]
+    return review
+
+
+def _open_suggestions(page: Page) -> None:
+    page.click("#more")
+    page.click("#menu-suggestions")
+    page.wait_for_selector("#suggestions[open]")
+
+
+def test_suggestions_list(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, review=_with_suggestions(_ready()))
+    _open_suggestions(page)
+
+    assert "Suggestions · 2" in page.inner_text("#sug-t")
+    assert page.locator("#sug-list .sug-card").count() == 2
+    assert "First new wording" in page.inner_text("#sug-list")
+
+
+def test_remove_asks_then_discards(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, review=_with_suggestions(_ready()))
+    _open_suggestions(page)
+
+    page.click("#sug-list .sug-card button.remove")
+    page.wait_for_selector("#remove-sug[open]")
+    page.click("#remove-sug-yes")
+    page.wait_for_timeout(200)
+
+    call = _last(page, "discard_suggestion")
+    assert call is not None
+    assert call["params"]["clause_id"] == "c1"
+
+
+def test_missing_tab_has_no_add_clause_button(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    page.click("#tab-button-missing")
+    page.wait_for_timeout(100)
+
+    assert page.locator("#tab-missing button", has_text="Add").count() == 0
+    assert page.locator("#add-clause").count() == 0
+
+
+def test_hostile_suggestion_stays_text(page: Page, fake: Any, pages_root: Path) -> None:
+    hostile = "<img src=x onerror=window.hit=1><script>window.hit=1</script>"
+    review = _ready()
+    review["review"]["suggestions"] = [_suggestion(hostile)]
+    _open(page, fake, pages_root, review=review)
+    _open_suggestions(page)
+
+    assert page.evaluate("() => window.hit") is None
+    assert page.locator("#sug-list img").count() == 0
+    assert hostile in page.inner_text("#sug-list")

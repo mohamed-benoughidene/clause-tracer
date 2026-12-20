@@ -112,6 +112,11 @@ window.CT_TEXT = {
   },
   review: {
     checked: "[n] of [total] positions checked",
+    rewrite_reasons: {
+      clause_not_found: "This clause isn't in the contract any more. Open the review again.",
+      hidden_text: "This clause has hidden text, so the rewrite can't be checked. Read it yourself.",
+      nothing_to_aim_at: "No position in your playbook covers this clause, so there is nothing to aim the rewrite at.",
+    },
   },
   output: {
     unchecked: "[n] positions aren't checked yet.",
