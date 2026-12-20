@@ -1,0 +1,190 @@
+"""Page tests for Review running (S12B-M4-T3)."""
+
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+from playwright.sync_api import Page
+
+HERE = Path(__file__).resolve().parent
+PAGES_DIR = HERE.parent / "pages"
+REVIEW_ID = "00000000000000000000000000000001"
+OTHER_ID = "00000000000000000000000000000002"
+STUB = (
+    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Next</title></head>'
+    "<body></body></html>"
+)
+
+
+@pytest.fixture
+def pages_root(tmp_path: Path) -> Path:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    (root / "review.html").write_bytes(STUB.encode("utf-8"))
+    (root / "home.html").write_bytes(STUB.encode("utf-8"))
+    return root
+
+
+def _event(seq: int, name: str, **fields: Any) -> dict[str, Any]:
+    return {"seq": seq, "event": name, "review_id": REVIEW_ID, **fields}
+
+
+def _open(
+    page: Page,
+    fake: Any,
+    events: list[dict[str, Any]],
+    pages_root: Path,
+    after: str | None = "0",
+    table: dict[str, Any] | None = None,
+) -> None:
+    fake(page, table or {}, events)
+    url = (pages_root / "running.html").as_uri() + "?review=" + REVIEW_ID
+    if after is not None:
+        url += "&after=" + after
+    page.goto(url)
+
+
+def _state_on(page: Page, name: str) -> None:
+    page.wait_for_selector(f'[data-state~="{name}"].on')
+
+
+def test_steps_advance_the_pie(page: Page, fake: Any, pages_root: Path) -> None:
+    events = [
+        _event(1, "step_started", step="read", index=1, total=4),
+        _event(2, "step_finished", step="read", index=1, total=4, from_store=False),
+        _event(3, "step_started", step="match", index=2, total=4),
+    ]
+    _open(page, fake, events, pages_root)
+    page.wait_for_selector('#live-pie[data-index="2"]')
+
+    assert page.get_attribute("#live-pie", "data-total") == "4"
+    assert page.locator("#stage-list li.running").inner_text() == "Matching clauses"
+
+
+def test_events_before_the_page_opened_are_not_lost(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [
+        _event(1, "step_started", step="read", index=1, total=4),
+        _event(2, "step_started", step="split", index=2, total=4),
+        _event(3, "step_started", step="links", index=3, total=4),
+    ]
+    _open(page, fake, events, pages_root)
+    page.wait_for_function("() => document.querySelectorAll('#live-log li').length === 3")
+
+    assert page.locator("#live-log li").count() == 3
+
+
+def test_events_of_other_reviews_are_ignored(page: Page, fake: Any, pages_root: Path) -> None:
+    events = [
+        {
+            "seq": 1,
+            "event": "step_started",
+            "review_id": OTHER_ID,
+            "step": "read",
+            "index": 1,
+            "total": 4,
+        },
+        _event(2, "step_started", step="read", index=1, total=4),
+    ]
+    _open(page, fake, events, pages_root)
+    page.wait_for_selector("#live-log li")
+
+    assert page.locator("#live-log li").count() == 1
+
+
+def test_ready_goes_to_the_review(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, [_event(1, "review_ready")], pages_root)
+
+    page.wait_for_url(f"**/review.html?review={REVIEW_ID}")
+
+
+def test_cancel_asks_then_calls(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, [], pages_root)
+    page.evaluate(
+        """() => {
+            const call = window.pywebview.api.call;
+            window.pywebview.api.call = (method, params) => {
+                const answer = call(method, params);
+                return method === "cancel" ? new Promise(() => {}) : answer;
+            };
+        }"""
+    )
+    page.click('[data-act="cancel"]')
+
+    assert page.evaluate("() => document.getElementById('cancel-review').open")
+    assert not page.evaluate("() => window.__fake.calls.some(c => c.method === 'cancel')")
+
+    page.click('[data-act="cancel-ok"]')
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'cancel')")
+    sent = [
+        call for call in page.evaluate("() => window.__fake.calls") if call["method"] == "cancel"
+    ]
+    assert sent[0]["params"] == {"review_id": REVIEW_ID}
+
+
+@pytest.mark.parametrize(
+    ("code", "state"),
+    [
+        ("invalid_api_key", "wrong-key"),
+        ("no_credit", "no-credit"),
+        ("network_unavailable", "no-internet"),
+        ("no_private_model", "no-private-model"),
+        ("rate_limited", "rate-limit-no-wait"),
+    ],
+)
+def test_failure_code_to_state(
+    page: Page, fake: Any, pages_root: Path, code: str, state: str
+) -> None:
+    _open(page, fake, [_event(1, "review_failed", code=code, step="judge", index=3)], pages_root)
+    _state_on(page, state)
+
+
+def test_unknown_failure_goes_to_error_page(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, [_event(1, "review_failed", code="weird", step="judge", index=3)], pages_root)
+
+    page.wait_for_url("**/error.html?code=weird")
+
+
+def test_no_money_text_on_the_page(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, [], pages_root)
+    page.wait_for_selector("#stage-list li")
+
+    text = page.inner_text("body")
+    assert "$" not in text
+    assert "cost" not in text.lower()
+
+
+def test_cancel_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, [], pages_root)
+    page.click('[data-act="cancel"]')
+    page.click('[data-act="cancel-ok"]')
+
+    page.wait_for_url("**/home.html")
+
+
+def test_finished_review_opens_the_review_page(page: Page, fake: Any, pages_root: Path) -> None:
+    table = {"get_review": {"review": {"row": {"status": "done"}}}}
+    _open(page, fake, [], pages_root, after=None, table=table)
+
+    page.wait_for_url(f"**/review.html?review={REVIEW_ID}")
+
+
+def test_failed_review_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
+    table = {"get_review": {"review": {"row": {"status": "failed"}}}}
+    _open(page, fake, [], pages_root, after=None, table=table)
+
+    page.wait_for_url("**/home.html")
+
+
+def test_event_text_stays_text(page: Page, fake: Any, pages_root: Path) -> None:
+    hostile_step = "<img src=x onerror=window.hit=1><script>window.hit=1</script>"
+    events = [_event(1, "step_started", step=hostile_step, index=1, total=4)]
+    _open(page, fake, events, pages_root)
+    page.wait_for_selector('#live-pie[data-index="1"]')
+    page.wait_for_timeout(200)
+
+    assert page.evaluate("() => window.hit") is None
+    assert page.evaluate("() => document.querySelectorAll('#live-sub *, #live-log *').length") == 3
+    assert hostile_step in page.inner_text("#live-sub")

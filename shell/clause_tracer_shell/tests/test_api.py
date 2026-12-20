@@ -79,11 +79,13 @@ def _api(
     client: FakeClient,
     dialogs: FakeDialogs | None = None,
     opener: FakeOpener | None = None,
+    poll_seconds: float = 25.0,
 ) -> Api:
     return Api(
         cast(EngineClient, client),
         cast(Dialogs, dialogs or FakeDialogs()),
         cast(Opener, opener or FakeOpener()),
+        poll_seconds=poll_seconds,
     )
 
 
@@ -175,6 +177,14 @@ def test_next_events_returns_events_and_last() -> None:
     assert api.next_events(0) == {"events": [{"seq": 1, "event": "progress"}], "last": 1}
     assert client.after == 0
     assert client.timeout == 25.0
+
+
+def test_next_events_uses_poll_seconds() -> None:
+    client = FakeClient()
+
+    _api(client, poll_seconds=0.5).next_events(0)
+
+    assert client.timeout == 0.5
 
 
 @pytest.mark.parametrize("after", [-1, "3"])

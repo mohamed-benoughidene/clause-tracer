@@ -14,7 +14,16 @@ HERE: Final = Path(__file__).resolve().parent
 PAGES_DIR: Final = HERE.parent / "pages"
 
 # Each page task adds its page name here.
-PAGES: Final = ("boot.html", "error.html", "index.html", "home.html", "new-review.html")
+PAGES: Final = (
+    "boot.html",
+    "error.html",
+    "index.html",
+    "home.html",
+    "new-review.html",
+    "contract-check.html",
+    "privacy-check.html",
+    "running.html",
+)
 
 HOSTILE: Final[tuple[str, ...]] = (
     "<img src=x onerror=window.hit=1>",
