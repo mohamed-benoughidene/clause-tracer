@@ -2,7 +2,6 @@
 (function () {
   const REVIEW_ID = /^[0-9a-f]{32}$/;
   const SAFE_ID = /[^A-Za-z0-9.()_-]/g;
-  const LEVELS = ["walk_away", "unsure", "acceptable", "preferred"];
   const SHORT = {
     walk_away: "walk",
     unsure: "unsure",
@@ -16,14 +15,17 @@
     ["preferred", "group-preferred", "list-preferred", "count-preferred"],
   ];
   const ZOOMS = [100, 125, 150];
+  const PIE_CIRCUIT = 21.99;
   const reviewId = new URLSearchParams(window.location.search).get("review");
   const state = {
     review: null,
     view: null,
-    checks: {},
+    positions: [],
+    selected: null,
     unticked: [],
     zoom: 0,
     open: null,
+    states: new Set(),
   };
 
   function byId(id) {
@@ -36,13 +38,43 @@
     return element;
   }
 
+  function words(key, values) {
+    const table = (window.CT_TEXT && window.CT_TEXT.review) || {};
+    let text = table[key] || "";
+    for (const [name, value] of Object.entries(values || {})) {
+      text = text.split("[" + name + "]").join(String(value));
+    }
+    return text;
+  }
+
+  function applyStates() {
+    CT_LIVE.setStates([...state.states]);
+  }
+
+  function setState(name, on) {
+    if (on) state.states.add(name);
+    else state.states.delete(name);
+    applyStates();
+  }
+
   function clauseElementId(clauseId) {
     return "c-" + String(clauseId).replace(SAFE_ID, "_");
   }
 
+  function clauses() {
+    return (state.review && state.review.derived && state.review.derived.split) || [];
+  }
+
   function clauseOf(clauseId) {
-    const clauses = (state.review && state.review.derived && state.review.derived.split) || [];
-    return clauses.find(clause => clause.id === clauseId) || null;
+    return clauses().find(clause => clause.id === clauseId) || null;
+  }
+
+  function positionOf(positionId) {
+    return state.positions.find(position => position.position_id === positionId) || null;
+  }
+
+  function isChecked(position) {
+    return Boolean(position.check && position.check.decision);
   }
 
   // The sheets: one block for each clause, in order, 40 to a page.
@@ -55,9 +87,8 @@
       .map(entry => entry.span)
       .filter(span => span)
       .sort((a, b) => a.start - b.start);
-    const clauses = state.review.derived.split || [];
     let section = null;
-    clauses.forEach((clause, index) => {
+    clauses().forEach((clause, index) => {
       if (index % 40 === 0) {
         section = make("section", "page");
         section.id = "page-" + (Math.floor(index / 40) + 1);
@@ -108,8 +139,7 @@
   }
 
   function drawPins() {
-    const positions = (state.view && state.view.positions) || [];
-    for (const position of positions) {
+    for (const position of state.positions) {
       const first = (position.clause_ids || [])[0];
       if (!first) continue;
       const block = byId(clauseElementId(first));
@@ -145,9 +175,264 @@
     byId("zoom-btn").textContent = ZOOMS[state.zoom] + "% ▾";
   }
 
-  function showError(error) {
-    window.location.href =
-      "error.html?code=" + encodeURIComponent(String((error && error.code) || "unknown"));
+  function drawPie(pie, done, total) {
+    if (!pie) return;
+    const share = total ? done / total : 0;
+    const fill = pie.querySelector(".pie-fill");
+    if (fill) fill.style.strokeDashoffset = (PIE_CIRCUIT * (1 - share)).toFixed(2);
+    pie.classList.toggle("is-full", total > 0 && done === total);
+  }
+
+  function uncheckedInOrder() {
+    for (const [groupLevel] of GROUPS) {
+      for (const position of state.positions) {
+        if (position.level === groupLevel && !isChecked(position)) return position;
+      }
+    }
+    return null;
+  }
+
+  function drawProgress() {
+    const checked = Number(state.view.checked || 0);
+    const total = Number(state.view.total || 0);
+    drawPie(byId("checked-pie"), checked, total);
+    drawPie(byId("title-pie"), checked, total);
+    byId("checked-text").textContent = words("checked", { n: checked, total: total });
+    const next = uncheckedInOrder();
+    byId("all-checked").hidden = next !== null;
+    byId("next-unchecked").hidden = next === null;
+    setState("unsure-heavy", Boolean(state.view.unsure_heavy));
+  }
+
+  function labelRow(position) {
+    const item = make("li");
+    item.dataset.pid = position.position_id;
+    if (position.pencilled) item.classList.add("pencilled");
+    if (isChecked(position)) item.classList.add("checked");
+    const link = make("a");
+    link.href = "#detail";
+    link.dataset.detail = position.position_id;
+    const pin = make("span", "pin " + (SHORT[position.level] || ""));
+    pin.textContent = String(position.position_id);
+    const what = make("span", "what");
+    const hidden = make("span", "visually-hidden");
+    hidden.textContent = "Position " + position.position_id + " · ";
+    what.append(hidden, document.createTextNode(position.topic || ""));
+    const ref = make("span", "ref");
+    ref.textContent = position.clause_number == null ? "" : "§ " + position.clause_number;
+    link.append(pin, what, ref);
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      selectPosition(position.position_id);
+    });
+    item.append(link);
+    return item;
+  }
+
+  function drawColumn() {
+    for (const [groupLevel, groupId, listId, countId] of GROUPS) {
+      const list = byId(listId);
+      list.replaceChildren();
+      const ids = (state.view.groups && state.view.groups[groupLevel]) || [];
+      byId(countId).textContent = String(ids.length);
+      byId(groupId).dataset.count = String(ids.length);
+      for (const id of ids) {
+        const position = positionOf(id);
+        if (position) list.append(labelRow(position));
+      }
+    }
+    byId("law-line").textContent = (state.view.law_line && state.view.law_line.text) || "";
+    drawProgress();
+    drawNotCovered();
+    drawMissing();
+    drawReadFirst();
+    drawTabNames();
+  }
+
+  function drawTabNames() {
+    const missing = (state.view.missing || []).length;
+    const grey = (state.view.not_covered || []).length;
+    byId("tab-button-labels").textContent = "Labels " + state.positions.length;
+    byId("tab-button-grey").textContent = "Not covered " + grey;
+    byId("tab-button-missing").textContent = "Missing " + missing;
+  }
+
+  function showTab(name) {
+    for (const [tab, panel] of [
+      ["labels", "tab-labels"],
+      ["grey", "tab-grey"],
+      ["missing", "tab-missing"],
+    ]) {
+      const on = tab === name;
+      byId(panel).hidden = !on;
+      byId("tab-button-" + tab).setAttribute("aria-selected", on ? "true" : "false");
+    }
+  }
+
+  function drawNotCovered() {
+    const list = byId("tab-grey");
+    list.replaceChildren();
+    const items = state.view.not_covered || [];
+    const tick = make("li", "grey-confirm");
+    const label = make("label", "check");
+    const box = make("input");
+    box.type = "checkbox";
+    box.id = "grey-read";
+    box.checked = Boolean(state.view.not_covered_read);
+    box.addEventListener("change", () => {
+      void markNotCovered(box.checked);
+    });
+    const text = make("span");
+    text.textContent = "I've read the " + items.length + " not-covered parts";
+    label.append(box, text);
+    tick.append(label);
+    list.append(tick);
+    for (const item of items) {
+      const row = make("li");
+      const link = make("a");
+      link.href = "#" + clauseElementId(item.clause_id);
+      const number = make("span", "mono");
+      const clause = clauseOf(item.clause_id);
+      number.textContent = "§ " + (clause && clause.number ? clause.number : item.clause_id);
+      const what = make("span", "what");
+      const type = make("strong");
+      type.textContent = item.clause_type;
+      what.append(type, document.createTextNode(" · “" + item.first_line + "”"));
+      link.append(number, what);
+      row.append(link);
+      list.append(row);
+    }
+  }
+
+  async function markNotCovered(read) {
+    const answer = await CT_BRIDGE.call("mark_read", { review_id: reviewId, read: read });
+    state.view.not_covered_read = Boolean(read);
+    state.view.checked = answer.checked;
+    state.view.total = answer.total;
+    drawProgress();
+  }
+
+  function drawMissing() {
+    const box = byId("tab-missing");
+    box.replaceChildren();
+    const missing = state.view.missing || [];
+    const section = make("section", "group");
+    const head = make("div", "group-head");
+    const title = make("h3");
+    title.textContent = "Missing";
+    head.append(title);
+    section.append(head);
+    const list = make("ul", "label-list");
+    for (const item of missing) {
+      const row = make("li");
+      row.dataset.pid = item.position_id;
+      const link = make("a");
+      link.href = "#detail";
+      link.dataset.detail = item.position_id;
+      const what = make("span", "what");
+      what.textContent = item.topic || "";
+      link.append(what);
+      link.addEventListener("click", event => {
+        event.preventDefault();
+        selectPosition(item.position_id);
+      });
+      row.append(link);
+      list.append(row);
+      const searches = make("details", "more");
+      const summary = make("summary");
+      summary.textContent = "Searched, nothing found · " + (item.searches || []).length;
+      searches.append(summary);
+      const wordsList = make("ul", "label-list");
+      for (const search of item.searches || []) {
+        const one = make("li");
+        one.textContent = search;
+        wordsList.append(one);
+      }
+      searches.append(wordsList);
+      list.append(searches);
+    }
+    section.append(list);
+    box.append(section);
+  }
+
+  function readFirstSection() {
+    let section = byId("group-read");
+    if (!section) {
+      section = make("section", "group");
+      section.id = "group-read";
+      const title = make("h3", "group-title");
+      title.id = "g-read";
+      title.textContent = "Read first";
+      const list = make("ul", "label-list read-first");
+      list.id = "read-first";
+      section.append(title, list);
+      byId("tab-labels").prepend(section);
+    }
+    return section;
+  }
+
+  function drawReadFirst() {
+    const section = readFirstSection();
+    const list = byId("read-first");
+    list.replaceChildren();
+    const readFirst = state.view.read_first || {};
+    const rows = [];
+    if (readFirst.hidden_text) rows.push(["warn-hidden", "1 piece of hidden text"]);
+    for (const name of readFirst.unloaded_documents || []) {
+      rows.push(["doc-missing", name + " not loaded"]);
+    }
+    if (readFirst.unedited_starter) rows.push(["warn-starter", "Example playbook, unedited"]);
+    for (const [stateName, text] of rows) {
+      state.states.add(stateName);
+      const row = make("li", "warn-row");
+      row.dataset.state = stateName;
+      const button = make("button");
+      button.type = "button";
+      const what = make("span", "what");
+      what.textContent = text;
+      const mark = make("span", "tick");
+      const read = make("button", "btn btn-sm btn-ghost");
+      read.type = "button";
+      read.textContent = "Read";
+      read.addEventListener("click", () => {
+        row.classList.add("read");
+        read.disabled = true;
+      });
+      button.append(what, mark);
+      row.append(button, read);
+      list.append(row);
+    }
+    byId("group-read").hidden = rows.length === 0;
+    applyStates();
+  }
+
+  function selectPosition(positionId) {
+    state.selected = positionId;
+    for (const row of document.querySelectorAll(".label-list li")) {
+      row.classList.toggle("selected", row.dataset.pid === positionId);
+    }
+    openPanel(positionId);
+  }
+
+  function openPanel(positionId) {
+    const position = positionOf(positionId);
+    if (!position) return;
+    state.open = positionId;
+    byId("detail").hidden = false;
+    byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
+    byId("detail-body").replaceChildren();
+    byId("side-list").hidden = true;
+  }
+
+  function closePanel() {
+    state.open = null;
+    byId("detail").hidden = true;
+    byId("side-list").hidden = false;
+  }
+
+  function nextUnchecked() {
+    const next = uncheckedInOrder();
+    if (next) selectPosition(next.position_id);
   }
 
   async function load() {
@@ -155,10 +440,12 @@
     const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
     state.review = review.review || {};
     state.view = view.view || {};
+    state.positions = state.view.positions || [];
     const row = state.review.row || {};
     byId("review-name").textContent = row.name || "";
     byId("file-name").textContent = row.name || "";
     drawSheets();
+    drawColumn();
   }
 
   async function main() {
@@ -167,12 +454,19 @@
     try {
       await load();
     } catch (error) {
-      showError(error);
+      window.location.href =
+        "error.html?code=" + encodeURIComponent(String((error && error.code) || "unknown"));
     }
   }
 
   byId("pages-toggle").addEventListener("click", toggleThumbs);
   byId("zoom-btn").addEventListener("click", cycleZoom);
+  byId("next-unchecked").addEventListener("click", nextUnchecked);
+  byId("detail-back").addEventListener("click", closePanel);
+  byId("detail-next").addEventListener("click", nextUnchecked);
+  byId("tab-button-labels").addEventListener("click", () => showTab("labels"));
+  byId("tab-button-grey").addEventListener("click", () => showTab("grey"));
+  byId("tab-button-missing").addEventListener("click", () => showTab("missing"));
 
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";

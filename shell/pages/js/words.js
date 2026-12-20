@@ -84,8 +84,7 @@ window.CT_TEXT = {
     confirm_stale: "The list changed while you were looking at it. Check it again, then start the review.",
     party_needs_name: "Each party needs a name. Add the name the contract uses.",
   },
-  running: {
-    stages: ["Reading the pages", "Matching clauses", "Judging the labels", "Writing the notes"],
+  running: {    stages: ["Reading the pages", "Matching clauses", "Judging the labels", "Writing the notes"],
     // engine step -> [index of the stage, small line under the title]
     steps: {
       read: [0, "Reading the pages"],
@@ -109,5 +108,8 @@ window.CT_TEXT = {
       no_private_model: "no-private-model",
       rate_limited: "rate-limit-no-wait",
     },
+  },
+  review: {
+    checked: "[n] of [total] positions checked",
   },
 };
