@@ -102,18 +102,19 @@ class Shell:
         except EngineError:
             print("The engine did not start.", file=sys.stderr)
             return 1
-        self._port.load(guard.allowed_start_url(self._pages_root, "boot.html"))
-        if not self._port.show_when_ready(WINDOW_TIMEOUT_SECONDS):
-            print("The window did not open in 90 seconds.", file=sys.stderr)
-            self._client.close(grace=CLOSE_GRACE_SECONDS)
-            return 2
         closed = threading.Event()
 
         def closing() -> bool:
             closed.set()
             return True
 
+        # Watch the closing from the start: a window closed during start-up must end the run.
         self._port.on_closing(closing)
+        self._port.load(guard.allowed_start_url(self._pages_root, "boot.html"))
+        if not self._port.show_when_ready(WINDOW_TIMEOUT_SECONDS):
+            print("The window did not open in 90 seconds.", file=sys.stderr)
+            self._client.close(grace=CLOSE_GRACE_SECONDS)
+            return 2
         closed.wait()
         code = self._client.close(grace=CLOSE_GRACE_SECONDS)
         return 0 if code == 0 else 1

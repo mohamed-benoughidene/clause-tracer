@@ -230,10 +230,15 @@
     answerAsk({ first: first, second: second });
   });
 
-  document.getElementById("passphrase-cancel").addEventListener("click", function () {
+  function cancelAsk(event) {
+    event.preventDefault();
     if (ask === null) return;
     answerAsk(ask.kind === "yes_no" ? { yes: false } : { cancelled: true });
-  });
+  }
+
+  document.getElementById("passphrase-cancel").addEventListener("click", cancelAsk);
+  // Esc closes a modal dialog by itself; answer the ask instead, or the engine waits.
+  document.getElementById("passphrase").addEventListener("cancel", cancelAsk);
 
   CT_BRIDGE.onEvent("ask_passphrase", event => openAsk(event.ask_id, "passphrase", ""));
   CT_BRIDGE.onEvent("ask_new_passphrase", event =>

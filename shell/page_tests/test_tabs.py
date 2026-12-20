@@ -184,3 +184,16 @@ def test_auto_deleted_closes_gone_tabs(page: Page, fake: Any) -> None:
     page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'close_tab')")
 
     assert [call["params"] for call in _calls(page, "close_tab")] == [{"review_id": REVIEW_TWO}]
+
+
+def test_auto_deleted_with_a_failed_list_closes_no_tab(page: Page, fake: Any) -> None:
+    tabs = [{"id": REVIEW_ONE, "title": "Listed", "page": "review.html"}]
+    events = [{"seq": 1, "event": "auto_deleted"}]
+    fake(page, {"list_reviews": {}, "tabs": tabs}, events)
+    page.goto(HOME + "?after=0")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(c => c.method === 'list_reviews').length >= 2"
+    )
+    page.wait_for_timeout(300)
+
+    assert _calls(page, "close_tab") == []

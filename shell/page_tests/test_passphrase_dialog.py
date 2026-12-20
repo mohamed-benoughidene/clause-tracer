@@ -106,3 +106,14 @@ def test_passphrase_is_not_in_the_url_or_the_toast(page: Page, fake: Any, name: 
     assert secret not in page.url
     assert secret not in page.evaluate("() => document.body.innerText")
     assert [text for text in console if secret in text] == []
+
+
+@pytest.mark.parametrize("name", PAGE_NAMES)
+def test_escape_answers_the_ask_as_cancelled(page: Page, fake: Any, name: str) -> None:
+    _open(page, fake, name)
+    page.evaluate("() => window.__asks.ask_passphrase({ask_id: 'a1'})")
+
+    page.keyboard.press("Escape")
+
+    assert page.evaluate("() => window.__answers") == [["a1", {"cancelled": True}]]
+    assert not page.evaluate("() => document.getElementById('passphrase').open")

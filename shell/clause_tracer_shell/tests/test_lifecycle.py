@@ -156,3 +156,30 @@ def test_ask_times_out_as_cancelled(tmp_path: Path) -> None:
         assert client.call("ask_me", {}, timeout=10) == {"echo": {"cancelled": True}}
     finally:
         client.close()
+
+
+class _OrderWindow(FakeWindow):
+    """A window that records whether the closing handler was set before the page loaded."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.closing_set_before_load: bool | None = None
+
+    def load(self, url: str) -> None:
+        self.closing_set_before_load = self.closing is not None
+        super().load(url)
+
+
+def test_closing_is_watched_before_the_page_loads(tmp_path: Path) -> None:
+    port = _OrderWindow()
+    shell, _client, _api, _port = _shell(tmp_path, port)
+    codes: list[int] = []
+    thread = threading.Thread(target=lambda: codes.append(shell.run()))
+    thread.start()
+    _wait_for(lambda: port.loaded != [])
+
+    port.close()
+    thread.join(10)
+
+    assert port.closing_set_before_load is True
+    assert codes == [0]

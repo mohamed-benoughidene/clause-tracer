@@ -22,6 +22,7 @@ from clause_tracer_shell.window import BrowserOpener, PortDialogs, PywebviewWind
 
 PAGES_ROOT: Final = Path(__file__).resolve().parents[1] / "pages"
 SELFTEST_WAIT_SECONDS: Final = 90.0
+RUN_END_WAIT_SECONDS: Final = 30.0
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -65,14 +66,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     dialogs.use(port)
     shell = Shell(port, client, api, PAGES_ROOT)
     code = 0
+    finished = threading.Event()
 
     def run() -> None:
         nonlocal code
-        if selftest.enabled(args.saved_replies):
-            threading.Thread(target=_selftest_when_ready, args=(api, port), daemon=True).start()
-        code = shell.run()
+        try:
+            if selftest.enabled(args.saved_replies):
+                threading.Thread(target=_selftest_when_ready, args=(api, port), daemon=True).start()
+            code = shell.run()
+        finally:
+            finished.set()
 
     webview.start(run, http_server=False, private_mode=True, debug=False)
+    # webview.start returns when the window ends; run() may still be closing the engine.
+    finished.wait(RUN_END_WAIT_SECONDS)
     return code
 
 

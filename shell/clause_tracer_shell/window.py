@@ -36,17 +36,19 @@ class WindowPort(Protocol):
 
 
 class _BrowserWindow(Protocol):
-    """The two calls that the before_load hook makes on a pywebview window."""
+    """The two calls that the loaded hook makes on a pywebview window."""
 
     def get_current_url(self) -> str: ...
 
     def load_url(self, url: str) -> None: ...
 
 
-def before_load_hook(pages_root: Path) -> Callable[[_BrowserWindow], None]:
-    """A before_load handler that sends any page but the shell's own back to the start page.
+def loaded_hook(pages_root: Path) -> Callable[[_BrowserWindow], None]:
+    """A loaded handler that sends any page but the shell's own back to the start page.
 
     The parameter must be named `window`: pywebview passes the window only then.
+    It is a `loaded` handler, not `before_load`: `get_current_url` waits for `loaded`,
+    so inside a `before_load` handler it would wait for 20 seconds and fail.
     """
 
     def hook(window: _BrowserWindow) -> None:
@@ -78,7 +80,7 @@ class PywebviewWindow:
         if made is None:
             raise RuntimeError("pywebview made no window")
         self._window = made
-        self._window.events.before_load += before_load_hook(pages_root)
+        self._window.events.loaded += loaded_hook(pages_root)
         self._window.events.shown += self._mark_ready
         self._window.events.loaded += self._mark_ready
 

@@ -56,7 +56,8 @@
 
   async function load() {
     const answer = await CT_BRIDGE.call("list_reviews");
-    const entries = (answer && answer.reviews) || [];
+    const hasList = Boolean(answer) && Array.isArray(answer.reviews);
+    const entries = hasList ? answer.reviews : [];
     const groups = emptyGroups();
     for (const entry of entries) {
       const one = shape(entry);
@@ -68,7 +69,8 @@
       count_text: entries.length + (entries.length === 1 ? " review" : " reviews"),
     });
     showListState(empty);
-    return entries;
+    // null: the list did not come, so no tab may be judged gone from it.
+    return hasList ? entries : null;
   }
 
   async function remove(reviewId) {
@@ -122,7 +124,7 @@
   });
 
   CT_BRIDGE.onEvent("auto_deleted", function () {
-    void load().then(closeGoneTabs);
+    void load().then(entries => (entries === null ? undefined : closeGoneTabs(entries)));
   });
 
   window.addEventListener("online", function () {

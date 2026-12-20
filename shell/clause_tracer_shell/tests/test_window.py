@@ -12,7 +12,7 @@ from clause_tracer_shell.tests.fake_window import FakeWindow
 
 
 class HookWindow:
-    """The two calls that the before_load hook makes on a pywebview window."""
+    """The two calls that the loaded hook makes on a pywebview window."""
 
     def __init__(self, url: str) -> None:
         self.url = url
@@ -77,28 +77,28 @@ def test_module_import_does_not_import_webview() -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_before_load_hook_sends_a_foreign_url_back(tmp_path: Path) -> None:
+def test_loaded_hook_sends_a_foreign_url_back(tmp_path: Path) -> None:
     (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
     fake = HookWindow("https://x.test/page")
 
-    window.before_load_hook(tmp_path)(fake)
+    window.loaded_hook(tmp_path)(fake)
 
     assert fake.loaded == [(tmp_path / "boot.html").as_uri()]
 
 
-def test_before_load_hook_keeps_an_own_page(tmp_path: Path) -> None:
+def test_loaded_hook_keeps_an_own_page(tmp_path: Path) -> None:
     page = tmp_path / "boot.html"
     page.write_bytes(b"<!doctype html>")
     fake = HookWindow(page.as_uri())
 
-    window.before_load_hook(tmp_path)(fake)
+    window.loaded_hook(tmp_path)(fake)
 
     assert fake.loaded == []
 
 
-def test_before_load_hook_names_its_parameter_window(tmp_path: Path) -> None:
+def test_loaded_hook_names_its_parameter_window(tmp_path: Path) -> None:
     """pywebview passes the window to a handler only when a parameter is named `window`."""
     import inspect
 
-    parameters = inspect.signature(window.before_load_hook(tmp_path)).parameters
+    parameters = inspect.signature(window.loaded_hook(tmp_path)).parameters
     assert "window" in parameters

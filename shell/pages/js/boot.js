@@ -59,6 +59,7 @@
 
   const buttons = document.querySelectorAll("#passphrase .dialog-foot button");
   buttons[0].addEventListener("click", onCancel);
+  document.getElementById("passphrase").addEventListener("cancel", onCancel);
   buttons[1].addEventListener("click", onOk);
 
   async function main() {
