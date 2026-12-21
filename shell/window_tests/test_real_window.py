@@ -66,13 +66,14 @@ def _run(tmp_path: Path) -> tuple[subprocess.CompletedProcess[bytes], dict[str, 
 def test_the_window_runs_a_review_on_saved_replies(tmp_path: Path) -> None:
     child, result = _run(tmp_path)
 
-    assert result["ok"] is True
+    assert result["ok"] is True, result
     assert child.returncode == 0
 
 
 def test_the_first_page_is_the_boot_page(tmp_path: Path) -> None:
     _child, result = _run(tmp_path)
 
+    assert result.get("ok") is True, result
     url = str(result["url"])
     assert url.startswith("file://")
     assert url.endswith("/shell/pages/boot.html") or url.endswith("/pages/boot.html")
