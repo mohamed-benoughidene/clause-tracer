@@ -36,7 +36,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-11-gated-tasks.md](stage-11-gated-tasks.md) | The two paid checks of stage 11 (the rewrite set and the message rewrite). Draft; they wait for stage 10 to close and for the owner's spend |
 | [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
-| [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status In progress (20 Dec 2026): milestones 1 to 7 on `main`, milestone 8 on its branch, the window job result pending; eight milestones, all written in full |
+| [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status Done (21 Dec 2026); eight milestones, all on `main` |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -319,9 +319,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Make the debugging port unreachable in release builds, with a test | [ADR 0009 action item 3](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
 | spaCy under PyInstaller, and the start-up time and memory of the built app | [ADR 0008 action item 4](../adr/0008-personal-data-detection-bundle.md#action-items), [ADR 0009 action item 4](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
 | Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Installer tests are not built yet. The protocol tests (12a) and the page, process and real-window tests (12b) are built; the window job's result is pending | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
-| The window job (`.github/workflows/window.yml`) has not run on CI yet, so the real-window test of S12B-M8-T4 has no result | [stage 12b plan, part 7](stage-12b-shell.md#7-done-when) |
-| pywebview loads the start page from a `file://` address with `ALLOW_FILE_URLS` off. Not yet seen on the real window; if it fails, stop and ask the owner | [stage 12b plan, part 4](stage-12b-shell.md#4-checks-before-starting) |
+| Installer tests are not built yet. The protocol tests (12a) and the page, process and real-window tests (12b) are built, and the window job passes | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 | PyGObject is not in `uv.lock`; the window job installs it with `uv pip install`. A change to the lock file is for the owner | [stage 12b plan, part 10](stage-12b-shell.md#10-deviations-from-the-plan) |
 | The IBM Plex fonts (OFL 1.1) are in the shell's assets; the licences page of 12c must list them | [stage 12b plan, part 9](stage-12b-shell.md#9-notes-for-the-next-stage) |
 | How many reviews run at once, and what closing a tab does: decided 19 Dec 2026 (one at a time; a tab close keeps the run), built in 12a (engine) and 12b (window) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |

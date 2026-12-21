@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12b, the shell: the pywebview window, the live pages and the real-window proof |
-| Status | In progress |
+| Status | Done (21 Dec 2026) |
 | Branch | `feat/shell-mN-short-name`, one branch for each milestone (see [the README](README.md), "Branches and pull requests") |
 | Accepted on | 19 Dec 2026 (owner, in words: "Yes, accept plan"; the review fixes of that day follow in part 8) |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -53,12 +53,12 @@ A real window opens, starts `serve --stdio` as its engine, and runs a whole revi
 
 ## 4. Checks before starting
 
-- [ ] The 12a plan status is Done and `tests/protocol` passes: `.venv/bin/uv run pytest tests/protocol -q`.
-- [ ] The facts of pywebview 6.2.1 were read in Context7 on 19 Dec 2026 and hold: `webview.create_window(title, url, js_api=...)` exposes the public methods of the `js_api` object as `window.pywebview.api.NAME`, and names that start with `_` are hidden; `window.events.shown`, `loaded`, `before_load` and `closing` exist, and `closing` and `before_load` are blocking; `webview.start(http_server=False, private_mode=True, debug=False)`; `webview.settings` holds `ALLOW_DOWNLOADS`, `ALLOW_FILE_URLS` and `OPEN_EXTERNAL_LINKS_IN_BROWSER`; `evaluate_js` uses `eval`. If the pinned version differs, stop.
-- [ ] `uv pip install --dry-run pywebview playwright` on 19 Dec 2026 resolved `pywebview==6.2.1` and `playwright==1.66.1`. Both are used with these pins.
-- [ ] The pytest option `--disable-socket` (in `pyproject.toml`) does not stop Playwright, which talks to its browser over pipes. Run the first page test (S12B-M2-T3). Checked on 19 Dec 2026: with the socket guard on, Playwright's event loop fails on Linux without `--allow-unix-socket`, and `--allow-unix-socket` fixes it on Linux but not on Windows (there `socketpair` uses TCP). So `shell/page_tests/conftest.py` marks every item with `pytest.mark.enable_socket` (the marker of `pytest-socket`, which is already in the dev group; the implementer reads its page in Context7 first). If this fails on Windows, stop and ask (question 8).
-- [ ] pywebview loads the start page from a `file://` address while `ALLOW_FILE_URLS` is false (ADR 0009 keeps the setting off). This is checked the first time the window opens (S12B-M8-T4). If the page does not load, stop and ask the owner.
-- [ ] `pywebview` is BSD-3-Clause (ADR 0009, 12 Nov 2026). `scripts/check_licences.py` is told about the new group in S12B-M1-T1.
+- [x] The 12a plan status is Done and `tests/protocol` passes: `.venv/bin/uv run pytest tests/protocol -q`.
+- [x] The facts of pywebview 6.2.1 were read in Context7 on 19 Dec 2026 and hold: `webview.create_window(title, url, js_api=...)` exposes the public methods of the `js_api` object as `window.pywebview.api.NAME`, and names that start with `_` are hidden; `window.events.shown`, `loaded`, `before_load` and `closing` exist, and `closing` and `before_load` are blocking; `webview.start(http_server=False, private_mode=True, debug=False)`; `webview.settings` holds `ALLOW_DOWNLOADS`, `ALLOW_FILE_URLS` and `OPEN_EXTERNAL_LINKS_IN_BROWSER`; `evaluate_js` uses `eval`. If the pinned version differs, stop.
+- [x] `uv pip install --dry-run pywebview playwright` on 19 Dec 2026 resolved `pywebview==6.2.1` and `playwright==1.66.1`. Both are used with these pins.
+- [x] The pytest option `--disable-socket` (in `pyproject.toml`) does not stop Playwright, which talks to its browser over pipes. Run the first page test (S12B-M2-T3). Checked on 19 Dec 2026: with the socket guard on, Playwright's event loop fails on Linux without `--allow-unix-socket`, and `--allow-unix-socket` fixes it on Linux but not on Windows (there `socketpair` uses TCP). So `shell/page_tests/conftest.py` marks every item with `pytest.mark.enable_socket` (the marker of `pytest-socket`, which is already in the dev group; the implementer reads its page in Context7 first). If this fails on Windows, stop and ask (question 8).
+- [x] pywebview loads the start page from a `file://` address while `ALLOW_FILE_URLS` is false (ADR 0009 keeps the setting off). This is checked the first time the window opens (S12B-M8-T4). If the page does not load, stop and ask the owner. Seen on 21 Dec 2026: the window job passed with the setting off.
+- [x] `pywebview` is BSD-3-Clause (ADR 0009, 12 Nov 2026). `scripts/check_licences.py` is told about the new group in S12B-M1-T1.
 
 ## 5. Milestones and tasks
 
@@ -376,7 +376,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
 
 **Why M5 starts in the engine.** `get_review` returns the stored steps but not the final labels. The engine makes a label with `label_all` from stored inputs each time it needs one (`cli/review_parts.py`, `cli/labels.py`), and it never stores it. The shell may not import `core`, and the owner's rule is that code picks labels, in one place (Spec 8.4). So the shell cannot make a label. Task S12B-M5-T0 adds one read request, `get_review_view`, that returns every fact the review screen shows, made by the engine's own code. It is an engine and protocol change, so it needs the owner's yes (question 11).
 
-- [ ] **S12B-M5-T0: the engine request `get_review_view`**
+- [x] **S12B-M5-T0: the engine request `get_review_view`**
   - **Build:** Create `src/clause_tracer/cli/serve/handlers_view.py` with `get_review_view(context, params)`, add `"get_review_view"` to `METHODS` in `methods.py`, and add its row to `docs/system-design.md` 6.1 and to the table of `src/clause_tracer/cli/serve/README.md`. Params: `{"review_id"}`. A review whose status is not `ready_to_check` or `done`, or whose parts are missing, raises `ServeRefusal("not_ready_to_check", {"review_id": ..., "status": ...})` (the same as `_ready_parts` in `handlers_write.py`; reuse it). Otherwise it uses `load_review_parts` (the `labels`, `panels`, `inputs`, `types`, `playbook`, `document`, `clauses`), the stored checks (`store.load_position_checks`), the stored `not_covered_read` and the stored `derived` of the steps `extract` and `links`. The result is `{"view": {...}}`, shaped exactly so (all ids are strings; all text is in placeholder form, as in `get_review`):
 
     | Key of `view` | Type | Made from |
@@ -402,7 +402,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
   - **Rules:** Spec 8.4 and 5 (code picks labels), system design 6.1, Constitution I3 (one bundle), I13.
   - **Depends on:** S12B-M4-T5, and the owner's yes to question 11.
 
-- [ ] **S12B-M5-T1: the sheets of the contract**
+- [x] **S12B-M5-T1: the sheets of the contract**
   - **Build:** `shell/pages/review.html` (the prototype's `review.html` copied; the named ids stay: `title-pie`, `thumbs`, `pages-toggle`, `page-counter`, `zoom-btn`, `side`, `side-list`, `checked-pie`, `checked-text`, `next-unchecked`, `all-checked`, `review-done`, `tab-labels`, `tab-grey`, `tab-missing`; `<body>` has `data-no-tabs`, S12B-M4-T5) and `shell/pages/js/review.js`. On load it reads the `review` query (32 hex characters, else `error.html?code=unknown`), calls `get_review` and `get_review_view`, and builds the sheets from `get_review`: for each entry of `review.derived.split` in order, one block `<p class="clause" id="c-ID">` (the id is the clause id with every character outside `A-Za-z0-9.()_-` replaced by `_`; the real id is kept in `data-id`), whose text is `review.derived.read.text` from the clause `span.start` to `span.end` (set with `textContent`); the heading and number come from the entry. When that text starts with the printed number, the block shows the words after it, because the number has its own column (the same on Contract check, S12B-M4-T1); hidden text is never skipped. A clause with no number shows its heading or nothing in the panel and in Not covered, never its id. Sheets break every 40 clauses, each in a `<section class="page" id="page-N">`. A pin `<button class="pin" data-id="POSITION">` sits in the block of the first clause of each position (`clause_ids[0]`), and a wash class `wash-walk` or `wash-unsure` is set on the blocks of the clauses of the positions of that level. Hidden text spans (`read.hidden[].span`) get the class `hidden-text`. The pages toggle shows or hides `thumbs`; `zoom-btn` cycles 100, 125, 150 percent by a class on the sheets (page only; the text size of Settings is separate). The page keeps no contract text outside the DOM and puts none in a URL.
   - **Files:** `shell/pages/review.html`, `shell/pages/js/review.js`, `shell/page_tests/test_review_sheets.py`, and `PAGES` of the inert test gains `review.html`.
   - **Tests first:** `test_one_block_per_clause`; `test_block_text_is_the_clause_span`; `test_clause_id_with_odd_characters_is_safe` (an id `a b"c` gives a safe element id and the real `data-id`); `test_pin_sits_on_the_first_evidence_clause`; `test_walk_away_and_unsure_have_a_wash`; `test_hidden_text_is_marked`; `test_pages_toggle_shows_thumbs`; `test_bad_review_id_goes_to_the_error_page`; `test_hostile_clause_text_stays_text`.
@@ -410,7 +410,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
   - **Rules:** Spec 14.1 row 7, Spec 8.4.
   - **Depends on:** S12B-M5-T0
 
-- [ ] **S12B-M5-T2: the label column**
+- [x] **S12B-M5-T2: the label column**
   - **Build:** `shell/pages/js/review.js` fills the column from the view: the groups `group-walk`, `group-unsure`, `group-acceptable`, `group-preferred` in that order, each with its count and heading; a row shows the pin, the topic and `clause_number`; a pencilled label has the class `pencilled` (dashed stamp; only these are dashed, ADR 0002); a checked row (`check` has a `decision`) has the class `checked`. The pie `checked-pie` shows `checked` of `total` and `checked-text` reads from the words table (the deck's "N of M positions checked"; the key `review.checked` in `words.js`). `next-unchecked` scrolls to and selects the first unchecked position in the order walk-away, unsure, acceptable, preferred; when none is left, `all-checked` shows and `next-unchecked` is hidden. The tabs: Labels (`tab-labels`), Not covered (`tab-grey`: the `not_covered` list with the clause type and `first_line`, and the tick that calls `mark_read {review_id, read}`), Missing (`tab-missing`: the `missing` list, and a collapsed "Searched, nothing found" list that shows each `searches` entry). The state `unsure-heavy` shows when `unsure_heavy` is true. The law line shows `law_line.text` below the groups. The "Read first" rows show when `read_first.hidden_text`, a non-empty `unloaded_documents` or `unedited_starter` is true (states `warn-hidden`, `doc-missing`, `warn-starter`), each with a "Read" button that sets a local read mark in the page (the engine saves no read state for these; the mark is lost on reload, recorded as question 14).
   - **Words:** `words.js` has no words for this screen yet. M5 tasks may add keys under `window.CT_TEXT.review` in `shell/pages/js/words.js`, each string copied exactly from `docs/ux-copy.md` or from the prototype's `review.html`; `words.js` is then in the task's files. A string that neither has is a question for the owner.
   - **Files:** `shell/pages/js/review.js`, `shell/page_tests/test_review_column.py`.
@@ -419,7 +419,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
   - **Rules:** Spec 14.1 row 7 and 14.2 (Review states), ADR 0002, ADR 0003.
   - **Depends on:** S12B-M5-T1
 
-- [ ] **S12B-M5-T3: the detail panel, "Change it", notes and Undo**
+- [x] **S12B-M5-T3: the detail panel, "Change it", notes and Undo**
   - **Build:** A click on a pin or a row opens the panel for that position (the prototype's `detail-*` layout, one template). It shows `panel` parts by `part` (`lead`, `source_line`, `what_to_check` and the others the engine returns; an unknown `part` is shown after the known ones in stored order), all through `restore_text` (one call for all the panel texts of the position, and the note) and `textContent`; a stamp with the level word and icon; for a pencilled label the words "AI judgment". The `source_line` sits under the "More" fold. "Show on the page" scrolls to the first evidence clause and marks the evidence span with a `<mark>` made by DOM ranges (`Range.surroundContents` on text nodes; never HTML). The four decisions are buttons: "Looks right" (`looks_right`), "Ask about it" (`ask_about_it`), "Doesn't matter" (`does_not_matter`) and "Change it", which opens `change` (the dialog) with a choice of the four levels, and "Save" calls `set_label {review_id, position_id, decision: "changed", your_label}`. The note box saves on blur with `set_note {review_id, position_id, note}` (a note over 2,000 characters is cut in the box by `maxlength`; empty gives `null`). "Undo" (`change-undo`) calls `undo_label`. After each call the page reads the answer `{status, checked, total}`, updates the pie and, if `status` changed, the Done state (S12B-M5-T4), and refreshes the row from `get_review_view`.
   - **Files:** `shell/pages/js/review.js`, `shell/page_tests/test_review_panel.py`.
   - **Tests first:** `test_panel_shows_each_part`; `test_panel_text_goes_through_restore_text`; `test_ai_label_says_ai_judgment`; `test_source_line_is_under_more`; `test_show_on_the_page_marks_the_evidence`; `test_looks_right_calls_set_label`; `test_change_it_needs_a_level`; `test_change_it_sends_your_label`; `test_note_saves_on_blur`; `test_note_over_limit_is_cut`; `test_undo_calls_undo_label`; `test_after_a_call_the_pie_updates`; `test_hostile_panel_and_note_stay_text`.
@@ -427,7 +427,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
   - **Rules:** Spec 4.4, 14.1 row 7, Spec 8.4.
   - **Depends on:** S12B-M5-T2
 
-- [ ] **S12B-M5-T4: Done, Re-run and Start over**
+- [x] **S12B-M5-T4: Done, Re-run and Start over**
   - **Build:** The answer's `status` `done` shows the state `review-done` and the "Output" button (to `output.html?review=ID`); `ready_to_check` removes it. "More actions" holds: Re-run (`rerun`: a dialog, then `rerun_review {review_id}`; a refusal `review_running` shows the owner's words; success goes to `running.html?review=ID&after=N` with N read from `event_position()` before the call, as in S12B-M4-T2); Start over (`start-over`: a dialog, then `delete_review` of the review and `home.html`); the banner `playbook_changed` shows when `view.banner` says so (the state `playbook-changed`, with its words from the deck); the `mixed` banner is not built (question 12). Other items of the More menu (Search commands, Suggestions, Models) are built in M6 and M7.
   - **Files:** `shell/pages/js/review.js`, `shell/page_tests/test_review_done.py`.
   - **Tests first:** `test_done_status_shows_output_button`; `test_undo_hides_output_button`; `test_rerun_asks_then_calls`; `test_rerun_goes_to_running_with_saved_position`; `test_rerun_refused_while_running_shows_words`; `test_start_over_deletes_and_goes_home`; `test_banner_null_shows_none`; `test_playbook_changed_banner_shows`.
@@ -435,7 +435,7 @@ You can see it work on the real engine: a finished review opens, the contract sh
   - **Rules:** Spec 6.3, system design 15.12 (close rules).
   - **Depends on:** S12B-M5-T3, S12B-M3-T2
 
-- [ ] **S12B-M5-T5: the review on the real engine**
+- [x] **S12B-M5-T5: the review on the real engine**
   - **Build:** `shell/page_tests/test_journey_review.py` (marked `pages`), through `real_api.py`: from `review.html?review=ID` of a review run on saved replies, check that the page shows the 10 positions of the sample in the four groups, set every position (`looks_right`), tick the not-covered part, and see `review-done` and the Output button.
   - **Files:** `shell/page_tests/test_journey_review.py`.
   - **Done when:** the test passes in both browsers.
@@ -647,13 +647,13 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 
 ## 7. Done when
 
-- [ ] Every task above is ticked. (Not yet: the tasks of M5 are on `main` and are not ticked in this change; see part 9.)
-- [ ] `scripts/check.sh` passes with no errors (CI runs it). (Not run for this change; CI runs it.)
+- [x] Every task above is ticked. The tasks of M5 were checked against the code and ticked on 21 Dec 2026.
+- [x] `scripts/check.sh` passes with no errors: CI ran it on Linux and Windows on 21 Dec 2026, before the merge of pull request 346.
 - [x] Each touched README records its shapes (Constitution S3): `shell/README.md`, `shell/clause_tracer_shell/README.md`, `scripts/README.md`, `prototype/README.md` (one line: the shell copies the assets).
 - [x] Every promise the stage touches has its test (Constitution T13): untrusted text stays inert (S12B-M2-T4, T6), navigation is refused (S12B-M1-T7, M8), no port is opened (M8), no money figure on the running screen (S12B-M4-T3), sending stays closed (M8).
 - [x] The real window runs the draft steps of the real engine on Linux under a virtual display; the whole review is run by the page tests (system design 15.12, "Done when" for 12b; shortened on 21 Dec 2026, part 10). The window job (`.github/workflows/window.yml`) passed on 21 Dec 2026 (S12B-M8-T4, T5).
 - [x] The lines that state the project's status are updated (AGENTS.md, README.md, testing strategy section 13, [the README's lists](README.md#open-questions-gaps-and-known-limits)).
-- [ ] The owner has been told what was built, and what 12c should know.
+- [x] The owner has been told what was built, and what 12c should know (21 Dec 2026).
 - [x] Every deviation is recorded in part 10, and part 9 sums them up.
 
 ## 8. Change log
@@ -674,10 +674,11 @@ You can see it work on a screen: `python -m clause_tracer_shell --saved-replies 
 | 20 Dec 2026 | Review fixes of M6: the saved message stays until the user chooses; a rewritten message is saved only when used; question 24 added | Review of M6, owner |
 | 20 Dec 2026 | M8 tasks checked against the code and pywebview 6.2.1: engine data folder (settings file, not an environment variable), `AskHandler` signature, `settings.js` in T2, CI install flags and pinned actions, T1 test without removing the group; owner agreed | Plan |
 | 20 Dec 2026 | S12B-M8-T6: the docs and the close. The plan is In progress; the tasks S12B-M6-T0 to T5, S12B-M7-T1 to T8 and S12B-M8-T1 to T6 are ticked; part 9 lists what 12c needs; part 10 records the deviations of M7 and M8; the status lines of the repo are updated | The window job has not run yet, so the close is written with its result pending |
+| 21 Dec 2026 | The plan is Done. The tasks S12B-M5-T0 to T5 were checked against the code and ticked: every test they name is on `main` and passed in both browsers on Linux and Windows. Part 9 gains three items. | Owner, 21 Dec 2026 |
 
 ## 9. Notes for the next stage
 
-Written on 20 Dec 2026 with the close of 12b on its branch. The window job result is pending (S12B-M8-T4 and T5).
+Written on 20 Dec 2026 and updated on 21 Dec 2026, when 12b was merged and closed. The window job passed (S12B-M8-T4 and T5).
 
 **For 12c** (the list of S12B-M8-T6, and the items below):
 
@@ -699,13 +700,13 @@ Written on 20 Dec 2026 with the close of 12b on its branch. The window job resul
 - Question 18: clause fixes (cut or join), "add a text" and "replace a text" on the privacy list, the Schedules row, and ticking a row again after a reload are hidden.
 - Questions 22 and 23: "Create blank" on Playbooks, and the Help buttons "Try a sample contract" and "Open the key guide", are hidden.
 - Question 19: the window tabs are kept in memory, so a restart clears them.
+- The whole review in the real window: the window test stops after the draft steps, because the saved replies do not match what the real engine sends, so the `match` step fails (part 10, S12B-M8-T4). Replies recorded for the real engine would fix this (an owner task).
+- The Read first row on the review screen always says "1 piece of hidden text", also when there are more: `get_review_view` gives only true or false. It needs a count, or words with no number.
+- The Windows CI job got stuck twice on 21 Dec 2026, in the page tests, each time right after a WebKit test. The cause is not known. `check.yml` now stops a job after 75 minutes and the log names each test.
 
 **Checks and facts not yet shown**
 
-- `ALLOW_FILE_URLS` (part 4): the real window must load the start page from a `file://` address with the setting off. This is not yet seen; the window job is its first check. If the page does not load, stop and ask the owner.
 - The lock file has no PyGObject. The window job installs `pygobject==3.50.0` with `uv pip install` (deviation 6 in part 10). A change to `uv.lock` is left for the owner.
-- The tasks of M5 (S12B-M5-T0 to T5) are on `main` and are not ticked in this change. The owner decides whether to tick them.
-- `scripts/check.sh` was not run for this change; CI runs it.
 
 ## 10. Deviations from the plan
 
