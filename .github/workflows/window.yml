@@ -27,8 +27,9 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y xvfb libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 python3-gi gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config
+      - run: sudo apt-get update && sudo apt-get install -y xvfb dbus dbus-daemon libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 python3-gi gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config
       - run: uv sync --locked --group dev --group shell
       # pywebview's GTK window needs PyGObject inside the venv; 3.50 is the last one for libgirepository 1.0.
       - run: .venv/bin/uv pip install "pygobject==3.50.0"
-      - run: xvfb-run -a .venv/bin/uv run --no-sync pytest shell/window_tests -m window -q
+      # With no session bus the window starts about 27 s late, so the job gives it one.
+      - run: xvfb-run -a dbus-run-session -- .venv/bin/uv run --no-sync pytest shell/window_tests -m window -q
