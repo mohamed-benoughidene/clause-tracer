@@ -194,11 +194,18 @@ def test_start_over_deletes_and_goes_home(page: Page, fake: Any, pages_root: Pat
     table: dict[str, Any] = {"delete_review": {}, "list_reviews": {"reviews": []}}
     _open(page, fake, pages_root, table=table)
     records = _record(page)
+    seen: list[str] = []
+    page.on("framenavigated", lambda frame: seen.append("nav " + frame.url.rsplit("/", 1)[-1]))
+    page.on("console", lambda message: seen.append("console " + message.text[:200]))
+    page.on("pageerror", lambda error: seen.append("pageerror " + str(error)[:200]))
 
     page.click("#more")
     page.click("#menu-start-over")
     page.click("#start-over-yes")
-    page.wait_for_url("**/home.html")
+    try:
+        page.wait_for_url("**/home.html")
+    except Exception as error:
+        raise AssertionError(f"home.html was not reached; seen: {seen}") from error
     calls = [record for record in records if record["method"] == "delete_review"]
     assert calls
     assert calls[-1]["params"] == {"review_id": REVIEW_ID}
