@@ -113,6 +113,8 @@ addopts = [
     "not timing and not real_keyring and not real_model and not window",
     "--disable-socket",
 ]
+# Print every thread's stack when one test runs longer than this; it does not stop the test.
+faulthandler_timeout = 300
 markers = [
     "timing: a measurement, not a check; run with -m timing (S5-M4-T3)",
     "real_keyring: uses this computer's real password store; run only with -m real_keyring and CLAUSE_TRACER_REAL_KEYRING=1 (S6-M2-T5)",
