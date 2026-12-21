@@ -115,10 +115,23 @@
     CT_BRIDGE.onEvent(name, handle);
   }
 
+  // The window tab of this review, opened on every load once its row is known. A failure leaves no tab.
+  async function openOwnTab() {
+    try {
+      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+      const row = (answer && answer.review && answer.review.row) || {};
+      void CT_TABS.open(reviewId, row.name || "", "running.html");
+    } catch (_) {
+      // No tab for this load: the review page still runs.
+    }
+  }
+
   async function main() {
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
-    if (position === null) {
+    if (position !== null) {
+      void openOwnTab();
+    } else {
       const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
       const status = answer && answer.review && answer.review.row ? answer.review.row.status : "";
       if (status === "ready_to_check" || status === "done") {
@@ -129,6 +142,7 @@
         window.location.href = "home.html";
         return;
       }
+      void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "running.html");
       position = await window.pywebview.api.event_position();
     }
     void CT_BRIDGE.startEvents(position);

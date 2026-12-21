@@ -20,6 +20,7 @@ def _make_source(root: Path) -> Path:
     source = root / "prototype"
     source.mkdir()
     for number, name in enumerate(sync_assets.ASSET_NAMES):
+        (source / name).parent.mkdir(parents=True, exist_ok=True)
         (source / name).write_bytes(f"asset {number}\n".encode())
     return source
 

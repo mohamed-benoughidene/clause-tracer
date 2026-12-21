@@ -6,6 +6,8 @@ Raises:  nothing to the page.
 Effects: sends requests to the engine, opens file dialogs and opens a link.
 """
 
+import re
+import threading
 from collections.abc import Mapping
 from typing import Final, Protocol
 from urllib.parse import urlsplit
@@ -19,6 +21,11 @@ MAX_EVENT_POSITION: Final = 2_000_000_000
 # Only the line's length matters here. The id is longer than any real client id
 # (those look like "c123456"), so a line that passes the probe also fits on the wire.
 _PROBE_REQUEST_ID: Final = "c" + "9" * 12
+TAB_TITLE_MAX: Final = 120
+TAB_PAGES: Final = frozenset(
+    {"contract-check.html", "privacy-check.html", "running.html", "review.html", "output.html"}
+)
+_REVIEW_ID_PATTERN: Final = re.compile(r"[0-9a-f]{32}")
 
 
 class Dialogs(Protocol):
@@ -33,6 +40,14 @@ class Opener(Protocol):
     """The system browser."""
 
     def open_url(self, url: str) -> None: ...
+
+
+class _PendingAsk:
+    """One ask that waits for the page's answer."""
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.result: dict[str, object] | None = None
 
 
 def _is_web_url(url: str) -> bool:
@@ -61,6 +76,10 @@ class Api:
         self._dialogs = dialogs
         self._opener = opener
         self._poll_seconds = poll_seconds
+        # The open review tabs, in opening order. The list lives only in this object.
+        self._tabs: dict[str, tuple[str, str]] = {}
+        # The asks that wait for the page's answer, by ask id.
+        self._asks: dict[str, _PendingAsk] = {}
 
     def call(self, method: str, params: dict[str, object]) -> dict[str, object]:
         """Run an engine request, or return the refusal as data."""
@@ -106,6 +125,30 @@ class Api:
         self._opener.open_url(url)
         return {"ok": True}
 
+    def list_tabs(self) -> dict[str, object]:
+        """The open review tabs, in opening order."""
+        return self._tab_list()
+
+    def open_tab(self, review_id: str, title: str, page: str) -> dict[str, object]:
+        """Add a tab for an open review, or update its title and page; bad values change nothing."""
+        is_id = isinstance(review_id, str) and _REVIEW_ID_PATTERN.fullmatch(review_id) is not None
+        is_page = isinstance(page, str) and page in TAB_PAGES
+        if is_id and is_page and isinstance(title, str):
+            self._tabs[review_id] = (title[:TAB_TITLE_MAX], page)
+        return self._tab_list()
+
+    def close_tab(self, review_id: str) -> dict[str, object]:
+        """Remove the tab of a review, if it has one."""
+        self._tabs.pop(review_id, None)
+        return self._tab_list()
+
+    def _tab_list(self) -> dict[str, object]:
+        tabs = [
+            {"id": review_id, "title": title, "page": page}
+            for review_id, (title, page) in self._tabs.items()
+        ]
+        return {"tabs": tabs}
+
     def app_info(self) -> dict[str, object]:
         """The app version and the protocol version, from the hello result."""
         hello: Mapping[str, object] = self._client.hello_result
@@ -113,3 +156,22 @@ class Api:
             "app_version": hello.get("app_version", ""),
             "protocol_version": hello.get("protocol_version", ""),
         }
+
+    def answer_ask(self, ask_id: str, result: dict[str, object]) -> dict[str, object]:
+        """Give the answer of the page to the ask that waits for it."""
+        pending = self._asks.get(ask_id) if isinstance(ask_id, str) else None
+        if pending is None:
+            return {"ok": False, "error": {"code": "bad_params", "context": {"field": "ask_id"}}}
+        if not isinstance(result, dict):
+            return {"ok": False, "error": {"code": "bad_params", "context": {"field": "result"}}}
+        pending.result = dict(result)
+        pending.done.set()
+        return {"ok": True}
+
+    def _open_ask(self, ask_id: str) -> _PendingAsk:
+        pending = _PendingAsk()
+        self._asks[ask_id] = pending
+        return pending
+
+    def _close_ask(self, ask_id: str) -> None:
+        self._asks.pop(ask_id, None)

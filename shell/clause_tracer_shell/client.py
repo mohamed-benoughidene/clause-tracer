@@ -25,6 +25,8 @@ from clause_tracer_shell.wire import (
 
 BUFFER_SIZE: Final = 2_000
 KILL_SECONDS: Final = 5.0
+# `hello` may wait for a passphrase that the user types, so it waits longer than a call.
+HELLO_SECONDS: Final = 600.0
 
 AskHandler = Callable[[str, Mapping[str, object]], Mapping[str, object]]
 
@@ -86,9 +88,19 @@ class EngineClient:
         self._next_seq = 0
         self._gone = False
         self._hello: Mapping[str, object] = {}
+        self._hello_waiter: tuple[str, _Waiter] | None = None
 
     def start(self, app_version: str) -> Mapping[str, object]:
         """Start the engine, say hello and return the result."""
+        self.start_begin(app_version)
+        return self.start_finish()
+
+    def start_begin(self, app_version: str) -> None:
+        """Start the engine and send `hello` as its first request, without waiting for the answer.
+
+        The engine may ask for a passphrase before it answers, so the window must be able to
+        open first. Requests that the page sends after this call wait behind `hello`.
+        """
         if self._process is not None:
             raise RuntimeError("the engine is already started")
         env = dict(self._env) if self._env is not None else None
@@ -101,8 +113,16 @@ class EngineClient:
         )
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
+        self._hello_waiter = self._send("hello", {"app_version": app_version})
+
+    def start_finish(self) -> Mapping[str, object]:
+        """Wait for the answer to `hello` that `start_begin` sent, and return it."""
+        pending = self._hello_waiter
+        if pending is None:
+            raise RuntimeError("the engine was not started")
+        request_id, waiter = pending
         try:
-            result = self.call("hello", {"app_version": app_version})
+            result = self._wait(request_id, waiter, "hello", HELLO_SECONDS)
         except EngineError as error:
             if error.code == -32001:
                 raise EngineError(-32001, {}) from None
@@ -117,6 +137,10 @@ class EngineClient:
         timeout: float = 120.0,
     ) -> Mapping[str, object]:
         """Send one request and return its result."""
+        request_id, waiter = self._send(method, params)
+        return self._wait(request_id, waiter, method, timeout)
+
+    def _send(self, method: str, params: Mapping[str, object]) -> tuple[str, _Waiter]:
         with self._condition:
             gone = self._gone
             with self._lock:
@@ -128,6 +152,11 @@ class EngineClient:
                 self._waiters[request_id] = waiter
         with self._write_lock:
             self._write(encode_request(request_id, method, params))
+        return request_id, waiter
+
+    def _wait(
+        self, request_id: str, waiter: _Waiter, method: str, timeout: float
+    ) -> Mapping[str, object]:
         if not waiter.done.wait(timeout):
             with self._lock:
                 self._waiters.pop(request_id, None)
@@ -155,6 +184,13 @@ class EngineClient:
     def position(self) -> int:
         """The highest event number so far."""
         with self._condition:
+            return self._next_seq
+
+    def post_local(self, event: Mapping[str, object]) -> int:
+        """Put a shell-made event in the buffer, as if the engine sent it; return its number."""
+        with self._condition:
+            self._add_event_locked(event)
+            self._condition.notify_all()
             return self._next_seq
 
     def close(self, grace: float = 10.0) -> int:

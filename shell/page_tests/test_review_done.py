@@ -111,15 +111,17 @@ def _last(page: Page, method: str) -> dict[str, Any] | None:
 
 def _record(page: Page) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
+    # A name of its own: fake_api.js also calls window.__record with the method name only.
     page.expose_function(
-        "__record", lambda method, params: records.append({"method": method, "params": params})
+        "__record_call",
+        lambda method, params=None: records.append({"method": method, "params": params}),
     )
     page.evaluate(
         """() => {
             const api = window.pywebview.api;
             const start = api.call;
             api.call = (method, params) => {
-                window.__record(method, params);
+                window.__record_call(method, params);
                 return start(method, params);
             };
         }"""
@@ -189,13 +191,22 @@ def test_rerun_refused_while_running_shows_words(page: Page, fake: Any, pages_ro
 
 
 def test_start_over_deletes_and_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
-    _open(page, fake, pages_root, table={"delete_review": {}})
+    # home.html is a stub here; the test only waits for the move to it.
+    table: dict[str, Any] = {"delete_review": {}, "list_reviews": {"reviews": []}}
+    _open(page, fake, pages_root, table=table)
     records = _record(page)
+    seen: list[str] = []
+    page.on("framenavigated", lambda frame: seen.append("nav " + frame.url.rsplit("/", 1)[-1]))
+    page.on("console", lambda message: seen.append("console " + message.text[:200]))
+    page.on("pageerror", lambda error: seen.append("pageerror " + str(error)[:200]))
 
     page.click("#more")
     page.click("#menu-start-over")
     page.click("#start-over-yes")
-    page.wait_for_url("**/home.html")
+    try:
+        page.wait_for_url("**/home.html")
+    except Exception as error:
+        raise AssertionError(f"home.html was not reached; seen: {seen}") from error
     calls = [record for record in records if record["method"] == "delete_review"]
     assert calls
     assert calls[-1]["params"] == {"review_id": REVIEW_ID}

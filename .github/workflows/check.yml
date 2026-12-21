@@ -8,6 +8,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,6 +22,8 @@ jobs:
       - run: uv sync --locked --group dev --group shell
       - run: uv run playwright install --with-deps chromium webkit
       - run: scripts/check.sh
+        env:
+          PYTEST_ADDOPTS: "-vv"
       - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
       - run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
       - run: dbus-run-session -- sh -c 'eval "$(printf "ci-test-only" | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL; uv run pytest -m real_keyring --allow-unix-socket -p no:cacheprovider'
@@ -30,6 +33,7 @@ jobs:
         run: uv run python scripts/check_owner_tables.py --commits origin/${{ github.base_ref }}
   windows:
     runs-on: windows-2025
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +50,7 @@ jobs:
         shell: bash
         env:
           CLAUSE_TRACER_SKIP_PICTURES: "1"
+          PYTEST_ADDOPTS: "-vv"
       - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
         shell: bash
       - run: uv run pytest -m real_keyring -p no:cacheprovider

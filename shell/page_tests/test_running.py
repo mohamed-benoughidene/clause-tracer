@@ -188,3 +188,15 @@ def test_event_text_stays_text(page: Page, fake: Any, pages_root: Path) -> None:
     assert page.evaluate("() => window.hit") is None
     assert page.evaluate("() => document.querySelectorAll('#live-sub *, #live-log *').length") == 3
     assert hostile_step in page.inner_text("#live-sub")
+
+
+def test_running_page_opens_its_tab_on_every_load(page: Page, fake: Any, pages_root: Path) -> None:
+    table = {"get_review": {"review": {"row": {"name": "contract.txt", "status": "running"}}}}
+    _open(page, fake, [], pages_root, after="0", table=table)
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'open_tab')")
+
+    opened = page.evaluate(
+        "() => window.__fake.calls.filter(c => c.method === 'open_tab').map(c => c.params)"
+    )
+
+    assert opened == [{"review_id": REVIEW_ID, "title": "contract.txt", "page": "running.html"}]

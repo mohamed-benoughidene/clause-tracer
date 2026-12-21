@@ -20,6 +20,7 @@ SHARED_SCRIPTS = (
     "js/bridge.js",
     "js/live.js",
     "js/words.js",
+    "js/tabs.js",
 )
 DEMO_FEATURES = ("data-private-switch", "ct-tabs", "ct-progress")
 

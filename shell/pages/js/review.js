@@ -791,6 +791,7 @@
   }
 
   async function afterDecision(answer, positionId) {
+    CT_TABS.progress(reviewId, answer.checked, answer.total);
     await applyAnswer(answer);
     if (state.open !== positionId) return;
     const position = positionOf(positionId);
@@ -1062,13 +1063,16 @@
 
   async function startOver() {
     await CT_BRIDGE.call("delete_review", { review_id: reviewId });
-    window.location.href = "home.html";
+    // This page is the current tab, so closing it already goes to home.html.
+    // A second navigation to the same page is cancelled by WebKit.
+    await CT_TABS.close(reviewId);
   }
 
   async function load() {
     const review = await CT_BRIDGE.call("get_review", { review_id: reviewId });
     const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
     state.review = review.review || {};
+    void CT_TABS.open(reviewId, (state.review.row || {}).name || "", "review.html");
     state.suggestions = state.review.suggestions || [];
     state.view = view.view || {};
     state.positions = state.view.positions || [];

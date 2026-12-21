@@ -175,11 +175,24 @@
   </form>
 </dialog>
 
+<dialog id="passphrase" aria-labelledby="passphrase-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="passphrase-title">Passphrase for your reviews:</h2>
+      <p class="muted" id="passphrase-text" hidden></p>
+      <div class="field" id="passphrase-first-field"><label for="passphrase-first" id="passphrase-first-label">Passphrase for your reviews:</label><input class="input" id="passphrase-first" type="password" autocomplete="off"></div>
+      <div class="field" id="passphrase-second-field" hidden><label for="passphrase-second">Type the passphrase again:</label><input class="input" id="passphrase-second" type="password" autocomplete="off"></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" type="button" id="passphrase-cancel">Cancel</button><button class="btn btn-primary" type="button" id="passphrase-ok">Continue</button></div>
+  </form>
+</dialog>
+
 <script src="assets/icons.js"></script>
 <script src="assets/app.js"></script>
 <script src="js/bridge.js"></script>
 <script src="js/live.js"></script>
 <script src="js/words.js"></script>
+<script src="js/tabs.js"></script>
 <script src="js/settings.js"></script>
 </body>
 </html>

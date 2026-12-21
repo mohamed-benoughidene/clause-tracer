@@ -115,7 +115,9 @@
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
     try {
-      show(await CT_BRIDGE.call("get_review", { review_id: reviewId }));
+      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+      show(answer);
+      void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "contract-check.html");
     } catch (error) {
       window.location.href = "error.html?code=" + encodeURIComponent(String(error.code || "unknown"));
     }

@@ -41,6 +41,12 @@ def main() -> int:
         method = message["method"]
         params = message.get("params", {})
         if method == "hello":
+            if os.environ.get("FAKE_HELLO_ASKS") == "1":
+                # Like an engine with no system key store: it asks before it answers hello.
+                _write({"type": "ask", "id": "h1", "ask": "new_passphrase", "body": {}})
+                while "h1" not in answered:
+                    if not _read_answer(answered):
+                        return 0
             _response(
                 request_id,
                 {"protocol_version": "1.0.0", "app_version": "t", "store": "ready"},

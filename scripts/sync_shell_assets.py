@@ -29,6 +29,23 @@ ASSET_NAMES: Final[tuple[str, ...]] = (
     "symbol.svg",
     "symbol-dark.svg",
     "hero-butterflies.webp",
+    *(
+        f"fonts/{name}"
+        for name in (
+            "IBMPlexMono-Regular.woff2",
+            "IBMPlexMono-Medium.woff2",
+            "IBMPlexSans-Regular.woff2",
+            "IBMPlexSans-Italic.woff2",
+            "IBMPlexSans-Medium.woff2",
+            "IBMPlexSans-SemiBold.woff2",
+            "IBMPlexSans-Bold.woff2",
+            "IBMPlexSerif-Regular.woff2",
+            "IBMPlexSerif-Italic.woff2",
+            "IBMPlexSerif-SemiBold.woff2",
+            "IBMPlexSerif-Bold.woff2",
+            "OFL.txt",
+        )
+    ),
 )
 
 
@@ -36,6 +53,7 @@ def sync(source: Path, target: Path) -> None:
     """Copy every asset from `source` to `target`, making `target` first."""
     target.mkdir(parents=True, exist_ok=True)
     for name in ASSET_NAMES:
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
         (target / name).write_bytes((source / name).read_bytes())
 
 
