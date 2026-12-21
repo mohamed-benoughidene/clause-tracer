@@ -189,7 +189,10 @@ def test_rerun_refused_while_running_shows_words(page: Page, fake: Any, pages_ro
 
 
 def test_start_over_deletes_and_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
-    _open(page, fake, pages_root, table={"delete_review": {}})
+    # home.html asks for the list; with no answer it goes to the error page and WebKit cancels
+    # the navigation that the test waits for.
+    table = {"delete_review": {}, "list_reviews": {"reviews": []}}
+    _open(page, fake, pages_root, table=table)
     records = _record(page)
 
     page.click("#more")
