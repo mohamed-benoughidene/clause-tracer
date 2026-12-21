@@ -31,12 +31,4 @@ jobs:
       - run: uv sync --locked --group dev --group shell
       # pywebview's GTK window needs PyGObject inside the venv; 3.50 is the last one for libgirepository 1.0.
       - run: .venv/bin/uv pip install "pygobject==3.50.0"
-      # Test-only switches for WebKitGTK on a GitHub runner: its sandbox needs user namespaces,
-      # which Ubuntu 24.04 restricts, and there is no GPU or accessibility bus under xvfb.
-      - run: xvfb-run -a -s "-screen 0 1280x1024x24" .venv/bin/uv run --no-sync pytest shell/window_tests -m window -q
-        env:
-          WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: "1"
-          WEBKIT_DISABLE_COMPOSITING_MODE: "1"
-          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
-          GDK_BACKEND: x11
-          NO_AT_BRIDGE: "1"
+      - run: xvfb-run -a .venv/bin/uv run --no-sync pytest shell/window_tests -m window -q
