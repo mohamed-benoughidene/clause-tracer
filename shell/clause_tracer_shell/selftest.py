@@ -90,10 +90,8 @@ def _journey(api: Api) -> None:
         raise RuntimeError("CT_SHELL_SELFTEST_CONTRACT is not set")
     review_id = uuid.uuid4().hex
     _call(api, "create_draft", {"review_id": review_id, "path": contract})
-    parties = [
-        {"name": "Brightline Studio Ltd", "address": None, "yours": False},
-        {"name": "Karim Benali", "address": None, "yours": True},
-    ]
+    # The saved replies were recorded for this one party, so no other name would match them.
+    parties = [{"name": "Zebulon Quillfeather", "address": None, "yours": True}]
     _call(api, "update_draft", {"review_id": review_id, "parties": parties, "confirm": True})
     _call(api, "start_review", {"review_id": review_id})
     _wait_ready(api, 0)
