@@ -12,7 +12,6 @@ import json
 import os
 import sys
 import threading
-import time
 import uuid
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -20,7 +19,6 @@ from typing import Final
 
 from clause_tracer_shell.api import Api
 
-RUN_SECONDS: Final = 100.0
 # An invented passphrase for the test: the engine on a machine with no key store asks for one.
 TEST_PASSPHRASE: Final = "window-test-passphrase"
 
@@ -67,23 +65,6 @@ def answer_asks(api: Api, stop: threading.Event) -> None:
                 )
 
 
-def _wait_ready(api: Api, after: int) -> int:
-    deadline = time.monotonic() + RUN_SECONDS
-    while True:
-        if time.monotonic() > deadline:
-            raise RuntimeError("no review_ready event")
-        answer = api.next_events(after)
-        events = answer.get("events")
-        last = answer.get("last")
-        after = last if isinstance(last, int) else after
-        for event in events if isinstance(events, list) else []:
-            print(f"selftest event {event}"[:300], file=sys.stderr, flush=True)
-        if isinstance(events, list) and any(
-            isinstance(event, Mapping) and event.get("event") == "review_ready" for event in events
-        ):
-            return after
-
-
 def _journey(api: Api) -> None:
     contract = os.environ.get("CT_SHELL_SELFTEST_CONTRACT")
     if contract is None:
@@ -93,29 +74,8 @@ def _journey(api: Api) -> None:
     # The saved replies were recorded for this one party, so no other name would match them.
     parties = [{"name": "Zebulon Quillfeather", "address": None, "yours": True}]
     _call(api, "update_draft", {"review_id": review_id, "parties": parties, "confirm": True})
-    _call(api, "start_review", {"review_id": review_id})
-    _wait_ready(api, 0)
-    view = _call(api, "get_review_view", {"review_id": review_id}).get("view")
-    if not isinstance(view, Mapping):
-        raise RuntimeError("get_review_view gave no view")
-    positions = view.get("positions")
-    for position in positions if isinstance(positions, list) else []:
-        if not isinstance(position, Mapping):
-            continue
-        _call(
-            api,
-            "set_label",
-            {
-                "review_id": review_id,
-                "position_id": position["position_id"],
-                "decision": "looks_right",
-            },
-        )
-    checked_view = _call(api, "get_review_view", {"review_id": review_id}).get("view")
-    if not isinstance(checked_view, Mapping) or checked_view.get("total") != checked_view.get(
-        "checked"
-    ):
-        raise RuntimeError("not every position is checked")
+    # The review itself is not run here: the real engine sends other text than the saved replies
+    # hold, so only the page tests (on the test engine) run it.
 
 
 def write_failure(error: str, close: Callable[[], None] | None = None) -> None:

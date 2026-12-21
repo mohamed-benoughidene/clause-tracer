@@ -62,7 +62,9 @@ def _result(tmp_path: Path) -> dict[str, object]:
     return value
 
 
-def test_selftest_runs_the_journey_on_the_fake_engine(tmp_path: Path, monkeypatch: Any) -> None:
+def test_selftest_runs_the_draft_journey_on_the_fake_engine(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
     monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
     monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
     api = FakeApi()
@@ -71,9 +73,7 @@ def test_selftest_runs_the_journey_on_the_fake_engine(tmp_path: Path, monkeypatc
 
     assert _result(tmp_path) == {"ok": True}
     methods = [method for method, _params in api.calls]
-    assert methods[:3] == ["create_draft", "update_draft", "start_review"]
-    assert methods.count("set_label") == 2
-    assert api.positions_asked[0] == 0
+    assert methods == ["create_draft", "update_draft"]
 
 
 def test_selftest_is_ignored_without_saved_replies(monkeypatch: Any) -> None:
