@@ -4,7 +4,7 @@ Scripts that check or run the repo itself. They are not part of the app.
 
 Run `scripts/check.sh` before you finish a change: it runs every check below, in order, and stops at the first failure.
 
-From stage 5, GitHub Actions runs this script on `ubuntu-latest` and on `windows-2025`, the Windows job in `bash` with `CLAUSE_TRACER_SKIP_PICTURES=1`. The Windows job has no owner-table step of its own; the working-tree check inside this script still runs. Each job stops after 75 minutes, and pytest prints the stack of any test that runs longer than 5 minutes.
+From stage 5, GitHub Actions runs this script on `ubuntu-latest` and on `windows-2025`, the Windows job in `bash` with `CLAUSE_TRACER_SKIP_PICTURES=1`. The Windows job has no owner-table step of its own; the working-tree check inside this script still runs. Each job stops after 75 minutes, and pytest prints the stack of any test that runs longer than 5 minutes. Both jobs set `PYTEST_ADDOPTS=-vv`, so the log names each test before it runs.
 
 A nightly job, `.github/workflows/nightly.yml`, runs `uv run pytest -q` on `ubuntu-latest` with `HYPOTHESIS_PROFILE=nightly`, so the property tests run 2,000 examples. It starts at 00:00 UTC (01:00 in Algeria), its limit is 90 minutes, and `workflow_dispatch` starts it by hand.
 

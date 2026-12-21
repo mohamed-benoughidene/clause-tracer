@@ -22,6 +22,8 @@ jobs:
       - run: uv sync --locked --group dev --group shell
       - run: uv run playwright install --with-deps chromium webkit
       - run: scripts/check.sh
+        env:
+          PYTEST_ADDOPTS: "-vv"
       - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
       - run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
       - run: dbus-run-session -- sh -c 'eval "$(printf "ci-test-only" | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL; uv run pytest -m real_keyring --allow-unix-socket -p no:cacheprovider'
@@ -48,6 +50,7 @@ jobs:
         shell: bash
         env:
           CLAUSE_TRACER_SKIP_PICTURES: "1"
+          PYTEST_ADDOPTS: "-vv"
       - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
         shell: bash
       - run: uv run pytest -m real_keyring -p no:cacheprovider
