@@ -10,7 +10,6 @@ Effects: runs a whole review on saved replies and writes one file.
 import contextlib
 import json
 import os
-import sys
 import threading
 import uuid
 from collections.abc import Callable, Mapping
@@ -59,10 +58,7 @@ def answer_asks(api: Api, stop: threading.Event) -> None:
         for event in events if isinstance(events, list) else []:
             reply = answer_for(event) if isinstance(event, Mapping) else None
             if reply is not None and isinstance(event, Mapping):
-                done = api.answer_ask(str(event.get("ask_id", "")), dict(reply))
-                print(
-                    f"selftest answered {event.get('event')}: {done}", file=sys.stderr, flush=True
-                )
+                api.answer_ask(str(event.get("ask_id", "")), dict(reply))
 
 
 def _journey(api: Api) -> None:

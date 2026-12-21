@@ -10,9 +10,7 @@ Effects: opens one window, shows file dialogs and opens the system browser.
 so the tests run on a machine without pywebview.
 """
 
-import sys
 import threading
-import time
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
@@ -84,8 +82,6 @@ class PywebviewWindow:
         self._window = made
         self._window.events.loaded += loaded_hook(pages_root)
         self._window.events.shown += self._mark_ready
-        for name in ("initialized", "before_show", "shown", "before_load", "loaded"):
-            getattr(self._window.events, name).__iadd__(_trace(name))
         self._window.events.loaded += self._mark_ready
 
     def _mark_ready(self) -> None:
@@ -103,12 +99,6 @@ class PywebviewWindow:
 
     def show_when_ready(self, timeout: float) -> bool:
         return self._ready.wait(timeout)
-
-    def event_state(self) -> dict[str, bool]:
-        """Which pywebview events are set (a test aid for the window job's log)."""
-        events = self._window.events
-        names = ("shown", "before_load", "loaded")
-        return {name: bool(getattr(events, name).is_set()) for name in names}
 
     def current_url(self) -> str:
         return str(self._window.get_current_url() or "")
@@ -142,12 +132,3 @@ class BrowserOpener:
 
     def open_url(self, url: str) -> None:
         webbrowser.open(url, new=2)
-
-
-def _trace(name: str) -> Callable[..., None]:
-    """A test aid for the window job's log: print when a pywebview event fires."""
-
-    def trace(*_args: object) -> None:
-        print(f"window event {name} at {time.monotonic():.2f}", file=sys.stderr, flush=True)
-
-    return trace
