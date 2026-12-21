@@ -26,4 +26,8 @@ To open the window on saved replies (Linux; pywebview's GTK window needs the sys
 
 `--saved-replies FILE` runs the engine on saved replies, and sending stays closed. `--data-dir DIR` keeps the app's data in that folder. Without `--saved-replies` the window runs and sending stays closed too.
 
-The window job (`.github/workflows/window.yml`) runs on the pull request that changes the shell, the `serve` command or `pyproject.toml`; its result is recorded when it is known.
+The window job (`.github/workflows/window.yml`) runs on each pull request that changes the shell, the `serve` command or `pyproject.toml`, and on `main` after a merge.
+
+## Known limits
+
+- **Hidden text count.** The "Read first" row on the review screen always says "1 piece of hidden text", also when the contract has more. `get_review_view` gives only true or false, so the page has no count. The fix is listed for stage 12c ([12b plan, part 9](../docs/plans/stage-12b-shell.md#9-notes-for-the-next-stage)).

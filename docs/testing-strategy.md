@@ -340,7 +340,7 @@ From build stage 6, a marked step runs the real-password-store tests: on Linux u
 | No saved real AI replies. Stage 8 uses scripted fake replies, and the stage 9 contract bodies are built by hand, except one | 10 (moved from 9, 13 Dec 2026) |
 | Checks that need a real endpoint, real replies or a sample file. The planted instruction passed in stage 9 (13 Dec 2026); the batch size and the cap of a reason move to stage 10; the others are closed or removed (owner, 13 Dec 2026) | 9 closed 13 Dec 2026, the rest in 10: [stage 8 gated tasks](plans/stage-08-gated-tasks.md) |
 | No test set or answer keys | 10. Start writing the ten contracts during stage 1, because they take the longest |
-| No interface, protocol or installer tests | 12. Protocol tests (12a) and page, process and real-window tests (12b, the window job of `.github/workflows/window.yml` pending its first CI result) are built; installer tests are 12c |
+| No interface, protocol or installer tests | 12. Protocol tests (12a) and page, process and real-window tests (12b, with the window job of `.github/workflows/window.yml`) are built; installer tests are 12c |
 | CI runs on Linux only | 5: closed 28 Nov 2026, the Windows job runs from stage 5 |
 
 Each stage leaves `scripts/check.sh` passing, as the build plan already requires.
