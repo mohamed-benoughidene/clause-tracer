@@ -1063,8 +1063,9 @@
 
   async function startOver() {
     await CT_BRIDGE.call("delete_review", { review_id: reviewId });
+    // This page is the current tab, so closing it already goes to home.html.
+    // A second navigation to the same page is cancelled by WebKit.
     await CT_TABS.close(reviewId);
-    window.location.href = "home.html";
   }
 
   async function load() {
