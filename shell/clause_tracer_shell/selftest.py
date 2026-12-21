@@ -10,6 +10,7 @@ Effects: runs a whole review on saved replies and writes one file.
 import contextlib
 import json
 import os
+import sys
 import threading
 import time
 import uuid
@@ -19,7 +20,7 @@ from typing import Final
 
 from clause_tracer_shell.api import Api
 
-RUN_SECONDS: Final = 180.0
+RUN_SECONDS: Final = 100.0
 # An invented passphrase for the test: the engine on a machine with no key store asks for one.
 TEST_PASSPHRASE: Final = "window-test-passphrase"
 
@@ -60,7 +61,10 @@ def answer_asks(api: Api, stop: threading.Event) -> None:
         for event in events if isinstance(events, list) else []:
             reply = answer_for(event) if isinstance(event, Mapping) else None
             if reply is not None and isinstance(event, Mapping):
-                api.answer_ask(str(event.get("ask_id", "")), dict(reply))
+                done = api.answer_ask(str(event.get("ask_id", "")), dict(reply))
+                print(
+                    f"selftest answered {event.get('event')}: {done}", file=sys.stderr, flush=True
+                )
 
 
 def _wait_ready(api: Api, after: int) -> int:
@@ -72,6 +76,8 @@ def _wait_ready(api: Api, after: int) -> int:
         events = answer.get("events")
         last = answer.get("last")
         after = last if isinstance(last, int) else after
+        for event in events if isinstance(events, list) else []:
+            print(f"selftest event {event}"[:300], file=sys.stderr, flush=True)
         if isinstance(events, list) and any(
             isinstance(event, Mapping) and event.get("event") == "review_ready" for event in events
         ):
