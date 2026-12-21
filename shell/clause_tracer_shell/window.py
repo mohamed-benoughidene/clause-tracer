@@ -100,6 +100,12 @@ class PywebviewWindow:
     def show_when_ready(self, timeout: float) -> bool:
         return self._ready.wait(timeout)
 
+    def event_state(self) -> dict[str, bool]:
+        """Which pywebview events are set (a test aid for the window job's log)."""
+        events = self._window.events
+        names = ("shown", "before_load", "loaded")
+        return {name: bool(getattr(events, name).is_set()) for name in names}
+
     def current_url(self) -> str:
         return str(self._window.get_current_url() or "")
 

@@ -7,6 +7,7 @@ Effects: starts the engine, opens the window and stops the engine at the end.
 """
 
 import argparse
+import faulthandler
 import sys
 import threading
 import time
@@ -23,6 +24,7 @@ from clause_tracer_shell.window import BrowserOpener, PortDialogs, PywebviewWind
 PAGES_ROOT: Final = Path(__file__).resolve().parents[1] / "pages"
 SELFTEST_WAIT_SECONDS: Final = 90.0
 RUN_END_WAIT_SECONDS: Final = 30.0
+REPORT_AFTER_SECONDS: Final = 15.0
 
 
 def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -60,6 +62,15 @@ def _selftest_when_ready(api: Api, port: PywebviewWindow) -> None:
         stop.set()
 
 
+def _report_state_later(port: PywebviewWindow) -> None:
+    """In the self test, print the event state and every thread's stack after a while."""
+    time.sleep(REPORT_AFTER_SECONDS)
+    print(
+        f"window events after {REPORT_AFTER_SECONDS:.0f} s: {port.event_state()}", file=sys.stderr
+    )
+    faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Open the window and run the shell until it closes."""
     args = _parse(argv)
@@ -82,6 +93,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         nonlocal code
         try:
             if selftest.enabled(args.saved_replies):
+                threading.Thread(target=_report_state_later, args=(port,), daemon=True).start()
                 threading.Thread(target=_selftest_when_ready, args=(api, port), daemon=True).start()
             code = shell.run()
         finally:
