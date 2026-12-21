@@ -65,7 +65,7 @@ def test_import_calls_the_engine_with_the_path(page: Page, fake: Any) -> None:
         (PAGES_DIR / "playbooks.html").as_uri(),
     )
     sent: list[tuple[str, Any]] = []
-    page.expose_function("record_call", lambda method, params: sent.append((method, params)))
+    page.expose_function("record_call", lambda method, params=None: sent.append((method, params)))
     page.evaluate(
         """() => {
             const bridge = window.CT_BRIDGE;
