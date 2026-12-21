@@ -122,3 +122,15 @@ def test_write_failure_survives_a_close_that_fails(
     selftest.write_failure("no address", broken)
 
     assert json.loads(out.read_text(encoding="utf-8"))["ok"] is False
+
+
+def test_answer_for_the_asks_of_the_engine() -> None:
+    assert selftest.answer_for({"event": "ask_passphrase"}) == {
+        "passphrase": selftest.TEST_PASSPHRASE
+    }
+    assert selftest.answer_for({"event": "ask_new_passphrase"}) == {
+        "first": selftest.TEST_PASSPHRASE,
+        "second": selftest.TEST_PASSPHRASE,
+    }
+    assert selftest.answer_for({"event": "ask_yes_no"}) == {"yes": True}
+    assert selftest.answer_for({"event": "review_ready"}) is None

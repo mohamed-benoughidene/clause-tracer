@@ -41,17 +41,23 @@ def _constant(value: str) -> Callable[[], str]:
 
 def _selftest_when_ready(api: Api, port: PywebviewWindow) -> None:
     """Run the self test once the boot page is the page in the window (a test hook)."""
-    deadline = time.monotonic() + SELFTEST_WAIT_SECONDS
-    while time.monotonic() < deadline:
-        try:
-            url = port.current_url()
-        except Exception as error:
-            selftest.write_failure(f"the window gave no address: {error}", port.destroy)
-            return
-        if url.endswith("boot.html"):
-            selftest.run(api, url=_constant(url), close=port.destroy)
-            return
-        time.sleep(0.1)
+    # The engine may ask for a passphrase before it answers hello; nobody types in this test.
+    stop = threading.Event()
+    threading.Thread(target=selftest.answer_asks, args=(api, stop), daemon=True).start()
+    try:
+        deadline = time.monotonic() + SELFTEST_WAIT_SECONDS
+        while time.monotonic() < deadline:
+            try:
+                url = port.current_url()
+            except Exception as error:
+                selftest.write_failure(f"the window gave no address: {error}", port.destroy)
+                return
+            if url.endswith("boot.html"):
+                selftest.run(api, url=_constant(url), close=port.destroy)
+                return
+            time.sleep(0.1)
+    finally:
+        stop.set()
 
 
 def main(argv: Sequence[str] | None = None) -> int:

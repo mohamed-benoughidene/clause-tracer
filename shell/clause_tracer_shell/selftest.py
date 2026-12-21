@@ -10,6 +10,7 @@ Effects: runs a whole review on saved replies and writes one file.
 import contextlib
 import json
 import os
+import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
@@ -19,6 +20,8 @@ from typing import Final
 from clause_tracer_shell.api import Api
 
 RUN_SECONDS: Final = 180.0
+# An invented passphrase for the test: the engine on a machine with no key store asks for one.
+TEST_PASSPHRASE: Final = "window-test-passphrase"
 
 
 def enabled(saved_replies: Path | None) -> bool:
@@ -32,6 +35,32 @@ def _call(api: Api, method: str, params: dict[str, object]) -> Mapping[str, obje
         raise RuntimeError(f"{method}: {answer.get('error')}")
     result = answer.get("result")
     return result if isinstance(result, Mapping) else {}
+
+
+def answer_for(event: Mapping[str, object]) -> Mapping[str, object] | None:
+    """The answer of the test to an ask event, or None for any other event."""
+    name = event.get("event")
+    if name == "ask_passphrase":
+        return {"passphrase": TEST_PASSPHRASE}
+    if name == "ask_new_passphrase":
+        return {"first": TEST_PASSPHRASE, "second": TEST_PASSPHRASE}
+    if name == "ask_yes_no":
+        return {"yes": True}
+    return None
+
+
+def answer_asks(api: Api, stop: threading.Event) -> None:
+    """Answer each ask of the engine, as the person at the dialog would."""
+    after = 0
+    while not stop.is_set():
+        answer = api.next_events(after)
+        last = answer.get("last")
+        after = last if isinstance(last, int) else after
+        events = answer.get("events")
+        for event in events if isinstance(events, list) else []:
+            reply = answer_for(event) if isinstance(event, Mapping) else None
+            if reply is not None and isinstance(event, Mapping):
+                api.answer_ask(str(event.get("ask_id", "")), dict(reply))
 
 
 def _wait_ready(api: Api, after: int) -> int:

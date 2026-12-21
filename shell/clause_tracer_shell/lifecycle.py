@@ -96,10 +96,14 @@ class Shell:
         self._client._on_ask = self._on_ask
 
     def run(self) -> int:
-        """Start the engine, show the window, then close the engine when the window ends."""
+        """Start the engine, show the window, then close the engine when the window ends.
+
+        The engine may ask for a passphrase before it answers `hello`, and the dialog is on the
+        boot page. So the window opens first and waits for `hello` in the background.
+        """
         try:
-            self._client.start(APP_VERSION)
-        except EngineError:
+            self._client.start_begin(APP_VERSION)
+        except (EngineError, OSError):
             print("The engine did not start.", file=sys.stderr)
             return 1
         closed = threading.Event()
@@ -115,6 +119,25 @@ class Shell:
             print("The window did not open in 90 seconds.", file=sys.stderr)
             self._client.close(grace=CLOSE_GRACE_SECONDS)
             return 2
+        hello_failed = threading.Event()
+        hello_done = threading.Event()
+
+        def wait_for_hello() -> None:
+            try:
+                self._client.start_finish()
+            except EngineError:
+                hello_failed.set()
+            finally:
+                hello_done.set()
+
+        threading.Thread(target=wait_for_hello, daemon=True).start()
+        while not closed.is_set() and not hello_done.wait(0.1):
+            pass
+        if hello_failed.is_set():
+            print("The engine did not start.", file=sys.stderr)
+            self._port.destroy()
+            self._client.close(grace=CLOSE_GRACE_SECONDS)
+            return 1
         closed.wait()
         code = self._client.close(grace=CLOSE_GRACE_SECONDS)
         return 0 if code == 0 else 1

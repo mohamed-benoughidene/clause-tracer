@@ -337,3 +337,14 @@ def test_large_request_during_a_large_reply_does_not_stall(tmp_path: Path) -> No
             if process is not None:
                 process.kill()
         client.close(grace=0.5)
+
+
+def test_a_request_sent_after_start_begin_waits_behind_hello() -> None:
+    client = EngineClient(fake_engine_command())
+    client.start_begin("t")
+    try:
+        assert client.call("list_reviews", {}) == {"reviews": []}
+        assert client.start_finish()["store"] == "ready"
+        assert client.hello_result["store"] == "ready"
+    finally:
+        client.close()

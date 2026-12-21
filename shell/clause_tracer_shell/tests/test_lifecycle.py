@@ -1,6 +1,7 @@
 """Tests for the life cycle: the engine command, the settings file and the shell's run."""
 
 import json
+import os
 import sys
 import threading
 import time
@@ -183,3 +184,43 @@ def test_closing_is_watched_before_the_page_loads(tmp_path: Path) -> None:
 
     assert port.closing_set_before_load is True
     assert codes == [0]
+
+
+def test_the_window_opens_while_the_engine_waits_for_a_passphrase(tmp_path: Path) -> None:
+    """The engine asks before it answers hello; the page must load first, or no dialog can open."""
+    (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
+    port = FakeWindow()
+    client = EngineClient(fake_engine_command(), {**os.environ, "FAKE_HELLO_ASKS": "1"})
+    api = Api(client, PortDialogs(port), BrowserOpener())
+    shell = Shell(port, client, api, tmp_path)
+    codes: list[int] = []
+    thread = threading.Thread(target=lambda: codes.append(shell.run()))
+    thread.start()
+    _wait_for(lambda: port.loaded != [] and client.position() > 0)
+
+    events, _last = client.events_after(0, 1.0)
+    ask = next(event for event in events if event.get("event") == "ask_new_passphrase")
+    assert client.hello_result == {}
+    assert api.answer_ask(str(ask["ask_id"]), {"first": "x", "second": "x"}) == {"ok": True}
+    _wait_for(lambda: client.hello_result != {})
+    port.close()
+    thread.join(10)
+
+    assert codes == [0]
+
+
+def test_a_window_closed_while_the_engine_waits_ends_the_run(tmp_path: Path) -> None:
+    (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
+    port = FakeWindow()
+    client = EngineClient(fake_engine_command(), {**os.environ, "FAKE_HELLO_ASKS": "1"})
+    shell = Shell(port, client, Api(client, PortDialogs(port), BrowserOpener()), tmp_path)
+    codes: list[int] = []
+    thread = threading.Thread(target=lambda: codes.append(shell.run()))
+    thread.start()
+    _wait_for(lambda: port.loaded != [] and client.position() > 0)
+
+    port.close()
+    thread.join(30)
+
+    assert not thread.is_alive()
+    assert client.alive is False
