@@ -24,7 +24,7 @@ from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.cli.tests.steps_for_tests import NOW
-from clause_tracer.core import PlaybookId, ReviewId, ReviewStatus
+from clause_tracer.core import PlaybookFormatError, PlaybookId, ReviewId, ReviewStatus
 
 
 @contextmanager
@@ -211,6 +211,45 @@ def test_save_then_get_round_trips(tmp_path: Path) -> None:
         text = _starter_file_text()
         _save(context, "pb-1", text)
         assert get_playbook(context, {"playbook_id": "pb-1"}) == {"file": text}
+
+
+def _with_note(text: str) -> str:
+    return text.replace(
+        '"missing_level"', '"why_note": "Rent is due monthly.",\n      "missing_level"', 1
+    )
+
+
+def test_a_why_note_is_saved_and_never_exported(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import (
+        check_playbook,
+        export_playbook,
+        get_playbook,
+        import_playbook,
+    )
+
+    out = tmp_path / "exported.ctplaybook"
+    with _context(tmp_path) as context:
+        text = _with_note(_starter_file_text())
+        assert check_playbook(context, {"file": text}) == {"problems": []}
+        _save(context, "pb-1", text)
+        shown = str(get_playbook(context, {"playbook_id": "pb-1"})["file"])
+        export_playbook(context, {"playbook_id": "pb-1", "path": str(out)})
+        summary = import_playbook(context, {"path": str(out)})
+
+    assert "Rent is due monthly." in shown
+    assert b"why_note" not in out.read_bytes()
+    assert summary["id"] == "pb-1"
+
+
+def test_an_import_with_a_why_note_is_refused(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import import_playbook
+
+    path = tmp_path / "noted.ctplaybook"
+    path.write_text(_with_note(_starter_file_text()), encoding="utf-8")
+    with _context(tmp_path) as context, pytest.raises(PlaybookFormatError) as raised:
+        import_playbook(context, {"path": str(path)})
+
+    assert raised.value.context["reason"] == "why_notes"
 
 
 def test_saving_a_bad_playbook_is_playbook_format_error_with_its_reason(

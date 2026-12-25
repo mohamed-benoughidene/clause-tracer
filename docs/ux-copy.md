@@ -675,7 +675,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `playbook_format` `newer_version` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It was saved by a newer version of Clause Tracer. Install that version to use it. |
 | `playbook_format` `bad_content` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. A field is missing, too long, or holds a value Clause Tracer doesn’t accept. |
 | `playbook_format` `hidden_characters` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds hidden characters, which can change what its text says. |
-| `playbook_format` `why_notes` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this matters” notes, and only the starter playbook may have them. |
+| `playbook_format` `why_notes` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this matters” notes, which a playbook file never has. |
 | `playbook_format` `playbook_problem` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. One of its positions can’t be checked, such as two positions with the same id or limits in the wrong order. |
 | `storage_corrupt` `unfinished` | Exit 5, the app stopped while it made the store | The review store was not finished when it was made, so it holds no reviews. Delete reviews.db and key-source.json in [folder], then run the command again. |
 | `not_a_draft` | Exit 2, `privacy` or `send` on a review that was already sent | Review [id] was already sent, so it can’t change here. Its status is [status]. |

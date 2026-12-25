@@ -41,7 +41,7 @@ The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `p
 
 ## The playbook file
 
-A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `version` 1, a name, a side and 1 to `MAX_POSITIONS` (200) positions. `read_playbook_file(data, *, playbook_id, starter=False, allow_why_notes=False)` returns a `Playbook` or raises `PlaybookFormatError` with one reason: `too_large` over `MAX_PLAYBOOK_BYTES` (262,144 bytes), `not_json`, `duplicate_key`, `wrong_format`, `bad_content`, `newer_version`, `hidden_characters`, `why_notes` or `playbook_problem`. A text that holds only spaces gives `bad_content`. The command adds `unreadable` when it cannot read the file at all. A limit follows `LIMIT_PATTERN`. `playbook_file_bytes(playbook)` writes a playbook back; it leaves out the customer link and the "why this matters" notes.
+A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `version` 1, a name, a side and 1 to `MAX_POSITIONS` (200) positions. `read_playbook_file(data, *, playbook_id, starter=False, allow_why_notes=False)` returns a `Playbook` or raises `PlaybookFormatError` with one reason: `too_large` over `MAX_PLAYBOOK_BYTES` (262,144 bytes), `not_json`, `duplicate_key`, `wrong_format`, `bad_content`, `newer_version`, `hidden_characters`, `why_notes` or `playbook_problem`. A text that holds only spaces gives `bad_content`. The command adds `unreadable` when it cannot read the file at all. A limit follows `LIMIT_PATTERN`. `playbook_file_bytes(playbook)` writes a playbook back; it leaves out the customer link and the "why this matters" notes. Only `with_why_notes=True` keeps the notes, for the editor of the window; an exported file never holds one.
 
 ## The starter
 

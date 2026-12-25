@@ -236,10 +236,12 @@ def _to_position(position: _NumberPosition | _YesNoPosition | _WordsPosition) ->
     )
 
 
-def playbook_file_bytes(playbook: Playbook) -> bytes:
+def playbook_file_bytes(playbook: Playbook, *, with_why_notes: bool = False) -> bytes:
     """Write one playbook as a playbook file (Spec 4.1, O-40).
 
-    The result always reads back, so a file the app writes is never lost.
+    The result always reads back, so a file the app writes is never lost. The
+    "why this matters" notes are in it only when `with_why_notes` is true, for the
+    editor of the window: they are never exported.
     """
 
     data = {
@@ -247,13 +249,18 @@ def playbook_file_bytes(playbook: Playbook) -> bytes:
         "version": FORMAT_VERSION,
         "name": playbook.name,
         "side": playbook.side,
-        "positions": [_position_plain(position) for position in playbook.positions],
+        "positions": [
+            {**_position_plain(position), "why_note": position.why_note}
+            if with_why_notes and position.why_note is not None
+            else _position_plain(position)
+            for position in playbook.positions
+        ],
     }
     result = (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode(
         "utf-8"
     )
     try:
-        read_playbook_file(result, playbook_id=playbook.id)
+        read_playbook_file(result, playbook_id=playbook.id, allow_why_notes=with_why_notes)
     except PlaybookFormatError:
         raise ValueError("this playbook cannot be written as a playbook file") from None
     return result

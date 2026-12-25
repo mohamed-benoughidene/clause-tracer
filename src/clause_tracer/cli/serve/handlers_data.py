@@ -31,6 +31,7 @@ from clause_tracer.core import (
     StarterPlaybookError,
     apply_auto_delete_setting,
     days_in_force,
+    without_why_notes,
     would_delete,
 )
 from clause_tracer.core import (
@@ -106,10 +107,10 @@ def list_playbooks(context: Context, params: Mapping[str, object]) -> Mapping[st
 
 
 def get_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
-    """One playbook as the text of a playbook file."""
+    """One playbook as the text of a playbook file, with its "why this matters" notes."""
 
     playbook = _playbook(context, need_str(params, "playbook_id"))
-    return {"file": playbook_file_bytes(playbook).decode("utf-8")}
+    return {"file": playbook_file_bytes(playbook, with_why_notes=True).decode("utf-8")}
 
 
 def save_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -120,7 +121,9 @@ def save_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str
     stored = context.engine.store.load_playbook(playbook_id)
     if stored is not None and stored.starter:
         raise PlaybookFormatError({"reason": "starter"})
-    playbook = read_playbook_file(text.encode("utf-8"), playbook_id=playbook_id)
+    playbook = read_playbook_file(
+        text.encode("utf-8"), playbook_id=playbook_id, allow_why_notes=True
+    )
     if stored is not None:
         playbook = dataclasses.replace(playbook, customer_id=stored.customer_id)
     try:
@@ -149,7 +152,7 @@ def import_playbook(context: Context, params: Mapping[str, object]) -> Mapping[s
     imported = read_playbook_file(data, playbook_id=PlaybookId(uuid.uuid4().hex))
     store = context.engine.store
     for playbook in store.list_playbooks():
-        same = dataclasses.replace(playbook, id=imported.id) == imported
+        same = dataclasses.replace(without_why_notes(playbook), id=imported.id) == imported
         if not playbook.starter and same:
             return _entry(playbook, store.list_playbooks())
     store.save_playbook(imported)
@@ -183,6 +186,7 @@ def check_playbook(context: Context, params: Mapping[str, object]) -> Mapping[st
     playbook = read_playbook_file(
         text.encode("utf-8"),
         playbook_id=PlaybookId("check-only"),
+        allow_why_notes=True,
         check=False,
     )
     return {

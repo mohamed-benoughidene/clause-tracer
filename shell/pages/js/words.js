@@ -165,7 +165,7 @@ window.CT_TEXT = {
       newer_version: "That file isn't a Clause Tracer playbook, so it can't be used. It was saved by a newer version of Clause Tracer. Install that version to use it.",
       bad_content: "That file isn't a Clause Tracer playbook, so it can't be used. A field is missing, too long, or holds a value Clause Tracer doesn't accept.",
       hidden_characters: "That file isn't a Clause Tracer playbook, so it can't be used. It holds hidden characters, which can change what its text says.",
-      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, and only the starter playbook may have them.",
+      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, which a playbook file never has.",
       playbook_problem: "That file isn't a Clause Tracer playbook, so it can't be used. One of its positions can't be checked, such as two positions with the same id or limits in the wrong order.",
       unreadable: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
     },

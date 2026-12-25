@@ -71,6 +71,7 @@ from clause_tracer.core import (
     StorageCorruptError,
     UnreadableFileError,
     fold_for_matching,
+    without_why_notes,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
 from clause_tracer.privacy import find_doubts, find_typed, kept_rows
@@ -625,7 +626,8 @@ def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
                 schema_version=1,
                 review_id=review_id,
                 kind=RawKind.PLAYBOOK_SNAPSHOT,
-                payload=encode(playbook),
+                # No step reads a note, so the review keeps none.
+                payload=encode(without_why_notes(playbook)),
                 saved_at=env.clock.now(),
             )
         )

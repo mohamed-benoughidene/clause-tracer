@@ -311,7 +311,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen"). The new words must have the owner's yes first (question 8).
   - **Depends on:** S12C-M5-T3
 
-- [ ] **S12C-M5-T5: why notes in the engine**
+- [x] **S12C-M5-T5: why notes in the engine**
   - **Build:** `save_playbook`, `check_playbook` and `get_playbook` carry the note of a position. `export_playbook` never writes one. An import is compared with the stored playbooks without their notes, so an exported playbook that comes back is found again. `without_why_notes` in `core` is the one rule for that, and for the banner.
   - **Files:** `core/playbook_checks.py`, `core/__init__.py`, `core/README.md`, `cli/playbook_file.py`, `cli/commands.py`, `cli/rerun.py`, `cli/README.md`, `cli/words.py`, `cli/serve/handlers_data.py`, `handlers_view.py`, `shell/pages/js/words.js`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `test_a_why_note_is_saved_and_never_exported`, `test_an_import_with_a_why_note_is_refused`, `test_a_changed_why_note_gives_no_banner`.

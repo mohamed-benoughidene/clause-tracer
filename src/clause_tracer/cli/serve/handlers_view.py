@@ -25,6 +25,7 @@ from clause_tracer.core import (
     WrittenBy,
     canonical_json_bytes,
     checked_count,
+    without_why_notes,
 )
 
 _FIRST_LINE = 80
@@ -160,9 +161,9 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
     ]
 
     current = store.load_playbook(parts.row.playbook_id)
-    same_playbook = current is not None and canonical_json_bytes(current) == canonical_json_bytes(
-        parts.playbook
-    )
+    same_playbook = current is not None and canonical_json_bytes(
+        without_why_notes(current)
+    ) == canonical_json_bytes(without_why_notes(parts.playbook))
 
     label_items = ask_items(inputs=parts.inputs, labels=parts.labels, clauses=parts.clauses)
     items = message_items(

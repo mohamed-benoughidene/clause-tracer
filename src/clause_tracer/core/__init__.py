@@ -190,7 +190,11 @@ from clause_tracer.core.playbook import (
     WordsRule,
     YesNoRule,
 )
-from clause_tracer.core.playbook_checks import check_playbook, positions_same_levels
+from clause_tracer.core.playbook_checks import (
+    check_playbook,
+    positions_same_levels,
+    without_why_notes,
+)
 from clause_tracer.core.ports import (
     AiClient,
     CancelCheck,
@@ -496,6 +500,7 @@ __all__: list[str] = [
     "assert_all_used",
     "check_playbook",
     "positions_same_levels",
+    "without_why_notes",
     "clauses_deciding_first",
     "combine_rule_4",
     "contains_phrase",

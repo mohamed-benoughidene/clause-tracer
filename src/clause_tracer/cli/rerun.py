@@ -45,6 +45,7 @@ from clause_tracer.core import (
     ReviewStatus,
     ReviewStore,
     positions_same_levels,
+    without_why_notes,
 )
 
 RERUN_STATUSES: frozenset[ReviewStatus] = frozenset(
@@ -253,7 +254,8 @@ def _save_snapshot(
             schema_version=1,
             review_id=review_id,
             kind=RawKind.PLAYBOOK_SNAPSHOT,
-            payload=encode(playbook),
+            # No step reads a note, so the review keeps none.
+            payload=encode(without_why_notes(playbook)),
             saved_at=now,
         )
     )
