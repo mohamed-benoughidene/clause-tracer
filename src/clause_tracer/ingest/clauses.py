@@ -378,31 +378,37 @@ def _find_clause_starts(lines: tuple[Line, ...]) -> list[_ClauseStart]:
     return starts
 
 
+def _unnumbered_record(start: int) -> _ClauseStart:
+    """A clause with no number and no heading, which starts at the offset."""
+
+    return _ClauseStart(
+        id=None,
+        number=None,
+        parent_id=None,
+        level=1,
+        start=start,
+        body_start=start,
+        line_end=start,
+        heading_source=None,
+        numbering_source=NUMBERING_NUMBERS,
+        kind=None,
+        breaks_sentence=False,
+    )
+
+
 def _build_clauses(text: str, starts: list[_ClauseStart]) -> tuple[Clause, ...]:
     """Add the text before the first clause, number unnumbered clauses, and
-    give every clause its span and its sentence."""
+    give every clause its span and its sentence. With no start left, the whole
+    text is one unnumbered clause."""
 
     records = list(starts)
+    if not records:
+        records.append(_unnumbered_record(0))
     first = records[0]
     if first.start > 0:
         text_before = text[: first.start]
         if not is_blank_text(text_before):
-            records.insert(
-                0,
-                _ClauseStart(
-                    id=None,
-                    number=None,
-                    parent_id=None,
-                    level=1,
-                    start=0,
-                    body_start=0,
-                    line_end=0,
-                    heading_source=None,
-                    numbering_source=NUMBERING_NUMBERS,
-                    kind=None,
-                    breaks_sentence=False,
-                ),
-            )
+            records.insert(0, _unnumbered_record(0))
         else:
             records[0] = replace(first, start=0)
 
@@ -551,7 +557,7 @@ def split_clauses_with_fixes(document: Document, fixes: Sequence[ClauseFix]) -> 
     used = {start.id for start in starts if start.id is not None}
     for fix in in_force:
         if fix.kind is ClauseFixKind.JOIN:
-            _apply_join(starts, fix.offset)
+            _apply_join(starts, text, fix.offset)
         elif fix.kind is ClauseFixKind.MOVE:
             _apply_move(starts, lines, text, fix.offset)
         else:
@@ -559,12 +565,18 @@ def split_clauses_with_fixes(document: Document, fixes: Sequence[ClauseFix]) -> 
     return _build_clauses(text, starts)
 
 
-def _apply_join(starts: list[_ClauseStart], offset: int) -> None:
-    """Remove the clause start at the offset, so its clause joins the one before."""
+def _apply_join(starts: list[_ClauseStart], text: str, offset: int) -> None:
+    """Remove the clause start at the offset, so its clause joins the one before.
+
+    The first start joins the opening text when that text is not blank. With
+    blank text, or no text, before the first start there is no clause before it.
+    """
 
     for index, start in enumerate(starts):
         if start.start == offset:
-            if index == 0:
+            is_first = index == 0
+            has_no_text_before = is_blank_text(text[:offset])
+            if is_first and has_no_text_before:
                 raise ValueError("the first clause has no clause before it")
             del starts[index]
             return
@@ -601,30 +613,52 @@ def _apply_split(
     offset: int,
     used: set[str],
 ) -> None:
-    """Add a clause start inside the clause that holds the offset."""
+    """Add a clause start inside the clause that holds the offset.
 
+    Inside the opening text (before the first start, and not blank before the
+    offset), the new start is the first one, at level 1 with no parent.
+    """
+
+    opening_end = starts[0].start if starts else len(text)
+    is_in_opening_text = 0 < offset < opening_end and not is_blank_text(text[:offset])
+    if is_in_opening_text:
+        starts.insert(0, _manual_start(offset, lines, used, parent_id=None, level=1))
+        return
     for index, start in enumerate(starts):
         end = starts[index + 1].start if index + 1 < len(starts) else len(text)
         if not start.start < offset < end:
             continue
         starts.insert(
             index + 1,
-            _ClauseStart(
-                id=_unique(f"manual-{offset}", used),
-                number=None,
-                parent_id=start.parent_id,
-                level=start.level,
-                start=offset,
-                body_start=offset,
-                line_end=_line_end_at(lines, offset),
-                heading_source=None,
-                numbering_source=NUMBERING_MANUAL,
-                kind=None,
-                breaks_sentence=False,
-            ),
+            _manual_start(offset, lines, used, parent_id=start.parent_id, level=start.level),
         )
         return
     raise ValueError("the offset is not inside a clause")
+
+
+def _manual_start(
+    offset: int,
+    lines: tuple[Line, ...],
+    used: set[str],
+    *,
+    parent_id: str | None,
+    level: int,
+) -> _ClauseStart:
+    """A clause start that a split made at the offset, with no number and no heading."""
+
+    return _ClauseStart(
+        id=_unique(f"manual-{offset}", used),
+        number=None,
+        parent_id=parent_id,
+        level=level,
+        start=offset,
+        body_start=offset,
+        line_end=_line_end_at(lines, offset),
+        heading_source=None,
+        numbering_source=NUMBERING_MANUAL,
+        kind=None,
+        breaks_sentence=False,
+    )
 
 
 def _line_end_at(lines: tuple[Line, ...], offset: int) -> int:

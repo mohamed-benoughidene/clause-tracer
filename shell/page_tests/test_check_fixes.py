@@ -238,3 +238,27 @@ def test_words_that_are_not_there_are_refused_in_plain_words(
 
     expect(page.locator("#refusals")).to_contain_text("Those words aren't in the contract")
     expect(page.locator("#hide-words")).to_have_value("Nobody Here")
+
+
+OPENING_CONTRACT = (
+    "This Agreement is made between Brightline Studio Ltd and Karim Benali on 1 March.\n\n"
+    "1. Fees\n1.1 The Agency pays each month.\n1.2 The Agency repays costs.\n"
+)
+
+
+def test_merge_on_the_first_box_joins_the_opening_text(page: Page, engine: EngineClient) -> None:
+    review_id = uuid.uuid4().hex
+    party = {"name": "Karim Benali", "address": None, "yours": True}
+    engine.call(
+        "create_draft", {"review_id": review_id, "text": OPENING_CONTRACT, "parties": [party]}
+    )
+    page.goto((PAGES / "contract-check.html").as_uri() + "?review=" + review_id)
+    expect(page.locator(".box").first).to_be_visible()
+    count = page.locator(".box").count()
+    page.locator(".box").first.focus()
+    page.keyboard.press("m")
+
+    expect(page.locator(".box")).to_have_count(count - 1)
+    expect(page.locator(".box").first).to_contain_text("Karim Benali")
+    expect(page.locator(".box").first).to_contain_text("Fees")
+    assert "contract-check.html" in page.url

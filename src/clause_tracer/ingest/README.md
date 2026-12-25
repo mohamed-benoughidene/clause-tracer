@@ -303,13 +303,16 @@ Replays the user's fixes in order on the clause starts, then builds the
 clauses. A `JOIN` at an offset removes the start there, so that clause joins
 the one before. A `SPLIT` at an offset adds a start inside the clause that
 holds it, with the id `manual-<offset>`. A clause that a split cuts inside its
-heading has no heading. A `MOVE` moves the start of the clause that holds the
-offset to that offset, and keeps its id and number. An `UNDO` takes back the
-last fix in force. With no fixes it returns the normal split. It raises
-`ValueError` for a fix that does not fit: a join where no clause starts, a join
-or a move of the first clause, a split or a move at a clause edge or outside
-every clause, an undo that does not name the last fix, and any fix when the
-split has no numbered clause.
+heading has no heading. A split inside the opening text (the text before the
+first start, when it is not blank) adds the first start, at level 1 with no
+parent. A `JOIN` at the first start joins the opening text, when that text is
+not blank. A `MOVE` moves the start of the clause that holds the offset to that
+offset, and keeps its id and number. An `UNDO` takes back the last fix in
+force. With no fixes it returns the normal split. It raises `ValueError` for a
+fix that does not fit: a join where no clause starts, a join of the first
+clause with blank text or no text before it, a move of the first clause, a
+split or a move at a clause edge or outside every clause, an undo that does not
+name the last fix, and any fix when the split has no numbered clause.
 
 ### `find_cut_boxes`
 
