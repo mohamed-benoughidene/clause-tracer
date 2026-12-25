@@ -42,7 +42,7 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 ## 4. Checks before starting
 
-- [ ] `for p in docs/plans/stage-12c-code/S12C-M1-*.patch; do git apply --check "$p" || break; git apply "$p"; done` works on a scratch copy of `main`. If a patch does not apply, stop and tell the planner.
+- [ ] The branch `spike/milestones` has 38 task commits on top of this plan.
 - [ ] Part 6 has the owner's answer to each question of the milestone that starts.
 - [x] The build, the installer and the checks of M1 to M3 ran on GitHub before the plan was written (branch `spike/packaging-real-app`, never merged).
 
@@ -50,14 +50,13 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 Eight milestones, not the two to six that the README asks for: the window items need the room (owner, 25 Dec 2026).
 
-**How the code is given.** Each task has one patch file with the exact code, tests and README text: `docs/plans/stage-12c-code/<task id>.patch`. The code was written, type-checked and tested before the plan. For each task:
+**The code exists already (owner, 25 Dec 2026).** The planner wrote and tested the code of 38 of the 40 tasks while it wrote this plan. No second model copies it. The branch `spike/milestones` holds one commit for each task, and GitHub ran all checks on the end of each milestone. For each milestone:
 
-1. Read the task and its patch.
-2. Apply only the tests: `git apply --include='*test*' docs/plans/stage-12c-code/<task id>.patch`. Run the tests of the task, and see the new ones fail. When every new file is a test, or the task names no test, skip this step.
-3. Take the tests back (`git apply -R` with the same words), then apply the whole patch: `git apply docs/plans/stage-12c-code/<task id>.patch`.
-4. Run the "Done when" commands, then commit the task.
+1. Take its task commits onto a real branch `feat/package-mN-short-name`. Each commit gets a proper message, the footer `Task: S12C-Mn-Tn` and the tick in this plan.
+2. Run a high-effort code review of the milestone. Fix what it finds on that branch.
+3. Push, open the pull request, and merge it when the checks are green and no important finding is open. The owner gave one yes for these merges. Stop and tell the owner when a check stays red.
 
-The patches of one milestone apply in the order of the task numbers. `git apply` may warn about white space; that is no fault. Never edit a patch, and never retype its code. When a patch does not apply, because a file changed on `main` after the plan was written, stop and tell the planner. `uv.lock` is in no patch: the task says when to run `.venv/bin/uv lock`.
+The text of each task below says what its commit holds and how to check it. S12C-M8-T7 and T8 have no commit yet.
 
 ### M1: One program that starts itself
 
@@ -83,7 +82,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
 
 - [ ] **S12C-M1-T2: saved replies that fit the real detector**
   - **Build:** The real detector hides "this Agreement" in 7.1 and 9.1 as `⟦Company 1⟧`, so two of the stage 8 replies quote words the app never sent. `scripts/record_packaged_replies.py` has `packaged_bodies() -> dict[str, str]` and `record_packaged(output_path: Path = PACKAGED_REPLAY_PATH) -> frozenset[str]`; it runs the sample with `PresidioDetector` and writes `tests/fixtures/packaged/replay.json`. `record_stage8_fixtures.py` gets `write_replay(replay, output_path)`, used by both. `sample_recordings(path: Path = REPLAY)` and the new `PACKAGED_REPLAY` are in `sample_replies.py`. `make_saved_replies.py` takes `--packaged`.
-  - **Files:** the patch lists them. The two bodies in `tests/fixtures/packaged/bodies/` are part of the patch: do not write them again.
+  - **Files:** the commit shows them. The two bodies in `tests/fixtures/packaged/bodies/` are part of the commit.
   - **Tests first:** in `tests/test_record_packaged_replies.py`: `test_only_two_replies_differ_and_only_in_the_placeholder` and `test_the_committed_file_is_what_the_recorder_writes` (marked `real_model`).
   - **Done when:** `.venv/bin/uv run pytest tests/test_record_packaged_replies.py -m "real_model or not real_model" -q` shows 2 passed, and `git status` shows no change after `.venv/bin/uv run python scripts/record_packaged_replies.py`.
   - **Rules:** Constitution T11 (the labels are those of Spec 14.5; if a label differs, stop and ask the owner), D1.
@@ -107,7 +106,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
 
 - [ ] **S12C-M1-T5: the first page shows why a start waits or fails**
   - **Build:** `boot.html` gets the card `#start-card`. `boot.js` reads `start_state` every 250 ms, shows the waiting words after 10 seconds, and shows the words of the code when the start failed. The words are `CT_TEXT.start` in `words.js`, equal to UX copy 4.20. **A fault fixed here:** `boot.html`, `settings.html` and `privacy-check.html` never listened to the engine's events, so the passphrase question never reached the user. Each now calls `CT_BRIDGE.startEvents`.
-  - **Files:** the patch lists them.
+  - **Files:** the commit shows them.
   - **Tests first:** in `shell/page_tests/test_start_state.py`: `test_a_failed_start_says_why`, `test_a_long_wait_says_so`, `test_the_passphrase_dialog_opens_from_the_event_stream`, `test_a_page_with_an_ask_listens_for_it`. `test_boot_does_not_use_window_name` in `test_first_launch.py` now holds the page while it reads it, because it failed once in WebKit.
   - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_start_state.py -q` passes in Chromium and WebKit, and `.venv/bin/uv run python scripts/copy_lint.py` shows 0 FAIL.
   - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 1).
@@ -122,7 +121,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
   - **Depends on:** None
 
 - [ ] **S12C-M1-T7: the one program, and the packages that build it**
-  - **Build:** `installer/entry.py` with `main(argv) -> int`, `prepare()`, `drop_webview2_settings(env)`, `use_system_gtk(env, bundle)`, `fill_missing_streams()` and `hold_mutex()`. In `pyproject.toml`: `psutil==7.2.2` in the group `dev`; the new groups `shell-linux` (`pygobject==3.50.0` on Linux) and `package` (`pyinstaller==6.22.3`); `installer` in the ruff, mypy and pytest paths. After the patch, run `.venv/bin/uv lock` and commit `uv.lock`.
+  - **Build:** `installer/entry.py` with `main(argv) -> int`, `prepare()`, `drop_webview2_settings(env)`, `use_system_gtk(env, bundle)`, `fill_missing_streams()` and `hold_mutex()`. In `pyproject.toml`: `psutil==7.2.2` in the group `dev`; the new groups `shell-linux` (`pygobject==3.50.0` on Linux) and `package` (`pyinstaller==6.22.3`); `installer` in the ruff, mypy and pytest paths. `uv.lock` is part of the commit.
   - **Files:** `pyproject.toml`, `uv.lock`, `installer/entry.py`, `installer/README.md`, `installer/tests/test_entry.py`.
   - **Tests first:** `test_the_first_word_picks_the_part` (5 cases), `test_every_webview2_setting_goes`, `test_gtk_comes_from_the_system`, `test_an_empty_environment_gets_the_system_folders`, `test_missing_streams_are_filled`.
   - **Done when:** `.venv/bin/uv run pytest installer -q` passes, and `git diff uv.lock` adds exactly eight packages (`altgraph`, `macholib`, `pefile`, `psutil`, `pycairo`, `pygobject`, `pyinstaller`, `pyinstaller-hooks-contrib`) and changes the version of none.
@@ -131,7 +130,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
 
 - [ ] **S12C-M1-T8: the build recipe and the check of the program**
   - **Build:** `installer/clause-tracer.spec` makes `dist/clause-tracer/`. `pikepdf`, `gi` and `pygtkcompat` lie on disk whole, so a user can replace them (MPL-2.0, LGPL-2.1). `readline` stays out (GPL-3.0). `installer/check_app.py EXE REPLIES [--window-only]` checks the program from outside: whole packages, no `readline`, the reader for text, Word and PDF, a whole review in the window with the labels of Spec 14.5, no listening port, no address outside this computer, and nothing left after a kill. `app.py` now names the reason when the window library does not load.
-  - **Files:** the patch lists them.
+  - **Files:** the commit shows them.
   - **Tests first:** in `installer/tests/test_check_app.py`: `test_a_whole_package_has_no_problem`, `test_an_absent_and_a_changed_file_are_named`, `test_readline_is_named`; the changed `test_main_without_pywebview_prints_how_to_install`.
   - **Done when:** `.venv/bin/uv run pytest installer shell/clause_tracer_shell -q` passes. The build itself is proved by the next task.
   - **Rules:** ADR 0014 (licences), ADR 0009.
@@ -526,7 +525,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
 | 1 | The words of a start that fails or waits | M1 | Yes: [UX copy 4.20](../ux-copy.md), written in S12C-M1-T5 | | Owner |
 | 2 | The words of the installer's two refusals | M3 | Yes: UX copy 4.21, written in S12C-M3-T1 | | Owner |
 | 3 | The expected answers for a box that looks cut | M4 | Yes: the table of S12C-M4-T1, 12 pairs. On 180 public contracts the finder gave no false hint | | Owner (Constitution T11) |
-| 4 | Are the results of the practice review stored or replayed, and does it show in Home, auto-delete and Output? | M6 | Stored in the package. It shows on Home as "Practice review", auto-delete removes it like any review, and Output works without the AI. | | Planner, then owner |
+| 4 | Are the results of the practice review stored or replayed, and does it show in Home, auto-delete and Output? | M6 | Stored in the package. It shows on Home as "Practice review", auto-delete removes it like any review, and Output works without the AI. | Yes, as recommended | Planner and advisor, 25 Dec 2026 |
 | 5 | The words of the uninstaller's question | M7 | Yes: UX copy 4.21, written in S12C-M7-T4 | | Owner |
 | 6 | The words of the licences page and the download page | M8 | Yes: UX copy 4.18 (S12C-M8-T1) and `installer/release-notes.md` (S12C-M8-T4) | | Owner |
 | 7 | The new words of the Contract check and Privacy check screens | M4 | Yes: UX copy 4.4 and 4.5, written in S12C-M4-T4 and T5 | | Owner |
@@ -549,7 +548,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
 
 | Date | Change | Why |
 | --- | --- | --- |
-| None | | |
+| 25 Dec 2026 | No second model builds this plan: the tested code of the planner becomes the build | Owner: no double work ([README](README.md#how-we-stay-fast)) |
 
 ## 9. Notes for the next stage
 

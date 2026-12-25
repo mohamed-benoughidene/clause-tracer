@@ -1,6 +1,6 @@
 # Plans
 
-This folder holds the **task plans**: one file per build stage, written just before that stage is built. A task plan turns a stage into small tasks that a person or an AI agent can build and check one at a time.
+This folder holds the **task plans**: one file per build stage, written just before that stage is built. A task plan turns a stage into milestones and small tasks that an AI agent can build and check one at a time. It holds no finished code ([How we stay fast](#how-we-stay-fast)).
 
 A plan decides nothing about the product. Decisions live in the spec and the decision records. A plan only orders the work.
 
@@ -37,7 +37,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
 | [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status Done (21 Dec 2026); eight milestones, all on `main` |
-| [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Draft; all tasks are written, with the exact code beside it. Eight milestones, accepted by the owner on 25 Dec 2026 |
+| [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Draft; all tasks are written, and their tested code is on the branch `spike/milestones`. Eight milestones, accepted by the owner on 25 Dec 2026 |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -56,7 +56,7 @@ Every plan starts with a header table. It has five rows: Stage, Status, Branch, 
 7. **Done when.** The checks that close the stage.
 8. **Change log.** Dated notes of every change made to the plan after it was accepted.
 9. **Notes for the next stage.** Filled in when the stage is done: what was built, what differs from the outline, a summary of the deviations, what the next stage should know.
-10. **Deviations from the plan.** Filled in by the implementer while building: each place where the built code differs from plan text that did not change, with the task id, why, and a statement that behaviour did not change.
+10. **Deviations from the plan.** Filled in while building: each place where the build differs from a decision, a scope item or a check of the plan that did not change, with the task id, why, and a statement that behaviour did not change.
 
 **Change log or deviation.** The change log (part 8) records changes to the plan text, made by the planner or asked for by the owner. The deviations (part 10) record where the build differs from the plan text that stays as it is. A plan text fix goes in the change log only.
 
@@ -64,7 +64,7 @@ Plans for stages 1 to 4 were written before part 10 existed and are not changed.
 
 **Task ids.** Each task has an id of the form `S1-M2-T3`: stage 1, milestone 2, task 3. The parts of stage 12 use `S12A-M2-T3`. Use the id in commit messages and questions.
 
-**A task says:** what to build (the exact files, names, fields with their types, and function signatures), which tests are written first (each by name, with its input and expected result), when it is done (a command and its expected outcome), which rules shaped it (Constitution rule ids, decision records), and which tasks it depends on ("Depends on"). The implementer makes no design choice (see "Who writes and who implements").
+**A task says:** the result it gives, the parts of the app it touches, the behaviour its tests must prove, when it is done (a command and its expected outcome), the rules that shaped it (Constitution rule ids, decision records), and the tasks it depends on ("Depends on"). It gives an exact name or value only when it is a decision: words on screen, an expected answer, a stored format, or a message of the engine protocol. The plans of stages 1 to 12b were written for a second model, so they also hold exact code.
 
 **Owner tasks.** A task marked "(Owner)" is the owner's own. For some, such as saying "go" before a paid run or reading a golden-file diff, the owner does it alone. When the task produces a table, a list or words that users see, the planner or the lead agent prepares a draft first. The agent that implements the plan never drafts expected values: it stops at the task.
 
@@ -85,7 +85,7 @@ The agent ticks an owner task only after the owner approves it or says it is don
 | In progress | At least one task is done |
 | Done | Every task is ticked and the "Done when" checks pass |
 
-Only the owner accepts a plan. When the owner says so in words, the agent sets the status to Accepted and fills in "Accepted on", in a commit of its own. The implementer sets In progress with the first ticked task.
+Only the owner accepts a plan. When the owner says so in words, the agent sets the status to Accepted and fills in "Accepted on", in a commit of its own. The builder sets In progress with the first ticked task.
 
 ## What the owner does
 
@@ -100,15 +100,26 @@ The owner decides. The agent plans and builds. In each stage the owner:
 
 ## How to write a plan
 
-### Who writes and who implements
+### Who plans and who builds
 
-The owner decided on 14 Nov 2026:
+The owner decided on 25 Dec 2026. This replaces the decision of 14 Nov 2026, which gave the build to a second, cheaper model.
 
-- **A strong model writes the plan.** All design work happens here: names, fields, types, function signatures, errors and test cases.
-- **A cheaper model implements it.** It is weak at planning, so it follows the plan and makes no design choice.
-- **The owner decides** product questions, accepts the plan and owns the expected answers.
+- **One strong model plans and builds.** It makes the technical choices: names, fields, types, signatures, errors and tests. It writes them in the code, not first in the plan.
+- **The owner decides** the points in [Who answers a question](#who-answers-a-question), accepts the plan and owns the expected answers.
+- **Two checks stay independent of the builder:** the owner's tables (Constitution T11), and a high-effort code review of each milestone before its merge.
 
-So every task gives the exact file, the exact names, the fields with their types, the function signatures with their return types, the error raised and when, and each test by name with its input and expected result (or the owner table that holds the expected result). A task that still needs a design choice is not ready.
+### How we stay fast
+
+Stage 12c showed the waste: all its code was written and tested during planning, and a second model would then have copied it. In stage 12b, four finished pull requests waited 8 to 9 hours for checks that take 30 minutes. So:
+
+1. **Write code once.** A plan holds decisions, words, owner tables, milestones and checks. When a trial is needed to answer a question, keep its code and make it the code of the milestone.
+2. **Keep the plan short.** Write only what the owner must decide and what the next session must know. A plan should take hours, not days.
+3. **Ask early and together.** Bring the owner every question of the stage before the build starts, each with a recommendation. Put all new words in one sheet. A late answer changes code that is already tested.
+4. **Do not wait idle.** While a check or an answer is pending, review the code or build the next milestone on a local branch.
+5. **Let the checks run once.** Push a milestone when it is finished and reviewed, not after each small fix. Long test runs go to GitHub, in parallel parts.
+6. **Measure at the end of the stage.** Write the time of planning, building and waiting into part 9, and propose one rule change for the largest waste. The owner should never have to ask why a stage is slow.
+
+These rules save time on waiting and double work only. They never allow skipping a test, a review, an owner table or a yes that the owner must give.
 
 ### Read before planning
 
@@ -129,7 +140,7 @@ Read these before you write a single task. The plan is built from them, and it m
 | The code as it stands: the module's folder and README, `pyproject.toml`, `scripts/check.sh` | The real starting point. A plan starts from what exists, not from what the docs expect |
 | The plan of the stage before, and its "Notes for the next stage" | What was learned that changes this stage |
 
-List the ones that govern the stage under "Read first" in the plan, so the person who implements it reads the same things.
+List the ones that govern the stage under "Read first" in the plan, so the model that builds it, perhaps in a later session, reads the same things.
 
 ### Steps
 
@@ -137,7 +148,7 @@ List the ones that govern the stage under "Read first" in the plan, so the perso
 2. **Copy [TEMPLATE.md](TEMPLATE.md)** to `stage-NN-name.md` and fill in every part. Keep every part; write "None" where a part is empty.
 3. **Start from the stage outline** (system design section 15.N) and the testing strategy sections read above. The plan must cover everything they ask for, and nothing more.
 4. **Keep tasks small.** One task is one commit, and at most about half a day of work. If a task needs the word "and" twice, split it.
-5. **Leave no design choice.** Write every name, field, type, signature, error and test case into the task. Point to a row of the system design only when that row is exact, and then say "exactly as in section 3.4, no more fields". Do not write "as needed", "suitable", "such as", "or similar", "consider" or "decide" in a task. If a detail is a product choice the docs do not make, it is an open question, not a task detail.
+5. **Settle what the owner must settle.** Write every product choice, word, expected answer and stored format into the plan. Leave the technical choices to the build. If a detail is a product choice the docs do not make, it is an open question, not a task detail.
 6. **Give every task a test or a check.** A task with no way to fail is not a task.
 7. **Give every promise a test.** If the stage touches a promise made to users, a task must add the test that fails when the promise breaks (Constitution T13).
 8. **Order by dependency.** Shapes before the code that uses them. Fakes before the code that is tested with them.
@@ -170,18 +181,10 @@ A plan takes several long sessions, and a session can lose detail when its conte
 | 5 | Research, in one pass with parallel researchers: (a) real-world examples of what this stage builds, and (b) every open question. Use proven, well-documented projects, products and published guides. Search in general terms only, never with details of this project or its users. For each point, give the best 3 to 5 sources with a link to the exact page or file, the pattern to reuse and the problems seen in real use, and say plainly where no source covers it. For each question, give a recommended answer, the main alternative and the goal it serves (a Spec section, a Constitution rule, a decision record, privacy, or the budget), and mark it "needs the owner" or "answered" ([Who answers a question](#who-answers-a-question)). Research is evidence; the product's goals decide | A report in [`reports/`](../../reports/README.md), with its row in that folder's table, linked under "Read first" in the plan |
 | 6 | Give the owner the brief of the answered questions (one line each: the question, the answer, the goal, the main alternative and a link), and ask whether they accept all or name the ones to change. Then bring the questions that need the owner, one at a time, in plain words, each with its recommendation. Silence is not a yes | The answers log. Record each answer in its home doc |
 | 7 | Draft the milestones, ordered by dependency, each with the result it shows. Show them to the owner | The milestone list |
-| 8 | Write the tasks, one milestone at a time (see below) | The plan file, filled milestone by milestone |
+| 8 | Write the tasks (see below) | The plan file |
 | 9 | Run the hand-over check below, fix what it finds, and bring the plan to the owner | A plan the owner can accept |
 
-**One milestone at a time.** In checkpoint 8, repeat these steps for each milestone:
-
-1. Ask the owner before you write the milestone.
-2. Draft its shapes, rules and tasks in the notes.
-3. Write any code the plan quotes in scratch files first, and run `ruff`, the formatter and `mypy --strict` on it. The code in the plan must be equal, byte for byte, to the checked scratch file.
-4. Have the draft reviewed by a second, stronger model before you write it into the plan.
-5. Write the milestone into the plan. Give each new question a short research, unless only the owner's taste can settle it. Put it in part 6 with a recommendation, and answer it or keep it for the owner as [Who answers a question](#who-answers-a-question) says.
-6. Bring the milestone's rules, the brief of the new answers and the questions that need the owner. Record each answer in part 6, in its home doc, and in a table "Decisions used by milestone N" in part 3, which says who decided and where each decision is recorded.
-7. Update "Where I stopped". Then go to the next milestone.
+**The tasks.** In checkpoint 8, write all the milestones in one go, with no question to the owner before each. Have the plan reviewed once by a second, stronger model. Put new questions in part 6, and bring them with the others at checkpoint 9. Update "Where I stopped" after each milestone. Do not write the code of a task in the plan.
 
 Keep a copy of the plan before each large edit, outside the repo, so that a bad edit can be undone.
 
@@ -200,7 +203,7 @@ A question **needs the owner** when it touches one of these:
 - two docs that disagree;
 - research and goals that point different ways, or no source and only taste can decide.
 
-The planner answers the other questions, such as names, structure, library use, test approach and order. Part 6 records "Decided by: planner", the goal the answer serves and the report. This rule is for the person who **writes** the plan. The person who implements it still asks, and never chooses.
+The planner answers the other questions, such as names, structure, library use, test approach and order. Part 6 records "Decided by: planner", the goal the answer serves and the report. The same rule holds while building: the builder makes the technical choices, and asks the owner about the points above.
 
 ### Before you hand it over
 
@@ -210,7 +213,7 @@ Check each line. Fix the plan until all are true.
 - [ ] Every testing strategy section named in the outline's "Tests" line maps to a task.
 - [ ] Every "Not yet decided" point is an open question.
 - [ ] Every expected-answer table is an owner task.
-- [ ] No task asks the implementer to choose a name, a field, a type, a signature or a test case.
+- [ ] Every point that needs the owner is asked, and every task names its result and its check. The plan holds no finished code.
 - [ ] Task ids are unique.
 - [ ] Every link resolves.
 - [ ] The research report of checkpoint 5 is linked under "Read first".
@@ -233,8 +236,8 @@ If two docs disagree, do not choose. List it as an open question.
 8. **Update the module's README** when a shape changes, in the same change (Constitution S3).
 9. **Leave expected answers to the owner.** Never write or edit the expected values of an acceptance table (testing strategy section 10). Write the loader and the test, then stop at the owner task. Regenerate golden files only with `--update-goldens`, in a commit of their own, and ask the owner to read the diff (Constitution T11).
 10. **Stop at an open question.** Ask the owner. Do not pick an answer.
-11. **Do not design.** If a task seems to need a design choice (a name, a field, a type, a signature, a test case, a file), stop and ask. Do not choose.
-12. **Avoid deviations, and record each one.** Build exactly what the task says. When the code must differ from the plan text in a way that changes no behaviour (a private helper, an extra check, a different build order, a line split for `ruff`), add a row to part 10, "Deviations from the plan", in the same commit as the task. Give the date, the task id, what differs, why, and "Behaviour changed: No". A difference that changes a name, a field, a type, a signature, an error or its message, an expected value, a test, or what the code does is not a deviation: stop, ask the owner, and change the plan (see "When the plan is wrong").
+11. **Choose the technical details yourself, and ask about the rest.** The points that [need the owner](#who-answers-a-question) are never yours to choose.
+12. **Record each deviation.** When the build differs from a decision, a scope item or a check of the plan, stop and ask the owner first when it is a point that needs the owner. Then add a row to part 10 in the same commit: the date, the task id, what differs, why, and whether the behaviour changed. A technical choice that the plan leaves open is no deviation.
 13. **Never start a paid AI run without asking**, and never without the spend cap in place (testing strategy section 7.5).
 14. **Keep tasks small.** If a task proves bigger than half a day, split it in the plan and note it in the change log.
 15. **Add to the one list.** A new open question, gap or known limit gets a line in [the list](#open-questions-gaps-and-known-limits) in the same change. A closed one is removed from it.
@@ -245,9 +248,9 @@ The owner decided on 14 Nov 2026: **one pull request for each milestone.**
 
 - **One branch for each milestone**, cut from `main`. The plan's header gives the pattern, for example `feat/core-m1-basic-shapes`. Name it under [GIT_CONVENTIONS.md](../../GIT_CONVENTIONS.md) section 2.
 - **One commit for each task** on that branch.
-- **When the milestone's last task is ticked**, and `scripts/check.sh` passes, ask the owner whether to open the pull request. Its description lists the task ids it holds.
-- **The owner approves and squash-merges it.** `main` then has one commit for each milestone, and always holds working code.
-- **Start the next milestone's branch from the new `main`**, after the merge. If the owner has not merged yet, wait or ask. Do not stack a branch on an unmerged one.
+- **When the milestone's last task is ticked**, run a high-effort code review of the whole milestone and fix what it finds. When the checks are clean, push the branch and open the pull request without asking (owner, 20 Dec 2026). Its description lists the task ids it holds.
+- **The owner approves the merge**, and it is a squash merge. `main` then has one commit for each milestone, and always holds working code. For stage 12c the owner gave one yes for all eight milestones (25 Dec 2026): the agent merges them in order, each when its checks are green and its review has no important open finding, and stops otherwise. A tag, a release and a paid run always need their own yes.
+- **Build the next milestone while the first one waits**, on a local branch that starts from the unmerged one. Open its pull request only after the merge, on top of the new `main`.
 - **The Draft plan itself** is committed on a `docs/` branch and reaches `main` by its own pull request, before the first milestone starts.
 
 ### When the plan is wrong
@@ -256,7 +259,7 @@ Do not work around it quietly, and do not record it as a deviation. Stop and cha
 
 ### When the stage is done
 
-Run the "Done when" checks. Write "Notes for the next stage" in the plan: what was built, what differs from the outline, a summary of the deviations in part 10, what the next stage should know. Update every line that states the project's status: [AGENTS.md](../../AGENTS.md) "Where the project stands", the status line in [README.md](../../README.md), and [testing strategy](../testing-strategy.md) section 13. Read [the one list](#open-questions-gaps-and-known-limits) against this stage: remove what is closed and add what is new. Set the status to Done, then tell the owner.
+Run the "Done when" checks. Write "Notes for the next stage" in the plan: what was built, what differs from the outline, a summary of the deviations in part 10, what the next stage should know. Update every line that states the project's status: [AGENTS.md](../../AGENTS.md) "Where the project stands", the status line in [README.md](../../README.md), and [testing strategy](../testing-strategy.md) section 13. Write the measured times and the proposed rule change ([How we stay fast](#how-we-stay-fast), rule 6). Read [the one list](#open-questions-gaps-and-known-limits) against this stage: remove what is closed and add what is new. Set the status to Done, then tell the owner.
 
 ## Open questions, gaps and known limits
 
