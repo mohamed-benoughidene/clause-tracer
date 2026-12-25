@@ -8,6 +8,7 @@ The settings file and the environment are the ones of `lifecycle.engine_command`
 so the tests and the shell use one copy of that code.
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -31,5 +32,6 @@ def real_engine_command(folder: Path) -> tuple[list[str], dict[str, str]]:
         str(saved_replies_path),
     ]
     env = _process_env(folder)
-    env["PYTHONPATH"] = str(REPO_ROOT)
+    # The code of this checkout comes first, so a worktree does not import the main checkout.
+    env["PYTHONPATH"] = os.pathsep.join([str(REPO_ROOT / "src"), str(REPO_ROOT)])
     return command, env
