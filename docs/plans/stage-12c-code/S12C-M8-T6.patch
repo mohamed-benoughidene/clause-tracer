@@ -69,9 +69,18 @@ index afad50f..c8f1658 100644
  - [ ] Review screen layout, settled with a rough prototype. Later: add at least one outside tester, who must also catch a planted wrong label.
  - [x] The words for three file messages that stage 5 needs: a Word file in the old container (an old `.doc` or a password-protected `.docx`), a PDF that is locked, and a PDF that asks for no copying. The owner approved drafts on 26 Nov 2026. The words are in section 9 here, in [`ux-copy.md`](ux-copy.md) 4.3 and in the prototype (`new-review.html` states `old-word`, `locked` and `copy-off`).
 diff --git a/docs/system-design.md b/docs/system-design.md
-index 0f07a42..72bf703 100644
+index 0f07a42..9ed6237 100644
 --- a/docs/system-design.md
 +++ b/docs/system-design.md
+@@ -38,7 +38,7 @@ There is no load or scaling target. The app serves one user on one computer, and
+ 
+ - **One developer, who reviews Python.** AI agents write most code. Any Rust or TypeScript would ship unreviewed, so the design avoids both.
+ - **No Windows machine.** The developer works on Debian. Windows builds must be built and tested by CI.
+-- **Licence rule.** The project is source available under FSL-1.1-ALv2. Runtime dependencies must be MIT, BSD or Apache. No GPL or AGPL. Two named exceptions, both allowed on 12 Nov 2026: `pikepdf` (MPL-2.0) for reading hidden PDF layers ([ADR 0007](adr/0007-document-reading-stack.md)), and PyGObject (LGPL) on Linux, the bridge that lets Python open the window ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)). The app shows a third-party licences page.
++- **Licence rule.** The project is source available under FSL-1.1-ALv2. Runtime dependencies must be MIT, BSD or Apache. No GPL or AGPL. Two named exceptions, both allowed on 12 Nov 2026: `pikepdf` (MPL-2.0) for reading hidden PDF layers ([ADR 0007](adr/0007-document-reading-stack.md)), and PyGObject (LGPL) on Linux, the bridge that lets Python open the window ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)). The installed app holds two more by name (stage 12c, question 9 of [its plan](plans/stage-12c-packaging-and-release.md#6-open-questions)): `pycairo` (LGPL-2.1 or MPL-1.1), which PyGObject needs, and the start program of PyInstaller (GPL with an exception for built apps). The app shows a third-party licences page.
+ - **Tie-break.** When two good options conflict, the better experience for non-technical freelancers wins: a small download, a quick start and a smooth install.
+ - **Later, not now.** A future version may let the project itself become the AI provider, with optional accounts. Version 1 must not block that (section 11).
+ 
 @@ -698,7 +698,7 @@ The owner accepted ADRs 0005 to 0015 on 12 Nov 2026, ADR 0016 on 13 Nov 2026, an
  - The oldest supported Windows version. **Closed** (owner, 25 Dec 2026): Windows 11. The oldest supported Linux is Ubuntu 24.04 (13 Nov 2026). Both are in ADR 0009.
  - The playbook file format, and which module reads it (section 15.6).

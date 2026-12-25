@@ -57,7 +57,7 @@ index 7bddfc7..e4dad68 100755
 +  "mkdir -p $data/logs && touch $data/reviews.db $data/key-source.json $data/logs/clause-tracer.log && /opt/clause-tracer/clause-tracer delete-everything --yes && test ! -e $data && echo PASS nothing is left"
  exit "$failed"
 diff --git a/installer/check_setup.py b/installer/check_setup.py
-index 14cc2c2..7eb196a 100644
+index 14cc2c2..3555f96 100644
 --- a/installer/check_setup.py
 +++ b/installer/check_setup.py
 @@ -4,12 +4,14 @@ Usage: python installer/check_setup.py SETUP REPLIES
@@ -83,11 +83,11 @@ index 14cc2c2..7eb196a 100644
 +DATA_FILE: Final = Path(os.environ["LOCALAPPDATA"]) / "Clause Tracer" / "reviews.db"
 +WM_COMMAND: Final = 0x0111
 +TASK_DIALOG_CLICK: Final = 0x0466
-+IDOK, IDYES, IDNO = 1, 6, 7
++IDOK, IDCANCEL, IDYES, IDNO = 1, 2, 6, 7
  
  
  def run_setup(setup: Path, log: Path) -> int:
-@@ -128,6 +134,94 @@ def check_uninstall() -> list[str]:
+@@ -128,6 +134,97 @@ def check_uninstall() -> list[str]:
      return [*problems, "the folder is still there"] if APP_FOLDER.exists() else problems
  
  
@@ -124,6 +124,9 @@ index 14cc2c2..7eb196a 100644
 +    # A task dialog knows the first message, and a plain message box the second.
 +    user32.PostMessageW(window, TASK_DIALOG_CLICK, button, 0)
 +    user32.PostMessageW(window, WM_COMMAND, button, 0)
++    if button == IDOK:
++        # The only button of a message box is number 2, although the box then answers OK.
++        user32.PostMessageW(window, WM_COMMAND, IDCANCEL, 0)
 +    while user32.IsWindow(window):
 +        if time.monotonic() > deadline:
 +            return f"the dialog {dialog[1]!r} stayed open"
@@ -182,7 +185,7 @@ index 14cc2c2..7eb196a 100644
  def main(argv: Sequence[str] | None = None) -> int:
      """Run every check and print its result."""
      parser = argparse.ArgumentParser(description="Check the Windows installer.")
-@@ -176,6 +270,10 @@ def main(argv: Sequence[str] | None = None) -> int:
+@@ -176,6 +273,10 @@ def main(argv: Sequence[str] | None = None) -> int:
              lambda: check_uninstall_waits_for_the_app(replies, folder),
          )
          report("the app uninstalls", check_uninstall)

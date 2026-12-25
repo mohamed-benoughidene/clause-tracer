@@ -168,10 +168,10 @@ index dfa9e23..8ca6e47 100644
  exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="clause-tracer", debug=False,
 diff --git a/installer/licences.py b/installer/licences.py
 new file mode 100644
-index 0000000..77dfb16
+index 0000000..25c6d74
 --- /dev/null
 +++ b/installer/licences.py
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,408 @@
 +"""Work out whose work is in the installed app, for the licences page (S12C-M8-T1, ADR 0016).
 +
 +Input:   the paths of every file that PyInstaller puts into the app.
@@ -215,6 +215,8 @@ index 0000000..77dfb16
 +MPL_ONLY_NAMED: Final = ("certifi", "tqdm")
 +# The list of domain endings inside tldextract, which has a licence of its own.
 +SUFFIX_LIST: Final = "tldextract/.tld_set_snapshot"
++# These fonts stay out of the app (`clause-tracer.spec`), so their texts stay out too.
++LEFT_OUT: Final = "reportlab/fonts/"
 +# A package that declares another licence than its source holds. The page names the text's.
 +CORRECTED: Final = {"proxy-tools": "BSD-2-Clause"}
 +
@@ -282,7 +284,8 @@ index 0000000..77dfb16
 +        is_in_folder = "licenses" in file.parts
 +        is_code = file.suffix in {".py", ".pyc", ".pyi", ".so", ".pyd"}
 +        path = Path(str(distribution.locate_file(file)))
-+        if (is_named or is_in_folder) and not is_code and path.is_file():
++        is_left_out = file.as_posix().startswith(LEFT_OUT)
++        if (is_named or is_in_folder) and not (is_code or is_left_out) and path.is_file():
 +            texts.append((str(file), path.read_text(encoding="utf-8", errors="replace")))
 +    return tuple(texts)
 +
@@ -1682,10 +1685,10 @@ index 0000000..45f0297
 \ No newline at end of file
 diff --git a/installer/tests/test_licences.py b/installer/tests/test_licences.py
 new file mode 100644
-index 0000000..3d72592
+index 0000000..09e0ef8
 --- /dev/null
 +++ b/installer/tests/test_licences.py
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,185 @@
 +"""Tests for the licences list of the installed app (S12C-M8-T1)."""
 +
 +import importlib.metadata
@@ -1864,6 +1867,13 @@ index 0000000..3d72592
 +    files = " ".join(file for file, _text in licences.package_entry("pikepdf").texts)
 +
 +    assert all(name in files for name in ("qpdf", "libjpeg-turbo", "openssl", "zlib"))
++
++
++def test_no_text_of_a_font_that_is_left_out(licences: ModuleType) -> None:
++    files = [file for file, _text in licences.package_entry("reportlab").texts]
++
++    assert len(files) == 1
++    assert not any("DarkGarden" in file for file in files)
 diff --git a/prototype/README.md b/prototype/README.md
 index 819a8fd..d324a34 100644
 --- a/prototype/README.md

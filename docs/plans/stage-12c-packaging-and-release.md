@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12c, packaging and release, with 14 window items that 12b left out |
-| Status | Draft (see [the README](README.md)). Only the owner accepts a plan. The tasks are being written, one milestone at a time |
+| Status | Draft (see [the README](README.md)). Only the owner accepts a plan. All tasks are written; the owner's answers in part 6 are still open |
 | Branch | One branch for each milestone: `feat/package-mN-short-name` |
 | Accepted on | Not yet. The owner accepted the eight milestones and their order on 25 Dec 2026 |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -74,8 +74,8 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 | Pillow stays at 13.0.0: every version up to 13.0.0 has the open alert and no fixed version exists (checked 25 Dec 2026). The app never calls `ImageMath`, the part with the fault. M8 checks again | Planner, 25 Dec 2026 | This table |
 
 - [ ] **S12C-M1-T1: one test for the three version numbers**
-  - **Build:** No code. `tests/test_version.py` reads `[project] version` from `pyproject.toml` with `tomllib`, and compares it with `clause_tracer.__version__` and `clause_tracer_shell.lifecycle.APP_VERSION`.
-  - **Files:** `tests/test_version.py`.
+  - **Build:** No code of the app. Two tests of `test_main.py` had the number `0.0.0` in them; they now take it from the package. `tests/test_version.py` reads `[project] version` from `pyproject.toml` with `tomllib`, and compares it with `clause_tracer.__version__` and `clause_tracer_shell.lifecycle.APP_VERSION`.
+  - **Files:** `tests/test_version.py`, `src/clause_tracer/cli/tests/test_main.py`.
   - **Tests first:** `test_the_three_version_numbers_are_equal`. It passes at once, because all three are `0.0.0`. To see it fail, change `APP_VERSION` to `"0.0.1"`, run it, and change it back.
   - **Done when:** `.venv/bin/uv run pytest tests/test_version.py -q` shows 1 passed.
   - **Rules:** ADR 0009 (the shell and the engine share only the protocol).
@@ -439,8 +439,9 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 | The build makes the licences page from the files that are really in the app. A file that belongs to nobody, a package with no licence text, or a licence that isn't allowed stops the build | Planner, 25 Dec 2026 | S12C-M8-T1; `docs/spec.md` 14.1 row 21 |
 | The parts list (SBOM) comes from the same source, one for each system, because the two apps hold different parts | Planner, 25 Dec 2026 | S12C-M8-T1; [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
 | On Windows, PyInstaller may take Microsoft's files only from Windows itself. In the trial it took 45 of them from the Java folder of GitHub's computer. The files that Windows 11 has itself stay out | Planner, 25 Dec 2026 | S12C-M8-T1 |
+| The list of domain endings inside `tldextract` is under the MPL-2.0, so it has its own entry with its text and its source | Planner, 25 Dec 2026 | S12C-M8-T1 |
 | ReportLab's own fonts stay out of the app. One of them is under the GPL, and the reports use the fonts of `outputs` | Planner, 25 Dec 2026 | S12C-M8-T1 |
-| `pycairo` (LGPL-2.1 or MPL-1.1) comes with PyGObject, and PyInstaller's start program is under the GPL with an exception for built apps. Both are allowed by name | Planner, 25 Dec 2026, for the owner to confirm (question 6) | `docs/testing-strategy.md` section 8 |
+| `pycairo` (LGPL-2.1 or MPL-1.1) comes with PyGObject, and PyInstaller's start program is under the GPL with an exception for built apps. Both are allowed by name | Planner, 25 Dec 2026; the rule is the owner's, so the owner must confirm it (question 9) | `docs/testing-strategy.md` section 8 |
 | No extra tool looks for secrets. GitHub's own scan knows OpenRouter keys, covers the history and stops a push that holds one | Planner, 25 Dec 2026 | `docs/testing-strategy.md` section 8 |
 | `GHSA-rr9w-vmjp-9cg9` (Pillow) is left out of the vulnerability check until Pillow has a fix. It is a crash in `ImageMath`, which the app never calls | Planner, 25 Dec 2026 | S12C-M8-T2 |
 | Each download is built once. The checks and the draft release use those same files, kept on GitHub for one day | Planner, 25 Dec 2026 | S12C-M8-T4; [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
@@ -452,7 +453,7 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
   - **Files:** `installer/licences.py`, `installer/licences/`, `clause-tracer.spec`, `check_app.py`, `scripts/check_licences.py`, `scripts/copy_lint_allow.txt`, `shell/pages/licences.html`, `shell/pages/js/licences.js`, `help.html` and the same two pages of `prototype/`, `docs/spec.md`, `docs/ux-copy.md` 4.18, and their tests.
   - **Tests first:** `installer/tests/test_licences.py`; `shell/page_tests/test_licences_page.py`; two rows in `tests/test_check_licences.py`; `licences.html` in `test_inert.py`.
   - **Done when:** `.venv/bin/uv run pytest installer tests/test_check_licences.py tests/test_shell_pages.py shell/page_tests/test_licences_page.py shell/page_tests/test_help.py -q` shows no failure, and in the workflow `package` the line "every licence is on the page" says PASS on both systems.
-  - **Rules:** [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md); [ADR 0007](../adr/0007-document-reading-stack.md). The words must have the owner's yes first (question 6).
+  - **Rules:** [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md); [ADR 0007](../adr/0007-document-reading-stack.md). The owner must have said yes to the words (question 6) and to the two licences (question 9).
   - **Depends on:** S12C-M7-T4
 
 - [ ] **S12C-M8-T2: the vulnerability check**
@@ -464,7 +465,7 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
   - **Depends on:** S12C-M8-T1
 
 - [ ] **S12C-M8-T3: text at 200%**
-  - **Build:** a test that opens every page on the real engine, with the practice review, at 200% in a window of 1366 px.
+  - **Build:** a test that opens every page on the real engine at 200% in a window of 1366 px. The two check pages and the running page get a draft, the others the practice review. The test fails when a page moves to another one, so it always measures the page that it names.
   - **Files:** `shell/page_tests/test_big_text.py`.
   - **Tests first:** this task is the test. It passes at once, because the pages already fit.
   - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_big_text.py -q` shows 1 passed and 1 skipped. WebKit is skipped because it can't change the size of its window.
@@ -480,7 +481,7 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
   - **Depends on:** S12C-M8-T3
 
 - [ ] **S12C-M8-T5: the mutation report**
-  - **Build:** the settings of `mutmut` in `pyproject.toml`, and `.github/workflows/mutation.yml`, which somebody starts by hand. It changes `core` and the pure rules of `checking`, and keeps the list of the changes that no test noticed.
+  - **Build:** the settings of `mutmut` in `pyproject.toml`, and `.github/workflows/mutation.yml`, which somebody starts by hand. It changes `core` and the pure rules of `checking`, and keeps the list of the changes that no test noticed. In the trial it took 7 minutes and listed 264. The job fails when it tested nothing.
   - **Files:** `pyproject.toml`, `.gitignore`, `.github/workflows/mutation.yml`.
   - **Tests first:** none. It is a report, not a gate.
   - **Done when:** `.venv/bin/uv run pytest tests/test_workflow_pins.py -q` shows no failure. The report itself runs in S12C-M8-T7, because GitHub starts a workflow by hand only when it is on `main`.
@@ -500,9 +501,9 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
   > **WARNING.** A tag, a draft release and an attestation leave the computer, and an attestation can't be taken back. Do each numbered step only after the owner said yes to that step.
 
   1. Set `0.9.0` in `pyproject.toml`, `src/clause_tracer/__init__.py` and `shell/clause_tracer_shell/lifecycle.py`, and run `.venv/bin/uv lock`. Merge it as its own pull request.
-  2. Start the workflow `mutation` on `main`. Write the number of survivors in part 10, and list each survivor in `labels.py` and `quote_check.py`. Do not change code for them: give the list to the owner.
+  2. Start the workflow `mutation` on `main`. Write the number of survivors in part 10, and list each survivor in `labels.py` and `quote_check.py`. Do not change code for them. Give the list to the planner, who tells the owner in plain words what it means.
   3. The owner makes a GPG key with a passphrase on their own computer, and keeps an offline copy. Its address must be the noreply address of GitHub, never a private one. The owner adds the public key to their GitHub account.
-  4. Put the tag `v0.9.0` on the merge commit and push it. Wait until every job of `release` passed.
+  4. Put the tag `v0.9.0` on the merge commit and push it. Wait until every job of `release` passed. If one job fails, stop and tell the planner. Do not move the tag, delete it or use it again: the next try gets a new version number.
   5. Download the draft into an empty folder. Run `sha256sum --check SHA256SUMS`, and `gh attestation verify FILE --repo mohamed-benoughidene/clause-tracer` on each of the three downloads. Stop when one of them reports a problem.
   6. The owner signs that `SHA256SUMS` (`gpg --armor --detach-sign SHA256SUMS`) and adds `SHA256SUMS.asc` to the draft. Then run `gpg --verify SHA256SUMS.asc SHA256SUMS`.
 
@@ -522,14 +523,15 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 
 | # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | The words of a start that fails or waits | M1 | Drafted with M1 | | Owner |
-| 2 | The words of the installer's two refusals | M3 | Drafted with M3 | | Owner |
-| 3 | The expected answers for a box that looks cut | M4 | Drafted with M4 | | Owner (Constitution T11) |
+| 1 | The words of a start that fails or waits | M1 | Yes: [UX copy 4.20](../ux-copy.md), written in S12C-M1-T5 | | Owner |
+| 2 | The words of the installer's two refusals | M3 | Yes: UX copy 4.21, written in S12C-M3-T1 | | Owner |
+| 3 | The expected answers for a box that looks cut | M4 | Yes: the table of S12C-M4-T1, 12 pairs. On 180 public contracts the finder gave no false hint | | Owner (Constitution T11) |
 | 4 | Are the results of the practice review stored or replayed, and does it show in Home, auto-delete and Output? | M6 | Stored in the package. It shows on Home as "Practice review", auto-delete removes it like any review, and Output works without the AI. | | Planner, then owner |
-| 5 | The words of the uninstaller's question | M7 | Drafted with M7 | | Owner |
-| 6 | The words of the licences page and the download page | M8 | Drafted with M8 | | Owner |
-| 7 | The new words of the Contract check and Privacy check screens | M4 | Drafted with M4 (ux-copy 4.4 and 4.5) | | Owner |
-| 8 | The new words of the Rewrite dialog and the playbook editor; and is it right that the switch "Send why notes to the AI" stays without effect until 12d? | M5 | Drafted with M5 (ux-copy). Yes: no real request leaves the app before 12d | | Owner |
+| 5 | The words of the uninstaller's question | M7 | Yes: UX copy 4.21, written in S12C-M7-T4 | | Owner |
+| 6 | The words of the licences page and the download page | M8 | Yes: UX copy 4.18 (S12C-M8-T1) and `installer/release-notes.md` (S12C-M8-T4) | | Owner |
+| 7 | The new words of the Contract check and Privacy check screens | M4 | Yes: UX copy 4.4 and 4.5, written in S12C-M4-T4 and T5 | | Owner |
+| 8 | The new words of the Rewrite dialog and the playbook editor; and is it right that the switch "Send why notes to the AI" stays without effect until 12d? | M5 | Yes to both: UX copy, written in S12C-M5-T3 to T6. No real request leaves the app before 12d | | Owner |
+| 9 | May the Linux app carry `pycairo` (LGPL-2.1 or MPL-1.1), and both apps the start program of PyInstaller (GPL with an exception for built apps)? The licence rule names only `pikepdf` and PyGObject | M8 | Yes. PyGObject does not work without `pycairo`, and the exception of PyInstaller allows an app under any licence | | Owner |
 
 ## 7. Done when
 
