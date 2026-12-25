@@ -380,13 +380,143 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 
 **Result:** The uninstall tests pass on both systems. **Depends on:** M3.
 
-Tasks not written yet.
+#### Decisions used by milestone 7
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| "Delete everything" is in Settings on both systems. The Windows uninstaller asks, "keep" is the default, and a silent uninstall keeps the data. The Linux packages keep the data. The reviews go before their key | Owner, 25 Dec 2026 | Part 1; `docs/spec.md` 8.3 |
+| No test may change the real password store. The adapter refuses it while pytest runs, and a window with `--data-dir` has keys of its own (`serve --separate-keys`) | Planner, 25 Dec 2026 | S12C-M7-T1 |
+| A folder that was made with `--data-dir` before this change does not open again: its key had the shared name. Only test folders are of that kind | Planner, 25 Dec 2026 | This table |
+| "Remove key" does not stop a review that runs. Its next call fails as "no key", and it can be resumed | Planner, 25 Dec 2026 | S12C-M7-T2 |
+| The foot of the sidebar shows the real state of the key and of private mode. Until now it always said "OpenRouter key saved" and "Private mode: On" | Planner, 25 Dec 2026 | S12C-M7-T2 |
+| Deleting needs no passphrase and opens no review, so it also works on a damaged store. Only files with the app's own names go, never a whole folder, because the user can pick the folder | Planner, 25 Dec 2026 | S12C-M7-T3 |
+| The default folder is cleaned too, when the settings name another one. An older folder that nothing names can't be found. Its reviews can't be read any more, because the key is gone | Planner, 25 Dec 2026 | S12C-M7-T3 |
+| After "Delete everything" the engine ends and the page asks the user to close the window. A new engine would at once make a new store and a new key. The deck had a toast there | Planner, 25 Dec 2026; the words are for the owner (question 5) | S12C-M7-T3; `docs/ux-copy.md` 4.14 |
+| The uninstaller starts the app with `delete-everything --yes`, because only the app knows every place of its data. The word works only in the installed app. When it fails, the uninstall stops, so the user keeps the tool that can delete | Planner, 25 Dec 2026 | S12C-M7-T4 |
+
+> **WARNING.** "Delete everything" and "Remove key" delete real data. Run the tests of this milestone only with pytest. Never start the installed app, `erase_command.py` or `installer/check_setup.py` on a computer that holds real reviews: those reviews can't be read again without their key.
+
+- [ ] **S12C-M7-T1: keep tests and separate folders away from the real keys**
+  - **Build:** `KeyringSecretStore` refuses `put_secret` and `delete_secret` on the real entries while `PYTEST_CURRENT_TEST` is set; a child process inherits it. `SEPARATE_SERVICE_PREFIX` names the entries of a separate folder. `serve --separate-keys` uses it, and the window passes it with `--data-dir`. `CliEnv` gets `password_prefix` and `default_data_dir`; only the real start of the program fills the second one.
+  - **Files:** `adapters/keyring/store.py`, `adapters/keyring/__init__.py`, `cli/env.py`, `cli/engine.py`, `cli/_wiring.py`, `cli/__main__.py`, `cli/serve/command.py`, `cli/serve/threads.py`, `shell/clause_tracer_shell/lifecycle.py`, and their tests.
+  - **Tests first:** `test_a_test_can_never_change_the_real_entries` and `test_a_separate_store_has_its_own_entries`, both on a stand-in store.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/adapters/tests/test_keyring_store.py shell/clause_tracer_shell/tests/test_lifecycle.py tests/protocol/test_stdout_clean.py -q` shows no failure. Do not start T2 before this.
+  - **Rules:** Constitution S8; ADR 0006.
+  - **Depends on:** S12C-M6-T4
+
+- [ ] **S12C-M7-T2: remove the key**
+  - **Build:** the request `remove_key`. `get_settings` also gives `has_key`. Settings shows Remove only when a key is saved, and asks first. `bridge.js` writes the two lines at the foot of the sidebar on every page.
+  - **Files:** `cli/serve/handlers_data.py`, `methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/settings.html`, `shell/pages/js/bridge.js`, `settings.js`, `words.js`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `docs/ux-copy.md`, and their tests.
+  - **Tests first:** `test_a_removed_key_is_gone_and_a_second_remove_does_nothing`; `test_a_key_is_saved_then_removed` (contract); two tests in `shell/page_tests/test_settings.py`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/serve/tests/test_handlers_data.py tests/protocol/test_contract_data.py shell/page_tests/test_settings.py shell/page_tests/test_bridge.py -q` shows no failure, on Chromium and WebKit.
+  - **Rules:** AGENTS.md ("Words on screen").
+  - **Depends on:** S12C-M7-T1
+
+- [ ] **S12C-M7-T3: delete everything**
+  - **Build:** `cli/erase.py`: `erase_everything` takes every engine lock and asks the password store for its state, and only then deletes: the reviews, the logs, both keys, the settings. It reads each key back. `EraseFailed` names what is left. The request `delete_everything` answers, then the engine ends. Settings asks first, and its last words stay on the page.
+  - **Files:** `cli/erase.py`, `cli/erase_command.py`, `cli/engine_lock.py`, `cli/serve/handlers_data.py`, `methods.py`, `session.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/settings.html`, `shell/pages/js/settings.js`, `words.js`, `prototype/settings.html`, `prototype/states.html`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `docs/ux-copy.md`, and their tests.
+  - **Tests first:** `cli/tests/test_erase.py`, in temporary folders and with a password store in memory; two tests in `test_handlers_data.py`; `test_delete_everything_answers_then_the_engine_ends` (contract); three tests in `shell/page_tests/test_settings.py`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli/tests/test_erase.py src/clause_tracer/cli/serve/tests tests/protocol/test_contract_data.py shell/clause_tracer_shell shell/page_tests/test_settings.py -q` shows no failure, on Chromium and WebKit.
+  - **Rules:** Spec 8.3; the warning above.
+  - **Depends on:** S12C-M7-T2
+
+- [ ] **S12C-M7-T4: the uninstaller's question**
+  - **Build:** `entry.py` runs `delete-everything --yes`. `CurUninstallStepChanged` in `clause-tracer.iss` asks after the check for an open app and before the first file goes. `check_setup.py` uses the app, uninstalls it silently and expects the data to stay; then it installs again, answers the question with "Delete everything" and expects no folder, no data and no key. `check_in_container.sh` runs the deletion on Linux. Help says what an uninstall keeps.
+  - **Files:** `installer/entry.py`, `clause-tracer.iss`, `check_setup.py`, `check_in_container.sh`, `README.md`, `installer/tests/`, `shell/pages/help.html`, `prototype/help.html`, `docs/spec.md`, `docs/ux-copy.md`.
+  - **Tests first:** the new row of `test_the_first_word_picks_the_part`; `test_a_silent_uninstall_asks_nothing_and_keeping_is_the_default`; `test_the_words_are_those_of_the_deck` counts nine texts.
+  - **Done when:** `.venv/bin/uv run pytest installer -q` shows no failure, and the workflow `package` passes on the pull request: "a silent uninstall keeps the data" and "the uninstaller deletes when asked" say PASS.
+  - **Rules:** ADR 0009. The words must have the owner's yes first (question 5).
+  - **Depends on:** S12C-M7-T3
 
 ### M8: Licences and the draft release
 
 **Result:** The draft release `0.9.0` is on GitHub, signed by the owner, and the final test passed on that exact build. **Depends on:** M1 to M7.
 
-Tasks not written yet.
+#### Decisions used by milestone 8
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| The build makes the licences page from the files that are really in the app. A file that belongs to nobody, a package with no licence text, or a licence that isn't allowed stops the build | Planner, 25 Dec 2026 | S12C-M8-T1; `docs/spec.md` 14.1 row 21 |
+| The parts list (SBOM) comes from the same source, one for each system, because the two apps hold different parts | Planner, 25 Dec 2026 | S12C-M8-T1; [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
+| On Windows, PyInstaller may take Microsoft's files only from Windows itself. In the trial it took 45 of them from the Java folder of GitHub's computer. The files that Windows 11 has itself stay out | Planner, 25 Dec 2026 | S12C-M8-T1 |
+| ReportLab's own fonts stay out of the app. One of them is under the GPL, and the reports use the fonts of `outputs` | Planner, 25 Dec 2026 | S12C-M8-T1 |
+| `pycairo` (LGPL-2.1 or MPL-1.1) comes with PyGObject, and PyInstaller's start program is under the GPL with an exception for built apps. Both are allowed by name | Planner, 25 Dec 2026, for the owner to confirm (question 6) | `docs/testing-strategy.md` section 8 |
+| No extra tool looks for secrets. GitHub's own scan knows OpenRouter keys, covers the history and stops a push that holds one | Planner, 25 Dec 2026 | `docs/testing-strategy.md` section 8 |
+| `GHSA-rr9w-vmjp-9cg9` (Pillow) is left out of the vulnerability check until Pillow has a fix. It is a crash in `ImageMath`, which the app never calls | Planner, 25 Dec 2026 | S12C-M8-T2 |
+| Each download is built once. The checks and the draft release use those same files, kept on GitHub for one day | Planner, 25 Dec 2026 | S12C-M8-T4; [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
+| The workflow makes only a draft. The owner signs `SHA256SUMS` on their own computer, so no signing key is on GitHub | Planner, 25 Dec 2026 | S12C-M8-T4, T7 |
+| The compact navigation for big text stays open. This stage only proves that no page is too wide | Owner, 14 Nov 2026 (the rule); planner (the limit of the task) | `docs/spec.md` 13 |
+
+- [ ] **S12C-M8-T1: the licences**
+  - **Build:** `installer/licences.py` finds the package of every file in the app, checks its licence, and writes the list into `licences.html` and each text into the folder `licences/` of the app. The page is reached from Help; a link to a source opens after the usual warning. It also writes the SBOM of the system into `dist/`. `clause-tracer.spec` calls it, drops ReportLab's fonts, and looks for Microsoft's files only in Windows. `check_app.py` checks the result in the built app.
+  - **Files:** `installer/licences.py`, `installer/licences/`, `clause-tracer.spec`, `check_app.py`, `scripts/check_licences.py`, `scripts/copy_lint_allow.txt`, `shell/pages/licences.html`, `shell/pages/js/licences.js`, `help.html` and the same two pages of `prototype/`, `docs/spec.md`, `docs/ux-copy.md` 4.18, and their tests.
+  - **Tests first:** `installer/tests/test_licences.py`; `shell/page_tests/test_licences_page.py`; two rows in `tests/test_check_licences.py`; `licences.html` in `test_inert.py`.
+  - **Done when:** `.venv/bin/uv run pytest installer tests/test_check_licences.py tests/test_shell_pages.py shell/page_tests/test_licences_page.py shell/page_tests/test_help.py -q` shows no failure, and in the workflow `package` the line "every licence is on the page" says PASS on both systems.
+  - **Rules:** [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md); [ADR 0007](../adr/0007-document-reading-stack.md). The words must have the owner's yes first (question 6).
+  - **Depends on:** S12C-M7-T4
+
+- [ ] **S12C-M8-T2: the vulnerability check**
+  - **Build:** `.github/workflows/vulnerabilities.yml` runs `pip-audit` on the exported lock file, on Linux and Windows, on every change and each Monday.
+  - **Files:** `.github/workflows/vulnerabilities.yml`.
+  - **Tests first:** none. The workflow is the check, and `tests/test_workflow_pins.py` covers its pins.
+  - **Done when:** both jobs pass on the pull request. If a job names another vulnerability than the one above, stop and tell the owner. Do not add it to the command.
+  - **Rules:** `docs/testing-strategy.md` sections 8 and 12.
+  - **Depends on:** S12C-M8-T1
+
+- [ ] **S12C-M8-T3: text at 200%**
+  - **Build:** a test that opens every page on the real engine, with the practice review, at 200% in a window of 1366 px.
+  - **Files:** `shell/page_tests/test_big_text.py`.
+  - **Tests first:** this task is the test. It passes at once, because the pages already fit.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_big_text.py -q` shows 1 passed and 1 skipped. WebKit is skipped because it can't change the size of its window.
+  - **Rules:** Spec 14.4.
+  - **Depends on:** S12C-M8-T2
+
+- [ ] **S12C-M8-T4: the draft release**
+  - **Build:** `package.yml` builds each download once and hands it to the jobs that check it. `release.yml` starts on a version tag: it compares the tag with the version of the app, runs `package.yml`, and `release_files.py` gathers the three downloads, the two SBOMs, the source archive of `pikepdf` and `SHA256SUMS`. The last job alone may write: it attests the files and makes the draft.
+  - **Files:** `.github/workflows/package.yml`, `.github/workflows/release.yml`, `installer/release_files.py`, `installer/release-notes.md`, `tests/test_workflow_pins.py`, `installer/tests/test_release_files.py`.
+  - **Tests first:** `installer/tests/test_release_files.py`.
+  - **Done when:** `.venv/bin/uv run pytest installer tests/test_workflow_pins.py -q` shows no failure, and every job of `package` passes on the pull request. Do not push a tag.
+  - **Rules:** ADR 0014; ADR 0016. The words of `release-notes.md` must have the owner's yes first (question 6).
+  - **Depends on:** S12C-M8-T3
+
+- [ ] **S12C-M8-T5: the mutation report**
+  - **Build:** the settings of `mutmut` in `pyproject.toml`, and `.github/workflows/mutation.yml`, which somebody starts by hand. It changes `core` and the pure rules of `checking`, and keeps the list of the changes that no test noticed.
+  - **Files:** `pyproject.toml`, `.gitignore`, `.github/workflows/mutation.yml`.
+  - **Tests first:** none. It is a report, not a gate.
+  - **Done when:** `.venv/bin/uv run pytest tests/test_workflow_pins.py -q` shows no failure. The report itself runs in S12C-M8-T7, because GitHub starts a workflow by hand only when it is on `main`.
+  - **Rules:** `docs/testing-strategy.md` section 8. Do not install `mutmut` in the project.
+  - **Depends on:** S12C-M8-T4
+
+- [ ] **S12C-M8-T6: the documents of the release**
+  - **Build:** ADR 0009 and ADR 0014 say what is built; the Spec, the system design and the testing strategy close their open points; `installer/README.md` says how to make a release.
+  - **Files:** `docs/`, `installer/README.md`, `scripts/README.md`.
+  - **Tests first:** none.
+  - **Done when:** `.venv/bin/uv run python scripts/copy_lint.py` shows `0 FAIL`.
+  - **Rules:** `WRITING_DOCS.md` section 9.
+  - **Depends on:** S12C-M8-T5
+
+- [ ] **S12C-M8-T7: version 0.9.0, the draft and the final test** (gated: the owner takes part)
+
+  > **WARNING.** A tag, a draft release and an attestation leave the computer, and an attestation can't be taken back. Do each numbered step only after the owner said yes to that step.
+
+  1. Set `0.9.0` in `pyproject.toml`, `src/clause_tracer/__init__.py` and `shell/clause_tracer_shell/lifecycle.py`, and run `.venv/bin/uv lock`. Merge it as its own pull request.
+  2. Start the workflow `mutation` on `main`. Write the number of survivors in part 10, and list each survivor in `labels.py` and `quote_check.py`. Do not change code for them: give the list to the owner.
+  3. The owner makes a GPG key with a passphrase on their own computer, and keeps an offline copy. Its address must be the noreply address of GitHub, never a private one. The owner adds the public key to their GitHub account.
+  4. Put the tag `v0.9.0` on the merge commit and push it. Wait until every job of `release` passed.
+  5. Download the draft into an empty folder. Run `sha256sum --check SHA256SUMS`, and `gh attestation verify FILE --repo mohamed-benoughidene/clause-tracer` on each of the three downloads. Stop when one of them reports a problem.
+  6. The owner signs that `SHA256SUMS` (`gpg --armor --detach-sign SHA256SUMS`) and adds `SHA256SUMS.asc` to the draft. Then run `gpg --verify SHA256SUMS.asc SHA256SUMS`.
+
+  - **Done when:** all jobs of `release` passed on the tag, which is the final test on that exact build, and the three commands of steps 5 and 6 report no problem. The draft stays a draft: the public release is stage 12d.
+  - **Rules:** ADR 0014. Leave the old drafts `v0.1.1`, `v0.1.2` and `v0.2.0` alone.
+  - **Depends on:** S12C-M8-T6
+
+- [ ] **S12C-M8-T8: close the stage**
+  - **Build:** follow "When the stage is done" in [the README](README.md).
+  - **Files:** this plan, `AGENTS.md`, `README.md`, `docs/plans/README.md`, `docs/testing-strategy.md` section 13.
+  - **Tests first:** none.
+  - **Done when:** every box of part 7 is ticked, and the owner was told.
+  - **Rules:** `WRITING_DOCS.md`.
+  - **Depends on:** S12C-M8-T7
 
 ## 6. Open questions
 

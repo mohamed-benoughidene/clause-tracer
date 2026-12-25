@@ -230,7 +230,7 @@ The `Depends:` line of the real app differs from the trial line above. The curre
 
 ## Amendment (25 Dec 2026): the oldest supported Windows
 
-The owner decided on 25 Dec 2026 that version 1 supports **Windows 11 only**. The installer refuses an older version and says why (Inno Setup `MinVersion=10.0.22000`). The reasons: the evaluation machine above is Windows 11, and the CI machine is a server edition, so nothing in the plan can prove Windows 10. Microsoft ended normal support for Windows 10 on 14 Oct 2025. Windows 10 22H2 can be added later if a machine to test it on becomes available.
+The owner decided on 25 Dec 2026 that version 1 supports **Windows 11 only**. The installer refuses an older version and says why (a check of the build number in the setup script, because `MinVersion` would show Inno Setup's own words). The reasons: the evaluation machine above is Windows 11, and the CI machine is a server edition, so nothing in the plan can prove Windows 10. Microsoft ended normal support for Windows 10 on 14 Oct 2025. Windows 10 22H2 can be added later if a machine to test it on becomes available.
 
 ## Amendment (25 Dec 2026): the installer only checks for WebView2
 

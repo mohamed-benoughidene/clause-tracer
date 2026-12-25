@@ -1,0 +1,38 @@
+diff --git a/.github/workflows/vulnerabilities.yml b/.github/workflows/vulnerabilities.yml
+new file mode 100644
+index 0000000..1ec5257
+--- /dev/null
++++ b/.github/workflows/vulnerabilities.yml
+@@ -0,0 +1,32 @@
++# Looks for known vulnerabilities in the packages of uv.lock (docs/testing-strategy.md section 8).
++name: vulnerabilities
++on:
++  push:
++    branches: [main]
++  pull_request:
++  schedule:
++    - cron: "0 6 * * 1"
++  workflow_dispatch:
++permissions:
++  contents: read
++jobs:
++  lock-file:
++    # Each system has packages that the other one leaves out.
++    strategy:
++      fail-fast: false
++      matrix:
++        os: [ubuntu-latest, windows-2025]
++    runs-on: ${{ matrix.os }}
++    timeout-minutes: 10
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
++        with:
++          python-version: "3.12"
++      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
++        with:
++          python-version: "3.12"
++      - run: uv export --locked --no-default-groups --group shell --group shell-linux --group package --no-emit-project --format requirements.txt --output-file runtime.txt
++      # GHSA-rr9w-vmjp-9cg9 (Pillow up to 13.0.0) has no fixed version yet. It is a
++      # crash in ImageMath, which the app never calls. Take the word away when Pillow has a fix.
++      - run: uv tool run --python 3.12 pip-audit@2.10.1 --disable-pip --require-hashes --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9 -r runtime.txt

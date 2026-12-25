@@ -45,6 +45,19 @@ index 8de82a4..ad873e1 100644
            <li><a href="review.html?state=rewrite-failed#rewrite">Rewrite failed its quote check, save as unsure</a></li>
            <li><a href="review.html#suggestions">Suggestions</a></li>
          </ul>
+diff --git a/shell/page_tests/test_journey_output.py b/shell/page_tests/test_journey_output.py
+index 24234c7..ba714a9 100644
+--- a/shell/page_tests/test_journey_output.py
++++ b/shell/page_tests/test_journey_output.py
+@@ -172,7 +172,7 @@ def test_journey_output_real_engine(page: Page, fake: Any, tmp_path: Path) -> No
+             "get_review_view": _view(review),
+             "restore_text": {"texts": ["New wording"]},
+             "rewrite_clause": {
+-                "result": "saved",
++                "result": "rewritten",
+                 "suggestion": {
+                     "clause_id": review["review"]["derived"]["split"][0]["id"],
+                     "after": {"text": "New wording", "written_by": "ai"},
 diff --git a/shell/page_tests/test_output_rewrite.py b/shell/page_tests/test_output_rewrite.py
 index c0ede49..0afddd0 100644
 --- a/shell/page_tests/test_output_rewrite.py

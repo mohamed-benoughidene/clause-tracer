@@ -102,6 +102,23 @@ index 1a33ddf..9adeb27 100644
  def test_resume_goes_to_running_with_the_saved_position(
      page: Page, fake: Any, pages_root: Path
  ) -> None:
+diff --git a/shell/page_tests/test_tabs.py b/shell/page_tests/test_tabs.py
+index d12cb55..1d5c760 100644
+--- a/shell/page_tests/test_tabs.py
++++ b/shell/page_tests/test_tabs.py
+@@ -72,9 +72,10 @@ def test_delete_review_drops_the_tab(page: Page, fake: Any) -> None:
+     reviews = json.loads((FIXTURES / "list_reviews.json").read_text(encoding="utf-8"))
+     fake(page, {"list_reviews": reviews, "tabs": TABS}, [])
+     page.goto(HOME)
+-    page.wait_for_selector('tr[data-group="done"] [data-act="delete"]')
+ 
+-    page.click('tr[data-group="done"] [data-act="delete"]')
++    page.click('tr[data-group="done"] [data-menu="row-menu"]')
++    page.click('#row-menu [data-act="delete"]')
++    page.click('[data-act="confirm-delete"]')
+     page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'close_tab')")
+ 
+     review_id = reviews["reviews"][0]["review_id"]
 diff --git a/shell/pages/home.html b/shell/pages/home.html
 index aeaf75a..b5a2b77 100644
 --- a/shell/pages/home.html

@@ -111,4 +111,4 @@ The owner decided on 25 Dec 2026:
 
 - **The signing key stays on the owner's computer**, with a passphrase and an offline copy. It is never stored on GitHub. GitHub builds a draft release. The owner checks the build attestation, signs `SHA256SUMS`, attaches the signature and then publishes. The public key carries GitHub's no-reply address.
 - **Releases are on GitHub Releases of this repository.** The draft is version `0.9.0` and the first public release is `1.0.0`.
-- **The SBOM lists only what ships.** It is made from an environment that holds only the shipped packages. The C libraries inside them, such as SQLCipher and OpenSSL, are added from a checked list.
+- **The SBOM lists only what ships.** It is made from an environment that holds only the shipped packages. The C libraries inside them, such as SQLCipher and OpenSSL, are added from a checked list. (Planner, 25 Dec 2026: the build makes it from the files that are really in the app, one list for each system. A file that belongs to nobody stops the build.)

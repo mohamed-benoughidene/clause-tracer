@@ -1,0 +1,373 @@
+diff --git a/shell/README.md b/shell/README.md
+index f11c857..09caf96 100644
+--- a/shell/README.md
++++ b/shell/README.md
+@@ -24,7 +24,7 @@ To open the window on saved replies (Linux; pywebview's GTK window needs the sys
+ .venv/bin/uv run --group shell python -m clause_tracer_shell --saved-replies FILE --data-dir DIR
+ ```
+ 
+-`--saved-replies FILE` runs the engine on saved replies, and sending stays closed. `--data-dir DIR` keeps the app's data in that folder. Without `--saved-replies` the window runs and sending stays closed too.
++`--saved-replies FILE` runs the engine on saved replies, and sending stays closed. `--data-dir DIR` keeps the app's data in that folder, with keys of its own in the password store (`clause-tracer-separate`), so it never touches your real reviews or keys. Without `--saved-replies` the window runs and sending stays closed too.
+ 
+ The window job (`.github/workflows/window.yml`) runs on each pull request that changes the shell, the `serve` command or `pyproject.toml`, and on `main` after a merge.
+ 
+diff --git a/shell/clause_tracer_shell/lifecycle.py b/shell/clause_tracer_shell/lifecycle.py
+index a0774d4..d44c132 100644
+--- a/shell/clause_tracer_shell/lifecycle.py
++++ b/shell/clause_tracer_shell/lifecycle.py
+@@ -74,6 +74,8 @@ def engine_command(
+         command.extend(["--saved-replies", str(saved_replies)])
+     if data_dir is None:
+         return command, None
++    # A folder of its own has keys of its own, so it never changes the ones of the real reviews.
++    command.append("--separate-keys")
+     _write_settings(data_dir, saved_replies=saved_replies is not None)
+     return command, _process_env(data_dir)
+ 
+diff --git a/shell/clause_tracer_shell/tests/test_lifecycle.py b/shell/clause_tracer_shell/tests/test_lifecycle.py
+index b4b95af..f7af277 100644
+--- a/shell/clause_tracer_shell/tests/test_lifecycle.py
++++ b/shell/clause_tracer_shell/tests/test_lifecycle.py
+@@ -67,8 +67,9 @@ def test_command_with_saved_replies(tmp_path: Path) -> None:
+ def test_data_dir_writes_the_settings_file_and_the_environment(tmp_path: Path) -> None:
+     replies = tmp_path / "saved-replies.json"
+ 
+-    _command, env = engine_command(replies, tmp_path)
++    command, env = engine_command(replies, tmp_path)
+ 
++    assert command[-1] == "--separate-keys"
+     assert env is not None
+     assert env["XDG_CONFIG_HOME"] == str(tmp_path / "config")
+     assert env["XDG_DATA_HOME"] == str(tmp_path)
+diff --git a/src/clause_tracer/adapters/keyring/README.md b/src/clause_tracer/adapters/keyring/README.md
+index 6f23c22..bb44b67 100644
+--- a/src/clause_tracer/adapters/keyring/README.md
++++ b/src/clause_tracer/adapters/keyring/README.md
+@@ -15,7 +15,7 @@ Calls from `cli`, shaped by the `SecretStore` port in `core`.
+ - `new_master_key() -> bytes` returns 32 bytes; `new_salt() -> bytes` returns 16 bytes.
+ - `encode_master_key(key) -> str` returns 64 lower-case hex characters; `decode_master_key(text) -> bytes` reads them back.
+ - `wrap_master_key(master_key, passphrase, salt) -> PassphraseWrap` and `unwrap_master_key(wrap, passphrase) -> bytes` use Argon2id (64 MiB, 3 passes, 4 lanes) and AES key wrap. `MASTER_KEY_ID` is `"master-key"`; the Argon2id settings are the constants `ARGON2_MEMORY_COST_KIB`, `ARGON2_ITERATIONS` and `ARGON2_LANES`.
+-- Further constants: `MASTER_KEY_BYTES` (32), `SALT_BYTES` (16), `WINDOWS_CREDENTIAL_LIMIT_BYTES` (2,560), `DEFAULT_SERVICE_PREFIX` (`"clause-tracer"`) and `STATE_PROBE_ID` (`"state-probe"`, the id that `state()` reads to ask whether the store answers).
++- Further constants: `MASTER_KEY_BYTES` (32), `SALT_BYTES` (16), `WINDOWS_CREDENTIAL_LIMIT_BYTES` (2,560), `DEFAULT_SERVICE_PREFIX` (`"clause-tracer"`), `SEPARATE_SERVICE_PREFIX` (`"clause-tracer-separate"`, for a data folder of its own) and `STATE_PROBE_ID` (`"state-probe"`, the id that `state()` reads to ask whether the store answers).
+ 
+ ## Output shape
+ A secret is a `str`, or `None` when nothing is stored. `state()` returns `KeyStoreState.READY`, `ABSENT` or `LOCKED`. A wrap is a `PassphraseWrap` from `core`; its wrapped key is 40 bytes. The master key is always 32 bytes. The adapter never saves a secret in plain text.
+@@ -24,6 +24,7 @@ A secret is a `str`, or `None` when nothing is stored. `state()` returns `KeySto
+ - `SecretStoreUnavailableError` with `context["provider_id"]` and `context["reason"]`: `"locked"` when the user closed the unlock window or the window that creates a first password store (N13a; owner, 4 Dec 2026), `"absent"` when no password store answers on this computer, `"failed"` for anything else. The adapter never falls back to a passphrase by itself.
+ - `WrongPassphraseError` when the passphrase does not unwrap the master key; a damaged wrapped key looks the same (C7-02).
+ - `StorageCorruptError` with `context["part"] == "master_key"` when the saved master key text is not 64 lower-case hex characters.
++- `RuntimeError("a test must not change the real password store")` from `put_secret` and `delete_secret`, when pytest runs and the store is the real one with the default prefix.
+ - `ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")` on every system, and `ValueError("the passphrase is empty")`, `ValueError("the passphrase is not valid text")` and `ValueError("a master key is 32 bytes")`.
+ 
+ ## Known limits
+diff --git a/src/clause_tracer/adapters/keyring/__init__.py b/src/clause_tracer/adapters/keyring/__init__.py
+index 7c7550b..ee595c2 100644
+--- a/src/clause_tracer/adapters/keyring/__init__.py
++++ b/src/clause_tracer/adapters/keyring/__init__.py
+@@ -20,6 +20,7 @@ from clause_tracer.adapters.keyring.master_key import (
+ from clause_tracer.adapters.keyring.memory_backend import InMemoryPasswordBackend
+ from clause_tracer.adapters.keyring.store import (
+     DEFAULT_SERVICE_PREFIX,
++    SEPARATE_SERVICE_PREFIX,
+     STATE_PROBE_ID,
+     WINDOWS_CREDENTIAL_LIMIT_BYTES,
+     KeyringSecretStore,
+@@ -38,6 +39,7 @@ __all__: list[str] = [
+     "MASTER_KEY_ID",
+     "PasswordBackend",
+     "SALT_BYTES",
++    "SEPARATE_SERVICE_PREFIX",
+     "STATE_PROBE_ID",
+     "WINDOWS_CREDENTIAL_LIMIT_BYTES",
+     "decode_master_key",
+diff --git a/src/clause_tracer/adapters/keyring/store.py b/src/clause_tracer/adapters/keyring/store.py
+index 9201e35..ee15bd6 100644
+--- a/src/clause_tracer/adapters/keyring/store.py
++++ b/src/clause_tracer/adapters/keyring/store.py
+@@ -1,5 +1,6 @@
+ """Fit the system password store to the SecretStore port (S6-M2-T4)."""
+ 
++import os
+ import sys
+ from typing import NoReturn, Protocol
+ 
+@@ -15,6 +16,7 @@ from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
+ 
+ WINDOWS_CREDENTIAL_LIMIT_BYTES = 2560
+ DEFAULT_SERVICE_PREFIX = "clause-tracer"
++SEPARATE_SERVICE_PREFIX = "clause-tracer-separate"
+ STATE_PROBE_ID = "state-probe"
+ _SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"
+ 
+@@ -103,6 +105,7 @@ class KeyringSecretStore:
+     ) -> None:
+         self._service_prefix = service_prefix
+         self._backend = pinned_backend() if backend is None else backend
++        self._holds_the_real_entries = backend is None and service_prefix == DEFAULT_SERVICE_PREFIX
+ 
+     @property
+     def backend(self) -> PasswordBackend:
+@@ -120,6 +123,7 @@ class KeyringSecretStore:
+         """Store one secret, deleting the old copy first."""
+         if len(secret.encode("utf-16-le")) > WINDOWS_CREDENTIAL_LIMIT_BYTES:
+             raise ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")
++        self._refuse_in_a_test()
+         service = self._service(provider_id)
+         try:
+             self._backend.delete_password(service, provider_id)
+@@ -134,6 +138,7 @@ class KeyringSecretStore:
+ 
+     def delete_secret(self, provider_id: str) -> None:
+         """Remove one secret; a missing id does nothing (I8)."""
++        self._refuse_in_a_test()
+         try:
+             self._backend.delete_password(self._service(provider_id), provider_id)
+         except PasswordDeleteError:
+@@ -158,6 +163,15 @@ class KeyringSecretStore:
+             raise
+         return KeyStoreState.READY
+ 
++    def _refuse_in_a_test(self) -> None:
++        """Stop a test that would change the real entries of the person who runs it.
++
++        Without the master key, no saved review of that person can be read again. pytest sets
++        this variable, and a program that a test starts inherits it.
++        """
++        if self._holds_the_real_entries and "PYTEST_CURRENT_TEST" in os.environ:
++            raise RuntimeError("a test must not change the real password store")
++
+     def _service(self, provider_id: str) -> str:
+         return f"{self._service_prefix}:{provider_id}"
+ 
+diff --git a/src/clause_tracer/adapters/tests/test_keyring_store.py b/src/clause_tracer/adapters/tests/test_keyring_store.py
+index cf82884..b745943 100644
+--- a/src/clause_tracer/adapters/tests/test_keyring_store.py
++++ b/src/clause_tracer/adapters/tests/test_keyring_store.py
+@@ -12,7 +12,11 @@ from keyring.errors import KeyringLocked, PasswordDeleteError
+ 
+ from clause_tracer.adapters.keyring import KeyringSecretStore, pinned_backend
+ from clause_tracer.adapters.keyring.memory_backend import InMemoryPasswordBackend
+-from clause_tracer.adapters.keyring.store import DEFAULT_SERVICE_PREFIX, STATE_PROBE_ID
++from clause_tracer.adapters.keyring.store import (
++    DEFAULT_SERVICE_PREFIX,
++    SEPARATE_SERVICE_PREFIX,
++    STATE_PROBE_ID,
++)
+ from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
+ 
+ PROVIDER_ID = "openrouter"
+@@ -287,3 +291,30 @@ def test_never_asks_keyring_to_find_a_backend(monkeypatch: pytest.MonkeyPatch) -
+     store = KeyringSecretStore(backend=InMemoryPasswordBackend())
+     store.put_secret(PROVIDER_ID, "sk-test")
+     assert store.get_secret(PROVIDER_ID) == "sk-test"
++
++
++def test_a_test_can_never_change_the_real_entries(monkeypatch: pytest.MonkeyPatch) -> None:
++    recorder = InMemoryPasswordBackend()
++    recorder.set_password("clause-tracer:openrouter", PROVIDER_ID, "the real key")
++    monkeypatch.setattr("clause_tracer.adapters.keyring.store.pinned_backend", lambda: recorder)
++    real = KeyringSecretStore()
++
++    with pytest.raises(RuntimeError, match="real password store"):
++        real.delete_secret(PROVIDER_ID)
++    with pytest.raises(RuntimeError, match="real password store"):
++        real.put_secret(PROVIDER_ID, "sk-test")
++
++    assert real.get_secret(PROVIDER_ID) == "the real key"
++
++
++def test_a_separate_store_has_its_own_entries(monkeypatch: pytest.MonkeyPatch) -> None:
++    recorder = InMemoryPasswordBackend()
++    recorder.set_password("clause-tracer:openrouter", PROVIDER_ID, "the real key")
++    monkeypatch.setattr("clause_tracer.adapters.keyring.store.pinned_backend", lambda: recorder)
++    separate = KeyringSecretStore(service_prefix=SEPARATE_SERVICE_PREFIX)
++
++    separate.put_secret(PROVIDER_ID, "sk-test")
++    separate.delete_secret(PROVIDER_ID)
++
++    assert separate.get_secret(PROVIDER_ID) is None
++    assert recorder.get_password("clause-tracer:openrouter", PROVIDER_ID) == "the real key"
+diff --git a/src/clause_tracer/cli/__main__.py b/src/clause_tracer/cli/__main__.py
+index f3764d8..ae5886b 100644
+--- a/src/clause_tracer/cli/__main__.py
++++ b/src/clause_tracer/cli/__main__.py
+@@ -50,7 +50,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
+         parser.print_help()
+         return 0
+     if args.command == "serve":
+-        return serve(env, saved_replies=args.saved_replies)
++        return serve(env, saved_replies=args.saved_replies, separate_keys=args.separate_keys)
+     chosen = env or build_cli_env()
+     review_id = ReviewId(getattr(args, "review", None) or "")
+     try:
+@@ -210,6 +210,7 @@ def _parser() -> argparse.ArgumentParser:
+     serve_command = commands.add_parser("serve")
+     serve_command.add_argument("--stdio", action="store_true", required=True)
+     serve_command.add_argument("--saved-replies", type=Path, default=None)
++    serve_command.add_argument("--separate-keys", action="store_true")
+     return parser
+ 
+ 
+diff --git a/src/clause_tracer/cli/_wiring.py b/src/clause_tracer/cli/_wiring.py
+index aaf0707..a34b3a3 100644
+--- a/src/clause_tracer/cli/_wiring.py
++++ b/src/clause_tracer/cli/_wiring.py
+@@ -17,7 +17,7 @@ from clause_tracer.cli.events import EventSink
+ from clause_tracer.cli.keys import terminal_passphrase, terminal_yes_no
+ from clause_tracer.cli.pipeline import ai_input_classes
+ from clause_tracer.cli.runner import RunDeps
+-from clause_tracer.cli.settings_file import fixed_settings, settings_path
++from clause_tracer.cli.settings_file import default_data_dir, fixed_settings, settings_path
+ from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
+ 
+ 
+@@ -105,6 +105,7 @@ def build_cli_env() -> CliEnv:
+     _reconfigure(sys.stdin, encoding="utf-8")
+     return CliEnv(
+         settings_path=settings_path(),
++        default_data_dir=default_data_dir(),
+         clock=SystemClock(),
+         password_backend=None,
+         ask_passphrase=terminal_passphrase,
+diff --git a/src/clause_tracer/cli/engine.py b/src/clause_tracer/cli/engine.py
+index 3b5437a..e49d7f6 100644
+--- a/src/clause_tracer/cli/engine.py
++++ b/src/clause_tracer/cli/engine.py
+@@ -80,6 +80,12 @@ class Engine:
+         return self.opened.store
+ 
+ 
++def keyring_store_of(env: CliEnv) -> KeyringSecretStore:
++    """The password store of this environment, with its own entry names."""
++
++    return KeyringSecretStore(service_prefix=env.password_prefix, backend=env.password_backend)
++
++
+ @contextmanager
+ def open_engine(env: CliEnv) -> Iterator[Engine]:
+     """Start the engine, and close what it opened in reverse order."""
+@@ -99,7 +105,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
+         try:
+             opened = open_or_create_store(
+                 data_dir,
+-                keyring_store=KeyringSecretStore(backend=env.password_backend),
++                keyring_store=keyring_store_of(env),
+                 ask=env.ask_passphrase,
+                 say=_say_to(env),
+                 input_classes=env.input_classes,
+diff --git a/src/clause_tracer/cli/env.py b/src/clause_tracer/cli/env.py
+index a29c19d..f980154 100644
+--- a/src/clause_tracer/cli/env.py
++++ b/src/clause_tracer/cli/env.py
+@@ -9,7 +9,7 @@ from dataclasses import dataclass
+ from pathlib import Path
+ from typing import Protocol, TextIO
+ 
+-from clause_tracer.adapters.keyring import PasswordBackend
++from clause_tracer.adapters.keyring import DEFAULT_SERVICE_PREFIX, PasswordBackend
+ from clause_tracer.cli.events import Event
+ from clause_tracer.cli.keys import (
+     PassphraseSource,
+@@ -61,3 +61,7 @@ class CliEnv:
+     check_key: Callable[[str], bool] | None = None
+     make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None
+     event_sink: Callable[[Event], None] | None = None
++    # The name before every entry in the password store. A separate data folder has its own.
++    password_prefix: str = DEFAULT_SERVICE_PREFIX
++    # The real default data folder. None: this environment does not know it, and never deletes it.
++    default_data_dir: Path | None = None
+diff --git a/src/clause_tracer/cli/serve/command.py b/src/clause_tracer/cli/serve/command.py
+index a05ea8e..460d292 100644
+--- a/src/clause_tracer/cli/serve/command.py
++++ b/src/clause_tracer/cli/serve/command.py
+@@ -9,6 +9,7 @@ import dataclasses
+ import os
+ from pathlib import Path
+ 
++from clause_tracer.adapters.keyring import SEPARATE_SERVICE_PREFIX
+ from clause_tracer.cli._wiring import build_cli_env
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
+@@ -33,15 +34,20 @@ def _with_writing_inputs(env: CliEnv) -> CliEnv:
+     return dataclasses.replace(env, input_classes={**env.input_classes, **extra})
+ 
+ 
+-def serve(env: CliEnv | None = None, *, saved_replies: Path | None = None) -> int:
++def serve(
++    env: CliEnv | None = None, *, saved_replies: Path | None = None, separate_keys: bool = False
++) -> int:
+     """Run the engine over standard input and output.
+ 
+-    Only `--saved-replies` builds a client, and that client only replays.
++    Only `--saved-replies` builds a client, and that client only replays. `--separate-keys` is
++    for a data folder of its own: its keys never touch the ones of the person's real reviews.
+     """
+ 
+     protocol = take_over_streams()
+     chosen = env if env is not None else build_cli_env()
+     chosen = _with_writing_inputs(chosen)
++    if separate_keys:
++        chosen = dataclasses.replace(chosen, password_prefix=SEPARATE_SERVICE_PREFIX)
+     if saved_replies is not None:
+         chosen = dataclasses.replace(chosen, ai_client=load_saved_replies(saved_replies))
+     stray = _stray_print_hook()
+diff --git a/src/clause_tracer/cli/serve/tests/test_saved_replies.py b/src/clause_tracer/cli/serve/tests/test_saved_replies.py
+index 388d9ee..8dc477d 100644
+--- a/src/clause_tracer/cli/serve/tests/test_saved_replies.py
++++ b/src/clause_tracer/cli/serve/tests/test_saved_replies.py
+@@ -131,7 +131,7 @@ def test_there_is_no_sending_switch() -> None:
+         if option not in ("-h", "--help")
+     }
+ 
+-    assert options == {"--stdio", "--saved-replies"}
++    assert options == {"--stdio", "--saved-replies", "--separate-keys"}
+ 
+ 
+ def test_script_writes_a_file_the_loader_reads(tmp_path: Path) -> None:
+diff --git a/src/clause_tracer/cli/serve/threads.py b/src/clause_tracer/cli/serve/threads.py
+index 2e978d0..2f4813d 100644
+--- a/src/clause_tracer/cli/serve/threads.py
++++ b/src/clause_tracer/cli/serve/threads.py
+@@ -9,10 +9,9 @@ import dataclasses
+ from collections.abc import Iterator
+ from contextlib import contextmanager
+ 
+-from clause_tracer.adapters.keyring import KeyringSecretStore
+ from clause_tracer.adapters.storage import SqlCipherReviewStore, open_database
+ from clause_tracer.cli._wiring import build_run_deps
+-from clause_tracer.cli.engine import Engine, _events_to
++from clause_tracer.cli.engine import Engine, _events_to, keyring_store_of
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.keys import secret_store_for
+ 
+@@ -26,7 +25,7 @@ def thread_engine(base: Engine, env: CliEnv) -> Iterator[Engine]:
+         store = SqlCipherReviewStore(database, input_classes=env.input_classes)
+         secrets = secret_store_for(
+             base.opened.key_source,
+-            keyring_store=KeyringSecretStore(backend=env.password_backend),
++            keyring_store=keyring_store_of(env),
+             database=database,
+         )
+         deps = build_run_deps(
+diff --git a/tests/protocol/test_stdout_clean.py b/tests/protocol/test_stdout_clean.py
+index 746756f..e0d43ac 100644
+--- a/tests/protocol/test_stdout_clean.py
++++ b/tests/protocol/test_stdout_clean.py
+@@ -9,7 +9,7 @@ from pathlib import Path
+ 
+ from clause_tracer.cli.exit_codes import ExitCode
+ 
+-COMMAND = [sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio"]
++COMMAND = [sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio", "--separate-keys"]
+ 
+ 
+ def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
+@@ -27,6 +27,8 @@ def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
+             "XDG_DATA_HOME": str(tmp_path),
+             "APPDATA": str(tmp_path / "config"),
+             "LOCALAPPDATA": str(tmp_path),
++            # No password store on Linux, so a test writes nothing into the one of the person.
++            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={tmp_path}/no-bus",
+         }
+     )
+     env.update(extra)

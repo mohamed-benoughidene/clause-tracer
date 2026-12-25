@@ -1,0 +1,517 @@
+diff --git a/.github/workflows/package.yml b/.github/workflows/package.yml
+index 5776c0c..a3ad192 100644
+--- a/.github/workflows/package.yml
++++ b/.github/workflows/package.yml
+@@ -1,5 +1,6 @@
+ # Builds the installed app on Linux and Windows and checks it with saved replies.
+-# No AI call, no key, no release, and no build is uploaded.
++# No AI call, no key and no release. The checks run on the same files that `release` takes, so
++# each download is built once and kept for a day.
+ name: package
+ on:
+   push:
+@@ -8,6 +9,7 @@ on:
+   pull_request:
+     paths: ["installer/**", "shell/**", "pyproject.toml", "uv.lock", ".github/workflows/package.yml"]
+   workflow_dispatch:
++  workflow_call:
+ permissions:
+   contents: read
+ concurrency:
+@@ -17,11 +19,7 @@ env:
+   PYTHONHASHSEED: "1"
+   PYTHONUTF8: "1"
+ jobs:
+-  linux:
+-    strategy:
+-      fail-fast: false
+-      matrix:
+-        checks: [installed, ubuntu-rolling, fedora-latest, equal-builds]
++  linux-build:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 60
+     steps:
+@@ -35,35 +33,94 @@ jobs:
+       - run: sudo apt-get update && sudo apt-get install -y xvfb dbus dbus-daemon libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config binutils
+       - run: uv sync --locked --group dev --group shell --group shell-linux --group package
+       - run: uv run --no-sync pytest installer -q
+-      - run: uv run --no-sync python scripts/make_saved_replies.py replies.json --packaged
++      - run: mkdir -p dist && uv run --no-sync python scripts/make_saved_replies.py dist/replies.json --packaged
+       - name: Build the folder and the two downloads
+         run: |
+-          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+           version=$(uv run --no-sync python -c "import clause_tracer; print(clause_tracer.__version__)")
+           uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
+           uv run --no-sync python installer/build_linux.py "$version"
+-          (cd dist && sha256sum *.deb *.tar.gz) | tee first.txt
+-          echo "VERSION=$version" >> "$GITHUB_ENV"
+-      - name: Build again and compare
+-        if: matrix.checks == 'equal-builds'
+-        run: |
+-          uv run --no-sync pyinstaller --noconfirm --clean --log-level WARN installer/clause-tracer.spec
+-          uv run --no-sync python installer/build_linux.py "$VERSION"
+-          (cd dist && sha256sum --check ../first.txt)
+-      - name: Check the installed app
+-        if: matrix.checks == 'installed'
+-        run: |
+-          sudo apt-get install -y "./dist/clause-tracer_${VERSION}_amd64.deb"
+-          xvfb-run -a dbus-run-session -- .venv/bin/python installer/check_app.py /opt/clause-tracer/clause-tracer replies.json
++          (cd dist && sha256sum *.deb *.tar.gz *-sbom.cdx.json) | tee dist/first.txt
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: linux-download
++          path: |
++            dist/*.deb
++            dist/*.tar.gz
++            dist/*-sbom.cdx.json
++            dist/first.txt
++            dist/replies.json
++          retention-days: 1
++          if-no-files-found: error
++  linux-installed:
++    needs: linux-build
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
++        with:
++          python-version: "3.12"
++      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
++        with:
++          python-version: "3.12"
++      - run: sudo apt-get update && sudo apt-get install -y xvfb dbus dbus-daemon libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config binutils
++      - run: uv sync --locked --group dev --group shell --group shell-linux --group package
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: linux-download
++          path: dist
++      - run: |
++          sudo apt-get install -y ./dist/*.deb
++          xvfb-run -a dbus-run-session -- .venv/bin/python installer/check_app.py /opt/clause-tracer/clause-tracer dist/replies.json
+           sudo apt-get remove -y clause-tracer
+           test ! -e /opt/clause-tracer
+-      - name: Check on the newest Ubuntu
+-        if: matrix.checks == 'ubuntu-rolling'
+-        run: installer/check_in_container.sh ubuntu:rolling "dist/clause-tracer_${VERSION}_amd64.deb" replies.json
+-      - name: Check on Fedora
+-        if: matrix.checks == 'fedora-latest'
+-        run: installer/check_in_container.sh fedora:latest "dist/clause-tracer-${VERSION}-linux-x86_64.tar.gz" replies.json
++  linux-other:
++    # The newest Ubuntu and Fedora, in a container with no network.
++    needs: linux-build
++    strategy:
++      fail-fast: false
++      matrix:
++        include:
++          - image: ubuntu:rolling
++            file: "*.deb"
++          - image: fedora:latest
++            file: "*.tar.gz"
++    runs-on: ubuntu-24.04
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: linux-download
++          path: dist
++      - run: installer/check_in_container.sh "${{ matrix.image }}" dist/${{ matrix.file }} dist/replies.json
++  linux-equal-builds:
++    # A second build on another computer must give the same bytes (ADR 0014).
++    needs: linux-build
++    runs-on: ubuntu-24.04
++    timeout-minutes: 60
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
++        with:
++          python-version: "3.12"
++      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
++        with:
++          python-version: "3.12"
++      - run: sudo apt-get update && sudo apt-get install -y xvfb dbus dbus-daemon libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config binutils
++      - run: uv sync --locked --group dev --group shell --group shell-linux --group package
++      - run: |
++          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
++          version=$(uv run --no-sync python -c "import clause_tracer; print(clause_tracer.__version__)")
++          uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
++          uv run --no-sync python installer/build_linux.py "$version"
++          mv dist second
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: linux-download
++          path: dist
++      - run: cd second && sha256sum --check ../dist/first.txt
+   windows:
+     runs-on: windows-2025
+     timeout-minutes: 60
+@@ -88,6 +145,14 @@ jobs:
+           MSYS2_ARG_CONV_EXCL="*" "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DAppVersion=$version" installer/clause-tracer.iss
+           ls -l dist/*.exe
+       - run: uv run --no-sync python installer/check_setup.py dist/clause-tracer-*-windows-setup.exe replies.json
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: windows-download
++          path: |
++            dist/*.exe
++            dist/*-sbom.cdx.json
++          retention-days: 1
++          if-no-files-found: error
+   old-windows:
+     # Windows Server 2022 is build 20348, older than Windows 11 (22000), so the installer must refuse.
+     runs-on: windows-2022
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+new file mode 100644
+index 0000000..941abce
+--- /dev/null
++++ b/.github/workflows/release.yml
+@@ -0,0 +1,84 @@
++# Makes a draft release from a version tag: builds, checks and gathers the files (ADR 0014).
++# The draft is private. The owner signs SHA256SUMS on their own computer and publishes it by hand.
++name: release
++on:
++  push:
++    tags: ["v*"]
++permissions:
++  contents: read
++concurrency:
++  group: release-${{ github.ref }}
++  cancel-in-progress: false
++jobs:
++  version:
++    runs-on: ubuntu-24.04
++    timeout-minutes: 5
++    outputs:
++      version: ${{ steps.read.outputs.version }}
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - id: read
++        run: |
++          version=$(PYTHONPATH=src python3 -c "import clause_tracer; print(clause_tracer.__version__)")
++          echo "version=$version" >> "$GITHUB_OUTPUT"
++          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
++            echo "The tag is $GITHUB_REF_NAME, but the app says $version."
++            exit 1
++          fi
++  package:
++    needs: version
++    uses: ./.github/workflows/package.yml
++  files:
++    needs: [version, package]
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
++        with:
++          python-version: "3.12"
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          pattern: "*-download"
++          path: downloads
++          merge-multiple: true
++      - run: python installer/release_files.py "${{ needs.version.outputs.version }}" downloads release
++      - run: cd release && sha256sum --check SHA256SUMS
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: release-files
++          path: |
++            release
++            release.md
++          retention-days: 1
++          if-no-files-found: error
++  draft:
++    if: github.ref_type == 'tag'
++    needs: [version, files]
++    runs-on: ubuntu-24.04
++    timeout-minutes: 15
++    permissions:
++      contents: write
++      id-token: write
++      attestations: write
++    steps:
++      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
++        with:
++          name: release-files
++      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
++        with:
++          subject-checksums: release/SHA256SUMS
++      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
++        with:
++          subject-path: |
++            release/*.deb
++            release/*-linux-x86_64.tar.gz
++          sbom-path: release/clause-tracer-${{ needs.version.outputs.version }}-linux-sbom.cdx.json
++      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
++        with:
++          subject-path: release/*.exe
++          sbom-path: release/clause-tracer-${{ needs.version.outputs.version }}-windows-sbom.cdx.json
++      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Clause Tracer ${{ needs.version.outputs.version }}" --notes-file release.md release/*
++        env:
++          GH_TOKEN: ${{ github.token }}
++          GH_REPO: ${{ github.repository }}
+diff --git a/installer/release-notes.md b/installer/release-notes.md
+new file mode 100644
+index 0000000..36fd1d5
+--- /dev/null
++++ b/installer/release-notes.md
+@@ -0,0 +1,43 @@
++Clause Tracer checks a contract against your own playbook and shows the evidence for every label. It runs on your computer.
++
++## Which file
++
++| Your computer | File |
++| --- | --- |
++| Windows 11 | `clause-tracer-{version}-windows-setup.exe` |
++| Ubuntu 24.04 or later, Linux Mint 22 or later, Debian 13 | `clause-tracer_{version}_amd64.deb` |
++| Fedora | `clause-tracer-{version}-linux-x86_64.tar.gz` |
++
++**Windows shows a warning.** The installer isn't signed yet, so Windows may say that it "protected your PC". Check the file first, as below. Then choose **More info** and **Run anyway**.
++
++**Ubuntu, Linux Mint and Debian.** Open a terminal in the folder of the file:
++
++```
++sudo apt install ./clause-tracer_{version}_amd64.deb
++```
++
++**Fedora.** Install the parts that the window needs, then unpack the file and start the app from its folder:
++
++```
++sudo dnf install webkit2gtk4.1 gtk3 gobject-introspection openssl3-libs
++tar -xzf clause-tracer-{version}-linux-x86_64.tar.gz
++./clause-tracer/clause-tracer
++```
++
++## Remove it
++
++On Windows, the uninstaller asks whether to delete your reviews too. On Linux, removing the app keeps them. To delete them, open Settings and choose **Delete everything** before you remove the app.
++
++## Check the file before you open it
++
++`SHA256SUMS` holds the checksum of each file, and `SHA256SUMS.asc` is its signature.
++
++- Windows, in PowerShell: `Get-FileHash clause-tracer-{version}-windows-setup.exe`. Compare the result with the line in `SHA256SUMS`.
++- Linux: `sha256sum --ignore-missing --check SHA256SUMS`, then `gpg --verify SHA256SUMS.asc SHA256SUMS`.
++- With the GitHub command line: `gh attestation verify FILE --repo mohamed-benoughidene/clause-tracer` shows that GitHub built the file from this source code.
++
++## Licences
++
++Clause Tracer is source available under the Functional Source License. The app lists every library in it under Help, Third-party licences. `pikepdf` is under the MPL-2.0, and the source of the exact version in the app is attached here. `clause-tracer-{version}-windows-sbom.cdx.json` and `clause-tracer-{version}-linux-sbom.cdx.json` list the parts of each app, for tools that read such lists.
++
++Clause Tracer isn't a lawyer, and this isn't legal advice.
+diff --git a/installer/release_files.py b/installer/release_files.py
+new file mode 100644
+index 0000000..9984bad
+--- /dev/null
++++ b/installer/release_files.py
+@@ -0,0 +1,93 @@
++"""Put the files of a release in one folder, with their checksums (S12C-M8-T4, ADR 0014, 0016).
++
++Usage: python installer/release_files.py VERSION DOWNLOADS OUT
++Input:   the folder with the three downloads that the checks passed on and the parts list of
++         each system, and `uv.lock`, which names the source archive of pikepdf and its SHA-256.
++Output:  OUT with those files, the source archive and `SHA256SUMS`, and beside it
++         OUT.md with the words of the release.
++Effects: writes OUT; downloads one file from PyPI. It publishes nothing.
++"""
++
++import argparse
++import hashlib
++import shutil
++import tomllib
++import urllib.request
++from collections.abc import Callable, Sequence
++from pathlib import Path
++from typing import Final
++
++ROOT: Final = Path(__file__).resolve().parents[1]
++NOTES: Final = ROOT / "installer" / "release-notes.md"
++FETCH_SECONDS: Final = 60
++
++
++def download_names(version: str) -> tuple[str, ...]:
++    """The names of the three downloads and the two parts lists."""
++    return (
++        f"clause-tracer-{version}-windows-setup.exe",
++        f"clause-tracer_{version}_amd64.deb",
++        f"clause-tracer-{version}-linux-x86_64.tar.gz",
++        f"clause-tracer-{version}-windows-sbom.cdx.json",
++        f"clause-tracer-{version}-linux-sbom.cdx.json",
++    )
++
++
++def source_of_pikepdf(lock: Path) -> tuple[str, str]:
++    """The address and the SHA-256 of the source archive that `uv.lock` names."""
++    packages = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
++    archive = next(package["sdist"] for package in packages if package["name"] == "pikepdf")
++    return archive["url"], archive["hash"].removeprefix("sha256:")
++
++
++def fetch(url: str) -> bytes:
++    """Download one file from PyPI."""
++    if not url.startswith("https://files.pythonhosted.org/"):
++        raise SystemExit(f"release: not an address of PyPI: {url}")
++    with urllib.request.urlopen(url, timeout=FETCH_SECONDS) as answer:
++        return bytes(answer.read())
++
++
++def gather(
++    version: str,
++    downloads: Path,
++    out: Path,
++    *,
++    lock: Path = ROOT / "uv.lock",
++    get: Callable[[str], bytes] = fetch,
++) -> None:
++    """Fill the folder; stop when a file is missing, too many, or has the wrong SHA-256."""
++    wanted = set(download_names(version))
++    found = {path.name: path for path in downloads.rglob("clause-tracer*") if path.is_file()}
++    if set(found) != wanted:
++        raise SystemExit(f"release: expected {sorted(wanted)}, found {sorted(found)}")
++    out.mkdir(parents=True)
++    for name, path in found.items():
++        shutil.copyfile(path, out / name)
++    url, expected = source_of_pikepdf(lock)
++    archive = get(url)
++    if hashlib.sha256(archive).hexdigest() != expected:
++        raise SystemExit("release: the source archive of pikepdf is not the one in uv.lock")
++    (out / url.rsplit("/", 1)[-1]).write_bytes(archive)
++    lines = [
++        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
++        for path in sorted(out.iterdir())
++    ]
++    (out / "SHA256SUMS").write_text("".join(lines), encoding="utf-8", newline="\n")
++    notes = NOTES.read_text(encoding="utf-8").replace("{version}", version)
++    out.with_suffix(".md").write_text(notes, encoding="utf-8", newline="\n")
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    """Read the arguments and fill the folder."""
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("version")
++    for name in ("downloads", "out"):
++        parser.add_argument(name, type=Path)
++    args = parser.parse_args(argv)
++    gather(args.version, args.downloads, args.out)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/installer/tests/test_release_files.py b/installer/tests/test_release_files.py
+new file mode 100644
+index 0000000..1f0fe92
+--- /dev/null
++++ b/installer/tests/test_release_files.py
+@@ -0,0 +1,96 @@
++"""Tests for the files of a release (S12C-M8-T4)."""
++
++import hashlib
++import importlib.util
++import re
++import subprocess
++import sys
++from pathlib import Path
++from types import ModuleType
++
++import pytest
++
++INSTALLER = Path(__file__).resolve().parents[1]
++ROOT = INSTALLER.parent
++SOURCE = b"the source archive"
++LOCK = (
++    '[[package]]\nname = "pikepdf"\n'
++    'sdist = { url = "https://files.pythonhosted.org/x/pikepdf-1.2.tar.gz", '
++    f'hash = "sha256:{hashlib.sha256(SOURCE).hexdigest()}" }}\n'
++)
++
++
++@pytest.fixture
++def release() -> ModuleType:
++    spec = importlib.util.spec_from_file_location("release_files", INSTALLER / "release_files.py")
++    assert spec is not None and spec.loader is not None
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++@pytest.fixture
++def made(release: ModuleType, tmp_path: Path) -> Path:
++    downloads = tmp_path / "downloads"
++    downloads.mkdir()
++    for name in release.download_names("0.9.0"):
++        (downloads / name).write_bytes(name.encode())
++    (tmp_path / "uv.lock").write_text(LOCK, encoding="utf-8")
++    return tmp_path
++
++
++def _gather(release: ModuleType, folder: Path, source: bytes = SOURCE) -> Path:
++    out = folder / "release"
++    release.gather(
++        "0.9.0",
++        folder / "downloads",
++        out,
++        lock=folder / "uv.lock",
++        get=lambda _url: source,
++    )
++    return out
++
++
++def test_the_folder_holds_every_file_with_its_checksum(release: ModuleType, made: Path) -> None:
++    out = _gather(release, made)
++
++    names = {path.name for path in out.iterdir()}
++    sums = (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
++    assert len(names) == 7
++    assert {line.split("  ")[1] for line in sums} == names - {"SHA256SUMS"}
++    for line in sums:
++        digest, name = line.split("  ")
++        assert hashlib.sha256((out / name).read_bytes()).hexdigest() == digest
++    if sys.platform == "linux":
++        subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=out, check=True)
++
++
++def test_a_missing_or_a_foreign_download_stops_it(release: ModuleType, made: Path) -> None:
++    extra = made / "downloads" / "clause-tracer-0.8.0-windows-setup.exe"
++    extra.write_bytes(b"old")
++    with pytest.raises(SystemExit, match=r"0\.8\.0"):
++        _gather(release, made)
++    extra.unlink()
++    next((made / "downloads").glob("*.deb")).unlink()
++    with pytest.raises(SystemExit, match="expected"):
++        _gather(release, made)
++
++
++def test_another_source_archive_stops_it(release: ModuleType, made: Path) -> None:
++    with pytest.raises(SystemExit, match="pikepdf"):
++        _gather(release, made, source=b"something else")
++
++
++def test_the_lock_file_names_the_source_of_pikepdf(release: ModuleType) -> None:
++    url, digest = release.source_of_pikepdf(ROOT / "uv.lock")
++
++    assert re.fullmatch(r"https://files\.pythonhosted\.org/.+/pikepdf-[\d.]+\.tar\.gz", url)
++    assert re.fullmatch(r"[0-9a-f]{64}", digest)
++
++
++def test_the_words_name_the_real_files(release: ModuleType, made: Path) -> None:
++    notes = _gather(release, made).with_suffix(".md").read_text(encoding="utf-8")
++
++    assert "{version}" not in notes
++    for name in release.download_names("0.9.0"):
++        assert name in notes
+diff --git a/tests/test_workflow_pins.py b/tests/test_workflow_pins.py
+index 7744fef..274070e 100644
+--- a/tests/test_workflow_pins.py
++++ b/tests/test_workflow_pins.py
+@@ -13,6 +13,8 @@ def test_every_action_is_pinned_by_commit() -> None:
+         for path in sorted(WORKFLOWS.glob("*.y*ml"))
+         for line in path.read_text(encoding="utf-8").splitlines()
+         if line.strip().startswith(("uses:", "- uses:"))
++        # A workflow of this repo comes with the same commit.
++        and not line.strip().startswith("uses: ./.github/workflows/")
+     ]
+ 
+     assert lines
