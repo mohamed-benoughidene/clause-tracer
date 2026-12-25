@@ -57,6 +57,24 @@ index 992c475..ee407f3 100644
  
      def call(name: str, args: list[Any]) -> Any:
          target = getattr(api, name)
+diff --git a/shell/page_tests/test_first_launch.py b/shell/page_tests/test_first_launch.py
+index 8ec4621..13e37c9 100644
+--- a/shell/page_tests/test_first_launch.py
++++ b/shell/page_tests/test_first_launch.py
+@@ -81,9 +81,13 @@ def test_boot_applies_theme_and_text_size(page: Page, fake: Any, pages_root: Pat
+ 
+ def test_boot_does_not_use_window_name(page: Page, fake: Any, pages_root: Path) -> None:
+     fake(page, {**_settings(), "check_key": {"has_key": True}}, [])
++    # Without the hold, the page can leave while the test reads it.
++    page.add_init_script(HOLD_CHECK_KEY)
+     page.goto((pages_root / "boot.html").as_uri())
++    page.wait_for_function("() => window.__releaseCheckKey")
+ 
+     assert page.evaluate("() => window.name") == ""
++    page.evaluate("() => window.__releaseCheckKey()")
+     _goes_to(page, "home.html")
+     assert page.evaluate("() => window.name") == ""
+ 
 diff --git a/shell/page_tests/test_start_state.py b/shell/page_tests/test_start_state.py
 new file mode 100644
 index 0000000..e7ac13d

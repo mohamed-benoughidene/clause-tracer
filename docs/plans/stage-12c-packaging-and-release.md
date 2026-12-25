@@ -108,7 +108,7 @@ The patches of one milestone apply in the order of the task numbers. `git apply`
 - [ ] **S12C-M1-T5: the first page shows why a start waits or fails**
   - **Build:** `boot.html` gets the card `#start-card`. `boot.js` reads `start_state` every 250 ms, shows the waiting words after 10 seconds, and shows the words of the code when the start failed. The words are `CT_TEXT.start` in `words.js`, equal to UX copy 4.20. **A fault fixed here:** `boot.html`, `settings.html` and `privacy-check.html` never listened to the engine's events, so the passphrase question never reached the user. Each now calls `CT_BRIDGE.startEvents`.
   - **Files:** the patch lists them.
-  - **Tests first:** in `shell/page_tests/test_start_state.py`: `test_a_failed_start_says_why`, `test_a_long_wait_says_so`, `test_the_passphrase_dialog_opens_from_the_event_stream`, `test_a_page_with_an_ask_listens_for_it`.
+  - **Tests first:** in `shell/page_tests/test_start_state.py`: `test_a_failed_start_says_why`, `test_a_long_wait_says_so`, `test_the_passphrase_dialog_opens_from_the_event_stream`, `test_a_page_with_an_ask_listens_for_it`. `test_boot_does_not_use_window_name` in `test_first_launch.py` now holds the page while it reads it, because it failed once in WebKit.
   - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_start_state.py -q` passes in Chromium and WebKit, and `.venv/bin/uv run python scripts/copy_lint.py` shows 0 FAIL.
   - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 1).
   - **Depends on:** S12C-M1-T4
