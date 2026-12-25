@@ -471,3 +471,141 @@ def test_a_new_detail_in_the_new_wording_is_checked_again(
     assert call is not None
     assert call["params"]["confirmed"] == ["Zorblax"]
     assert call["params"]["text"] == "New wording"
+
+
+def _hold(page: Page, method: str) -> None:
+    """Holds the answer of `method` until _release sends it."""
+    page.evaluate(
+        """(method) => {
+          const api = window.pywebview.api;
+          const original = api.call;
+          api.call = (name, params) => {
+            if (name !== method) return original(name, params);
+            original(name, params);
+            return new Promise(resolve => { window.__release = resolve; });
+          };
+        }""",
+        method,
+    )
+
+
+def _release(page: Page, reply: dict[str, Any]) -> None:
+    page.evaluate("(reply) => window.__release(reply)", reply)
+
+
+def _answers_in_turn(page: Page, method: str, answers: list[dict[str, Any]]) -> None:
+    """Answers each call of `method` with the next of `answers`; the last one repeats."""
+    page.evaluate(
+        """([method, answers]) => {
+          const api = window.pywebview.api;
+          const original = api.call;
+          api.call = (name, params) => {
+            if (name !== method) return original(name, params);
+            original(name, params);
+            const next = answers.length > 1 ? answers.shift() : answers[0];
+            return Promise.resolve({ ok: true, result: next });
+          };
+        }""",
+        [method, answers],
+    )
+
+
+def _close(page: Page, closing: str) -> None:
+    if closing == "escape":
+        page.keyboard.press("Escape")
+    else:
+        page.click("#rewrite-cancel")
+    page.wait_for_selector("#rewrite", state="hidden")
+
+
+@pytest.mark.parametrize("closing", ["escape", "cancel"])
+@pytest.mark.parametrize("answer", ["rewritten", "error"])
+def test_a_wording_checked_after_the_dialog_closed_is_not_used(
+    page: Page, fake: Any, pages_root: Path, closing: str, answer: str
+) -> None:
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+    page.click("#rw-by-hand")
+    page.fill("#rw-text", "Typed wording")
+    _hold(page, "edit_suggestion")
+    page.click("#rewrite-use")
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'edit_suggestion')")
+
+    _close(page, closing)
+    if answer == "rewritten":
+        _release(page, {"ok": True, "result": _rewritten()})
+    else:
+        _release(page, {"ok": False, "error": {"code": "unknown", "context": {}}})
+    page.wait_for_timeout(200)
+
+    assert _last(page, "use_suggestion") is None
+    assert "review.html" in page.url
+    # The next rewrite can start: the cancelled one left no button off.
+    page.click("#rewrite-clause")
+    assert page.locator("#rewrite-run").is_enabled()
+
+
+def test_a_wording_saved_after_the_dialog_closed_stays_in_the_list(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root, table={"restore_text": {"texts": ["Saved later"]}})
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+    _hold(page, "use_suggestion")
+    page.click("#rewrite-use")
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'use_suggestion')")
+
+    _close(page, "escape")
+    saved = {**_suggestion(), "clause_id": _clause_id()}
+    _release(page, {"ok": True, "result": {"suggestion": saved}})
+    page.wait_for_timeout(200)
+
+    _open_suggestions(page)
+    assert "Suggestions · 1" in page.inner_text("#sug-t")
+    assert "Saved later" in page.inner_text("#sug-list")
+
+
+def test_confirm_after_a_regenerate_asks_the_rewrite_again(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    items = [{"text": "Zorblax", "kind": "person"}]
+    _open(page, fake, pages_root)
+    _answers_in_turn(
+        page,
+        "rewrite_clause",
+        [_rewritten(), {"result": "needs_confirmation", "new_items": items}, _rewritten()],
+    )
+    _open_rewrite(page)
+    page.fill("#rw-instr", "Make it shorter")
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-new:not([hidden])")
+
+    page.click("#rewrite-confirm")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(one => one.method === 'rewrite_clause').length === 3"
+    )
+
+    call = _last(page, "rewrite_clause")
+    assert call is not None
+    assert call["params"]["instruction"] == "Make it shorter"
+    assert call["params"]["confirmed"] == ["Zorblax"]
+    assert _last(page, "edit_suggestion") is None
+
+
+def test_a_refused_regenerate_keeps_use_hidden(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _answers_in_turn(
+        page,
+        "rewrite_clause",
+        [_rewritten(), {"result": "not_allowed", "reason": "hidden_text"}],
+    )
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-error:not([hidden])")
+
+    assert page.locator("#rewrite-use").is_hidden()

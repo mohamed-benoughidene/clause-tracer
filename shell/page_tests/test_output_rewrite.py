@@ -156,3 +156,80 @@ def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> 
     page.wait_for_selector("#rewrite-error:not([hidden])")
 
     assert page.inner_text("#rewrite-error") == SENDING_CLOSED
+
+
+def _answers_in_turn(page: Page, method: str, answers: list[dict[str, Any]]) -> None:
+    """Answers each call of `method` with the next of `answers`; the last one repeats."""
+    page.evaluate(
+        """([method, answers]) => {
+          const api = window.pywebview.api;
+          const original = api.call;
+          api.call = (name, params) => {
+            if (name !== method) return original(name, params);
+            original(name, params);
+            const next = answers.length > 1 ? answers.shift() : answers[0];
+            return Promise.resolve({ ok: true, result: next });
+          };
+        }""",
+        [method, answers],
+    )
+
+
+def test_each_confirmation_keeps_the_items_before(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+    _answers_in_turn(
+        page,
+        "rewrite_message",
+        [
+            {"result": "needs_confirmation", "new_items": [{"text": "Zorblax", "kind": "person"}]},
+            {
+                "result": "needs_confirmation",
+                "new_items": [{"text": "Quillfeather", "kind": "person"}],
+            },
+            {"result": "rewritten", "before": "Old text", "after": "New text"},
+        ],
+    )
+
+    page.click("#rewrite-ai")
+    page.wait_for_selector("#rewrite-new:not([hidden])")
+    page.click("#rewrite-confirm")
+    page.wait_for_function(
+        "() => document.getElementById('rewrite-new-text').textContent.includes('Quillfeather')"
+    )
+    page.click("#rewrite-confirm")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(one => one.method === 'rewrite_message').length === 3"
+    )
+
+    sent = [call["params"] for call in _calls(page) if call["method"] == "rewrite_message"]
+    assert "confirmed" not in sent[0]
+    assert sent[1]["confirmed"] == ["Zorblax"]
+    assert sent[2]["confirmed"] == ["Zorblax", "Quillfeather"]
+
+
+def test_a_new_rewrite_after_closing_asks_without_the_old_items(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root)
+    _answers_in_turn(
+        page,
+        "rewrite_message",
+        [
+            {"result": "needs_confirmation", "new_items": [{"text": "Zorblax", "kind": "person"}]},
+            {"result": "rewritten", "before": "Old text", "after": "New text"},
+        ],
+    )
+    page.click("#rewrite-ai")
+    page.wait_for_selector("#rewrite-new:not([hidden])")
+    page.click("#rewrite-confirm")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    page.evaluate("() => document.getElementById('rewrite-ai-dialog').close()")
+    page.click("#rewrite-ai")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(one => one.method === 'rewrite_message').length === 3"
+    )
+
+    call = _last(page, "rewrite_message")
+    assert call is not None
+    assert "confirmed" not in call["params"]

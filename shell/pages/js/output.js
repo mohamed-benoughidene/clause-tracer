@@ -14,6 +14,8 @@
     states: new Set(),
     report: { format: "summary", path: "" },
     reviewName: "",
+    // The items the user confirmed while the Rewrite dialog is open.
+    confirmed: [],
   };
 
   function byId(id) {
@@ -406,11 +408,14 @@
       byId("unchecked-dialog").close();
       CT.toast("Continuing with unchecked positions");
     });
+    // The button opens the dialog and starts a fresh rewrite, so no item is confirmed yet.
     byId("rewrite-ai").addEventListener("click", () => {
+      state.confirmed = [];
       void rewriteWithAi();
     });
     byId("rewrite-confirm").addEventListener("click", () => {
-      void rewriteWithAi(state.newItems);
+      state.confirmed = [...state.confirmed, ...state.newItems];
+      void rewriteWithAi(state.confirmed);
     });
     byId("rewrite-use").addEventListener("click", () => {
       void useRewrite();

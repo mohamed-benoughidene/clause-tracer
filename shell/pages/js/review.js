@@ -890,6 +890,9 @@
       .map(position => position.position_id + " " + (position.topic || ""))
       .join(", ");
     clearRewriteResult();
+    // A rewrite that was cancelled while it ran left these two off.
+    byId("rewrite-run").disabled = false;
+    byId("rewrite-use").disabled = false;
     if (text === undefined) writeWithAi();
     else writeByHand(text);
     byId("rewrite").showModal();
@@ -942,6 +945,8 @@
     const instruction = byId("rw-instr").value.trim();
     const params = { review_id: reviewId, clause_id: rewrite.clauseId };
     if (instruction) params.instruction = instruction;
+    // A new AI wording replaces the one shown, so Confirm must not send that one as typed.
+    rewrite.checked = null;
     if (await askRewrite("rewrite_clause", params)) {
       if (byId("rewrite-run").textContent === "Regenerate") CT_LIVE.toast("Regenerated");
       byId("rewrite-run").textContent = "Regenerate";
@@ -971,16 +976,19 @@
       }
       showNewItems(answer.new_items || []);
       if (answer.result !== "rewritten") return null;
-      await showSuggestion(answer.suggestion);
-      return answer.suggestion;
+      await showSuggestion(rewrite, answer.suggestion);
+      return state.rewrite === rewrite ? answer.suggestion : null;
     } catch (error) {
+      if (state.rewrite !== rewrite) return null;
       if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
       else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
       else goToError(error && error.code ? error.code : "unknown");
       return null;
     } finally {
-      byId("rewrite-run").disabled = false;
-      byId("rewrite-use").disabled = false;
+      if (state.rewrite === rewrite) {
+        byId("rewrite-run").disabled = false;
+        byId("rewrite-use").disabled = false;
+      }
     }
   }
 
@@ -991,10 +999,11 @@
     byId("rewrite-new").hidden = items.length === 0;
   }
 
-  async function showSuggestion(suggestion) {
+  async function showSuggestion(rewrite, suggestion) {
     const whole = (await restoreTexts([suggestion.after.text]))[0];
+    if (state.rewrite !== rewrite) return;
     const shown = withoutNumber(suggestion.clause_id, whole);
-    state.rewrite.checked = shown;
+    rewrite.checked = shown;
     byId("rw-after").textContent = shown;
     byId("rw-text").value = shown;
     byId("rw-ai-line").hidden = suggestion.after.written_by !== "ai";
@@ -1020,21 +1029,31 @@
     const typed = byId("rw-text").hidden ? rewrite.checked : byId("rw-text").value;
     if (typed !== rewrite.checked) {
       const suggestion = await checkText(typed);
+      if (state.rewrite !== rewrite) return;
       const mustDecide = suggestion === null || suggestion.state === "unsure" || rewrite.newItems.length > 0;
       if (mustDecide) return;
     }
     try {
       const params = { review_id: reviewId, clause_id: rewrite.clauseId };
       const answer = await CT_BRIDGE.call("use_suggestion", params);
+      // The engine may have saved it after the dialog closed, so the list follows the engine.
       keepSuggestion(rewrite.clauseId, answer.suggestion);
-      byId("rewrite").close();
+      if (state.rewrite !== rewrite) return;
+      closeRewrite();
       const unsure = answer.suggestion.state === "unsure";
       CT_LIVE.toast(unsure ? "Saved as an unsure suggestion" : "Saved as a suggestion");
     } catch (error) {
+      if (state.rewrite !== rewrite) return;
       if (error && error.code === "suggestion_gone") {
         showRewriteError(window.CT_TEXT.review.suggestion_gone);
       } else goToError(error && error.code ? error.code : "unknown");
     }
+  }
+
+  // Closes the rewrite dialog and forgets its rewrite at once. The close event comes later.
+  function closeRewrite() {
+    state.rewrite = null;
+    byId("rewrite").close();
   }
 
   // Puts a saved suggestion in the list, in place of the one with the same clause.
@@ -1228,7 +1247,15 @@
   byId("rewrite-run").addEventListener("click", () => {
     void runRewrite();
   });
-  byId("rewrite-cancel").addEventListener("click", () => byId("rewrite").close());
+  byId("rewrite-cancel").addEventListener("click", closeRewrite);
+  // Escape fires the cancel event before the dialog closes, so the rewrite is forgotten at once.
+  byId("rewrite").addEventListener("cancel", () => {
+    state.rewrite = null;
+  });
+  byId("rewrite").addEventListener("close", () => {
+    // The close event comes after the close call. A dialog opened since then keeps its rewrite.
+    if (!byId("rewrite").open) state.rewrite = null;
+  });
   byId("rewrite-use").addEventListener("click", () => void useRewrite());
   byId("rewrite-unsure").addEventListener("click", () => void useRewrite());
   byId("rewrite-confirm").addEventListener("click", () => void confirmNewItems());
