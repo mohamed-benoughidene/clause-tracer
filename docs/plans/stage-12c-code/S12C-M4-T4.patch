@@ -1,0 +1,723 @@
+diff --git a/docs/ux-copy.md b/docs/ux-copy.md
+index 4ef05c0..19ebd1f 100644
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -258,6 +258,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
+ | Tracked changes | Tracked changes · [n] · This Word file has tracked changes. The review reads it as if every change were accepted. Here is what changed, so you can see the earlier wording. · columns: Clause · Who · Change · rows: Changed “30 days” to “60 days” · Added “…” · Removed “…” · [n] more changes · Removed words aren't part of the contract and are never sent to the AI. |
+ | Cut box | One box looks cut · 12.1 ends mid-sentence and 12.2 starts with its end. “notice.” probably belongs at the end of 12.1. · [Fix it] [Show me] · after Fix it: Fixed. 12.1 and 12.2 each hold one whole sentence now. · [Undo] · toast: Fixed 12.1 and 12.2 |
+ | Box controls | Split box [n] · Merge box [n] with the box below · toasts: Split at the cursor · Merged with the box below · Merged 12.1 and 12.2 |
++| Undo a change | [Undo], under the cards, takes back the last change. When the place of a split moves, the word after it is read aloud in quotation marks. |
+ | Keys hint | M merge with next · S split |
+ | Footer | Looks right, continue |
+ 
+diff --git a/shell/page_tests/test_check_fixes.py b/shell/page_tests/test_check_fixes.py
+new file mode 100644
+index 0000000..812980c
+--- /dev/null
++++ b/shell/page_tests/test_check_fixes.py
+@@ -0,0 +1,146 @@
++"""The two check screens on the real engine: every fix is saved and shown (S12C-M4)."""
++
++import re
++import sys
++import uuid
++from collections.abc import Iterator
++from pathlib import Path
++
++import pytest
++from playwright.sync_api import Page, expect
++
++from clause_tracer_shell.client import EngineClient
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++
++from real_api import install  # noqa: E402
++
++PAGES = HERE.parent / "pages"
++# The emoji is one character and two UTF-16 units, so a page that mixes them cuts too late.
++CONTRACT = """11. Fees \U0001f600
++11.1 The Agency pays Karim Benali each month. The Agency keeps a record of every payment.
++11.2 The Agency repays the travel costs. Send them to post@brightline.example.
++12. Term and end
++12.1 Either party may end this Agreement with 14 days' written
++12.2 notice. If the Agency ends this Agreement, no payment is due.
++Schedule 1: Services
++The Developer builds a website.
++"""
++
++
++@pytest.fixture
++def engine(page: Page, tmp_path: Path) -> Iterator[EngineClient]:
++    client = install(page, tmp_path / "engine", tmp_path / "none.txt", tmp_path / "none.pdf")
++    yield client
++    client.close()
++
++
++def _open(page: Page, engine: EngineClient, name: str) -> None:
++    review_id = uuid.uuid4().hex
++    party = {"name": "Karim Benali", "address": None, "yours": True}
++    engine.call("create_draft", {"review_id": review_id, "text": CONTRACT, "parties": [party]})
++    page.goto((PAGES / name).as_uri() + "?review=" + review_id)
++
++
++def _box(page: Page, number: str) -> str:
++    """The id of the box with this printed number."""
++    box = page.locator(".box").filter(
++        has=page.locator(".box-num", has_text=re.compile(rf"^{re.escape(number)}$"))
++    )
++    return f"#{box.get_attribute('id')}"
++
++
++def test_fix_it_moves_the_word_and_undo_brings_it_back(page: Page, engine: EngineClient) -> None:
++    _open(page, engine, "contract-check.html")
++    card = page.locator('[data-state="cut-box"]')
++    expect(card).to_contain_text(
++        "12.1 ends mid-sentence and 12.2 starts with its end. “notice.” probably belongs at the "
++        "end of 12.1."
++    )
++
++    card.get_by_text("Fix it").click()
++
++    expect(card).to_contain_text("Fixed. 12.1 and 12.2 each hold one whole sentence now.")
++    expect(page.locator(_box(page, "12.2") + " .box-text")).to_have_text(
++        "If the Agency ends this Agreement, no payment is due."
++    )
++    page.reload()
++    card.get_by_text("Undo").click()
++    expect(card).to_contain_text("12.1 ends mid-sentence")
++
++
++def test_a_click_and_the_key_s_split_at_the_word(page: Page, engine: EngineClient) -> None:
++    _open(page, engine, "contract-check.html")
++    text = page.locator(_box(page, "11.1") + " .box-text")
++    expect(text).to_contain_text("The Agency keeps")
++    # The middle of the first "The" of the second sentence.
++    spot = text.evaluate(
++        """element => {
++          const node = element.firstChild;
++          const at = node.data.indexOf("The Agency keeps") + 1;
++          const range = document.createRange();
++          range.setStart(node, at);
++          range.setEnd(node, at + 1);
++          const box = range.getBoundingClientRect();
++          return { x: box.left + 1, y: box.top + box.height / 2 };
++        }"""
++    )
++    page.mouse.click(spot["x"], spot["y"])
++    expect(page.locator("#cut-word")).to_have_text("“The”")
++
++    page.keyboard.press("s")
++
++    expect(text).to_have_text("The Agency pays Karim Benali each month.")
++    expect(page.locator("#toast")).to_have_text("Split at the cursor")
++    page.locator('[data-state="can-undo"] button').click()
++    expect(text).to_contain_text("The Agency keeps")
++
++
++def test_the_arrows_choose_the_place_and_m_merges(page: Page, engine: EngineClient) -> None:
++    _open(page, engine, "contract-check.html")
++    box = page.locator(_box(page, "11.1"))
++    expect(box.get_by_label("Split box 11.1")).to_be_disabled()
++    box.focus()
++    page.keyboard.press("ArrowRight")
++    page.keyboard.press("ArrowRight")
++    expect(page.locator("#cut-word")).to_have_text("“pays”")
++    expect(box.get_by_label("Split box 11.1")).to_be_enabled()
++
++    page.keyboard.press("m")
++
++    expect(page.locator("#toast")).to_have_text("Merged 11.1 and 11.2")
++    expect(page.locator(_box(page, "11.1") + " .box-text")).to_contain_text("travel costs")
++    expect(page.locator(_box(page, "11.1"))).to_be_focused()
++
++
++def test_a_box_dragged_onto_the_next_one_joins_it(page: Page, engine: EngineClient) -> None:
++    _open(page, engine, "contract-check.html")
++    first, third = _box(page, "11.1"), _box(page, "12.1")
++    count = page.locator(".box").count()
++
++    page.drag_and_drop(first + " .grip", third + " .box-text")
++    page.drag_and_drop(first + " .grip", _box(page, "11.2") + " .box-text")
++
++    expect(page.locator("#toast")).to_have_text("Merged 11.1 and 11.2")
++    expect(page.locator(".box")).to_have_count(count - 1)
++
++
++def test_the_schedules_row_names_them(page: Page, engine: EngineClient) -> None:
++    _open(page, engine, "contract-check.html")
++
++    expect(page.locator(".facts")).to_contain_text("Schedule 1")
++
++
++def test_a_heading_can_be_split(page: Page, engine: EngineClient) -> None:
++    _open(page, engine, "contract-check.html")
++    box = page.locator(_box(page, "12"))
++    count = page.locator(".box").count()
++    box.focus()
++    page.keyboard.press("ArrowRight")
++    expect(page.locator("#cut-word")).to_have_text("“and”")
++
++    page.keyboard.press("s")
++
++    expect(page.locator(".box")).to_have_count(count + 1)
++    expect(page.locator(_box(page, "12") + " .box-text")).to_have_text("Term")
+diff --git a/shell/page_tests/test_contract_check.py b/shell/page_tests/test_contract_check.py
+index 29df873..32d9347 100644
+--- a/shell/page_tests/test_contract_check.py
++++ b/shell/page_tests/test_contract_check.py
+@@ -160,3 +160,35 @@ def test_printed_number_is_not_shown_twice(page: Page, fake: Any) -> None:
+         has=page.locator(".box-num", has_text=re.compile(r"^1\.1$"))
+     )
+     assert str(box.locator("p.box-text").text_content()).startswith("In this Agreement")
++
++
++def test_a_paragraph_split_offers_no_fix(page: Page, fake: Any) -> None:
++    review = _ready()
++    review["review"]["draft"] = {"cut_boxes": [], "last_fix": None, "kept_rows": []}
++    for clause in review["review"]["derived"]["split"]:
++        clause["numbering_source"] = "paragraphs"
++    _open(page, fake, review)
++
++    assert page.locator(".box-tools").count() == 0
++    assert not page.locator("#drag-hint").is_visible()
++    assert not page.locator(".keys-hint").is_visible()
++
++
++def test_the_hint_can_be_dismissed(page: Page, fake: Any) -> None:
++    review = _ready()
++    review["review"]["draft"] = {"cut_boxes": [], "last_fix": None, "kept_rows": []}
++    _open(page, fake, review)
++    assert page.locator("#drag-hint").is_visible()
++
++    page.click('[data-act="dismiss-hint"]')
++
++    assert page.locator("#drag-hint").count() == 0
++    assert not page.locator('[data-state="cut-box"]').is_visible()
++
++
++def test_a_review_that_is_no_draft_offers_no_fix(page: Page, fake: Any) -> None:
++    _open(page, fake, _ready())
++
++    assert page.locator(".box-tools").count() == 0
++    assert not page.locator("#drag-hint").is_visible()
++    assert "Merge or split" not in page.inner_text(".side")
+diff --git a/shell/pages/contract-check.html b/shell/pages/contract-check.html
+index 512752b..29b59e7 100644
+--- a/shell/pages/contract-check.html
++++ b/shell/pages/contract-check.html
+@@ -11,15 +11,25 @@
+   .facts dt { color: var(--text-2); }
+   .facts dd { margin: 0; font-weight: 500; }
+   .boxes { display: grid; gap: 8px; }
+-  .box { display: grid; grid-template-columns: 16px 44px minmax(0, 1fr); gap: 10px; align-items: start;
++  .box { display: grid; grid-template-columns: 16px minmax(44px, auto) minmax(0, 1fr) auto; gap: 10px; align-items: start;
+     padding: 14px 16px; background: var(--bg-tone); border-radius: var(--r-lg); }
+-  .box .grip { margin-top: 4px; color: var(--text-3); }
++  .box.focus { outline: 2px solid var(--text); outline-offset: -2px; }
++  .box.drop { background: var(--bg-hover); }
++  .box .grip { margin-top: 4px; color: var(--text-3); cursor: grab; }
++  .box-tools { display: flex; align-items: center; gap: 2px; }
++  .box-tools :disabled { opacity: .35; cursor: default; }
++  .box-text strong { font: 600 14px/1.5 var(--sans); }
++  .cut-mark { border-left: 2px solid var(--text); margin-left: -2px; }
++  .notice .inline-icon { vertical-align: -3px; }
++  .side .card .card-actions { margin-top: 12px; }
++  .flow-foot .keys-hint { white-space: nowrap; }
+   .box-num { font: 500 12px/1.4 var(--mono); color: var(--text-2); padding-top: 3px; }
+   .box h3 { margin-bottom: 4px; }
+   .box-text { font: 15px/1.5 var(--serif); overflow-wrap: anywhere; }
+   .clauses > .notice + .notice, .clauses > .notice + .card, .clauses > .card, .clauses > .boxes { margin-top: 16px; }
+   .clauses .card .table { margin-top: 12px; }
+   @media (max-width: 860px) {
++    .flow-foot .keys-hint { display: none; }
+     .work { grid-template-columns: 1fr; }
+     .side { border-left: 0; border-top: 1px solid var(--line); }
+     .clauses { padding: 16px; }
+@@ -47,6 +57,13 @@
+     <main class="clauses" aria-labelledby="clauses-h">
+       <h1 class="visually-hidden" id="clauses-h">Contract check</h1>
+ 
++      <div class="notice" role="note" id="drag-hint" data-state-hide="no-fix">
++        <svg class="icon"><use href="#i-info"/></svg>
++        <span>Drag <svg class="icon inline-icon"><use href="#i-drag"/></svg> onto the next box to join them, or click inside a box to split it.</span>
++        <span class="spacer"></span>
++        <button class="icon-btn" type="button" aria-label="Dismiss" data-act="dismiss-hint"><svg class="icon"><use href="#i-x"/></svg></button>
++      </div>
++
+       <div class="notice warn" role="note" data-state="unreadable-text">
+         <svg class="icon"><use href="#i-warn"/></svg>
+         <div class="notice-body">
+@@ -75,26 +92,38 @@
+       </section>
+ 
+       <ol class="boxes" aria-label="Clauses" id="clause-list"></ol>
++      <p class="visually-hidden" role="status" id="cut-word"></p>
+     </main>
+ 
+     <aside class="side" aria-labelledby="summary-h">
+       <h2 class="h2" id="summary-h">Check the split</h2>
+-      <p class="note-s muted">Each box should hold one section. Check that no sentence is cut and no box holds two sections.</p>
++      <p class="note-s muted">Each box should hold one section.<span data-state-hide="no-fix"> Merge or split if a sentence is cut or two sections share a box.</span></p>
+ 
+       <dl class="facts card">
+-        <div><dt>Clauses</dt><dd><span data-bind="facts.clauses"></span>, split by <span data-state-hide="paragraph-split">section numbers</span><span data-state="paragraph-split">paragraph</span></dd></div>
+-        <div hidden><dt>Schedules</dt><dd></dd></div>
++        <div><dt>Clauses</dt><dd><span data-bind="facts.clauses"></span>, split by <span data-state-hide="no-fix">section numbers</span><span data-state="paragraph-split">paragraph</span></dd></div>
++        <div data-show="facts.schedules"><dt>Schedules</dt><dd data-bind="facts.schedules"></dd></div>
+         <div><dt>Pages</dt><dd data-bind="facts.pages"></dd></div>
+       </dl>
+ 
+       <section class="card" aria-labelledby="hidden-h" data-state="hidden-text">
+         <h3 class="h3" id="hidden-h"><mark class="hidden-text chip-hidden"><svg class="icon"><use href="#i-eye-off"/></svg>Hidden text</mark></h3>
+         <p class="note-s" data-bind="hidden.line"></p>
++        <p class="card-actions"><button class="btn btn-sm" type="button" data-act="show-hidden"><svg class="icon"><use href="#i-search"/></svg>Show me</button></p>
+       </section>
++
++      <section class="card" aria-labelledby="cut-h" data-state="cut-box">
++        <h3 class="h3" id="cut-h">One box looks cut</h3>
++        <p class="note-s" role="status" data-bind="cut.line"></p>
++        <p class="card-actions" data-show="cut.can_fix"><button class="btn btn-sm btn-primary" type="button" data-act="fix-cut">Fix it</button> <button class="btn btn-sm btn-ghost" type="button" data-act="show-cut">Show me</button></p>
++        <p class="card-actions" data-hide="cut.can_fix"><button class="btn btn-sm" type="button" data-act="undo">Undo</button></p>
++      </section>
++
++      <p data-state="can-undo"><button class="btn btn-sm" type="button" data-act="undo"><svg class="icon"><use href="#i-undo"/></svg>Undo</button></p>
+     </aside>
+   </div>
+ 
+   <footer class="flow-foot">
++    <span class="small muted keys-hint" data-state-hide="no-fix">M merge with next · S split</span>
+     <span class="spacer"></span>
+     <button class="btn btn-primary" type="button" data-act="continue">Looks right, continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+   </footer>
+diff --git a/shell/pages/js/contract-check.js b/shell/pages/js/contract-check.js
+index 414484a..a49a98e 100644
+--- a/shell/pages/js/contract-check.js
++++ b/shell/pages/js/contract-check.js
+@@ -20,17 +20,101 @@
+     return change.new || change.earlier || "";
+   }
+ 
+-  function clauseBlock(clause, read) {
++  // What the page shows now. `source` is the contract text, and `index` turns the engine's
++  // offsets into string indexes. `cut` is the place in one box where Split will cut.
++  let source = "";
++  let index = CT_LIVE.indexes("");
++  let clauses = [];
++  let hiddenSpans = [];
++  let draft = null;
++  let canFix = false;
++  let focused = -1;
++  let cut = null;
++  let dragged = -1;
++  let busy = false;
++
++  function icon(name) {
++    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
++    svg.setAttribute("class", "icon");
++    svg.setAttribute("aria-hidden", "true");
++    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
++    use.setAttribute("href", "#" + name);
++    svg.append(use);
++    return svg;
++  }
++
++  function labelOf(place) {
++    const clause = clauses[place];
++    return clause.number == null ? String(place + 1) : String(clause.number);
++  }
++
++  // The start and the end of the words of one box, as string indexes.
++  function bodyOf(place) {
++    const { start, end } = clauses[place].span;
++    const stop = index.unit(end);
++    return [CT_LIVE.bodyStart(source, index.unit(start), stop, clauses[place].number, hiddenSpans), stop];
++  }
++
++  // The heading of a clause is also the start of its words. The box shows it once, in bold.
++  function headingLength(place, start) {
++    const heading = clauses[place].heading || "";
++    return source.startsWith(heading, start) ? heading.length : 0;
++  }
++
++  function fillText(place) {
++    const text = document.querySelector("#box-" + place + " .box-text");
++    const [start, end] = bodyOf(place);
++    const at = cut !== null && cut.place === place ? cut.at : null;
++    text.textContent = "";
++    // The text changes its look at each edge of hidden text, and at the cut.
++    const edges = new Set([start, end]);
++    if (at !== null) edges.add(at);
++    const headingEnd = start + headingLength(place, start);
++    edges.add(headingEnd);
++    for (const span of hiddenSpans) {
++      for (const edge of [span.start, span.end]) if (edge > start && edge < end) edges.add(edge);
++    }
++    const sorted = [...edges].sort((a, b) => a - b);
++    for (let n = 0; n + 1 < sorted.length; n += 1) {
++      const [from, to] = [sorted[n], sorted[n + 1]];
++      if (from === at) {
++        const mark = document.createElement("span");
++        mark.className = "cut-mark";
++        text.append(mark);
++      }
++      const holder = to <= headingEnd ? document.createElement("strong") : null;
++      if (holder) text.append(holder);
++      const isHidden = hiddenSpans.some(span => span.start <= from && span.end >= to);
++      const piece = isHidden ? document.createElement("mark") : document.createTextNode("");
++      if (isHidden) piece.className = "hidden-text";
++      piece.textContent = source.slice(from, to);
++      (holder || text).append(piece);
++    }
++  }
++
++  function toolButton(place, name, label, act) {
++    const button = document.createElement("button");
++    button.className = "icon-btn";
++    button.type = "button";
++    button.setAttribute("aria-label", label);
++    button.setAttribute("data-act", act);
++    button.append(icon(name));
++    return button;
++  }
++
++  function clauseBlock(place) {
++    const clause = clauses[place];
+     const item = document.createElement("li");
+     item.className = "box";
++    item.id = "box-" + place;
++    item.setAttribute("data-id", String(place));
+     const grip = document.createElement("span");
+     grip.className = "grip";
+-    grip.textContent = "";
+     const number = document.createElement("span");
+     number.className = "box-num";
+     number.textContent = clause.number == null ? "" : String(clause.number);
+     const body = document.createElement("div");
+-    if (clause.heading) {
++    if (clause.heading && headingLength(place, bodyOf(place)[0]) === 0) {
+       const heading = document.createElement("h3");
+       heading.className = "h3";
+       heading.textContent = clause.heading;
+@@ -38,36 +122,162 @@
+     }
+     const text = document.createElement("p");
+     text.className = "box-text";
+-    const end = clause.span.end;
+-    const source = read.text || "";
+-    const spans = (read.hidden || []).map(entry => entry.span).filter(span => span);
+-    const start = CT_LIVE.bodyStart(source, clause.span.start, end, clause.number, spans);
+-    const hidden = spans
+-      .filter(span => span.end > start && span.start < end)
+-      .map(span => [Math.max(span.start, start), Math.min(span.end, end)])
+-      .sort((a, b) => a[0] - b[0]);
+-    let cursor = start;
+-    for (const [from, to] of hidden) {
+-      const begin = Math.max(from, cursor);
+-      if (to <= begin) continue;
+-      if (begin > cursor) text.append(document.createTextNode(source.slice(cursor, begin)));
+-      const mark = document.createElement("mark");
+-      mark.className = "hidden-text";
+-      mark.textContent = source.slice(begin, to);
+-      text.append(mark);
+-      cursor = to;
+-    }
+-    text.append(document.createTextNode(source.slice(cursor, end)));
+     body.append(text);
+     item.append(grip, number, body);
++    if (!canFix) return item;
++    item.tabIndex = 0;
++    if (place + 1 < clauses.length) {
++      grip.append(icon("i-drag"));
++      grip.draggable = true;
++    }
++    const tools = document.createElement("div");
++    tools.className = "box-tools";
++    const split = toolButton(place, "i-scissors", "Split box " + labelOf(place), "split");
++    split.disabled = true;
++    tools.append(split);
++    if (place + 1 < clauses.length) {
++      const words = "Merge box " + labelOf(place) + " with the box below";
++      tools.append(toolButton(place, "i-merge", words, "merge"));
++    }
++    item.append(tools);
+     return item;
+   }
+ 
++  // One box has the focus: only its buttons answer to the keys M and S.
++  function focusBox(place) {
++    if (place === focused) return;
++    if (cut !== null && cut.place !== place) setCut(cut.place, null);
++    for (const box of document.querySelectorAll(".box")) {
++      const isFocused = box.id === "box-" + place;
++      box.classList.toggle("focus", isFocused);
++      for (const [act, key] of [["merge", "M"], ["split", "S"]]) {
++        const button = box.querySelector('[data-act="' + act + '"]');
++        if (button && isFocused) button.setAttribute("data-key", key);
++        else if (button) button.removeAttribute("data-key");
++      }
++    }
++    focused = place;
++  }
++
++  // Where Split may cut: before every word of the box but the first.
++  function cutPlaces(place) {
++    const [start, end] = bodyOf(place);
++    return [...source.slice(start, end).matchAll(/\S+/g)].slice(1).map(word => start + word.index);
++  }
++
++  function setCut(place, at) {
++    cut = at === null ? null : { place: place, at: at };
++    fillText(place);
++    document.querySelector("#box-" + place + ' [data-act="split"]').disabled = at === null;
++    const word = at === null ? null : /^\S+/.exec(source.slice(at));
++    document.getElementById("cut-word").textContent = word === null ? "" : "“" + word[0] + "”";
++  }
++
++  // The string index under the mouse, or null. Two names: the standard one, and WebKit's.
++  function indexUnder(event, text, start) {
++    let node = null;
++    let offset = 0;
++    if (document.caretPositionFromPoint) {
++      const found = document.caretPositionFromPoint(event.clientX, event.clientY);
++      if (found) [node, offset] = [found.offsetNode, found.offset];
++    } else if (document.caretRangeFromPoint) {
++      const found = document.caretRangeFromPoint(event.clientX, event.clientY);
++      if (found) [node, offset] = [found.startContainer, found.startOffset];
++    }
++    if (node === null || !text.contains(node)) return null;
++    const before = document.createRange();
++    before.setStart(text, 0);
++    before.setEnd(node, offset);
++    return start + before.toString().length;
++  }
++
++  function cutUnder(event, place) {
++    const text = document.querySelector("#box-" + place + " .box-text");
++    if (!text.contains(event.target)) return;
++    const at = indexUnder(event, text, bodyOf(place)[0]);
++    const places = cutPlaces(place);
++    if (at === null || places.length === 0) return;
++    // The start of the word under the mouse, or the first place when it is before all of them.
++    setCut(place, places.filter(one => one <= at).pop() || places[0]);
++  }
++
++  function moveCut(place, step) {
++    const places = cutPlaces(place);
++    if (places.length === 0) return;
++    const now = cut === null ? (step > 0 ? -1 : places.length) : places.indexOf(cut.at);
++    setCut(place, places[Math.min(Math.max(now + step, 0), places.length - 1)]);
++  }
++
++  // Save one fix, show the new split and keep the box in view.
++  async function fix(kind, offset, words) {
++    if (busy) return;
++    busy = true;
++    const place = focused;
++    try {
++      const change = { kind: kind, offset: offset };
++      await CT_BRIDGE.call("update_draft", { review_id: reviewId, clause_fixes: [change] });
++      show(await CT_BRIDGE.call("get_review", { review_id: reviewId }));
++      if (words) CT_LIVE.toast(words);
++      const box = document.getElementById("box-" + Math.min(place, clauses.length - 1));
++      if (place >= 0 && box) box.focus({ preventScroll: true });
++    } catch (error) {
++      window.location.href = "error.html?code=" + encodeURIComponent(String(error.code || "unknown"));
++    } finally {
++      busy = false;
++    }
++  }
++
++  function merge(place) {
++    const [first, second] = [clauses[place], clauses[place + 1]];
++    if (!second) return;
++    const bothPrinted = first.number != null && second.number != null;
++    const words = bothPrinted
++      ? "Merged " + first.number + " and " + second.number
++      : "Merged with the box below";
++    void fix("join", second.span.start, words);
++  }
++
++  function showBox(place) {
++    const box = document.getElementById("box-" + place);
++    if (!box) return;
++    box.scrollIntoView({ block: "center" });
++    if (canFix) box.focus({ preventScroll: true });
++  }
++
++  // The card "One box looks cut": a cut box, or the one that was fixed last.
++  function cutCard() {
++    const found = draft && draft.cut_boxes[0];
++    const numberOf = id => String((clauses.find(clause => clause.id === id) || {}).number);
++    if (found) {
++      const [before, after] = [numberOf(found.before), numberOf(found.after)];
++      return {
++        can_fix: true,
++        line:
++          before + " ends mid-sentence and " + after + " starts with its end. “" + found.words +
++          "” probably belongs at the end of " + before + ".",
++      };
++    }
++    const last = draft && draft.last_fix;
++    if (!last || last.kind !== "move") return null;
++    const place = clauses.findIndex(clause => clause.span.start === last.offset);
++    if (place < 1) return null;
++    const names = clauses[place - 1].number + " and " + clauses[place].number;
++    return { can_fix: false, line: "Fixed. " + names + " each hold one whole sentence now." };
++  }
++
+   function show(review) {
+     const one = (review && review.review) || {};
+     const derived = one.derived || {};
+     const read = derived.read || {};
+-    const clauses = derived.split || [];
++    clauses = derived.split || [];
++    draft = one.draft || null;
++    source = read.text || "";
++    index = CT_LIVE.indexes(source);
++    hiddenSpans = (read.hidden || [])
++      .filter(entry => entry.span)
++      .map(entry => ({ start: index.unit(entry.span.start), end: index.unit(entry.span.end) }));
++    focused = -1;
++    cut = null;
+     const tracked = read.tracked_changes || [];
+     const hidden = read.hidden || [];
+     const undecodable = read.undecodable || [];
+@@ -75,11 +285,20 @@
+       .filter(warning => warning.code === "undecodable_page" && warning.page != null)
+       .map(warning => warning.page);
+     const paragraphSplit = clauses.every(clause => clause.numbering_source === "paragraphs");
++    // The engine takes fixes only in a draft whose clauses have numbers.
++    canFix = draft !== null && !paragraphSplit;
++    const card = canFix ? cutCard() : null;
++    const schedules = clauses.map(clause => clause.number).filter(name => /^schedule\b/i.test(name || ""));
+ 
+     CT_LIVE.render(document.body, {
+       row: one.row || {},
+       back_href: "new-review.html?review=" + reviewId,
+-      facts: { clauses: clauses.length, pages: (read.pages || []).length },
++      facts: {
++        clauses: clauses.length,
++        pages: (read.pages || []).length,
++        schedules: listWords(schedules),
++      },
++      cut: card || { can_fix: false, line: "" },
+       tracked: {
+         title: "Tracked changes · " + tracked.length,
+       },
+@@ -101,13 +320,19 @@
+ 
+     const list = document.getElementById("clause-list");
+     list.textContent = "";
+-    for (const clause of clauses) list.append(clauseBlock(clause, read));
++    clauses.forEach(function (clause, place) {
++      list.append(clauseBlock(place));
++      fillText(place);
++    });
+ 
+     const states = [];
+     if (tracked.length) states.push("tracked-changes");
+     if (undecodable.length) states.push("unreadable-text");
+     if (paragraphSplit) states.push("paragraph-split");
+     if (hidden.length) states.push("hidden-text");
++    if (card) states.push("cut-box");
++    if (!canFix) states.push("no-fix");
++    if (canFix && draft.last_fix && !(card && !card.can_fix)) states.push("can-undo");
+     CT_LIVE.setStates(states);
+   }
+ 
+@@ -123,6 +348,71 @@
+     }
+   }
+ 
++  CT_LIVE.on("dismiss-hint", function () {
++    document.getElementById("drag-hint").remove();
++  });
++  CT_LIVE.on("merge", (element, id) => merge(Number(id)));
++  CT_LIVE.on("split", function () {
++    if (cut !== null) void fix("split", index.point(cut.at), "Split at the cursor");
++  });
++  CT_LIVE.on("undo", () => void fix("undo", draft.last_fix.offset, ""));
++  CT_LIVE.on("fix-cut", function () {
++    const [box] = draft.cut_boxes;
++    const numbers = [box.before, box.after].map(id => clauses.find(clause => clause.id === id).number);
++    void fix("move", box.offset, "Fixed " + numbers.join(" and "));
++  });
++  CT_LIVE.on("show-cut", function () {
++    showBox(clauses.findIndex(clause => clause.id === draft.cut_boxes[0].before));
++  });
++  CT_LIVE.on("show-hidden", function () {
++    const mark = document.querySelector("#clause-list .hidden-text");
++    if (mark) showBox(Number(mark.closest(".box").getAttribute("data-id")));
++  });
++
++  const list = document.getElementById("clause-list");
++  const placeOf = target => Number(target.closest(".box").getAttribute("data-id"));
++  list.addEventListener("focusin", function (event) {
++    if (canFix) focusBox(placeOf(event.target));
++  });
++  list.addEventListener("click", function (event) {
++    if (!canFix || !event.target.closest(".box") || event.target.closest("button")) return;
++    focusBox(placeOf(event.target));
++    cutUnder(event, placeOf(event.target));
++  });
++  list.addEventListener("keydown", function (event) {
++    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
++    if (!canFix || !step || !event.target.classList.contains("box")) return;
++    event.preventDefault();
++    moveCut(placeOf(event.target), step);
++  });
++  list.addEventListener("dragstart", function (event) {
++    if (!(event.target instanceof Element) || !event.target.closest(".grip")) return;
++    dragged = placeOf(event.target);
++    event.dataTransfer.setData("text/plain", labelOf(dragged));
++    event.dataTransfer.effectAllowed = "move";
++  });
++  // Only the next box takes the drop.
++  list.addEventListener("dragover", function (event) {
++    const box = event.target.closest(".box");
++    const isNext = dragged >= 0 && box !== null && placeOf(box) === dragged + 1;
++    if (isNext) event.preventDefault();
++    if (box !== null) box.classList.toggle("drop", isNext);
++  });
++  list.addEventListener("dragleave", function (event) {
++    const box = event.target instanceof Element ? event.target.closest(".box") : null;
++    if (box !== null) box.classList.remove("drop");
++  });
++  list.addEventListener("drop", function (event) {
++    event.preventDefault();
++    const place = dragged;
++    dragged = -1;
++    if (place >= 0) merge(place);
++  });
++  list.addEventListener("dragend", function () {
++    dragged = -1;
++    for (const box of list.querySelectorAll(".drop")) box.classList.remove("drop");
++  });
++
+   CT_LIVE.on("continue", function () {
+     window.location.href = "privacy-check.html?review=" + reviewId;
+   });
+diff --git a/shell/pages/js/live.js b/shell/pages/js/live.js
+index 633c509..bd69181 100644
+--- a/shell/pages/js/live.js
++++ b/shell/pages/js/live.js
+@@ -131,5 +131,17 @@
+     return hides ? start : body;
+   }
+ 
+-  window.CT_LIVE = { render, on, setStates, toast, bodyStart };
++  // The engine counts characters, and a JavaScript string counts UTF-16 units: an emoji is one
++  // character and two units. `unit` turns an engine offset into a string index, `point` turns it back.
++  function indexes(source) {
++    const units = [0];
++    for (const character of source) units.push(units[units.length - 1] + character.length);
++    const points = new Map(units.map((unit, point) => [unit, point]));
++    return {
++      unit: point => units[Math.min(Math.max(point, 0), units.length - 1)],
++      point: unit => points.get(unit),
++    };
++  }
++
++  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes };
+ })();
