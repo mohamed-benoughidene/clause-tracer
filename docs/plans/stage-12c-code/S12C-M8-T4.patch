@@ -254,10 +254,10 @@ index 0000000..941abce
 +          GH_REPO: ${{ github.repository }}
 diff --git a/installer/release-notes.md b/installer/release-notes.md
 new file mode 100644
-index 0000000..36fd1d5
+index 0000000..17ac913
 --- /dev/null
 +++ b/installer/release-notes.md
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,53 @@
 +Clause Tracer checks a contract against your own playbook and shows the evidence for every label. It runs on your computer.
 +
 +## Which file
@@ -290,11 +290,21 @@ index 0000000..36fd1d5
 +
 +## Check the file before you open it
 +
-+`SHA256SUMS` holds the checksum of each file, and `SHA256SUMS.asc` is its signature.
++`SHA256SUMS` holds the checksum of each file, and `SHA256SUMS.asc` is its signature. Put all of them in one folder.
 +
-+- Windows, in PowerShell: `Get-FileHash clause-tracer-{version}-windows-setup.exe`. Compare the result with the line in `SHA256SUMS`.
-+- Linux: `sha256sum --ignore-missing --check SHA256SUMS`, then `gpg --verify SHA256SUMS.asc SHA256SUMS`.
-+- With the GitHub command line: `gh attestation verify FILE --repo mohamed-benoughidene/clause-tracer` shows that GitHub built the file from this source code.
++On Linux, check the signature first, then the file:
++
++```
++curl -fsSL https://github.com/mohamed-benoughidene.gpg | gpg --import
++gpg --verify SHA256SUMS.asc SHA256SUMS
++sha256sum --ignore-missing --check SHA256SUMS
++```
++
++`gpg` says "Good signature". It also warns that the key isn't certified, because your computer has never seen it before.
++
++On Windows, in PowerShell, run `Get-FileHash clause-tracer-{version}-windows-setup.exe`. Compare the result with the line in `SHA256SUMS`.
++
++With the GitHub command line: `gh attestation verify FILE --repo mohamed-benoughidene/clause-tracer` shows that GitHub built the file from this source code.
 +
 +## Licences
 +

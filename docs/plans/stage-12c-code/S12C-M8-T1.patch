@@ -102,7 +102,7 @@ index 881ee46..f8dc5a1 100644
              report(f"the reader reads {kind}", check_read_child(exe, kind))
      replies = args.replies.resolve()
 diff --git a/installer/clause-tracer.spec b/installer/clause-tracer.spec
-index dfa9e23..76fe0c9 100644
+index dfa9e23..8ca6e47 100644
 --- a/installer/clause-tracer.spec
 +++ b/installer/clause-tracer.spec
 @@ -4,12 +4,22 @@
@@ -154,7 +154,7 @@ index dfa9e23..76fe0c9 100644
 +# The licences page and folder, made from the files that are really in the app.
 +made = Path(ROOT) / "build" / "licences"
 +shutil.rmtree(made, ignore_errors=True)
-+entries = licences.collect(entry[1] for part in (a.pure, a.binaries, a.datas) for entry in part
++entries = licences.collect(entry[1] for part in (a.scripts, a.pure, a.binaries, a.datas) for entry in part
 +                           if entry[1] and os.path.isfile(entry[1]))
 +licences.write_page(entries, Path(ROOT) / "shell" / "pages" / "licences.html", made / "licences.html")
 +licences.write_folder(entries, made / "texts")
@@ -168,10 +168,10 @@ index dfa9e23..76fe0c9 100644
  exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="clause-tracer", debug=False,
 diff --git a/installer/licences.py b/installer/licences.py
 new file mode 100644
-index 0000000..bdc861b
+index 0000000..77dfb16
 --- /dev/null
 +++ b/installer/licences.py
-@@ -0,0 +1,373 @@
+@@ -0,0 +1,405 @@
 +"""Work out whose work is in the installed app, for the licences page (S12C-M8-T1, ADR 0016).
 +
 +Input:   the paths of every file that PyInstaller puts into the app.
@@ -203,7 +203,7 @@ index 0000000..bdc861b
 +MICROSOFT_RUNTIME: Final = ("msvcp140", "vcruntime140", "concrt140")
 +LICENCE_WORDS: Final = ("licen", "copying", "notice", "authors", "copyright")
 +# The packages whose licence asks for a way to their source (MPL-2.0 and LGPL-2.1).
-+SOURCE_ASKED: Final = ("pikepdf", "certifi", "tqdm", "pygobject", "pycairo")
++SOURCE_ASKED: Final = ("pikepdf", "certifi", "tqdm", "pygobject", "pycairo", "public suffix list")
 +# A package with no licence text in its files, and the text from its own source archive.
 +MISSING_TEXTS: Final = {
 +    "proxy-tools": (TEXTS / "proxy-tools.txt",),
@@ -213,6 +213,10 @@ index 0000000..bdc861b
 +}
 +# The full text of the MPL-2.0 is in pikepdf; these two packages only name it.
 +MPL_ONLY_NAMED: Final = ("certifi", "tqdm")
++# The list of domain endings inside tldextract, which has a licence of its own.
++SUFFIX_LIST: Final = "tldextract/.tld_set_snapshot"
++# A package that declares another licence than its source holds. The page names the text's.
++CORRECTED: Final = {"proxy-tools": "BSD-2-Clause"}
 +
 +
 +@dataclass(frozen=True, slots=True, kw_only=True)
@@ -255,6 +259,8 @@ index 0000000..bdc861b
 +        path = Path(text).resolve()
 +        package = by_file.get(path)
 +        is_ours = path.is_relative_to(ROOT) and "site-packages" not in path.parts
++        if path.as_posix().endswith(SUFFIX_LIST):
++            found.system.add("suffixes")
 +        if package is not None:
 +            found.packages.add(package)
 +        elif is_ours or any(path.is_relative_to(folder) for folder in python):
@@ -281,6 +287,30 @@ index 0000000..bdc861b
 +    return tuple(texts)
 +
 +
++def _mpl_text() -> tuple[tuple[str, str], ...]:
++    """The full text of the MPL-2.0, which pikepdf carries."""
++    texts = _texts_of(importlib.metadata.distribution("pikepdf"))
++    return tuple(one for one in texts if "Mozilla Public License Version 2.0" in one[1])
++
++
++def _suffix_list_entry() -> Entry:
++    """The Public Suffix List, at the exact version that tldextract carries."""
++    distribution = importlib.metadata.distribution("tldextract")
++    text = Path(str(distribution.locate_file(SUFFIX_LIST))).read_text(encoding="utf-8")
++    version = re.search(r"^// VERSION: (\S+)", text, re.MULTILINE)
++    commit = re.search(r"^// COMMIT: ([0-9a-f]{40})", text, re.MULTILINE)
++    if version is None or commit is None:
++        raise SystemExit("licences: the public suffix list doesn't say its version")
++    return Entry(
++        name="Public Suffix List",
++        version=version.group(1),
++        licence="MPL-2.0",
++        source=f"https://github.com/publicsuffix/list/blob/{commit.group(1)}/public_suffix_list.dat",
++        texts=_mpl_text(),
++        note="Inside tldextract.",
++    )
++
++
 +def _source_of(distribution: importlib.metadata.Distribution) -> str:
 +    """The page of this exact version on PyPI, where its source archive is."""
 +    if _name(distribution) == "en-core-web-md":
@@ -295,7 +325,7 @@ index 0000000..bdc861b
 +    texts = _texts_of(distribution)
 +    texts += tuple((path.name, path.read_text("utf-8")) for path in MISSING_TEXTS.get(name, ()))
 +    if name in MPL_ONLY_NAMED:
-+        texts += _texts_of(importlib.metadata.distribution("pikepdf"))
++        texts += _mpl_text()
 +    declared = metadata.get("License-Expression") or metadata.get("License") or ""
 +    prefix = "License :: OSI Approved :: "
 +    named = [
@@ -308,7 +338,7 @@ index 0000000..bdc861b
 +    return Entry(
 +        name=str(metadata["Name"]),
 +        version=distribution.version,
-+        licence=licence,
++        licence=CORRECTED.get(name, licence),
 +        source=_source_of(distribution),
 +        texts=texts,
 +        is_package=True,
@@ -412,6 +442,8 @@ index 0000000..bdc861b
 +                note="Inside pywebview.",
 +            )
 +        )
++    if "suffixes" in system:
++        entries.append(_suffix_list_entry())
 +    if "microsoft" in system:
 +        entries.append(
 +            Entry(
@@ -1650,15 +1682,16 @@ index 0000000..45f0297
 \ No newline at end of file
 diff --git a/installer/tests/test_licences.py b/installer/tests/test_licences.py
 new file mode 100644
-index 0000000..3d933f7
+index 0000000..3d72592
 --- /dev/null
 +++ b/installer/tests/test_licences.py
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,178 @@
 +"""Tests for the licences list of the installed app (S12C-M8-T1)."""
 +
 +import importlib.metadata
 +import importlib.util
 +import json
++import re
 +import sys
 +from pathlib import Path
 +from types import ModuleType
@@ -1799,6 +1832,38 @@ index 0000000..3d933f7
 +    names = licences.check_licences.runtime_packages(INSTALLER.parent / "pyproject.toml")
 +
 +    assert [name for name in names if not licences.package_entry(name).texts] == []
++
++
++def test_the_public_suffix_list_has_its_own_entry(licences: ModuleType) -> None:
++    owners = licences.owners_of([_file_of("tldextract", ".tld_set_snapshot")])
++
++    entry = next(
++        one for one in licences.other_entries(owners.system) if one.name == "Public Suffix List"
++    )
++    assert owners.packages == {"tldextract"}
++    assert entry.licence == "MPL-2.0"
++    assert any("Mozilla Public License Version 2.0" in text for _file, text in entry.texts)
++    assert re.search(r"/blob/[0-9a-f]{40}/public_suffix_list\.dat$", entry.source)
++
++
++def test_the_page_names_the_licence_that_the_text_holds(licences: ModuleType) -> None:
++    entry = licences.package_entry("proxy-tools")
++
++    assert entry.licence == "BSD-2-Clause"
++    assert "The BSD License" in entry.texts[0][1]
++
++
++def test_the_language_model_names_its_sources(licences: ModuleType) -> None:
++    text = "".join(body for _file, body in licences.package_entry("en-core-web-md").texts)
++
++    assert "WordNet 3.0 Copyright" in text
++    assert text.count("* License:") >= 4
++
++
++def test_pikepdf_names_the_libraries_inside_it(licences: ModuleType) -> None:
++    files = " ".join(file for file, _text in licences.package_entry("pikepdf").texts)
++
++    assert all(name in files for name in ("qpdf", "libjpeg-turbo", "openssl", "zlib"))
 diff --git a/prototype/README.md b/prototype/README.md
 index 819a8fd..d324a34 100644
 --- a/prototype/README.md
@@ -1907,10 +1972,10 @@ index 2b64d5d..0ced965 100644
          </ul>
        </section>
 diff --git a/scripts/check_licences.py b/scripts/check_licences.py
-index 969dcd7..72a126b 100644
+index 969dcd7..0d1b9f8 100644
 --- a/scripts/check_licences.py
 +++ b/scripts/check_licences.py
-@@ -48,6 +48,14 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
+@@ -48,6 +48,16 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
      "clr-loader": "MIT",
      "certifi": "MPL-2.0",
      "tqdm": "MPL-2.0 AND MIT",
@@ -1922,6 +1987,8 @@ index 969dcd7..72a126b 100644
 +        "GPLv2-or-later with a special exception which allows to use PyInstaller to build and "
 +        "distribute non-free programs (including commercial ones)"
 +    ),
++    # Its small start scripts, which can be in the app, are Apache-2.0. The rest stays outside.
++    "pyinstaller-hooks-contrib": ("Apache Software License, GNU General Public License v2 (GPLv2)"),
      "reportlab": (
          "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc."
      ),

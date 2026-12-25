@@ -1,17 +1,17 @@
 diff --git a/shell/page_tests/test_big_text.py b/shell/page_tests/test_big_text.py
 new file mode 100644
-index 0000000..57eb80f
+index 0000000..ce59a95
 --- /dev/null
 +++ b/shell/page_tests/test_big_text.py
-@@ -0,0 +1,55 @@
-+"""With text at 200%, no page is wider than a window of 1366 px (S12C-M8-T6, Spec 14.4)."""
+@@ -0,0 +1,92 @@
++"""With text at 200%, no page is wider than a window of 1366 px (S12C-M8-T3, Spec 14.4)."""
 +
 +import sys
 +from collections.abc import Iterator
 +from pathlib import Path
 +
 +import pytest
-+from playwright.sync_api import Page
++from playwright.sync_api import Page, Route
 +
 +HERE = Path(__file__).resolve().parent
 +sys.path.insert(0, str(HERE))
@@ -20,7 +20,23 @@ index 0000000..57eb80f
 +
 +PAGES = HERE.parent / "pages"
 +REVIEW = "0" * 32
-+WITH_REVIEW = ("contract-check", "output", "privacy-check", "review", "running")
++# The page needs a review: a finished one, or a draft.
++QUERIES = {
++    "review": f"?review={REVIEW}",
++    "output": f"?review={REVIEW}",
++    "contract-check": "?review={draft}",
++    "privacy-check": "?review={draft}",
++    # With a place in the events, this page waits for the next event and stays open.
++    "running": "?review={draft}&after=0",
++}
++CONTRACT = """1. Services
++1.1 The Developer will build a website for the Agency as Schedule 1 says.
++2. Ending
++2.1 Either party may end this Agreement with 14 days' written
++2.2 notice. If the Agency ends this Agreement, no payment is due.
++Schedule 1: Services
++The Developer builds a website.
++"""
 +TOO_WIDE = """() => {
 +  const limit = document.documentElement.clientWidth;
 +  if (document.documentElement.scrollWidth <= limit) return [];
@@ -29,6 +45,15 @@ index 0000000..57eb80f
 +  return ["page: " + document.documentElement.scrollWidth + " px",
 +    ...wide.slice(0, 5).map(one => one.tagName + "#" + one.id + "." + one.className)];
 +}"""
++
++
++def _stay(route: Route) -> None:
++    """Refuse the next page. The start page goes on by itself as soon as the app is ready."""
++    is_next_page = route.request.is_navigation_request() and "boot.html" not in route.request.url
++    if is_next_page:
++        route.abort("aborted")
++    else:
++        route.continue_()
 +
 +
 +@pytest.fixture
@@ -46,14 +71,26 @@ index 0000000..57eb80f
 +    window.click(".first-action a")
 +    window.wait_for_url("**/review.html?review=" + REVIEW)
 +    window.evaluate("() => CT_BRIDGE.call('set_settings', {text_size: 200})")
++    draft = "d" * 32
++    party = {"name": "Karim Benali", "address": None, "yours": True}
++    window.evaluate(
++        "draft => CT_BRIDGE.call('create_draft', draft)",
++        {"review_id": draft, "text": CONTRACT, "parties": [party]},
++    )
 +    problems = {}
 +    names = sorted(path.stem for path in PAGES.glob("*.html"))
 +    for name in names:
-+        query = f"?review={REVIEW}" if name in WITH_REVIEW else ""
-+        window.goto((PAGES / f"{name}.html").as_uri() + query)
++        if name == "boot":
++            window.route("**/*", _stay)
++        window.goto((PAGES / f"{name}.html").as_uri() + QUERIES.get(name, "").format(draft=draft))
 +        window.wait_for_function("() => document.documentElement.dataset.text === '200'")
 +        window.wait_for_timeout(400)
++        if name == "boot":
++            window.evaluate("() => { document.getElementById('start-card').hidden = false; }")
++        assert f"/{name}.html" in window.url, f"{name} went to {window.url}"
 +        wide = window.evaluate(TOO_WIDE)
++        if name == "boot":
++            window.unroute("**/*", _stay)
 +        if wide:
 +            problems[name] = wide
 +
