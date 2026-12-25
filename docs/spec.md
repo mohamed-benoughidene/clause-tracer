@@ -407,7 +407,7 @@ Version 1 is done when all of these pass.
 
 - [ ] Every evidence link scrolls to the right place.
 - [ ] A hidden-text test contract shows its Read first row, and values resting on it are unsure.
-- [ ] A full review runs on Linux and in a Windows virtual machine from the installer.
+- [ ] A full review runs on Linux and in a Windows virtual machine from the installer. For stage 12c, an automatic test does this on saved replies, on Linux and on GitHub's Windows machine. Before the first public release, a person also clicks through one full review in the Windows virtual machine (owner, 25 Dec 2026).
 - [ ] Blind self-test: a script plants one wrong tool label at random in each of 3 sample contracts, without saying which. Mohammed reviews each one normally and catches all 3. Repeated after any change to the review or checking screens.
 
 The free replay tests run on every change. The paid test set runs by hand, under the spend cap ([testing strategy](testing-strategy.md) section 7.5), when a prompt, model or labelling change cannot be judged on saved replies.
