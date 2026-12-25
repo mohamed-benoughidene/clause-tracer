@@ -144,6 +144,8 @@ Each row gives the recommendation, the main alternative and the goal it serves. 
 | 20 | The Windows job object | Build it, as ADR 0009 says. The kill tests passed without it, so it is a second safety | Drop it and change ADR 0009 | ADR 0009 | Planner |
 | 21 | Size | Record the measured size. Remove the second numpy library if every check still passes | Replace the language detector (ADR 0017) | Spec 13 | Planner |
 
+**Answers (25 Dec 2026).** The owner accepted rows 1, 2, 3, 4, 6 to 9, 12 to 14 and 16 to 21. Row 5 changed: the installer only checks for WebView2. Row 15 changed: the whole screen is built. Rows 10 and 11 come with their milestone. The decisions are in ADR 0009, ADR 0014, the spec and the system design.
+
 ## 5. Docs to correct
 
 - Spec 13 and system design 13 call the page pictures open. The owner decided on 19 Dec 2026 that stage 12b shows text sheets ([12b plan](../docs/plans/stage-12b-shell.md)).
