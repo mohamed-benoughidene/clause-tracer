@@ -112,7 +112,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 1).
   - **Depends on:** S12C-M1-T4
 
-- [ ] **S12C-M1-T6: on Windows, the engine ends with the window, and the browser part has no network**
+- [x] **S12C-M1-T6: on Windows, the engine ends with the window, and the browser part has no network**
   - **Build:** `job.py`: `end_with_this_program(process: subprocess.Popen[bytes]) -> int | None` puts the child in a job object with the limit "kill on close" and gives its handle. It gives `None` on another system, and when Windows refuses. `EngineClient` keeps the handle in `self._job`. The engine already ends when its input closes; this is a second safety for a stuck engine. In `window.py`, `close_browser_network(control)` adds `NO_NETWORK` to the WebView2 control of pywebview before it starts. It relies on the order of the steps in pywebview 6.2.1: when that pin changes, the `windows` job must pass again before the merge.
   - **Files:** `job.py`, `client.py`, `window.py`, `tests/test_job.py`, `tests/test_window.py`, the module README.
   - **Tests first:** `test_other_systems_get_no_job`; `test_the_child_ends_when_the_parent_is_killed` (runs on Windows only); `test_the_browser_part_gets_no_network`.
