@@ -319,7 +319,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution T1; Spec 4.1.
   - **Depends on:** S12C-M5-T4
 
-- [ ] **S12C-M5-T6: the playbook editor**
+- [x] **S12C-M5-T6: the playbook editor**
   - **Build:** the field "Why this matters to me", the Type of a position, a list for the unit, and "Create blank" on the Playbooks page. Another type keeps the id, the topic and the note, and starts the levels again. The page says in words what is missing, and asks the engine only when every field holds something. The first save makes the playbook, links the customer and puts its id in the address.
   - **Files:** `shell/pages/playbook-editor.html`, `playbooks.html`, `shell/pages/js/playbook-editor.js`, `starter-preview.js`, `live.js`, `words.js`, `shell/page_tests/test_playbook_editor.py`, `test_playbook_real_engine.py`, `docs/ux-copy.md`.
   - **Tests first:** `test_playbook_real_engine.py`, and the new tests of `test_playbook_editor.py`. `test_why_note_field_is_hidden` and `test_create_blank_is_not_offered` are replaced: they said that these parts are not built.
