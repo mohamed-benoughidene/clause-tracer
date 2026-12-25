@@ -804,6 +804,17 @@ The page shows only the logo while the app starts. It shows a card when the star
 | Passphrase dialog, nothing typed | The passphrase is empty. |
 | Passphrase dialog, the two differ | The two passphrases don't match. |
 
+### 4.21 Windows installer
+
+The other pages of the installer show the standard words of Inno Setup.
+
+| Element | Copy |
+| --- | --- |
+| Windows older than 11 | Clause Tracer needs Windows 11. This computer runs an older version of Windows. Nothing was installed. |
+| No WebView2 | Clause Tracer needs Microsoft Edge WebView2, the part of Windows that shows its window. This computer doesn't have it. Open Microsoft's page, install WebView2, then run this installer again. Nothing was installed. |
+| Button | Open Microsoft's page |
+| Button | Close |
+
 ## 5. Localisation notes
 
 Version 1 is English only (Spec 9). Write now so translation later is cheap:

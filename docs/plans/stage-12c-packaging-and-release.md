@@ -187,7 +187,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The Windows 11 check is code in the script, not `MinVersion`, because `MinVersion` shows Inno Setup's own words | Planner, 25 Dec 2026 | S12C-M3-T1 |
 | "Slow close" needs no task: the window hides at once, and the last browser files go within a few seconds | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M3-T1: the installer script**
+- [x] **S12C-M3-T1: the installer script**
   - **Build:** `installer/clause-tracer.iss`: per user, with no admin rights, in `{autopf}\Clause Tracer`, with the licence page and a Start menu entry. `AppMutex` makes the installer and the uninstaller wait for an open app. An update removes the old `_internal` folder first. `InitializeSetup` refuses a Windows build below 22000, then a computer with no WebView2.
   - **Files:** `installer/clause-tracer.iss`, `installer/tests/test_setup_script.py`, `installer/README.md`, `docs/ux-copy.md` (section 4.21).
   - **Tests first:** `test_the_installer_looks_for_the_mutex_of_the_app`, `test_the_installer_asks_for_no_admin_rights`, `test_the_words_are_those_of_the_deck`.
