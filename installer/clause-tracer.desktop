@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clause Tracer
+Comment=Check a contract against your own playbook
+Exec=/opt/clause-tracer/clause-tracer
+Icon=clause-tracer
+Terminal=false
+Categories=Office;
+StartupNotify=true

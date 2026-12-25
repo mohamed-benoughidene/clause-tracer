@@ -158,7 +158,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | On Fedora the user installs `openssl3-libs`: the newest Fedora has OpenSSL 4, and the app needs OpenSSL 3. The app ships no OpenSSL of its own, so the system keeps it safe | Planner, 25 Dec 2026 | S12C-M2-T2; the download page of M8 names it |
 | Two builds of one commit give equal files, so a user can check a download | Owner | [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
 
-- [ ] **S12C-M2-T1: the two Linux downloads**
+- [x] **S12C-M2-T1: the two Linux downloads**
   - **Build:** `installer/build_linux.py VERSION` makes `dist/clause-tracer_VERSION_amd64.deb` and `dist/clause-tracer-VERSION-linux-x86_64.tar.gz` from the packaged folder. Every time stamp is `SOURCE_DATE_EPOCH`, every owner is root and every list is sorted. It stops with a reason when the libraries of the app no longer match `DEPENDS`. When it stops, do not edit the list: tell the planner which package is new or gone.
   - **Files:** `installer/build_linux.py`, `installer/clause-tracer.desktop`, `installer/tests/test_build_linux.py`, `installer/README.md`.
   - **Tests first:** `test_package_of` (4 cases), `test_newest_glibc_compares_numbers`, `test_the_depends_line_is_sorted_and_has_no_gpl_readline`.
@@ -166,7 +166,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0009, ADR 0014; Constitution D1.
   - **Depends on:** S12C-M1-T9
 
-- [ ] **S12C-M2-T2: the checks on three Linux systems**
+- [x] **S12C-M2-T2: the checks on three Linux systems**
   - **Build:** The job `linux` of `package.yml` gets four parts that run at the same time: `installed` (install the `.deb` on Ubuntu 24.04, run every check, remove it, and see that `/opt/clause-tracer` is gone), `ubuntu-rolling` and `fedora-latest` (`installer/check_in_container.sh`), and `equal-builds` (build twice, compare the SHA-256 of both downloads). `check_in_container.sh IMAGE DOWNLOAD REPLIES` runs a whole review three times in a container that has no network at all: on X11 with a session bus, on X11 without one, and on Wayland.
   - **Files:** `.github/workflows/package.yml`, `installer/check_in_container.sh`, `installer/README.md`.
   - **Tests first:** None. The job is the check.
@@ -559,3 +559,4 @@ The text of each task below says what its commit holds and how to check it. S12C
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
 | 25 Dec 2026 | S12C-M1-T5 | The passphrase dialog also warns about a forgotten passphrase, says why Continue can't go on, and takes Enter as Continue. The first page shows a failure after the start. `check_key` gives `accepted` null when OpenRouter can't be reached | The code review of the milestone found that the app could not start offline with a saved key, and that Enter cancelled the passphrase. The words are those of the command line | Yes |
+| 25 Dec 2026 | S12C-M2-T1 | The builder also sets the permissions of the top folder of the package | The code review found that the SHA-256 of the `.deb` followed the umask of the computer, so a user could not check a download | No |

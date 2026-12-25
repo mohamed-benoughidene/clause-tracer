@@ -18,6 +18,10 @@ env:
   PYTHONUTF8: "1"
 jobs:
   linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        checks: [installed, ubuntu-rolling, fedora-latest, equal-builds]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -32,10 +36,34 @@ jobs:
       - run: uv sync --locked --group dev --group shell --group shell-linux --group package
       - run: uv run --no-sync pytest installer -q
       - run: uv run --no-sync python scripts/make_saved_replies.py replies.json --packaged
-      - name: Build the folder
-        run: uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
-      - name: Check the program
-        run: xvfb-run -a dbus-run-session -- .venv/bin/python installer/check_app.py dist/clause-tracer/clause-tracer replies.json
+      - name: Build the folder and the two downloads
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          version=$(uv run --no-sync python -c "import clause_tracer; print(clause_tracer.__version__)")
+          uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
+          uv run --no-sync python installer/build_linux.py "$version"
+          (cd dist && sha256sum *.deb *.tar.gz) | tee first.txt
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build again and compare
+        if: matrix.checks == 'equal-builds'
+        run: |
+          uv run --no-sync pyinstaller --noconfirm --clean --log-level WARN installer/clause-tracer.spec
+          uv run --no-sync python installer/build_linux.py "$VERSION"
+          (cd dist && sha256sum --check ../first.txt)
+      - name: Check the installed app
+        if: matrix.checks == 'installed'
+        run: |
+          sudo apt-get install -y "./dist/clause-tracer_${VERSION}_amd64.deb"
+          xvfb-run -a dbus-run-session -- .venv/bin/python installer/check_app.py /opt/clause-tracer/clause-tracer replies.json
+          sudo apt-get remove -y clause-tracer
+          test ! -e /opt/clause-tracer
+      - name: Check on the newest Ubuntu
+        if: matrix.checks == 'ubuntu-rolling'
+        run: installer/check_in_container.sh ubuntu:rolling "dist/clause-tracer_${VERSION}_amd64.deb" replies.json
+      - name: Check on Fedora
+        if: matrix.checks == 'fedora-latest'
+        run: installer/check_in_container.sh fedora:latest "dist/clause-tracer-${VERSION}-linux-x86_64.tar.gz" replies.json
   windows:
     runs-on: windows-2025
     timeout-minutes: 60
