@@ -313,7 +313,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Review screen layout, and one outside tester | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The third-party licences page, and a compact navigation for text at 150% and 200% | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The licences page lists the MIT notice and the WordNet 3.0 notice of `en_core_web_md`, and all four of its training sources (OntoNotes 5, the ClearNLP conversion, WordNet 3.0, the Explosion vectors); the legal view stays the owner's (owner, 6 Dec 2026) | [stage 7, question 13](stage-07-presidio-adapter.md#6-open-questions) |
-| The release page address, the oldest supported Windows, and a real Ubuntu or Mint desktop session | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| (The release page and the oldest supported Windows were decided on 25 Dec 2026: ADR 0014 and ADR 0009.) A real Ubuntu or Mint desktop session | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Check the installer size with Lingua inside | [ADR 0017](../adr/0017-language-detection-with-lingua.md) |
 | A network check that the packaged app sends no telemetry | [system design 9.3](../system-design.md#93-promises-the-app-can-prove-and-ones-it-cannot) |
 | Make the debugging port unreachable in release builds, with a test | [ADR 0009 action item 3](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |

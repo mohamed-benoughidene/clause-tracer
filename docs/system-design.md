@@ -27,7 +27,7 @@ Clause Tracer checks one contract against the user's own playbook and shows the 
 | Cost per review | `[Assumption]` by the formula of 14 Nov 2026 (since dropped: the app shows no cost, section 7), at $2.00 input, $0.20 cached input and $10.00 output per million tokens: $0.29 to $1.32 for a 10,000-word contract and $0.75 to $5.88 for 50,000 words on a Sonnet-class model; 1.5 to 7 cents for 10,000 words on Claude Haiku 5.5. The low end is every call hitting the cache, the high end none | [ADR 0010](adr/0010-starting-models.md), amendment of 16 Nov 2026 |
 | Input size | `[Assumption]` files up to 20 MB and 50,000 words (about 95,000 tokens at the 1.9 tokens per word the 13 Nov 2026 probe measured, [ADR 0010](adr/0010-starting-models.md); about 2,500 sentences) | Spec 9 |
 | Offline | Saved reviews open offline. A draft can be prepared offline. Only AI steps need the internet | Spec 9 |
-| Systems | Linux (Ubuntu 24.04 and later, Mint 22 and later, Debian 13, Fedora by archive) and Windows 10/11. Mac later | Spec 9 |
+| Systems | Linux (Ubuntu 24.04 and later, Mint 22 and later, Debian 13, Fedora by archive) and Windows 11. Mac later | Spec 9 |
 | Download | As small as the personal-data model allows. `[Assumption]` roughly 150 to 250 MB installed with the medium model; not yet measured | [ADR 0008](adr/0008-personal-data-detection-bundle.md) |
 | Resume | An interrupted review continues from the first unfinished step. Finished AI calls are never paid for twice | Spec 6.3 |
 | Upkeep | One person can review every line that ships. That means Python, plus the HTML, CSS and JavaScript of the existing prototype | Constraint below |
