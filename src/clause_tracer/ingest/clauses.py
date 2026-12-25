@@ -19,6 +19,7 @@ from clause_tracer.core import (
     Sentence,
     SentenceId,
     Span,
+    fixes_in_force,
 )
 from clause_tracer.ingest._lines import Line, is_blank, is_blank_text, split_lines
 from clause_tracer.ingest._markers import (
@@ -134,7 +135,8 @@ def _marker_clause_start(
 def _heading_for(record: _ClauseStart, text: str, span_end: int) -> str | None:
     """The heading of one clause, or None when its line is not a heading."""
 
-    if record.heading_source is None:
+    is_cut_by_a_fix = record.line_end > span_end
+    if record.heading_source is None or is_cut_by_a_fix:
         return None
     if record.number is None:
         return record.heading_source.strip(EMPHASIS_STRIP)
@@ -536,7 +538,8 @@ def split_clauses_with_fixes(document: Document, fixes: Sequence[ClauseFix]) -> 
     Effects: none (I11).
     """
 
-    if not fixes:
+    in_force = fixes_in_force(fixes)
+    if not in_force:
         return split_clauses(document)
 
     text = document.text
@@ -546,9 +549,11 @@ def split_clauses_with_fixes(document: Document, fixes: Sequence[ClauseFix]) -> 
         raise ValueError("fixes need numbered clauses")
 
     used = {start.id for start in starts if start.id is not None}
-    for fix in fixes:
+    for fix in in_force:
         if fix.kind is ClauseFixKind.JOIN:
             _apply_join(starts, fix.offset)
+        elif fix.kind is ClauseFixKind.MOVE:
+            _apply_move(starts, lines, text, fix.offset)
         else:
             _apply_split(starts, lines, text, fix.offset, used)
     return _build_clauses(text, starts)
@@ -564,6 +569,29 @@ def _apply_join(starts: list[_ClauseStart], offset: int) -> None:
             del starts[index]
             return
     raise ValueError("no clause starts at the offset")
+
+
+def _apply_move(
+    starts: list[_ClauseStart], lines: tuple[Line, ...], text: str, offset: int
+) -> None:
+    """Move the start of the clause that holds the offset to it; keep its id and number."""
+
+    for index, start in enumerate(starts):
+        end = starts[index + 1].start if index + 1 < len(starts) else len(text)
+        if not start.start < offset < end:
+            continue
+        if index == 0:
+            raise ValueError("the first clause has no clause before it")
+        starts[index] = replace(
+            start,
+            start=offset,
+            body_start=offset,
+            line_end=_line_end_at(lines, offset),
+            heading_source=None,
+            breaks_sentence=False,
+        )
+        return
+    raise ValueError("the offset is not inside a clause")
 
 
 def _apply_split(

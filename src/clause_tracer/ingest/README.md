@@ -302,10 +302,26 @@ and no side effects.
 Replays the user's fixes in order on the clause starts, then builds the
 clauses. A `JOIN` at an offset removes the start there, so that clause joins
 the one before. A `SPLIT` at an offset adds a start inside the clause that
-holds it, with the id `manual-<offset>`. With no fixes it returns the normal
-split. It raises `ValueError` for a fix that does not fit: a join where no
-clause starts, a join of the first clause, a split at a clause edge or
-outside every clause, and any fix when the split has no numbered clause.
+holds it, with the id `manual-<offset>`. A clause that a split cuts inside its
+heading has no heading. A `MOVE` moves the start of the clause that holds the
+offset to that offset, and keeps its id and number. An `UNDO` takes back the
+last fix in force. With no fixes it returns the normal split. It raises
+`ValueError` for a fix that does not fit: a join where no clause starts, a join
+or a move of the first clause, a split or a move at a clause edge or outside
+every clause, an undo that does not name the last fix, and any fix when the
+split has no numbered clause.
+
+### `find_cut_boxes`
+
+`find_cut_boxes(document: Document, clauses: Sequence[Clause]) -> tuple[CutBox, ...]`
+
+Finds a numbered clause that ends in the middle of a sentence, when the next
+clause starts with the end of that sentence. It gives a `CutBox` only when the
+cut is certain. `CutBox` has `before` and `after` (the two clause ids),
+`offset` (where a `MOVE` makes the sentence whole) and `words` (the part of the
+sentence that is in the wrong clause). The owner's table
+`tests/tables/cut_boxes.toml` holds the expected answers. No errors and no side
+effects.
 
 ## Limits
 `ingest/limits.py` holds the input limits of Spec 9 and the caps of stage 5.

@@ -219,7 +219,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | Before "Replace this", the user says what the words are. The placeholder tells the AI what the words are, so the page never guesses it (AGENTS.md, "Never guess") | Planner, 25 Dec 2026; the words wait for the owner (question 7) | S12C-M4-T5 |
 | Thumbnails, zoom, "Find in document" and the card for name variants are not in 12c | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M4-T1: the owner's table of cut boxes**
+- [x] **S12C-M4-T1: the owner's table of cut boxes**
   - **Build:** the expected answers of the cut-box finder: 12 pairs of clauses, each with the words that belong to the first clause, or none.
   - **Files:** `src/clause_tracer/ingest/tests/tables/cut_boxes.toml`.
   - **Tests first:** None. The table is the test of S12C-M4-T2.
@@ -227,7 +227,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution T11: the table and the code are two commits. Both can be in one pull request: `check_owner_tables.py` looks at each commit.
   - **Depends on:** None
 
-- [ ] **S12C-M4-T2: move, undo and the finder**
+- [x] **S12C-M4-T2: move, undo and the finder**
   - **Build:** `core` gets the fixes `MOVE` and `UNDO`, and `fixes_in_force`. `ingest` applies them, and gets `find_cut_boxes` and `CutBox`. A clause that a split cuts inside its heading has no heading, so the old heading does not go to the AI as its name.
   - **Files:** `core/clause_fix.py`, `core/__init__.py`, `core/README.md`, `ingest/clauses.py`, `ingest/cut_boxes.py`, `ingest/__init__.py`, `ingest/README.md`, and their tests.
   - **Tests first:** `core/tests/test_clause_fix.py`, `ingest/tests/test_cut_boxes.py`, the new tests of `ingest/tests/test_clause_fixes.py`, `ingest/tests/test_architecture.py`.

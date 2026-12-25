@@ -123,3 +123,11 @@ def test_sentences_cover_the_new_clauses() -> None:
         assert sentences[-1].span.end == clause.span.end
         for before, after in zip(sentences, sentences[1:], strict=False):
             assert before.span.end == after.span.start
+
+
+def test_a_split_inside_a_heading_leaves_no_heading() -> None:
+    text = "1. Term and end\n1.1 One.\n"
+    first, second, _ = _fixes(text, (ClauseFix(kind=ClauseFixKind.SPLIT, offset=8),))
+
+    assert split_clauses(read_pasted_text(text))[0].heading == "Term and end"
+    assert (first.number, first.heading, second.heading) == ("1", None, None)
