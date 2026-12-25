@@ -158,7 +158,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | On Fedora the user installs `openssl3-libs`: the newest Fedora has OpenSSL 4, and the app needs OpenSSL 3. The app ships no OpenSSL of its own, so the system keeps it safe | Planner, 25 Dec 2026 | S12C-M2-T2; the download page of M8 names it |
 | Two builds of one commit give equal files, so a user can check a download | Owner | [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
 
-- [ ] **S12C-M2-T1: the two Linux downloads**
+- [x] **S12C-M2-T1: the two Linux downloads**
   - **Build:** `installer/build_linux.py VERSION` makes `dist/clause-tracer_VERSION_amd64.deb` and `dist/clause-tracer-VERSION-linux-x86_64.tar.gz` from the packaged folder. Every time stamp is `SOURCE_DATE_EPOCH`, every owner is root and every list is sorted. It stops with a reason when the libraries of the app no longer match `DEPENDS`. When it stops, do not edit the list: tell the planner which package is new or gone.
   - **Files:** `installer/build_linux.py`, `installer/clause-tracer.desktop`, `installer/tests/test_build_linux.py`, `installer/README.md`.
   - **Tests first:** `test_package_of` (4 cases), `test_newest_glibc_compares_numbers`, `test_the_depends_line_is_sorted_and_has_no_gpl_readline`.
