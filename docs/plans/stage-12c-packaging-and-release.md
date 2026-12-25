@@ -166,7 +166,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0009, ADR 0014; Constitution D1.
   - **Depends on:** S12C-M1-T9
 
-- [ ] **S12C-M2-T2: the checks on three Linux systems**
+- [x] **S12C-M2-T2: the checks on three Linux systems**
   - **Build:** The job `linux` of `package.yml` gets four parts that run at the same time: `installed` (install the `.deb` on Ubuntu 24.04, run every check, remove it, and see that `/opt/clause-tracer` is gone), `ubuntu-rolling` and `fedora-latest` (`installer/check_in_container.sh`), and `equal-builds` (build twice, compare the SHA-256 of both downloads). `check_in_container.sh IMAGE DOWNLOAD REPLIES` runs a whole review three times in a container that has no network at all: on X11 with a session bus, on X11 without one, and on Wayland.
   - **Files:** `.github/workflows/package.yml`, `installer/check_in_container.sh`, `installer/README.md`.
   - **Tests first:** None. The job is the check.
