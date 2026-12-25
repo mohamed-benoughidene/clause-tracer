@@ -136,7 +136,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0014 (licences), ADR 0009.
   - **Depends on:** S12C-M1-T2, S12C-M1-T3, S12C-M1-T7
 
-- [ ] **S12C-M1-T9: the job that builds and checks both systems**
+- [x] **S12C-M1-T9: the job that builds and checks both systems**
   - **Build:** `.github/workflows/package.yml` with the jobs `linux` and `windows`. No key, no AI call, no upload.
   - **Files:** `.github/workflows/package.yml`.
   - **Tests first:** None. The job is the check.
