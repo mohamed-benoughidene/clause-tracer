@@ -4,10 +4,18 @@ import dataclasses
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 import clause_tracer.ingest
 from clause_tracer.checking.sent_text import build_sent_text
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
-from clause_tracer.cli.rewrite import NotAllowed, NotRewritable, SuggestionSaved, rewrite_with_ai
+from clause_tracer.cli.rewrite import (
+    NotAllowed,
+    NotRewritable,
+    SuggestionSaved,
+    _as_in_contract,
+    rewrite_with_ai,
+)
 from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.tests.steps_for_tests import make_deps, make_row, never_cancelled
@@ -356,3 +364,45 @@ def test_the_rewrite_request_is_not_the_review_request() -> None:
     inputs = rewrite_requests[0].inputs
     assert isinstance(inputs, CallInputs)
     assert inputs.call_key == "rewrite__5.4"
+
+
+@pytest.mark.parametrize(
+    ("printed", "raw", "typed", "expected"),
+    [
+        # The printed number is lost only when the typed text starts with its digits.
+        (
+            "1",
+            "1 The Client pays within 14 days.\n",
+            "14 days from the invoice.",
+            "1 14 days from the invoice.\n",
+        ),
+        ("4.1", "4.1 The Client pays fees.\n", "4.15% of fees.", "4.1 4.15% of fees.\n"),
+        ("4", "4. The Client pays fees.\n", "4.5% of fees.", "4. 4.5% of fees.\n"),
+        (
+            "1",
+            "1. The Client pays.\n",
+            "1 month after the invoice.",
+            "1. 1 month after the invoice.\n",
+        ),
+        # A number the user typed is kept, not doubled.
+        (
+            "1",
+            "1 The Client pays within 14 days.\n",
+            "1 The Client pays within 14 days.",
+            "1 The Client pays within 14 days.\n",
+        ),
+        (
+            "1",
+            "1. The Client pays.\n",
+            "1. The Client pays within 7 days.",
+            "1. The Client pays within 7 days.\n",
+        ),
+    ],
+)
+def test_the_printed_number_is_added_unless_the_typed_text_has_it(
+    printed: str, raw: str, typed: str, expected: str
+) -> None:
+    document = read_pasted_text(raw)
+    clause = dataclasses.replace(split_clauses(document)[0], number=printed)
+
+    assert _as_in_contract(clause, document, typed) == expected

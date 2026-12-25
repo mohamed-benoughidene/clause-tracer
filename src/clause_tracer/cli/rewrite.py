@@ -264,7 +264,12 @@ def _as_in_contract(clause: Clause, document: Document, typed: str) -> str:
     if clause.number is None:
         return body + end
     lead = re.match(rf"{re.escape(clause.number)}[.):]?\s+", raw)
-    if lead is None or body.startswith(lead.group(0).rstrip()):
+    if lead is None:
+        return body + end
+    # The typed number counts only as it is printed: "4.5%" does not hold "4.", nor "1 month" "1.".
+    printed = lead.group(0).rstrip()
+    typed_has_number = re.match(rf"{re.escape(printed)}(?=\s|$)", body) is not None
+    if typed_has_number:
         return body + end
     return lead.group(0) + body + end
 
