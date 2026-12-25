@@ -688,7 +688,7 @@ The owner accepted ADRs 0005 to 0015 on 12 Nov 2026, ADR 0016 on 13 Nov 2026, an
 - The running screen's first stage is labelled "Reading the pages (step 5)" (Spec 14.1 row 6), but step 5 (`links`) already ran before the privacy check (section 4.1). What that stage shows is not decided.
 - How page pictures reach the window. The page policy has no `img-src data:`, pages cannot fetch files, and writing pictures to disk would break "everything saved is encrypted". Needed before build stage 12.
 - How CI drives the Windows window. **Closed** (owner, 25 Dec 2026): the app's own self test drives it, and the debugging port stays closed (ADR 0009, amendment of 25 Dec 2026).
-- The oldest supported Windows version. The oldest supported Linux is decided: Ubuntu 24.04 (13 Nov 2026, ADR 0009).
+- The oldest supported Windows version. **Closed** (owner, 25 Dec 2026): Windows 11. The oldest supported Linux is Ubuntu 24.04 (13 Nov 2026). Both are in ADR 0009.
 - The playbook file format, and which module reads it (section 15.6).
 - The uninstall flow: Spec 8.3 says uninstall offers to remove all data and keys, and the flow has no design yet (settled at the shell stage; testing strategy section 1).
 - The third-party licences page is not in the prototype yet ([ux-copy 4.18](ux-copy.md#418-third-party-licences-licenceshtml-not-built-yet)).
@@ -941,4 +941,4 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Tests, in the testing strategy.** Section 9, section 8 (the app window, no telemetry, dependencies), section 12 (before a release).
 - **Playbook editor:** uses the playbook checks of `core` (stage 1) for its validation errors (Spec 4.1).
 - **Decided 19 Dec 2026:** the reviews "affected" when the auto-delete setting is lowered are the ones that the function that deletes would delete now: due by `is_due`, and not Running. Spec 9 shows their count before the user confirms.
-- **Decided 13 Nov 2026:** version 1 supports Ubuntu 24.04 and later, Linux Mint 22 and later, Debian 13, and Fedora through the plain archive. There is one Linux build ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md) amendment). The oldest supported Windows version is still open.
+- **Decided 13 Nov 2026:** version 1 supports Ubuntu 24.04 and later, Linux Mint 22 and later, Debian 13, and Fedora through the plain archive. There is one Linux build ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md) amendment). The oldest supported Windows is Windows 11 (owner, 25 Dec 2026).

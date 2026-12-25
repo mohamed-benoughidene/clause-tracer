@@ -207,7 +207,7 @@ The project owner decided on 13 Nov 2026 which Linux systems version 1 supports.
 - **Release checks:** install the `.deb` on Ubuntu 24.04 and on the newest Ubuntu ([testing strategy](../testing-strategy.md) section 12).
 - **History, not changed:** the trial results for Ubuntu 22.04 and Linux Mint 21.3 above stay as they are. They show what an older target would have cost. They do not promise support.
 
-The oldest supported Windows version is still open ([system design](../system-design.md) section 13).
+The oldest supported Windows version was still open that day. It is decided in the last amendment.
 
 ## Note (3 Dec 2026)
 
@@ -227,3 +227,7 @@ A trial build of the real app passed on Ubuntu 24.04 and on Windows Server 2025.
 The size of the app stays as measured, about 240 to 290 MB to download. One numpy library that is in the Linux build twice is removed if every check still passes.
 
 The `Depends:` line of the real app differs from the trial line above. The current line is in [the stage 12c research](../../reports/Stage%2012c%20packaging%20and%20release%20research.md); without Python's `readline` module, it no longer needs `libreadline8t64`.
+
+## Amendment (25 Dec 2026): the oldest supported Windows
+
+The owner decided on 25 Dec 2026 that version 1 supports **Windows 11 only**. The installer refuses an older version and says why (Inno Setup `MinVersion=10.0.22000`). The reasons: the evaluation machine above is Windows 11, and the CI machine is a server edition, so nothing in the plan can prove Windows 10. Microsoft ended normal support for Windows 10 on 14 Oct 2025. Windows 10 22H2 can be added later if a machine to test it on becomes available.
