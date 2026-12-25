@@ -195,7 +195,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 2).
   - **Depends on:** S12C-M1-T9
 
-- [ ] **S12C-M3-T2: the checks of the installer**
+- [x] **S12C-M3-T2: the checks of the installer**
   - **Build:** `installer/check_setup.py SETUP REPLIES` takes the WebView2 values out of the registry and expects a refusal, puts them back, installs, runs `check_app.py` on the installed app, asks for a debugging port through the registry and expects none, starts the uninstaller while the app is open and expects it to stop, then uninstalls and expects no folder. With `--refused-by-old-windows` it only expects the refusal. In `package.yml`, the job `windows` builds and checks the installer, and the job `old-windows` runs the refusal on `windows-2022` (build 20348).
   - **Files:** `installer/check_setup.py`, `installer/README.md`, `.github/workflows/package.yml`.
   - **Tests first:** None. The job is the check. Never run `check_setup.py` on a computer that a person uses.
