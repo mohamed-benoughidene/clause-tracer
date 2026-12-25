@@ -626,7 +626,7 @@ The source is public, so nothing technical stops a copy, and hiding the shipped 
 | Updates | "Check for updates" opens the GitHub release page, only when pressed (Spec 8.1) | Spec |
 | Windows testing | CI installs the build silently and drives the real window with Playwright for Python. A 90-day evaluation VM covers the manual look | ADR 0009 |
 
-CI runs `scripts/check.sh` on Linux and on Windows for every pull request and every push to `main`, and a nightly job runs the property tests at 2,000 examples. The Windows job, pinned to the `windows-2025` image, joined in stage 5, because the developer has no Windows machine to catch problems with files, paths or wheels by hand.
+CI runs `scripts/check.sh` on Linux and on Windows for every pull request and every push to `main`. Each system splits the tests into three parts (`cli`, `shell` and `rest`) that run as parallel jobs, and a final job checks that every test ran exactly once and applies the coverage floors. A nightly job runs the property tests at 2,000 examples. The Windows job, pinned to the `windows-2025` image, joined in stage 5, because the developer has no Windows machine to catch problems with files, paths or wheels by hand.
 
 ## 11. Room for a hosted option later
 

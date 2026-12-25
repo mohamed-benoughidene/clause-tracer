@@ -5,10 +5,18 @@ on:
   pull_request:
 permissions:
   contents: read
+# A new push stops the old run of the same pull request. run_id is unique, so runs on main never stop each other.
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  check:
+  linux-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [cli, shell, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,20 +28,40 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked --group dev --group shell
-      - run: uv run playwright install --with-deps chromium webkit
-      - run: scripts/check.sh
-        env:
-          PYTEST_ADDOPTS: "-vv"
-      - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
-      - run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
-      - run: dbus-run-session -- sh -c 'eval "$(printf "ci-test-only" | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL; uv run pytest -m real_keyring --allow-unix-socket -p no:cacheprovider'
+      - if: matrix.part == 'shell'
+        run: uv run playwright install --with-deps chromium webkit
+      - if: matrix.part == 'cli'
+        run: scripts/check.sh static
+      - if: matrix.part == 'cli'
+        run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
+      - if: matrix.part == 'cli'
+        run: sudo apt-get update && sudo apt-get install -y gnome-keyring dbus-x11
+      - if: matrix.part == 'cli'
+        run: dbus-run-session -- sh -c 'eval "$(printf "ci-test-only" | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL; uv run pytest -m real_keyring --allow-unix-socket -p no:cacheprovider'
         env:
           CLAUSE_TRACER_REAL_KEYRING: "1"
-      - if: github.event_name == 'pull_request'
+      - if: matrix.part == 'cli' && github.event_name == 'pull_request'
         run: uv run python scripts/check_owner_tables.py --commits origin/${{ github.base_ref }}
-  windows:
+      - if: matrix.part == 'rest'
+        run: scripts/check.sh collect
+      - run: scripts/check.sh tests ${{ matrix.part }}
+        env:
+          PYTEST_ADDOPTS: "-vv"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: linux-${{ matrix.part }}
+          path: test-parts/
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+  windows-tests:
     runs-on: windows-2025
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [cli, shell, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,15 +73,120 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked --group dev --group shell
-      - run: uv run playwright install chromium webkit
-      - run: scripts/check.sh
+      - if: matrix.part == 'shell'
+        run: uv run playwright install chromium webkit
+      - if: matrix.part == 'cli'
+        run: scripts/check.sh static
+        shell: bash
+        env:
+          CLAUSE_TRACER_SKIP_PICTURES: "1"
+      - if: matrix.part == 'cli'
+        run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
+        shell: bash
+      - if: matrix.part == 'cli'
+        run: uv run pytest -m real_keyring -p no:cacheprovider
+        shell: bash
+        env:
+          CLAUSE_TRACER_REAL_KEYRING: "1"
+      - if: matrix.part == 'rest'
+        run: scripts/check.sh collect
+        shell: bash
+        env:
+          CLAUSE_TRACER_SKIP_PICTURES: "1"
+      # Coverage makes the tests more than twice as slow, so Windows measures it only on main. Every test still runs on pull requests.
+      - run: scripts/check.sh tests ${{ matrix.part }}
         shell: bash
         env:
           CLAUSE_TRACER_SKIP_PICTURES: "1"
           PYTEST_ADDOPTS: "-vv"
-      - run: uv run pytest -m "real_model and not timing" -rP -p no:cacheprovider
-        shell: bash
-      - run: uv run pytest -m real_keyring -p no:cacheprovider
-        shell: bash
+          CLAUSE_TRACER_COVERAGE: ${{ github.event_name == 'push' && '1' || '0' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-${{ matrix.part }}
+          path: test-parts/
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+  # GitHub counts a skipped required check as passed, so this job always runs and tests the result itself.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    needs: linux-tests
+    if: always()
+    steps:
+      - name: Fail unless every Linux part passed
+        if: always()
         env:
-          CLAUSE_TRACER_REAL_KEYRING: "1"
+          LINUX_TESTS_RESULT: ${{ needs.linux-tests.result }}
+        run: |
+          if [ "$LINUX_TESTS_RESULT" != "success" ]; then
+            echo "The Linux test parts ended with: $LINUX_TESTS_RESULT"
+            exit 1
+          fi
+      - if: always()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - if: always()
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - if: always()
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - if: always()
+        run: uv sync --locked --group dev --group shell
+      - if: always()
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: linux-*
+          merge-multiple: true
+          path: test-parts
+      - if: always()
+        run: scripts/check.sh parts
+      - if: always()
+        run: scripts/check.sh floors
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    needs: windows-tests
+    if: always()
+    steps:
+      - name: Fail unless every Windows part passed
+        if: always()
+        env:
+          WINDOWS_TESTS_RESULT: ${{ needs.windows-tests.result }}
+        run: |
+          if [ "$WINDOWS_TESTS_RESULT" != "success" ]; then
+            echo "The Windows test parts ended with: $WINDOWS_TESTS_RESULT"
+            exit 1
+          fi
+        shell: bash
+      - if: always()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - if: always()
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - if: always()
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.12"
+      - if: always()
+        run: uv sync --locked --group dev --group shell
+      - if: always()
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: windows-*
+          merge-multiple: true
+          path: test-parts
+      - if: always()
+        run: scripts/check.sh parts
+        shell: bash
+      - if: always() && github.event_name == 'push'
+        run: scripts/check.sh floors
+        shell: bash

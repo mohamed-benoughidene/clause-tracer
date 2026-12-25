@@ -3,6 +3,7 @@
 import os
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from hypothesis import settings
@@ -14,6 +15,63 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         default=False,
         help="Rewrite golden files instead of comparing them.",
+    )
+    parser.addoption(
+        "--record-ran",
+        action="store",
+        default=None,
+        metavar="PATH",
+        help="Append the node id of every test that finishes to PATH (one per line).",
+    )
+    parser.addoption(
+        "--record-collected",
+        action="store",
+        default=None,
+        metavar="PATH",
+        help="Write the node id of every selected test to PATH (one per line).",
+    )
+
+
+def _write_lines(path: Path, lines: list[str], mode: Literal["w", "a"]) -> None:
+    """Write node ids one per line, in UTF-8 with \\n line endings."""
+    with path.open(mode, encoding="utf-8", newline="\n") as handle:
+        for line in lines:
+            handle.write(line + "\n")
+
+
+class NodeRecorder:
+    """Records the selected and the finished tests for scripts/check_test_parts.py."""
+
+    def __init__(self, ran_path: Path | None, collected_path: Path | None) -> None:
+        self.ran_path = ran_path
+        self.collected_path = collected_path
+
+    def pytest_collection_finish(self, session: pytest.Session) -> None:
+        """Runs after deselection, so the file holds the tests that will run."""
+        if self.collected_path is not None:
+            _write_lines(
+                self.collected_path,
+                [item.nodeid for item in session.items],
+                "w",
+            )
+
+    def pytest_runtest_logfinish(self, nodeid: str, location: tuple[str, int | None, str]) -> None:
+        """Appends each id as its test ends, so a killed run leaves a true record."""
+        if self.ran_path is not None:
+            _write_lines(self.ran_path, [nodeid], "a")
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    ran_option = config.getoption("--record-ran")
+    collected_option = config.getoption("--record-collected")
+    if ran_option is None and collected_option is None:
+        return
+    ran_path = Path(ran_option) if ran_option is not None else None
+    collected_path = Path(collected_option) if collected_option is not None else None
+    if ran_path is not None:
+        _write_lines(ran_path, [], "w")  # start empty, so a re-run never doubles the ids
+    config.pluginmanager.register(
+        NodeRecorder(ran_path, collected_path), "clause-tracer-node-recorder"
     )
 
 
