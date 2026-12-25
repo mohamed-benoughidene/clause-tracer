@@ -3,7 +3,7 @@ Template note (delete this note in your copy).
 Copy this file to `stage-NN-name.md`. Keep every part, and write "None" where a part is empty.
 Read the README in this folder first: it says how a plan is read, written and implemented.
 Prompts in italics tell you what belongs in each part. Replace them with your own text.
-One strong model plans and builds (the README, "How we stay fast"). The plan holds decisions, words, owner tables, milestones and checks. It holds no finished code.
+A strong model writes the plan and a cheaper model builds from it (the README, "Who plans and who builds"). The plan holds decisions, exact names, words, owner tables, milestones and checks. It holds no function bodies.
 -->
 
 # Stage N plan: `module`
@@ -51,7 +51,7 @@ One strong model plans and builds (the README, "How we stay fast"). The plan hol
 
 *Two to six milestones. Each one is a set of tasks that together give one result you can see or test. Keep each task to one commit, at most about half a day. Give every task a test or a check. Order by dependency: shapes before the code that uses them, fakes before the code tested with them. Task ids are `SN-M1-T1`: stage, milestone, task.*
 
-*Write what must be true, not the code. **Build:** the result, and each exact name or value that is a decision (words on screen, an expected answer, a stored format, a protocol message). **Files:** the parts of the app it touches. **Tests first:** the behaviour the tests must prove, or the owner table that holds the expected result. **Done when:** a command and its expected outcome. Leave the technical choices to the build.*
+*Write what must be true, not the code. The builder makes no design choice. **Build:** the result, each name and signature that other code uses, each stored format and each error. **Files:** the files it creates or changes. **Tests first:** the behaviour and the expected result of each test, or the owner table that holds it. **Done when:** a command and its expected outcome. Leave private helpers and function bodies to the builder.*
 
 ### M1: *name*
 
@@ -60,9 +60,9 @@ One strong model plans and builds (the README, "How we stay fast"). The plan hol
 *The task below is an example of the right size. Replace it with your own first task.*
 
 - [ ] **S1-M1-T1: a piece of text has a start and an end (EXAMPLE, replace)**
-  - **Build:** a frozen shape `Span` in `core` with `start` and `end`. The end is not part of the piece (a decision of the system design, section 3.4). A negative start, or an end before the start, is refused.
-  - **Files:** `core` and its README.
-  - **Tests first:** the length is the end minus the start; an empty piece is allowed; both refusals; the shape can't change.
+  - **Build:** in `core/wording.py`, the frozen shape `Span` with exactly two fields, `start: int` and `end: int`. The end is not part of the piece. A negative start, or an end before the start, raises `ValueError`. `core` exports it.
+  - **Files:** `core/wording.py`, `core/__init__.py`, `core/tests/test_span.py`, `core/README.md`.
+  - **Tests first:** `start=2, end=5` has length 3; `start=4, end=4` is allowed; `start=-1` and `start=5, end=4` raise `ValueError`; a field can't be set.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core -q` shows no failure.
   - **Rules:** Constitution S3, T1, D4.
   - **Depends on:** None
@@ -72,9 +72,9 @@ One strong model plans and builds (the README, "How we stay fast"). The plan hol
 *What you can see or test when this milestone is done.*
 
 - [ ] **SN-M2-T1: *short name***
-  - **Build:** *The result, and each name or value that is a decision.*
-  - **Files:** *The modules and pages it touches.*
-  - **Tests first:** *The behaviour to prove, or the owner table that holds the expected result.*
+  - **Build:** *The result, and each shared name, signature, format and error. No function bodies.*
+  - **Files:** *The files it creates or changes.*
+  - **Tests first:** *The behaviour and expected result of each test, or the owner table that holds it.*
   - **Done when:** *A command and its expected outcome.*
   - **Rules:** *Constitution rule ids and decision records that shaped it.*
   - **Depends on:** *SN-M1-T1*
@@ -122,7 +122,7 @@ One strong model plans and builds (the README, "How we stay fast"). The plan hol
 
 ## 10. Deviations from the plan
 
-*Filled in while building. A deviation is a place where the build differs from a decision, a scope item or a check of this plan. A technical choice that the plan leaves open is no deviation.*
+*Filled in by the builder. A deviation is a place where the build differs from this plan: ask the planner first, then add the row. A private helper or a function body is no deviation.*
 
 *A deviation never changes a name, a field, a type, a signature, an error or its message, an expected value, a test, or what the code does. Any of those is a stop: ask the owner, and change the plan (see [the README](README.md), "When the plan is wrong"). A change to the plan text goes in the change log (section 8), not here.*
 

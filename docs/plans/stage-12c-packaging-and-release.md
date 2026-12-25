@@ -50,10 +50,10 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 Eight milestones, not the two to six that the README asks for: the window items need the room (owner, 25 Dec 2026).
 
-**The code exists already (owner, 25 Dec 2026).** The planner wrote and tested the code of 38 of the 40 tasks while it wrote this plan. No second model copies it. The branch `spike/milestones` holds one commit for each task, and GitHub ran all checks on the end of each milestone. For each milestone:
+**The code exists already (owner, 25 Dec 2026).** The planner wrote and tested the code of 38 of the 40 tasks while it wrote this plan. No second model writes it again. The branch `spike/milestones` holds one commit for each task, and GitHub ran all checks on the end of each milestone. For each milestone:
 
 1. Take its task commits onto a real branch `feat/package-mN-short-name`. Each commit gets a proper message, the footer `Task: S12C-Mn-Tn` and the tick in this plan.
-2. Run a high-effort code review of the milestone. Fix what it finds on that branch.
+2. The strong model runs a high-effort code review of the milestone. The cheaper model makes the fixes on that branch.
 3. Push, open the pull request, and merge it when the checks are green and no important finding is open. The owner gave one yes for these merges. Stop and tell the owner when a check stays red.
 
 The text of each task below says what its commit holds and how to check it. S12C-M8-T7 and T8 have no commit yet.
@@ -548,7 +548,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 25 Dec 2026 | No second model builds this plan: the tested code of the planner becomes the build | Owner: no double work ([README](README.md#how-we-stay-fast)) |
+| 25 Dec 2026 | The code of this plan is not written a second time: the tested code of the planner becomes the build | Owner: no double work ([README](README.md#how-we-stay-fast)) |
 
 ## 9. Notes for the next stage
 
