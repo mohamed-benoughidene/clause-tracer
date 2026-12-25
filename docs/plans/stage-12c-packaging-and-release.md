@@ -120,7 +120,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0009 ("a job object ends the engine").
   - **Depends on:** None
 
-- [ ] **S12C-M1-T7: the one program, and the packages that build it**
+- [x] **S12C-M1-T7: the one program, and the packages that build it**
   - **Build:** `installer/entry.py` with `main(argv) -> int`, `prepare()`, `drop_webview2_settings(env)`, `use_system_gtk(env, bundle)`, `fill_missing_streams()` and `hold_mutex()`. In `pyproject.toml`: `psutil==7.2.2` in the group `dev`; the new groups `shell-linux` (`pygobject==3.50.0` on Linux) and `package` (`pyinstaller==6.22.3`); `installer` in the ruff, mypy and pytest paths. `uv.lock` is part of the commit.
   - **Files:** `pyproject.toml`, `uv.lock`, `installer/entry.py`, `installer/README.md`, `installer/tests/test_entry.py`.
   - **Tests first:** `test_the_first_word_picks_the_part` (5 cases), `test_every_webview2_setting_goes`, `test_gtk_comes_from_the_system`, `test_an_empty_environment_gets_the_system_folders`, `test_missing_streams_are_filled`.
