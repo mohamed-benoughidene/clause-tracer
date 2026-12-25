@@ -10,6 +10,8 @@ Turns the repo into the installed app and checks the result (ADR 0009, ADR 0014)
 | `build_linux.py` | `dist/clause-tracer/`, `dropped.json`, the version and `SOURCE_DATE_EPOCH` | the `.deb` and the `.tar.gz` in `dist/` |
 | `clause-tracer.desktop` | none | the menu entry of the `.deb` |
 | `check_in_container.sh` | a system image, a Linux download and the replies | a whole review on another Linux system, with no network, on X11 and Wayland |
+| `clause-tracer.iss` | `dist/clause-tracer/` and the version | the Inno Setup recipe of the Windows installer |
+| `check_setup.py` | the Windows installer and the replies | one PASS or FAIL line for each check. It installs, runs and removes the app, so it runs only on a test computer |
 
 The unit tests are in `tests/`. The builds and their checks run in `.github/workflows/package.yml`, with saved replies: no AI call and no key.
 

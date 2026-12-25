@@ -187,7 +187,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The Windows 11 check is code in the script, not `MinVersion`, because `MinVersion` shows Inno Setup's own words | Planner, 25 Dec 2026 | S12C-M3-T1 |
 | "Slow close" needs no task: the window hides at once, and the last browser files go within a few seconds | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M3-T1: the installer script**
+- [x] **S12C-M3-T1: the installer script**
   - **Build:** `installer/clause-tracer.iss`: per user, with no admin rights, in `{autopf}\Clause Tracer`, with the licence page and a Start menu entry. `AppMutex` makes the installer and the uninstaller wait for an open app. An update removes the old `_internal` folder first. `InitializeSetup` refuses a Windows build below 22000, then a computer with no WebView2.
   - **Files:** `installer/clause-tracer.iss`, `installer/tests/test_setup_script.py`, `installer/README.md`, `docs/ux-copy.md` (section 4.21).
   - **Tests first:** `test_the_installer_looks_for_the_mutex_of_the_app`, `test_the_installer_asks_for_no_admin_rights`, `test_the_words_are_those_of_the_deck`.
@@ -195,7 +195,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 2).
   - **Depends on:** S12C-M1-T9
 
-- [ ] **S12C-M3-T2: the checks of the installer**
+- [x] **S12C-M3-T2: the checks of the installer**
   - **Build:** `installer/check_setup.py SETUP REPLIES` takes the WebView2 values out of the registry and expects a refusal, puts them back, installs, runs `check_app.py` on the installed app, asks for a debugging port through the registry and expects none, starts the uninstaller while the app is open and expects it to stop, then uninstalls and expects no folder. With `--refused-by-old-windows` it only expects the refusal. In `package.yml`, the job `windows` builds and checks the installer, and the job `old-windows` runs the refusal on `windows-2022` (build 20348).
   - **Files:** `installer/check_setup.py`, `installer/README.md`, `.github/workflows/package.yml`.
   - **Tests first:** None. The job is the check. Never run `check_setup.py` on a computer that a person uses.

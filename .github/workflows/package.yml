@@ -81,6 +81,27 @@ jobs:
       - run: uv sync --locked --group dev --group shell --group package
       - run: uv run --no-sync pytest installer shell/clause_tracer_shell/tests/test_job.py -q
       - run: uv run --no-sync python scripts/make_saved_replies.py replies.json --packaged
-      - name: Build the folder
-        run: uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
-      - run: uv run --no-sync python installer/check_app.py dist/clause-tracer/clause-tracer.exe replies.json
+      - name: Build the folder and the installer
+        run: |
+          version=$(uv run --no-sync python -c "import clause_tracer; print(clause_tracer.__version__)")
+          uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
+          MSYS2_ARG_CONV_EXCL="*" "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DAppVersion=$version" installer/clause-tracer.iss
+          ls -l dist/*.exe
+      - run: uv run --no-sync python installer/check_setup.py dist/clause-tracer-*-windows-setup.exe replies.json
+  old-windows:
+    # Windows Server 2022 is build 20348, older than Windows 11 (22000), so the installer must refuse.
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Make an installer with an empty program
+        run: |
+          mkdir -p dist/clause-tracer && touch dist/clause-tracer/clause-tracer.exe
+          MSYS2_ARG_CONV_EXCL="*" "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q /DAppVersion=0.0.0 installer/clause-tracer.iss
+      - run: python installer/check_setup.py dist/clause-tracer-0.0.0-windows-setup.exe --refused-by-old-windows
