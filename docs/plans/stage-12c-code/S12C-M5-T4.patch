@@ -1,0 +1,861 @@
+diff --git a/docs/ux-copy.md b/docs/ux-copy.md
+index be0d259..7bf0a84 100644
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -406,13 +406,14 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
+ | --- | --- | --- |
+ | Change it | Change label · § [n] · [position] · Tool label · Your label · New label · Note · History: Tool label Walk-away · your label Unsure · Cancel / Save · toasts: Saved. Your label: Unsure · Back to tool label, unchecked | code; the note: user |
+ | Rewrite | Rewrite § [n] · [Write it yourself] [Ask AI] · The AI aims for the preferred level of every position this clause affects: [positions]. · Instruction (optional) · Before / After · Removed words are struck through. Added words are highlighted. · [the AI wording line] under the After text · Information only. Doesn't change the counter or the review status. · On the After card: [Edit] [Copy] · In the footer: [Regenerate] [Cancel] [Use as suggestion] · toasts: Copied · Regenerated · Saved as a suggestion · (There is no “Add to message”: a suggestion goes into the message from Suggestions.) | code; the After text: AI (or user, after Write it yourself or Edit) |
+-| Rewrite, new details | Before the re-check, known names and addresses are swapped for placeholders. No new personal details found. | code |
++| Rewrite, new details | Before the re-check, known names and addresses are swapped for placeholders. No new personal details found. · With one or more (both rewrite dialogs): New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves. · [Confirm] | code |
++| Rewrite, wording lost | This new wording was lost. Rewrite the clause again. | code |
+ | Rewrite failed | The new wording didn't pass the quote check, so it can't be labelled. You can still save it, as unsure. · [Save as unsure] · toast: Saved as an unsure suggestion | code |
+ | Rewrite, clause gone | This clause isn't in the contract any more. Open the review again. | code |
+ | Rewrite, hidden text | This clause has hidden text, so the rewrite can't be checked. Read it yourself. | code |
+ | Rewrite, no position | No position in your playbook covers this clause, so there is nothing to aim the rewrite at. | code |
+ | Rewrite, sample After wording (draft for the owner, 15 Nov 2026) | Each After is one sentence, written by the AI in the product and checked by code. Samples for the prototype, with the starter playbook's preferred limits only: 3.2 “The Developer will make up to 2 rounds of revisions to the Deliverables at the Agency's request.” · 5.2 “The Agency will pay 50% of the total Charges on signing this Agreement.” · 4.1 “Work outside Schedule 1 must be agreed in writing first and will be paid extra at the hourly rate of £45.” · 7.1 “All work created under this Agreement is a work made for hire and belongs to the Agency once it has paid for the work in full.” · 9.1 “After this Agreement ends, the Developer may provide similar services to any customer of the Agency.” · 11.1 “The Developer's total liability is capped at the fees paid under this Agreement.” · 12.2 “If the Agency ends this Agreement, it will pay for the work done so far.” · New clause, position 7b: “If the Agency does not pay in full, the Developer may reuse and resell the work.” · New clause, position 8: “The Developer may show the Deliverables in a portfolio.” | AI |
+-| Suggestions | Suggestions · [n] · One per clause. The original file is never changed. Suggestions go in the message you send. · Written with AI · label is information only · Written by you · label is information only · [Edit] [Remove] | code; each suggestion: AI or user, as its line says |
++| Suggestions | Suggestions · [n] · One per clause. The original file is never changed. Suggestions go in the message you send. · Written with AI · label is information only · Written by you · label is information only · then Unsure when the re-check was unsure, or Not re-checked when none has run · [Edit] [Remove] | code; each suggestion: AI or user, as its line says |
+ | Remove suggestion | Remove this suggestion? · It won't go in the message. The clause in the contract is unchanged. · Cancel / Remove · toast: Suggestion removed | code |
+ | Link warning | Open a link from the contract? · This link comes from the contract, so it may not be safe. It opens in your browser, outside Clause Tracer. · [address] · Cancel / Open link · toast: Opened in your browser | code |
+ | Re-run | Re-run this review? · Uses your playbook as it is now, asks again which party is yours, and keeps your privacy check. Labels and notes stay for positions whose levels didn't change. · Cancel / Re-run | code |
+diff --git a/prototype/review.html b/prototype/review.html
+index b8d036e..32fcfdb 100644
+--- a/prototype/review.html
++++ b/prototype/review.html
+@@ -721,7 +721,8 @@
+           <div class="row"><button class="btn btn-sm" type="button" onclick="var q=this.closest('.card').querySelector('.quote');q.contentEditable=true;q.focus();"><svg class="icon"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-sm" type="button" data-toast="Copied"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div></div>
+       </div>
+       <p class="notice" data-state="rewrite-failed"><svg class="icon"><use href="#i-warn"/></svg>The new wording didn't pass the quote check, so it can't be labelled. You can still save it, as unsure.</p>
+-      <p class="notice"><svg class="icon"><use href="#i-shield"/></svg>Before the re-check, known names and addresses are swapped for placeholders. No new personal details found.</p>
++      <p class="notice" data-state="new-details"><svg class="icon"><use href="#i-shield"/></svg>New personal details: Nadia Haddad. If you confirm, the AI gets a placeholder for each one, never the words themselves. <button class="btn btn-sm" type="button">Confirm</button></p>
++      <p class="notice" data-state-hide="new-details"><svg class="icon"><use href="#i-shield"/></svg>Before the re-check, known names and addresses are swapped for placeholders. No new personal details found.</p>
+     </div>
+     <div class="dialog-foot"><button class="btn btn-ghost" type="button" data-toast="Regenerated"><svg class="icon"><use href="#i-refresh"/></svg>Regenerate</button><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-toast="Saved as a suggestion" data-state-hide="rewrite-failed">Use as suggestion</button><button class="btn btn-primary" value="ok" data-toast="Saved as an unsure suggestion" data-state="rewrite-failed">Save as unsure</button></div>
+   </form>
+diff --git a/prototype/states.html b/prototype/states.html
+index 8de82a4..ad873e1 100644
+--- a/prototype/states.html
++++ b/prototype/states.html
+@@ -186,6 +186,7 @@
+         <h2 class="h2">10 Rewrite · 11 Suggestions</h2>
+         <ul>
+           <li><a href="review.html#rewrite">Rewrite with AI, before and after</a></li>
++          <li><a href="review.html?state=new-details#rewrite">Rewrite holds a personal detail that is not on the list</a></li>
+           <li><a href="review.html?state=rewrite-failed#rewrite">Rewrite failed its quote check, save as unsure</a></li>
+           <li><a href="review.html#suggestions">Suggestions</a></li>
+         </ul>
+diff --git a/shell/page_tests/test_output_rewrite.py b/shell/page_tests/test_output_rewrite.py
+index c0ede49..0afddd0 100644
+--- a/shell/page_tests/test_output_rewrite.py
++++ b/shell/page_tests/test_output_rewrite.py
+@@ -125,19 +125,23 @@ def test_failed_state(page: Page, fake: Any, pages_root: Path) -> None:
+     assert page.inner_text("#rewrite-failed")
+ 
+ 
+-def test_needs_confirmation_shows_count(page: Page, fake: Any, pages_root: Path) -> None:
+-    _open(
+-        page,
+-        fake,
+-        pages_root,
+-        table={"rewrite_message": {"result": "needs_confirmation", "count": 2}},
+-    )
++def test_a_new_detail_is_named_and_confirmed(page: Page, fake: Any, pages_root: Path) -> None:
++    items = [{"text": "Zorblax", "kind": "person"}]
++    table = {"rewrite_message": {"result": "needs_confirmation", "new_items": items}}
++    _open(page, fake, pages_root, table=table)
+ 
+     page.click("#rewrite-ai")
+-    page.wait_for_selector("#rewrite-count:not([hidden])")
++    page.wait_for_selector("#rewrite-new:not([hidden])")
++    assert "Zorblax" in page.inner_text("#rewrite-new")
++    page.click("#rewrite-confirm")
++    page.wait_for_function(
++        "() => window.__fake.calls.filter(one => one.method === 'rewrite_message').length === 2"
++    )
+ 
+-    assert "2" in page.inner_text("#rewrite-count")
+-    assert page.locator("#rewrite-ai-dialog button", has_text="Yes, continue").count() == 0
++    calls = page.evaluate("() => window.__fake.calls")
++    sent = [call["params"] for call in calls if call["method"] == "rewrite_message"]
++    assert "confirmed" not in sent[0]
++    assert sent[1]["confirmed"] == ["Zorblax"]
+ 
+ 
+ def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+diff --git a/shell/page_tests/test_review_real_engine.py b/shell/page_tests/test_review_real_engine.py
+new file mode 100644
+index 0000000..615e73e
+--- /dev/null
++++ b/shell/page_tests/test_review_real_engine.py
+@@ -0,0 +1,92 @@
++"""Home and the review on the real engine: a name, a Read mark and a suggestion stay (S12C-M5)."""
++
++import sys
++import time
++import uuid
++from collections.abc import Iterator
++from pathlib import Path
++from typing import Any
++
++import pytest
++from playwright.sync_api import Page, expect
++
++from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
++from clause_tracer_shell.client import EngineClient
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++
++from real_api import install  # noqa: E402
++
++PAGES = HERE.parent / "pages"
++READY_SECONDS = 60
++
++
++@pytest.fixture
++def engine(page: Page, tmp_path: Path) -> Iterator[EngineClient]:
++    client = install(page, tmp_path / "engine", tmp_path / "none.txt", tmp_path / "none.pdf")
++    yield client
++    client.close()
++
++
++def _status(engine: EngineClient, review_id: str) -> str:
++    review: Any = engine.call("get_review", {"review_id": review_id})
++    return str(review["review"]["row"]["status"])
++
++
++@pytest.fixture
++def review_id(engine: EngineClient) -> str:
++    one = uuid.uuid4().hex
++    party = {"name": "Karim Benali", "address": None, "yours": True}
++    draft = {"review_id": one, "path": str(SAMPLE_CONTRACT), "parties": [party]}
++    engine.call("create_draft", draft)
++    engine.call("update_draft", {"review_id": one, "confirm": True})
++    engine.call("start_review", {"review_id": one})
++    give_up = time.monotonic() + READY_SECONDS
++    while _status(engine, one) != "ready_to_check":
++        assert time.monotonic() < give_up
++        time.sleep(0.2)
++    return one
++
++
++def test_a_new_name_shows_on_home(page: Page, engine: EngineClient, review_id: str) -> None:
++    page.goto((PAGES / "home.html").as_uri())
++    page.click('[data-menu="row-menu"]')
++    page.click('#row-menu [data-act="rename"]')
++    page.fill("#rename-input", "Brightline web build")
++    page.click("#rename-save")
++
++    expect(page.locator("tbody td.name")).to_have_text("Brightline web build")
++    page.reload()
++    expect(page.locator("tbody td.name")).to_have_text("Brightline web build")
++
++
++def test_a_read_mark_stays_after_a_reload(page: Page, engine: EngineClient, review_id: str) -> None:
++    page.goto((PAGES / "review.html").as_uri() + "?review=" + review_id)
++    row = page.locator("#read-first li").first
++    row.locator("button.btn-ghost").click()
++    expect(row.locator("button.btn-ghost")).to_be_disabled()
++
++    page.reload()
++    expect(page.locator("#read-first li").first.locator("button.btn-ghost")).to_be_disabled()
++
++
++def test_a_typed_suggestion_stays_after_a_reload(
++    page: Page, engine: EngineClient, review_id: str
++) -> None:
++    page.goto((PAGES / "review.html").as_uri() + "?review=" + review_id)
++    page.click("#list-walk li a")
++    page.click("#rewrite-clause")
++    page.click("#rw-by-hand")
++    page.fill("#rw-text", "Karim Benali is paid within 15 days of the invoice date.")
++    page.click("#rewrite-use")
++    page.wait_for_selector("#rewrite", state="hidden")
++
++    page.reload()
++    page.wait_for_selector("#list-walk li a")
++    page.click("#more")
++    page.click("#menu-suggestions")
++    expect(page.locator("#sug-list .sug-card")).to_contain_text(
++        "Karim Benali is paid within 15 days"
++    )
++    expect(page.locator("#sug-list .sug-card")).to_contain_text("Written by you")
+diff --git a/shell/page_tests/test_review_suggestions.py b/shell/page_tests/test_review_suggestions.py
+index 29c4a97..13e733e 100644
+--- a/shell/page_tests/test_review_suggestions.py
++++ b/shell/page_tests/test_review_suggestions.py
+@@ -92,6 +92,16 @@ def _suggestion(after: str = "New wording", state: str = "checked") -> dict[str,
+     }
+ 
+ 
++def _rewritten(
++    suggestion: dict[str, Any] | None = None, new_items: list[dict[str, str]] | None = None
++) -> dict[str, Any]:
++    return {
++        "result": "rewritten",
++        "suggestion": suggestion or _suggestion(),
++        "new_items": new_items or [],
++    }
++
++
+ def _open(
+     page: Page,
+     fake: Any,
+@@ -104,7 +114,9 @@ def _open(
+         "get_review": whole_review,
+         "get_review_view": _view(whole_review),
+         "restore_text": {"texts": ["New wording"]},
+-        "rewrite_clause": {"result": "saved", "suggestion": _suggestion()},
++        "rewrite_clause": _rewritten(),
++        "edit_suggestion": _rewritten(),
++        "use_suggestion": {"suggestion": _suggestion()},
+         "discard_suggestion": {},
+     }
+     whole.update(table or {})
+@@ -161,6 +173,7 @@ def test_saved_shows_before_and_after(page: Page, fake: Any, pages_root: Path) -
+     page.wait_for_selector("#rewrite-use:not([hidden])")
+ 
+     assert page.inner_text("#rw-before")
++    assert page.locator("#rw-ai-line").is_visible()
+     assert page.inner_text("#rw-after") == "New wording"
+ 
+ 
+@@ -184,7 +197,7 @@ def test_unsure_suggestion_shows_the_failed_state(page: Page, fake: Any, pages_r
+         page,
+         fake,
+         pages_root,
+-        table={"rewrite_clause": {"result": "saved", "suggestion": _suggestion(state="unsure")}},
++        table={"rewrite_clause": _rewritten(_suggestion(state="unsure"))},
+     )
+     _open_rewrite(page)
+ 
+@@ -195,18 +208,17 @@ def test_unsure_suggestion_shows_the_failed_state(page: Page, fake: Any, pages_r
+     assert page.locator("#rewrite-use").is_hidden()
+ 
+ 
+-def test_cancel_discards_the_suggestion(page: Page, fake: Any, pages_root: Path) -> None:
++def test_cancel_saves_and_removes_nothing(page: Page, fake: Any, pages_root: Path) -> None:
+     _open(page, fake, pages_root)
+     _open_rewrite(page)
+     page.click("#rewrite-run")
+     page.wait_for_selector("#rewrite-use:not([hidden])")
+ 
+     page.click("#rewrite-cancel")
+-    page.wait_for_timeout(200)
++    page.wait_for_selector("#rewrite", state="hidden")
+ 
+-    call = _last(page, "discard_suggestion")
+-    assert call is not None
+-    assert call["params"]["clause_id"] == _ready()["review"]["derived"]["split"][0]["id"]
++    assert _last(page, "use_suggestion") is None
++    assert _last(page, "discard_suggestion") is None
+ 
+ 
+ def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+@@ -289,23 +301,16 @@ def test_hostile_suggestion_stays_text(page: Page, fake: Any, pages_root: Path)
+     assert hostile in page.inner_text("#sug-list")
+ 
+ 
+-def test_cancel_without_a_run_sends_no_discard(page: Page, fake: Any, pages_root: Path) -> None:
+-    _open(page, fake, pages_root)
+-    _open_rewrite(page)
+-
+-    page.click("#rewrite-cancel")
+-    page.wait_for_timeout(200)
+-
+-    assert _last(page, "discard_suggestion") is None
+-
+-
+ def _clause_id() -> str:
+     return str(_ready()["review"]["derived"]["split"][0]["id"])
+ 
+ 
+ def _saved_table() -> dict[str, Any]:
+     suggestion = {**_suggestion(), "clause_id": _clause_id()}
+-    return {"rewrite_clause": {"result": "saved", "suggestion": suggestion}}
++    return {
++        "rewrite_clause": _rewritten(suggestion),
++        "use_suggestion": {"suggestion": suggestion},
++    }
+ 
+ 
+ def test_saved_rewrite_is_listed(page: Page, fake: Any, pages_root: Path) -> None:
+@@ -339,18 +344,60 @@ def test_saved_rewrite_replaces_the_suggestion_of_its_clause(
+     assert "Old wording" not in page.inner_text("#sug-list")
+ 
+ 
+-def test_cancel_after_a_saved_rewrite_removes_it(page: Page, fake: Any, pages_root: Path) -> None:
+-    _open(page, fake, pages_root, table=_saved_table())
++def test_write_it_yourself_checks_the_text_and_saves_it(
++    page: Page, fake: Any, pages_root: Path
++) -> None:
++    mine = {**_suggestion("My wording", "not_rechecked"), "clause_id": _clause_id()}
++    mine["after"]["written_by"] = "user"
++    table = {"edit_suggestion": _rewritten(mine), "use_suggestion": {"suggestion": mine}}
++    _open(page, fake, pages_root, table=table)
+     _open_rewrite(page)
+-    page.click("#rewrite-run")
+-    page.wait_for_selector("#rewrite-use:not([hidden])")
+ 
+-    page.click("#rewrite-cancel")
+-    page.wait_for_timeout(200)
++    page.click("#rw-by-hand")
++    assert page.locator("#rewrite-use").is_disabled()
++    page.fill("#rw-text", "My wording")
++    page.click("#rewrite-use")
++    page.wait_for_selector("#rewrite", state="hidden")
++
++    call = _last(page, "edit_suggestion")
++    assert call is not None
++    assert call["params"]["text"] == "My wording"
++    assert _last(page, "rewrite_clause") is None
++    _open_suggestions(page)
++    assert "Written by you · label is information only · Not re-checked" in page.inner_text(
++        "#sug-list"
++    )
++
++
++def test_edit_opens_the_dialog_with_the_wording(page: Page, fake: Any, pages_root: Path) -> None:
++    review = _ready()
++    review["review"]["suggestions"] = [{**_suggestion(), "clause_id": _clause_id()}]
++    _open(page, fake, pages_root, review=review)
+     _open_suggestions(page)
+ 
+-    assert "Suggestions · 0" in page.inner_text("#sug-t")
+-    assert page.locator("#sug-list .sug-card").count() == 0
++    page.click("#sug-list .edit")
++    page.wait_for_selector("#rewrite[open]")
++
++    assert page.input_value("#rw-text") == "New wording"
++    assert page.locator("#rewrite-run").is_hidden()
++
++
++def test_an_unsure_typed_wording_waits_for_the_user(
++    page: Page, fake: Any, pages_root: Path
++) -> None:
++    table = {"edit_suggestion": _rewritten(_suggestion("Mine", "unsure"))}
++    _open(page, fake, pages_root, table=table)
++    _open_rewrite(page)
++    page.click("#rw-by-hand")
++    page.fill("#rw-text", "Mine")
++
++    page.click("#rewrite-use")
++    page.wait_for_selector("#rewrite-unsure:not([hidden])")
++
++    assert _last(page, "use_suggestion") is None
++    page.click("#rewrite-unsure")
++    page.wait_for_selector("#rewrite", state="hidden")
++    assert _last(page, "use_suggestion") is not None
+ 
+ 
+ def test_suggestion_cards_show_the_real_names(page: Page, fake: Any, pages_root: Path) -> None:
+@@ -381,20 +428,46 @@ def test_opening_the_list_twice_does_not_duplicate_cards(
+     assert page.locator("#sug-list .sug-card").count() == 2
+ 
+ 
+-def test_needs_confirmation_says_the_count_in_words(
++def test_a_new_detail_in_the_instruction_is_named_and_confirmed(
+     page: Page, fake: Any, pages_root: Path
+ ) -> None:
+-    _open(
+-        page,
+-        fake,
+-        pages_root,
+-        table={"rewrite_clause": {"result": "needs_confirmation", "count": 2}},
+-    )
++    items = [{"text": "Zorblax", "kind": "person"}]
++    table = {"rewrite_clause": {"result": "needs_confirmation", "new_items": items}}
++    _open(page, fake, pages_root, table=table)
+     _open_rewrite(page)
++    page.fill("#rw-instr", "Ask Zorblax")
+ 
+     page.click("#rewrite-run")
+-    page.wait_for_selector("#rewrite-count:not([hidden])")
+-
+-    assert page.inner_text("#rewrite-count") == (
+-        "2 new personal details. This version cannot confirm them."
++    page.wait_for_selector("#rewrite-new:not([hidden])")
++    assert page.inner_text("#rewrite-new-text") == (
++        "New personal details: Zorblax. If you confirm, the AI gets a placeholder for each one, "
++        "never the words themselves."
++    )
++    page.click("#rewrite-confirm")
++    page.wait_for_function(
++        "() => window.__fake.calls.filter(one => one.method === 'rewrite_clause').length === 2"
+     )
++
++    call = _last(page, "rewrite_clause")
++    assert call is not None
++    assert call["params"]["confirmed"] == ["Zorblax"]
++
++
++def test_a_new_detail_in_the_new_wording_is_checked_again(
++    page: Page, fake: Any, pages_root: Path
++) -> None:
++    items = [{"text": "Zorblax", "kind": "person"}]
++    table = {"rewrite_clause": _rewritten(_suggestion(state="not_rechecked"), items)}
++    _open(page, fake, pages_root, table=table)
++    _open_rewrite(page)
++    page.click("#rewrite-run")
++    page.wait_for_selector("#rewrite-new:not([hidden])")
++    assert page.locator("#rewrite-use").is_visible()
++
++    page.click("#rewrite-confirm")
++    page.wait_for_selector("#rewrite-new", state="hidden")
++
++    call = _last(page, "edit_suggestion")
++    assert call is not None
++    assert call["params"]["confirmed"] == ["Zorblax"]
++    assert call["params"]["text"] == "New wording"
+diff --git a/shell/pages/js/output.js b/shell/pages/js/output.js
+index 80f0bd2..81db0e3 100644
+--- a/shell/pages/js/output.js
++++ b/shell/pages/js/output.js
+@@ -201,7 +201,7 @@
+     byId("rewrite-after").textContent = "";
+     byId("rewrite-use").hidden = true;
+     byId("rewrite-error").hidden = true;
+-    byId("rewrite-count").hidden = true;
++    byId("rewrite-new").hidden = true;
+     byId("rewrite-failed").hidden = true;
+     byId("rewrite-failed").textContent = "";
+   }
+@@ -219,11 +219,13 @@
+     return null;
+   }
+ 
+-  async function rewriteWithAi() {
++  async function rewriteWithAi(confirmed = []) {
+     clearRewrite();
+     setState("checking", true);
+     try {
+-      const answer = await call("rewrite_message", { review_id: reviewId });
++      const params = { review_id: reviewId };
++      if (confirmed.length) params.confirmed = confirmed;
++      const answer = await call("rewrite_message", params);
+       if (!answer) return;
+       if (answer.result === "rewritten") {
+         byId("rewrite-before").textContent = String(answer.before == null ? "" : answer.before);
+@@ -237,8 +239,10 @@
+         byId("rewrite-failed").textContent = words("rewrite_failed");
+         byId("rewrite-failed").hidden = false;
+       } else if (answer.result === "needs_confirmation") {
+-        byId("rewrite-count").textContent = words("rewrite_count", { n: answer.count });
+-        byId("rewrite-count").hidden = false;
++        const items = (answer.new_items || []).map(one => one.text);
++        state.newItems = items;
++        byId("rewrite-new-text").textContent = CT_TEXT.new_details.replace("[items]", items.join(", "));
++        byId("rewrite-new").hidden = false;
+       }
+     } catch (error) {
+       if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
+@@ -405,6 +409,9 @@
+     byId("rewrite-ai").addEventListener("click", () => {
+       void rewriteWithAi();
+     });
++    byId("rewrite-confirm").addEventListener("click", () => {
++      void rewriteWithAi(state.newItems);
++    });
+     byId("rewrite-use").addEventListener("click", () => {
+       void useRewrite();
+     });
+diff --git a/shell/pages/js/review.js b/shell/pages/js/review.js
+index 6cb5b59..fc3f592 100644
+--- a/shell/pages/js/review.js
++++ b/shell/pages/js/review.js
+@@ -9,6 +9,8 @@
+     acceptable: "acceptable",
+     preferred: "preferred",
+   };
++  // What a suggestion card adds for a wording with no label.
++  const SUGGESTION_WORD = { unsure: " · Unsure", not_rechecked: " · Not re-checked" };
+   const LEVEL_WORD = {
+     walk_away: "Walk-away",
+     unsure: "Unsure",
+@@ -44,10 +46,10 @@
+     offsets: [0],
+     // Counts each panel draw, so a draw that was overtaken by a newer one does nothing.
+     draws: 0,
+-    // The clause of the rewrite dialog, the saved suggestions and the one to remove.
+-    rewriteClause: null,
+-    // True once a rewrite of the open dialog returned saved; only then does Cancel discard.
+-    rewriteSaved: false,
++    // The open rewrite dialog: its clause, the wording that was checked, and the new personal
++    // details that the engine named and that the user confirmed.
++    rewrite: null,
++    // The saved suggestions and the one to remove.
+     suggestions: [],
+     removeClause: null,
+   };
+@@ -843,6 +845,12 @@
+     return texts;
+   }
+ 
++  // A wording holds the number of its clause; the page shows it beside the text, not in it.
++  function withoutNumber(clauseId, text) {
++    const clause = clauseOf(clauseId);
++    return clause ? text.slice(CT_LIVE.bodyStart(text, 0, text.length, clause.number, [])) : text;
++  }
++
+   function rewriteReasonWords(reason) {
+     const table = (window.CT_TEXT && window.CT_TEXT.review && window.CT_TEXT.review.rewrite_reasons) || {};
+     return table[reason] || null;
+@@ -865,67 +873,167 @@
+     }
+   }
+ 
+-  function openRewrite(clauseId) {
+-    state.rewriteClause = clauseId;
+-    state.rewriteSaved = false;
++  // The dialog starts empty for the AI, or with a text that the user can type in.
++  function openRewrite(clauseId, text) {
++    state.rewrite = { clauseId: clauseId, checked: null, newItems: [], confirmed: [] };
+     const clause = clauseOf(clauseId);
+     byId("rewrite-t").textContent =
+       clause && clause.number ? "Rewrite § " + clause.number : "Rewrite";
+     byId("rw-instr").value = "";
+-    byId("rw-before").textContent = "";
++    byId("rw-before").textContent = clauseText(clauseId);
+     byId("rw-after").textContent = "";
+-    byId("rw-levels").replaceChildren();
+-    byId("rewrite-error").hidden = true;
+-    byId("rewrite-count").hidden = true;
+-    byId("rewrite-use").hidden = true;
+-    byId("rewrite-unsure").hidden = true;
+-    setState("rewrite-failed", false);
++    byId("rewrite-run").textContent = "Rewrite";
+     const affected = state.positions.filter(position =>
+       (position.clause_ids || []).includes(clauseId)
+     );
+     byId("rw-positions").textContent = affected
+       .map(position => position.position_id + " " + (position.topic || ""))
+       .join(", ");
++    clearRewriteResult();
++    if (text === undefined) writeWithAi();
++    else writeByHand(text);
+     byId("rewrite").showModal();
+   }
+ 
++  function clearRewriteResult() {
++    byId("rw-levels").replaceChildren();
++    byId("rw-ai-line").hidden = true;
++    byId("rewrite-error").hidden = true;
++    byId("rewrite-new").hidden = true;
++    byId("rewrite-unsure").hidden = true;
++    byId("rewrite-use").hidden = true;
++    byId("rw-actions").hidden = true;
++    setState("rewrite-failed", false);
++  }
++
++  function pressWriter(byHand) {
++    byId("rw-by-hand").setAttribute("aria-pressed", String(byHand));
++    byId("rw-by-ai").setAttribute("aria-pressed", String(!byHand));
++    for (const part of document.querySelectorAll('[data-rw="ai"]')) part.hidden = byHand;
++    byId("rewrite-run").hidden = byHand;
++    byId("rw-text").hidden = !byHand;
++    byId("rw-after").hidden = byHand;
++  }
++
++  function writeWithAi() {
++    pressWriter(false);
++    byId("rw-after").textContent = "";
++    clearRewriteResult();
++  }
++
++  function writeByHand(text) {
++    pressWriter(true);
++    clearRewriteResult();
++    byId("rw-text").value = text;
++    typedChanged();
++  }
++
++  // A typed wording is checked when the user takes it, so an older result goes away.
++  function typedChanged() {
++    const text = byId("rw-text").value;
++    clearRewriteResult();
++    state.rewrite.checked = null;
++    byId("rewrite-use").hidden = false;
++    byId("rewrite-use").disabled = text.trim() === "" || text === clauseText(state.rewrite.clauseId);
++  }
++
+   async function runRewrite() {
+-    const clauseId = state.rewriteClause;
+-    if (!clauseId) return;
++    const rewrite = state.rewrite;
+     const instruction = byId("rw-instr").value.trim();
+-    const params = { review_id: reviewId, clause_id: clauseId };
++    const params = { review_id: reviewId, clause_id: rewrite.clauseId };
+     if (instruction) params.instruction = instruction;
++    if (await askRewrite("rewrite_clause", params)) {
++      if (byId("rewrite-run").textContent === "Regenerate") CT_LIVE.toast("Regenerated");
++      byId("rewrite-run").textContent = "Regenerate";
++    }
++  }
++
++  function checkText(text) {
++    const params = { review_id: reviewId, clause_id: state.rewrite.clauseId, text: text };
++    return askRewrite("edit_suggestion", params);
++  }
++
++  // Sends one rewrite or typed wording, and shows its result. Returns the suggestion or null.
++  async function askRewrite(method, params) {
++    const rewrite = state.rewrite;
++    if (rewrite.confirmed.length) params.confirmed = rewrite.confirmed;
++    clearRewriteResult();
+     byId("rewrite-run").disabled = true;
++    byId("rewrite-use").disabled = true;
+     try {
+-      const answer = await CT_BRIDGE.call("rewrite_clause", params);
+-      if (answer.result === "saved") {
+-        const suggestion = answer.suggestion || {};
+-        const after = suggestion.after && suggestion.after.text ? suggestion.after.text : "";
+-        const shown = await restoreTexts([after]);
+-        byId("rw-before").textContent = clauseText(clauseId);
+-        byId("rw-after").textContent = shown[0];
+-        state.rewriteSaved = true;
+-        keepSuggestion(clauseId, suggestion);
+-        drawRewriteLevels(suggestion.levels || []);
+-        const unsure = suggestion.state === "unsure";
+-        setState("rewrite-failed", unsure);
+-        byId("rewrite-use").hidden = unsure;
+-        byId("rewrite-unsure").hidden = !unsure;
+-      } else if (answer.result === "not_allowed") {
++      const answer = await CT_BRIDGE.call(method, params);
++      if (state.rewrite !== rewrite) return null;
++      if (answer.result === "not_allowed") {
+         const text = rewriteReasonWords(answer.reason);
+         if (text === null) goToError(answer.reason);
+         else showRewriteError(text);
+-      } else if (answer.result === "needs_confirmation") {
+-        byId("rewrite-count").textContent =
+-          answer.count + " new personal details. This version cannot confirm them.";
+-        byId("rewrite-count").hidden = false;
++        return null;
+       }
++      showNewItems(answer.new_items || []);
++      if (answer.result !== "rewritten") return null;
++      await showSuggestion(answer.suggestion);
++      return answer.suggestion;
+     } catch (error) {
+       if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
+       else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
+       else goToError(error && error.code ? error.code : "unknown");
++      return null;
+     } finally {
+       byId("rewrite-run").disabled = false;
++      byId("rewrite-use").disabled = false;
++    }
++  }
++
++  function showNewItems(items) {
++    state.rewrite.newItems = items.map(one => one.text);
++    const words = window.CT_TEXT.new_details.replace("[items]", state.rewrite.newItems.join(", "));
++    byId("rewrite-new-text").textContent = words;
++    byId("rewrite-new").hidden = items.length === 0;
++  }
++
++  async function showSuggestion(suggestion) {
++    const whole = (await restoreTexts([suggestion.after.text]))[0];
++    const shown = withoutNumber(suggestion.clause_id, whole);
++    state.rewrite.checked = shown;
++    byId("rw-after").textContent = shown;
++    byId("rw-text").value = shown;
++    byId("rw-ai-line").hidden = suggestion.after.written_by !== "ai";
++    byId("rw-actions").hidden = !byId("rw-text").hidden;
++    drawRewriteLevels(suggestion.levels || []);
++    const unsure = suggestion.state === "unsure";
++    setState("rewrite-failed", unsure);
++    byId("rewrite-use").hidden = unsure;
++    byId("rewrite-unsure").hidden = !unsure;
++  }
++
++  // The same call again, with the new details the user agreed to.
++  async function confirmNewItems() {
++    const rewrite = state.rewrite;
++    rewrite.confirmed = [...rewrite.confirmed, ...rewrite.newItems];
++    if (rewrite.checked === null && byId("rw-text").hidden) await runRewrite();
++    else await checkText(rewrite.checked === null ? byId("rw-text").value : rewrite.checked);
++  }
++
++  // A typed wording is checked first. It is saved at once, unless the user must decide something.
++  async function useRewrite() {
++    const rewrite = state.rewrite;
++    const typed = byId("rw-text").hidden ? rewrite.checked : byId("rw-text").value;
++    if (typed !== rewrite.checked) {
++      const suggestion = await checkText(typed);
++      const mustDecide = suggestion === null || suggestion.state === "unsure" || rewrite.newItems.length > 0;
++      if (mustDecide) return;
++    }
++    try {
++      const params = { review_id: reviewId, clause_id: rewrite.clauseId };
++      const answer = await CT_BRIDGE.call("use_suggestion", params);
++      keepSuggestion(rewrite.clauseId, answer.suggestion);
++      byId("rewrite").close();
++      const unsure = answer.suggestion.state === "unsure";
++      CT_LIVE.toast(unsure ? "Saved as an unsure suggestion" : "Saved as a suggestion");
++    } catch (error) {
++      if (error && error.code === "suggestion_gone") {
++        showRewriteError(window.CT_TEXT.review.suggestion_gone);
++      } else goToError(error && error.code ? error.code : "unknown");
+     }
+   }
+ 
+@@ -936,26 +1044,13 @@
+     else state.suggestions[index] = suggestion;
+   }
+ 
+-  async function cancelRewrite() {
+-    const clauseId = state.rewriteClause;
+-    const saved = state.rewriteSaved;
+-    state.rewriteSaved = false;
+-    byId("rewrite").close();
+-    if (!clauseId || !saved) return;
+-    try {
+-      await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
+-    } catch (_) {
+-      // A suggestion that is not there is not an error.
+-    }
+-    state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
+-  }
+-
+   async function drawSuggestions() {
+     const suggestions = state.suggestions.slice();
+     const texts = suggestions.map(one =>
+       one.after && one.after.text ? one.after.text : ""
+     );
+-    const shown = await restoreTexts(texts);
++    const whole = await restoreTexts(texts);
++    const shown = suggestions.map((one, index) => withoutNumber(one.clause_id, whole[index]));
+     const list = byId("sug-list");
+     list.replaceChildren();
+     byId("sug-t").textContent = "Suggestions · " + suggestions.length;
+@@ -967,12 +1062,14 @@
+       const written = make("span", "small faint");
+       const byAi = suggestion.after && suggestion.after.written_by === "ai";
+       written.textContent =
+-        (byAi ? "Written with AI" : "Written by you") + " · label is information only";
++        (byAi ? "Written with AI" : "Written by you") + " · label is information only" +
++        (SUGGESTION_WORD[suggestion.state] || "");
+       const edit = make("button", "btn btn-sm edit");
+       edit.type = "button";
+       edit.textContent = "Edit";
+       edit.addEventListener("click", () => {
+-        // Not built in 12b: the text is shown only (question 15).
++        byId("suggestions").close();
++        openRewrite(suggestion.clause_id, shown[index]);
+       });
+       const remove = make("button", "btn btn-sm remove");
+       remove.type = "button";
+@@ -994,6 +1091,7 @@
+     await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
+     state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
+     await drawSuggestions();
++    CT_LIVE.toast("Suggestion removed");
+   }
+ 
+   function closePanel() {
+@@ -1130,14 +1228,22 @@
+   byId("rewrite-run").addEventListener("click", () => {
+     void runRewrite();
+   });
+-  byId("rewrite-cancel").addEventListener("click", () => {
+-    void cancelRewrite();
++  byId("rewrite-cancel").addEventListener("click", () => byId("rewrite").close());
++  byId("rewrite-use").addEventListener("click", () => void useRewrite());
++  byId("rewrite-unsure").addEventListener("click", () => void useRewrite());
++  byId("rewrite-confirm").addEventListener("click", () => void confirmNewItems());
++  byId("rw-text").addEventListener("input", typedChanged);
++  byId("rw-by-ai").addEventListener("click", writeWithAi);
++  byId("rw-by-hand").addEventListener("click", () => {
++    writeByHand(byId("rw-after").textContent || clauseText(state.rewrite.clauseId));
+   });
+-  byId("rewrite-use").addEventListener("click", () => {
+-    byId("rewrite").close();
++  byId("rw-edit").addEventListener("click", () => {
++    writeByHand(state.rewrite.checked);
++    byId("rw-text").focus();
+   });
+-  byId("rewrite-unsure").addEventListener("click", () => {
+-    byId("rewrite").close();
++  byId("rw-copy").addEventListener("click", async () => {
++    await navigator.clipboard.writeText(state.rewrite.checked);
++    CT_LIVE.toast("Copied");
+   });
+   byId("remove-sug-yes").addEventListener("click", () => {
+     void removeSuggestion();
+diff --git a/shell/pages/js/words.js b/shell/pages/js/words.js
+index 5586ded..366a554 100644
+--- a/shell/pages/js/words.js
++++ b/shell/pages/js/words.js
+@@ -129,7 +129,10 @@ window.CT_TEXT = {
+       rate_limited: "rate-limit-no-wait",
+     },
+   },
++  // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
++  new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
+   review: {
++    suggestion_gone: "This new wording was lost. Rewrite the clause again.",
+     checked: "[n] of [total] positions checked",
+     rewrite_reasons: {
+       clause_not_found: "This clause isn't in the contract any more. Open the review again.",
+@@ -140,7 +143,6 @@ window.CT_TEXT = {
+   output: {
+     unchecked: "[n] positions aren't checked yet.",
+     rewrite_failed: "The rewrite didn't pass the check. The message stays as it is.",
+-    rewrite_count: "[n] new personal details. Check them on the Review screen first.",
+     report_notice: "This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.",
+     report_unchecked: "Not checked yet: [count].",
+     report_glyphs: "The report font can't draw some of the characters in this report. They show as a replacement mark.",
+diff --git a/shell/pages/output.html b/shell/pages/output.html
+index 04d042c..4f6d735 100644
+--- a/shell/pages/output.html
++++ b/shell/pages/output.html
+@@ -172,7 +172,7 @@
+       </div>
+       <p class="notice" id="rewrite-error" hidden></p>
+       <p class="notice" id="rewrite-failed" hidden></p>
+-      <p class="notice" id="rewrite-count" hidden></p>
++      <div class="notice" id="rewrite-new" hidden><span id="rewrite-new-text"></span> <button class="btn btn-sm" type="button" id="rewrite-confirm">Confirm</button></div>
+       <p class="notice"><span>Only the message text is sent, with names swapped for placeholders. Your acceptable limits are never sent.</span></p>
+     </div>
+     <div class="dialog-foot">
+diff --git a/shell/pages/review.html b/shell/pages/review.html
+index 909f9e5..3c77291 100644
+--- a/shell/pages/review.html
++++ b/shell/pages/review.html
+@@ -141,17 +141,21 @@
+   <form method="dialog">
+     <div class="dialog-body">
+       <h2 class="h2" id="rewrite-t">Rewrite</h2>
+-      <p class="small muted">The AI aims for the preferred level of every position this clause affects: <span id="rw-positions"></span></p>
+-      <div class="field"><label for="rw-instr">Instruction (optional)</label><input class="input" id="rw-instr" type="text" maxlength="1000"></div>
++      <div class="row"><div class="segmented" role="group" aria-label="Who writes it"><button type="button" id="rw-by-hand" aria-pressed="false">Write it yourself</button><button type="button" id="rw-by-ai" aria-pressed="true">Ask AI</button></div>
++        <span class="small muted" data-rw="ai">The AI aims for the preferred level of every position this clause affects: <span id="rw-positions"></span></span></div>
++      <div class="field" data-rw="ai"><label for="rw-instr">Instruction (optional)</label><input class="input" id="rw-instr" type="text" maxlength="1000"></div>
+       <div class="grid-2">
+         <div class="card stack"><span class="h3">Before</span><p class="quote" id="rw-before"></p></div>
+         <div class="card stack"><span class="h3">After</span><p class="quote" id="rw-after"></p>
++          <textarea class="input" id="rw-text" rows="6" maxlength="20000" aria-label="After" hidden></textarea>
++          <p class="small faint" id="rw-ai-line" hidden>Every quote and number was checked against the contract; the wording was written by AI.</p>
+           <ul class="small faint" id="rw-levels"></ul>
+-          <p class="small faint">Information only. Doesn't change the counter or the review status.</p></div>
++          <p class="small faint">Information only. Doesn't change the counter or the review status.</p>
++          <div class="row" id="rw-actions" hidden><button class="btn btn-sm" type="button" id="rw-edit">Edit</button><button class="btn btn-sm" type="button" id="rw-copy">Copy</button></div></div>
+       </div>
+       <p class="notice" id="rewrite-failed" data-state="rewrite-failed">The new wording didn't pass the quote check, so it can't be labelled. You can still save it, as unsure.</p>
+       <p class="notice" id="rewrite-error" hidden></p>
+-      <p class="notice" id="rewrite-count" hidden></p>
++      <div class="notice" id="rewrite-new" hidden><span id="rewrite-new-text"></span> <button class="btn btn-sm" type="button" id="rewrite-confirm">Confirm</button></div>
+     </div>
+     <div class="dialog-foot">
+       <button class="btn" type="button" id="rewrite-cancel">Cancel</button>
+@@ -171,7 +175,7 @@
+ <dialog id="remove-sug" aria-labelledby="remove-sug-t">
+   <form method="dialog">
+     <h2 class="h3" id="remove-sug-t">Remove this suggestion?</h2>
+-    <p class="small">The message will not use it. The contract is not changed.</p>
++    <p class="small">It won't go in the message. The clause in the contract is unchanged.</p>
+     <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="remove-sug-yes">Remove</button></div>
+   </form>
+ </dialog>

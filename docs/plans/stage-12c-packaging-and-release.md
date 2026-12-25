@@ -27,7 +27,7 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 ### Leaves to later stages
 
-- **To 12d:** "Add a clause from a Missing list item"; the "Turn private mode off…" button of a stopped review and the "Mixed" banner; `cost_usd` on standard error; real sending; the paid test; the blind self-test; the legal checks and the AI Act Service Desk reply; the click-through by a person; the public release `1.0.0`.
+- **To 12d:** "Add a clause from a Missing list item"; the "Turn private mode off…" button of a stopped review and the "Mixed" banner; `cost_usd` on standard error; real sending; sending the why notes to the AI; the paid test; the blind self-test; the legal checks and the AI Act Service Desk reply; the click-through by a person; the public release `1.0.0`.
 - **Not planned:** Windows 10, macOS, an update that installs itself.
 
 ## 3. Read first
@@ -264,7 +264,69 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 
 **Result:** Page tests of each control pass on the real engine. **Depends on:** None.
 
-Tasks not written yet.
+#### Decisions used by milestone 5
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| Every way to delete a review asks first, also "Delete now". Until now Home deleted a review at one click, against the deck | Planner, from the deck (4.2, "Delete dialog"), 25 Dec 2026 | S12C-M5-T1 |
+| A "Read" mark is a raw record, with the kind of the warning and, for a document that is not loaded, its name. It does not move a review to Done | Planner, 25 Dec 2026 | S12C-M5-T2 |
+| A rewrite saves nothing until "Use as suggestion". The checked suggestion waits in the session, as the rewritten message does. Before this, Cancel deleted the older suggestion too | Planner, 25 Dec 2026 | S12C-M5-T3 |
+| A rewrite no longer re-checks the other suggestions of the review. Nothing about them changed, and each re-check is a paid call. Re-run still re-checks them all (stage 11) | Planner, 25 Dec 2026 | S12C-M5-T3 |
+| A confirmed new personal detail goes to the AI as a new placeholder, never as typed. The saved suggestion holds the detail itself, on this computer | Planner, from Spec 4.2 and 4.6, 25 Dec 2026 | S12C-M5-T3; `docs/spec.md` 4.6 |
+| "Write it yourself" is built, although the list of 12b did not name it. Edit needs the same field, the deck and Spec 4.6 have it, and it is the only rewrite that works while sending is closed | Planner, 25 Dec 2026 | S12C-M5-T4 |
+| When the AI can't be used, or its call fails, a typed wording is kept as "Not re-checked" | Planner, 25 Dec 2026 | S12C-M5-T3 |
+| A why note is never in an exported file, and an import that holds one is still refused. A changed note gives no "playbook changed" banner | Planner, from the deck (4.12), 25 Dec 2026 | S12C-M5-T5 |
+| The Settings switch "Send why notes to the AI" is saved, but no AI request holds a note. Sending the notes is stage 12d | Planner, 25 Dec 2026; for the owner (question 8) | Part 2 |
+| A limit starts empty, not at 0. A 0 that nobody typed would be a real limit | Planner, 25 Dec 2026 | S12C-M5-T6 |
+| Drag to reorder positions is not in 12c | Planner, 25 Dec 2026 | This table |
+
+- [ ] **S12C-M5-T1: rename and delete on Home**
+  - **Build:** `ReviewStore.set_name` (port, fake, encrypted store), which works in any status. The request `rename_review` joins white space, and refuses a blank name and one of more than 200 characters. On Home, each row has the menu Open, Rename and Delete…, and both dialogs of the deck. An open tab of a renamed review gets the new title; a closed one is not opened.
+  - **Files:** `core/ports.py`, `core/fakes.py`, `core/README.md`, `adapters/storage/review_store.py`, `cli/serve/handlers_user.py`, `cli/serve/methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/home.html`, `shell/pages/js/home.js`, `docs/system-design.md`, and their tests.
+  - **Tests first:** three `test_set_name_*` tests in `tests/contracts/test_review_store_contract.py`; `test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one`; `test_a_review_gets_a_new_name` (contract); five tests in `shell/page_tests/test_home.py`. Two old tests are replaced: `test_delete_calls_the_engine` held a delete with no question, and `test_delete_running_asks_first` the old dialog.
+  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py src/clause_tracer/core src/clause_tracer/cli/serve/tests/test_handlers_user.py tests/protocol/test_contract_user.py shell/page_tests/test_home.py -q` shows no failure.
+  - **Rules:** Constitution S3; AGENTS.md ("Words on screen").
+  - **Depends on:** S12C-M4-T5
+
+- [ ] **S12C-M5-T2: the Read marks**
+  - **Build:** `core/warning_read.py` with `WarningKind` and `WarningRead`, and the raw kind `WARNING_READ`. The request `mark_warning_read` saves a mark once. `get_review_view` lists the marks in `read_first.read`, and the review shows them after a reload.
+  - **Files:** `core/warning_read.py`, `core/enums.py`, `core/__init__.py`, `core/README.md`, `cli/serve/handlers_user.py`, `handlers_view.py`, `methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/js/review.js`, `docs/system-design.md`, and their tests.
+  - **Tests first:** `core/tests/test_warning_read.py`; `test_a_read_mark_is_kept_once_and_changes_no_status`; `test_a_warning_that_does_not_fit_is_32602`; `test_a_warning_is_marked_as_read` (contract); `test_a_read_mark_comes_from_the_engine_and_goes_to_it`. The lists in `test_enums.py` and `test_written_by.py` get the new names.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core src/clause_tracer/cli/serve/tests/test_handlers_user.py tests/protocol/test_contract_user.py shell/page_tests/test_review_column.py -q` shows no failure.
+  - **Rules:** Constitution D1, S1.
+  - **Depends on:** S12C-M5-T1
+
+- [ ] **S12C-M5-T3: suggestions in the engine**
+  - **Build:** `check_wording` gates and re-checks one wording, and is the one place that does so, for a rewrite, a typed wording and Re-run. `gate_text` takes the confirmed items and gives each a new placeholder. `rewrite_clause` and the new `edit_suggestion` save nothing; the new `use_suggestion` saves. `new_items` in an answer names each new personal detail. `rewrite_message` takes `confirmed` too. A typed wording gets the number and the ending of its clause back, because the window shows neither, and the contract would split into other clauses without them. The engine of `--saved-replies` fails a request with no saved reply as "no network", so it takes the same path as the real app.
+  - **Files:** `cli/rewrite.py`, `cli/rewrite_gate.py`, `cli/message_rewrite.py`, `cli/commands.py`, `cli/serve/handlers_write.py`, `methods.py`, `session.py`, `saved_replies.py`, `cli/serve/README.md`, `privacy/__init__.py`, `privacy/README.md`, `shell/clause_tracer_shell/allowed.py`, `docs/spec.md`, `docs/system-design.md`, and their tests.
+  - **Tests first:** the new tests of `cli/serve/tests/test_handlers_write.py`, among them `test_a_rewrite_is_saved_only_once_it_is_used`, `test_a_second_rewrite_leaves_the_saved_suggestion_as_it_was`, `test_a_confirmed_item_goes_out_as_a_placeholder_and_comes_back`, `test_a_failed_call_keeps_the_typed_wording` and `test_a_typed_wording_without_the_ai_is_not_rechecked`; `test_a_request_with_no_saved_reply_fails_as_with_no_network`; `test_a_typed_wording_is_saved_only_once_it_is_used` (contract).
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli tests/protocol -q` shows no failure.
+  - **Rules:** Spec 4.2, 4.6, 8.4. No request may hold a name as typed. A log line never holds an item of `new_items`.
+  - **Depends on:** S12C-M5-T2
+
+- [ ] **S12C-M5-T4: suggestions in the window**
+  - **Build:** the Rewrite dialog has "Write it yourself" and "Ask AI", Edit, Copy, Regenerate, and Confirm for new personal details. Cancel changes nothing. The list of suggestions has a working Edit, and says "Unsure" or "Not re-checked". The Output screen has the same Confirm for its message.
+  - **Files:** `shell/pages/review.html`, `shell/pages/output.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_review_suggestions.py`, `test_output_rewrite.py`, `test_review_real_engine.py`, `prototype/review.html`, `prototype/states.html`, `docs/ux-copy.md`.
+  - **Tests first:** `test_review_real_engine.py` (the real engine: a name, a Read mark and a typed suggestion stay after a reload), and the new tests of the two other files. Three old tests are replaced: they held that Cancel deletes the suggestion.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_review_suggestions.py shell/page_tests/test_output_rewrite.py shell/page_tests/test_review_real_engine.py -q` shows no failure, on Chromium and WebKit.
+  - **Rules:** AGENTS.md ("Words on screen"). The new words must have the owner's yes first (question 8).
+  - **Depends on:** S12C-M5-T3
+
+- [ ] **S12C-M5-T5: why notes in the engine**
+  - **Build:** `save_playbook`, `check_playbook` and `get_playbook` carry the note of a position. `export_playbook` never writes one. An import is compared with the stored playbooks without their notes, so an exported playbook that comes back is found again. `without_why_notes` in `core` is the one rule for that, and for the banner.
+  - **Files:** `core/playbook_checks.py`, `core/__init__.py`, `core/README.md`, `cli/playbook_file.py`, `cli/README.md`, `cli/words.py`, `cli/serve/handlers_data.py`, `handlers_view.py`, `shell/pages/js/words.js`, `docs/ux-copy.md`, and their tests.
+  - **Tests first:** `test_a_why_note_is_saved_and_never_exported`, `test_an_import_with_a_why_note_is_refused`, `test_a_changed_why_note_gives_no_banner`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core src/clause_tracer/cli/serve/tests/test_handlers_data.py src/clause_tracer/cli/serve/tests/test_handlers_view.py src/clause_tracer/cli/tests/test_playbook_file.py -q` shows no failure.
+  - **Rules:** Constitution T1; Spec 4.1.
+  - **Depends on:** S12C-M5-T4
+
+- [ ] **S12C-M5-T6: the playbook editor**
+  - **Build:** the field "Why this matters to me", the Type of a position, a list for the unit, and "Create blank" on the Playbooks page. Another type keeps the id, the topic and the note, and starts the levels again. The page says in words what is missing, and asks the engine only when every field holds something. The first save makes the playbook, links the customer and puts its id in the address.
+  - **Files:** `shell/pages/playbook-editor.html`, `playbooks.html`, `shell/pages/js/playbook-editor.js`, `starter-preview.js`, `live.js`, `words.js`, `shell/page_tests/test_playbook_editor.py`, `test_playbook_real_engine.py`, `docs/ux-copy.md`.
+  - **Tests first:** `test_playbook_real_engine.py`, and the new tests of `test_playbook_editor.py`. `test_why_note_field_is_hidden` is replaced: it said the field is not built.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_playbook_editor.py shell/page_tests/test_playbook_real_engine.py shell/page_tests/test_playbooks.py -q` shows no failure, on Chromium and WebKit.
+  - **Rules:** AGENTS.md ("Never guess", "Words on screen"). The new words must have the owner's yes first (question 8).
+  - **Depends on:** S12C-M5-T5
 
 ### M6: The practice review and the key guide
 
@@ -295,6 +357,7 @@ Tasks not written yet.
 | 5 | The words of the uninstaller's question | M7 | Drafted with M7 | | Owner |
 | 6 | The words of the licences page and the download page | M8 | Drafted with M8 | | Owner |
 | 7 | The new words of the Contract check and Privacy check screens | M4 | Drafted with M4 (ux-copy 4.4 and 4.5) | | Owner |
+| 8 | The new words of the Rewrite dialog and the playbook editor; and is it right that the switch "Send why notes to the AI" stays without effect until 12d? | M5 | Drafted with M5 (ux-copy). Yes: no real request leaves the app before 12d | | Owner |
 
 ## 7. Done when
 
@@ -316,7 +379,7 @@ Tasks not written yet.
 
 ## 9. Notes for the next stage
 
-None yet.
+- `test_late_response_is_dropped` waits with `timeout=0`, which is a race. It failed once on a computer under load. If it fails in CI, run it again before you look for a fault in the task.
 
 ## 10. Deviations from the plan
 

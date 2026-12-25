@@ -1,0 +1,1591 @@
+diff --git a/docs/spec.md b/docs/spec.md
+index e260e28..0f49a8b 100644
+--- a/docs/spec.md
++++ b/docs/spec.md
+@@ -151,7 +151,7 @@ This is the feature the product is named after.
+ - Each suggestion is re-checked against every position its clause affects and shown before and after. Its label is for information only and doesn't change the counter or status.
+ - One suggestion per clause. A new one replaces the old after confirmation. Suggestions can be edited or removed.
+ - A suggestion that fails its quote check can still be saved, labelled unsure.
+-- The same name check runs on the user's instruction and on the new wording. A new personal item in the instruction stops the rewrite before any call. A new item in the new wording saves the suggestion as not re-checked. A cross-reference that the new wording drops, changes or adds makes the suggestion unsure, with the reason named.
++- The same name check runs on the user's instruction and on the new wording. A new personal item in the instruction stops the rewrite before any call, until the user confirms it. A new item in the new wording leaves the suggestion not re-checked, until the user confirms it. A confirmed item goes to the AI as a placeholder, never as typed. When the AI service can't be used, a wording that the user typed is saved as not re-checked. A cross-reference that the new wording drops, changes or adds makes the suggestion unsure, with the reason named.
+ - The original contract file is never changed.
+ 
+ ### 4.7 Outputs
+diff --git a/docs/system-design.md b/docs/system-design.md
+index 00566d4..d5cb1fe 100644
+--- a/docs/system-design.md
++++ b/docs/system-design.md
+@@ -451,12 +451,14 @@ The requests:
+ | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
+ | `rename_review` | `{"review_id", "name"}` | `{"name"}`, as saved: with no space at its ends |
+ | `mark_warning_read` | `{"review_id", "warning", "name"?}`. `warning` is `hidden_text`, `unloaded_document` (with its `name`) or `unedited_starter` | `{}`. `get_review_view` lists the marks in `read_first.read` |
+-| `rewrite_clause` | `{"review_id", "clause_id", "instruction"?}` | `{"result": "saved", "suggestion"}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "count"}` |
++| `rewrite_clause` | `{"review_id", "clause_id", "instruction"?, "confirmed"?}` | `{"result": "rewritten", "suggestion", "new_items": [{"text", "kind"}]}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "new_items"}`. Saves nothing |
++| `edit_suggestion` | `{"review_id", "clause_id", "text", "confirmed"?}`. `text` is the wording that the user typed | `{"result": "rewritten", ...}` or `{"result": "not_allowed", "reason"}`, as `rewrite_clause`. Saves nothing. With no AI service, the state is `not_rechecked` and nothing is sent |
++| `use_suggestion` | `{"review_id", "clause_id"}` | `{"suggestion"}`: saves what the last `rewrite_clause` or `edit_suggestion` of this clause made. Refused with `suggestion_gone` when there is none |
+ | `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
+ | `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}, "rebuilt": bool, "items": [...]}` |
+ | `edit_message` | `{"review_id", "text"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
+ | `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
+-| `rewrite_message` | `{"review_id"}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "count"}` |
++| `rewrite_message` | `{"review_id", "confirmed"?}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "new_items"}` |
+ | `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
+ | `delete_review` | `{"review_id"}` | `{"deleted": 0 or 1}`; a run of that review is cancelled first |
+ | `delete_all` | `{}` | `{"deleted": count}`; a run is cancelled first, and the log is opened again |
+@@ -477,7 +479,7 @@ The requests:
+ | `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
+ | `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key or no check |
+ 
+-`needs_confirmation` means that a new personal item is in the instruction or the new wording. The engine saves nothing and cannot confirm the item yet: no item text is returned, because it may be a real name.
++`needs_confirmation` means that a new personal item is in the instruction or in the message, so nothing was sent. `new_items` in a `rewritten` answer means that one is in the new wording, so that wording was not re-checked. The window shows the items, and sends the call again with those the user agreed to in `confirmed`. A confirmed item goes to the AI as a new placeholder, never as typed. The stored suggestion keeps the item itself.
+ 
+ The engine sends **events** on the same channel. Every event carries `review_id` (owner, 3 Dec 2026, N16). The events carry no money field of any kind:
+ 
+diff --git a/shell/clause_tracer_shell/allowed.py b/shell/clause_tracer_shell/allowed.py
+index 2b90f88..c577e48 100644
+--- a/shell/clause_tracer_shell/allowed.py
++++ b/shell/clause_tracer_shell/allowed.py
+@@ -52,7 +52,12 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
+     "mark_read": (frozenset({"review_id", "position_id", "read"}), _NONE),
+     "mark_warning_read": (frozenset({"review_id", "warning"}), frozenset({"name"})),
+     "rename_review": (frozenset({"review_id", "name"}), _NONE),
+-    "rewrite_clause": (frozenset({"review_id", "clause_id"}), frozenset({"instruction"})),
++    "rewrite_clause": (
++        frozenset({"review_id", "clause_id"}),
++        frozenset({"instruction", "confirmed"}),
++    ),
++    "edit_suggestion": (frozenset({"review_id", "clause_id", "text"}), frozenset({"confirmed"})),
++    "use_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),
+     "discard_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),
+     "get_message": (frozenset({"review_id"}), frozenset({"tone"})),
+     "edit_message": (frozenset({"review_id", "text"}), _NONE),
+@@ -60,7 +65,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
+         frozenset({"review_id"}),
+         frozenset({"to_name", "from_name", "tone", "ticks"}),
+     ),
+-    "rewrite_message": (frozenset({"review_id"}), _NONE),
++    "rewrite_message": (frozenset({"review_id"}), frozenset({"confirmed"})),
+     "build_report": (
+         frozenset({"review_id", "output", "format"}),
+         frozenset({"force", "include_notes"}),
+diff --git a/src/clause_tracer/cli/commands.py b/src/clause_tracer/cli/commands.py
+index 6c0f09a..66f896a 100644
+--- a/src/clause_tracer/cli/commands.py
++++ b/src/clause_tracer/cli/commands.py
+@@ -1020,6 +1020,16 @@ def require_ai(env: CliEnv, engine: Engine) -> None:
+         raise CommandRefused("no_key", {})
+ 
+ 
++def ai_is_ready(env: CliEnv, engine: Engine) -> bool:
++    """True when `require_ai` would let a call through."""
++
++    try:
++        require_ai(env, engine)
++    except CommandRefused:
++        return False
++    return True
++
++
+ def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
+     """Refuse, in words, when a step needs the AI service and none can be used."""
+ 
+diff --git a/src/clause_tracer/cli/message_rewrite.py b/src/clause_tracer/cli/message_rewrite.py
+index bdee6d0..b242b53 100644
+--- a/src/clause_tracer/cli/message_rewrite.py
++++ b/src/clause_tracer/cli/message_rewrite.py
+@@ -18,7 +18,12 @@ from clause_tracer.cli.message_call import request_message_rewrite
+ from clause_tracer.cli.message_items import message_items, quotes_to_keep
+ from clause_tracer.cli.message_state import labels_digest, with_names
+ from clause_tracer.cli.names import hide_names
+-from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation, gate_text
++from clause_tracer.cli.rewrite_gate import (
++    GateNeedsConfirmation,
++    gate_text,
++    with_items,
++    with_placeholders,
++)
+ from clause_tracer.cli.runner import RunDeps, step_ai_caller, step_call_settings
+ from clause_tracer.core import (
+     CancelCheck,
+@@ -111,13 +116,15 @@ def rewrite_message_with_ai(
+     detector: PiiDetector,
+     cancel: CancelCheck,
+     save: bool = True,
++    confirmed: frozenset[str] = frozenset(),
+ ) -> MessageRewritten | MessageNotAllowed | MessageRewriteFailed | GateNeedsConfirmation:
+     """Reword the message with the AI, check it, and save it when it passes.
+ 
+     Steps, in order: build the message by code, with each suggestion in its
+     placeholder form; stop with `NOTHING_TO_ASK` when it lists no item; gate
+-    its text (known names replaced, new personal items stop the rewrite, as in
+-    the rewrite of a clause); ask the AI, twice at most; check the reply (T4);
++    its text (known names replaced; a new personal item stops the rewrite until
++    it is in `confirmed`, as in the rewrite of a clause); ask the AI, twice at
++    most; check the reply (T4);
+     put the real names into the placeholders and into `[TO]` and `[FROM]`; build
+     a state whose text is written by the AI and whose original is the message
+     that code built, with the same names. The state is saved only when `save`
+@@ -149,10 +156,20 @@ def rewrite_message_with_ai(
+     )
+     if not template.lines:
+         return MessageNotAllowed(reason=MessageNotRewritten.NOTHING_TO_ASK)
+-    gated = gate_text(text=template.text, outputs=outputs, parties=parties, detector=detector)
++    gated = gate_text(
++        text=template.text,
++        outputs=outputs,
++        parties=parties,
++        detector=detector,
++        confirmed=confirmed,
++    )
+     if isinstance(gated, GateNeedsConfirmation):
+         return gated
+-    hide = hide_names(outputs)
++    hide_known = hide_names(outputs)
++
++    def hide(text: str) -> str:
++        return with_placeholders(hide_known(text), gated.added)
++
+     quotes = quotes_to_keep(hidden_items, chosen, hide)
+     slots = message_rewrite_slots(
+         placeholder_rule=PLACEHOLDER_RULE, tone=tone, message_text=gated.text
+@@ -176,7 +193,9 @@ def rewrite_message_with_ai(
+         templates,
+     )
+     before = with_names(real_template, to_name=to_name, from_name=from_name, tone=tone)
+-    restored = Message(text=restore(verdict.text), lines=(), written_by=WrittenBy.AI)
++    restored = Message(
++        text=restore(with_items(verdict.text, gated.added)), lines=(), written_by=WrittenBy.AI
++    )
+     after = with_names(restored, to_name=to_name, from_name=from_name, tone=tone)
+     now = deps.clock.now()
+     state = MessageState(
+diff --git a/src/clause_tracer/cli/rewrite.py b/src/clause_tracer/cli/rewrite.py
+index eee69a7..6d565fd 100644
+--- a/src/clause_tracer/cli/rewrite.py
++++ b/src/clause_tracer/cli/rewrite.py
+@@ -7,6 +7,7 @@ affects. There is no command for it yet: sending is closed, so the tests and
+ the owner's paid tool call these functions (Spec 4.6).
+ """
+ 
++import re
+ from collections.abc import Mapping, Sequence
+ from dataclasses import dataclass, replace
+ from enum import StrEnum
+@@ -17,7 +18,13 @@ from clause_tracer.checking.sent_text import SentText
+ from clause_tracer.cli.ai_adapter import CallerAiClient
+ from clause_tracer.cli.names import hide_names
+ from clause_tracer.cli.rewrite_call import RewriteUnsure, request_rewrite
+-from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation, gate_text
++from clause_tracer.cli.rewrite_gate import (
++    GateClear,
++    GateNeedsConfirmation,
++    gate_text,
++    with_items,
++    with_placeholders,
++)
+ from clause_tracer.cli.rewrite_points import affected_positions, points_for, rewrite_text_of
+ from clause_tracer.cli.rewrite_recheck import RecheckDone, recheck_wording
+ from clause_tracer.cli.rewrite_references import reference_flags
+@@ -69,9 +76,14 @@ class NotRewritable(StrEnum):
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+ class SuggestionSaved:
+-    """The suggestion that was stored."""
++    """The checked suggestion, stored unless the caller asked for no save.
++
++    `new_items` are the personal details of the new wording that the user has not
++    confirmed. With one or more, the suggestion is not re-checked.
++    """
+ 
+     suggestion: Suggestion
++    new_items: GateNeedsConfirmation | None = None
+ 
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+@@ -152,32 +164,155 @@ def _instruction_wording(instruction: str | None) -> Wording | None:
+     return Wording(text=instruction, written_by=WrittenBy.USER)
+ 
+ 
+-def _save(
++def check_wording(
++    suggestion: Suggestion,
+     *,
++    outputs: Mapping[str, object],
++    playbook: Playbook,
++    matches: MatchOutcome,
++    parties: tuple[Party, ...],
+     deps: RunDeps,
++    detector: PiiDetector,
++    cancel: CancelCheck,
++    confirmed: frozenset[str] = frozenset(),
++    ask: bool = True,
++) -> SuggestionSaved:
++    """Gate the wording of one suggestion, then re-check it. Nothing is saved.
++
++    Input:   the suggestion, whose `after` is in placeholder form; the outputs of
++             the review; the playbook; the match outcome; the parties; the run
++             dependencies; the detector; the cancel check; the new personal items
++             that the user confirmed; `ask`, false when the AI cannot be used.
++    Output:  the suggestion with its fresh positions, levels, state and flags.
++             It is `NOT_RECHECKED` with an unconfirmed item, or without `ask`.
++    Raises:  the errors of the steps and of the AI call; TypeError for an output
++             of the wrong shape.
++    Effects: AI calls, when `ask` is true.
++
++    The flags of the call (`EDIT_NOT_APPLIED`, `SCAN_FAILED`) stay; the fresh
++    reference flags are added.
++    """
++
++    clauses = _clauses(outputs["split"])
++    document = _document(outputs["read"])
++    after = suggestion.after.text
++    affected = affected_positions(matches, suggestion.clause_id)
++    restored = restore_reply(_placeholder(outputs["anonymise"]), document, after)
++    gate = gate_text(
++        text=restored, outputs=outputs, parties=parties, detector=detector, confirmed=confirmed
++    )
++    needs_the_user = isinstance(gate, GateNeedsConfirmation)
++    if needs_the_user or not ask:
++        waiting = replace(
++            suggestion,
++            affected=affected,
++            levels=(),
++            state=SuggestionState.NOT_RECHECKED,
++            flags=(),
++            changed_at=deps.clock.now(),
++        )
++        return SuggestionSaved(
++            suggestion=waiting,
++            new_items=gate if isinstance(gate, GateNeedsConfirmation) else None,
++        )
++    assert isinstance(gate, GateClear)
++    reference = reference_flags(
++        document=document, clauses=clauses, clause_id=suggestion.clause_id, new_text=restored
++    )
++    wanted = {flag for flag in suggestion.flags if flag in CALL_FLAGS} | set(reference)
++    flags = tuple(flag for flag in SuggestionFlag if flag in wanted)
++    levels_found: tuple[SuggestionLevel, ...] = ()
++    if SuggestionFlag.CLAUSES_CHANGED not in reference:
++        recheck = recheck_wording(
++            review_id=suggestion.review_id,
++            playbook=playbook,
++            affected=affected,
++            after=with_placeholders(after, gate.added),
++            caller_for=lambda step: step_ai_caller(
++                review_id=suggestion.review_id, step=step, deps=deps, cancel=cancel
++            ),
++            settings_for=lambda step: step_call_settings(deps, suggestion.review_id, step),
++            cancel=cancel,
++        )
++        if isinstance(recheck, RecheckDone):
++            levels_found = tuple(
++                SuggestionLevel(position_id=position_id, level=level)
++                for position_id, level in recheck.levels
++            )
++    return SuggestionSaved(
++        suggestion=replace(
++            suggestion,
++            affected=affected,
++            levels=levels_found,
++            state=SuggestionState.UNSURE if flags else SuggestionState.CHECKED,
++            flags=flags,
++            changed_at=deps.clock.now(),
++        )
++    )
++
++
++def _as_in_contract(clause: Clause, document: Document, typed: str) -> str:
++    """The typed wording with what the window does not show of the clause.
++
++    That is its printed number, and the white space at its end. Without them the
++    wording would not split into the same clauses.
++    """
++
++    raw = document.text[clause.span.start : clause.span.end]
++    body = typed.strip()
++    end = raw[len(raw.rstrip()) :]
++    if clause.number is None:
++        return body + end
++    lead = re.match(rf"{re.escape(clause.number)}[.):]?\s+", raw)
++    if lead is None or body.startswith(lead.group(0).rstrip()):
++        return body + end
++    return lead.group(0) + body + end
++
++
++def typed_suggestion(
++    *,
+     review_id: ReviewId,
+     clause_id: ClauseId,
+-    instruction: str | None,
+-    after: str,
+-    affected: tuple[PositionId, ...],
+-    levels: tuple[SuggestionLevel, ...],
+-    state: SuggestionState,
+-    flags: tuple[SuggestionFlag, ...],
+-) -> SuggestionSaved:
+-    suggestion = Suggestion(
++    text: str,
++    known: Sequence[Suggestion],
++    outputs: Mapping[str, object],
++    deps: RunDeps,
++) -> Suggestion | NotAllowed:
++    """The suggestion for a wording that the user typed, not checked yet.
++
++    Input:   the review id; the clause; the typed text, with the real names, with or
++             without the clause number; the suggestions that the user could have
++             left as they were; the outputs of the review; the run dependencies.
++    Output:  one of `known` when the text is its text, so an AI wording that the
++             user did not touch stays the AI's; else a wording of the user.
++             `NotAllowed` for a missing clause or one with hidden text.
++    Raises:  TypeError for an output of the wrong shape.
++    Effects: none.
++    """
++
++    clause = next((item for item in _clauses(outputs["split"]) if item.id == clause_id), None)
++    if clause is None:
++        return NotAllowed(reason=NotRewritable.CLAUSE_NOT_FOUND)
++    placeholder = _placeholder(outputs["anonymise"])
++    if rewrite_text_of(clause, placeholder, _sent(outputs["sent_text"])) is None:
++        return NotAllowed(reason=NotRewritable.HIDDEN_TEXT)
++    document = _document(outputs["read"])
++    whole = _as_in_contract(clause, document, text)
++    for one in known:
++        if restore_reply(placeholder, document, one.after.text) == whole:
++            return one
++    return Suggestion(
+         review_id=review_id,
+         clause_id=clause_id,
+         schema_version=SCHEMA_VERSION,
+-        instruction=_instruction_wording(instruction),
+-        after=Wording(text=after, written_by=WrittenBy.AI),
+-        affected=affected,
+-        levels=levels,
+-        state=state,
+-        flags=flags,
++        instruction=None,
++        after=Wording(text=hide_names(outputs)(whole), written_by=WrittenBy.USER),
++        affected=(),
++        levels=(),
++        state=SuggestionState.NOT_RECHECKED,
++        flags=(),
+         changed_at=deps.clock.now(),
+     )
+-    deps.store.save_suggestion(suggestion)
+-    return SuggestionSaved(suggestion=suggestion)
+ 
+ 
+ def rewrite_with_ai(
+@@ -193,6 +328,8 @@ def rewrite_with_ai(
+     deps: RunDeps,
+     detector: PiiDetector,
+     cancel: CancelCheck,
++    confirmed: frozenset[str] = frozenset(),
++    save: bool = True,
+ ) -> SuggestionSaved | NotAllowed | GateNeedsConfirmation:
+     """Rewrite one clause with the AI, gate it, check it and re-check it.
+ 
+@@ -200,13 +337,15 @@ def rewrite_with_ai(
+              the outputs of the review (`read`, `split`, `anonymise`,
+              `sent_text`, and `links` when it is there); the playbook; the
+              match outcome; the current level of each position; the parties;
+-             the run dependencies; the detector; the cancel check.
+-    Output:  `SuggestionSaved` with the stored suggestion; `NotAllowed` when
++             the run dependencies; the detector; the cancel check; the new
++             personal items that the user confirmed; whether to store it.
++    Output:  `SuggestionSaved` with the checked suggestion; `NotAllowed` when
+              the clause is missing, has hidden text, or has nothing to aim at;
+              `GateNeedsConfirmation` when a name that the user has not
+-             confirmed is in the instruction or the new wording.
++             confirmed is in the instruction. In the new wording, such a name
++             gives a suggestion that is not re-checked.
+     Raises:  the errors of the steps and of the AI call.
+-    Effects: AI calls, and one saved suggestion.
++    Effects: AI calls, and one saved suggestion when `save` is true.
+     """
+ 
+     clauses = _clauses(outputs["split"])
+@@ -221,11 +360,19 @@ def rewrite_with_ai(
+         return NotAllowed(reason=NotRewritable.HIDDEN_TEXT)
+ 
+     gated_instruction: str | None = None
++    added: Mapping[str, str] = {}
+     if instruction is not None:
+-        gate = gate_text(text=instruction, outputs=outputs, parties=parties, detector=detector)
++        gate = gate_text(
++            text=instruction,
++            outputs=outputs,
++            parties=parties,
++            detector=detector,
++            confirmed=confirmed,
++        )
+         if isinstance(gate, GateNeedsConfirmation):
+             return gate
+         gated_instruction = gate.text
++        added = gate.added
+ 
+     affected = affected_positions(matches, clause_id)
+     hide = hide_names(outputs)
+@@ -272,67 +419,37 @@ def rewrite_with_ai(
+         context=context,
+         detector=detector,
+     )
+-    if isinstance(outcome, RewriteUnsure):
+-        return _save(
+-            deps=deps,
+-            review_id=review_id,
+-            clause_id=clause_id,
+-            instruction=instruction,
+-            after=outcome.text,
+-            affected=affected,
+-            levels=(),
+-            state=SuggestionState.UNSURE,
+-            flags=(outcome.flag,),
+-        )
+-
+-    restored = restore_reply(placeholder, document, outcome.text)
+-    new_gate = gate_text(text=restored, outputs=outputs, parties=parties, detector=detector)
+-    if isinstance(new_gate, GateNeedsConfirmation):
+-        return _save(
+-            deps=deps,
+-            review_id=review_id,
+-            clause_id=clause_id,
+-            instruction=instruction,
+-            after=outcome.text,
+-            affected=affected,
+-            levels=(),
+-            state=SuggestionState.NOT_RECHECKED,
+-            flags=(),
+-        )
+-
+-    flags = reference_flags(
+-        document=document, clauses=clauses, clause_id=clause_id, new_text=restored
++    failed = isinstance(outcome, RewriteUnsure)
++    written = Suggestion(
++        review_id=review_id,
++        clause_id=clause_id,
++        schema_version=SCHEMA_VERSION,
++        instruction=_instruction_wording(instruction),
++        after=Wording(text=with_items(outcome.text, added), written_by=WrittenBy.AI),
++        affected=affected,
++        levels=(),
++        state=SuggestionState.UNSURE if failed else SuggestionState.NOT_RECHECKED,
++        flags=(outcome.flag,) if isinstance(outcome, RewriteUnsure) else (),
++        changed_at=deps.clock.now(),
+     )
+-    levels_found: tuple[SuggestionLevel, ...] = ()
+-    if SuggestionFlag.CLAUSES_CHANGED not in flags:
+-        recheck = recheck_wording(
+-            review_id=review_id,
++    result = (
++        SuggestionSaved(suggestion=written)
++        if failed
++        else check_wording(
++            written,
++            outputs=outputs,
+             playbook=playbook,
+-            affected=affected,
+-            after=outcome.text,
+-            caller_for=lambda step: step_ai_caller(
+-                review_id=review_id, step=step, deps=deps, cancel=cancel
+-            ),
+-            settings_for=lambda step: step_call_settings(deps, review_id, step),
++            matches=matches,
++            parties=parties,
++            deps=deps,
++            detector=detector,
+             cancel=cancel,
++            confirmed=confirmed,
+         )
+-        if isinstance(recheck, RecheckDone):
+-            levels_found = tuple(
+-                SuggestionLevel(position_id=position_id, level=level)
+-                for position_id, level in recheck.levels
+-            )
+-    state = SuggestionState.UNSURE if flags else SuggestionState.CHECKED
+-    return _save(
+-        deps=deps,
+-        review_id=review_id,
+-        clause_id=clause_id,
+-        instruction=instruction,
+-        after=outcome.text,
+-        affected=affected,
+-        levels=levels_found,
+-        state=state,
+-        flags=flags,
+     )
++    if save:
++        deps.store.save_suggestion(result.suggestion)
++    return result
+ 
+ 
+ def recheck_suggestions(
+@@ -355,71 +472,25 @@ def recheck_suggestions(
+     Raises:  the errors of the steps and of the AI call.
+     Effects: AI calls, and a saved suggestion for each one.
+ 
+-    The flags of the call (`EDIT_NOT_APPLIED`, `SCAN_FAILED`) stay; the fresh
+-    reference flags are added. A new unconfirmed name in the wording makes the
+-    suggestion `NOT_RECHECKED`, with no levels.
++    A new unconfirmed name in the wording makes the suggestion `NOT_RECHECKED`,
++    with no levels.
+     """
+ 
+-    clauses = _clauses(outputs["split"])
+-    document = _document(outputs["read"])
+-    placeholder = _placeholder(outputs["anonymise"])
++    clause_ids = {clause.id for clause in _clauses(outputs["split"])}
+     saved = 0
+     for suggestion in deps.store.load_suggestions(review_id):
+-        clause = next((item for item in clauses if item.id == suggestion.clause_id), None)
+-        if clause is None:
++        if suggestion.clause_id not in clause_ids:
+             continue
+-        affected = affected_positions(matches, suggestion.clause_id)
+-        restored = restore_reply(placeholder, document, suggestion.after.text)
+-        gate = gate_text(text=restored, outputs=outputs, parties=parties, detector=detector)
+-        if isinstance(gate, GateNeedsConfirmation):
+-            deps.store.save_suggestion(
+-                replace(
+-                    suggestion,
+-                    affected=affected,
+-                    levels=(),
+-                    state=SuggestionState.NOT_RECHECKED,
+-                    flags=(),
+-                    changed_at=deps.clock.now(),
+-                )
+-            )
+-            saved += 1
+-            continue
+-        reference = reference_flags(
+-            document=document,
+-            clauses=clauses,
+-            clause_id=suggestion.clause_id,
+-            new_text=restored,
+-        )
+-        kept = tuple(flag for flag in suggestion.flags if flag in CALL_FLAGS)
+-        wanted = set(kept) | set(reference)
+-        flags = tuple(flag for flag in SuggestionFlag if flag in wanted)
+-        levels_found: tuple[SuggestionLevel, ...] = ()
+-        if SuggestionFlag.CLAUSES_CHANGED not in reference:
+-            recheck = recheck_wording(
+-                review_id=review_id,
+-                playbook=playbook,
+-                affected=affected,
+-                after=suggestion.after.text,
+-                caller_for=lambda step: step_ai_caller(
+-                    review_id=review_id, step=step, deps=deps, cancel=cancel
+-                ),
+-                settings_for=lambda step: step_call_settings(deps, review_id, step),
+-                cancel=cancel,
+-            )
+-            if isinstance(recheck, RecheckDone):
+-                levels_found = tuple(
+-                    SuggestionLevel(position_id=position_id, level=level)
+-                    for position_id, level in recheck.levels
+-                )
+-        deps.store.save_suggestion(
+-            replace(
+-                suggestion,
+-                affected=affected,
+-                levels=levels_found,
+-                state=SuggestionState.UNSURE if flags else SuggestionState.CHECKED,
+-                flags=flags,
+-                changed_at=deps.clock.now(),
+-            )
++        checked = check_wording(
++            suggestion,
++            outputs=outputs,
++            playbook=playbook,
++            matches=matches,
++            parties=parties,
++            deps=deps,
++            detector=detector,
++            cancel=cancel,
+         )
++        deps.store.save_suggestion(checked.suggestion)
+         saved += 1
+     return saved
+diff --git a/src/clause_tracer/cli/rewrite_gate.py b/src/clause_tracer/cli/rewrite_gate.py
+index 1c71467..7181d2d 100644
+--- a/src/clause_tracer/cli/rewrite_gate.py
++++ b/src/clause_tracer/cli/rewrite_gate.py
+@@ -3,24 +3,36 @@
+ Before an instruction or a rewritten clause is sent, it passes the same
+ name gate as a sent review: the known names of the review become their
+ placeholders, and any personal data that is still found needs the user's
+-confirmation.
++confirmation. A confirmed item is still never sent as typed: it goes out
++as a new placeholder, and only this computer knows what it stands for.
+ """
+ 
++import re
+ from collections.abc import Mapping
+-from dataclasses import dataclass
++from dataclasses import dataclass, field
+ 
+ from clause_tracer.cli.names import hide_names
+-from clause_tracer.core import Party, PiiDetector, PiiSuggestion
++from clause_tracer.core import (
++    Party,
++    PiiDetector,
++    PiiSuggestion,
++    PlaceholderKind,
++    PlaceholderText,
++)
+ from clause_tracer.core.scans import PLACEHOLDER_PATTERN
+ from clause_tracer.ingest import read_pasted_text, split_clauses
+-from clause_tracer.privacy import PrivacyInput, find_personal_data
++from clause_tracer.privacy import PrivacyInput, find_personal_data, placeholder_token
+ 
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+ class GateClear:
+-    """The text with every known name replaced by its placeholder."""
++    """The text with every known name replaced by its placeholder.
++
++    `added` maps the new placeholder of each confirmed item to the item as typed.
++    """
+ 
+     text: str
++    added: Mapping[str, str] = field(default_factory=dict)
+ 
+ 
+ @dataclass(frozen=True, slots=True, kw_only=True)
+@@ -28,6 +40,45 @@ class GateNeedsConfirmation:
+     """Personal data that the user has not confirmed yet."""
+ 
+     items: tuple[PiiSuggestion, ...]
++    texts: tuple[str, ...]
++
++
++def with_placeholders(text: str, added: Mapping[str, str]) -> str:
++    """Put the new placeholders in place of the confirmed items, outside every other token."""
++
++    if not added:
++        return text
++    token_of = {item: token for token, item in added.items()}
++    longest_first = sorted(token_of, key=len, reverse=True)
++    words = "|".join(re.escape(item) for item in longest_first)
++    pattern = re.compile(rf"{PLACEHOLDER_PATTERN.pattern}|(?<!\w)(?:{words})(?!\w)")
++    return pattern.sub(lambda found: token_of.get(found.group(0), found.group(0)), text)
++
++
++def with_items(text: str, added: Mapping[str, str]) -> str:
++    """Put the confirmed items back in place of their new placeholders."""
++
++    for token, item in added.items():
++        text = text.replace(token, item)
++    return text
++
++
++def _new_tokens(
++    items: Mapping[str, PlaceholderKind], outputs: Mapping[str, object]
++) -> dict[str, str]:
++    """A placeholder for each item, numbered after the last one of its kind in the review."""
++
++    placeholder = outputs["anonymise"]
++    if not isinstance(placeholder, PlaceholderText):
++        raise TypeError("the anonymise step did not return placeholder text")
++    last: dict[PlaceholderKind, int] = {}
++    for entity in placeholder.entities:
++        last[entity.kind] = max(last.get(entity.kind, 0), entity.number)
++    added: dict[str, str] = {}
++    for item, kind in items.items():
++        last[kind] = last.get(kind, 0) + 1
++        added[placeholder_token(kind, last[kind])] = item
++    return added
+ 
+ 
+ def _inside_a_placeholder(text: str, item: PiiSuggestion) -> bool:
+@@ -45,11 +96,13 @@ def gate_text(
+     outputs: Mapping[str, object],
+     parties: tuple[Party, ...],
+     detector: PiiDetector,
++    confirmed: frozenset[str] = frozenset(),
+ ) -> GateClear | GateNeedsConfirmation:
+     """Replace the known names, then find the personal data that is still there.
+ 
+     Input:   the typed text; the outputs of the review, holding `read` and
+-             `anonymise`; the parties of the review; the detector.
++             `anonymise`; the parties of the review; the detector; the new
++             items that the user confirmed, as typed.
+     Output:  `GateClear` with the text after the known-name replacement, when
+              nothing new is found; else `GateNeedsConfirmation` with the new
+              findings.
+@@ -63,6 +116,23 @@ def gate_text(
+     hidden = hide_names(outputs)(text)
+     if text.strip() == "":
+         return GateClear(text=hidden)
++    new = _new_items(hidden, parties, detector)
++    agreed = {item: found.kind for item, found in new if item in confirmed}
++    added = _new_tokens(agreed, outputs)
++    text_out = with_placeholders(hidden, added)
++    left = _new_items(text_out, parties, detector) if added else new
++    if not left:
++        return GateClear(text=text_out, added=added)
++    return GateNeedsConfirmation(
++        items=tuple(found for _, found in left), texts=tuple(item for item, _ in left)
++    )
++
++
++def _new_items(
++    hidden: str, parties: tuple[Party, ...], detector: PiiDetector
++) -> tuple[tuple[str, PiiSuggestion], ...]:
++    """Each finding outside a placeholder, with its text."""
++
+     document = read_pasted_text(hidden)
+     clauses = split_clauses(document)
+     findings = find_personal_data(
+@@ -70,7 +140,8 @@ def gate_text(
+         detector,
+         frozenset(),
+     )
+-    new = tuple(item for item in findings if not _inside_a_placeholder(document.text, item))
+-    if not new:
+-        return GateClear(text=hidden)
+-    return GateNeedsConfirmation(items=new)
++    return tuple(
++        (document.text[item.span.start : item.span.end], item)
++        for item in findings
++        if not _inside_a_placeholder(document.text, item)
++    )
+diff --git a/src/clause_tracer/cli/serve/README.md b/src/clause_tracer/cli/serve/README.md
+index 6f79c18..4432a9b 100644
+--- a/src/clause_tracer/cli/serve/README.md
++++ b/src/clause_tracer/cli/serve/README.md
+@@ -18,9 +18,9 @@ The format, the requests, the events and the asks are in [system design 6.1](../
+ | `handlers_view.py` | A `Context` and its params. | `get_review_view`: the labels, panel texts, law line, groups and counts that the review screen shows. |
+ | `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. `create_draft` reads one file path or one pasted text. |
+ | `handlers_run.py` | A `Context` and its params. | `start_review`, `resume_review` and `rerun_review`: one run on the run thread. |
+-| `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note` and `mark_read`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
++| `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note`, `mark_read`, `rename_review` and `mark_warning_read`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
+ | `handlers_data.py` | A `Context` and its params. | `delete_review`, `delete_all`, the playbook, customer, settings and key requests, and `auto_delete_preview`. `save_playbook` keeps the customer link of a stored playbook, because a playbook file holds no customer. |
+-| `handlers_write.py` | A `Context` and its params. | `rewrite_clause`, `discard_suggestion`, `get_message`, `edit_message`, `build_message`, `rewrite_message` and `build_report`; the three message results also carry `rebuilt` and the `items` that can be ticked. A saved message whose labels changed is returned as it was, with `rebuilt` true and nothing saved, until a call gives a choice (a tone, ticks or names) or the user regenerates it; `edit_message` keeps that text and its `rebuilt` is true. `rewrite_message` saves nothing: the rewritten message is kept in the session until `edit_message` sends that same text, which then saves it as the AI's wording. |
++| `handlers_write.py` | A `Context` and its params. | `rewrite_clause`, `edit_suggestion`, `use_suggestion`, `discard_suggestion`, `get_message`, `edit_message`, `build_message`, `rewrite_message` and `build_report`; the three message results also carry `rebuilt` and the `items` that can be ticked. A saved message whose labels changed is returned as it was, with `rebuilt` true and nothing saved, until a call gives a choice (a tone, ticks or names) or the user regenerates it; `edit_message` keeps that text and its `rebuilt` is true. `rewrite_message` saves nothing: the rewritten message is kept in the session until `edit_message` sends that same text, which then saves it as the AI's wording. `rewrite_clause` and `edit_suggestion` save nothing either: the checked suggestion is kept in the session until `use_suggestion`. |
+ | `runs.py` | A review id and the error that ended a run. | `RUN_JOIN_SECONDS` and `failed_event(review_id, error)`, with no step and no money. |
+ | `wire.py` | One line of bytes, or one message. | `parse_line(line)` gives a `Request` or an `Answer`, or raises `Fault` with a framing code and a short context. `encode_line(message)` gives one sorted-key ASCII JSON line and a newline. |
+ | `errors.py` | An exception. | `error_body(error)` gives `{"code", "context"}` for the window. `ServeRefusal` is a refusal only the window can meet, and `ReviewRunning` is the second run of a review. |
+diff --git a/src/clause_tracer/cli/serve/handlers_write.py b/src/clause_tracer/cli/serve/handlers_write.py
+index fb4b039..af926a4 100644
+--- a/src/clause_tracer/cli/serve/handlers_write.py
++++ b/src/clause_tracer/cli/serve/handlers_write.py
+@@ -1,4 +1,4 @@
+-"""The writing handlers: clause rewrite, suggestion discard, message and report.
++"""The writing handlers: clause rewrite, suggestions, message and report.
+ 
+ Input:   the context of the request and its params.
+ Output:  one result object for each handler.
+@@ -7,14 +7,22 @@ Effects: AI calls for a rewrite, and saved suggestions or message state.
+ 
+ import dataclasses
+ import json
+-from collections.abc import Mapping, Sequence
++from collections.abc import Iterator, Mapping, Sequence
++from contextlib import contextmanager
+ from dataclasses import dataclass
++from functools import partial
+ from pathlib import Path
+ 
+ import clause_tracer.outputs
+ from clause_tracer.cli._wiring import CancelFlag
+ from clause_tracer.cli.ask_items import ask_items
+-from clause_tracer.cli.commands import _detector_for, _latest_parties, require_ai, sent_steps_for
++from clause_tracer.cli.commands import (
++    _detector_for,
++    _latest_parties,
++    ai_is_ready,
++    require_ai,
++    sent_steps_for,
++)
+ from clause_tracer.cli.message_items import message_items
+ from clause_tracer.cli.message_rewrite import (
+     MessageNotAllowed,
+@@ -27,6 +35,7 @@ from clause_tracer.cli.message_state import (
+     edit_message_text,
+     labels_changed,
+ )
++from clause_tracer.cli.refusals import CommandRefused
+ from clause_tracer.cli.report_command import build_report_file
+ from clause_tracer.cli.review_parts import (
+     ReviewParts,
+@@ -36,9 +45,11 @@ from clause_tracer.cli.review_parts import (
+ from clause_tracer.cli.rewrite import (
+     NotAllowed,
+     SuggestionSaved,
+-    recheck_suggestions,
++    check_wording,
+     rewrite_with_ai,
++    typed_suggestion,
+ )
++from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
+ from clause_tracer.cli.runner import run_steps
+ from clause_tracer.cli.serve.errors import ReviewRunning, ServeRefusal
+ from clause_tracer.cli.serve.handlers_user import settle_status
+@@ -46,15 +57,19 @@ from clause_tracer.cli.serve.params import need_review_id, need_str, optional_st
+ from clause_tracer.cli.serve.session import Context
+ from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+ from clause_tracer.core import (
++    AiReply,
++    AiRequest,
+     ClauseId,
+     Level,
+     MatchOutcome,
+     MessageState,
++    ModelServiceError,
+     Party,
+     PositionId,
+     ReviewId,
+     ReviewNotFoundError,
+     ReviewStatus,
++    SuggestionState,
+     Tone,
+     canonical_json_bytes,
+ )
+@@ -67,6 +82,7 @@ from clause_tracer.outputs import (
+ )
+ 
+ _MAX_INSTRUCTION = 1_000
++_MAX_SUGGESTION = 20_000
+ _MAX_MESSAGE = 50_000
+ TEMPLATES_FILE = Path(clause_tracer.outputs.__file__).parent / "templates" / "message.toml"
+ _UNSET: object = object()
+@@ -89,8 +105,18 @@ class _Gathered:
+     parties: tuple[Party, ...]
+ 
+ 
++class _ClosedClient:
++    """Stands in for the AI service while it cannot be used: the saved steps need no call."""
++
++    def complete(self, request: AiRequest) -> AiReply:
++        raise CommandRefused("sending_closed", {})
++
++
+ def _gather(context: Context, review_id: ReviewId) -> _Gathered:
+     engine = context.engine
++    if engine.deps.ai_client is None:
++        deps = dataclasses.replace(engine.deps, ai_client=_ClosedClient())
++        engine = dataclasses.replace(engine, deps=deps)
+     store = engine.store
+     row = store.load_review(review_id)
+     if row is None:
+@@ -116,27 +142,71 @@ def _gather(context: Context, review_id: ReviewId) -> _Gathered:
+     )
+ 
+ 
++def _confirmed(params: Mapping[str, object]) -> frozenset[str]:
++    """The new personal items that the user confirmed, as typed."""
++
++    value = params.get("confirmed", [])
++    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
++        raise Fault(FRAMING_BAD_PARAMS, {"field": "confirmed"})
++    return frozenset(value)
++
++
++def _new_items(gate: GateNeedsConfirmation | None) -> list[dict[str, str]]:
++    """Each new personal item with its kind, for the window that asks the user."""
++
++    if gate is None:
++        return []
++    pairs = zip(gate.texts, gate.items, strict=True)
++    kind_of = {text: item.kind.value for text, item in pairs}
++    return [{"text": text, "kind": kind} for text, kind in kind_of.items()]
++
++
++def _keep_pending(context: Context, result: SuggestionSaved) -> Mapping[str, object]:
++    """Hold the checked suggestion until the user takes it, and answer with it."""
++
++    context.session.pending_suggestion = result.suggestion
++    return {
++        "result": "rewritten",
++        "suggestion": _to_json(result.suggestion),
++        "new_items": _new_items(result.new_items),
++    }
++
++
++@contextmanager
++def _cancellable(context: Context, review_id: ReviewId) -> Iterator[CancelFlag]:
++    """A cancel flag that the `cancel` request of this review can set."""
++
++    flag = CancelFlag()
++    context.session.request_flag = flag
++    context.session.request_review = review_id
++    try:
++        yield flag
++    finally:
++        context.session.request_flag = None
++        context.session.request_review = None
++
++
++def _refuse_while_running(context: Context, review_id: ReviewId) -> None:
++    row = context.engine.store.load_review(review_id)
++    if row is None:
++        raise ReviewNotFoundError({"review_id": review_id})
++    if row.status is ReviewStatus.RUNNING:
++        raise ReviewRunning(review_id)
++
++
+ def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+-    """Rewrite one clause with the AI, and save the checked suggestion."""
++    """Rewrite one clause with the AI. Nothing is saved until `use_suggestion`."""
+ 
+     review_id = need_review_id(params)
+     clause_id = ClauseId(need_str(params, "clause_id"))
+     instruction = optional_str(params, "instruction")
+     if instruction is not None and len(instruction) > _MAX_INSTRUCTION:
+         raise Fault(FRAMING_BAD_PARAMS, {"field": "instruction"})
+-    store = context.engine.store
+-    row = store.load_review(review_id)
+-    if row is None:
+-        raise ReviewNotFoundError({"review_id": review_id})
+-    if row.status is ReviewStatus.RUNNING:
+-        raise ReviewRunning(review_id)
++    confirmed = _confirmed(params)
++    _refuse_while_running(context, review_id)
+     require_ai(context.env, context.engine)
+     gathered = _gather(context, review_id)
+-    detector = _detector_for(context.env, context.engine, review_id)
+-    flag = CancelFlag()
+-    context.session.request_flag = flag
+-    context.session.request_review = review_id
+-    try:
++    with _cancellable(context, review_id) as flag:
+         result = rewrite_with_ai(
+             review_id=review_id,
+             clause_id=clause_id,
+@@ -147,28 +217,89 @@ def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[st
+             levels=gathered.levels,
+             parties=gathered.parties,
+             deps=context.engine.deps,
+-            detector=detector,
++            detector=_detector_for(context.env, context.engine, review_id),
+             cancel=flag,
++            confirmed=confirmed,
++            save=False,
+         )
+-        if isinstance(result, SuggestionSaved):
+-            recheck_suggestions(
+-                review_id=review_id,
+-                outputs=gathered.outputs,
+-                playbook=gathered.parts.playbook,
+-                matches=gathered.matches,
+-                parties=gathered.parties,
+-                deps=context.engine.deps,
+-                detector=detector,
+-                cancel=flag,
+-            )
+-            settle_status(context.engine, context.env, review_id)
+-            return {"result": "saved", "suggestion": _to_json(result.suggestion)}
+-        if isinstance(result, NotAllowed):
+-            return {"result": "not_allowed", "reason": result.reason.value}
+-        return {"result": "needs_confirmation", "count": len(result.items)}
+-    finally:
+-        context.session.request_flag = None
+-        context.session.request_review = None
++    if isinstance(result, SuggestionSaved):
++        return _keep_pending(context, result)
++    context.session.pending_suggestion = None
++    if isinstance(result, NotAllowed):
++        return {"result": "not_allowed", "reason": result.reason.value}
++    return {"result": "needs_confirmation", "new_items": _new_items(result)}
++
++
++def edit_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
++    """Check a wording that the user typed. Nothing is saved until `use_suggestion`.
++
++    When the AI cannot be used, or its call fails, the wording is not re-checked.
++    """
++
++    review_id = need_review_id(params)
++    clause_id = ClauseId(need_str(params, "clause_id"))
++    text = need_str(params, "text")
++    if text.strip() == "" or len(text) > _MAX_SUGGESTION:
++        raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
++    confirmed = _confirmed(params)
++    _refuse_while_running(context, review_id)
++    gathered = _gather(context, review_id)
++    pending = context.session.pending_suggestion
++    known = [
++        one
++        for one in (pending, *context.engine.store.load_suggestions(review_id))
++        if one is not None and one.review_id == review_id and one.clause_id == clause_id
++    ]
++    typed = typed_suggestion(
++        review_id=review_id,
++        clause_id=clause_id,
++        text=text,
++        known=known,
++        outputs=gathered.outputs,
++        deps=context.engine.deps,
++    )
++    if isinstance(typed, NotAllowed):
++        return {"result": "not_allowed", "reason": typed.reason.value}
++    if typed.state is not SuggestionState.NOT_RECHECKED:
++        return _keep_pending(context, SuggestionSaved(suggestion=typed))
++    with _cancellable(context, review_id) as flag:
++        check = partial(
++            check_wording,
++            typed,
++            outputs=gathered.outputs,
++            playbook=gathered.parts.playbook,
++            matches=gathered.matches,
++            parties=gathered.parties,
++            deps=context.engine.deps,
++            detector=_detector_for(context.env, context.engine, review_id),
++            cancel=flag,
++            confirmed=confirmed,
++        )
++        try:
++            result = check(ask=ai_is_ready(context.env, context.engine))
++        except ModelServiceError:
++            # The user typed this wording, so a failed call must not lose it.
++            result = check(ask=False)
++    return _keep_pending(context, result)
++
++
++def use_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
++    """Save the suggestion that the last rewrite or edit of this clause made."""
++
++    review_id = need_review_id(params)
++    clause_id = ClauseId(need_str(params, "clause_id"))
++    _refuse_while_running(context, review_id)
++    pending = context.session.pending_suggestion
++    is_this_one = (
++        pending is not None and pending.review_id == review_id and pending.clause_id == clause_id
++    )
++    if pending is None or not is_this_one:
++        raise ServeRefusal("suggestion_gone", {"review_id": str(review_id)})
++    context.session.pending_suggestion = None
++    taken = dataclasses.replace(pending, changed_at=context.env.clock.now())
++    context.engine.store.save_suggestion(taken)
++    settle_status(context.engine, context.env, review_id)
++    return {"suggestion": _to_json(taken)}
+ 
+ 
+ def discard_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+@@ -417,6 +548,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
+         detector=_detector_for(context.env, context.engine, review_id),
+         cancel=context.env.new_cancel_flag(),
+         save=False,
++        confirmed=_confirmed(params),
+     )
+     if isinstance(result, MessageRewritten):
+         context.session.pending_message = result.state
+@@ -426,7 +558,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
+         return {"result": "not_allowed", "reason": result.reason.value}
+     if isinstance(result, MessageRewriteFailed):
+         return {"result": "failed"}
+-    return {"result": "needs_confirmation", "count": len(result.items)}
++    return {"result": "needs_confirmation", "new_items": _new_items(result)}
+ 
+ 
+ def _flag(params: Mapping[str, object], key: str) -> bool:
+diff --git a/src/clause_tracer/cli/serve/methods.py b/src/clause_tracer/cli/serve/methods.py
+index 3bbc375..83a4386 100644
+--- a/src/clause_tracer/cli/serve/methods.py
++++ b/src/clause_tracer/cli/serve/methods.py
+@@ -44,9 +44,11 @@ from clause_tracer.cli.serve.handlers_write import (
+     build_report,
+     discard_suggestion,
+     edit_message,
++    edit_suggestion,
+     get_message,
+     rewrite_clause,
+     rewrite_message,
++    use_suggestion,
+ )
+ from clause_tracer.cli.serve.session import Context, Handler
+ 
+@@ -74,6 +76,8 @@ METHODS: Mapping[str, Handler] = {
+     "rename_review": rename_review,
+     "rewrite_clause": rewrite_clause,
+     "discard_suggestion": discard_suggestion,
++    "edit_suggestion": edit_suggestion,
++    "use_suggestion": use_suggestion,
+     "get_message": get_message,
+     "edit_message": edit_message,
+     "build_message": build_message,
+diff --git a/src/clause_tracer/cli/serve/saved_replies.py b/src/clause_tracer/cli/serve/saved_replies.py
+index a6c63d6..4211741 100644
+--- a/src/clause_tracer/cli/serve/saved_replies.py
++++ b/src/clause_tracer/cli/serve/saved_replies.py
+@@ -17,8 +17,10 @@ from clause_tracer.core import (
+     AiReply,
+     AiRequest,
+     ConfigError,
++    NetworkUnavailableError,
+     ReplayAiClient,
+     StorageCorruptError,
++    UnrecordedRequest,
+     canonical_json_bytes,
+ )
+ 
+@@ -57,8 +59,11 @@ def _slow_seconds() -> float:
+     return max(milliseconds, 0) / 1000
+ 
+ 
+-class _SlowReplayAiClient(ReplayAiClient):
+-    """A replay client that waits before each reply, so a run can be caught."""
++class _SavedRepliesClient(ReplayAiClient):
++    """A replay client for the engine: a request with no saved reply fails as with no network.
++
++    It can wait before each reply, so a test can catch a run.
++    """
+ 
+     def __init__(self, recordings: Mapping[str, AiReply], seconds: float) -> None:
+         super().__init__(recordings)
+@@ -66,7 +71,10 @@ class _SlowReplayAiClient(ReplayAiClient):
+ 
+     def complete(self, request: AiRequest) -> AiReply:
+         time.sleep(self._seconds)
+-        return super().complete(request)
++        try:
++            return super().complete(request)
++        except UnrecordedRequest:
++            raise NetworkUnavailableError({"step": request.step}) from None
+ 
+ 
+ def load_saved_replies(path: Path) -> ReplayAiClient:
+@@ -88,7 +96,4 @@ def load_saved_replies(path: Path) -> ReplayAiClient:
+             replies[key] = decode(canonical_json_bytes(value), AiReply, part="saved_replies")
+     except (OSError, ValueError, TypeError, KeyError, StorageCorruptError):
+         raise _refused() from None
+-    seconds = _slow_seconds()
+-    if seconds > 0:
+-        return _SlowReplayAiClient(replies, seconds)
+-    return ReplayAiClient(replies)
++    return _SavedRepliesClient(replies, _slow_seconds())
+diff --git a/src/clause_tracer/cli/serve/session.py b/src/clause_tracer/cli/serve/session.py
+index 52e1b7f..b126b29 100644
+--- a/src/clause_tracer/cli/serve/session.py
++++ b/src/clause_tracer/cli/serve/session.py
+@@ -39,7 +39,7 @@ from clause_tracer.cli.serve.wire import (
+ )
+ from clause_tracer.cli.settings_file import load_settings
+ from clause_tracer.cli.words import plain_words
+-from clause_tracer.core import ConfigError, MessageState, ReviewId, ReviewStatus
++from clause_tracer.core import ConfigError, MessageState, ReviewId, ReviewStatus, Suggestion
+ 
+ Handler = Callable[["Context", Mapping[str, object]], Mapping[str, object]]
+ 
+@@ -76,6 +76,7 @@ class Session:
+         self.request_flag: CancelSwitch | None = None
+         self.request_review: ReviewId | None = None
+         self.pending_message: MessageState | None = None
++        self.pending_suggestion: Suggestion | None = None
+         self.engine: Engine | None = None
+         self._run_lock = threading.Lock()
+         self.exit_code = ExitCode.OK
+diff --git a/src/clause_tracer/cli/serve/tests/test_handlers_write.py b/src/clause_tracer/cli/serve/tests/test_handlers_write.py
+index 088a824..ae1353e 100644
+--- a/src/clause_tracer/cli/serve/tests/test_handlers_write.py
++++ b/src/clause_tracer/cli/serve/tests/test_handlers_write.py
+@@ -22,22 +22,27 @@ from clause_tracer.cli.rewrite import NotAllowed, NotRewritable
+ from clause_tracer.cli.serve import handlers_write
+ from clause_tracer.cli.serve.channel import Channel
+ from clause_tracer.cli.serve.errors import ReviewRunning, ServeRefusal
++from clause_tracer.cli.serve.handlers_read import restore_text
+ from clause_tracer.cli.serve.handlers_write import (
+     build_message,
+     build_report,
+     discard_suggestion,
+     edit_message,
++    edit_suggestion,
+     get_message,
+     rewrite_clause,
+     rewrite_message,
++    use_suggestion,
+ )
+ from clause_tracer.cli.serve.session import Context, Session
+ from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+ from clause_tracer.cli.tests.sample_review_for_tests import run_sample
+ from clause_tracer.core import (
+     AiReply,
++    AiRequest,
+     CallInputs,
+     FakePiiDetector,
++    NetworkUnavailableError,
+     PiiSource,
+     PiiSuggestion,
+     PlaceholderKind,
+@@ -47,6 +52,7 @@ from clause_tracer.core import (
+     ReviewRow,
+     ReviewStatus,
+     Span,
++    Suggestion,
+     Usage,
+     Wording,
+     WrittenBy,
+@@ -55,6 +61,7 @@ from clause_tracer.core import (
+ REPLY = '{"edits":[{"old":"reasonable expenses","new":"costs it approved"}]}'
+ CLAUSE = "5.5"
+ PARTY = "Zebulon Quillfeather"
++KNOWN_NAME = "Karim Benali"
+ 
+ 
+ def _with_writing_inputs(env: CliEnv) -> CliEnv:
+@@ -100,16 +107,164 @@ def test_rewrite_without_a_client_is_sending_closed(tmp_path: Path) -> None:
+     assert raised.value.key == "sending_closed"
+ 
+ 
+-def test_rewrite_saves_a_suggestion(tmp_path: Path) -> None:
++def _clause(review_id: ReviewId, **more: object) -> dict[str, object]:
++    return {"review_id": str(review_id), "clause_id": CLAUSE, **more}
++
++
++def _saved(context: Context, review_id: ReviewId) -> tuple[Suggestion, ...]:
++    return context.engine.store.load_suggestions(review_id)
++
++
++def _with_name(context: Context, text: str, name: str) -> Context:
++    """The context with a detector that finds `name` in `text`, and nothing else."""
++
++    start = text.index(name)
++    planted = PiiSuggestion(
++        span=Span(start=start, end=start + len(name)),
++        kind=PlaceholderKind.PERSON,
++        source=PiiSource.NER,
++    )
++    detector = FakePiiDetector({text: (planted,)})
++    return dataclasses.replace(context, env=dataclasses.replace(context.env, detector=detector))
++
++
++def test_a_rewrite_is_saved_only_once_it_is_used(tmp_path: Path) -> None:
+     with _ready(tmp_path) as (context, review_id, _ai):
+-        result = rewrite_clause(
++        result = rewrite_clause(context, _clause(review_id, instruction="Make it shorter."))
++        before = _saved(context, review_id)
++        used = use_suggestion(context, _clause(review_id))
++        after = _saved(context, review_id)
++        with pytest.raises(ServeRefusal) as raised:
++            use_suggestion(context, _clause(review_id))
++
++    assert result["result"] == "rewritten"
++    assert before == ()
++    assert len(after) == 1
++    assert used["suggestion"]["after"] == result["suggestion"]["after"]  # type: ignore[index]
++    assert raised.value.code == "suggestion_gone"
++
++
++def test_a_second_rewrite_leaves_the_saved_suggestion_as_it_was(tmp_path: Path) -> None:
++    with _ready(tmp_path, replies={"rewrite": [REPLY, REPLY]}) as (context, review_id, _ai):
++        edit_suggestion(context, _clause(review_id, text="No costs are due."))
++        use_suggestion(context, _clause(review_id))
++        before = _saved(context, review_id)
++        rewrite_clause(context, _clause(review_id, instruction="Make it shorter."))
++        after = _saved(context, review_id)
++
++    assert before == after
++
++
++def test_a_typed_wording_is_the_users_and_holds_placeholders(tmp_path: Path) -> None:
++    with _ready(tmp_path) as (context, review_id, _ai):
++        text = f"{KNOWN_NAME} pays no costs."
++        result: Any = edit_suggestion(context, _clause(review_id, text=text))
++
++    assert result["suggestion"]["after"]["written_by"] == "user"
++    assert KNOWN_NAME not in result["suggestion"]["after"]["text"]
++    assert result["new_items"] == []
++
++
++def test_a_typed_wording_gets_the_number_of_its_clause_back(tmp_path: Path) -> None:
++    text = "The Agency repays costs it approved."
++    with _ready(tmp_path) as (context, review_id, _ai):
++        bare: Any = edit_suggestion(context, _clause(review_id, text=text))
++        numbered: Any = edit_suggestion(context, _clause(review_id, text=f"5.5 {text}"))
++
++    assert bare["suggestion"]["after"]["text"] == f"5.5 {text}\n"
++    assert numbered["suggestion"]["after"] == bare["suggestion"]["after"]
++    assert bare["suggestion"]["flags"] == []
++
++
++def test_a_failed_call_keeps_the_typed_wording(tmp_path: Path) -> None:
++    class _Down:
++        def complete(self, request: AiRequest) -> AiReply:
++            raise NetworkUnavailableError({})
++
++    text = "Invoices will be paid within 15 days of the invoice date."
++    with _ready(tmp_path) as (context, review_id, _ai):
++        deps = dataclasses.replace(context.engine.deps, ai_client=_Down())
++        down = dataclasses.replace(context, engine=dataclasses.replace(context.engine, deps=deps))
++        result: Any = edit_suggestion(
++            down, {"review_id": str(review_id), "clause_id": "5.4", "text": text}
++        )
++
++    assert result["suggestion"]["state"] == "not_rechecked"
++    assert text in result["suggestion"]["after"]["text"]
++
++
++def test_the_ais_wording_stays_the_ais_when_the_user_leaves_it(tmp_path: Path) -> None:
++    with _ready(tmp_path) as (context, review_id, _ai):
++        first: Any = rewrite_clause(context, _clause(review_id, instruction="Make it shorter."))
++        texts = [first["suggestion"]["after"]["text"]]
++        shown: Any = restore_text(context, {"review_id": str(review_id), "texts": texts})
++        result: Any = edit_suggestion(context, _clause(review_id, text=shown["texts"][0]))
++
++    assert result["suggestion"]["after"] == first["suggestion"]["after"]
++
++
++def test_a_typed_wording_without_the_ai_is_not_rechecked(tmp_path: Path) -> None:
++    with _ready(tmp_path) as (context, review_id, ai):
++        closed = dataclasses.replace(
+             context,
+-            {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Make it shorter."},
++            engine=dataclasses.replace(
++                context.engine, deps=dataclasses.replace(context.engine.deps, ai_client=None)
++            ),
+         )
+-        saved = context.engine.store.load_suggestions(review_id)
++        result: Any = edit_suggestion(closed, _clause(review_id, text="No costs are due."))
++
++    assert result["suggestion"]["state"] == "not_rechecked"
++    assert ai.requests == []
++
++
++@pytest.mark.parametrize("text", ["  ", "x" * 20_001])
++def test_a_blank_or_too_long_wording_is_refused(tmp_path: Path, text: str) -> None:
++    with _ready(tmp_path) as (context, review_id, _ai), pytest.raises(Fault):
++        edit_suggestion(context, _clause(review_id, text=text))
++
++
++def test_a_confirmed_item_goes_out_as_a_placeholder_and_comes_back(tmp_path: Path) -> None:
++    instruction = "Say that Zorblax approves the costs."
++    reply = json.dumps(
++        {
++            "edits": [
++                {"old": "reasonable expenses", "new": "costs that \u27e6Person 3\u27e7 approved"}
++            ]
++        }
++    )
++    with _ready(tmp_path, replies={"rewrite": [reply]}) as (context, review_id, ai):
++        planted = _with_name(context, instruction, "Zorblax")
++        asked: Any = rewrite_clause(planted, _clause(review_id, instruction=instruction))
++        result: Any = rewrite_clause(
++            planted, _clause(review_id, instruction=instruction, confirmed=["Zorblax"])
++        )
++        sent = [message.text for request in ai.requests for message in request.messages]
++
++    assert asked["result"] == "needs_confirmation"
++    assert result["result"] == "rewritten"
++    assert "costs that Zorblax approved" in result["suggestion"]["after"]["text"]
++    assert sent
++    assert not any("Zorblax" in text for text in sent)
++    assert any("Person 3" in text for text in sent)
++
++
++def test_a_new_item_in_a_typed_wording_waits_for_the_user(tmp_path: Path) -> None:
++    text = "Zorblax pays no costs."
++    with _ready(tmp_path) as (context, review_id, ai):
++        planted = _with_name(context, f"5.5 {text}\n", "Zorblax")
++        waiting: Any = edit_suggestion(planted, _clause(review_id, text=text))
++        asked_before = len(ai.requests)
++        checked: Any = edit_suggestion(
++            planted, _clause(review_id, text=text, confirmed=["Zorblax"])
++        )
++        sent = [message.text for request in ai.requests for message in request.messages]
+ 
+-    assert result["result"] == "saved"
+-    assert len(saved) == 1
++    assert waiting["suggestion"]["state"] == "not_rechecked"
++    assert waiting["new_items"] == [{"text": "Zorblax", "kind": "person"}]
++    assert asked_before == 0
++    assert checked["new_items"] == []
++    assert "Zorblax" in checked["suggestion"]["after"]["text"]
++    assert not any("Zorblax" in text for text in sent)
+ 
+ 
+ def test_rewrite_of_a_hidden_text_clause_is_not_allowed(
+@@ -170,7 +325,10 @@ def test_new_item_gives_needs_confirmation_and_saves_nothing(tmp_path: Path) ->
+         )
+         saved = context.engine.store.load_suggestions(review_id)
+ 
+-    assert result == {"result": "needs_confirmation", "count": 1}
++    assert result == {
++        "result": "needs_confirmation",
++        "new_items": [{"text": "Zorblax", "kind": "person"}],
++    }
+     assert saved == ()
+ 
+ 
+@@ -180,6 +338,7 @@ def test_discard_removes_the_suggestion(tmp_path: Path) -> None:
+             context,
+             {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Make it shorter."},
+         )
++        use_suggestion(context, _clause(review_id))
+         discard_suggestion(context, {"review_id": str(review_id), "clause_id": CLAUSE})
+         saved = context.engine.store.load_suggestions(review_id)
+ 
+diff --git a/src/clause_tracer/cli/serve/tests/test_saved_replies.py b/src/clause_tracer/cli/serve/tests/test_saved_replies.py
+index a7b02c9..388d9ee 100644
+--- a/src/clause_tracer/cli/serve/tests/test_saved_replies.py
++++ b/src/clause_tracer/cli/serve/tests/test_saved_replies.py
+@@ -13,12 +13,40 @@ from clause_tracer.cli.serve.sample_replies import sample_recordings
+ from clause_tracer.cli.serve.saved_replies import load_saved_replies, save_saved_replies
+ from clause_tracer.cli.serve.streams import Protocol
+ from clause_tracer.cli.tests.env_for_tests import make_env
+-from clause_tracer.core import ConfigError, ReplayAiClient
++from clause_tracer.core import (
++    AiRequest,
++    CallInputs,
++    ConfigError,
++    NetworkUnavailableError,
++    PrivacyMode,
++    PromptMessage,
++    ReplayAiClient,
++)
+ 
+ ROOT = Path(__file__).resolve().parents[5]
+ SCRIPT = ROOT / "scripts" / "make_saved_replies.py"
+ 
+ 
++def test_a_request_with_no_saved_reply_fails_as_with_no_network(tmp_path: Path) -> None:
++    path = tmp_path / "replies.json"
++    save_saved_replies({}, path)
++    request = AiRequest(
++        step="judge",
++        prompt_id="judge",
++        prompt_version=1,
++        inputs=CallInputs(call_key="1"),
++        schema_id="judge",
++        model="m1",
++        messages=(PromptMessage(role="user", text="Hi"),),
++        json_schema={},
++        privacy_mode=PrivacyMode.ON,
++        max_tokens=10,
++    )
++
++    with pytest.raises(NetworkUnavailableError):
++        load_saved_replies(path).complete(request)
++
++
+ def test_round_trip_keeps_every_recording(tmp_path: Path) -> None:
+     recordings = sample_recordings()
+     path = tmp_path / "replies.json"
+diff --git a/src/clause_tracer/cli/tests/test_message_rewrite.py b/src/clause_tracer/cli/tests/test_message_rewrite.py
+index 1481baf..8e0dd38 100644
+--- a/src/clause_tracer/cli/tests/test_message_rewrite.py
++++ b/src/clause_tracer/cli/tests/test_message_rewrite.py
+@@ -295,7 +295,7 @@ def test_a_new_personal_item_in_the_message_stops_the_rewrite() -> None:
+     result, ai, store = _rewrite(
+         detector=FakePiiDetector({template_text: (item,)}), tone=Tone.FRIENDLY
+     )
+-    assert result == GateNeedsConfirmation(items=(item,))
++    assert result == GateNeedsConfirmation(items=(item,), texts=(template_text[4:6],))
+     assert ai.requests == []
+     assert store.load_message_state(REVIEW) is None
+ 
+diff --git a/src/clause_tracer/privacy/README.md b/src/clause_tracer/privacy/README.md
+index 9c0950a..f59bad3 100644
+--- a/src/clause_tracer/privacy/README.md
++++ b/src/clause_tracer/privacy/README.md
+@@ -103,6 +103,8 @@ nothing.
+   `dump_privacy_fixture`. Output: the `PrivacyInput`. Raises: `ValueError` with
+   the prefix `privacy sample: ` when the text is not a well-formed text fixture
+   (for example `privacy sample: not JSON`). Effects: none.
++- `placeholder_token(kind, number)`: Input: a placeholder kind and its
++  number, from 1. Output: the token that stands for that name.
+ - `map_to_original(placeholder, span)`: Input: the placeholder text and a
+   non-empty span of its sent text. Output: the matching span of the contract,
+   with an edge inside a placeholder snapped out to the whole name. Raises:
+diff --git a/src/clause_tracer/privacy/__init__.py b/src/clause_tracer/privacy/__init__.py
+index 215228c..f19dcbe 100644
+--- a/src/clause_tracer/privacy/__init__.py
++++ b/src/clause_tracer/privacy/__init__.py
+@@ -3,6 +3,7 @@
+ Implements Spec section 6.1 steps 3-4; 8.
+ """
+ 
++from clause_tracer.privacy._tokens import placeholder_token
+ from clause_tracer.privacy.corrections import (
+     apply_corrections,
+     find_typed,
+@@ -46,6 +47,7 @@ __all__: list[str] = [
+     "kept_rows",
+     "load_privacy_fixture",
+     "map_to_original",
++    "placeholder_token",
+     "regroup_entities",
+     "render_privacy_report",
+     "replace_known_names",
+diff --git a/src/clause_tracer/privacy/tests/test_architecture.py b/src/clause_tracer/privacy/tests/test_architecture.py
+index 8a161ed..245a918 100644
+--- a/src/clause_tracer/privacy/tests/test_architecture.py
++++ b/src/clause_tracer/privacy/tests/test_architecture.py
+@@ -23,6 +23,7 @@ def test_public_names() -> None:
+         "kept_rows",
+         "load_privacy_fixture",
+         "map_to_original",
++        "placeholder_token",
+         "regroup_entities",
+         "render_privacy_report",
+         "replace_known_names",
+diff --git a/tests/protocol/fake_engine.py b/tests/protocol/fake_engine.py
+index 54c669b..f2fbc1d 100644
+--- a/tests/protocol/fake_engine.py
++++ b/tests/protocol/fake_engine.py
+@@ -45,6 +45,7 @@ class FakeEngine:
+         self._positions: dict[str, list[str]] = {}
+         self._decisions: dict[str, dict[str, str]] = {}
+         self._ticks: set[str] = set()
++        self._pending_suggestion: tuple[object, object] | None = None
+         self._messages: dict[str, dict[str, object]] = {}
+         self._playbooks: dict[str, dict[str, object]] = {}
+         self._customers: dict[str, str] = {}
+@@ -515,17 +516,30 @@ class FakeEngine:
+                     {"type": "response", "id": message.id, "result": self._label_result(review_id)}
+                 )
+                 continue
+-            if message.method == "rewrite_clause":
+-                if not self._saved_replies:
++            if message.method == "use_suggestion":
++                pending = (message.params.get("review_id"), message.params.get("clause_id"))
++                if self._pending_suggestion != pending:
++                    self._fail(message.id, {"code": "suggestion_gone", "context": {}})
++                    continue
++                self._pending_suggestion = None
++                self._write({"type": "response", "id": message.id, "result": {"suggestion": {}}})
++                continue
++            if message.method in ("rewrite_clause", "edit_suggestion"):
++                closed = message.method == "rewrite_clause" and not self._saved_replies
++                if closed:
+                     self._fail(message.id, {"code": "sending_closed", "context": {}})
+                     continue
+                 self._write(
+                     {
+                         "type": "response",
+                         "id": message.id,
+-                        "result": {"result": "saved", "suggestion": {}},
++                        "result": {"result": "rewritten", "suggestion": {}, "new_items": []},
+                     }
+                 )
++                self._pending_suggestion = (
++                    message.params.get("review_id"),
++                    message.params.get("clause_id"),
++                )
+                 continue
+             if message.method == "discard_suggestion":
+                 self._write({"type": "response", "id": message.id, "result": {}})
+diff --git a/tests/protocol/test_contract_write.py b/tests/protocol/test_contract_write.py
+index 2e214c1..bd0f7ed 100644
+--- a/tests/protocol/test_contract_write.py
++++ b/tests/protocol/test_contract_write.py
+@@ -215,3 +215,20 @@ def test_build_report_works_with_no_client(launcher: Launcher, tmp_path: Path) -
+         assert set(result) == {"path", "notices"}
+     finally:
+         running.stop()
++
++
++def test_a_typed_wording_is_saved_only_once_it_is_used(launcher: Launcher, tmp_path: Path) -> None:
++    running = launcher.start(tmp_path, saved_replies=True)
++    try:
++        review_id = _ready_review(running, tmp_path)
++        clause = {"review_id": review_id, "clause_id": "5.5"}
++        early = _send(running, "r20", "use_suggestion", clause)
++        edited = _send(running, "r21", "edit_suggestion", {**clause, "text": "No costs are due."})
++        used = _send(running, "r22", "use_suggestion", clause)
++        again = _send(running, "r23", "use_suggestion", clause)
++        assert early["error"]["code"] == "suggestion_gone"  # type: ignore[index]
++        assert edited["result"]["result"] == "rewritten"  # type: ignore[index]
++        assert "suggestion" in used["result"]  # type: ignore[operator]
++        assert again["error"]["code"] == "suggestion_gone"  # type: ignore[index]
++    finally:
++        running.stop()

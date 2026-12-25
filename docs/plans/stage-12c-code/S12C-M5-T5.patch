@@ -1,0 +1,327 @@
+diff --git a/docs/ux-copy.md b/docs/ux-copy.md
+index 7bf0a84..9c26a4d 100644
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -675,7 +675,7 @@ The command line prints one line per error or warning: these words, then the cod
+ | `playbook_format` `newer_version` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It was saved by a newer version of Clause Tracer. Install that version to use it. |
+ | `playbook_format` `bad_content` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. A field is missing, too long, or holds a value Clause Tracer doesn’t accept. |
+ | `playbook_format` `hidden_characters` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds hidden characters, which can change what its text says. |
+-| `playbook_format` `why_notes` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this matters” notes, and only the starter playbook may have them. |
++| `playbook_format` `why_notes` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this matters” notes, which a playbook file never has. |
+ | `playbook_format` `playbook_problem` | Exit 3 | That file isn’t a Clause Tracer playbook, so it can’t be used. One of its positions can’t be checked, such as two positions with the same id or limits in the wrong order. |
+ | `storage_corrupt` `unfinished` | Exit 5, the app stopped while it made the store | The review store was not finished when it was made, so it holds no reviews. Delete reviews.db and key-source.json in [folder], then run the command again. |
+ | `not_a_draft` | Exit 2, `privacy` or `send` on a review that was already sent | Review [id] was already sent, so it can’t change here. Its status is [status]. |
+diff --git a/shell/pages/js/words.js b/shell/pages/js/words.js
+index 366a554..2abbe6c 100644
+--- a/shell/pages/js/words.js
++++ b/shell/pages/js/words.js
+@@ -165,7 +165,7 @@ window.CT_TEXT = {
+       newer_version: "That file isn't a Clause Tracer playbook, so it can't be used. It was saved by a newer version of Clause Tracer. Install that version to use it.",
+       bad_content: "That file isn't a Clause Tracer playbook, so it can't be used. A field is missing, too long, or holds a value Clause Tracer doesn't accept.",
+       hidden_characters: "That file isn't a Clause Tracer playbook, so it can't be used. It holds hidden characters, which can change what its text says.",
+-      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, and only the starter playbook may have them.",
++      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, which a playbook file never has.",
+       playbook_problem: "That file isn't a Clause Tracer playbook, so it can't be used. One of its positions can't be checked, such as two positions with the same id or limits in the wrong order.",
+       unreadable: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
+     },
+diff --git a/src/clause_tracer/cli/README.md b/src/clause_tracer/cli/README.md
+index 40b7d86..871e4c2 100644
+--- a/src/clause_tracer/cli/README.md
++++ b/src/clause_tracer/cli/README.md
+@@ -41,7 +41,7 @@ The refusals of `CommandRefused` give exit 2: `not_a_draft`, `not_confirmed`, `p
+ 
+ ## The playbook file
+ 
+-A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `version` 1, a name, a side and 1 to `MAX_POSITIONS` (200) positions. `read_playbook_file(data, *, playbook_id, starter=False, allow_why_notes=False)` returns a `Playbook` or raises `PlaybookFormatError` with one reason: `too_large` over `MAX_PLAYBOOK_BYTES` (262,144 bytes), `not_json`, `duplicate_key`, `wrong_format`, `bad_content`, `newer_version`, `hidden_characters`, `why_notes` or `playbook_problem`. A text that holds only spaces gives `bad_content`. The command adds `unreadable` when it cannot read the file at all. A limit follows `LIMIT_PATTERN`. `playbook_file_bytes(playbook)` writes a playbook back; it leaves out the customer link and the "why this matters" notes.
++A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `version` 1, a name, a side and 1 to `MAX_POSITIONS` (200) positions. `read_playbook_file(data, *, playbook_id, starter=False, allow_why_notes=False)` returns a `Playbook` or raises `PlaybookFormatError` with one reason: `too_large` over `MAX_PLAYBOOK_BYTES` (262,144 bytes), `not_json`, `duplicate_key`, `wrong_format`, `bad_content`, `newer_version`, `hidden_characters`, `why_notes` or `playbook_problem`. A text that holds only spaces gives `bad_content`. The command adds `unreadable` when it cannot read the file at all. A limit follows `LIMIT_PATTERN`. `playbook_file_bytes(playbook)` writes a playbook back; it leaves out the customer link and the "why this matters" notes. Only `with_why_notes=True` keeps the notes, for the editor of the window; an exported file never holds one.
+ 
+ ## The starter
+ 
+diff --git a/src/clause_tracer/cli/playbook_file.py b/src/clause_tracer/cli/playbook_file.py
+index d56d49c..8c73802 100644
+--- a/src/clause_tracer/cli/playbook_file.py
++++ b/src/clause_tracer/cli/playbook_file.py
+@@ -236,10 +236,12 @@ def _to_position(position: _NumberPosition | _YesNoPosition | _WordsPosition) ->
+     )
+ 
+ 
+-def playbook_file_bytes(playbook: Playbook) -> bytes:
++def playbook_file_bytes(playbook: Playbook, *, with_why_notes: bool = False) -> bytes:
+     """Write one playbook as a playbook file (Spec 4.1, O-40).
+ 
+-    The result always reads back, so a file the app writes is never lost.
++    The result always reads back, so a file the app writes is never lost. The
++    "why this matters" notes are in it only when `with_why_notes` is true, for the
++    editor of the window: they are never exported.
+     """
+ 
+     data = {
+@@ -247,13 +249,18 @@ def playbook_file_bytes(playbook: Playbook) -> bytes:
+         "version": FORMAT_VERSION,
+         "name": playbook.name,
+         "side": playbook.side,
+-        "positions": [_position_plain(position) for position in playbook.positions],
++        "positions": [
++            {**_position_plain(position), "why_note": position.why_note}
++            if with_why_notes and position.why_note is not None
++            else _position_plain(position)
++            for position in playbook.positions
++        ],
+     }
+     result = (json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode(
+         "utf-8"
+     )
+     try:
+-        read_playbook_file(result, playbook_id=playbook.id)
++        read_playbook_file(result, playbook_id=playbook.id, allow_why_notes=with_why_notes)
+     except PlaybookFormatError:
+         raise ValueError("this playbook cannot be written as a playbook file") from None
+     return result
+diff --git a/src/clause_tracer/cli/serve/handlers_data.py b/src/clause_tracer/cli/serve/handlers_data.py
+index 899988d..0d7c90f 100644
+--- a/src/clause_tracer/cli/serve/handlers_data.py
++++ b/src/clause_tracer/cli/serve/handlers_data.py
+@@ -30,6 +30,7 @@ from clause_tracer.core import (
+     StarterPlaybookError,
+     apply_auto_delete_setting,
+     days_in_force,
++    without_why_notes,
+     would_delete,
+ )
+ from clause_tracer.core import (
+@@ -105,10 +106,10 @@ def list_playbooks(context: Context, params: Mapping[str, object]) -> Mapping[st
+ 
+ 
+ def get_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+-    """One playbook as the text of a playbook file."""
++    """One playbook as the text of a playbook file, with its "why this matters" notes."""
+ 
+     playbook = _playbook(context, need_str(params, "playbook_id"))
+-    return {"file": playbook_file_bytes(playbook).decode("utf-8")}
++    return {"file": playbook_file_bytes(playbook, with_why_notes=True).decode("utf-8")}
+ 
+ 
+ def save_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+@@ -119,7 +120,9 @@ def save_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str
+     stored = context.engine.store.load_playbook(playbook_id)
+     if stored is not None and stored.starter:
+         raise PlaybookFormatError({"reason": "starter"})
+-    playbook = read_playbook_file(text.encode("utf-8"), playbook_id=playbook_id)
++    playbook = read_playbook_file(
++        text.encode("utf-8"), playbook_id=playbook_id, allow_why_notes=True
++    )
+     if stored is not None:
+         playbook = dataclasses.replace(playbook, customer_id=stored.customer_id)
+     try:
+@@ -148,7 +151,7 @@ def import_playbook(context: Context, params: Mapping[str, object]) -> Mapping[s
+     imported = read_playbook_file(data, playbook_id=PlaybookId(uuid.uuid4().hex))
+     store = context.engine.store
+     for playbook in store.list_playbooks():
+-        same = dataclasses.replace(playbook, id=imported.id) == imported
++        same = dataclasses.replace(without_why_notes(playbook), id=imported.id) == imported
+         if not playbook.starter and same:
+             return _entry(playbook, store.list_playbooks())
+     store.save_playbook(imported)
+@@ -182,6 +185,7 @@ def check_playbook(context: Context, params: Mapping[str, object]) -> Mapping[st
+     playbook = read_playbook_file(
+         text.encode("utf-8"),
+         playbook_id=PlaybookId("check-only"),
++        allow_why_notes=True,
+         check=False,
+     )
+     return {
+diff --git a/src/clause_tracer/cli/serve/handlers_view.py b/src/clause_tracer/cli/serve/handlers_view.py
+index a3e2b44..1785b93 100644
+--- a/src/clause_tracer/cli/serve/handlers_view.py
++++ b/src/clause_tracer/cli/serve/handlers_view.py
+@@ -25,6 +25,7 @@ from clause_tracer.core import (
+     WrittenBy,
+     canonical_json_bytes,
+     checked_count,
++    without_why_notes,
+ )
+ 
+ _FIRST_LINE = 80
+@@ -160,9 +161,9 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
+     ]
+ 
+     current = store.load_playbook(parts.row.playbook_id)
+-    same_playbook = current is not None and canonical_json_bytes(current) == canonical_json_bytes(
+-        parts.playbook
+-    )
++    same_playbook = current is not None and canonical_json_bytes(
++        without_why_notes(current)
++    ) == canonical_json_bytes(without_why_notes(parts.playbook))
+ 
+     label_items = ask_items(inputs=parts.inputs, labels=parts.labels, clauses=parts.clauses)
+     items = message_items(
+diff --git a/src/clause_tracer/cli/serve/tests/test_handlers_data.py b/src/clause_tracer/cli/serve/tests/test_handlers_data.py
+index 38147fa..f3f49bc 100644
+--- a/src/clause_tracer/cli/serve/tests/test_handlers_data.py
++++ b/src/clause_tracer/cli/serve/tests/test_handlers_data.py
+@@ -24,7 +24,7 @@ from clause_tracer.cli.serve.session import Context, Session
+ from clause_tracer.cli.tests.env_for_tests import make_env
+ from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
+ from clause_tracer.cli.tests.steps_for_tests import NOW
+-from clause_tracer.core import PlaybookId, ReviewId, ReviewStatus
++from clause_tracer.core import PlaybookFormatError, PlaybookId, ReviewId, ReviewStatus
+ 
+ 
+ @contextmanager
+@@ -213,6 +213,45 @@ def test_save_then_get_round_trips(tmp_path: Path) -> None:
+         assert get_playbook(context, {"playbook_id": "pb-1"}) == {"file": text}
+ 
+ 
++def _with_note(text: str) -> str:
++    return text.replace(
++        '"missing_level"', '"why_note": "Rent is due monthly.",\n      "missing_level"', 1
++    )
++
++
++def test_a_why_note_is_saved_and_never_exported(tmp_path: Path) -> None:
++    from clause_tracer.cli.serve.handlers_data import (
++        check_playbook,
++        export_playbook,
++        get_playbook,
++        import_playbook,
++    )
++
++    out = tmp_path / "exported.ctplaybook"
++    with _context(tmp_path) as context:
++        text = _with_note(_starter_file_text())
++        assert check_playbook(context, {"file": text}) == {"problems": []}
++        _save(context, "pb-1", text)
++        shown = str(get_playbook(context, {"playbook_id": "pb-1"})["file"])
++        export_playbook(context, {"playbook_id": "pb-1", "path": str(out)})
++        summary = import_playbook(context, {"path": str(out)})
++
++    assert "Rent is due monthly." in shown
++    assert b"why_note" not in out.read_bytes()
++    assert summary["id"] == "pb-1"
++
++
++def test_an_import_with_a_why_note_is_refused(tmp_path: Path) -> None:
++    from clause_tracer.cli.serve.handlers_data import import_playbook
++
++    path = tmp_path / "noted.ctplaybook"
++    path.write_text(_with_note(_starter_file_text()), encoding="utf-8")
++    with _context(tmp_path) as context, pytest.raises(PlaybookFormatError) as raised:
++        import_playbook(context, {"path": str(path)})
++
++    assert raised.value.context["reason"] == "why_notes"
++
++
+ def test_saving_a_bad_playbook_is_playbook_format_error_with_its_reason(
+     tmp_path: Path,
+ ) -> None:
+diff --git a/src/clause_tracer/cli/serve/tests/test_handlers_view.py b/src/clause_tracer/cli/serve/tests/test_handlers_view.py
+index c51c6d1..5bdf277 100644
+--- a/src/clause_tracer/cli/serve/tests/test_handlers_view.py
++++ b/src/clause_tracer/cli/serve/tests/test_handlers_view.py
+@@ -308,6 +308,29 @@ def test_banner_is_playbook_changed_when_the_stored_playbook_differs(tmp_path: P
+     assert view["banner"] == "playbook_changed"
+ 
+ 
++def test_a_changed_why_note_gives_no_banner(tmp_path: Path) -> None:
++    with _view(tmp_path) as (context, review_id):
++        row = context.engine.store.load_review(review_id)
++        assert row is not None
++        playbook = context.engine.store.load_playbook(row.playbook_id)
++        assert playbook is not None
++        first = dataclasses.replace(playbook.positions[0], why_note="Another reason")
++        noted = dataclasses.replace(playbook, positions=(first, *playbook.positions[1:]))
++        context.engine.store.save_raw(
++            RawRecord(
++                record_id=new_record_id(),
++                schema_version=1,
++                review_id=review_id,
++                kind=RawKind.PLAYBOOK_SNAPSHOT,
++                payload=encode(noted),
++                saved_at=context.env.clock.now(),
++            )
++        )
++        view = _get(context, review_id)
++
++    assert view["banner"] is None
++
++
+ def test_banner_is_null_when_they_match(tmp_path: Path) -> None:
+     with _view(tmp_path) as (context, review_id):
+         view = _get(context, review_id)
+diff --git a/src/clause_tracer/cli/words.py b/src/clause_tracer/cli/words.py
+index 5acb378..b829d28 100644
+--- a/src/clause_tracer/cli/words.py
++++ b/src/clause_tracer/cli/words.py
+@@ -334,7 +334,7 @@ _WORDS: dict[tuple[str, str | None], str] = {
+     ),
+     ("playbook_format", "why_notes"): (
+         "That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this "
+-        "matters” notes, and only the starter playbook may have them."
++        "matters” notes, which a playbook file never has."
+     ),
+     ("playbook_format", "playbook_problem"): (
+         "That file isn’t a Clause Tracer playbook, so it can’t be used. One of its positions "
+diff --git a/src/clause_tracer/core/README.md b/src/clause_tracer/core/README.md
+index 57dbab6..df11f76 100644
+--- a/src/clause_tracer/core/README.md
++++ b/src/clause_tracer/core/README.md
+@@ -258,6 +258,7 @@ The fakes live in `fakes.py`, use only the standard library and `core`, and are
+ | `sort_reasons(reasons: Iterable[ReasonCode]) -> tuple[ReasonCode, ...]` | the reasons without repeats, in `ReasonCode` member order | Rules return codes in a fixed order (I7) |
+ | `check_playbook(playbook: Playbook) -> tuple[PlaybookProblem, ...]` | the playbook's problems, empty when it passes (Spec 4.1) | In playbook order; within one position, in `PlaybookProblemCode` member order. A `RULE_TYPE_MISMATCH` skips the position's other checks, and a NaN or infinite limit gives only `LIMIT_NOT_FINITE` for that position. Stages 6 and 12 share it (ADR 0005, 14 Nov 2026) |
+ | `positions_same_levels(old: Position, new: Position) -> bool` | true when two versions of a position set the same levels | Compares `topic`, `type`, `rule` and `missing_level`; `why_note` is ignored. Re-run keeps a check only when this is true (Spec 6.3) |
++| `without_why_notes(playbook: Playbook) -> Playbook` | the same playbook with no "why this matters" note | A note changes no result, so two playbooks are compared without them |
+ | `convert_to_unit(number: Decimal, unit_as_written: str \| None, target: Unit) -> Fraction \| ReasonCode` | the number in the target unit, or `BUSINESS_DAYS` / `UNIT_UNKNOWN` (Rule 6) | `None` means already in the target unit (16a). Spelling normalised: lower case, stripped, space runs collapsed, one trailing `.` dropped. Week 7 days, month 30, year 365 or 12 months |
+ | `evidence_reasons(evidence: Evidence \| None, unreadable: UnreadableSpans) -> tuple[ReasonCode, ...]` | `QUOTE_NOT_CONFIRMED` when evidence is `None`; else `HIDDEN_TEXT` / `UNDECODABLE_TEXT` / `LOOKALIKE_TEXT` when the quote overlaps such a span | An unplaced quote keeps its label (Rule 3, ADR 0012) |
+ | `fold_for_quote_check(text: str) -> QuoteFold` | the folded text and its index map (Spec 2 quote check) | Curly quotes (‘ ’ ‚ ‛ and “ ” „ ‟) become straight; a run of whitespace becomes one `" "`, mapped to the run's first character; every other character is kept. `to_original` has one entry per folded character, plus a last entry equal to `len(text)`; folding never changes a character the fold does not name, so offsets count code points |
+diff --git a/src/clause_tracer/core/__init__.py b/src/clause_tracer/core/__init__.py
+index 8a4de38..44d1419 100644
+--- a/src/clause_tracer/core/__init__.py
++++ b/src/clause_tracer/core/__init__.py
+@@ -190,7 +190,11 @@ from clause_tracer.core.playbook import (
+     WordsRule,
+     YesNoRule,
+ )
+-from clause_tracer.core.playbook_checks import check_playbook, positions_same_levels
++from clause_tracer.core.playbook_checks import (
++    check_playbook,
++    positions_same_levels,
++    without_why_notes,
++)
+ from clause_tracer.core.ports import (
+     AiClient,
+     CancelCheck,
+@@ -496,6 +500,7 @@ __all__: list[str] = [
+     "assert_all_used",
+     "check_playbook",
+     "positions_same_levels",
++    "without_why_notes",
+     "clauses_deciding_first",
+     "combine_rule_4",
+     "contains_phrase",
+diff --git a/src/clause_tracer/core/playbook_checks.py b/src/clause_tracer/core/playbook_checks.py
+index 99d2b92..86bc0ba 100644
+--- a/src/clause_tracer/core/playbook_checks.py
++++ b/src/clause_tracer/core/playbook_checks.py
+@@ -5,6 +5,8 @@ in playbook order, and within one position in PlaybookProblemCode
+ member order. Stages 6 and 12 share these checks.
+ """
+ 
++from dataclasses import replace
++
+ from clause_tracer.core.checks import PlaybookProblem
+ from clause_tracer.core.enums import (
+     Direction,
+@@ -120,6 +122,13 @@ def check_playbook(playbook: Playbook) -> tuple[PlaybookProblem, ...]:
+     return tuple(problems)
+ 
+ 
++def without_why_notes(playbook: Playbook) -> Playbook:
++    """The same playbook with no "why this matters" note, which changes no result."""
++
++    positions = tuple(replace(position, why_note=None) for position in playbook.positions)
++    return replace(playbook, positions=positions)
++
++
+ def positions_same_levels(old: Position, new: Position) -> bool:
+     """True when two versions of a position set the same levels (Spec 6.3).
+ 

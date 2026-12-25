@@ -1,0 +1,694 @@
+diff --git a/docs/ux-copy.md b/docs/ux-copy.md
+index 9c26a4d..4403dd3 100644
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -507,7 +507,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
+ | Yes/no | If the answer is yes · Must be better than the no level · If no, unclear or missing · Missing always counts as no, so there is no separate missing level · Reads as: Yes counts as Preferred · No, unclear or missing counts as Acceptable |
+ | Words | Preferred reads as · Acceptable reads as · Walk-away reads as · placeholder: Describe this level in a sentence |
+ | Why this matters | Why this matters to me (optional) · Never exported. Only sent to the AI if you turn that on in Settings. |
+-| Validation (new) | Acceptable has to be [more than / less than] [value], the preferred limit. (“more than” when lower is better, “less than” when higher is better. [value] is the Preferred number.) · Enter a number of 0 or more. (percentages: Enter a number from 0 to 100.) · Give the position a topic. |
++| Validation (new) | Acceptable has to be [more than / less than] [value], the preferred limit. (“more than” when lower is better, “less than” when higher is better. [value] is the Preferred number.) · Enter a number of 0 or more. (percentages: Enter a number from 0 to 100.) · Give the position a topic. · Describe this level in a sentence. · The yes level must be better than the no level. · Each line starts with its position: Position [n]: [text] · For the playbook itself: Enter a name. · Enter a side. · Add a position. |
+ | Blank playbook (new) | New playbook · Not saved yet · Name placeholder: For example, Design retainer · Side placeholder: For example, service provider · Topic placeholder: For example, Days until I'm paid, from invoice date · Untitled position · Note placeholder: Optional. A line to remind you why you set this limit. · Leave dialog text: If you leave now, you'll lose this new playbook. · After a starter copy: Saved · not changed yet |
+ | Leave dialog | Leave without saving? · If you leave now, you'll lose your changes to “[name]”. · Stay / Leave without saving |
+ | Delete position | Delete “[position]”? · It's removed from this playbook when you save. Once you save, it can't be undone. The other positions stay. · Cancel / Delete position · toast: Position deleted |
+diff --git a/shell/page_tests/test_playbook_editor.py b/shell/page_tests/test_playbook_editor.py
+index 4e86d47..d2013c2 100644
+--- a/shell/page_tests/test_playbook_editor.py
++++ b/shell/page_tests/test_playbook_editor.py
+@@ -136,11 +136,98 @@ def test_format_refusal_stays_on_the_form(page: Page, fake: Any, pages_root: Pat
+     assert not page.locator("#save").is_enabled()
+ 
+ 
+-def test_why_note_field_is_hidden(page: Page, fake: Any, pages_root: Path) -> None:
++def test_a_why_note_is_sent_as_one_line(page: Page, fake: Any, pages_root: Path) -> None:
+     _open(page, fake, _table(), pages_root)
+     page.click("#position-list [data-id='p1']")
++    page.fill("#pos-why", "Rent is due\non the 1st. ")
++    page.wait_for_timeout(200)
++    assert _last_sent_positions(page)[0]["why_note"] == "Rent is due on the 1st."
++
++    page.fill("#pos-why", "")
++    page.wait_for_timeout(200)
++    assert "why_note" not in _last_sent_positions(page)[0]
++
++
++def test_another_type_keeps_the_topic_and_the_note(page: Page, fake: Any, pages_root: Path) -> None:
++    first = dict(PLAYBOOK["positions"][0], why_note="Rent is due.")
++    playbook = dict(PLAYBOOK, positions=[first])
++    _open(page, fake, _table(get_playbook={"file": _text(playbook)}), pages_root)
++    page.click("#position-list [data-id='p1']")
++
++    page.select_option("#pos-type", "yes_no")
++    page.select_option("#yn-no", "walk_away")
++    page.wait_for_timeout(200)
++
++    assert _last_sent_positions(page) == [
++        {
++            "type": "yes_no",
++            "id": "p1",
++            "topic": "Days to pay",
++            "question": "Days to pay",
++            "yes_level": "preferred",
++            "no_level": "walk_away",
++            "missing_level": "walk_away",
++            "why_note": "Rent is due.",
++        }
++    ]
+ 
+-    assert page.locator("#pos-why").is_hidden()
++
++def _open_blank(page: Page, fake: Any, table: dict[str, Any], pages_root: Path) -> None:
++    fake(page, table, [])
++    page.goto((pages_root / "playbook-editor.html").as_uri() + "?state=blank")
++    page.wait_for_selector("#position-list [data-act='select-position']")
++
++
++def test_a_blank_playbook_asks_nothing_and_checks_nothing(
++    page: Page, fake: Any, pages_root: Path
++) -> None:
++    _open_blank(page, fake, _table(), pages_root)
++
++    assert page.inner_text("#editor-title") == "New playbook"
++    assert page.locator('[data-state="blank"]').is_visible()
++    assert "Untitled position" in page.inner_text("#position-list")
++    assert page.locator("#save").is_disabled()
++    assert page.inner_text("#problems") == ""
++    assert _calls(page, "check_playbook") == []
++
++    page.click("#back-link")
++    page.wait_for_url("**/playbooks.html")
++
++
++def test_a_blank_playbook_says_what_is_missing(page: Page, fake: Any, pages_root: Path) -> None:
++    _open_blank(page, fake, _table(), pages_root)
++    page.fill("#pb-name", "Design retainer")
++
++    assert page.inner_text("#problems").split("\n") == [
++        "Enter a side.",
++        "Position 1: Give the position a topic.",
++        "Position 1: Enter a number of 0 or more.",
++    ]
++    page.click("#back-link")
++    assert page.inner_text("#leave-text") == "If you leave now, you'll lose this new playbook."
++
++
++def test_the_first_save_makes_the_playbook_and_links_the_customer(
++    page: Page, fake: Any, pages_root: Path
++) -> None:
++    table = _table(list_customers={"customers": [{"id": "c1", "name": "Atlas Media"}]})
++    _open_blank(page, fake, table, pages_root)
++    page.select_option("#pb-customer", "c1")
++    page.fill("#pb-name", "Design retainer")
++    page.fill("#pb-side", "service provider")
++    page.fill("#pos-topic", "Days to pay")
++    page.fill("#n-pref", "15")
++    page.fill("#n-accept", "30")
++    page.wait_for_selector("#save:enabled")
++    assert _calls(page, "link_playbook") == []
++    page.click("#save")
++    page.wait_for_url("**/playbook-editor.html?id=*")
++
++    playbook_id = page.url.split("?id=")[1]
++    assert len(playbook_id) == 32
++    assert _calls(page, "save_playbook")[0]["params"]["playbook_id"] == playbook_id
++    linked = _calls(page, "link_playbook")[0]["params"]
++    assert linked == {"playbook_id": playbook_id, "customer_id": "c1"}
+ 
+ 
+ def test_save_disabled_with_problems(page: Page, fake: Any, pages_root: Path) -> None:
+@@ -287,7 +374,7 @@ def test_yes_no_position_shows_only_its_fields(page: Page, fake: Any, pages_root
+     _open(page, fake, _table(), pages_root)
+     _select(page, "p2")
+ 
+-    assert sorted(_visible_fields(page)) == sorted(["pos-topic", "yn-yes", "yn-no", "n-missing"])
++    assert sorted(_visible_fields(page)) == sorted(["pos-topic", "yn-yes", "yn-no"])
+ 
+ 
+ def test_words_position_shows_only_its_fields(page: Page, fake: Any, pages_root: Path) -> None:
+@@ -337,13 +424,16 @@ def test_hidden_yes_field_cannot_add_a_key_to_a_number_position(
+ 
+ 
+ def test_problem_line_shows_for_a_hidden_field(page: Page, fake: Any, pages_root: Path) -> None:
+-    table = _table(check_playbook={"problems": [{"position_id": "p2", "code": "limit_negative"}]})
++    problem = {"position_id": "p1", "code": "limits_not_stricter"}
++    table = _table(check_playbook={"problems": [problem]})
+     _open(page, fake, table, pages_root)
+     _select(page, "p2")
+     page.fill("#pb-name", "A new name")
+     page.wait_for_function("() => document.getElementById('problems').textContent !== ''")
+ 
+-    assert "limit_negative" in (page.locator("#problems").text_content() or "")
++    assert page.inner_text("#problems") == (
++        "Position 1: Acceptable has to be more than 15, the preferred limit."
++    )
+     assert page.locator("label:has(#n-accept)").is_hidden()
+ 
+ 
+diff --git a/shell/page_tests/test_playbook_real_engine.py b/shell/page_tests/test_playbook_real_engine.py
+new file mode 100644
+index 0000000..49076b7
+--- /dev/null
++++ b/shell/page_tests/test_playbook_real_engine.py
+@@ -0,0 +1,49 @@
++"""The playbook editor on the real engine: a blank playbook is saved and read back (S12C-M5-T6)."""
++
++import json
++import sys
++from pathlib import Path
++from typing import Any
++
++from playwright.sync_api import Page, expect
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++
++from real_api import install  # noqa: E402
++
++PAGES = HERE.parent / "pages"
++
++
++def test_a_blank_playbook_is_saved_and_read_back(page: Page, tmp_path: Path) -> None:
++    client = install(page, tmp_path / "engine", tmp_path / "none.txt", tmp_path / "none.pdf")
++    try:
++        page.goto((PAGES / "playbook-editor.html").as_uri() + "?state=blank")
++        page.fill("#pb-name", "Design retainer")
++        page.fill("#pb-side", "service provider")
++        page.fill("#pos-topic", "Late payment fee exists")
++        page.select_option("#pos-type", "yes_no")
++        page.fill("#pos-why", "Without a fee, paying late costs nothing.")
++        page.click("#add-position")
++        page.fill("#pos-topic", "Notice to end")
++        page.fill("#n-pref", "15")
++        page.fill("#n-accept", "10")
++        expect(page.locator("#problems")).to_have_text(
++            "Position 2: Acceptable has to be more than 15, the preferred limit."
++        )
++        page.fill("#n-accept", "30")
++        expect(page.locator("#save")).to_be_enabled()
++        page.click("#save")
++        page.wait_for_url("**/playbook-editor.html?id=*")
++
++        page.reload()
++        page.click("#position-list [data-id='p1']")
++        expect(page.locator("#pos-why")).to_have_value("Without a fee, paying late costs nothing.")
++        playbook_id = page.url.split("?id=")[1]
++        answer: Any = client.call("get_playbook", {"playbook_id": playbook_id})
++        assert [one["topic"] for one in json.loads(answer["file"])["positions"]] == [
++            "Late payment fee exists",
++            "Notice to end",
++        ]
++    finally:
++        client.close()
+diff --git a/shell/pages/js/live.js b/shell/pages/js/live.js
+index bd69181..ba05626 100644
+--- a/shell/pages/js/live.js
++++ b/shell/pages/js/live.js
+@@ -143,5 +143,11 @@
+     };
+   }
+ 
+-  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes };
++  // A new id for a review or a playbook: 32 hexadecimal characters.
++  function newId() {
++    const bytes = crypto.getRandomValues(new Uint8Array(16));
++    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
++  }
++
++  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes, newId };
+ })();
+diff --git a/shell/pages/js/playbook-editor.js b/shell/pages/js/playbook-editor.js
+index 56fda69..c3cb803 100644
+--- a/shell/pages/js/playbook-editor.js
++++ b/shell/pages/js/playbook-editor.js
+@@ -27,7 +27,8 @@
+   ];
+   const FIELDS_BY_TYPE = {
+     number: ["pos-topic", "pos-unit", "dir-label", "n-pref", "n-accept", "n-missing"],
+-    yes_no: ["pos-topic", "yn-yes", "yn-no", "n-missing"],
++    // A yes/no position has no missing level of its own: missing counts as no.
++    yes_no: ["pos-topic", "yn-yes", "yn-no"],
+     words: ["pos-topic", "n-pref", "n-accept", "n-walk", "n-missing"],
+   };
+ 
+@@ -39,6 +40,11 @@
+   let problems = [];
+   let formatError = false;
+   let checkSeq = 0;
++  // True for a new playbook until its first save.
++  let isNew = false;
++
++  // As the engine reads a limit: up to 6 digits, then up to 2 decimals.
++  const LIMIT = /^(0|[1-9][0-9]{0,5})(\.[0-9]{1,2})?$/;
+ 
+   function fileText() {
+     return JSON.stringify(model, null, 2) + "\n";
+@@ -58,17 +64,67 @@
+     return id;
+   }
+ 
+-  function newPosition() {
+-    return {
+-      type: "number",
+-      id: nextPositionId(),
+-      topic: "Untitled position",
++  // The fields of each type, empty: a limit of 0 that nobody typed would be a real limit.
++  const EMPTY = {
++    number: () => ({
+       unit: "days",
+       direction: "lower_is_better",
+-      preferred_limit: "0",
+-      acceptable_limit: "0",
++      preferred_limit: "",
++      acceptable_limit: "",
+       missing_level: "unsure",
+-    };
++    }),
++    yes_no: topic => ({
++      question: topic,
++      yes_level: "preferred",
++      no_level: "acceptable",
++      missing_level: "acceptable",
++    }),
++    words: () => ({ preferred: "", acceptable: "", walk_away: "", missing_level: "unsure" }),
++  };
++
++  function newPosition() {
++    return { type: "number", id: nextPositionId(), topic: "", ...EMPTY.number() };
++  }
++
++  // Another type keeps the id, the topic and the note; the levels start again.
++  function withType(position, type) {
++    const made = { type: type, id: position.id, topic: position.topic, ...EMPTY[type](position.topic) };
++    if (position.why_note) made.why_note = position.why_note;
++    return made;
++  }
++
++  // What the user must still fill in. The engine refuses a file with an empty field as a whole,
++  // so it is asked only when every field holds something.
++  function missingParts() {
++    const lines = [];
++    if (model.name.trim() === "") lines.push(TEXT.need_name);
++    if (model.side.trim() === "") lines.push(TEXT.need_side);
++    if (model.positions.length === 0) lines.push(TEXT.need_position);
++    for (const position of model.positions) {
++      const need = code => lines.push(problemLine({ code: code, position_id: position.id }));
++      if (position.topic.trim() === "") need("need_topic");
++      if (position.type === "number") {
++        const isLimit = value => LIMIT.test(value);
++        const limitsAreFilled = isLimit(position.preferred_limit) && isLimit(position.acceptable_limit);
++        if (!limitsAreFilled) need(position.unit === "percent" ? "need_percent" : "need_number");
++      }
++      if (position.type === "words") {
++        const texts = [position.preferred, position.acceptable, position.walk_away];
++        if (texts.some(text => text.trim() === "")) need("need_text");
++      }
++    }
++    return lines;
++  }
++
++  function problemLine(problem) {
++    const index = model.positions.findIndex(one => one.id === String(problem.position_id));
++    const position = model.positions[index] || {};
++    const words = TEXT.problem_words[String(problem.code)];
++    if (!words || index < 0) return String(problem.code) + " \u00b7 " + String(problem.position_id);
++    const text = words
++      .replace("[than]", position.direction === "higher_is_better" ? "less than" : "more than")
++      .replace("[value]", position.preferred_limit);
++    return TEXT.problem_line.replace("[n]", String(index + 1)).replace("[text]", text);
+   }
+ 
+   function renderList() {
+@@ -76,7 +132,7 @@
+     CT_LIVE.render(list, {
+       positions: model.positions.map(position => ({
+         id: position.id,
+-        topic: position.topic,
++        topic: position.topic.trim() === "" ? TEXT.untitled_position : position.topic,
+       })),
+     });
+     document.getElementById("position-count").textContent = String(model.positions.length);
+@@ -112,7 +168,15 @@
+     showFields(position.type);
+     document.getElementById("form-title").textContent = "Position " + (selected + 1);
+     document.getElementById("pos-topic").value = position.topic || "";
++    document.getElementById("pos-type").value = position.type;
+     document.getElementById("pos-unit").value = position.unit || "";
++    const isNumber = position.type === "number";
++    document.getElementById("n-pref-name").textContent = isNumber ? "Preferred limit" : "Preferred reads as";
++    document.getElementById("n-accept-name").textContent = isNumber ? "Acceptable limit" : "Acceptable reads as";
++    for (const id of ["n-pref", "n-accept"]) {
++      document.getElementById(id).placeholder = isNumber ? "" : "Describe this level in a sentence";
++    }
++    document.getElementById("pos-why").value = position.why_note || "";
+     document.getElementById("dir-label").value = position.direction || "lower_is_better";
+     document.getElementById("n-pref").value =
+       position.type === "number" ? position.preferred_limit : position.preferred || "";
+@@ -133,8 +197,7 @@
+       const field = PROBLEM_FIELD[String(problem.code)] || "pos-topic";
+       const element = document.getElementById(field);
+       if (element) element.setAttribute("data-problem", String(problem.code));
+-      const words = (TEXT.problem_words || {})[String(problem.code)];
+-      lines.push(words || String(problem.code) + " \u00b7 " + String(problem.position_id));
++      lines.push(problemLine(problem));
+     }
+     document.getElementById("problems").textContent = lines.join("\n");
+     document.getElementById("save").disabled = problems.length > 0 || formatError;
+@@ -155,12 +218,23 @@
+     updateExport();
+     if (!model) return;
+     const seq = ++checkSeq;
++    const missing = missingParts();
++    if (missing.length > 0) {
++      problems = [];
++      formatError = false;
++      CT_LIVE.setStates(isNew ? ["blank"] : []);
++      markProblems();
++      // A new playbook that nobody typed in yet shows no list of what is missing.
++      document.getElementById("problems").textContent = changed() ? missing.join("\n") : "";
++      document.getElementById("save").disabled = true;
++      return;
++    }
+     try {
+       const answer = await CT_BRIDGE.call("check_playbook", { file: fileText() });
+       if (seq !== checkSeq) return;
+       problems = (answer && answer.problems) || [];
+       formatError = false;
+-      CT_LIVE.setStates([]);
++      CT_LIVE.setStates(isNew ? ["blank"] : []);
+       markProblems();
+     } catch (error) {
+       if (seq !== checkSeq) return;
+@@ -170,7 +244,7 @@
+   }
+ 
+   function updateExport() {
+-    document.getElementById("export-playbook").disabled = model === null || changed();
++    document.getElementById("export-playbook").disabled = model === null || isNew || changed();
+   }
+ 
+   function cleanName(name) {
+@@ -180,9 +254,14 @@
+     return clean || "playbook";
+   }
+ 
++  function showTitle() {
++    const empty = isNew ? TEXT.blank_title : "";
++    document.getElementById("editor-title").textContent = model.name || empty;
++  }
++
+   function touch() {
+     if (!model) return;
+-    document.getElementById("editor-title").textContent = model.name || "";
++    showTitle();
+     void checkNow();
+   }
+ 
+@@ -213,7 +292,22 @@
+       touch();
+     });
+     on("pos-topic", (position, value) => {
++      // The question of a yes/no position is its topic, unless the file gave it another.
++      if (position.type === "yes_no" && position.question === position.topic) position.question = value;
+       position.topic = value;
++      renderList();
++    });
++    document.getElementById("pos-type").addEventListener("change", event => {
++      if (selected < 0) return;
++      model.positions[selected] = withType(model.positions[selected], event.target.value);
++      showForm();
++      touch();
++    });
++    on("pos-why", (position, value) => {
++      // A note is one line: the playbook file refuses line breaks as hidden characters.
++      const note = value.replace(/\s+/g, " ").trim();
++      if (note === "") delete position.why_note;
++      else position.why_note = note;
+     });
+     on("pos-unit", (position, value) => {
+       if (position.type === "number") position.unit = value;
+@@ -239,7 +333,9 @@
+       if (position.type === "yes_no") position.yes_level = value;
+     });
+     on("yn-no", (position, value) => {
+-      if (position.type === "yes_no") position.no_level = value;
++      if (position.type !== "yes_no") return;
++      position.no_level = value;
++      position.missing_level = value;
+     });
+   }
+ 
+@@ -286,6 +382,12 @@
+       return;
+     }
+     savedText = fileText();
++    if (isNew) {
++      isNew = false;
++      const customerId = document.getElementById("pb-customer").value;
++      if (customerId) await linkCustomer(customerId);
++      history.replaceState(null, "", "playbook-editor.html?id=" + playbookId);
++    }
+     CT_LIVE.setStates(["saved"]);
+     updateExport();
+   });
+@@ -310,25 +412,57 @@
+     window.location.href = "playbooks.html";
+   });
+ 
++  function linkCustomer(customerId) {
++    const params = { playbook_id: playbookId, customer_id: customerId || null };
++    return CT_BRIDGE.call("link_playbook", params);
++  }
++
+   document.getElementById("pb-customer").addEventListener("change", async function (event) {
+-    if (!model) return;
+-    await CT_BRIDGE.call("link_playbook", {
+-      playbook_id: playbookId,
+-      customer_id: event.target.value || null,
+-    });
++    // A new playbook is linked by its first save.
++    if (model && !isNew) await linkCustomer(event.target.value);
+   });
+ 
+   document.getElementById("back-link").addEventListener("click", event => {
+     if (!changed()) return;
+     event.preventDefault();
+     document.getElementById("leave-text").textContent =
+-      "If you leave now, you\u2019ll lose your changes to \u201c" + (model.name || "") + "\u201d.";
++      isNew ? TEXT.leave_blank : TEXT.leave_changed.replace("[name]", model.name || "");
+     document.getElementById("leave-dialog").showModal();
+   });
+ 
++  function showCustomers(answer) {
++    const customer = document.getElementById("pb-customer");
++    for (const one of (answer && answer.customers) || []) {
++      const option = document.createElement("option");
++      option.value = String(one.id);
++      option.textContent = String(one.name);
++      customer.appendChild(option);
++    }
++  }
++
++  // Create blank (Spec 4.1): no name, no side, and one empty position to start from.
++  async function loadBlank() {
++    showCustomers(await CT_BRIDGE.call("list_customers"));
++    isNew = true;
++    playbookId = CT_LIVE.newId();
++    model = { format: "clause-tracer-playbook", version: 1, name: "", side: "", positions: [] };
++    model.positions.push(newPosition());
++    savedText = fileText();
++    selected = 0;
++    showTitle();
++    renderList();
++    showForm();
++    void checkNow();
++    document.getElementById("pb-name").focus();
++  }
++
+   async function load() {
+-    playbookId = new URLSearchParams(window.location.search).get("id") || "";
+-    if (!playbookId) return;
++    const query = new URLSearchParams(window.location.search);
++    playbookId = query.get("id") || "";
++    if (!playbookId) {
++      if (query.get("state") === "blank") await loadBlank();
++      return;
++    }
+     const [list, customers, answer] = await Promise.all([
+       CT_BRIDGE.call("list_playbooks"),
+       CT_BRIDGE.call("list_customers"),
+@@ -336,22 +470,17 @@
+     ]);
+     const file = (answer && answer.file) || "";
+     if (!file) return;
+-    savedText = file;
+     model = JSON.parse(file);
++    savedText = fileText();
++    showCustomers(customers);
+     const customer = document.getElementById("pb-customer");
+-    for (const one of (customers && customers.customers) || []) {
+-      const option = document.createElement("option");
+-      option.value = String(one.id);
+-      option.textContent = String(one.name);
+-      customer.appendChild(option);
+-    }
+     const playbooks = (list && list.playbooks) || [];
+     const current = playbooks.find(one => one.id === playbookId);
+     const starter = playbooks.find(one => one.starter);
+     customer.value = current && current.customer_id != null ? String(current.customer_id) : "";
+     document.getElementById("pb-name").value = model.name || "";
+     document.getElementById("pb-side").value = model.side || "";
+-    document.getElementById("editor-title").textContent = model.name || "";
++    showTitle();
+     renderList();
+     updateExport();
+     if (starter && current && !current.starter && current.name === model.name) {
+diff --git a/shell/pages/js/starter-preview.js b/shell/pages/js/starter-preview.js
+index e56eb22..23775b3 100644
+--- a/shell/pages/js/starter-preview.js
++++ b/shell/pages/js/starter-preview.js
+@@ -60,11 +60,6 @@
+     };
+   }
+ 
+-  function newPlaybookId() {
+-    const bytes = crypto.getRandomValues(new Uint8Array(16));
+-    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+-  }
+-
+   async function load() {
+     const list = await CT_BRIDGE.call("list_playbooks");
+     const starter = ((list && list.playbooks) || []).find(entry => entry.starter);
+@@ -85,7 +80,7 @@
+ 
+   document.getElementById("copy-starter").addEventListener("click", async function () {
+     if (!fileText) return;
+-    const playbookId = newPlaybookId();
++    const playbookId = CT_LIVE.newId();
+     await CT_BRIDGE.call("save_playbook", { playbook_id: playbookId, file: fileText });
+     window.location.href = "playbook-editor.html?id=" + playbookId;
+   });
+diff --git a/shell/pages/js/words.js b/shell/pages/js/words.js
+index 2abbe6c..f871b5e 100644
+--- a/shell/pages/js/words.js
++++ b/shell/pages/js/words.js
+@@ -157,6 +157,29 @@ window.CT_TEXT = {
+     import_failed: "That file isn't a Clause Tracer playbook, so it can't be imported. Playbook files end in .ctplaybook.",
+     starter_line: "Starter \u00b7 side: [side] \u00b7 example positions, edit them for your situation.",
+     file_exists: "[file] already exists. Choose another name, or add `--force` to replace it.",
++    untitled_position: "Untitled position",
++    blank_title: "New playbook",
++    leave_changed: "If you leave now, you\u2019ll lose your changes to \u201c[name]\u201d.",
++    leave_blank: "If you leave now, you'll lose this new playbook.",
++    // What is still missing before the engine can check the playbook.
++    need_name: "Enter a name.",
++    need_side: "Enter a side.",
++    need_position: "Add a position.",
++    // One line for each problem of a position. The engine's codes name the last seven.
++    problem_line: "Position [n]: [text]",
++    problem_words: {
++      need_topic: "Give the position a topic.",
++      need_number: "Enter a number of 0 or more.",
++      need_percent: "Enter a number from 0 to 100.",
++      need_text: "Describe this level in a sentence.",
++      limits_not_stricter: "Acceptable has to be [than] [value], the preferred limit.",
++      limit_negative: "Enter a number of 0 or more.",
++      limit_not_finite: "Enter a number of 0 or more.",
++      percent_over_100: "Enter a number from 0 to 100.",
++      level_text_empty: "Describe this level in a sentence.",
++      yes_not_better: "The yes level must be better than the no level.",
++      yes_no_level_unsure: "The yes level must be better than the no level.",
++    },
+     import_words: {
+       too_large: "That file isn't a Clause Tracer playbook, so it can't be used. It is larger than 256 KB, the limit for a playbook file.",
+       not_json: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
+diff --git a/shell/pages/playbook-editor.html b/shell/pages/playbook-editor.html
+index 1e1ad5b..788cb84 100644
+--- a/shell/pages/playbook-editor.html
++++ b/shell/pages/playbook-editor.html
+@@ -10,6 +10,8 @@
+   .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+   .field-grid label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+   .field-grid label[hidden] { display: none; }
++  #problems { white-space: pre-line; }
++  .why { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
+   [data-problem] { outline: 2px solid var(--walk-away); outline-offset: 2px; }
+   #problems { display: grid; gap: 4px; margin-top: 16px; color: var(--walk-away); }
+ </style>
+@@ -42,6 +44,7 @@
+         <h1 class="h1" id="editor-title"></h1>
+         <p data-state="copied">Copied to your playbooks. These are example positions, so make the limits yours. Until you do, reviews say “by the example playbook”.</p>
+         <p data-state="saved">Saved</p>
++        <p data-state="blank">Not saved yet</p>
+       </div>
+       <div class="row">
+         <button class="btn" type="button" id="export-playbook" data-act="export-playbook" disabled><svg class="icon"><use href="#i-download"/></svg>Export</button>
+@@ -61,8 +64,8 @@
+ 
+     <section class="card">
+       <div class="editor-grid">
+-        <label>Name <input class="input" id="pb-name"></label>
+-        <label>Side <input class="input" id="pb-side"></label>
++        <label>Name <input class="input" id="pb-name" maxlength="200" placeholder="For example, Design retainer"></label>
++        <label>Side <input class="input" id="pb-side" maxlength="200" placeholder="For example, service provider"></label>
+         <label>Customer <select class="input" id="pb-customer"><option value="">None</option></select></label>
+       </div>
+     </section>
+@@ -87,17 +90,31 @@
+     <section class="card" id="position-form" hidden>
+       <h2 class="h2" id="form-title">Position</h2>
+       <div class="field-grid">
+-        <label>Topic <input class="input" id="pos-topic"></label>
+-        <label>Unit <input class="input" id="pos-unit"></label>
++        <label>Topic <input class="input" id="pos-topic" maxlength="300" placeholder="For example, Days until I'm paid, from invoice date"></label>
++        <label>Type
++          <select class="input" id="pos-type">
++            <option value="number">Number</option>
++            <option value="yes_no">Yes/no</option>
++            <option value="words">Words</option>
++          </select>
++        </label>
++        <label>Unit
++          <select class="input" id="pos-unit">
++            <option value="days">days</option>
++            <option value="percent">%</option>
++            <option value="months">months</option>
++            <option value="rounds">rounds</option>
++          </select>
++        </label>
+         <label>Direction
+           <select class="input" id="dir-label">
+             <option value="lower_is_better">Lower is better</option>
+             <option value="higher_is_better">Higher is better</option>
+           </select>
+         </label>
+-        <label>Preferred limit <input class="input" id="n-pref"></label>
+-        <label>Acceptable limit <input class="input" id="n-accept"></label>
+-        <label>Walk-away <input class="input" id="n-walk"></label>
++        <label><span id="n-pref-name">Preferred limit</span> <input class="input" id="n-pref"></label>
++        <label><span id="n-accept-name">Acceptable limit</span> <input class="input" id="n-accept"></label>
++        <label>Walk-away reads as <input class="input" id="n-walk" placeholder="Describe this level in a sentence"></label>
+         <label>Missing level
+           <select class="input" id="n-missing">
+             <option value="preferred">Preferred</option>
+@@ -123,7 +140,8 @@
+           </select>
+         </label>
+       </div>
+-      <label id="pos-why-label" hidden>Why this matters to me <textarea class="input" id="pos-why" hidden></textarea></label>
++      <label class="why">Why this matters to me (optional) <textarea class="input" id="pos-why" maxlength="1000" placeholder="Optional. A line to remind you why you set this limit."></textarea></label>
++      <p class="small muted">Never exported. Only sent to the AI if you turn that on in Settings.</p>
+     </section>
+ 
+     <div id="problems" role="status"></div>
+diff --git a/shell/pages/playbooks.html b/shell/pages/playbooks.html
+index 76d91e4..8e61c87 100644
+--- a/shell/pages/playbooks.html
++++ b/shell/pages/playbooks.html
+@@ -52,6 +52,7 @@
+       <div class="row">
+         <button class="btn" type="button" data-act="import"><svg class="icon"><use href="#i-upload"/></svg>Import</button>
+         <a class="btn" href="starter-preview.html"><svg class="icon"><use href="#i-copy"/></svg>Copy a starter</a>
++        <a class="btn btn-primary" href="playbook-editor.html?state=blank"><svg class="icon"><use href="#i-plus"/></svg>Create blank</a>
+       </div>
+     </header>
+ 

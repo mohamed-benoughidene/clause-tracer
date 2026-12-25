@@ -45,6 +45,18 @@ index 70dd78d..ced3bc2 100644
            pick_file: () => "/tmp/picked.txt",
            save_file: suggested => "/tmp/" + suggested,
            open_link: url => {
+diff --git a/shell/page_tests/real_api.py b/shell/page_tests/real_api.py
+index 992c475..ee407f3 100644
+--- a/shell/page_tests/real_api.py
++++ b/shell/page_tests/real_api.py
+@@ -55,6 +55,7 @@ def install(
+         NoOpOpener(),
+         poll_seconds=POLL_SECONDS,
+     )
++    api._start_ready()
+ 
+     def call(name: str, args: list[Any]) -> Any:
+         target = getattr(api, name)
 diff --git a/shell/page_tests/test_start_state.py b/shell/page_tests/test_start_state.py
 new file mode 100644
 index 0000000..e7ac13d
