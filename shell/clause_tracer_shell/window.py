@@ -10,15 +10,23 @@ Effects: opens one window, shows file dialogs and opens the system browser.
 so the tests run on a machine without pywebview.
 """
 
+import importlib
+import sys
 import threading
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
-from typing import Final, Literal, Protocol
+from typing import Any, Final, Literal, Protocol
 
 from clause_tracer_shell import guard
 
 START_PAGE: Final = "boot.html"
+# The window shows only the shell's own files, so WebView2 never needs the internet.
+# Without these arguments it contacts Microsoft by itself.
+NO_NETWORK: Final = (
+    "--disable-background-networking --disable-component-update "
+    '--host-resolver-rules="MAP * ~NOTFOUND"'
+)
 
 
 class WindowPort(Protocol):
@@ -58,6 +66,29 @@ def loaded_hook(pages_root: Path) -> Callable[[_BrowserWindow], None]:
     return hook
 
 
+def close_browser_network(control: Any) -> Any:
+    """Add `NO_NETWORK` to a WebView2 control before it starts, and give the control back.
+
+    pywebview sets its own arguments, so a setting from the environment has no effect. It
+    then adds the control to its form, and starts it after that.
+    """
+
+    def add(_sender: object, _event: object) -> None:
+        properties = control.CreationProperties
+        if properties is not None and NO_NETWORK not in properties.AdditionalBrowserArguments:
+            properties.AdditionalBrowserArguments += f" {NO_NETWORK}"
+
+    control.ParentChanged += add
+    return control
+
+
+def _use_closed_controls() -> None:
+    """Make pywebview build every WebView2 control with no network."""
+    edge: Any = importlib.import_module("webview.platforms.edgechromium")
+    make_control = edge.WebView2
+    edge.WebView2 = lambda: close_browser_network(make_control())
+
+
 class PywebviewWindow:
     """The real window, made by pywebview."""
 
@@ -65,6 +96,8 @@ class PywebviewWindow:
         import webview
 
         self._ready = threading.Event()
+        if sys.platform == "win32":
+            _use_closed_controls()
         webview.settings["ALLOW_FILE_URLS"] = False
         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
         webview.settings["ALLOW_DOWNLOADS"] = False

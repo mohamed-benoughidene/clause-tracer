@@ -249,6 +249,7 @@ def test_public_methods_are_exactly_these() -> None:
 
     assert names == {
         "call",
+        "start_state",
         "next_events",
         "event_position",
         "pick_file",

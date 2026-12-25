@@ -12,3 +12,8 @@ Sample contracts and saved AI replies for the integration and end-to-end tests g
 - `stage8/replay.json`: the request hash to reply text map that the replay fake reads.
 
 Regenerate `replay.json` only with the named command, `.venv/bin/uv run python scripts/record_stage8_fixtures.py`, and read the diff. The bodies do not change when a prompt changes; only the hashes do.
+
+`packaged/` holds the replay of the installed app, which runs the real detector (Presidio). That detector hides a few more words than the fake one of stage 8, so two replies quote other text:
+
+- `packaged/bodies/`: those two replies. Every other reply comes from `stage8/bodies/`.
+- `packaged/replay.json`: written only by `.venv/bin/uv run python scripts/record_packaged_replies.py`.

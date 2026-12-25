@@ -197,7 +197,6 @@
   CT_LIVE.on("start", function () {
     void (async function () {
       try {
-        // This page runs no event loop, so it asks for the position once.
         const position = await window.pywebview.api.event_position();
         await CT_BRIDGE.call("update_draft", { review_id: reviewId, confirm: true });
         await CT_BRIDGE.call("start_review", { review_id: reviewId });
@@ -240,6 +239,7 @@
     void (async function () {
       await CT_BRIDGE.applySettings();
       await CT_BRIDGE.ready();
+      void CT_BRIDGE.startEvents(await window.pywebview.api.event_position());
       try {
         await reload();
       } catch (error) {

@@ -31,6 +31,7 @@ clause-tracer = "clause_tracer.cli.__main__:main"
 
 [dependency-groups]
 dev = [
+    "psutil==7.2.2",
     "pytest",
     "ruff",
     "mypy",
@@ -46,6 +47,15 @@ dev = [
 ]  # uv lives in .venv, so sync must keep it
 shell = [
     "pywebview==6.2.1",
+]
+# The window on Linux: the last PyGObject for libgirepository 1.0, which Ubuntu 24.04 has.
+# It builds from source, so it is in no default group.
+shell-linux = [
+    "pygobject==3.50.0; sys_platform == 'linux'",
+]
+# Building the installed app.
+package = [
+    "pyinstaller==6.22.3",
 ]
 
 [tool.uv]
@@ -65,7 +75,7 @@ packages = ["src/clause_tracer", "shell/clause_tracer_shell"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests", "shell"]
+src = ["src", "tests", "shell", "installer"]
 
 [tool.ruff.format]
 exclude = ["*.md"]  # existing docs hold illustrative, non-formatted code blocks
@@ -75,7 +85,7 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.mypy]
 strict = true
-files = ["src", "scripts", "shell"]
+files = ["src", "scripts", "shell", "installer"]
 
 [[tool.mypy.overrides]]
 module = ["pypdfium2", "pypdfium2.*"]
@@ -98,7 +108,7 @@ module = ["sqlcipher3", "sqlcipher3.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["win32ctypes", "win32ctypes.*"]
+module = ["win32ctypes", "win32ctypes.*", "psutil"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
@@ -106,7 +116,7 @@ module = ["jeepney", "jeepney.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["src", "tests", "shell"]
+testpaths = ["src", "tests", "shell", "installer"]
 addopts = [
     "--import-mode=importlib",
     "-m",

@@ -55,6 +55,7 @@ def install(
         NoOpOpener(),
         poll_seconds=POLL_SECONDS,
     )
+    api._start_ready()
 
     def call(name: str, args: list[Any]) -> Any:
         target = getattr(api, name)

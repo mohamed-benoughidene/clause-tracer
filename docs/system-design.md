@@ -473,7 +473,7 @@ The requests:
 | `set_settings` | any of the settings | `{"settings", "applies_now", "applies_at_restart"}`, and `deleted` when `auto_delete_days` is set |
 | `auto_delete_preview` | `{"days"}` | `{"days", "would_delete"}`, counted with the grace |
 | `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
-| `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key or no check |
+| `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key, with no check, or when OpenRouter can't be reached |
 
 `needs_confirmation` means that a new personal item is in the instruction or the new wording. The engine saves nothing and cannot confirm the item yet: no item text is returned, because it may be a real name.
 

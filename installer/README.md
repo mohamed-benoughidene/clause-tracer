@@ -1,0 +1,22 @@
+# installer
+
+Turns the repo into the installed app and checks the result (ADR 0009, ADR 0014). Nothing here is part of the app itself, except `entry.py`.
+
+| File | Input | Output |
+| --- | --- | --- |
+| `entry.py` | the command line of the installed app | the one program: `--read-child` and `serve` run the engine package, anything else opens the window. It cleans the environment first: the system's own GTK on Linux, and no WebView2 setting from outside on Windows |
+| `clause-tracer.spec` | the repo | the PyInstaller recipe. It makes one folder, `dist/clause-tracer/`. On Linux it also writes `dropped.json`, the list of system libraries that stay out |
+| `check_app.py` | the program, and the replies of `scripts/make_saved_replies.py --packaged` | one PASS or FAIL line for each check. It runs a whole review in the real window |
+
+The unit tests are in `tests/`. The builds and their checks run in `.github/workflows/package.yml`, with saved replies: no AI call and no key.
+
+## Build it on Linux
+
+```bash
+.venv/bin/uv sync --group shell --group shell-linux --group package
+.venv/bin/uv run --no-sync python scripts/make_saved_replies.py replies.json --packaged
+.venv/bin/uv run --no-sync pyinstaller --noconfirm installer/clause-tracer.spec
+.venv/bin/uv run --no-sync python installer/check_app.py dist/clause-tracer/clause-tracer replies.json
+```
+
+PyGObject builds from source: it needs `libgirepository1.0-dev`, `libcairo2-dev` and `pkg-config` from the system.

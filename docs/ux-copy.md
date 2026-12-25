@@ -782,6 +782,28 @@ The command line prints one line per error or warning: these words, then the cod
 | `report_folder_missing` | Exit 2 | The folder [folder] doesn’t exist. Make it first, or choose another file. |
 | `confirm_stale` | Exit 2, `send` after the list changed | The privacy check of review [id] changed after it was confirmed, so it can’t be sent. Run `clause-tracer privacy --review [id]`, check the list, then confirm it. |
 
+### 4.20 Start page (`boot.html`)
+
+The page shows only the logo while the app starts. It shows a card when the start waits or fails.
+
+| Element | Copy |
+| --- | --- |
+| Heading while it waits, after 10 seconds | Still starting |
+| Text while it waits | Your system may be asking for the password of its password store. Look for that window and answer it. The key that opens your reviews is kept there. |
+| Heading when the start fails | Clause Tracer can't open your reviews |
+| `secret_store_unavailable` | The system's password store didn't answer, so the key that unlocks your reviews can't be read. Nothing is lost. Unlock your password store, then close Clause Tracer and open it again. |
+| `secret_store_unavailable`, reason `locked` | The password store is locked or not set up yet, so the key for your reviews can't be used. Unlock it or set it up, then close Clause Tracer and open it again. |
+| `wrong_passphrase` | That passphrase doesn't open your reviews. Close Clause Tracer, open it again and type the passphrase you chose when your reviews were first saved. |
+| `storage_corrupt` | The review store on this computer can't be read. Report the code below on GitHub. |
+| `schema_too_new` | These reviews were saved by a newer version of Clause Tracer. Install that version to open them. Nothing was changed. |
+| `engine_busy` | Clause Tracer is already open, or one of its commands is using your reviews. Close it, then close this window and open Clause Tracer again. |
+| `config` | The settings file isn't usable. Fix it or remove it, then close Clause Tracer and open it again. |
+| Any other code | Clause Tracer stopped while it was starting. Your saved reviews are safe. Close it and open it again. If it stops again, report the code below on GitHub. |
+| Code line, under every failure | Code: [code] |
+| Passphrase dialog, a new passphrase | This computer has no password store, so a passphrase keeps your reviews safe. If you forget it, your reviews can't be opened again. |
+| Passphrase dialog, nothing typed | The passphrase is empty. |
+| Passphrase dialog, the two differ | The two passphrases don't match. |
+
 ## 5. Localisation notes
 
 Version 1 is English only (Spec 9). Write now so translation later is cheap:

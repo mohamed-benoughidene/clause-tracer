@@ -13,6 +13,7 @@ from clause_tracer.core import AiReply, Usage
 
 ROOT = Path(__file__).resolve().parents[4]
 REPLAY = ROOT / "tests" / "fixtures" / "stage8" / "replay.json"
+PACKAGED_REPLAY = ROOT / "tests" / "fixtures" / "packaged" / "replay.json"
 
 
 def _reply(text: str) -> AiReply:
@@ -26,8 +27,11 @@ def _reply(text: str) -> AiReply:
     )
 
 
-def sample_recordings() -> dict[str, AiReply]:
-    """The recordings of the sample review."""
+def sample_recordings(path: Path = REPLAY) -> dict[str, AiReply]:
+    """The recordings of the sample review.
 
-    recordings: dict[str, str] = json.loads(REPLAY.read_text(encoding="utf-8"))
+    `REPLAY` fits the fake detector of the tests, `PACKAGED_REPLAY` the real one.
+    """
+
+    recordings: dict[str, str] = json.loads(path.read_text(encoding="utf-8"))
     return {key: _reply(text) for key, text in recordings.items()}

@@ -71,6 +71,12 @@
           call: call,
           next_events: nextEvents,
           event_position: () => EVENTS.reduce((highest, event) => Math.max(highest, event.seq), 0),
+          // Every read takes the next value of TABLE.start_states; the last one stays.
+          start_state: () => {
+            const states = (TABLE && TABLE.start_states) || [];
+            if (states.length > 1) return states.shift();
+            return states[0] || { state: "ready", code: "", reason: "" };
+          },
           pick_file: () => "/tmp/picked.txt",
           save_file: suggested => "/tmp/" + suggested,
           open_link: url => {

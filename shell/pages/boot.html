@@ -1,15 +1,23 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css"></head>
-<body data-no-tabs>
+<body data-no-tabs data-start-page>
   <span class="logo launch-logo"><img class="on-light" src="assets/logo.svg" alt="Clause Tracer"><img class="on-dark" src="assets/logo-dark.svg" alt="Clause Tracer"></span>
+
+  <section class="card" id="start-card" role="status" aria-labelledby="start-title" hidden>
+    <h1 class="h2" id="start-title"></h1>
+    <p id="start-body"></p>
+    <p class="small muted" id="start-code" hidden></p>
+  </section>
 
   <dialog id="passphrase" aria-labelledby="passphrase-title">
     <form method="dialog">
       <div class="dialog-body">
         <h2 class="h2" id="passphrase-title">Passphrase for your reviews:</h2>
+        <p class="muted" id="passphrase-text" hidden></p>
         <div class="field"><label for="passphrase-first">Choose a passphrase:</label><input class="input" id="passphrase-first" type="password" autocomplete="off"></div>
         <div class="field"><label for="passphrase-second">Type the passphrase again:</label><input class="input" id="passphrase-second" type="password" autocomplete="off"></div>
+        <p id="passphrase-problem" role="alert" hidden></p>
       </div>
-      <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok">Continue</button></div>
+      <div class="dialog-foot"><button class="btn" type="button" value="cancel">Cancel</button><button class="btn btn-primary" type="submit" value="ok">Continue</button></div>
     </form>
   </dialog>
 

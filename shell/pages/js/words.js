@@ -65,6 +65,20 @@ window.CT_WORDS = {
 };
 
 window.CT_TEXT = {
+  start: {
+    waiting_title: "Still starting",
+    waiting: "Your system may be asking for the password of its password store. Look for that window and answer it. The key that opens your reviews is kept there.",
+    failed_title: "Clause Tracer can't open your reviews",
+    code_line: "Code: [code]",
+    secret_store_unavailable: "The system's password store didn't answer, so the key that unlocks your reviews can't be read. Nothing is lost. Unlock your password store, then close Clause Tracer and open it again.",
+    secret_store_unavailable_locked: "The password store is locked or not set up yet, so the key for your reviews can't be used. Unlock it or set it up, then close Clause Tracer and open it again.",
+    wrong_passphrase: "That passphrase doesn't open your reviews. Close Clause Tracer, open it again and type the passphrase you chose when your reviews were first saved.",
+    storage_corrupt: "The review store on this computer can't be read. Report the code below on GitHub.",
+    schema_too_new: "These reviews were saved by a newer version of Clause Tracer. Install that version to open them. Nothing was changed.",
+    engine_busy: "Clause Tracer is already open, or one of its commands is using your reviews. Close it, then close this window and open Clause Tracer again.",
+    config: "The settings file isn't usable. Fix it or remove it, then close Clause Tracer and open it again.",
+    other: "Clause Tracer stopped while it was starting. Your saved reviews are safe. Close it and open it again. If it stops again, report the code below on GitHub.",
+  },
   files: {
     word_alt_chunk: "This Word file pulls in content from another file, so it can't be read safely. Open it in Word, copy all the text into a new document, save it as .docx, then load that. Or paste the text.",
     paste_words: "This text has [words] words. The limit is 50,000 words. Paste only the pages you want reviewed.",
@@ -157,5 +171,10 @@ window.CT_TEXT = {
   settings: {
     key_empty: "Paste your key first. It starts with sk-or-.",
     key_rejected: "OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-.",
+  },
+  passphrase: {
+    intro: "This computer has no password store, so a passphrase keeps your reviews safe. If you forget it, your reviews can't be opened again.",
+    empty: "The passphrase is empty.",
+    mismatch: "The two passphrases don't match.",
   },
 };

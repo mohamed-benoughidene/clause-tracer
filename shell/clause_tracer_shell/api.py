@@ -80,6 +80,12 @@ class Api:
         self._tabs: dict[str, tuple[str, str]] = {}
         # The asks that wait for the page's answer, by ask id.
         self._asks: dict[str, _PendingAsk] = {}
+        # How the start of the engine went, for the first page.
+        self._start: dict[str, str] = {"state": "starting", "code": "", "reason": ""}
+
+    def start_state(self) -> dict[str, object]:
+        """How the start went: `starting`, `ready` or `failed`, with the code and its reason."""
+        return dict(self._start)
 
     def call(self, method: str, params: dict[str, object]) -> dict[str, object]:
         """Run an engine request, or return the refusal as data."""
@@ -167,6 +173,18 @@ class Api:
         pending.result = dict(result)
         pending.done.set()
         return {"ok": True}
+
+    def _start_ready(self) -> None:
+        self._start = {"state": "ready", "code": "", "reason": ""}
+
+    def _start_failed(self, error: EngineError) -> None:
+        code = error.code if isinstance(error.code, str) else "internal"
+        reason = error.context.get("reason", "")
+        self._start = {
+            "state": "failed",
+            "code": code,
+            "reason": reason if isinstance(reason, str) else "",
+        }
 
     def _open_ask(self, ask_id: str) -> _PendingAsk:
         pending = _PendingAsk()

@@ -65,8 +65,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parse(argv)
     try:
         import webview
-    except ImportError:
-        print("pywebview is not installed. Install it with: uv sync --group shell", file=sys.stderr)
+    except ImportError as error:
+        hint = "Install pywebview with: uv sync --group shell"
+        print(f"The window library did not load ({error}). {hint}", file=sys.stderr)
         return 2
     command, env = engine_command(args.saved_replies, args.data_dir)
     client = EngineClient(command, env)

@@ -66,7 +66,10 @@ def engine_command(
     saved_replies: Path | None, data_dir: Path | None
 ) -> tuple[list[str], dict[str, str] | None]:
     """The command that starts the engine, and its environment when a data folder is given."""
-    command = [sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio"]
+    # The packaged app is one program: it starts itself with other words (installer/entry.py).
+    is_packaged = bool(getattr(sys, "frozen", False))
+    program = [sys.executable] if is_packaged else [sys.executable, "-m", "clause_tracer.cli"]
+    command = [*program, "serve", "--stdio"]
     if saved_replies is not None:
         command.extend(["--saved-replies", str(saved_replies)])
     if data_dir is None:
@@ -101,11 +104,15 @@ class Shell:
         The engine may ask for a passphrase before it answers `hello`, and the dialog is on the
         boot page. So the window opens first and waits for `hello` in the background.
         """
+        started = True
         try:
             self._client.start_begin(APP_VERSION)
-        except (EngineError, OSError):
-            print("The engine did not start.", file=sys.stderr)
-            return 1
+        except EngineError as error:
+            started = False
+            self._api._start_failed(error)
+        except OSError:
+            started = False
+            self._api._start_failed(EngineError("engine_gone", {}))
         closed = threading.Event()
 
         def closing() -> bool:
@@ -120,27 +127,22 @@ class Shell:
             self._client.close(grace=CLOSE_GRACE_SECONDS)
             return 2
         hello_failed = threading.Event()
-        hello_done = threading.Event()
 
         def wait_for_hello() -> None:
             try:
                 self._client.start_finish()
-            except EngineError:
+            except EngineError as error:
+                # The first page reads the reason and shows it; the window stays open for it.
+                self._api._start_failed(error)
                 hello_failed.set()
-            finally:
-                hello_done.set()
+            else:
+                self._api._start_ready()
 
-        threading.Thread(target=wait_for_hello, daemon=True).start()
-        while not closed.is_set() and not hello_done.wait(0.1):
-            pass
-        if hello_failed.is_set():
-            print("The engine did not start.", file=sys.stderr)
-            self._port.destroy()
-            self._client.close(grace=CLOSE_GRACE_SECONDS)
-            return 1
+        if started:
+            threading.Thread(target=wait_for_hello, daemon=True).start()
         closed.wait()
         code = self._client.close(grace=CLOSE_GRACE_SECONDS)
-        return 0 if code == 0 else 1
+        return 0 if started and not hello_failed.is_set() and code == 0 else 1
 
     def _on_ask(self, kind: str, body: Mapping[str, object]) -> Mapping[str, object]:
         """Put the ask in the event stream, then wait for the page's answer."""

@@ -3,7 +3,9 @@
 import subprocess
 import sys
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -102,3 +104,38 @@ def test_loaded_hook_names_its_parameter_window(tmp_path: Path) -> None:
 
     parameters = inspect.signature(window.loaded_hook(tmp_path)).parameters
     assert "window" in parameters
+
+
+class DotNetEvent:
+    """A .NET event: a handler joins it with `+=`."""
+
+    def __init__(self) -> None:
+        self.handlers: list[Callable[[object, object], None]] = []
+
+    def __iadd__(self, handler: Callable[[object, object], None]) -> "DotNetEvent":
+        self.handlers.append(handler)
+        return self
+
+
+class FakeControl:
+    """What the network hook uses of a WebView2 control."""
+
+    def __init__(self) -> None:
+        self.CreationProperties: SimpleNamespace | None = None
+        self.ParentChanged = DotNetEvent()
+
+    def join_a_form(self) -> None:
+        for handler in self.ParentChanged.handlers:
+            handler(self, None)
+
+
+def test_the_browser_part_gets_no_network() -> None:
+    control = FakeControl()
+
+    assert window.close_browser_network(control) is control
+    control.CreationProperties = SimpleNamespace(AdditionalBrowserArguments="--first")
+    control.join_a_form()
+    control.join_a_form()
+
+    assert control.CreationProperties.AdditionalBrowserArguments == f"--first {window.NO_NETWORK}"
+    assert '--host-resolver-rules="MAP * ~NOTFOUND"' in window.NO_NETWORK

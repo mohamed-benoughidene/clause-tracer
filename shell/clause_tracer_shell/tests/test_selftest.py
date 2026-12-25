@@ -17,7 +17,7 @@ class FakeApi:
         self.calls: list[tuple[str, dict[str, object]]] = []
         self.started = False
         self.positions_asked: list[int] = []
-        self.checked = 0
+        self.end_event = "review_ready"
 
     def call(self, method: str, params: dict[str, object]) -> dict[str, Any]:
         self.calls.append((method, params))
@@ -33,18 +33,21 @@ class FakeApi:
             return {"ok": True, "result": {}}
         if method == "get_review_view":
             positions = [{"position_id": "1"}, {"position_id": "2"}]
-            view = {"positions": positions, "total": 2, "checked": self.checked}
+            view = {"positions": positions, "total": 2, "counts": {"acceptable": 2}}
             return {"ok": True, "result": {"view": view}}
-        if method == "set_label":
-            self.checked += 1
+        if method == "build_report":
+            Path(str(params["output"])).write_bytes(b"%PDF-1.4")
             return {"ok": True, "result": {}}
         return {"ok": False, "error": {"code": "unknown_method", "context": {"method": method}}}
+
+    def event_position(self) -> int:
+        return 0
 
     def next_events(self, after: int) -> dict[str, object]:
         self.positions_asked.append(after)
         if self.started and len(self.positions_asked) == 1:
             return {
-                "events": [{"seq": 1, "event": "progress"}, {"seq": 2, "event": "review_ready"}],
+                "events": [{"seq": 1, "event": "progress"}, {"seq": 2, "event": self.end_event}],
                 "last": 2,
             }
         return {"events": [], "last": after}
@@ -62,18 +65,34 @@ def _result(tmp_path: Path) -> dict[str, object]:
     return value
 
 
-def test_selftest_runs_the_draft_journey_on_the_fake_engine(
-    tmp_path: Path, monkeypatch: Any
-) -> None:
+def test_selftest_runs_a_whole_review_on_the_fake_engine(tmp_path: Path, monkeypatch: Any) -> None:
     monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
     monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
     api = FakeApi()
 
     selftest.run(cast(Api, api))
 
-    assert _result(tmp_path) == {"ok": True}
+    assert _result(tmp_path) == {"ok": True, "counts": {"acceptable": 2}}
     methods = [method for method, _params in api.calls]
-    assert methods == ["create_draft", "update_draft"]
+    assert methods == [
+        "create_draft",
+        "update_draft",
+        "start_review",
+        "get_review_view",
+        "build_report",
+        "build_report",
+    ]
+
+
+def test_selftest_fails_when_the_review_fails(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
+    monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
+    api = FakeApi()
+    api.end_event = "review_failed"
+
+    selftest.run(cast(Api, api))
+
+    assert _result(tmp_path) == {"ok": False, "error": "the review ended with review_failed"}
 
 
 def test_selftest_is_ignored_without_saved_replies(monkeypatch: Any) -> None:

@@ -14,6 +14,7 @@ from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 from typing import Final
 
+from clause_tracer_shell.job import end_with_this_program
 from clause_tracer_shell.wire import (
     MAX_LINE_BYTES,
     Incoming,
@@ -82,6 +83,7 @@ class EngineClient:
         self._lock = threading.Lock()
         self._write_lock = threading.Lock()
         self._condition = threading.Condition()
+        self._job: int | None = None
         self._next_id = 0
         self._waiters: dict[str, _Waiter] = {}
         self._buffer: deque[dict[str, object]] = deque(maxlen=BUFFER_SIZE)
@@ -111,6 +113,8 @@ class EngineClient:
             stderr=subprocess.DEVNULL,
             env=env,
         )
+        # Kept until this program ends: Windows ends the engine when the handle closes.
+        self._job = end_with_this_program(self._process)
         self._reader = threading.Thread(target=self._read_loop, daemon=True)
         self._reader.start()
         self._hello_waiter = self._send("hello", {"app_version": app_version})
