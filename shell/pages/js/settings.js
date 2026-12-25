@@ -192,8 +192,10 @@
     document.getElementById("passphrase-second").value = "";
     firstField.hidden = kind === "yes_no";
     secondField.hidden = kind !== "new_passphrase";
-    message.hidden = kind !== "yes_no";
-    message.textContent = text || "";
+    // The intro for a new passphrase, the question for yes_no, and nothing for a passphrase.
+    message.hidden = kind === "passphrase";
+    message.textContent = kind === "new_passphrase" ? CT_TEXT.passphrase.intro : text || "";
+    showProblem("");
     if (kind === "new_passphrase") {
       title.textContent = "Choose a passphrase:";
       firstLabel.textContent = "Choose a passphrase:";
@@ -205,28 +207,45 @@
     if (kind !== "yes_no") document.getElementById("passphrase-first").focus();
   }
 
+  // The reason Continue can't go on; an empty text hides it.
+  function showProblem(text) {
+    const problem = document.getElementById("passphrase-problem");
+    problem.textContent = text;
+    problem.hidden = text === "";
+  }
+
   function answerAsk(result) {
     if (ask === null) return;
     const pending = ask;
     ask = null;
+    showProblem("");
     document.getElementById("passphrase").close();
     window.pywebview.api.answer_ask(pending.id, result);
   }
 
-  document.getElementById("passphrase-ok").addEventListener("click", function () {
+  document.getElementById("passphrase-ok").addEventListener("click", function (event) {
+    // The button submits the form; the form must not close the dialog by itself.
+    event.preventDefault();
     if (ask === null) return;
+    showProblem("");
     if (ask.kind === "yes_no") {
       answerAsk({ yes: true });
       return;
     }
     const first = document.getElementById("passphrase-first").value;
-    if (first === "") return;
+    if (first === "") {
+      showProblem(CT_TEXT.passphrase.empty);
+      return;
+    }
     if (ask.kind === "passphrase") {
       answerAsk({ passphrase: first });
       return;
     }
     const second = document.getElementById("passphrase-second").value;
-    if (second !== first) return;
+    if (second !== first) {
+      showProblem(CT_TEXT.passphrase.mismatch);
+      return;
+    }
     answerAsk({ first: first, second: second });
   });
 

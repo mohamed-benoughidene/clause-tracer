@@ -24,6 +24,7 @@ from clause_tracer.cli.serve.runs import RUN_JOIN_SECONDS
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.core import (
+    ModelServiceError,
     Playbook,
     PlaybookFormatError,
     PlaybookId,
@@ -370,10 +371,14 @@ def set_key(context: Context, params: Mapping[str, object]) -> Mapping[str, obje
 
 
 def check_key(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
-    """Say whether a key is saved, and whether OpenRouter accepts it."""
+    """Say whether a key is saved and whether OpenRouter accepts it; null if it is unreachable."""
 
     from clause_tracer.cli.commands import saved_key_accepted
     from clause_tracer.cli.engine import stored_key
 
     has_key = stored_key(context.engine.opened) is not None
-    return {"has_key": has_key, "accepted": saved_key_accepted(context.env, context.engine)}
+    try:
+        accepted = saved_key_accepted(context.env, context.engine)
+    except ModelServiceError:
+        accepted = None
+    return {"has_key": has_key, "accepted": accepted}

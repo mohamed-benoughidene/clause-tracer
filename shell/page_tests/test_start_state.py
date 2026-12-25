@@ -71,3 +71,46 @@ def test_a_page_with_an_ask_listens_for_it(page: Page, fake: Any, name: str) -> 
     page.goto((PAGES_DIR / name).as_uri() + query)
 
     page.wait_for_function("() => window.__fake.nextEvents.length > 0", timeout=WAIT_MS)
+
+
+def test_the_wait_starts_again_after_a_passphrase(page: Page, fake: Any) -> None:
+    ask = {"seq": 1, "event": "ask_passphrase", "ask_id": "a1"}
+    fake(page, {"start_states": [STARTING]}, [ask])
+    page.clock.install()
+    page.goto(BOOT)
+    page.evaluate(
+        "() => { window.__answers = []; window.pywebview.api.answer_ask = "
+        "(id, answer) => window.__answers.push([id, answer]); }"
+    )
+    page.wait_for_selector("#passphrase[open]", timeout=WAIT_MS)
+
+    page.clock.run_for(12000)
+    page.fill("#passphrase-first", "typed-words")
+    page.locator("#passphrase .dialog-foot button").nth(1).click()
+    page.clock.run_for(5000)
+
+    assert page.locator("#start-card").is_hidden()
+
+    page.clock.run_for(6000)
+
+    assert page.locator("#start-card").is_visible()
+
+
+def test_a_failure_after_the_start_is_shown(page: Page, fake: Any) -> None:
+    ready = {"state": "ready", "code": "", "reason": ""}
+    error = {"code": "secret_store_unavailable", "context": {}}
+    fake(
+        page,
+        {
+            "start_states": [ready],
+            "get_settings": {"settings": {"theme": "system", "text_size": 100}},
+            "check_key": {"error": error},
+        },
+        [],
+    )
+    page.goto(BOOT)
+
+    page.wait_for_selector("#start-card:not([hidden])", timeout=WAIT_MS)
+
+    assert page.inner_text("#start-code") == "Code: secret_store_unavailable"
+    assert page.url == BOOT

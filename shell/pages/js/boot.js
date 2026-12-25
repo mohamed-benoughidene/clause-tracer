@@ -20,14 +20,28 @@
         ? "Choose a passphrase:"
         : "Passphrase for your reviews:";
     if (!isYesNo) labels[0].textContent = isNew ? "Choose a passphrase:" : "Passphrase for your reviews:";
+    const intro = document.getElementById("passphrase-text");
+    intro.hidden = !isNew;
+    intro.textContent = isNew ? CT_TEXT.passphrase.intro : "";
+    showProblem("");
+    // Hide the waiting card while the dialog is open.
+    document.getElementById("start-card").hidden = true;
     if (!dialog.open) dialog.showModal();
     if (!isYesNo) inputs[0].focus();
+  }
+
+  // The reason Continue can't go on; an empty text hides it.
+  function showProblem(text) {
+    const problem = document.getElementById("passphrase-problem");
+    problem.textContent = text;
+    problem.hidden = text === "";
   }
 
   function answer(result) {
     if (ask === null) return;
     const pending = ask;
     ask = null;
+    showProblem("");
     document.getElementById("passphrase").close();
     window.pywebview.api.answer_ask(pending.id, result);
   }
@@ -35,19 +49,26 @@
   function onOk(event) {
     event.preventDefault();
     if (ask === null) return;
+    showProblem("");
     if (ask.kind === "yes_no") {
       answer({ yes: true });
       return;
     }
     const inputs = document.querySelectorAll("#passphrase input");
     const first = inputs[0].value;
-    if (first === "") return;
+    if (first === "") {
+      showProblem(CT_TEXT.passphrase.empty);
+      return;
+    }
     if (ask.kind === "passphrase") {
       answer({ passphrase: first });
       return;
     }
     const second = inputs[1].value;
-    if (second !== first) return;
+    if (second !== first) {
+      showProblem(CT_TEXT.passphrase.mismatch);
+      return;
+    }
     answer({ first: first, second: second });
   }
 
@@ -82,7 +103,7 @@
 
   // True when the engine is ready, false when it can't start; the reason is then on the page.
   async function watchStart() {
-    const began = Date.now();
+    let began = Date.now();
     for (;;) {
       const start = await window.pywebview.api.start_state();
       if (start.state === "ready") return true;
@@ -91,6 +112,8 @@
         showFailed(start);
         return false;
       }
+      // Time spent in a dialog (a typed passphrase) does not count as waiting.
+      if (ask !== null) began = Date.now();
       const isWaiting = ask === null && Date.now() - began >= WAITING_AFTER_MS;
       if (isWaiting) showStart(CT_TEXT.start.waiting_title, CT_TEXT.start.waiting, "");
       await new Promise(resolve => setTimeout(resolve, WATCH_EVERY_MS));
@@ -103,8 +126,13 @@
     void CT_BRIDGE.startEvents(0);
     if (!(await watchStart())) return;
     await CT_BRIDGE.applySettings();
-    const key = await CT_BRIDGE.call("check_key");
-    window.location.href = key && key.has_key ? "home.html" : "index.html";
+    try {
+      const key = await CT_BRIDGE.call("check_key");
+      window.location.href = key && key.has_key ? "home.html" : "index.html";
+    } catch (error) {
+      // Never leave the first page blank: say why it stopped.
+      showFailed({ code: String(error.code || "internal"), reason: "" });
+    }
   }
 
   CT_BRIDGE.onEvent("ask_passphrase", event => open(event.ask_id, "passphrase", ""));

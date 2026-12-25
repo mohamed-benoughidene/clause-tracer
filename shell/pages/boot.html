@@ -12,10 +12,12 @@
     <form method="dialog">
       <div class="dialog-body">
         <h2 class="h2" id="passphrase-title">Passphrase for your reviews:</h2>
+        <p class="muted" id="passphrase-text" hidden></p>
         <div class="field"><label for="passphrase-first">Choose a passphrase:</label><input class="input" id="passphrase-first" type="password" autocomplete="off"></div>
         <div class="field"><label for="passphrase-second">Type the passphrase again:</label><input class="input" id="passphrase-second" type="password" autocomplete="off"></div>
+        <p id="passphrase-problem" role="alert" hidden></p>
       </div>
-      <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok">Continue</button></div>
+      <div class="dialog-foot"><button class="btn" type="button" value="cancel">Cancel</button><button class="btn btn-primary" type="submit" value="ok">Continue</button></div>
     </form>
   </dialog>
 

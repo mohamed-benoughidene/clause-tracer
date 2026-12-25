@@ -749,3 +749,16 @@ def test_key_check_with_no_network_check_function_is_null(tmp_path: Path) -> Non
     with _key_context(tmp_path) as context:
         set_key(context, {"key": CANARY_KEY})
         assert check_key(context, {}) == {"has_key": True, "accepted": None}
+
+
+def test_check_key_without_a_connection_still_says_there_is_a_key(tmp_path: Path) -> None:
+    from clause_tracer.cli.commands import save_key
+    from clause_tracer.cli.serve.handlers_data import check_key
+    from clause_tracer.core import NetworkUnavailableError
+
+    def offline(key: str) -> bool:
+        raise NetworkUnavailableError({"step": "key_check"})
+
+    with _key_context(tmp_path, offline) as context:
+        save_key(context.env, context.engine, CANARY_KEY)
+        assert check_key(context, {}) == {"has_key": True, "accepted": None}

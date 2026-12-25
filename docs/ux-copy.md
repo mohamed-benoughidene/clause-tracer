@@ -800,6 +800,9 @@ The page shows only the logo while the app starts. It shows a card when the star
 | `config` | The settings file isn't usable. Fix it or remove it, then close Clause Tracer and open it again. |
 | Any other code | Clause Tracer stopped while it was starting. Your saved reviews are safe. Close it and open it again. If it stops again, report the code below on GitHub. |
 | Code line, under every failure | Code: [code] |
+| Passphrase dialog, a new passphrase | This computer has no password store, so a passphrase keeps your reviews safe. If you forget it, your reviews can't be opened again. |
+| Passphrase dialog, nothing typed | The passphrase is empty. |
+| Passphrase dialog, the two differ | The two passphrases don't match. |
 
 ## 5. Localisation notes
 

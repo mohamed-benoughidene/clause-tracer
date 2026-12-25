@@ -558,4 +558,4 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 25 Dec 2026 | S12C-M1-T5 | The passphrase dialog also warns about a forgotten passphrase, says why Continue can't go on, and takes Enter as Continue. The first page shows a failure after the start. `check_key` gives `accepted` null when OpenRouter can't be reached | The code review of the milestone found that the app could not start offline with a saved key, and that Enter cancelled the passphrase. The words are those of the command line | Yes |

@@ -117,3 +117,71 @@ def test_escape_answers_the_ask_as_cancelled(page: Page, fake: Any, name: str) -
 
     assert page.evaluate("() => window.__answers") == [["a1", {"cancelled": True}]]
     assert not page.evaluate("() => document.getElementById('passphrase').open")
+
+
+WARNING = (
+    "This computer has no password store, so a passphrase keeps your reviews safe. "
+    "If you forget it, your reviews can't be opened again."
+)
+
+
+@pytest.mark.parametrize("name", PAGE_NAMES)
+def test_enter_answers_with_the_passphrase(page: Page, fake: Any, name: str) -> None:
+    _open(page, fake, name)
+    page.evaluate("() => window.__asks.ask_passphrase({ask_id: 'a1'})")
+    page.fill("#passphrase-first", "typed-words")
+
+    page.press("#passphrase-first", "Enter")
+
+    assert page.evaluate("() => window.__answers") == [["a1", {"passphrase": "typed-words"}]]
+
+
+@pytest.mark.parametrize("name", PAGE_NAMES)
+def test_a_new_passphrase_warns_about_forgetting_it(page: Page, fake: Any, name: str) -> None:
+    _open(page, fake, name)
+    page.evaluate("() => window.__asks.ask_new_passphrase({ask_id: 'a1'})")
+
+    assert page.locator("#passphrase-text").is_visible()
+    assert page.inner_text("#passphrase-text") == WARNING
+
+    page.keyboard.press("Escape")
+    page.evaluate("() => window.__asks.ask_passphrase({ask_id: 'a2'})")
+
+    assert page.locator("#passphrase-text").is_hidden()
+
+
+@pytest.mark.parametrize("name", PAGE_NAMES)
+def test_an_empty_passphrase_says_so(page: Page, fake: Any, name: str) -> None:
+    _open(page, fake, name)
+    page.evaluate("() => window.__asks.ask_passphrase({ask_id: 'a1'})")
+
+    page.locator("#passphrase .dialog-foot button").nth(1).click()
+
+    assert page.evaluate("() => window.__answers") == []
+    assert page.inner_text("#passphrase-problem") == "The passphrase is empty."
+    assert page.evaluate("() => document.getElementById('passphrase-problem').hidden") is False
+
+    page.fill("#passphrase-first", "abc")
+    page.locator("#passphrase .dialog-foot button").nth(1).click()
+
+    assert page.evaluate("() => window.__answers") == [["a1", {"passphrase": "abc"}]]
+    assert page.evaluate("() => document.getElementById('passphrase-problem').hidden") is True
+
+
+@pytest.mark.parametrize("name", PAGE_NAMES)
+def test_different_passphrases_say_so(page: Page, fake: Any, name: str) -> None:
+    _open(page, fake, name)
+    page.evaluate("() => window.__asks.ask_new_passphrase({ask_id: 'a1'})")
+    page.fill("#passphrase-first", "abc")
+    page.fill("#passphrase-second", "abd")
+
+    page.locator("#passphrase .dialog-foot button").nth(1).click()
+
+    assert page.evaluate("() => window.__answers") == []
+    assert page.inner_text("#passphrase-problem") == "The two passphrases don't match."
+
+    page.fill("#passphrase-second", "abc")
+    page.locator("#passphrase .dialog-foot button").nth(1).click()
+
+    assert page.evaluate("() => window.__answers") == [["a1", {"first": "abc", "second": "abc"}]]
+    assert page.evaluate("() => document.getElementById('passphrase-problem').hidden") is True

@@ -172,4 +172,9 @@ window.CT_TEXT = {
     key_empty: "Paste your key first. It starts with sk-or-.",
     key_rejected: "OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-.",
   },
+  passphrase: {
+    intro: "This computer has no password store, so a passphrase keeps your reviews safe. If you forget it, your reviews can't be opened again.",
+    empty: "The passphrase is empty.",
+    mismatch: "The two passphrases don't match.",
+  },
 };
