@@ -12,7 +12,7 @@ Two final jobs read the files. `check` runs on `ubuntu-latest` and is the requir
 
 Windows measures coverage only on pushes to `main`, because coverage makes the tests more than twice as slow. Every test still runs on pull requests. A new push to a pull request stops the old run of that pull request. Each job stops after 75 minutes, and pytest prints the stack of any test that runs longer than 5 minutes. Both systems set `PYTEST_ADDOPTS=-vv`, so the log names each test before it runs.
 
-A nightly job, `.github/workflows/nightly.yml`, runs `uv run pytest -q` on `ubuntu-latest` with `HYPOTHESIS_PROFILE=nightly`, so the property tests run 2,000 examples. It starts at 00:00 UTC (01:00 in Algeria), its limit is 90 minutes, and `workflow_dispatch` starts it by hand.
+A nightly job, `.github/workflows/nightly.yml`, runs `uv run pytest -q` on `ubuntu-latest` with `HYPOTHESIS_PROFILE=nightly`, so the property tests run 2,000 examples. It installs Chromium and WebKit first, for the page tests. It starts at 00:00 UTC (01:00 in Algeria), its limit is 90 minutes, and `workflow_dispatch` starts it by hand.
 
 | File | What it is |
 | --- | --- |
