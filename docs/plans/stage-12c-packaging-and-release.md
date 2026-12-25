@@ -243,7 +243,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S1, D2. A personal text is never in a refusal or the log.
   - **Depends on:** S12C-M4-T2
 
-- [ ] **S12C-M4-T4: the Contract check screen**
+- [x] **S12C-M4-T4: the Contract check screen**
   - **Build:** split at a word (a click, or the arrow keys, then S), merge (the button, M, or a drag onto the next box), Undo for each change, the card "One box looks cut", "Show me" for hidden text, and the Schedules row. A heading shows once. `CT_LIVE.indexes` turns the engine's offsets into positions in a JavaScript string, because an emoji counts as one in the engine and as two on the page.
   - **Files:** `shell/pages/contract-check.html`, `shell/pages/js/contract-check.js`, `shell/pages/js/live.js`, `shell/page_tests/test_contract_check.py`, `shell/page_tests/test_check_fixes.py`, `docs/ux-copy.md`.
   - **Tests first:** `test_check_fixes.py` (the real engine) and the three new tests of `test_contract_check.py`.
