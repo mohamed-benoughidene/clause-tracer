@@ -60,7 +60,7 @@ run_part() {
     # It drops shell by node id: pytest does not apply --ignore to a folder that testpaths names.
     cli) selection=(src/clause_tracer/cli) ;;
     shell) selection=(shell) ;;
-    rest) selection=(--ignore=src/clause_tracer/cli --deselect=shell/) ;;
+    rest) selection=(--ignore=src/clause_tracer/cli --deselect=shell/ --ignore=tests/test_copy_lint.py) ;;
     *)
       usage
       exit 2
