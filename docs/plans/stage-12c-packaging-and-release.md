@@ -43,7 +43,7 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 ## 4. Checks before starting
 
 - [ ] `for p in docs/plans/stage-12c-code/S12C-M1-*.patch; do git apply --check "$p" || break; git apply "$p"; done` works on a scratch copy of `main`. If a patch does not apply, stop and tell the planner.
-- [ ] The owner has said yes to the words of questions 1 and 2 in part 6.
+- [ ] Part 6 has the owner's answer to each question of the milestone that starts.
 - [x] The build, the installer and the checks of M1 to M3 ran on GitHub before the plan was written (branch `spike/packaging-real-app`, never merged).
 
 ## 5. Milestones and tasks
@@ -57,7 +57,7 @@ Eight milestones, not the two to six that the README asks for: the window items 
 3. Take the tests back (`git apply -R` with the same words), then apply the whole patch: `git apply docs/plans/stage-12c-code/<task id>.patch`.
 4. Run the "Done when" commands, then commit the task.
 
-The patches of one milestone apply in the order of the task numbers. Never edit a patch, and never retype its code. When a patch does not apply, because a file changed on `main` after the plan was written, stop and tell the planner. `uv.lock` is in no patch: the task says when to run `.venv/bin/uv lock`.
+The patches of one milestone apply in the order of the task numbers. `git apply` may warn about white space; that is no fault. Never edit a patch, and never retype its code. When a patch does not apply, because a file changed on `main` after the plan was written, stop and tell the planner. `uv.lock` is in no patch: the task says when to run `.venv/bin/uv lock`.
 
 ### M1: One program that starts itself
 
@@ -314,7 +314,7 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 
 - [ ] **S12C-M5-T5: why notes in the engine**
   - **Build:** `save_playbook`, `check_playbook` and `get_playbook` carry the note of a position. `export_playbook` never writes one. An import is compared with the stored playbooks without their notes, so an exported playbook that comes back is found again. `without_why_notes` in `core` is the one rule for that, and for the banner.
-  - **Files:** `core/playbook_checks.py`, `core/__init__.py`, `core/README.md`, `cli/playbook_file.py`, `cli/README.md`, `cli/words.py`, `cli/serve/handlers_data.py`, `handlers_view.py`, `shell/pages/js/words.js`, `docs/ux-copy.md`, and their tests.
+  - **Files:** `core/playbook_checks.py`, `core/__init__.py`, `core/README.md`, `cli/playbook_file.py`, `cli/commands.py`, `cli/rerun.py`, `cli/README.md`, `cli/words.py`, `cli/serve/handlers_data.py`, `handlers_view.py`, `shell/pages/js/words.js`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `test_a_why_note_is_saved_and_never_exported`, `test_an_import_with_a_why_note_is_refused`, `test_a_changed_why_note_gives_no_banner`.
   - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/core src/clause_tracer/cli/serve/tests/test_handlers_data.py src/clause_tracer/cli/serve/tests/test_handlers_view.py src/clause_tracer/cli/tests/test_playbook_file.py -q` shows no failure.
   - **Rules:** Constitution T1; Spec 4.1.
@@ -450,7 +450,7 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 
 - [ ] **S12C-M8-T1: the licences**
   - **Build:** `installer/licences.py` finds the package of every file in the app, checks its licence, and writes the list into `licences.html` and each text into the folder `licences/` of the app. The page is reached from Help; a link to a source opens after the usual warning. It also writes the SBOM of the system into `dist/`. `clause-tracer.spec` calls it, drops ReportLab's fonts, and looks for Microsoft's files only in Windows. `check_app.py` checks the result in the built app.
-  - **Files:** `installer/licences.py`, `installer/licences/`, `clause-tracer.spec`, `check_app.py`, `scripts/check_licences.py`, `scripts/copy_lint_allow.txt`, `shell/pages/licences.html`, `shell/pages/js/licences.js`, `help.html` and the same two pages of `prototype/`, `docs/spec.md`, `docs/ux-copy.md` 4.18, and their tests.
+  - **Files:** `installer/licences.py`, `installer/licences/`, `clause-tracer.spec`, `check_app.py`, `scripts/check_licences.py`, `scripts/copy_lint_allow.txt`, `shell/pages/licences.html`, `shell/pages/js/licences.js`, `help.html`, the same two pages and `states.html` of `prototype/`, `docs/spec.md`, `docs/ux-copy.md` 4.18, and their tests.
   - **Tests first:** `installer/tests/test_licences.py`; `shell/page_tests/test_licences_page.py`; two rows in `tests/test_check_licences.py`; `licences.html` in `test_inert.py`.
   - **Done when:** `.venv/bin/uv run pytest installer tests/test_check_licences.py tests/test_shell_pages.py shell/page_tests/test_licences_page.py shell/page_tests/test_help.py -q` shows no failure, and in the workflow `package` the line "every licence is on the page" says PASS on both systems.
   - **Rules:** [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md); [ADR 0007](../adr/0007-document-reading-stack.md). The owner must have said yes to the words (question 6) and to the two licences (question 9).
@@ -512,7 +512,7 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
   - **Depends on:** S12C-M8-T6
 
 - [ ] **S12C-M8-T8: close the stage**
-  - **Build:** follow "When the stage is done" in [the README](README.md).
+  - **Build:** follow "When the stage is done" in [the README](README.md). Write the measured size, start time and memory into the action items that ask for them ([ADR 0008](../adr/0008-personal-data-detection-bundle.md) item 4, [ADR 0009](../adr/0009-desktop-shell-protocol-and-packaging.md) item 4, [ADR 0017](../adr/0017-language-detection-with-lingua.md)); the numbers are in [the research report](../../reports/Stage%2012c%20packaging%20and%20release%20research.md). Leave these points on the README's list, because this stage does not close them: a real Ubuntu or Mint desktop session, list levels and tables of Word files, the compact navigation for big text, and the reply of the AI Act Service Desk.
   - **Files:** this plan, `AGENTS.md`, `README.md`, `docs/plans/README.md`, `docs/testing-strategy.md` section 13.
   - **Tests first:** none.
   - **Done when:** every box of part 7 is ticked, and the owner was told.
