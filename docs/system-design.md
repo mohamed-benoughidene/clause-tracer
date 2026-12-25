@@ -618,7 +618,7 @@ The source is public, so nothing technical stops a copy, and hiding the shipped 
 | Step | Decision | Record |
 | --- | --- | --- |
 | Freeze the Python engine and shell | PyInstaller, one-folder build (one-file builds unpack on every start) | [ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md) |
-| Windows installer | Inno Setup, scripted on GitHub's Windows runner, with the WebView2 bootstrapper | ADR 0009 |
+| Windows installer | Inno Setup, scripted on GitHub's Windows runner. It checks for WebView2 and links to Microsoft's page if it is missing (owner, 25 Dec 2026) | ADR 0009 |
 | Linux package | A `.deb` on GitHub Releases, with WebKitGTK as a system dependency, plus a plain `tar.gz` for Fedora. A trial build confirmed it on 13 Nov 2026. One Linux build, made on Ubuntu 24.04, with one `Depends:` line (the `t64` names) | ADR 0009 |
 | Personal-data model | Bundled in the installer, never downloaded on first run | [ADR 0008](adr/0008-personal-data-detection-bundle.md) |
 | Signing | Unsigned at first, with published checksums. An individual certificate later | ADR 0009 |

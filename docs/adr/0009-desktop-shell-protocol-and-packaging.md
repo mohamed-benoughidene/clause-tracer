@@ -15,7 +15,7 @@ The project owner accepted the following on 12 Nov 2026. It replaces Spec 13's "
 - **Shell.** pywebview 6.x, reusing the HTML prototype. The Qt backend stays as a Linux escape hatch only.
 - **UI to Python.** The UI calls `window.pywebview.api`, a narrow Python `js_api` facade.
 - **Engine.** The facade spawns the same frozen executable with a `serve --stdio` sub-command. They exchange newline-delimited JSON carrying `protocol_version`. Cancel is a message, then terminate after a timeout. The child exits at end-of-file on stdin; on Windows, a Job Object with kill-on-close also guards it.
-- **Packaging.** PyInstaller one-dir. Inno Setup on GitHub's `windows-latest` runner, carrying or fetching the WebView2 bootstrapper.
+- **Packaging.** PyInstaller one-dir. Inno Setup on GitHub's `windows-latest` runner, carrying or fetching the WebView2 bootstrapper (replaced on 25 Dec 2026: the installer only checks for WebView2, see the last amendment).
 - **Signing.** Release unsigned first, with published checksums. Then buy an individual OV certificate (about $99 a year) if the developer is outside the US and Canada.
 - **Windows testing.** Build, silently install and drive the real WebView2 window in CI with Playwright for Python over CDP. A Windows 11 Enterprise 90-day evaluation VM under QEMU/KVM covers the manual SmartScreen and installer look.
 - **Front-end tests.** pytest and Playwright for Python against the static pages with a fake `window.pywebview.api`, in Chromium and WebKit. One real-app smoke test under Xvfb on Linux.
@@ -231,3 +231,7 @@ The `Depends:` line of the real app differs from the trial line above. The curre
 ## Amendment (25 Dec 2026): the oldest supported Windows
 
 The owner decided on 25 Dec 2026 that version 1 supports **Windows 11 only**. The installer refuses an older version and says why (Inno Setup `MinVersion=10.0.22000`). The reasons: the evaluation machine above is Windows 11, and the CI machine is a server edition, so nothing in the plan can prove Windows 10. Microsoft ended normal support for Windows 10 on 14 Oct 2025. Windows 10 22H2 can be added later if a machine to test it on becomes available.
+
+## Amendment (25 Dec 2026): the installer only checks for WebView2
+
+The owner decided on 25 Dec 2026 that the installer neither carries nor downloads the WebView2 bootstrapper. It checks the two registry values that Microsoft documents. If WebView2 is missing, it says so, shows a link to Microsoft's download page and stops. Windows 11 includes WebView2, so this is rare, and the installer never contacts another host itself (Spec 8.1).
