@@ -80,7 +80,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0009 (the shell and the engine share only the protocol).
   - **Depends on:** None
 
-- [ ] **S12C-M1-T2: saved replies that fit the real detector**
+- [x] **S12C-M1-T2: saved replies that fit the real detector**
   - **Build:** The real detector hides "this Agreement" in 7.1 and 9.1 as `⟦Company 1⟧`, so two of the stage 8 replies quote words the app never sent. `scripts/record_packaged_replies.py` has `packaged_bodies() -> dict[str, str]` and `record_packaged(output_path: Path = PACKAGED_REPLAY_PATH) -> frozenset[str]`; it runs the sample with `PresidioDetector` and writes `tests/fixtures/packaged/replay.json`. `record_stage8_fixtures.py` gets `write_replay(replay, output_path)`, used by both. `sample_recordings(path: Path = REPLAY)` and the new `PACKAGED_REPLAY` are in `sample_replies.py`. `make_saved_replies.py` takes `--packaged`.
   - **Files:** the commit shows them. The two bodies in `tests/fixtures/packaged/bodies/` are part of the commit.
   - **Tests first:** in `tests/test_record_packaged_replies.py`: `test_only_two_replies_differ_and_only_in_the_placeholder` and `test_the_committed_file_is_what_the_recorder_writes` (marked `real_model`).

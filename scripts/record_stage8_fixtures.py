@@ -91,6 +91,16 @@ class RecordingClient:
         return dict(self._recordings)
 
 
+def write_replay(replay: Mapping[str, str], output_path: Path) -> None:
+    """Write a replay file: sorted keys, two-space indent, one newline at the end."""
+
+    output_path.write_text(
+        json.dumps(replay, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
 def record(bodies_dir: Path = BODIES_DIR, output_path: Path = REPLAY_PATH) -> frozenset[str]:
     """Run the sample through the pipeline and write the replay file.
 
@@ -128,11 +138,7 @@ def record(bodies_dir: Path = BODIES_DIR, output_path: Path = REPLAY_PATH) -> fr
     unused = client.unused()
     if unused:
         raise AssertionError(f"bodies never used: {sorted(unused)}")
-    output_path.write_text(
-        json.dumps(client.replay(), indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+    write_replay(client.replay(), output_path)
     return client.used()
 
 
