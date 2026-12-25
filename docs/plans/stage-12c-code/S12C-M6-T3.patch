@@ -1,0 +1,290 @@
+diff --git a/shell/page_tests/test_practice_review.py b/shell/page_tests/test_practice_review.py
+new file mode 100644
+index 0000000..1e6e312
+--- /dev/null
++++ b/shell/page_tests/test_practice_review.py
+@@ -0,0 +1,72 @@
++"""The practice review in the window, on the real engine with sending closed (S12C-M6-T3)."""
++
++import sys
++from collections.abc import Iterator
++from pathlib import Path
++
++import pytest
++from playwright.sync_api import Page, expect
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE))
++
++from real_api import install  # noqa: E402
++
++PAGES = HERE.parent / "pages"
++
++
++@pytest.fixture(autouse=True)
++def engine(page: Page, tmp_path: Path) -> Iterator[None]:
++    client = install(page, tmp_path / "engine", tmp_path / "none.txt", tmp_path / "none.pdf")
++    yield
++    client.close()
++
++
++def _open(page: Page) -> None:
++    page.goto((PAGES / "index.html").as_uri())
++    page.click(".first-action a")
++    page.wait_for_url("**/review.html?review=" + "0" * 32)
++    expect(page.locator("#review-name")).to_have_text("Practice review")
++
++
++def test_the_wrong_label_is_found_and_fixed(page: Page) -> None:
++    _open(page)
++    expect(page.locator("#banner-practice")).to_be_visible()
++    expect(page.locator("#banner-playbook-changed")).to_be_hidden()
++    expect(page.locator("#list-preferred")).to_contain_text("My liability is capped")
++
++    page.click('.label-list li[data-pid="10"]')
++    title = "Practice review · Position 10 · My liability is capped"
++    expect(page.locator("#detail-title")).to_have_text(title)
++    body = page.locator("#detail-body")
++    expect(body).to_contain_text("You found it. This label was wrong: § 11.1")
++    expect(body.locator("blockquote")).to_contain_text("is unlimited")
++    expect(body).not_to_contain_text("names no other document")
++
++    page.click("#fix-planted")
++    expect(page.locator("#fix-planted")).to_have_count(0)
++    page.reload()
++    expect(page.locator("#title-pie")).to_be_visible()
++    page.click('.label-list li[data-pid="10"]')
++    expect(page.locator("#detail-body")).to_contain_text("You found it.")
++    expect(page.locator("#fix-planted")).to_have_count(0)
++
++
++def test_the_practice_review_offers_no_ai(page: Page) -> None:
++    _open(page)
++    page.click("#more")
++    expect(page.locator("#menu-start-over")).to_be_visible()
++    expect(page.locator("#menu-rerun")).to_be_hidden()
++    page.keyboard.press("Escape")
++
++    page.click('.label-list li[data-pid="1"]')
++    page.click("#rewrite-clause")
++    expect(page.locator("#rw-text")).to_be_visible()
++    expect(page.locator("#rw-by-ai")).to_be_hidden()
++
++
++def test_home_lists_it_like_any_review(page: Page) -> None:
++    _open(page)
++    page.goto((PAGES / "home.html").as_uri())
++
++    expect(page.locator("tbody td.name")).to_have_text("Practice review")
+diff --git a/shell/pages/js/output.js b/shell/pages/js/output.js
+index 81db0e3..5f9663e 100644
+--- a/shell/pages/js/output.js
++++ b/shell/pages/js/output.js
+@@ -362,6 +362,8 @@
+   async function load() {
+     const view = await call("get_review_view", { review_id: reviewId });
+     state.view = (view && view.view) || {};
++    // The practice review never uses the AI.
++    byId("rewrite-ai").hidden = Boolean(state.view.practice);
+     const review = await call("get_review", { review_id: reviewId });
+     state.reviewName = (((review || {}).review || {}).row || {}).name || "";
+     byId("report-name").textContent = state.reviewName;
+diff --git a/shell/pages/js/review.js b/shell/pages/js/review.js
+index fc3f592..fb06d7f 100644
+--- a/shell/pages/js/review.js
++++ b/shell/pages/js/review.js
+@@ -32,7 +32,8 @@
+   ];
+   const ZOOMS = [100, 125, 150];
+   const PIE_CIRCUIT = 21.99;
+-  const reviewId = new URLSearchParams(window.location.search).get("review");
++  const query = new URLSearchParams(window.location.search);
++  let reviewId = query.get("review");
+   const state = {
+     review: null,
+     view: null,
+@@ -571,7 +572,86 @@
+     return paragraph;
+   }
+ 
++  // The practice review: the one label that is wrong on purpose, or null (Spec 14.1, screen 1).
++  function plantedFor(positionId) {
++    const practice = state.view.practice;
++    return practice && practice.position_id === positionId ? practice : null;
++  }
++
++  function stampElement(level, pencilled) {
++    const stamp = make("span", "stamp " + (SHORT[level] || ""));
++    if (pencilled) stamp.classList.add("pencilled");
++    const mark = make("span", "mark");
++    if (ICONS[level]) mark.append(svgIcon(ICONS[level], null));
++    const word = make("span", "word");
++    word.textContent = LEVEL_WORD[level] || level;
++    stamp.append(mark, word);
++    return stamp;
++  }
++
++  // The answer takes the place of the panel, so the made-up reason is never shown as a real one.
++  function drawAnswer(position, planted) {
++    const text = CT_TEXT.review.practice;
++    byId("detail-title").textContent = text.title
++      .replace("[id]", position.position_id)
++      .replace("[topic]", position.topic || "");
++    const card = make("div", "detail-card");
++    const found = make("p", "note");
++    found.textContent = text.found;
++    const always = make("p", "small muted");
++    always.textContent = text.always_read;
++    const evidence = (position.evidence || [])[0];
++    const line = make("p", "small faint");
++    const quote = make("blockquote", "quote walk");
++    if (evidence) {
++      const readText = state.review.derived.read.text || "";
++      line.textContent = clauseTitle(clauseOf(evidence.clause_id));
++      quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
++    }
++    const yours = make("p", "small muted");
++    yours.textContent = text.your_position;
++    card.append(found, always, line, quote, yours);
++
++    const labels = make("div", "row answer-labels");
++    for (const [name, stamp] of [
++      [text.tool_label, stampElement(position.level, position.pencilled)],
++      [text.should_be, stampElement(planted.should_be, false)],
++    ]) {
++      const part = make("div", "stack");
++      const title = make("span", "small faint");
++      title.textContent = name;
++      part.append(title, stamp);
++      labels.append(part);
++    }
++
++    const actions = make("div", "stack");
++    const isFixed = Boolean(position.check && position.check.your_label === planted.should_be);
++    if (!isFixed) {
++      const fix = make("button", "btn btn-primary btn-block");
++      fix.type = "button";
++      fix.id = "fix-planted";
++      fix.textContent = text.fix;
++      fix.addEventListener("click", async () => {
++        await decideLabel("changed", planted.should_be);
++        CT_LIVE.toast(text.fixed);
++      });
++      actions.append(fix);
++    }
++    const back = make("button", "btn btn-block");
++    back.type = "button";
++    back.textContent = text.back;
++    back.addEventListener("click", closePanel);
++    actions.append(back);
++    byId("detail-body").replaceChildren(card, labels, actions);
++  }
++
+   async function drawPanel(position) {
++    const planted = plantedFor(position.position_id);
++    if (planted) {
++      state.draws += 1;
++      drawAnswer(position, planted);
++      return;
++    }
+     state.draws += 1;
+     const draw = state.draws;
+     const positionId = position.position_id;
+@@ -614,14 +694,7 @@
+     for (const part of unknown) card.append(partElement(part.part, part.text));
+ 
+     const stampRow = make("div", "row");
+-    const stamp = make("span", "stamp " + (SHORT[position.level] || ""));
+-    if (position.pencilled) stamp.classList.add("pencilled");
+-    const mark = make("span", "mark");
+-    if (ICONS[position.level]) mark.append(svgIcon(ICONS[position.level], null));
+-    const word = make("span", "word");
+-    word.textContent = LEVEL_WORD[position.level] || position.level;
+-    stamp.append(mark, word);
+-    stampRow.append(stamp);
++    stampRow.append(stampElement(position.level, position.pencilled));
+     if (position.pencilled) {
+       const pencil = make("p", "small muted");
+       pencil.textContent = "AI judgment";
+@@ -890,7 +963,11 @@
+       .map(position => position.position_id + " " + (position.topic || ""))
+       .join(", ");
+     clearRewriteResult();
+-    if (text === undefined) writeWithAi();
++    // The practice review never uses the AI, so there is only one way to write.
++    const byAi = !state.view.practice;
++    byId("rw-by-ai").hidden = !byAi;
++    if (text === undefined && byAi) writeWithAi();
++    else if (text === undefined) writeByHand(clauseText(clauseId));
+     else writeByHand(text);
+     byId("rewrite").showModal();
+   }
+@@ -1110,7 +1187,9 @@
+     const output = byId("output-button");
+     output.hidden = !done;
+     if (done) output.setAttribute("href", "output.html?review=" + reviewId);
+-    setState("playbook-changed", Boolean(state.view.banner === "playbook_changed"));
++    setState("playbook-changed", state.view.banner === "playbook_changed");
++    setState("sample", state.view.banner === "practice");
++    byId("menu-rerun").hidden = state.view.banner === "practice";
+   }
+ 
+   function buildMenu() {
+@@ -1196,6 +1275,11 @@
+     await CT_BRIDGE.applySettings();
+     await CT_BRIDGE.ready();
+     try {
++      if (reviewId === null) {
++        const answer = await CT_BRIDGE.call("open_practice_review");
++        reviewId = String(answer.review_id);
++        history.replaceState(null, "", "review.html?review=" + reviewId);
++      }
+       await load();
+     } catch (error) {
+       window.location.href =
+@@ -1250,7 +1334,9 @@
+   });
+   buildMenu();
+ 
+-  if (reviewId === null || !REVIEW_ID.test(reviewId)) {
++  const isPracticeLink = reviewId === null && query.has("sample");
++  const isReviewLink = reviewId !== null && REVIEW_ID.test(reviewId);
++  if (!isPracticeLink && !isReviewLink) {
+     window.location.href = "error.html?code=unknown";
+   } else {
+     void main();
+diff --git a/shell/pages/js/words.js b/shell/pages/js/words.js
+index f871b5e..033b833 100644
+--- a/shell/pages/js/words.js
++++ b/shell/pages/js/words.js
+@@ -132,6 +132,18 @@ window.CT_TEXT = {
+   // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
+   new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
+   review: {
++    // The answer card of the practice review (ux-copy 4.7, "Practice answer").
++    practice: {
++      title: "Practice review \u00b7 Position [id] \u00b7 [topic]",
++      found: "You found it. This label was wrong: \u00a7 11.1 says your liability is unlimited, so it should be Walk-away, not Preferred. With no cap you could owe far more than the whole fee.",
++      always_read: "Real reviews can be wrong too, so always read the clause.",
++      your_position: "Your position: your liability is capped at the fees paid",
++      tool_label: "Tool label",
++      should_be: "It should be",
++      fix: "Change it to Walk-away",
++      back: "Back to the practice review",
++      fixed: "Changed to Walk-away.",
++    },
+     suggestion_gone: "This new wording was lost. Rewrite the clause again.",
+     checked: "[n] of [total] positions checked",
+     rewrite_reasons: {
+diff --git a/shell/pages/review.html b/shell/pages/review.html
+index 3c77291..3d8d50a 100644
+--- a/shell/pages/review.html
++++ b/shell/pages/review.html
+@@ -56,6 +56,7 @@
+     <a class="btn btn-primary btn-sm" id="output-button" href="#" hidden>Output<svg class="icon"><use href="#i-arrow-right"/></svg></a>
+   </header>
+   <div class="review-banners">
++    <div class="banner" data-state="sample" id="banner-practice"><svg class="icon"><use href="#i-book"/></svg><strong>Practice review</strong><span class="note-s">One label here is wrong on purpose. Find it, open it and fix it. Real reviews work the same way.</span><span class="spacer"></span><a class="btn btn-sm btn-primary" href="new-review.html">Start a real review</a></div>
+     <div class="banner" data-state="playbook-changed" id="banner-playbook-changed"><svg class="icon"><use href="#i-refresh"/></svg><span>Your playbook changed after this review ran. The labels use the old limits.</span><span class="spacer"></span><button class="btn btn-sm" type="button" id="banner-rerun">Re-run</button></div>
+   </div>
+   <div class="review-body">

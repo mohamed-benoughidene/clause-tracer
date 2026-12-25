@@ -332,7 +332,49 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 
 **Result:** The practice review opens with no key and no network. **Depends on:** M1.
 
-Tasks not written yet.
+#### Decisions used by milestone 6
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| The practice review is in 12c: position 10, § 11.1, shown Preferred, must be Walk-away | Owner, 25 Dec 2026 | Part 1; `docs/ux-copy.md` |
+| Its results are stored in the package, not replayed. Opening it needs no AI service, no key and no wait | Planner, 25 Dec 2026; for the owner (question 4) | S12C-M6-T1 |
+| It is a normal review with a fixed id. Home shows it as "Practice review", auto-delete removes it, and it can be opened again | Planner, 25 Dec 2026; for the owner (question 4) | S12C-M6-T1 |
+| The wrong label comes from one wrong AI reply in the data file. No code sets a wrong label, and `scripts/record_practice_review.py` says so | Planner, 25 Dec 2026 | S12C-M6-T1 |
+| No AI call is ever made for it, also when sending is open and a key is saved. Output works, without "Rewrite with AI" | Planner, 25 Dec 2026 | S12C-M6-T2 |
+| The answer card takes the place of the panel of position 10, also after the fix | Planner, from the deck, 25 Dec 2026 | S12C-M6-T3 |
+| A stored practice review from an older version may refuse a typed wording after an update. "Start over" makes a new one | Planner, 25 Dec 2026 | This table |
+
+- [ ] **S12C-M6-T1: the practice review and its data**
+  - **Build:** `cli/practice.py`: `open_practice` stores the review once, and `refuse_practice` gives `practice_no_ai`. `practice_review/results.json` holds the ready-made records, and `scripts/record_practice_review.py` makes that file again with the real detector and written replies. It costs nothing.
+  - **Files:** `cli/practice.py`, `cli/practice_review/contract.txt`, `cli/practice_review/results.json`, `cli/refusals.py`, `cli/words.py`, `cli/README.md`, `scripts/record_practice_review.py`, `scripts/README.md`, `tests/fixtures/practice/bodies/`, `tests/fixtures/README.md`, `docs/ux-copy.md`, and their tests.
+  - **Tests first:** `tests/test_practice_review.py`. Two of its tests need the real model: a new run gives the same file, and an honest reply for position 10 gives Walk-away and changes no other label.
+  - **Done when:** `.venv/bin/uv run pytest tests/test_practice_review.py src/clause_tracer/cli/tests/test_refusals.py -q` shows no failure.
+  - **Rules:** Constitution D1, T1; Spec 6 (code writes no judged label). The contract text is adapted from Dominic Fallows, CC BY-SA 4.0.
+  - **Depends on:** S12C-M5-T6
+
+- [ ] **S12C-M6-T2: the practice review in the engine**
+  - **Build:** the request `open_practice_review` gives its `review_id`. `get_review_view` has the field `practice` (`position_id`, `should_be`, or null) and the banner `practice`. Every path to the AI asks `refuse_practice` first: the step caller, Re-run, both rewrites and the gate of a wording. A typed wording is kept as "Not re-checked". The self-test of the installed app opens the practice review, so the check proves that the data file is in the package.
+  - **Files:** `cli/runner.py`, `cli/rerun.py`, `cli/serve/handlers_user.py`, `handlers_view.py`, `handlers_run.py`, `handlers_write.py`, `handlers_draft.py`, `methods.py`, `cli/serve/README.md`, `shell/clause_tracer_shell/allowed.py`, `selftest.py`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, and their tests.
+  - **Tests first:** `cli/serve/tests/test_practice_review.py`, whose AI client fails the test when it is called; the contract test in `tests/protocol/test_contract_user.py`; the new test of `test_selftest.py`.
+  - **Done when:** `.venv/bin/uv run pytest src/clause_tracer/cli tests/protocol shell/clause_tracer_shell -q` shows no failure.
+  - **Rules:** Constitution S3, S8; Spec 8.4.
+  - **Depends on:** S12C-M6-T1
+
+- [ ] **S12C-M6-T3: the practice review in the window**
+  - **Build:** `review.html?sample` opens it and puts its id in the address. The banner of the deck, the answer card of position 10, and its button "Change it to Walk-away". There is no Re-run and no "Ask AI".
+  - **Files:** `shell/pages/review.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_practice_review.py`.
+  - **Tests first:** `shell/page_tests/test_practice_review.py`, on the real engine.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_practice_review.py shell/page_tests/test_review_panel.py shell/page_tests/test_output_rewrite.py -q` shows no failure, on Chromium and WebKit.
+  - **Rules:** AGENTS.md ("Words on screen", "Red means walk-away").
+  - **Depends on:** S12C-M6-T2
+
+- [ ] **S12C-M6-T4: the key guide and the sample from Help and Settings**
+  - **Build:** "Try a sample contract" and "Open the key guide" in Help, "Open the key guide" in Settings. `index.html?state=key#guide` opens the guide.
+  - **Files:** `shell/pages/help.html`, `settings.html`, `shell/pages/js/index.js`, `shell/page_tests/test_help.py`.
+  - **Tests first:** the tests of `test_help.py`. The old test that said the buttons are not offered is replaced.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_help.py shell/page_tests/test_first_launch.py -q` shows no failure, on Chromium and WebKit.
+  - **Rules:** AGENTS.md ("Words on screen").
+  - **Depends on:** S12C-M6-T3
 
 ### M7: Remove key, delete everything, uninstall
 
@@ -353,7 +395,7 @@ Tasks not written yet.
 | 1 | The words of a start that fails or waits | M1 | Drafted with M1 | | Owner |
 | 2 | The words of the installer's two refusals | M3 | Drafted with M3 | | Owner |
 | 3 | The expected answers for a box that looks cut | M4 | Drafted with M4 | | Owner (Constitution T11) |
-| 4 | Are the results of the practice review stored or replayed, and does it show in Home, auto-delete and Output? | M6 | Settled with M6 | | Planner, then owner |
+| 4 | Are the results of the practice review stored or replayed, and does it show in Home, auto-delete and Output? | M6 | Stored in the package. It shows on Home as "Practice review", auto-delete removes it like any review, and Output works without the AI. | | Planner, then owner |
 | 5 | The words of the uninstaller's question | M7 | Drafted with M7 | | Owner |
 | 6 | The words of the licences page and the download page | M8 | Drafted with M8 | | Owner |
 | 7 | The new words of the Contract check and Privacy check screens | M4 | Drafted with M4 (ux-copy 4.4 and 4.5) | | Owner |

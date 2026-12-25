@@ -37,6 +37,28 @@ index 40b7d86..871e4c2 100644
  
  ## The starter
  
+diff --git a/src/clause_tracer/cli/commands.py b/src/clause_tracer/cli/commands.py
+index 66f896a..2f3aa63 100644
+--- a/src/clause_tracer/cli/commands.py
++++ b/src/clause_tracer/cli/commands.py
+@@ -71,6 +71,7 @@ from clause_tracer.core import (
+     StorageCorruptError,
+     UnreadableFileError,
+     fold_for_matching,
++    without_why_notes,
+ )
+ from clause_tracer.ingest.limits import MAX_FILE_BYTES
+ from clause_tracer.privacy import find_doubts, find_typed, kept_rows
+@@ -625,7 +626,8 @@ def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
+                 schema_version=1,
+                 review_id=review_id,
+                 kind=RawKind.PLAYBOOK_SNAPSHOT,
+-                payload=encode(playbook),
++                # No step reads a note, so the review keeps none.
++                payload=encode(without_why_notes(playbook)),
+                 saved_at=env.clock.now(),
+             )
+         )
 diff --git a/src/clause_tracer/cli/playbook_file.py b/src/clause_tracer/cli/playbook_file.py
 index d56d49c..8c73802 100644
 --- a/src/clause_tracer/cli/playbook_file.py
@@ -77,6 +99,28 @@ index d56d49c..8c73802 100644
      except PlaybookFormatError:
          raise ValueError("this playbook cannot be written as a playbook file") from None
      return result
+diff --git a/src/clause_tracer/cli/rerun.py b/src/clause_tracer/cli/rerun.py
+index f806251..ae0c547 100644
+--- a/src/clause_tracer/cli/rerun.py
++++ b/src/clause_tracer/cli/rerun.py
+@@ -45,6 +45,7 @@ from clause_tracer.core import (
+     ReviewStatus,
+     ReviewStore,
+     positions_same_levels,
++    without_why_notes,
+ )
+ 
+ RERUN_STATUSES: frozenset[ReviewStatus] = frozenset(
+@@ -253,7 +254,8 @@ def _save_snapshot(
+             schema_version=1,
+             review_id=review_id,
+             kind=RawKind.PLAYBOOK_SNAPSHOT,
+-            payload=encode(playbook),
++            # No step reads a note, so the review keeps none.
++            payload=encode(without_why_notes(playbook)),
+             saved_at=now,
+         )
+     )
 diff --git a/src/clause_tracer/cli/serve/handlers_data.py b/src/clause_tracer/cli/serve/handlers_data.py
 index 899988d..0d7c90f 100644
 --- a/src/clause_tracer/cli/serve/handlers_data.py
@@ -248,6 +292,59 @@ index c51c6d1..5bdf277 100644
  def test_banner_is_null_when_they_match(tmp_path: Path) -> None:
      with _view(tmp_path) as (context, review_id):
          view = _get(context, review_id)
+diff --git a/src/clause_tracer/cli/tests/test_command_send.py b/src/clause_tracer/cli/tests/test_command_send.py
+index 497e68e..15b16bf 100644
+--- a/src/clause_tracer/cli/tests/test_command_send.py
++++ b/src/clause_tracer/cli/tests/test_command_send.py
+@@ -44,6 +44,7 @@ from clause_tracer.core import (
+     UnreadableFileError,
+     Wording,
+     WrittenBy,
++    without_why_notes,
+ )
+ from clause_tracer.ingest import read_file
+ 
+@@ -111,7 +112,7 @@ def test_send_runs_to_ready_to_check(tmp_path: Path) -> None:
+         assert row.status is ReviewStatus.READY_TO_CHECK
+         snapshot = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+         assert len(snapshot) == 1
+-        assert snapshot[0].payload == encode(load_starter())
++        assert snapshot[0].payload == encode(without_why_notes(load_starter()))
+         assert engine.store.load_latest_derived(review_id, "anonymise") is not None
+     assert "Review" in _stdout(env) and "is ready to check." in _stdout(env)
+ 
+diff --git a/src/clause_tracer/cli/tests/test_rerun.py b/src/clause_tracer/cli/tests/test_rerun.py
+index cb6f82f..b95b78d 100644
+--- a/src/clause_tracer/cli/tests/test_rerun.py
++++ b/src/clause_tracer/cli/tests/test_rerun.py
+@@ -529,6 +529,27 @@ def test_rerun_keeps_a_scan_failed_flag(tmp_path: Path) -> None:
+     assert saved[0].flags == (SuggestionFlag.SCAN_FAILED,)
+ 
+ 
++def test_a_changed_why_note_makes_no_call_and_is_in_no_snapshot(tmp_path: Path) -> None:
++    client = RerunClient()
++    env, review_id = _reviewed(tmp_path, client)
++    calls = len(client.requests)
++    with open_engine(env) as engine:
++        row = engine.store.load_review(review_id)
++        assert row is not None
++        playbook = engine.store.load_playbook(row.playbook_id)
++        assert playbook is not None
++        noted = dataclasses.replace(playbook.positions[0], why_note="Rent is due monthly.")
++        engine.store.save_playbook(dataclasses.replace(playbook, positions=(noted,)))
++
++    assert rerun(env, review_id=review_id) is ExitCode.OK
++
++    assert len(client.requests) == calls
++    with open_engine(env) as engine:
++        snapshots = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
++    assert len(snapshots) == 2
++    assert all(b"Rent is due monthly." not in one.payload for one in snapshots)
++
++
+ def test_rerun_without_suggestions_makes_no_extra_call(tmp_path: Path) -> None:
+     client = RerunClient()
+     env, review_id = _reviewed(tmp_path, client)
 diff --git a/src/clause_tracer/cli/words.py b/src/clause_tracer/cli/words.py
 index 5acb378..b829d28 100644
 --- a/src/clause_tracer/cli/words.py

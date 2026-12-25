@@ -1,0 +1,533 @@
+diff --git a/docs/system-design.md b/docs/system-design.md
+index d5cb1fe..ec906d5 100644
+--- a/docs/system-design.md
++++ b/docs/system-design.md
+@@ -451,6 +451,7 @@ The requests:
+ | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
+ | `rename_review` | `{"review_id", "name"}` | `{"name"}`, as saved: with no space at its ends |
+ | `mark_warning_read` | `{"review_id", "warning", "name"?}`. `warning` is `hidden_text`, `unloaded_document` (with its `name`) or `unedited_starter` | `{}`. `get_review_view` lists the marks in `read_first.read` |
++| `open_practice_review` | `{}` | `{"review_id"}`. Makes the practice review from its ready-made results when it is not in the store. No AI call is ever made for it: `practice_no_ai`. Only its view has `practice`, with the label that is wrong on purpose and the level it should have |
+ | `rewrite_clause` | `{"review_id", "clause_id", "instruction"?, "confirmed"?}` | `{"result": "rewritten", "suggestion", "new_items": [{"text", "kind"}]}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "new_items"}`. Saves nothing |
+ | `edit_suggestion` | `{"review_id", "clause_id", "text", "confirmed"?}`. `text` is the wording that the user typed | `{"result": "rewritten", ...}` or `{"result": "not_allowed", "reason"}`, as `rewrite_clause`. Saves nothing. With no AI service, the state is `not_rechecked` and nothing is sent |
+ | `use_suggestion` | `{"review_id", "clause_id"}` | `{"suggestion"}`: saves what the last `rewrite_clause` or `edit_suggestion` of this clause made. Refused with `suggestion_gone` when there is none |
+diff --git a/shell/clause_tracer_shell/allowed.py b/shell/clause_tracer_shell/allowed.py
+index c577e48..1ef56f5 100644
+--- a/shell/clause_tracer_shell/allowed.py
++++ b/shell/clause_tracer_shell/allowed.py
+@@ -51,6 +51,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
+     "set_note": (frozenset({"review_id", "position_id", "note"}), _NONE),
+     "mark_read": (frozenset({"review_id", "position_id", "read"}), _NONE),
+     "mark_warning_read": (frozenset({"review_id", "warning"}), frozenset({"name"})),
++    "open_practice_review": (_NONE, _NONE),
+     "rename_review": (frozenset({"review_id", "name"}), _NONE),
+     "rewrite_clause": (
+         frozenset({"review_id", "clause_id"}),
+diff --git a/shell/clause_tracer_shell/selftest.py b/shell/clause_tracer_shell/selftest.py
+index ff164c9..3e60f19 100644
+--- a/shell/clause_tracer_shell/selftest.py
++++ b/shell/clause_tracer_shell/selftest.py
+@@ -4,8 +4,8 @@ Input:   the bridge facade, and the environment: CT_SHELL_SELFTEST_OUT (the resu
+          file) and CT_SHELL_SELFTEST_CONTRACT (the contract to read).
+ Output:  `{"ok": true, "counts": {...}}` in the result file, or `{"ok": false, "error": ...}`.
+ Raises:  nothing: a failed step is written to the result file.
+-Effects: runs a whole review on saved replies, makes two reports beside the result file
+-         and writes that file.
++Effects: opens the practice review, runs a whole review on saved replies, makes two
++         reports beside the result file and writes that file.
+ """
+ 
+ import contextlib
+@@ -81,8 +81,17 @@ def _wait_for_the_end(api: Api, after: int) -> None:
+     raise RuntimeError("the review did not end in time")
+ 
+ 
++def _open_practice(api: Api) -> None:
++    """Open the practice review: its ready-made results must be in the package."""
++    practice_id = _call(api, "open_practice_review", {}).get("review_id")
++    view = _call(api, "get_review_view", {"review_id": practice_id}).get("view")
++    if not isinstance(view, Mapping) or view.get("banner") != "practice":
++        raise RuntimeError("the practice review does not open")
++
++
+ def _journey(api: Api) -> dict[str, object]:
+-    """Run a whole review and make both reports; give the label counts."""
++    """Open the practice review, run a whole review and make both reports; give the label counts."""
++    _open_practice(api)
+     contract = os.environ.get("CT_SHELL_SELFTEST_CONTRACT")
+     if contract is None:
+         raise RuntimeError("CT_SHELL_SELFTEST_CONTRACT is not set")
+diff --git a/shell/clause_tracer_shell/tests/test_selftest.py b/shell/clause_tracer_shell/tests/test_selftest.py
+index 4ca5313..46d6897 100644
+--- a/shell/clause_tracer_shell/tests/test_selftest.py
++++ b/shell/clause_tracer_shell/tests/test_selftest.py
+@@ -13,7 +13,10 @@ from clause_tracer_shell.api import Api
+ class FakeApi:
+     """A stand-in for the bridge facade: it keeps the same shapes as the engine's answers."""
+ 
++    PRACTICE = "0" * 32
++
+     def __init__(self) -> None:
++        self.practice_banner: str | None = "practice"
+         self.calls: list[tuple[str, dict[str, object]]] = []
+         self.started = False
+         self.positions_asked: list[int] = []
+@@ -21,6 +24,10 @@ class FakeApi:
+ 
+     def call(self, method: str, params: dict[str, object]) -> dict[str, Any]:
+         self.calls.append((method, params))
++        if method == "open_practice_review":
++            return {"ok": True, "result": {"review_id": self.PRACTICE}}
++        if method == "get_review_view" and params["review_id"] == self.PRACTICE:
++            return {"ok": True, "result": {"view": {"banner": self.practice_banner}}}
+         if method == "create_draft":
+             path = Path(str(params["path"]))
+             if not path.is_file():
+@@ -75,6 +82,8 @@ def test_selftest_runs_a_whole_review_on_the_fake_engine(tmp_path: Path, monkeyp
+     assert _result(tmp_path) == {"ok": True, "counts": {"acceptable": 2}}
+     methods = [method for method, _params in api.calls]
+     assert methods == [
++        "open_practice_review",
++        "get_review_view",
+         "create_draft",
+         "update_draft",
+         "start_review",
+@@ -84,6 +93,19 @@ def test_selftest_runs_a_whole_review_on_the_fake_engine(tmp_path: Path, monkeyp
+     ]
+ 
+ 
++def test_selftest_fails_when_the_practice_review_does_not_open(
++    tmp_path: Path, monkeypatch: Any
++) -> None:
++    monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
++    monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
++    api = FakeApi()
++    api.practice_banner = None
++
++    selftest.run(cast(Api, api))
++
++    assert _result(tmp_path) == {"ok": False, "error": "the practice review does not open"}
++
++
+ def test_selftest_fails_when_the_review_fails(tmp_path: Path, monkeypatch: Any) -> None:
+     monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
+     monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
+diff --git a/src/clause_tracer/cli/rerun.py b/src/clause_tracer/cli/rerun.py
+index ae0c547..29111b9 100644
+--- a/src/clause_tracer/cli/rerun.py
++++ b/src/clause_tracer/cli/rerun.py
+@@ -27,6 +27,7 @@ from clause_tracer.cli.commands import (
+ from clause_tracer.cli.engine import Engine, open_engine
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.exit_codes import ExitCode
++from clause_tracer.cli.practice import refuse_practice
+ from clause_tracer.cli.refusals import CommandRefused
+ from clause_tracer.cli.rewrite import recheck_suggestions
+ from clause_tracer.cli.runner import check_steps, run_steps
+@@ -142,6 +143,7 @@ def rerun_in(
+     Effects: saves the party choice and the snapshot, resets checks, prints.
+     """
+ 
++    refuse_practice(review_id)
+     row = engine.store.load_review(review_id)
+     if row is None:
+         raise ReviewNotFoundError({"review_id": review_id})
+diff --git a/src/clause_tracer/cli/runner.py b/src/clause_tracer/cli/runner.py
+index d9e203c..a24ade3 100644
+--- a/src/clause_tracer/cli/runner.py
++++ b/src/clause_tracer/cli/runner.py
+@@ -22,6 +22,7 @@ from clause_tracer.cli.events import (
+     StepFinished,
+     StepStarted,
+ )
++from clause_tracer.cli.practice import refuse_practice
+ from clause_tracer.cli.settings_file import SettingsGetter
+ from clause_tracer.cli.steps import (
+     AiCaller,
+@@ -99,6 +100,7 @@ class _StepAiCaller:
+         self._cancel = cancel
+ 
+     def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply:
++        refuse_practice(self._review_id)
+         deps = self._deps
+         call_settings = _call_settings(deps, self._review_id, self._step)
+         request = build(call_settings)
+diff --git a/src/clause_tracer/cli/serve/README.md b/src/clause_tracer/cli/serve/README.md
+index 4432a9b..79bfb7c 100644
+--- a/src/clause_tracer/cli/serve/README.md
++++ b/src/clause_tracer/cli/serve/README.md
+@@ -18,7 +18,7 @@ The format, the requests, the events and the asks are in [system design 6.1](../
+ | `handlers_view.py` | A `Context` and its params. | `get_review_view`: the labels, panel texts, law line, groups and counts that the review screen shows. |
+ | `handlers_draft.py` | A `Context` and its params. | `create_draft` and `update_draft`: the row, the raw records and the Draft steps. `create_draft` reads one file path or one pasted text. |
+ | `handlers_run.py` | A `Context` and its params. | `start_review`, `resume_review` and `rerun_review`: one run on the run thread. |
+-| `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note`, `mark_read`, `rename_review` and `mark_warning_read`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
++| `handlers_user.py` | A `Context` and its params. | `set_label`, `undo_label`, `set_note`, `mark_read`, `rename_review`, `mark_warning_read` and `open_practice_review`; `settle_status(engine, env, review_id)` moves a review between Ready to check and Done by the Done rule. |
+ | `handlers_data.py` | A `Context` and its params. | `delete_review`, `delete_all`, the playbook, customer, settings and key requests, and `auto_delete_preview`. `save_playbook` keeps the customer link of a stored playbook, because a playbook file holds no customer. |
+ | `handlers_write.py` | A `Context` and its params. | `rewrite_clause`, `edit_suggestion`, `use_suggestion`, `discard_suggestion`, `get_message`, `edit_message`, `build_message`, `rewrite_message` and `build_report`; the three message results also carry `rebuilt` and the `items` that can be ticked. A saved message whose labels changed is returned as it was, with `rebuilt` true and nothing saved, until a call gives a choice (a tone, ticks or names) or the user regenerates it; `edit_message` keeps that text and its `rebuilt` is true. `rewrite_message` saves nothing: the rewritten message is kept in the session until `edit_message` sends that same text, which then saves it as the AI's wording. `rewrite_clause` and `edit_suggestion` save nothing either: the checked suggestion is kept in the session until `use_suggestion`. |
+ | `runs.py` | A review id and the error that ended a run. | `RUN_JOIN_SECONDS` and `failed_event(review_id, error)`, with no step and no money. |
+diff --git a/src/clause_tracer/cli/serve/handlers_draft.py b/src/clause_tracer/cli/serve/handlers_draft.py
+index 3a22bab..c76516e 100644
+--- a/src/clause_tracer/cli/serve/handlers_draft.py
++++ b/src/clause_tracer/cli/serve/handlers_draft.py
+@@ -21,6 +21,7 @@ from clause_tracer.cli.commands import (
+ from clause_tracer.cli.engine import Engine
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.pipeline import draft_steps
++from clause_tracer.cli.practice import is_practice
+ from clause_tracer.cli.refusals import CommandRefused
+ from clause_tracer.cli.serve.errors import ServeRefusal
+ from clause_tracer.cli.serve.params import need_review_id, optional_str
+@@ -173,6 +174,8 @@ def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
+         raise Fault(FRAMING_BAD_PARAMS, {"field": "path" if path == "" else "text"})
+     playbook_id = PlaybookId(optional_str(params, "playbook_id") or str(STARTER_ID))
+     parties = _parties(params, review_id)
++    if is_practice(review_id):
++        raise Fault(FRAMING_BAD_PARAMS, {"field": "review_id"})
+     engine = context.engine
+     env = context.env
+     if engine.store.load_review(review_id) is not None:
+diff --git a/src/clause_tracer/cli/serve/handlers_run.py b/src/clause_tracer/cli/serve/handlers_run.py
+index 6aefc54..360705f 100644
+--- a/src/clause_tracer/cli/serve/handlers_run.py
++++ b/src/clause_tracer/cli/serve/handlers_run.py
+@@ -15,6 +15,7 @@ from clause_tracer.cli.commands import (
+ )
+ from clause_tracer.cli.engine import Engine, run_auto_delete
+ from clause_tracer.cli.env import CancelSwitch
++from clause_tracer.cli.practice import refuse_practice
+ from clause_tracer.cli.refusals import CommandRefused
+ from clause_tracer.cli.rerun import rerun_in
+ from clause_tracer.cli.rewrite import recheck_suggestions
+@@ -44,6 +45,7 @@ def _row(engine: Engine, review_id: ReviewId) -> ReviewRow:
+ 
+ 
+ def _gate(context: Context, engine: Engine, row: ReviewRow) -> None:
++    refuse_practice(row.review_id)
+     steps = sent_steps_for(context.env, engine, row)
+     _require_ai_client(context.env, engine, steps)
+ 
+diff --git a/src/clause_tracer/cli/serve/handlers_user.py b/src/clause_tracer/cli/serve/handlers_user.py
+index 06f1242..073a332 100644
+--- a/src/clause_tracer/cli/serve/handlers_user.py
++++ b/src/clause_tracer/cli/serve/handlers_user.py
+@@ -15,6 +15,7 @@ from clause_tracer.cli._wiring import new_record_id
+ from clause_tracer.cli.engine import Engine
+ from clause_tracer.cli.env import CliEnv
+ from clause_tracer.cli.playbook_file import MAX_NAME_CHARS
++from clause_tracer.cli.practice import open_practice
+ from clause_tracer.cli.serve.errors import ServeRefusal
+ from clause_tracer.cli.serve.params import need_review_id, need_str, optional_str
+ from clause_tracer.cli.serve.session import Context
+@@ -310,3 +311,10 @@ def mark_warning_read(context: Context, params: Mapping[str, object]) -> Mapping
+     )
+     store.mark_changed(review_id, now)
+     return {}
++
++
++def open_practice_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
++    """The practice review, made from its ready-made results the first time."""
++
++    now = context.env.clock.now()
++    return {"review_id": str(open_practice(context.engine.store, now, new_record_id))}
+diff --git a/src/clause_tracer/cli/serve/handlers_view.py b/src/clause_tracer/cli/serve/handlers_view.py
+index 1785b93..e70eef8 100644
+--- a/src/clause_tracer/cli/serve/handlers_view.py
++++ b/src/clause_tracer/cli/serve/handlers_view.py
+@@ -12,6 +12,7 @@ from clause_tracer.checking.panel import TEMPLATES_PATH, law_line, load_template
+ from clause_tracer.cli.ask_items import ask_items
+ from clause_tracer.cli.message_items import message_items
+ from clause_tracer.cli.message_state import labels_digest
++from clause_tracer.cli.practice import PLANTED_POSITION, PLANTED_SHOULD_BE, is_practice
+ from clause_tracer.cli.serve.handlers_user import load_warning_reads
+ from clause_tracer.cli.serve.handlers_write import _ready_parts
+ from clause_tracer.cli.serve.params import need_review_id
+@@ -165,6 +166,9 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
+         without_why_notes(current)
+     ) == canonical_json_bytes(without_why_notes(parts.playbook))
+ 
++    practice = is_practice(review_id)
++    banner = None if same_playbook else "playbook_changed"
++
+     label_items = ask_items(inputs=parts.inputs, labels=parts.labels, clauses=parts.clauses)
+     items = message_items(
+         label_items=label_items,
+@@ -186,18 +190,28 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
+             "not_covered_read": store.load_not_covered_read(review_id) is not None,
+             "missing": missing,
+             "read_first": {
+-                "hidden_text": bool(parts.document.hidden),
+-                "hidden_count": len(parts.document.hidden),
++                "hidden_text": bool(parts.document.hidden) and not practice,
++                "hidden_count": 0 if practice else len(parts.document.hidden),
+                 "unloaded_documents": (
+-                    [] if link_map is None else [one.name for one in link_map.outside_documents]
++                    []
++                    if link_map is None or practice
++                    else [one.name for one in link_map.outside_documents]
+                 ),
+-                "unedited_starter": parts.playbook.starter,
++                "unedited_starter": parts.playbook.starter and not practice,
+                 "read": [
+                     {"warning": one.kind.value, "name": one.name}
+                     for one in load_warning_reads(store, review_id)
+                 ],
+             },
+-            "banner": None if same_playbook else "playbook_changed",
++            "banner": "practice" if practice else banner,
++            "practice": (
++                {
++                    "position_id": str(PLANTED_POSITION),
++                    "should_be": PLANTED_SHOULD_BE.value,
++                }
++                if practice
++                else None
++            ),
+             "labels_digest": labels_digest(items),
+         }
+     }
+diff --git a/src/clause_tracer/cli/serve/handlers_write.py b/src/clause_tracer/cli/serve/handlers_write.py
+index af926a4..b166d06 100644
+--- a/src/clause_tracer/cli/serve/handlers_write.py
++++ b/src/clause_tracer/cli/serve/handlers_write.py
+@@ -35,6 +35,7 @@ from clause_tracer.cli.message_state import (
+     edit_message_text,
+     labels_changed,
+ )
++from clause_tracer.cli.practice import is_practice, refuse_practice
+ from clause_tracer.cli.refusals import CommandRefused
+ from clause_tracer.cli.report_command import build_report_file
+ from clause_tracer.cli.review_parts import (
+@@ -204,6 +205,7 @@ def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[st
+         raise Fault(FRAMING_BAD_PARAMS, {"field": "instruction"})
+     confirmed = _confirmed(params)
+     _refuse_while_running(context, review_id)
++    refuse_practice(review_id)
+     require_ai(context.env, context.engine)
+     gathered = _gather(context, review_id)
+     with _cancellable(context, review_id) as flag:
+@@ -276,7 +278,8 @@ def edit_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[s
+             confirmed=confirmed,
+         )
+         try:
+-            result = check(ask=ai_is_ready(context.env, context.engine))
++            can_ask = ai_is_ready(context.env, context.engine) and not is_practice(review_id)
++            result = check(ask=can_ask)
+         except ModelServiceError:
+             # The user typed this wording, so a failed call must not lose it.
+             result = check(ask=False)
+@@ -528,6 +531,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
+     row = context.engine.store.load_review(review_id)
+     if row is not None and row.status is ReviewStatus.RUNNING:
+         raise ReviewRunning(review_id)
++    refuse_practice(review_id)
+     require_ai(context.env, context.engine)
+     gathered = _gather(context, review_id)
+     label_items, _items = _checklist(context, gathered.parts)
+diff --git a/src/clause_tracer/cli/serve/methods.py b/src/clause_tracer/cli/serve/methods.py
+index 83a4386..30e6c44 100644
+--- a/src/clause_tracer/cli/serve/methods.py
++++ b/src/clause_tracer/cli/serve/methods.py
+@@ -33,6 +33,7 @@ from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, st
+ from clause_tracer.cli.serve.handlers_user import (
+     mark_read,
+     mark_warning_read,
++    open_practice_review,
+     rename_review,
+     set_label,
+     set_note,
+@@ -64,6 +65,7 @@ METHODS: Mapping[str, Handler] = {
+     "get_review_view": get_review_view,
+     "restore_text": restore_text,
+     "create_draft": create_draft,
++    "open_practice_review": open_practice_review,
+     "update_draft": update_draft,
+     "start_review": start_review,
+     "resume_review": resume_review,
+diff --git a/src/clause_tracer/cli/serve/tests/test_handlers_view.py b/src/clause_tracer/cli/serve/tests/test_handlers_view.py
+index 5bdf277..6400ba0 100644
+--- a/src/clause_tracer/cli/serve/tests/test_handlers_view.py
++++ b/src/clause_tracer/cli/serve/tests/test_handlers_view.py
+@@ -90,6 +90,7 @@ def test_view_has_every_key(tmp_path: Path) -> None:
+         "missing",
+         "read_first",
+         "banner",
++        "practice",
+         "labels_digest",
+     }
+ 
+diff --git a/src/clause_tracer/cli/serve/tests/test_practice_review.py b/src/clause_tracer/cli/serve/tests/test_practice_review.py
+new file mode 100644
+index 0000000..5d9943d
+--- /dev/null
++++ b/src/clause_tracer/cli/serve/tests/test_practice_review.py
+@@ -0,0 +1,139 @@
++"""The practice review in the engine: its view, and no AI call ever (S12C-M6-T2)."""
++
++import io
++from collections.abc import Iterator, Mapping
++from contextlib import contextmanager
++from pathlib import Path
++from typing import Any
++
++import pytest
++
++from clause_tracer.cli.engine import open_engine
++from clause_tracer.cli.env import CliEnv
++from clause_tracer.cli.practice import PRACTICE_ID
++from clause_tracer.cli.refusals import CommandRefused
++from clause_tracer.cli.rerun import rerun
++from clause_tracer.cli.serve.channel import Channel
++from clause_tracer.cli.serve.handlers_draft import create_draft
++from clause_tracer.cli.serve.handlers_read import list_reviews
++from clause_tracer.cli.serve.handlers_run import rerun_review
++from clause_tracer.cli.serve.handlers_user import open_practice_review, set_label
++from clause_tracer.cli.serve.handlers_view import get_review_view
++from clause_tracer.cli.serve.handlers_write import (
++    build_report,
++    edit_suggestion,
++    get_message,
++    rewrite_clause,
++    rewrite_message,
++    use_suggestion,
++)
++from clause_tracer.cli.serve.session import Context, Session
++from clause_tracer.cli.serve.wire import Fault
++from clause_tracer.cli.tests.env_for_tests import make_env
++from clause_tracer.core import AiReply, AiRequest
++
++ID = {"review_id": str(PRACTICE_ID)}
++WORDING = "The Developer's liability is capped at the fees paid under this Agreement."
++
++
++class NoCallClient:
++    """An AI service that can be used, and that must get no request."""
++
++    def complete(self, request: AiRequest) -> AiReply:
++        raise AssertionError("the practice review asked the AI service")
++
++
++@contextmanager
++def _context_of(env: CliEnv) -> Iterator[Context]:
++    with open_engine(env) as engine:
++        channel = Channel(io.BytesIO())
++        session = Session(env=env, channel=channel, methods={})
++        session.engine = engine
++        yield Context(engine=engine, env=env, channel=channel, session=session)
++
++
++@pytest.fixture
++def context(tmp_path: Path) -> Iterator[Context]:
++    with _context_of(make_env(tmp_path, ai_client=NoCallClient())) as context:
++        assert open_practice_review(context, {}) == ID
++        yield context
++
++
++def _view(context: Context) -> Mapping[str, Any]:
++    view: Any = get_review_view(context, ID)["view"]
++    return dict(view)
++
++
++def test_the_view_names_the_wrong_label_and_shows_one_banner(context: Context) -> None:
++    view = _view(context)
++
++    assert view["practice"] == {"position_id": "10", "should_be": "walk_away"}
++    assert view["banner"] == "practice"
++    assert view["read_first"] == {
++        "hidden_text": False,
++        "hidden_count": 0,
++        "unloaded_documents": [],
++        "unedited_starter": False,
++        "read": [],
++    }
++    assert "10" in view["groups"]["preferred"]
++
++
++def test_it_is_listed_and_opens_again_with_the_users_work(context: Context) -> None:
++    params = {**ID, "position_id": "10", "decision": "changed", "your_label": "walk_away"}
++    set_label(context, params)
++    assert open_practice_review(context, {}) == ID
++
++    reviews: Any = list_reviews(context, {})["reviews"]
++    assert [one["name"] for one in reviews] == ["Practice review"]
++    assert _view(context)["checked"] == 1
++
++
++@pytest.mark.parametrize(
++    ("handler", "params"),
++    [
++        (rerun_review, {"parties": [{"name": "Karim Benali", "address": None, "yours": True}]}),
++        (rewrite_clause, {"clause_id": "11.1"}),
++        (rewrite_message, {}),
++    ],
++)
++def test_no_request_reaches_the_ai(context: Context, handler: Any, params: Any) -> None:
++    with pytest.raises(CommandRefused) as raised:
++        handler(context, {**ID, **params})
++
++    assert raised.value.key == "practice_no_ai"
++
++
++def test_the_command_line_refuses_a_rerun(tmp_path: Path) -> None:
++    env = make_env(tmp_path, ai_client=NoCallClient())
++    with _context_of(env) as context:
++        open_practice_review(context, {})
++
++    with pytest.raises(CommandRefused) as raised:
++        rerun(env, review_id=PRACTICE_ID)
++
++    assert raised.value.key == "practice_no_ai"
++
++
++def test_a_typed_wording_is_saved_without_the_ai(context: Context) -> None:
++    params = {**ID, "clause_id": "11.1", "text": WORDING}
++    answer: Any = edit_suggestion(context, params)
++    use_suggestion(context, {**ID, "clause_id": "11.1"})
++
++    assert answer["suggestion"]["state"] == "not_rechecked"
++    assert len(context.engine.store.load_suggestions(PRACTICE_ID)) == 1
++
++
++def test_the_message_and_the_report_are_made(context: Context, tmp_path: Path) -> None:
++    output = tmp_path / "practice.pdf"
++
++    message: Any = get_message(context, ID)["message"]
++    build_report(context, {**ID, "output": str(output), "format": "full"})
++
++    assert message["text"]
++    assert output.read_bytes().startswith(b"%PDF")
++
++
++def test_a_draft_cannot_take_its_id(context: Context) -> None:
++    with pytest.raises(Fault):
++        create_draft(context, {**ID, "text": "1. Pay in 30 days."})
+diff --git a/tests/protocol/fake_engine.py b/tests/protocol/fake_engine.py
+index f2fbc1d..bce9496 100644
+--- a/tests/protocol/fake_engine.py
++++ b/tests/protocol/fake_engine.py
+@@ -743,6 +743,10 @@ class FakeEngine:
+                 self._playbooks.pop(str(message.params.get("playbook_id")), None)
+                 self._write({"type": "response", "id": message.id, "result": {}})
+                 continue
++            if message.method == "open_practice_review":
++                result = {"review_id": "0" * 32}
++                self._write({"type": "response", "id": message.id, "result": result})
++                continue
+             if message.method in ("rename_review", "mark_warning_read"):
+                 review_id = message.params.get("review_id")
+                 known = str(review_id) in {**self._drafts, **self._statuses}
+diff --git a/tests/protocol/test_contract_user.py b/tests/protocol/test_contract_user.py
+index 8c10d3a..545dbd3 100644
+--- a/tests/protocol/test_contract_user.py
++++ b/tests/protocol/test_contract_user.py
+@@ -154,3 +154,12 @@ def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None
+         assert _send(running, "r5", "mark_warning_read", params)["result"] == {}
+     finally:
+         running.stop()
++
++
++def test_the_practice_review_opens_with_sending_closed(launcher: Launcher, tmp_path: Path) -> None:
++    running = launcher.start(tmp_path)
++    try:
++        _hello(running)
++        assert _send(running, "r1", "open_practice_review", {})["result"] == {"review_id": "0" * 32}
++    finally:
++        running.stop()
