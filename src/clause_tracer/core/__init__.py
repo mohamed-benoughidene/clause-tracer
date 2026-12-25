@@ -289,6 +289,7 @@ from clause_tracer.core.user_state import (
     SuggestionLevel,
     SuggestionState,
 )
+from clause_tracer.core.warning_read import WarningKind, WarningRead
 from clause_tracer.core.wording import Span, Wording
 
 __all__: list[str] = [
@@ -312,6 +313,8 @@ __all__: list[str] = [
     "Clause",
     "ClauseId",
     "ClauseFix",
+    "WarningKind",
+    "WarningRead",
     "ClauseFixKind",
     "ClauseTracerError",
     "ClauseTypes",

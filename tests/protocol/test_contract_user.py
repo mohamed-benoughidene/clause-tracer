@@ -144,3 +144,13 @@ def test_a_review_gets_a_new_name(launcher: Launcher, tmp_path: Path) -> None:
         assert blank["error"]["code"] == -32602  # type: ignore[index]
     finally:
         running.stop()
+
+
+def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        params = {"review_id": review_id, "warning": "unedited_starter"}
+        assert _send(running, "r5", "mark_warning_read", params)["result"] == {}
+    finally:
+        running.stop()

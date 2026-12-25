@@ -287,7 +287,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S3; AGENTS.md ("Words on screen").
   - **Depends on:** S12C-M4-T5
 
-- [ ] **S12C-M5-T2: the Read marks**
+- [x] **S12C-M5-T2: the Read marks**
   - **Build:** `core/warning_read.py` with `WarningKind` and `WarningRead`, and the raw kind `WARNING_READ`. The request `mark_warning_read` saves a mark once. `get_review_view` lists the marks in `read_first.read`, and the review shows them after a reload.
   - **Files:** `core/warning_read.py`, `core/enums.py`, `core/__init__.py`, `core/README.md`, `cli/serve/handlers_user.py`, `handlers_view.py`, `methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/js/review.js`, `docs/system-design.md`, and their tests.
   - **Tests first:** `core/tests/test_warning_read.py`; `test_a_read_mark_is_kept_once_and_changes_no_status`; `test_a_warning_that_does_not_fit_is_32602`; `test_a_warning_is_marked_as_read` (contract); `test_a_read_mark_comes_from_the_engine_and_goes_to_it`. The lists in `test_enums.py` and `test_written_by.py` get the new names.

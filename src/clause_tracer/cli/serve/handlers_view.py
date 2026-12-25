@@ -12,6 +12,7 @@ from clause_tracer.checking.panel import TEMPLATES_PATH, law_line, load_template
 from clause_tracer.cli.ask_items import ask_items
 from clause_tracer.cli.message_items import message_items
 from clause_tracer.cli.message_state import labels_digest
+from clause_tracer.cli.serve.handlers_user import load_warning_reads
 from clause_tracer.cli.serve.handlers_write import _ready_parts
 from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
@@ -190,6 +191,10 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
                     [] if link_map is None else [one.name for one in link_map.outside_documents]
                 ),
                 "unedited_starter": parts.playbook.starter,
+                "read": [
+                    {"warning": one.kind.value, "name": one.name}
+                    for one in load_warning_reads(store, review_id)
+                ],
             },
             "banner": None if same_playbook else "playbook_changed",
             "labels_digest": labels_digest(items),

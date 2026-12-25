@@ -450,6 +450,7 @@ class FakeEngine:
                                     "hidden_count": 0,
                                     "unloaded_documents": [],
                                     "unedited_starter": False,
+                                    "read": [],
                                 },
                                 "banner": None,
                                 "labels_digest": "0" * 64,
@@ -728,7 +729,7 @@ class FakeEngine:
                 self._playbooks.pop(str(message.params.get("playbook_id")), None)
                 self._write({"type": "response", "id": message.id, "result": {}})
                 continue
-            if message.method == "rename_review":
+            if message.method in ("rename_review", "mark_warning_read"):
                 review_id = message.params.get("review_id")
                 known = str(review_id) in {**self._drafts, **self._statuses}
                 name = " ".join(str(message.params.get("name") or "").split())
@@ -737,10 +738,10 @@ class FakeEngine:
                         message.id,
                         {"code": "review_not_found", "context": {"review_id": review_id}},
                     )
-                elif not name:
+                elif message.method == "rename_review" and not name:
                     self._fail(message.id, {"code": -32602, "context": {"field": "name"}})
                 else:
-                    result = {"name": name}
+                    result = {"name": name} if message.method == "rename_review" else {}
                     self._write({"type": "response", "id": message.id, "result": result})
                 continue
             if message.method == "delete_review":

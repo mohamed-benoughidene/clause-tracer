@@ -50,6 +50,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "undo_label": (frozenset({"review_id", "position_id"}), _NONE),
     "set_note": (frozenset({"review_id", "position_id", "note"}), _NONE),
     "mark_read": (frozenset({"review_id", "position_id", "read"}), _NONE),
+    "mark_warning_read": (frozenset({"review_id", "warning"}), frozenset({"name"})),
     "rename_review": (frozenset({"review_id", "name"}), _NONE),
     "rewrite_clause": (frozenset({"review_id", "clause_id"}), frozenset({"instruction"})),
     "discard_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),

@@ -114,6 +114,7 @@ class RawKind(StrEnum):
     DETECTOR_FINDINGS = "detector_findings"
     PRIVACY_CORRECTION = "privacy_correction"
     CLAUSE_FIX = "clause_fix"
+    WARNING_READ = "warning_read"
 
 
 class CheckDecision(StrEnum):

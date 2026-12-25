@@ -44,8 +44,6 @@
     offsets: [0],
     // Counts each panel draw, so a draw that was overtaken by a newer one does nothing.
     draws: 0,
-    // The read warning rows the user has marked read, by row key.
-    readRows: new Set(),
     // The clause of the rewrite dialog, the saved suggestions and the one to remove.
     rewriteClause: null,
     // True once a rewrite of the open dialog returned saved; only then does Cancel discard.
@@ -473,19 +471,24 @@
     const list = byId("read-first");
     list.replaceChildren();
     const readFirst = state.view.read_first || {};
+    // Each row: its state, its words, its icon, and the name the engine keeps its mark under.
     const rows = [];
     if (readFirst.hidden_text) {
       const count = readFirst.hidden_count;
       const pieces = count + (count === 1 ? " piece" : " pieces") + " of hidden text";
-      rows.push(["warn-hidden", pieces, "i-eye-off"]);
+      rows.push(["warn-hidden", pieces, "i-eye-off", { warning: "hidden_text" }]);
     }
     for (const name of readFirst.unloaded_documents || []) {
-      rows.push(["doc-missing", name + " not loaded", "i-doc"]);
+      const warning = { warning: "unloaded_document", name: name };
+      rows.push(["doc-missing", name + " not loaded", "i-doc", warning]);
     }
-    if (readFirst.unedited_starter) rows.push(["warn-starter", "Example playbook, unedited", "i-book"]);
-    for (const [stateName, text, icon] of rows) {
+    if (readFirst.unedited_starter) {
+      const words = "Example playbook, unedited";
+      rows.push(["warn-starter", words, "i-book", { warning: "unedited_starter" }]);
+    }
+    const isSame = (one, other) => one.warning === other.warning && (one.name || "") === (other.name || "");
+    for (const [stateName, text, icon, warning] of rows) {
       state.states.add(stateName);
-      const key = stateName + "|" + text;
       const row = make("li", "warn-row");
       row.dataset.state = stateName;
       const button = make("button");
@@ -496,9 +499,10 @@
       const read = make("button", "btn btn-sm btn-ghost");
       read.type = "button";
       read.textContent = "Read";
-      if (state.readRows.has(key)) markRead(row, read);
-      read.addEventListener("click", () => {
-        state.readRows.add(key);
+      if ((readFirst.read || []).some(one => isSame(one, warning))) markRead(row, read);
+      read.addEventListener("click", async () => {
+        await CT_BRIDGE.call("mark_warning_read", { review_id: reviewId, ...warning });
+        readFirst.read = [...(readFirst.read || []), warning];
         markRead(row, read);
       });
       button.append(svgIcon(icon, "icon"), what, mark);
