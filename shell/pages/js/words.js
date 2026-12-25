@@ -129,7 +129,10 @@ window.CT_TEXT = {
       rate_limited: "rate-limit-no-wait",
     },
   },
+  // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
+  new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
   review: {
+    suggestion_gone: "This new wording was lost. Rewrite the clause again.",
     checked: "[n] of [total] positions checked",
     rewrite_reasons: {
       clause_not_found: "This clause isn't in the contract any more. Open the review again.",
@@ -140,7 +143,6 @@ window.CT_TEXT = {
   output: {
     unchecked: "[n] positions aren't checked yet.",
     rewrite_failed: "The rewrite didn't pass the check. The message stays as it is.",
-    rewrite_count: "[n] new personal details. Check them on the Review screen first.",
     report_notice: "This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.",
     report_unchecked: "Not checked yet: [count].",
     report_glyphs: "The report font can't draw some of the characters in this report. They show as a replacement mark.",

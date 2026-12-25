@@ -125,19 +125,23 @@ def test_failed_state(page: Page, fake: Any, pages_root: Path) -> None:
     assert page.inner_text("#rewrite-failed")
 
 
-def test_needs_confirmation_shows_count(page: Page, fake: Any, pages_root: Path) -> None:
-    _open(
-        page,
-        fake,
-        pages_root,
-        table={"rewrite_message": {"result": "needs_confirmation", "count": 2}},
-    )
+def test_a_new_detail_is_named_and_confirmed(page: Page, fake: Any, pages_root: Path) -> None:
+    items = [{"text": "Zorblax", "kind": "person"}]
+    table = {"rewrite_message": {"result": "needs_confirmation", "new_items": items}}
+    _open(page, fake, pages_root, table=table)
 
     page.click("#rewrite-ai")
-    page.wait_for_selector("#rewrite-count:not([hidden])")
+    page.wait_for_selector("#rewrite-new:not([hidden])")
+    assert "Zorblax" in page.inner_text("#rewrite-new")
+    page.click("#rewrite-confirm")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(one => one.method === 'rewrite_message').length === 2"
+    )
 
-    assert "2" in page.inner_text("#rewrite-count")
-    assert page.locator("#rewrite-ai-dialog button", has_text="Yes, continue").count() == 0
+    calls = page.evaluate("() => window.__fake.calls")
+    sent = [call["params"] for call in calls if call["method"] == "rewrite_message"]
+    assert "confirmed" not in sent[0]
+    assert sent[1]["confirmed"] == ["Zorblax"]
 
 
 def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:

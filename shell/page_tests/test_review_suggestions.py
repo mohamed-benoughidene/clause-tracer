@@ -92,6 +92,16 @@ def _suggestion(after: str = "New wording", state: str = "checked") -> dict[str,
     }
 
 
+def _rewritten(
+    suggestion: dict[str, Any] | None = None, new_items: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
+    return {
+        "result": "rewritten",
+        "suggestion": suggestion or _suggestion(),
+        "new_items": new_items or [],
+    }
+
+
 def _open(
     page: Page,
     fake: Any,
@@ -104,7 +114,9 @@ def _open(
         "get_review": whole_review,
         "get_review_view": _view(whole_review),
         "restore_text": {"texts": ["New wording"]},
-        "rewrite_clause": {"result": "saved", "suggestion": _suggestion()},
+        "rewrite_clause": _rewritten(),
+        "edit_suggestion": _rewritten(),
+        "use_suggestion": {"suggestion": _suggestion()},
         "discard_suggestion": {},
     }
     whole.update(table or {})
@@ -161,6 +173,7 @@ def test_saved_shows_before_and_after(page: Page, fake: Any, pages_root: Path) -
     page.wait_for_selector("#rewrite-use:not([hidden])")
 
     assert page.inner_text("#rw-before")
+    assert page.locator("#rw-ai-line").is_visible()
     assert page.inner_text("#rw-after") == "New wording"
 
 
@@ -184,7 +197,7 @@ def test_unsure_suggestion_shows_the_failed_state(page: Page, fake: Any, pages_r
         page,
         fake,
         pages_root,
-        table={"rewrite_clause": {"result": "saved", "suggestion": _suggestion(state="unsure")}},
+        table={"rewrite_clause": _rewritten(_suggestion(state="unsure"))},
     )
     _open_rewrite(page)
 
@@ -195,18 +208,17 @@ def test_unsure_suggestion_shows_the_failed_state(page: Page, fake: Any, pages_r
     assert page.locator("#rewrite-use").is_hidden()
 
 
-def test_cancel_discards_the_suggestion(page: Page, fake: Any, pages_root: Path) -> None:
+def test_cancel_saves_and_removes_nothing(page: Page, fake: Any, pages_root: Path) -> None:
     _open(page, fake, pages_root)
     _open_rewrite(page)
     page.click("#rewrite-run")
     page.wait_for_selector("#rewrite-use:not([hidden])")
 
     page.click("#rewrite-cancel")
-    page.wait_for_timeout(200)
+    page.wait_for_selector("#rewrite", state="hidden")
 
-    call = _last(page, "discard_suggestion")
-    assert call is not None
-    assert call["params"]["clause_id"] == _ready()["review"]["derived"]["split"][0]["id"]
+    assert _last(page, "use_suggestion") is None
+    assert _last(page, "discard_suggestion") is None
 
 
 def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
@@ -289,23 +301,16 @@ def test_hostile_suggestion_stays_text(page: Page, fake: Any, pages_root: Path) 
     assert hostile in page.inner_text("#sug-list")
 
 
-def test_cancel_without_a_run_sends_no_discard(page: Page, fake: Any, pages_root: Path) -> None:
-    _open(page, fake, pages_root)
-    _open_rewrite(page)
-
-    page.click("#rewrite-cancel")
-    page.wait_for_timeout(200)
-
-    assert _last(page, "discard_suggestion") is None
-
-
 def _clause_id() -> str:
     return str(_ready()["review"]["derived"]["split"][0]["id"])
 
 
 def _saved_table() -> dict[str, Any]:
     suggestion = {**_suggestion(), "clause_id": _clause_id()}
-    return {"rewrite_clause": {"result": "saved", "suggestion": suggestion}}
+    return {
+        "rewrite_clause": _rewritten(suggestion),
+        "use_suggestion": {"suggestion": suggestion},
+    }
 
 
 def test_saved_rewrite_is_listed(page: Page, fake: Any, pages_root: Path) -> None:
@@ -339,18 +344,60 @@ def test_saved_rewrite_replaces_the_suggestion_of_its_clause(
     assert "Old wording" not in page.inner_text("#sug-list")
 
 
-def test_cancel_after_a_saved_rewrite_removes_it(page: Page, fake: Any, pages_root: Path) -> None:
-    _open(page, fake, pages_root, table=_saved_table())
+def test_write_it_yourself_checks_the_text_and_saves_it(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    mine = {**_suggestion("My wording", "not_rechecked"), "clause_id": _clause_id()}
+    mine["after"]["written_by"] = "user"
+    table = {"edit_suggestion": _rewritten(mine), "use_suggestion": {"suggestion": mine}}
+    _open(page, fake, pages_root, table=table)
     _open_rewrite(page)
-    page.click("#rewrite-run")
-    page.wait_for_selector("#rewrite-use:not([hidden])")
 
-    page.click("#rewrite-cancel")
-    page.wait_for_timeout(200)
+    page.click("#rw-by-hand")
+    assert page.locator("#rewrite-use").is_disabled()
+    page.fill("#rw-text", "My wording")
+    page.click("#rewrite-use")
+    page.wait_for_selector("#rewrite", state="hidden")
+
+    call = _last(page, "edit_suggestion")
+    assert call is not None
+    assert call["params"]["text"] == "My wording"
+    assert _last(page, "rewrite_clause") is None
+    _open_suggestions(page)
+    assert "Written by you · label is information only · Not re-checked" in page.inner_text(
+        "#sug-list"
+    )
+
+
+def test_edit_opens_the_dialog_with_the_wording(page: Page, fake: Any, pages_root: Path) -> None:
+    review = _ready()
+    review["review"]["suggestions"] = [{**_suggestion(), "clause_id": _clause_id()}]
+    _open(page, fake, pages_root, review=review)
     _open_suggestions(page)
 
-    assert "Suggestions · 0" in page.inner_text("#sug-t")
-    assert page.locator("#sug-list .sug-card").count() == 0
+    page.click("#sug-list .edit")
+    page.wait_for_selector("#rewrite[open]")
+
+    assert page.input_value("#rw-text") == "New wording"
+    assert page.locator("#rewrite-run").is_hidden()
+
+
+def test_an_unsure_typed_wording_waits_for_the_user(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"edit_suggestion": _rewritten(_suggestion("Mine", "unsure"))}
+    _open(page, fake, pages_root, table=table)
+    _open_rewrite(page)
+    page.click("#rw-by-hand")
+    page.fill("#rw-text", "Mine")
+
+    page.click("#rewrite-use")
+    page.wait_for_selector("#rewrite-unsure:not([hidden])")
+
+    assert _last(page, "use_suggestion") is None
+    page.click("#rewrite-unsure")
+    page.wait_for_selector("#rewrite", state="hidden")
+    assert _last(page, "use_suggestion") is not None
 
 
 def test_suggestion_cards_show_the_real_names(page: Page, fake: Any, pages_root: Path) -> None:
@@ -381,20 +428,46 @@ def test_opening_the_list_twice_does_not_duplicate_cards(
     assert page.locator("#sug-list .sug-card").count() == 2
 
 
-def test_needs_confirmation_says_the_count_in_words(
+def test_a_new_detail_in_the_instruction_is_named_and_confirmed(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
-    _open(
-        page,
-        fake,
-        pages_root,
-        table={"rewrite_clause": {"result": "needs_confirmation", "count": 2}},
-    )
+    items = [{"text": "Zorblax", "kind": "person"}]
+    table = {"rewrite_clause": {"result": "needs_confirmation", "new_items": items}}
+    _open(page, fake, pages_root, table=table)
     _open_rewrite(page)
+    page.fill("#rw-instr", "Ask Zorblax")
 
     page.click("#rewrite-run")
-    page.wait_for_selector("#rewrite-count:not([hidden])")
-
-    assert page.inner_text("#rewrite-count") == (
-        "2 new personal details. This version cannot confirm them."
+    page.wait_for_selector("#rewrite-new:not([hidden])")
+    assert page.inner_text("#rewrite-new-text") == (
+        "New personal details: Zorblax. If you confirm, the AI gets a placeholder for each one, "
+        "never the words themselves."
     )
+    page.click("#rewrite-confirm")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(one => one.method === 'rewrite_clause').length === 2"
+    )
+
+    call = _last(page, "rewrite_clause")
+    assert call is not None
+    assert call["params"]["confirmed"] == ["Zorblax"]
+
+
+def test_a_new_detail_in_the_new_wording_is_checked_again(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    items = [{"text": "Zorblax", "kind": "person"}]
+    table = {"rewrite_clause": _rewritten(_suggestion(state="not_rechecked"), items)}
+    _open(page, fake, pages_root, table=table)
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-new:not([hidden])")
+    assert page.locator("#rewrite-use").is_visible()
+
+    page.click("#rewrite-confirm")
+    page.wait_for_selector("#rewrite-new", state="hidden")
+
+    call = _last(page, "edit_suggestion")
+    assert call is not None
+    assert call["params"]["confirmed"] == ["Zorblax"]
+    assert call["params"]["text"] == "New wording"

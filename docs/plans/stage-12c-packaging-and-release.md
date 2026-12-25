@@ -303,7 +303,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Spec 4.2, 4.6, 8.4. No request may hold a name as typed. A log line never holds an item of `new_items`.
   - **Depends on:** S12C-M5-T2
 
-- [ ] **S12C-M5-T4: suggestions in the window**
+- [x] **S12C-M5-T4: suggestions in the window**
   - **Build:** the Rewrite dialog has "Write it yourself" and "Ask AI", Edit, Copy, Regenerate, and Confirm for new personal details. Cancel changes nothing. The list of suggestions has a working Edit, and says "Unsure" or "Not re-checked". The Output screen has the same Confirm for its message.
   - **Files:** `shell/pages/review.html`, `shell/pages/output.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_review_suggestions.py`, `test_output_rewrite.py`, `test_review_real_engine.py`, `prototype/review.html`, `prototype/states.html`, `docs/ux-copy.md`.
   - **Tests first:** `test_review_real_engine.py` (the real engine: a name, a Read mark and a typed suggestion stay after a reload), and the new tests of the two other files. Three old tests are replaced: they held that Cancel deletes the suggestion. `test_journey_output.py` gets the new result word of the engine, `rewritten`.

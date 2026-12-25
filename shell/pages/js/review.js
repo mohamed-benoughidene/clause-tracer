@@ -9,6 +9,8 @@
     acceptable: "acceptable",
     preferred: "preferred",
   };
+  // What a suggestion card adds for a wording with no label.
+  const SUGGESTION_WORD = { unsure: " · Unsure", not_rechecked: " · Not re-checked" };
   const LEVEL_WORD = {
     walk_away: "Walk-away",
     unsure: "Unsure",
@@ -44,10 +46,10 @@
     offsets: [0],
     // Counts each panel draw, so a draw that was overtaken by a newer one does nothing.
     draws: 0,
-    // The clause of the rewrite dialog, the saved suggestions and the one to remove.
-    rewriteClause: null,
-    // True once a rewrite of the open dialog returned saved; only then does Cancel discard.
-    rewriteSaved: false,
+    // The open rewrite dialog: its clause, the wording that was checked, and the new personal
+    // details that the engine named and that the user confirmed.
+    rewrite: null,
+    // The saved suggestions and the one to remove.
     suggestions: [],
     removeClause: null,
   };
@@ -843,6 +845,12 @@
     return texts;
   }
 
+  // A wording holds the number of its clause; the page shows it beside the text, not in it.
+  function withoutNumber(clauseId, text) {
+    const clause = clauseOf(clauseId);
+    return clause ? text.slice(CT_LIVE.bodyStart(text, 0, text.length, clause.number, [])) : text;
+  }
+
   function rewriteReasonWords(reason) {
     const table = (window.CT_TEXT && window.CT_TEXT.review && window.CT_TEXT.review.rewrite_reasons) || {};
     return table[reason] || null;
@@ -865,67 +873,167 @@
     }
   }
 
-  function openRewrite(clauseId) {
-    state.rewriteClause = clauseId;
-    state.rewriteSaved = false;
+  // The dialog starts empty for the AI, or with a text that the user can type in.
+  function openRewrite(clauseId, text) {
+    state.rewrite = { clauseId: clauseId, checked: null, newItems: [], confirmed: [] };
     const clause = clauseOf(clauseId);
     byId("rewrite-t").textContent =
       clause && clause.number ? "Rewrite § " + clause.number : "Rewrite";
     byId("rw-instr").value = "";
-    byId("rw-before").textContent = "";
+    byId("rw-before").textContent = clauseText(clauseId);
     byId("rw-after").textContent = "";
-    byId("rw-levels").replaceChildren();
-    byId("rewrite-error").hidden = true;
-    byId("rewrite-count").hidden = true;
-    byId("rewrite-use").hidden = true;
-    byId("rewrite-unsure").hidden = true;
-    setState("rewrite-failed", false);
+    byId("rewrite-run").textContent = "Rewrite";
     const affected = state.positions.filter(position =>
       (position.clause_ids || []).includes(clauseId)
     );
     byId("rw-positions").textContent = affected
       .map(position => position.position_id + " " + (position.topic || ""))
       .join(", ");
+    clearRewriteResult();
+    if (text === undefined) writeWithAi();
+    else writeByHand(text);
     byId("rewrite").showModal();
   }
 
+  function clearRewriteResult() {
+    byId("rw-levels").replaceChildren();
+    byId("rw-ai-line").hidden = true;
+    byId("rewrite-error").hidden = true;
+    byId("rewrite-new").hidden = true;
+    byId("rewrite-unsure").hidden = true;
+    byId("rewrite-use").hidden = true;
+    byId("rw-actions").hidden = true;
+    setState("rewrite-failed", false);
+  }
+
+  function pressWriter(byHand) {
+    byId("rw-by-hand").setAttribute("aria-pressed", String(byHand));
+    byId("rw-by-ai").setAttribute("aria-pressed", String(!byHand));
+    for (const part of document.querySelectorAll('[data-rw="ai"]')) part.hidden = byHand;
+    byId("rewrite-run").hidden = byHand;
+    byId("rw-text").hidden = !byHand;
+    byId("rw-after").hidden = byHand;
+  }
+
+  function writeWithAi() {
+    pressWriter(false);
+    byId("rw-after").textContent = "";
+    clearRewriteResult();
+  }
+
+  function writeByHand(text) {
+    pressWriter(true);
+    clearRewriteResult();
+    byId("rw-text").value = text;
+    typedChanged();
+  }
+
+  // A typed wording is checked when the user takes it, so an older result goes away.
+  function typedChanged() {
+    const text = byId("rw-text").value;
+    clearRewriteResult();
+    state.rewrite.checked = null;
+    byId("rewrite-use").hidden = false;
+    byId("rewrite-use").disabled = text.trim() === "" || text === clauseText(state.rewrite.clauseId);
+  }
+
   async function runRewrite() {
-    const clauseId = state.rewriteClause;
-    if (!clauseId) return;
+    const rewrite = state.rewrite;
     const instruction = byId("rw-instr").value.trim();
-    const params = { review_id: reviewId, clause_id: clauseId };
+    const params = { review_id: reviewId, clause_id: rewrite.clauseId };
     if (instruction) params.instruction = instruction;
+    if (await askRewrite("rewrite_clause", params)) {
+      if (byId("rewrite-run").textContent === "Regenerate") CT_LIVE.toast("Regenerated");
+      byId("rewrite-run").textContent = "Regenerate";
+    }
+  }
+
+  function checkText(text) {
+    const params = { review_id: reviewId, clause_id: state.rewrite.clauseId, text: text };
+    return askRewrite("edit_suggestion", params);
+  }
+
+  // Sends one rewrite or typed wording, and shows its result. Returns the suggestion or null.
+  async function askRewrite(method, params) {
+    const rewrite = state.rewrite;
+    if (rewrite.confirmed.length) params.confirmed = rewrite.confirmed;
+    clearRewriteResult();
     byId("rewrite-run").disabled = true;
+    byId("rewrite-use").disabled = true;
     try {
-      const answer = await CT_BRIDGE.call("rewrite_clause", params);
-      if (answer.result === "saved") {
-        const suggestion = answer.suggestion || {};
-        const after = suggestion.after && suggestion.after.text ? suggestion.after.text : "";
-        const shown = await restoreTexts([after]);
-        byId("rw-before").textContent = clauseText(clauseId);
-        byId("rw-after").textContent = shown[0];
-        state.rewriteSaved = true;
-        keepSuggestion(clauseId, suggestion);
-        drawRewriteLevels(suggestion.levels || []);
-        const unsure = suggestion.state === "unsure";
-        setState("rewrite-failed", unsure);
-        byId("rewrite-use").hidden = unsure;
-        byId("rewrite-unsure").hidden = !unsure;
-      } else if (answer.result === "not_allowed") {
+      const answer = await CT_BRIDGE.call(method, params);
+      if (state.rewrite !== rewrite) return null;
+      if (answer.result === "not_allowed") {
         const text = rewriteReasonWords(answer.reason);
         if (text === null) goToError(answer.reason);
         else showRewriteError(text);
-      } else if (answer.result === "needs_confirmation") {
-        byId("rewrite-count").textContent =
-          answer.count + " new personal details. This version cannot confirm them.";
-        byId("rewrite-count").hidden = false;
+        return null;
       }
+      showNewItems(answer.new_items || []);
+      if (answer.result !== "rewritten") return null;
+      await showSuggestion(answer.suggestion);
+      return answer.suggestion;
     } catch (error) {
       if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
       else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
       else goToError(error && error.code ? error.code : "unknown");
+      return null;
     } finally {
       byId("rewrite-run").disabled = false;
+      byId("rewrite-use").disabled = false;
+    }
+  }
+
+  function showNewItems(items) {
+    state.rewrite.newItems = items.map(one => one.text);
+    const words = window.CT_TEXT.new_details.replace("[items]", state.rewrite.newItems.join(", "));
+    byId("rewrite-new-text").textContent = words;
+    byId("rewrite-new").hidden = items.length === 0;
+  }
+
+  async function showSuggestion(suggestion) {
+    const whole = (await restoreTexts([suggestion.after.text]))[0];
+    const shown = withoutNumber(suggestion.clause_id, whole);
+    state.rewrite.checked = shown;
+    byId("rw-after").textContent = shown;
+    byId("rw-text").value = shown;
+    byId("rw-ai-line").hidden = suggestion.after.written_by !== "ai";
+    byId("rw-actions").hidden = !byId("rw-text").hidden;
+    drawRewriteLevels(suggestion.levels || []);
+    const unsure = suggestion.state === "unsure";
+    setState("rewrite-failed", unsure);
+    byId("rewrite-use").hidden = unsure;
+    byId("rewrite-unsure").hidden = !unsure;
+  }
+
+  // The same call again, with the new details the user agreed to.
+  async function confirmNewItems() {
+    const rewrite = state.rewrite;
+    rewrite.confirmed = [...rewrite.confirmed, ...rewrite.newItems];
+    if (rewrite.checked === null && byId("rw-text").hidden) await runRewrite();
+    else await checkText(rewrite.checked === null ? byId("rw-text").value : rewrite.checked);
+  }
+
+  // A typed wording is checked first. It is saved at once, unless the user must decide something.
+  async function useRewrite() {
+    const rewrite = state.rewrite;
+    const typed = byId("rw-text").hidden ? rewrite.checked : byId("rw-text").value;
+    if (typed !== rewrite.checked) {
+      const suggestion = await checkText(typed);
+      const mustDecide = suggestion === null || suggestion.state === "unsure" || rewrite.newItems.length > 0;
+      if (mustDecide) return;
+    }
+    try {
+      const params = { review_id: reviewId, clause_id: rewrite.clauseId };
+      const answer = await CT_BRIDGE.call("use_suggestion", params);
+      keepSuggestion(rewrite.clauseId, answer.suggestion);
+      byId("rewrite").close();
+      const unsure = answer.suggestion.state === "unsure";
+      CT_LIVE.toast(unsure ? "Saved as an unsure suggestion" : "Saved as a suggestion");
+    } catch (error) {
+      if (error && error.code === "suggestion_gone") {
+        showRewriteError(window.CT_TEXT.review.suggestion_gone);
+      } else goToError(error && error.code ? error.code : "unknown");
     }
   }
 
@@ -936,26 +1044,13 @@
     else state.suggestions[index] = suggestion;
   }
 
-  async function cancelRewrite() {
-    const clauseId = state.rewriteClause;
-    const saved = state.rewriteSaved;
-    state.rewriteSaved = false;
-    byId("rewrite").close();
-    if (!clauseId || !saved) return;
-    try {
-      await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
-    } catch (_) {
-      // A suggestion that is not there is not an error.
-    }
-    state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
-  }
-
   async function drawSuggestions() {
     const suggestions = state.suggestions.slice();
     const texts = suggestions.map(one =>
       one.after && one.after.text ? one.after.text : ""
     );
-    const shown = await restoreTexts(texts);
+    const whole = await restoreTexts(texts);
+    const shown = suggestions.map((one, index) => withoutNumber(one.clause_id, whole[index]));
     const list = byId("sug-list");
     list.replaceChildren();
     byId("sug-t").textContent = "Suggestions · " + suggestions.length;
@@ -967,12 +1062,14 @@
       const written = make("span", "small faint");
       const byAi = suggestion.after && suggestion.after.written_by === "ai";
       written.textContent =
-        (byAi ? "Written with AI" : "Written by you") + " · label is information only";
+        (byAi ? "Written with AI" : "Written by you") + " · label is information only" +
+        (SUGGESTION_WORD[suggestion.state] || "");
       const edit = make("button", "btn btn-sm edit");
       edit.type = "button";
       edit.textContent = "Edit";
       edit.addEventListener("click", () => {
-        // Not built in 12b: the text is shown only (question 15).
+        byId("suggestions").close();
+        openRewrite(suggestion.clause_id, shown[index]);
       });
       const remove = make("button", "btn btn-sm remove");
       remove.type = "button";
@@ -994,6 +1091,7 @@
     await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
     state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
     await drawSuggestions();
+    CT_LIVE.toast("Suggestion removed");
   }
 
   function closePanel() {
@@ -1130,14 +1228,22 @@
   byId("rewrite-run").addEventListener("click", () => {
     void runRewrite();
   });
-  byId("rewrite-cancel").addEventListener("click", () => {
-    void cancelRewrite();
+  byId("rewrite-cancel").addEventListener("click", () => byId("rewrite").close());
+  byId("rewrite-use").addEventListener("click", () => void useRewrite());
+  byId("rewrite-unsure").addEventListener("click", () => void useRewrite());
+  byId("rewrite-confirm").addEventListener("click", () => void confirmNewItems());
+  byId("rw-text").addEventListener("input", typedChanged);
+  byId("rw-by-ai").addEventListener("click", writeWithAi);
+  byId("rw-by-hand").addEventListener("click", () => {
+    writeByHand(byId("rw-after").textContent || clauseText(state.rewrite.clauseId));
   });
-  byId("rewrite-use").addEventListener("click", () => {
-    byId("rewrite").close();
+  byId("rw-edit").addEventListener("click", () => {
+    writeByHand(state.rewrite.checked);
+    byId("rw-text").focus();
   });
-  byId("rewrite-unsure").addEventListener("click", () => {
-    byId("rewrite").close();
+  byId("rw-copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText(state.rewrite.checked);
+    CT_LIVE.toast("Copied");
   });
   byId("remove-sug-yes").addEventListener("click", () => {
     void removeSuggestion();

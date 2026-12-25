@@ -201,7 +201,7 @@
     byId("rewrite-after").textContent = "";
     byId("rewrite-use").hidden = true;
     byId("rewrite-error").hidden = true;
-    byId("rewrite-count").hidden = true;
+    byId("rewrite-new").hidden = true;
     byId("rewrite-failed").hidden = true;
     byId("rewrite-failed").textContent = "";
   }
@@ -219,11 +219,13 @@
     return null;
   }
 
-  async function rewriteWithAi() {
+  async function rewriteWithAi(confirmed = []) {
     clearRewrite();
     setState("checking", true);
     try {
-      const answer = await call("rewrite_message", { review_id: reviewId });
+      const params = { review_id: reviewId };
+      if (confirmed.length) params.confirmed = confirmed;
+      const answer = await call("rewrite_message", params);
       if (!answer) return;
       if (answer.result === "rewritten") {
         byId("rewrite-before").textContent = String(answer.before == null ? "" : answer.before);
@@ -237,8 +239,10 @@
         byId("rewrite-failed").textContent = words("rewrite_failed");
         byId("rewrite-failed").hidden = false;
       } else if (answer.result === "needs_confirmation") {
-        byId("rewrite-count").textContent = words("rewrite_count", { n: answer.count });
-        byId("rewrite-count").hidden = false;
+        const items = (answer.new_items || []).map(one => one.text);
+        state.newItems = items;
+        byId("rewrite-new-text").textContent = CT_TEXT.new_details.replace("[items]", items.join(", "));
+        byId("rewrite-new").hidden = false;
       }
     } catch (error) {
       if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
@@ -404,6 +408,9 @@
     });
     byId("rewrite-ai").addEventListener("click", () => {
       void rewriteWithAi();
+    });
+    byId("rewrite-confirm").addEventListener("click", () => {
+      void rewriteWithAi(state.newItems);
     });
     byId("rewrite-use").addEventListener("click", () => {
       void useRewrite();

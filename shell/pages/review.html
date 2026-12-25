@@ -141,17 +141,21 @@
   <form method="dialog">
     <div class="dialog-body">
       <h2 class="h2" id="rewrite-t">Rewrite</h2>
-      <p class="small muted">The AI aims for the preferred level of every position this clause affects: <span id="rw-positions"></span></p>
-      <div class="field"><label for="rw-instr">Instruction (optional)</label><input class="input" id="rw-instr" type="text" maxlength="1000"></div>
+      <div class="row"><div class="segmented" role="group" aria-label="Who writes it"><button type="button" id="rw-by-hand" aria-pressed="false">Write it yourself</button><button type="button" id="rw-by-ai" aria-pressed="true">Ask AI</button></div>
+        <span class="small muted" data-rw="ai">The AI aims for the preferred level of every position this clause affects: <span id="rw-positions"></span></span></div>
+      <div class="field" data-rw="ai"><label for="rw-instr">Instruction (optional)</label><input class="input" id="rw-instr" type="text" maxlength="1000"></div>
       <div class="grid-2">
         <div class="card stack"><span class="h3">Before</span><p class="quote" id="rw-before"></p></div>
         <div class="card stack"><span class="h3">After</span><p class="quote" id="rw-after"></p>
+          <textarea class="input" id="rw-text" rows="6" maxlength="20000" aria-label="After" hidden></textarea>
+          <p class="small faint" id="rw-ai-line" hidden>Every quote and number was checked against the contract; the wording was written by AI.</p>
           <ul class="small faint" id="rw-levels"></ul>
-          <p class="small faint">Information only. Doesn't change the counter or the review status.</p></div>
+          <p class="small faint">Information only. Doesn't change the counter or the review status.</p>
+          <div class="row" id="rw-actions" hidden><button class="btn btn-sm" type="button" id="rw-edit">Edit</button><button class="btn btn-sm" type="button" id="rw-copy">Copy</button></div></div>
       </div>
       <p class="notice" id="rewrite-failed" data-state="rewrite-failed">The new wording didn't pass the quote check, so it can't be labelled. You can still save it, as unsure.</p>
       <p class="notice" id="rewrite-error" hidden></p>
-      <p class="notice" id="rewrite-count" hidden></p>
+      <div class="notice" id="rewrite-new" hidden><span id="rewrite-new-text"></span> <button class="btn btn-sm" type="button" id="rewrite-confirm">Confirm</button></div>
     </div>
     <div class="dialog-foot">
       <button class="btn" type="button" id="rewrite-cancel">Cancel</button>
@@ -171,7 +175,7 @@
 <dialog id="remove-sug" aria-labelledby="remove-sug-t">
   <form method="dialog">
     <h2 class="h3" id="remove-sug-t">Remove this suggestion?</h2>
-    <p class="small">The message will not use it. The contract is not changed.</p>
+    <p class="small">It won't go in the message. The clause in the contract is unchanged.</p>
     <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="remove-sug-yes">Remove</button></div>
   </form>
 </dialog>
