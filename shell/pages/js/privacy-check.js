@@ -23,6 +23,8 @@
   let index = CT_LIVE.indexes("");
   let pendingMerge = null;
   let privateOn = true;
+  // True while one change, Start or the private mode change is being saved, until the list is drawn again.
+  let busy = false;
 
   function refusalText(code, context) {
     const table = (window.CT_TEXT && window.CT_TEXT.privacy_refusals) || {};
@@ -51,7 +53,10 @@
     void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "privacy-check.html");
   }
 
+  // The place of a row is only right for the list that was drawn, so one change runs at a time.
   async function sendPrivacy(change) {
+    if (busy) return false;
+    busy = true;
     try {
       await CT_BRIDGE.call("update_draft", { review_id: reviewId, privacy_changes: [change] });
       document.getElementById("refusals").textContent = "";
@@ -62,7 +67,18 @@
       await reload();
       showRefusal(error);
       return false;
+    } finally {
+      busy = false;
     }
+  }
+
+  // A tick clicked while a change runs goes back to what it was, so the list never lies.
+  function listChange(element, change) {
+    if (busy) {
+      element.checked = !element.checked;
+      return;
+    }
+    void sendPrivacy(change);
   }
 
   function placeholderOf(entity) {
@@ -207,6 +223,8 @@
   }
 
   async function setPrivateMode(value) {
+    if (busy) return;
+    busy = true;
     try {
       await CT_BRIDGE.call("update_draft", { review_id: reviewId, private_mode: value });
       privateOn = value === "on";
@@ -214,14 +232,16 @@
       await reload();
     } catch (error) {
       showRefusal(error);
+    } finally {
+      busy = false;
     }
   }
 
   CT_LIVE.on("keep", function (element, id) {
-    void sendPrivacy({ action: "keep", rows: [Number(id)] });
+    listChange(element, { action: "keep", rows: [Number(id)] });
   });
   CT_LIVE.on("restore", function (element, id) {
-    void sendPrivacy({ action: "restore", rows: [Number(id)] });
+    listChange(element, { action: "restore", rows: [Number(id)] });
   });
 
   const words = document.getElementById("hide-words");
@@ -283,6 +303,7 @@
   });
 
   CT_LIVE.on("merge", function (element, id) {
+    if (busy) return;
     const place = Number(id);
     if (pendingMerge === null) {
       pendingMerge = place;
@@ -300,15 +321,22 @@
   });
 
   CT_LIVE.on("start", function () {
+    if (busy) return;
+    busy = true;
     void (async function () {
+      // A started review leaves this page, so the guard stays on until then.
+      let leaving = false;
       try {
         const position = await window.pywebview.api.event_position();
         await CT_BRIDGE.call("update_draft", { review_id: reviewId, confirm: true });
         await CT_BRIDGE.call("start_review", { review_id: reviewId });
+        leaving = true;
         window.location.href = "running.html?review=" + reviewId + "&after=" + position;
       } catch (error) {
         showRefusal(error);
         if (error.code === "confirm_stale") await reload();
+      } finally {
+        if (!leaving) busy = false;
       }
     })();
   });
@@ -321,11 +349,14 @@
   });
 
   document.getElementById("private-switch").addEventListener("click", function () {
+    if (busy) return;
     if (privateOn) document.getElementById("private-off").showModal();
     else void setPrivateMode("on");
   });
 
   CT_LIVE.on("private-ok", function () {
+    // Checked before the yes is set, so an ignored click cannot leave a yes for a later question.
+    if (busy) return;
     CT_BRIDGE.expectYes = true;
     void setPrivateMode("off");
   });

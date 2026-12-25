@@ -343,3 +343,47 @@ def test_reload_clears_a_half_finished_merge(page: Page, fake: Any) -> None:
         if call["params"]["privacy_changes"][0]["action"] == "merge"
     ]
     assert merges == []
+
+
+def test_two_unticks_in_one_tick_save_one_change(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    second_box_checked = page.evaluate(
+        """() => {
+            const boxes = [...document.querySelectorAll('#repl-list li.repl input')];
+            boxes[0].click();
+            boxes[1].click();
+            return boxes[1].checked;
+        }"""
+    )
+    _wait_call(page, "get_review", 2)
+
+    sent = [call["params"]["privacy_changes"] for call in _calls(page, "update_draft")]
+    assert sent == [[{"action": "keep", "rows": [1]}]]
+    assert second_box_checked is True
+    assert page.locator(_row(page, 2) + " input").is_checked()
+
+
+def test_a_change_works_again_after_a_refusal(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.evaluate(
+        """() => {
+            const api = window.pywebview.api;
+            const call = api.call;
+            let refused = false;
+            api.call = (method, params) => {
+              if (method === "update_draft" && !refused) {
+                refused = true;
+                const error = { code: "keep_party", context: { row: 1 } };
+                return Promise.resolve({ ok: false, error: error });
+              }
+              return call(method, params);
+            };
+        }"""
+    )
+    page.click(_row(page, 1) + ' input[type="checkbox"]')
+    page.wait_for_selector("#refusals .notice")
+    page.click(_row(page, 2) + ' input[type="checkbox"]')
+    _wait_call(page, "update_draft")
+
+    sent = _calls(page, "update_draft")[0]["params"]
+    assert sent["privacy_changes"] == [{"action": "keep", "rows": [2]}]
