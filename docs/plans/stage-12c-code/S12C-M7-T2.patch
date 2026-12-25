@@ -17,15 +17,14 @@ index ec906d5..d8c3985 100644
  `needs_confirmation` means that a new personal item is in the instruction or in the message, so nothing was sent. `new_items` in a `rewritten` answer means that one is in the new wording, so that wording was not re-checked. The window shows the items, and sends the call again with those the user agreed to in `confirmed`. A confirmed item goes to the AI as a new placeholder, never as typed. The stored suggestion keeps the item itself.
  
 diff --git a/docs/ux-copy.md b/docs/ux-copy.md
-index a5979ca..9e2be84 100644
+index a5979ca..77c2266 100644
 --- a/docs/ux-copy.md
 +++ b/docs/ux-copy.md
-@@ -537,7 +537,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
- | Groups (owner, 15 Nov 2026) | A list on the left opens one group at a time, so the page never shows every setting at once: General (Colours, Text size, Notify when a review finishes) · AI and key (OpenRouter key, Model choice) · Privacy · Storage and data (auto-delete, where files are kept, Delete) · About. Each group opens with one line: General “How the app looks and when it speaks up.” · AI and key “The OpenRouter key, and which model does each step.” · Privacy “What may leave this computer.” · Storage and data “12 reviews on this computer. Nothing is removed without asking first.” · About “Clause Tracer 1.0.0 · Functional Source License · Not legal advice.” Storage rows: Delete reviews after no changes for · Where files are kept · ~/.local/share/clause-tracer; then “Delete”: All reviews (Playbooks, customers and the key stay.) and Everything. Each setting is a row: its name and one line on the left, its control on the right. Old links such as `#ai-key`, `#advanced` and `#storage` open the group that holds them. |
+@@ -538,6 +538,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
  | Key | [service] key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
  | Change key | Change the [service] key · New key · It's checked with [service], then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
--| Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
-+| Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed · With no key, the row and the sidebar say: No key saved, and Remove is hidden |
+ | Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
++| No key | In the key row and at the foot of the sidebar: No key saved. Remove is hidden |
  | Privacy | Private mode for new reviews · Only providers that don't keep your contract. Reviews you've already started keep their own setting. |
  | Notes toggle | Send “why this matters” notes to the AI · Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes. · [What gets sent] |
  | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |

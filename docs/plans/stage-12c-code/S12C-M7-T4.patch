@@ -1,8 +1,8 @@
 diff --git a/docs/ux-copy.md b/docs/ux-copy.md
-index 4d242b2..afb0385 100644
+index 50c0fb1..706d650 100644
 --- a/docs/ux-copy.md
 +++ b/docs/ux-copy.md
-@@ -569,7 +569,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
+@@ -570,7 +570,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
  | Legal terms in plain English | Indemnity, Limitation of liability, Governing law, Termination, Confidential information, Intellectual property (IP), Work made for hire, Non-compete, Warranty, Force majeure (definitions as in the prototype) |
  | Key guide | Get an OpenRouter key · Create an account, add credit, turn off Safety Retention, create a key. · [Open the key guide] [Key settings] |
  | What gets sent | Only your positions and the contract go to [service], with names swapped for placeholders like “Person 1”. That includes a name typed into a position or a rewrite instruction. Never playbook names, customers, your notes, or To and From names. No telemetry. · [Change what gets sent in Settings] |
@@ -11,7 +11,7 @@ index 4d242b2..afb0385 100644
  | Shortcuts | Ctrl+K Commands · J Next unchecked · ] / [ Next / previous label · 1 / 2 / 3 Decide on a walk-away or unsure label · Ctrl+F Find in contract · [See all shortcuts] · Ctrl+/ opens the full list. The card shows the five above. The full list opens in a “Keyboard shortcuts” dialog with a Close button and holds every shortcut: those five, then M Merge a box with the next one (Contract check) · S Split a box (Contract check) · Esc Close a dialog or menu · Ctrl+/ Open this list. |
  | Legal | Not legal advice · Clause Tracer isn't a lawyer, and this isn't legal advice. · Free to use, including for paid work. Source available under the Functional Source License, with no warranty. Each version becomes Apache 2.0 two years after its release. Sample contract: Dominic Fallows, CC BY-SA 4.0. · [Read the licence (opens in your browser)] |
  | EU AI Act (owner 20 Dec 2026) | The EU AI Act's Article 50 sets transparency duties for AI systems. Clause Tracer's working position is that it is a provider, so Article 50 applies to it from the first release. Labels that the AI judged are marked as AI judgment. |
-@@ -818,6 +818,11 @@ The other pages of the installer show the standard words of Inno Setup.
+@@ -819,6 +819,11 @@ The other pages of the installer show the standard words of Inno Setup.
  | No WebView2 | Clause Tracer needs Microsoft Edge WebView2, the part of Windows that shows its window. This computer doesn't have it. Open Microsoft's page, install WebView2, then run this installer again. Nothing was installed. |
  | Button | Open Microsoft's page |
  | Button | Close |

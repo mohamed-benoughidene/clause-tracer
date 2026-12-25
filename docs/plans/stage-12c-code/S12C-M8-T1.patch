@@ -12,20 +12,10 @@ index e4d3f36..350effd 100644
  **The shell** (all screens except First launch and the prototype map; prototype decisions of 15 Nov 2026, owner). A strip of window tabs runs along the top: Home, one tab for each open review, and a "+" that opens New review. Each review tab has a close button and a small pie that shows how many of its positions are checked. A menu on the left folds to an icon rail ("Collapse menu", "Expand menu" and Ctrl+B), and the choice is kept. A narrow window, or text at 150% or 200%, ignores the fold. The tabs mean several reviews can be open at once. Open tabs are not kept after a restart (section 13).
  
 diff --git a/docs/ux-copy.md b/docs/ux-copy.md
-index afb0385..a54da9b 100644
+index 706d650..a54da9b 100644
 --- a/docs/ux-copy.md
 +++ b/docs/ux-copy.md
-@@ -537,7 +537,8 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
- | Groups (owner, 15 Nov 2026) | A list on the left opens one group at a time, so the page never shows every setting at once: General (Colours, Text size, Notify when a review finishes) · AI and key (OpenRouter key, Model choice) · Privacy · Storage and data (auto-delete, where files are kept, Delete) · About. Each group opens with one line: General “How the app looks and when it speaks up.” · AI and key “The OpenRouter key, and which model does each step.” · Privacy “What may leave this computer.” · Storage and data “12 reviews on this computer. Nothing is removed without asking first.” · About “Clause Tracer 1.0.0 · Functional Source License · Not legal advice.” Storage rows: Delete reviews after no changes for · Where files are kept · ~/.local/share/clause-tracer; then “Delete”: All reviews (Playbooks, customers and the key stay.) and Everything. Each setting is a row: its name and one line on the left, its control on the right. Old links such as `#ai-key`, `#advanced` and `#storage` open the group that holds them. |
- | Key | [service] key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
- | Change key | Change the [service] key · New key · It's checked with [service], then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
--| Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed · With no key, the row and the sidebar say: No key saved, and Remove is hidden |
-+| Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
-+| No key | In the key row and at the foot of the sidebar: No key saved. Remove is hidden |
- | Privacy | Private mode for new reviews · Only providers that don't keep your contract. Reviews you've already started keep their own setting. |
- | Notes toggle | Send “why this matters” notes to the AI · Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes. · [What gets sent] |
- | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |
-@@ -597,9 +598,9 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
+@@ -598,9 +598,9 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
  | Back | Back to reviews |
  | Legal line on every message and report page | Not legal advice. Check every result yourself. |
  
@@ -37,7 +27,7 @@ index afb0385..a54da9b 100644
  
  | Element | Copy |
  | --- | --- |
-@@ -607,6 +608,12 @@ The prototype has no page for this yet. It is reached from Help, and Spec 14.1 r
+@@ -608,6 +608,12 @@ The prototype has no page for this yet. It is reached from Help, and Spec 14.1 r
  | Intro | Clause Tracer is built on other people's libraries. Each one is listed here with its version and licence. |
  | Fixed sentence (ADR 0016) | Clause Tracer's licence does not limit your rights to pikepdf's source code under the MPL-2.0. · [Source for this exact version (opens in your browser)] |
  | Icons (added 14 Nov 2026) | Remix Icon 4.9.1 · This app uses icons from Remix Icon (https://remixicon.com), licensed under the Remix Icon License v1.0. · The full licence text, from `prototype/LICENSE-remixicon.txt`. The licence asks for no notice when icons sit inside an app. The line and the text are given anyway, as the other entries do. |
