@@ -1,6 +1,7 @@
 """Tests for the pure parts of the Linux package builder (S12C-M2-T1)."""
 
 import importlib.util
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -38,3 +39,16 @@ def test_newest_glibc_compares_numbers(builder: ModuleType) -> None:
 def test_the_depends_line_is_sorted_and_has_no_gpl_readline(builder: ModuleType) -> None:
     assert list(builder.DEPENDS) == sorted(builder.DEPENDS)
     assert not [name for name in builder.DEPENDS if "readline" in name]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such permissions")
+def test_every_folder_gets_the_same_permissions(builder: ModuleType, tmp_path: Path) -> None:
+    root = tmp_path / "deb"
+    (root / "opt").mkdir(parents=True)
+    # What a computer with the umask 0002 makes; the package holds the top folder too.
+    root.chmod(0o775)
+    (root / "opt").chmod(0o775)
+
+    builder._settle(root, 1)
+
+    assert [path.stat().st_mode & 0o777 for path in (root, root / "opt")] == [0o755, 0o755]

@@ -108,6 +108,8 @@ def _settle(folder: Path, epoch: int) -> None:
             is_program = path.is_dir() or path.stat().st_mode & 0o100
             path.chmod(0o755 if is_program else 0o644)
         os.utime(path, (epoch, epoch), follow_symlinks=False)
+    # The package holds the top folder too, and its permissions follow the umask of the computer.
+    folder.chmod(0o755)
     os.utime(folder, (epoch, epoch))
 
 
