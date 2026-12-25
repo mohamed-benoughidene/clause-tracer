@@ -314,6 +314,27 @@ def test_set_playbook_id_with_a_naive_time_raises(review_store: ReviewStore) -> 
         review_store.set_playbook_id(ReviewId("review-1"), PlaybookId("playbook-2"), naive)
 
 
+def test_set_name_changes_the_row_in_any_status(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.set_status(ReviewId("review-1"), ReviewStatus.RUNNING, NOW)
+    review_store.set_name(ReviewId("review-1"), "Atlas retainer", NOW + timedelta(days=2))
+    row = review_store.load_review(ReviewId("review-1"))
+    assert row is not None
+    assert (row.name, row.status) == ("Atlas retainer", ReviewStatus.RUNNING)
+    assert row.last_change == NOW + timedelta(days=2)
+
+
+def test_set_name_of_a_missing_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.set_name(ReviewId("review-1"), "Atlas retainer", NOW)
+
+
+def test_set_name_with_a_naive_time_raises(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    with pytest.raises(ValueError, match="datetime must be timezone-aware"):
+        review_store.set_name(ReviewId("review-1"), "Atlas retainer", NOW.replace(tzinfo=None))
+
+
 def test_clock_behind_never_moves_the_last_change_back(
     review_store: ReviewStore,
 ) -> None:

@@ -146,6 +146,18 @@ class ReviewStore(Protocol):
         """
         ...
 
+    def set_name(self, review_id: ReviewId, name: str, at: datetime) -> None:
+        """Change the name of a review, in any status.
+
+        Input: the review id, the new name, and the time of the change.
+        Output: None.
+        Raises: ReviewNotFoundError when the review has no row; ValueError for a
+            naive `at`.
+        Side effects: stores the new name and restarts the auto-delete clock, as
+            mark_changed does.
+        """
+        ...
+
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart a review's auto-delete clock.
 

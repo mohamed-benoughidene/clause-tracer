@@ -14,6 +14,7 @@ from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.handlers_user import (
     mark_read,
+    rename_review,
     set_label,
     set_note,
     settle_status,
@@ -398,3 +399,18 @@ def test_a_changed_label_saves_your_label(tmp_path: Path) -> None:
         check = _check(context, review_id, position_id)
 
     assert check.your_label is Level.WALK_AWAY
+
+
+def test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id):
+        answer = rename_review(
+            context, {"review_id": str(review_id), "name": " Atlas \n retainer "}
+        )
+        for bad in ("  ", "x" * 201):
+            with pytest.raises(Fault) as raised:
+                rename_review(context, {"review_id": str(review_id), "name": bad})
+            assert raised.value.code == FRAMING_BAD_PARAMS
+        row = context.engine.store.load_review(review_id)
+
+    assert answer == {"name": "Atlas retainer"}
+    assert row is not None and row.name == "Atlas retainer"

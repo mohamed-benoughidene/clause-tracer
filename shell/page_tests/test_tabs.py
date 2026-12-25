@@ -72,9 +72,10 @@ def test_delete_review_drops_the_tab(page: Page, fake: Any) -> None:
     reviews = json.loads((FIXTURES / "list_reviews.json").read_text(encoding="utf-8"))
     fake(page, {"list_reviews": reviews, "tabs": TABS}, [])
     page.goto(HOME)
-    page.wait_for_selector('tr[data-group="done"] [data-act="delete"]')
 
-    page.click('tr[data-group="done"] [data-act="delete"]')
+    page.click('tr[data-group="done"] [data-menu="row-menu"]')
+    page.click('#row-menu [data-act="delete"]')
+    page.click('[data-act="confirm-delete"]')
     page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'close_tab')")
 
     review_id = reviews["reviews"][0]["review_id"]

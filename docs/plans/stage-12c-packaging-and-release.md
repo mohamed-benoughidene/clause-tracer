@@ -279,7 +279,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | A limit starts empty, not at 0. A 0 that nobody typed would be a real limit | Planner, 25 Dec 2026 | S12C-M5-T6 |
 | Drag to reorder positions is not in 12c | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M5-T1: rename and delete on Home**
+- [x] **S12C-M5-T1: rename and delete on Home**
   - **Build:** `ReviewStore.set_name` (port, fake, encrypted store), which works in any status. The request `rename_review` joins white space, and refuses a blank name and one of more than 200 characters. On Home, each row has the menu Open, Rename and Delete…, and both dialogs of the deck. An open tab of a renamed review gets the new title; a closed one is not opened.
   - **Files:** `core/ports.py`, `core/fakes.py`, `core/README.md`, `adapters/storage/review_store.py`, `cli/serve/handlers_user.py`, `cli/serve/methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/home.html`, `shell/pages/js/home.js`, `docs/system-design.md`, and their tests.
   - **Tests first:** three `test_set_name_*` tests in `tests/contracts/test_review_store_contract.py`; `test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one`; `test_a_review_gets_a_new_name` (contract); five tests in `shell/page_tests/test_home.py`. Two old tests are replaced: `test_delete_calls_the_engine` held a delete with no question, and `test_delete_running_asks_first` the old dialog. `test_delete_review_drops_the_tab` in `test_tabs.py` now goes through the menu and the question.

@@ -449,6 +449,7 @@ The requests:
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
 | `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
 | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
+| `rename_review` | `{"review_id", "name"}` | `{"name"}`, as saved: with no space at its ends |
 | `rewrite_clause` | `{"review_id", "clause_id", "instruction"?}` | `{"result": "saved", "suggestion"}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "count"}` |
 | `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
 | `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}, "rebuilt": bool, "items": [...]}` |

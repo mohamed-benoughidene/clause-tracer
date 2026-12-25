@@ -30,7 +30,13 @@ from clause_tracer.cli.serve.handlers_data import (
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
 from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
-from clause_tracer.cli.serve.handlers_user import mark_read, set_label, set_note, undo_label
+from clause_tracer.cli.serve.handlers_user import (
+    mark_read,
+    rename_review,
+    set_label,
+    set_note,
+    undo_label,
+)
 from clause_tracer.cli.serve.handlers_view import get_review_view
 from clause_tracer.cli.serve.handlers_write import (
     build_message,
@@ -63,6 +69,7 @@ METHODS: Mapping[str, Handler] = {
     "undo_label": undo_label,
     "set_note": set_note,
     "mark_read": mark_read,
+    "rename_review": rename_review,
     "rewrite_clause": rewrite_clause,
     "discard_suggestion": discard_suggestion,
     "get_message": get_message,

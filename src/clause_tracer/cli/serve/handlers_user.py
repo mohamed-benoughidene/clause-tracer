@@ -1,7 +1,8 @@
-"""The user-choice handlers: label, note and tick (S12A-M4-T2).
+"""The user-choice handlers: label, note, tick, name and Read mark (S12A-M4-T2).
 
 Input:   the context of the request and its params.
-Output:  `{"status", "checked", "total"}` for each handler.
+Output:  `{"status", "checked", "total"}` for a label, a note or the tick;
+         `{"name"}` for a rename.
 Effects: saves a position check or the not-covered record, and can move a
          review between Ready to check and Done.
 """
@@ -12,6 +13,7 @@ from datetime import datetime
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.cli.engine import Engine
 from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.playbook_file import MAX_NAME_CHARS
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.params import need_review_id, need_str
 from clause_tracer.cli.serve.session import Context
@@ -255,3 +257,14 @@ def mark_read(context: Context, params: Mapping[str, object]) -> Mapping[str, ob
         store.delete_not_covered_read(review_id)
         store.mark_changed(review_id, now)
     return _finish(context, review_id, positions)
+
+
+def rename_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Give one review a new name, in any status."""
+
+    review_id = need_review_id(params)
+    name = " ".join(need_str(params, "name").split())
+    if name == "" or len(name) > MAX_NAME_CHARS:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "name"})
+    context.engine.store.set_name(review_id, name, context.env.clock.now())
+    return {"name": name}

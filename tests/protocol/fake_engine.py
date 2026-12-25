@@ -728,6 +728,21 @@ class FakeEngine:
                 self._playbooks.pop(str(message.params.get("playbook_id")), None)
                 self._write({"type": "response", "id": message.id, "result": {}})
                 continue
+            if message.method == "rename_review":
+                review_id = message.params.get("review_id")
+                known = str(review_id) in {**self._drafts, **self._statuses}
+                name = " ".join(str(message.params.get("name") or "").split())
+                if not known:
+                    self._fail(
+                        message.id,
+                        {"code": "review_not_found", "context": {"review_id": review_id}},
+                    )
+                elif not name:
+                    self._fail(message.id, {"code": -32602, "context": {"field": "name"}})
+                else:
+                    result = {"name": name}
+                    self._write({"type": "response", "id": message.id, "result": result})
+                continue
             if message.method == "delete_review":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id):

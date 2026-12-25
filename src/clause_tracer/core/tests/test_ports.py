@@ -42,6 +42,7 @@ PORT_METHODS: dict[type, frozenset[str]] = {
             "set_privacy_mode",
             "set_playbook_id",
             "mark_changed",
+            "set_name",
             "save_raw",
             "load_raw",
             "save_derived",
@@ -114,6 +115,9 @@ class _StubReviewStore:
         raise NotImplementedError
 
     def set_playbook_id(self, review_id: ReviewId, playbook_id: PlaybookId, at: datetime) -> None:
+        raise NotImplementedError
+
+    def set_name(self, review_id: ReviewId, name: str, at: datetime) -> None:
         raise NotImplementedError
 
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
