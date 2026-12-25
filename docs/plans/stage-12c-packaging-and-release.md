@@ -219,7 +219,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | Before "Replace this", the user says what the words are. The placeholder tells the AI what the words are, so the page never guesses it (AGENTS.md, "Never guess") | Planner, 25 Dec 2026; the words wait for the owner (question 7) | S12C-M4-T5 |
 | Thumbnails, zoom, "Find in document" and the card for name variants are not in 12c | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M4-T1: the owner's table of cut boxes**
+- [x] **S12C-M4-T1: the owner's table of cut boxes**
   - **Build:** the expected answers of the cut-box finder: 12 pairs of clauses, each with the words that belong to the first clause, or none.
   - **Files:** `src/clause_tracer/ingest/tests/tables/cut_boxes.toml`.
   - **Tests first:** None. The table is the test of S12C-M4-T2.
@@ -227,7 +227,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution T11: the table and the code are two commits. Both can be in one pull request: `check_owner_tables.py` looks at each commit.
   - **Depends on:** None
 
-- [ ] **S12C-M4-T2: move, undo and the finder**
+- [x] **S12C-M4-T2: move, undo and the finder**
   - **Build:** `core` gets the fixes `MOVE` and `UNDO`, and `fixes_in_force`. `ingest` applies them, and gets `find_cut_boxes` and `CutBox`. A clause that a split cuts inside its heading has no heading, so the old heading does not go to the AI as its name.
   - **Files:** `core/clause_fix.py`, `core/__init__.py`, `core/README.md`, `ingest/clauses.py`, `ingest/cut_boxes.py`, `ingest/__init__.py`, `ingest/README.md`, and their tests.
   - **Tests first:** `core/tests/test_clause_fix.py`, `ingest/tests/test_cut_boxes.py`, the new tests of `ingest/tests/test_clause_fixes.py`, `ingest/tests/test_architecture.py`.
@@ -235,7 +235,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution D1, S3, T11.
   - **Depends on:** S12C-M4-T1
 
-- [ ] **S12C-M4-T3: what the engine tells the two screens**
+- [x] **S12C-M4-T3: what the engine tells the two screens**
   - **Build:** in a draft, `get_review` gives `review.draft` with `cut_boxes`, `last_fix` and `kept_rows`; code works them out from the saved records, and nothing new is stored. `update_draft` takes `move` and `undo`, and an `add` with its `text` (300 characters at most) asks no question. With no `text`, `add` asks as before. `get_review_view` gives `read_first.hidden_count`, and the review shows that count.
   - **Files:** `cli/commands.py`, `cli/serve/handlers_draft.py`, `handlers_read.py`, `handlers_view.py` and their tests; `tests/protocol/fake_engine.py`, `tests/protocol/test_contract_drafts.py`; `shell/pages/js/review.js`; seven files of `shell/page_tests/` that get the new count; `docs/system-design.md`, `docs/ux-copy.md`.
   - **Tests first:** `test_a_cut_box_is_named_fixed_and_taken_back`, `test_a_typed_text_is_added_with_no_question`, `test_a_text_that_does_not_fit_is_32602`, `test_a_kept_row_stays_listed_until_it_is_ticked_again`, `test_a_checked_review_has_no_draft_part`, `test_a_draft_carries_what_the_check_screens_need`.
@@ -243,7 +243,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S1, D2. A personal text is never in a refusal or the log.
   - **Depends on:** S12C-M4-T2
 
-- [ ] **S12C-M4-T4: the Contract check screen**
+- [x] **S12C-M4-T4: the Contract check screen**
   - **Build:** split at a word (a click, or the arrow keys, then S), merge (the button, M, or a drag onto the next box), Undo for each change, the card "One box looks cut", "Show me" for hidden text, and the Schedules row. A heading shows once. `CT_LIVE.indexes` turns the engine's offsets into positions in a JavaScript string, because an emoji counts as one in the engine and as two on the page.
   - **Files:** `shell/pages/contract-check.html`, `shell/pages/js/contract-check.js`, `shell/pages/js/live.js`, `shell/page_tests/test_contract_check.py`, `shell/page_tests/test_check_fixes.py`, `docs/ux-copy.md`.
   - **Tests first:** `test_check_fixes.py` (the real engine) and the three new tests of `test_contract_check.py`.
@@ -251,7 +251,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Never guess"); Constitution B7. Contract text goes in with `textContent` only.
   - **Depends on:** S12C-M4-T3
 
-- [ ] **S12C-M4-T5: the Privacy check screen**
+- [x] **S12C-M4-T5: the Privacy check screen**
   - **Build:** the texts that will be replaced are marked on the page, in both views. The user types words or drags across them, says what they are, and replaces them. An unticked row stays in the list, also after a reload. After a refusal the list is drawn again, so a tick never lies.
   - **Files:** `shell/pages/privacy-check.html`, `shell/pages/js/privacy-check.js`, `shell/pages/js/words.js`, `shell/page_tests/test_privacy_check.py`, `shell/page_tests/test_check_fixes.py`, `prototype/privacy-check.html`, `docs/ux-copy.md`.
   - **Tests first:** the five privacy tests of `test_check_fixes.py`. In `test_privacy_check.py` two old tests are replaced: `test_tick_again_sends_restore_with_its_place` held the old, wrong model (a list in the page's memory), and `test_add_and_replace_controls_are_hidden` said the controls are hidden.
@@ -560,3 +560,5 @@ The text of each task below says what its commit holds and how to check it. S12C
 | --- | --- | --- | --- | --- |
 | 25 Dec 2026 | S12C-M1-T5 | The passphrase dialog also warns about a forgotten passphrase, says why Continue can't go on, and takes Enter as Continue. The first page shows a failure after the start. `check_key` gives `accepted` null when OpenRouter can't be reached | The code review of the milestone found that the app could not start offline with a saved key, and that Enter cancelled the passphrase. The words are those of the command line | Yes |
 | 25 Dec 2026 | S12C-M2-T1 | The builder also sets the permissions of the top folder of the package | The code review found that the SHA-256 of the `.deb` followed the umask of the computer, so a user could not check a download | No |
+| 25 Dec 2026 | S12C-M4-T2 | Merge and Split also work on the text before clause 1 | The code review found that the page shows that text as a box, but the fixes refused it and the error page came | Yes |
+| 25 Dec 2026 | S12C-M4-T5 | The Privacy check saves one change at a time and ignores a click while it saves | The code review found that two quick clicks could show the wrong personal text to the AI, because the rows moved between them | Yes |

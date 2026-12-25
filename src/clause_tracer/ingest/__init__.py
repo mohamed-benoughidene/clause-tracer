@@ -9,6 +9,7 @@ from clause_tracer.ingest.clauses import (
     split_clauses,
     split_clauses_with_fixes,
 )
+from clause_tracer.ingest.cut_boxes import CutBox, find_cut_boxes
 from clause_tracer.ingest.files import read_file
 from clause_tracer.ingest.language import WARNING_NOT_ENGLISH
 from clause_tracer.ingest.pdf import read_pdf_file
@@ -32,6 +33,8 @@ from clause_tracer.ingest.warnings import (
 from clause_tracer.ingest.word import read_word_file
 
 __all__: list[str] = [
+    "CutBox",
+    "find_cut_boxes",
     "DOCUMENT_SCHEMA_VERSION",
     "NUMBERING_NUMBERS",
     "NUMBERING_PARAGRAPHS",

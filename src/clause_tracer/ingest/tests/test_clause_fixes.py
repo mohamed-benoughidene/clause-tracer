@@ -123,3 +123,87 @@ def test_sentences_cover_the_new_clauses() -> None:
         assert sentences[-1].span.end == clause.span.end
         for before, after in zip(sentences, sentences[1:], strict=False):
             assert before.span.end == after.span.start
+
+
+def test_a_split_inside_a_heading_leaves_no_heading() -> None:
+    text = "1. Term and end\n1.1 One.\n"
+    first, second, _ = _fixes(text, (ClauseFix(kind=ClauseFixKind.SPLIT, offset=8),))
+
+    assert split_clauses(read_pasted_text(text))[0].heading == "Term and end"
+    assert (first.number, first.heading, second.heading) == ("1", None, None)
+
+
+OPENING = (
+    "This Agreement is made between Brightline Studio Ltd and Karim Benali on 1 March.\n\n"
+    "1. Fees\n1.1 The Agency pays each month.\n1.2 The Agency repays costs.\n"
+)
+
+
+def test_join_of_the_first_start_joins_the_opening_text() -> None:
+    first_start = _starts(OPENING)[1]
+
+    joined = _fixes(OPENING, (ClauseFix(kind=ClauseFixKind.JOIN, offset=first_start),))
+
+    assert tuple(str(clause.id) for clause in joined) == ("p1", "1.1", "1.2")
+    assert joined[0].number is None
+    assert joined[0].span.start == 0
+    assert joined[0].span.end == _starts(OPENING)[2]
+    assert "Karim Benali" in OPENING[: joined[0].span.end]
+
+
+def test_join_of_the_only_start_gives_one_clause_for_the_whole_text() -> None:
+    text = "Opening text only.\n1. Fees\n"
+    only_start = _starts(text)[1]
+
+    joined = _fixes(text, (ClauseFix(kind=ClauseFixKind.JOIN, offset=only_start),))
+
+    assert len(joined) == 1
+    assert (joined[0].span.start, joined[0].span.end) == (0, len(text))
+    assert joined[0].number is None
+
+
+def test_split_in_the_opening_text_adds_a_manual_start_before_the_others() -> None:
+    split = _fixes(OPENING, (ClauseFix(kind=ClauseFixKind.SPLIT, offset=5),))
+
+    assert len(split) == 5
+    opening, added = split[0], split[1]
+    assert (opening.span.start, opening.span.end) == (0, 5)
+    assert (added.id, added.span.start, added.level) == ("manual-5", 5, 1)
+    assert added.number is None
+    assert added.parent_id is None
+    assert added.numbering_source == "manual"
+
+
+def test_split_then_join_in_the_opening_text_gives_the_normal_split() -> None:
+    fixed = _fixes(
+        OPENING,
+        (
+            ClauseFix(kind=ClauseFixKind.SPLIT, offset=5),
+            ClauseFix(kind=ClauseFixKind.JOIN, offset=5),
+        ),
+    )
+
+    assert fixed == split_clauses(read_pasted_text(OPENING))
+
+
+def test_a_join_after_the_first_join_joins_the_next_clause() -> None:
+    first_start, second_start = _starts(OPENING)[1:3]
+
+    fixed = _fixes(
+        OPENING,
+        (
+            ClauseFix(kind=ClauseFixKind.JOIN, offset=first_start),
+            ClauseFix(kind=ClauseFixKind.JOIN, offset=second_start),
+        ),
+    )
+
+    assert tuple(str(clause.id) for clause in fixed) == ("p1", "1.2")
+    assert fixed[0].span.end == _starts(OPENING)[3]
+
+
+def test_join_of_the_first_start_with_only_spaces_before_it_raises() -> None:
+    text = "  \n\t\n1. Fees\n1.1 The Agency pays each month.\n"
+    first_start = text.index("1. Fees")
+
+    with pytest.raises(ValueError, match="the first clause has no clause before it"):
+        _fixes(text, (ClauseFix(kind=ClauseFixKind.JOIN, offset=first_start),))

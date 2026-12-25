@@ -131,5 +131,17 @@
     return hides ? start : body;
   }
 
-  window.CT_LIVE = { render, on, setStates, toast, bodyStart };
+  // The engine counts characters, and a JavaScript string counts UTF-16 units: an emoji is one
+  // character and two units. `unit` turns an engine offset into a string index, `point` turns it back.
+  function indexes(source) {
+    const units = [0];
+    for (const character of source) units.push(units[units.length - 1] + character.length);
+    const points = new Map(units.map((unit, point) => [unit, point]));
+    return {
+      unit: point => units[Math.min(Math.max(point, 0), units.length - 1)],
+      point: unit => points.get(unit),
+    };
+  }
+
+  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes };
 })();

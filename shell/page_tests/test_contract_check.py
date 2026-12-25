@@ -160,3 +160,35 @@ def test_printed_number_is_not_shown_twice(page: Page, fake: Any) -> None:
         has=page.locator(".box-num", has_text=re.compile(r"^1\.1$"))
     )
     assert str(box.locator("p.box-text").text_content()).startswith("In this Agreement")
+
+
+def test_a_paragraph_split_offers_no_fix(page: Page, fake: Any) -> None:
+    review = _ready()
+    review["review"]["draft"] = {"cut_boxes": [], "last_fix": None, "kept_rows": []}
+    for clause in review["review"]["derived"]["split"]:
+        clause["numbering_source"] = "paragraphs"
+    _open(page, fake, review)
+
+    assert page.locator(".box-tools").count() == 0
+    assert not page.locator("#drag-hint").is_visible()
+    assert not page.locator(".keys-hint").is_visible()
+
+
+def test_the_hint_can_be_dismissed(page: Page, fake: Any) -> None:
+    review = _ready()
+    review["review"]["draft"] = {"cut_boxes": [], "last_fix": None, "kept_rows": []}
+    _open(page, fake, review)
+    assert page.locator("#drag-hint").is_visible()
+
+    page.click('[data-act="dismiss-hint"]')
+
+    assert page.locator("#drag-hint").count() == 0
+    assert not page.locator('[data-state="cut-box"]').is_visible()
+
+
+def test_a_review_that_is_no_draft_offers_no_fix(page: Page, fake: Any) -> None:
+    _open(page, fake, _ready())
+
+    assert page.locator(".box-tools").count() == 0
+    assert not page.locator("#drag-hint").is_visible()
+    assert "Merge or split" not in page.inner_text(".side")

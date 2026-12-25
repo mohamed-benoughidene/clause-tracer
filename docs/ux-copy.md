@@ -258,6 +258,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Tracked changes | Tracked changes · [n] · This Word file has tracked changes. The review reads it as if every change were accepted. Here is what changed, so you can see the earlier wording. · columns: Clause · Who · Change · rows: Changed “30 days” to “60 days” · Added “…” · Removed “…” · [n] more changes · Removed words aren't part of the contract and are never sent to the AI. |
 | Cut box | One box looks cut · 12.1 ends mid-sentence and 12.2 starts with its end. “notice.” probably belongs at the end of 12.1. · [Fix it] [Show me] · after Fix it: Fixed. 12.1 and 12.2 each hold one whole sentence now. · [Undo] · toast: Fixed 12.1 and 12.2 |
 | Box controls | Split box [n] · Merge box [n] with the box below · toasts: Split at the cursor · Merged with the box below · Merged 12.1 and 12.2 |
+| Undo a change | [Undo], under the cards, takes back the last change. When the place of a split moves, the word after it is read aloud in quotation marks. |
 | Keys hint | M merge with next · S split |
 | Footer | Looks right, continue |
 
@@ -267,7 +268,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | --- | --- |
 | Heading | Privacy check |
 | Steps | The stepper of 4.3. Hidden text on finished steps: Contract, done · Contract check, done |
-| Find to replace | Type words to find and replace · [Replace this] · toast: Replaced. Check the marked words. |
+| Find to replace | Type words to find and replace · What is it? (first choice of the list; name read aloud: What the words are) · Person · Company · Address · Email · Phone · ID · Bank · [Replace this] · toast: Replaced. Check the marked words. |
 | Legend | Will be replaced |
 | Select hint | Drag across any words on the pages to replace them, like selecting text anywhere else. Details like “the only bakery in town” can identify someone too. |
 | View switch | Pages show: Real text · What the AI sees |
@@ -283,7 +284,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Time | About 3 minutes |
 | Offline (new) | Sending for review needs the internet. Your draft is saved. |
 | Footer | [Back to party details] [Send for review] |
-| Refusals (owner, 19 Dec 2026) | `keep_party`: Item [row] comes from the party details, so it's always replaced. · `bad_row`: There is no item [row] in the list. · `same_kind`: Items [first] and [second] are different kinds, so they can't be joined. Join two items of the same kind. · `same_row`: Both are the same item. Pick two different items. · `split_one`: Item [row] has only one name, so it can't be split. Pick an item with two names or more. · `bad_variant`: Item [row] has no such name. · `confirm_stale`: The list changed while you were looking at it. Check it again, then start the review. · `party_needs_name`: Each party needs a name. Add the name the contract uses. |
+| Refusals (owner, 19 Dec 2026) | `keep_party`: Item [row] comes from the party details, so it's always replaced. · `bad_row`: There is no item [row] in the list. · `same_kind`: Items [first] and [second] are different kinds, so they can't be joined. Join two items of the same kind. · `same_row`: Both are the same item. Pick two different items. · `split_one`: Item [row] has only one name, so it can't be split. Pick an item with two names or more. · `bad_variant`: Item [row] has no such name. · `add_empty`: No words were typed, so nothing changed. Type the words to replace. · `add_not_found`: Those words aren't in the contract, so nothing changed. Type them as the contract writes them. · `add_already`: Those words are already replaced, so nothing changed. · `bad_kept_row`: The list changed while you were looking at it. Check it again. · `confirm_stale`: The list changed while you were looking at it. Check it again, then start the review. · `party_needs_name`: Each party needs a name. Add the name the contract uses. |
 
 ### 4.6 Review running (`running.html`)
 
@@ -320,7 +321,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Practice banner | Practice review · One label here is wrong on purpose. Find it, open it and fix it. Real reviews work the same way. [Start a real review] |
 | Playbook changed | Your playbook changed after this review ran. The labels use the old limits. [Re-run] · The review never shows more than one banner: this one and the practice banner are the only two. |
 | Read first: unedited starter | Row: Example playbook, unedited. It opens in the column: Example playbook, unedited · This review uses the example playbook, unedited. Its limits are examples, not yours. · [Make the limits yours] [Got it] · [All labels] |
-| Read first: hidden text | Row: 1 piece of hidden text. It opens in the column: 1 piece of hidden text · This contract contains hidden text (outlined in the contract). It may be trying to fool this review. · [Show me] · [All labels] |
+| Read first: hidden text | Row: 1 piece of hidden text (more than one: [n] pieces of hidden text). It opens in the column: 1 piece of hidden text · This contract contains hidden text (outlined in the contract). It may be trying to fool this review. · [Show me] · [All labels] |
 | Read first: unloaded document | Row: Master Agreement not loaded. A click opens the dialog “Master Agreement” isn't loaded (see Dialogs), and its “Got it” counts as read. |
 | Read first (replaces the chips) | Heading: Read first. One row for each of the three warnings that can change every result: hidden text, an unloaded document, an unedited starter playbook. A row has an icon, the short name, a tick slot and a chevron. After its action (“Show me”, “Got it”) the row turns faint and gets a tick, and it still opens. “Make the limits yours” leaves the screen, so it doesn't count as a read. “Re-run” is not a read action. |
 | Law line, one | This contract follows England and Wales law. If there's a dispute, England and Wales law settles it. (A small faint line at the end of the Labels list.) |

@@ -441,11 +441,11 @@ The requests:
 | --- | --- | --- |
 | `hello` | `{"app_version"}` | `{"protocol_version", "app_version", "store"}` where `store` is `"ready"` or `"created"` |
 | `list_reviews` | `{}` | `{"reviews": [one entry for each review]}` |
-| `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review |
-| `get_review_view` | `{"review_id"}` | `{"view": {...}}`, the labels, groups, counts, law line and other facts the review screen shows |
+| `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review. In a draft, `review.draft` holds `cut_boxes`, `last_fix` and `kept_rows`, which code works out for the two check screens; in any other review it is `null` |
+| `get_review_view` | `{"review_id"}` | `{"view": {...}}`, the labels, groups, counts (also `read_first.hidden_count`), law line and other facts the review screen shows |
 | `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
 | `create_draft` | `{"review_id", "path" or "text", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
-| `update_draft` | `{"review_id", ...}` | the same result as `create_draft` |
+| `update_draft` | `{"review_id", ...}`. `clause_fixes` is a list of `{"kind", "offset"}` with the kind `join`, `split`, `move` or `undo`. `privacy_changes` is a list of `{"action", ...}`; an `add` carries its `kind` and its `text`, up to 300 characters | the same result as `create_draft` |
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
 | `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
 | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |

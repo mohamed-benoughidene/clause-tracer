@@ -92,6 +92,7 @@ def test_dev_tools_stay_in_tests() -> None:
 def test_public_names() -> None:
     assert set(clause_tracer.ingest.__all__) == {
         "DOCUMENT_SCHEMA_VERSION",
+        "CutBox",
         "NUMBERING_NUMBERS",
         "NUMBERING_PARAGRAPHS",
         "WARNING_CONTRAST_NOT_CHECKED",
@@ -105,6 +106,7 @@ def test_public_names() -> None:
         "WARNING_WORD_NOTES",
         "WARNING_WORD_NUMBERING_UNKNOWN",
         "WARNING_WORD_SYMBOL_UNREAD",
+        "find_cut_boxes",
         "read_file",
         "read_pasted_text",
         "read_pdf_file",

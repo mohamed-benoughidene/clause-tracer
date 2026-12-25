@@ -15,10 +15,13 @@ from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.core import (
+    Clause,
+    ClauseFix,
     Document,
     Party,
     PlaceholderEntity,
     Playbook,
+    PrivacyCorrection,
     RawKind,
     ReviewId,
     ReviewNotFoundError,
@@ -29,8 +32,10 @@ from clause_tracer.core import (
     canonical_json_bytes,
     days_in_force,
     due_at,
+    fixes_in_force,
 )
-from clause_tracer.privacy import anonymise, restore_reply
+from clause_tracer.ingest import find_cut_boxes
+from clause_tracer.privacy import anonymise, kept_rows, restore_reply
 
 STEP_NAMES: tuple[str, ...] = (
     "read",
@@ -125,7 +130,39 @@ def get_review(context: Context, params: Mapping[str, object]) -> Mapping[str, o
             "not_covered_read": None if not_covered is None else _to_json(not_covered),
             "playbook_snapshot": snapshot,
             "parties_given": _parties_given(store, review_id),
+            "draft": _draft_help(store, row),
         }
+    }
+
+
+def _draft_help(store: ReviewStore, row: ReviewRow) -> dict[str, object] | None:
+    """What the two check screens need to show and take back the user's fixes.
+
+    None when the review is not a draft, or has no clauses yet.
+    """
+    review_id = row.review_id
+    read = store.load_latest_derived(review_id, "read")
+    split = store.load_latest_derived(review_id, "split")
+    if row.status is not ReviewStatus.DRAFT or read is None or split is None:
+        return None
+    document = decode(read.output, Document, part="read")
+    clauses = decode(split.output, tuple[Clause, ...], part="split")
+    fixes = fixes_in_force(
+        [
+            decode(record.payload, ClauseFix, part="clause_fix")
+            for record in store.load_raw(review_id, RawKind.CLAUSE_FIX)
+        ]
+    )
+    kept = kept_rows(
+        [
+            decode(record.payload, PrivacyCorrection, part="privacy_correction")
+            for record in store.load_raw(review_id, RawKind.PRIVACY_CORRECTION)
+        ]
+    )
+    return {
+        "cut_boxes": [_to_json(one) for one in find_cut_boxes(document, clauses)],
+        "last_fix": _to_json(fixes[-1]) if fixes else None,
+        "kept_rows": [{"kind": kind.value, "texts": list(texts)} for kind, texts in kept],
     }
 
 

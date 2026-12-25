@@ -208,6 +208,11 @@ class FakeEngine:
         tick_is_set = review_id in self._ticks
         return "done" if all_checked and (not tick_is_needed or tick_is_set) else "ready_to_check"
 
+    def _draft_help(self, review_id: str) -> dict[str, object] | None:
+        if self._review_status(review_id) != "draft":
+            return None
+        return {"cut_boxes": [], "last_fix": None, "kept_rows": []}
+
     def _label_result(self, review_id: str) -> dict[str, object]:
         positions = self._positions.get(review_id, [])
         decisions = self._decisions.get(review_id, {})
@@ -442,6 +447,7 @@ class FakeEngine:
                                 "missing": [],
                                 "read_first": {
                                     "hidden_text": False,
+                                    "hidden_count": 0,
                                     "unloaded_documents": [],
                                     "unedited_starter": False,
                                 },
@@ -457,13 +463,13 @@ class FakeEngine:
                 if not _is_review_id(review_id):
                     self._fail(message.id, {"code": -32602, "context": {"field": "review_id"}})
                     continue
-                if str(review_id) not in self._positions:
+                if str(review_id) not in {**self._positions, **self._drafts}:
                     self._fail(
                         message.id,
                         {"code": "review_not_found", "context": {"review_id": review_id}},
                     )
                     continue
-                positions = self._positions[str(review_id)]
+                positions = self._positions.get(str(review_id), [])
                 self._write(
                     {
                         "type": "response",
@@ -474,6 +480,7 @@ class FakeEngine:
                                     "review_id": review_id,
                                     "status": self._review_status(str(review_id)),
                                 },
+                                "draft": self._draft_help(str(review_id)),
                                 "playbook_snapshot": {
                                     "positions": [{"id": position} for position in positions]
                                 },

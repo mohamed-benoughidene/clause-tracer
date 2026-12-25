@@ -7,6 +7,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -434,3 +435,105 @@ def test_order_of_effects(tmp_path: Path) -> None:
     assert confirmed
     assert group is not None
     assert confirmed[-1].payload == group.output
+
+
+def _help(context: Context, review_id: str) -> dict[str, Any]:
+    """The part of `get_review` that the two check screens read."""
+    review: Any = get_review(context, {"review_id": review_id})["review"]
+    found: dict[str, Any] = review["draft"]
+    return found
+
+
+CUT = """12. Term
+12.1 Either party may end this Agreement with 14 days' written
+12.2 notice. If the Agency ends this Agreement, no payment is due.
+"""
+
+
+def test_a_cut_box_is_named_fixed_and_taken_back(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _new_id()
+        create_draft(context, {"review_id": review_id, "text": CUT})
+        first = _help(context, review_id)
+        (box,) = first["cut_boxes"]
+        fix = {"kind": "move", "offset": box["offset"]}
+        update_draft(context, {"review_id": review_id, "clause_fixes": [fix]})
+        fixed = _help(context, review_id)
+        undo = {"kind": "undo", "offset": box["offset"]}
+        update_draft(context, {"review_id": review_id, "clause_fixes": [undo]})
+        back = _help(context, review_id)
+
+    assert (box["before"], box["after"], box["words"]) == ("12.1", "12.2", "notice.")
+    assert first["last_fix"] is None
+    assert fixed["cut_boxes"] == []
+    assert (fixed["last_fix"]["kind"], fixed["last_fix"]["offset"]) == ("move", box["offset"])
+    assert back == first
+
+
+def test_undo_with_no_fix_is_a_bad_fix(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        with pytest.raises(ServeRefusal) as raised:
+            update_draft(
+                context,
+                {"review_id": review_id, "clause_fixes": [{"kind": "undo", "offset": 5}]},
+            )
+
+    assert raised.value.code == "bad_fix"
+
+
+def test_a_typed_text_is_added_with_no_question(tmp_path: Path) -> None:
+    with _context(tmp_path, line="never asked") as context:
+        review_id = _draft(context, tmp_path)
+        change = {"action": "add", "kind": "company", "text": "payment"}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [change]})
+        (saved,) = context.engine.store.load_raw(ReviewId(review_id), RawKind.PRIVACY_CORRECTION)
+
+    assert b"payment" in saved.payload
+    assert b"never asked" not in saved.payload
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"action": "add", "kind": "company", "text": 5},
+        {"action": "add", "kind": "company", "text": "x" * 301},
+        {"action": "keep", "rows": [1], "text": "payment"},
+    ],
+)
+def test_a_text_that_does_not_fit_is_32602(tmp_path: Path, change: dict[str, object]) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        with pytest.raises(Fault) as raised:
+            update_draft(context, {"review_id": review_id, "privacy_changes": [change]})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS
+
+
+def test_a_kept_row_stays_listed_until_it_is_ticked_again(tmp_path: Path) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        add = {"action": "add", "kind": "company", "text": "payment"}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [add]})
+        group = get_review(context, {"review_id": review_id})["review"]["derived"]["group"]  # type: ignore[index]
+        row = next(n for n, one in enumerate(group, start=1) if one["kind"] == "company")
+        keep = {"action": "keep", "rows": [row]}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [keep]})
+        kept = _help(context, review_id)["kept_rows"]
+        restore = {"action": "restore", "rows": [1]}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [restore]})
+        after = _help(context, review_id)["kept_rows"]
+
+    assert [one["kind"] for one in kept] == ["company"]
+    assert after == []
+
+
+def test_a_checked_review_has_no_draft_part(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+        review: Any = get_review(context, {"review_id": str(review_id)})["review"]
+
+    assert review["draft"] is None

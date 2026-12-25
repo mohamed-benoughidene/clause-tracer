@@ -474,7 +474,11 @@
     list.replaceChildren();
     const readFirst = state.view.read_first || {};
     const rows = [];
-    if (readFirst.hidden_text) rows.push(["warn-hidden", "1 piece of hidden text", "i-eye-off"]);
+    if (readFirst.hidden_text) {
+      const count = readFirst.hidden_count;
+      const pieces = count + (count === 1 ? " piece" : " pieces") + " of hidden text";
+      rows.push(["warn-hidden", pieces, "i-eye-off"]);
+    }
     for (const name of readFirst.unloaded_documents || []) {
       rows.push(["doc-missing", name + " not loaded", "i-doc"]);
     }
