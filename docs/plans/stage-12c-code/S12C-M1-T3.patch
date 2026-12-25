@@ -1,0 +1,217 @@
+diff --git a/shell/README.md b/shell/README.md
+index bb6c334..f11c857 100644
+--- a/shell/README.md
++++ b/shell/README.md
+@@ -7,7 +7,7 @@ The desktop shell of Clause Tracer: the Python package `clause_tracer_shell`, th
+ | `clause_tracer_shell/` | The engine client, the bridge facade, the navigation guard, the window and the life cycle. [Its README](clause_tracer_shell/README.md) lists the shapes. |
+ | `pages/` | The live pages of the prototype that a review needs. `js/tabs.js` builds the window tab strip (Home, one tab for each open review, and "+") on every shell page except `boot.html` and `index.html`; the open reviews are kept in memory by the shell, so a restart clears them. |
+ | `page_tests/` | The page tests (Playwright for Python), marked `pages`. |
+-| `window_tests/` | The real-window test, marked `window`. It opens the real window under a virtual display and runs the draft steps of the real engine (a whole review runs in the page tests, on the test engine). It runs only when asked with `-m window`. |
++| `window_tests/` | The real-window test, marked `window`. It opens the real window under a virtual display and runs a whole review on the real engine and the real detector, with the replies of `tests/fixtures/packaged/`. It runs only when asked with `-m window`. |
+ 
+ The shell speaks to the engine only through the protocol of [system design 6.1](../../docs/system-design.md#61-the-engine-protocol).
+ 
+diff --git a/shell/clause_tracer_shell/selftest.py b/shell/clause_tracer_shell/selftest.py
+index 05caaf3..ff164c9 100644
+--- a/shell/clause_tracer_shell/selftest.py
++++ b/shell/clause_tracer_shell/selftest.py
+@@ -2,15 +2,17 @@
+ 
+ Input:   the bridge facade, and the environment: CT_SHELL_SELFTEST_OUT (the result
+          file) and CT_SHELL_SELFTEST_CONTRACT (the contract to read).
+-Output:  `{"ok": true}` in the result file, or `{"ok": false, "error": ...}`.
++Output:  `{"ok": true, "counts": {...}}` in the result file, or `{"ok": false, "error": ...}`.
+ Raises:  nothing: a failed step is written to the result file.
+-Effects: runs a whole review on saved replies and writes one file.
++Effects: runs a whole review on saved replies, makes two reports beside the result file
++         and writes that file.
+ """
+ 
+ import contextlib
+ import json
+ import os
+ import threading
++import time
+ import uuid
+ from collections.abc import Callable, Mapping
+ from pathlib import Path
+@@ -20,6 +22,7 @@ from clause_tracer_shell.api import Api
+ 
+ # An invented passphrase for the test: the engine on a machine with no key store asks for one.
+ TEST_PASSPHRASE: Final = "window-test-passphrase"
++REVIEW_WAIT_SECONDS: Final = 60.0
+ 
+ 
+ def enabled(saved_replies: Path | None) -> bool:
+@@ -61,7 +64,25 @@ def answer_asks(api: Api, stop: threading.Event) -> None:
+                 api.answer_ask(str(event.get("ask_id", "")), dict(reply))
+ 
+ 
+-def _journey(api: Api) -> None:
++def _wait_for_the_end(api: Api, after: int) -> None:
++    """Follow the events of the review until it is ready, and fail when it is not."""
++    deadline = time.monotonic() + REVIEW_WAIT_SECONDS
++    while time.monotonic() < deadline:
++        answer = api.next_events(after)
++        last = answer.get("last")
++        after = last if isinstance(last, int) else after
++        events = answer.get("events")
++        for event in events if isinstance(events, list) else []:
++            name = event.get("event") if isinstance(event, Mapping) else None
++            if name == "review_ready":
++                return
++            if name in ("review_failed", "review_interrupted", "engine_gone"):
++                raise RuntimeError(f"the review ended with {name}")
++    raise RuntimeError("the review did not end in time")
++
++
++def _journey(api: Api) -> dict[str, object]:
++    """Run a whole review and make both reports; give the label counts."""
+     contract = os.environ.get("CT_SHELL_SELFTEST_CONTRACT")
+     if contract is None:
+         raise RuntimeError("CT_SHELL_SELFTEST_CONTRACT is not set")
+@@ -70,8 +91,21 @@ def _journey(api: Api) -> None:
+     # The saved replies were recorded for this one party, so no other name would match them.
+     parties = [{"name": "Zebulon Quillfeather", "address": None, "yours": True}]
+     _call(api, "update_draft", {"review_id": review_id, "parties": parties, "confirm": True})
+-    # The review itself is not run here: the real engine sends other text than the saved replies
+-    # hold, so only the page tests (on the test engine) run it.
++    position = api.event_position()
++    _call(api, "start_review", {"review_id": review_id})
++    _wait_for_the_end(api, position)
++    view = _call(api, "get_review_view", {"review_id": review_id}).get("view")
++    counts = view.get("counts") if isinstance(view, Mapping) else None
++    if not isinstance(counts, Mapping):
++        raise RuntimeError("the review has no label counts")
++    folder = Path(os.environ["CT_SHELL_SELFTEST_OUT"]).parent
++    for form in ("summary", "full"):
++        report = folder / f"selftest-{form}.pdf"
++        params: dict[str, object] = {"review_id": review_id, "output": str(report), "format": form}
++        _call(api, "build_report", params)
++        if not report.read_bytes().startswith(b"%PDF"):
++            raise RuntimeError(f"the {form} report is not a PDF file")
++    return dict(counts)
+ 
+ 
+ def write_failure(error: str, close: Callable[[], None] | None = None) -> None:
+@@ -93,8 +127,8 @@ def run(
+     """Run the journey, write the result, and close the window."""
+     out = Path(os.environ["CT_SHELL_SELFTEST_OUT"])
+     try:
+-        _journey(api)
+-        result: dict[str, object] = {"ok": True}
++        counts = _journey(api)
++        result: dict[str, object] = {"ok": True, "counts": counts}
+         if url is not None:
+             result["url"] = url()
+     except Exception as error:
+diff --git a/shell/clause_tracer_shell/tests/test_selftest.py b/shell/clause_tracer_shell/tests/test_selftest.py
+index 583e5ec..4ca5313 100644
+--- a/shell/clause_tracer_shell/tests/test_selftest.py
++++ b/shell/clause_tracer_shell/tests/test_selftest.py
+@@ -17,7 +17,7 @@ class FakeApi:
+         self.calls: list[tuple[str, dict[str, object]]] = []
+         self.started = False
+         self.positions_asked: list[int] = []
+-        self.checked = 0
++        self.end_event = "review_ready"
+ 
+     def call(self, method: str, params: dict[str, object]) -> dict[str, Any]:
+         self.calls.append((method, params))
+@@ -33,18 +33,21 @@ class FakeApi:
+             return {"ok": True, "result": {}}
+         if method == "get_review_view":
+             positions = [{"position_id": "1"}, {"position_id": "2"}]
+-            view = {"positions": positions, "total": 2, "checked": self.checked}
++            view = {"positions": positions, "total": 2, "counts": {"acceptable": 2}}
+             return {"ok": True, "result": {"view": view}}
+-        if method == "set_label":
+-            self.checked += 1
++        if method == "build_report":
++            Path(str(params["output"])).write_bytes(b"%PDF-1.4")
+             return {"ok": True, "result": {}}
+         return {"ok": False, "error": {"code": "unknown_method", "context": {"method": method}}}
+ 
++    def event_position(self) -> int:
++        return 0
++
+     def next_events(self, after: int) -> dict[str, object]:
+         self.positions_asked.append(after)
+         if self.started and len(self.positions_asked) == 1:
+             return {
+-                "events": [{"seq": 1, "event": "progress"}, {"seq": 2, "event": "review_ready"}],
++                "events": [{"seq": 1, "event": "progress"}, {"seq": 2, "event": self.end_event}],
+                 "last": 2,
+             }
+         return {"events": [], "last": after}
+@@ -62,18 +65,34 @@ def _result(tmp_path: Path) -> dict[str, object]:
+     return value
+ 
+ 
+-def test_selftest_runs_the_draft_journey_on_the_fake_engine(
+-    tmp_path: Path, monkeypatch: Any
+-) -> None:
++def test_selftest_runs_a_whole_review_on_the_fake_engine(tmp_path: Path, monkeypatch: Any) -> None:
+     monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
+     monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
+     api = FakeApi()
+ 
+     selftest.run(cast(Api, api))
+ 
+-    assert _result(tmp_path) == {"ok": True}
++    assert _result(tmp_path) == {"ok": True, "counts": {"acceptable": 2}}
+     methods = [method for method, _params in api.calls]
+-    assert methods == ["create_draft", "update_draft"]
++    assert methods == [
++        "create_draft",
++        "update_draft",
++        "start_review",
++        "get_review_view",
++        "build_report",
++        "build_report",
++    ]
++
++
++def test_selftest_fails_when_the_review_fails(tmp_path: Path, monkeypatch: Any) -> None:
++    monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
++    monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
++    api = FakeApi()
++    api.end_event = "review_failed"
++
++    selftest.run(cast(Api, api))
++
++    assert _result(tmp_path) == {"ok": False, "error": "the review ended with review_failed"}
+ 
+ 
+ def test_selftest_is_ignored_without_saved_replies(monkeypatch: Any) -> None:
+diff --git a/shell/window_tests/test_real_window.py b/shell/window_tests/test_real_window.py
+index 5280a88..3c96922 100644
+--- a/shell/window_tests/test_real_window.py
++++ b/shell/window_tests/test_real_window.py
+@@ -12,7 +12,7 @@ from pathlib import Path
+ 
+ import pytest
+ 
+-from clause_tracer.cli.serve.sample_replies import sample_recordings
++from clause_tracer.cli.serve.sample_replies import PACKAGED_REPLAY, sample_recordings
+ from clause_tracer.cli.serve.saved_replies import save_saved_replies
+ from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
+ 
+@@ -35,7 +35,7 @@ WAIT_SECONDS = 180
+ 
+ def _run(tmp_path: Path) -> tuple[subprocess.CompletedProcess[bytes], dict[str, object]]:
+     replies = tmp_path / "saved-replies.json"
+-    save_saved_replies(sample_recordings(), replies)
++    save_saved_replies(sample_recordings(PACKAGED_REPLAY), replies)
+     out = tmp_path / "result.json"
+     env = os.environ.copy()
+     env.update(
+@@ -67,6 +67,8 @@ def test_the_window_runs_a_review_on_saved_replies(tmp_path: Path) -> None:
+     child, result = _run(tmp_path)
+ 
+     assert result["ok"] is True, result
++    # The labels of Spec 14.5.
++    assert result["counts"] == {"acceptable": 4, "preferred": 1, "unsure": 3, "walk_away": 3}
+     assert child.returncode == 0
+ 
+ 

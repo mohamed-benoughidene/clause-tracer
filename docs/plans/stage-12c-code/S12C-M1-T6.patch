@@ -1,0 +1,293 @@
+diff --git a/shell/clause_tracer_shell/README.md b/shell/clause_tracer_shell/README.md
+index 60593c7..23eccbb 100644
+--- a/shell/clause_tracer_shell/README.md
++++ b/shell/clause_tracer_shell/README.md
+@@ -14,8 +14,9 @@ The Python package of the shell. It starts the engine, bridges the pages to it,
+ | `guard.py` | a URL and the root of the pages folder | `is_own_page` is true only for a `file://` address with an empty host that is one of the shell's own files (`.html`, `.js`, `.css`, `.svg`, `.webp`, `.png`) inside the root; `allowed_start_url` gives the `file://` address of a page, or raises `ValueError` when it is not an own page |
+ | `api.py` | a page's bridge call; for the window tabs, the tab id (32 lowercase hex), the title and the page name; for an ask, the ask id and the page's answer | `Api` returns plain dictionaries and never raises to the page. `call` forwards an allowed request to the engine. `next_events` and `event_position` read the events. `pick_file`, `save_file` and `open_link` use the dialogs and the browser. `list_tabs`, `open_tab` and `close_tab` return `{"tabs": [{"id", "title", "page"}]}` in opening order; the tab list lives only in the `Api` object, a bad id or page changes nothing, and a title is cut at 120 characters. `answer_ask` gives the page's answer to the ask that waits for it, or `bad_params` for an unknown ask id `start_state` gives how the start of the engine went (`starting`, `ready` or `failed`, with the code and its reason) |
+ | `client.py` | the command that starts the engine, an optional env and an optional ask handler | `EngineClient` starts one child process (`start` does `start_begin`, which sends `hello` and does not wait, and `start_finish`, which waits for the answer; the engine can ask for a passphrase before it answers), sends requests and reads replies, events and asks; `events_after` gives the numbered events after a position from a buffer of 2,000; `post_local` puts a shell-made event in the buffer and gives its number; `close` ends the child; `EngineError` carries a code and a context |
++| `job.py` | the engine's child process | `end_with_this_program` puts the child in a Windows job object that ends it when this program ends, however that happens, and gives the handle; on another system it gives `None` |
+ | `lifecycle.py` | the saved-replies file or none, and the data folder or none | `engine_command` gives the command that starts `serve --stdio` and, when a data folder is given, the environment of the child (the settings file is written first: `data_dir`, and `default_model` `m1` with saved replies). `Shell` starts the engine and sends `hello`, loads `boot.html` at once (the passphrase dialog is on that page), waits for the answer to `hello` in the background, then waits for the window and closes the engine when the window closes; an engine ask becomes an event (`ask_passphrase`, `ask_new_passphrase`, `ask_yes_no`) and waits for `answer_ask`, or times out as cancelled. Exit code 0 on a clean close, 1 when the engine fails, 2 when the window does not open in 90 seconds In the installed app the engine is the same program (`sys.frozen`). When the start fails, the window stays open and `start_state` gives the reason |
+-| `window.py` | the pages folder and the bridge facade | `WindowPort` is the shape of a window. `PywebviewWindow` is the real window: it imports `webview` only inside its methods, sets the pywebview settings (`ALLOW_FILE_URLS` off, external links in the browser, no downloads, no debug tools), and a hook on the `loaded` event sends a page that is not the shell's own back to the start page (`loaded_hook`; `before_load` cannot read the page address). `show_when_ready` waits for the `shown` and `loaded` events. `PortDialogs` shows the file dialogs through a port (`PortDialogs(port)` or `use(port)`). `BrowserOpener` opens a link in the system browser |
++| `window.py` | the pages folder and the bridge facade | `WindowPort` is the shape of a window. `PywebviewWindow` is the real window: it imports `webview` only inside its methods, sets the pywebview settings (`ALLOW_FILE_URLS` off, external links in the browser, no downloads, no debug tools), and a hook on the `loaded` event sends a page that is not the shell's own back to the start page (`loaded_hook`; `before_load` cannot read the page address). `show_when_ready` waits for the `shown` and `loaded` events. `PortDialogs` shows the file dialogs through a port (`PortDialogs(port)` or `use(port)`). `BrowserOpener` opens a link in the system browser On Windows, `close_browser_network` starts the browser part with `NO_NETWORK`, so it can look up no internet name |
+ | `app.py` | the command line: `--saved-replies FILE` and `--data-dir DIR` | `main` returns the exit code: 2 with a one-line message, which holds the reason, when pywebview does not load, else the exit code of `Shell.run`. It builds the real parts and runs them inside `webview.start` (private mode, no debug tools, no HTTP server). `CT_SHELL_SELFTEST` is read by `selftest.enabled`, not by `app.py` itself |
+ | `selftest.py` | the bridge facade; the environment `CT_SHELL_SELFTEST` (only `1` counts), `CT_SHELL_SELFTEST_OUT` (the result file) and `CT_SHELL_SELFTEST_CONTRACT` (the contract to read) | `enabled` is true only with saved replies and `CT_SHELL_SELFTEST=1`. `answer_asks` answers each passphrase ask of the engine with an invented test passphrase, as the person at the dialog would. `run` makes a draft, confirms it, runs the whole review, makes both PDF reports beside the result file, writes `{"ok": true, "counts": {...}, "url": ...}` or `{"ok": false, "error": ...}`, and closes the window |
+ 
+diff --git a/shell/clause_tracer_shell/client.py b/shell/clause_tracer_shell/client.py
+index 8eb3ba7..16c35b3 100644
+--- a/shell/clause_tracer_shell/client.py
++++ b/shell/clause_tracer_shell/client.py
+@@ -14,6 +14,7 @@ from collections import deque
+ from collections.abc import Callable, Mapping, Sequence
+ from typing import Final
+ 
++from clause_tracer_shell.job import end_with_this_program
+ from clause_tracer_shell.wire import (
+     MAX_LINE_BYTES,
+     Incoming,
+@@ -82,6 +83,7 @@ class EngineClient:
+         self._lock = threading.Lock()
+         self._write_lock = threading.Lock()
+         self._condition = threading.Condition()
++        self._job: int | None = None
+         self._next_id = 0
+         self._waiters: dict[str, _Waiter] = {}
+         self._buffer: deque[dict[str, object]] = deque(maxlen=BUFFER_SIZE)
+@@ -111,6 +113,8 @@ class EngineClient:
+             stderr=subprocess.DEVNULL,
+             env=env,
+         )
++        # Kept until this program ends: Windows ends the engine when the handle closes.
++        self._job = end_with_this_program(self._process)
+         self._reader = threading.Thread(target=self._read_loop, daemon=True)
+         self._reader.start()
+         self._hello_waiter = self._send("hello", {"app_version": app_version})
+diff --git a/shell/clause_tracer_shell/job.py b/shell/clause_tracer_shell/job.py
+new file mode 100644
+index 0000000..f894984
+--- /dev/null
++++ b/shell/clause_tracer_shell/job.py
+@@ -0,0 +1,67 @@
++"""End the engine with the window on Windows, also when the window is killed (ADR 0009).
++
++Input:   the engine's process.
++Output:  a handle to keep for as long as the engine may run, or None on other systems.
++Raises:  nothing: without the job the engine still ends when its input closes.
++Effects: puts the engine in a Windows job object that ends it when this program ends.
++"""
++
++import subprocess
++import sys
++
++
++def end_with_this_program(process: "subprocess.Popen[bytes]") -> int | None:
++    """Tie the engine to this program; its own children are tied with it."""
++    if sys.platform != "win32":
++        return None
++
++    import ctypes
++    from ctypes import wintypes
++
++    class BasicLimits(ctypes.Structure):
++        _fields_ = [
++            ("PerProcessUserTimeLimit", ctypes.c_int64),
++            ("PerJobUserTimeLimit", ctypes.c_int64),
++            ("LimitFlags", wintypes.DWORD),
++            ("MinimumWorkingSetSize", ctypes.c_size_t),
++            ("MaximumWorkingSetSize", ctypes.c_size_t),
++            ("ActiveProcessLimit", wintypes.DWORD),
++            ("Affinity", ctypes.c_size_t),
++            ("PriorityClass", wintypes.DWORD),
++            ("SchedulingClass", wintypes.DWORD),
++        ]
++
++    class ExtendedLimits(ctypes.Structure):
++        _fields_ = [
++            ("BasicLimitInformation", BasicLimits),
++            ("IoInfo", ctypes.c_uint64 * 6),
++            ("ProcessMemoryLimit", ctypes.c_size_t),
++            ("JobMemoryLimit", ctypes.c_size_t),
++            ("PeakProcessMemoryUsed", ctypes.c_size_t),
++            ("PeakJobMemoryUsed", ctypes.c_size_t),
++        ]
++
++    kill_on_job_close = 0x2000
++    extended_limit_information = 9
++    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
++    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
++    kernel32.CreateJobObjectW.argtypes = [wintypes.LPVOID, wintypes.LPCWSTR]
++    kernel32.SetInformationJobObject.argtypes = [
++        wintypes.HANDLE,
++        ctypes.c_int,
++        wintypes.LPVOID,
++        wintypes.DWORD,
++    ]
++    kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
++    job = kernel32.CreateJobObjectW(None, None)
++    if not job:
++        return None
++    limits = ExtendedLimits()
++    limits.BasicLimitInformation.LimitFlags = kill_on_job_close
++    is_set = kernel32.SetInformationJobObject(
++        job, extended_limit_information, ctypes.byref(limits), ctypes.sizeof(limits)
++    )
++    # subprocess keeps the handle under a private name; no public one exists.
++    engine = int(vars(process)["_handle"])
++    is_tied = is_set and kernel32.AssignProcessToJobObject(job, engine)
++    return int(job) if is_tied else None
+diff --git a/shell/clause_tracer_shell/tests/test_job.py b/shell/clause_tracer_shell/tests/test_job.py
+new file mode 100644
+index 0000000..af7d7e8
+--- /dev/null
++++ b/shell/clause_tracer_shell/tests/test_job.py
+@@ -0,0 +1,49 @@
++"""The engine ends with the window, also when the window is killed (S12C-M1-T6)."""
++
++import subprocess
++import sys
++import time
++
++import pytest
++
++from clause_tracer_shell.job import end_with_this_program
++
++WAIT: list[str] = [sys.executable, "-c", "import time; time.sleep(60)"]
++# A parent that ties a child to itself, prints the child's id and waits to be killed.
++PARENT: str = """
++import subprocess, sys, time
++from clause_tracer_shell.job import end_with_this_program
++child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
++job = end_with_this_program(child)
++print(child.pid, job is not None, flush=True)
++time.sleep(60)
++"""
++
++
++@pytest.mark.skipif(sys.platform == "win32", reason="the other systems need no job")
++def test_other_systems_get_no_job() -> None:
++    child = subprocess.Popen(WAIT)
++    try:
++        assert end_with_this_program(child) is None
++    finally:
++        child.kill()
++        child.wait()
++
++
++@pytest.mark.skipif(sys.platform != "win32", reason="a Windows job object")
++def test_the_child_ends_when_the_parent_is_killed() -> None:
++    parent = subprocess.Popen([sys.executable, "-c", PARENT], stdout=subprocess.PIPE)
++    assert parent.stdout is not None
++    pid, is_tied = parent.stdout.readline().decode("ascii").split()
++    assert is_tied == "True"
++
++    parent.kill()
++    parent.wait()
++
++    deadline = time.monotonic() + 10
++    while time.monotonic() < deadline:
++        listed = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True)
++        if pid.encode("ascii") not in listed.stdout:
++            return
++        time.sleep(0.1)
++    raise AssertionError("the child is still running")
+diff --git a/shell/clause_tracer_shell/tests/test_window.py b/shell/clause_tracer_shell/tests/test_window.py
+index bc584c0..3310ab9 100644
+--- a/shell/clause_tracer_shell/tests/test_window.py
++++ b/shell/clause_tracer_shell/tests/test_window.py
+@@ -3,7 +3,9 @@
+ import subprocess
+ import sys
+ import webbrowser
++from collections.abc import Callable
+ from pathlib import Path
++from types import SimpleNamespace
+ 
+ import pytest
+ 
+@@ -102,3 +104,38 @@ def test_loaded_hook_names_its_parameter_window(tmp_path: Path) -> None:
+ 
+     parameters = inspect.signature(window.loaded_hook(tmp_path)).parameters
+     assert "window" in parameters
++
++
++class DotNetEvent:
++    """A .NET event: a handler joins it with `+=`."""
++
++    def __init__(self) -> None:
++        self.handlers: list[Callable[[object, object], None]] = []
++
++    def __iadd__(self, handler: Callable[[object, object], None]) -> "DotNetEvent":
++        self.handlers.append(handler)
++        return self
++
++
++class FakeControl:
++    """What the network hook uses of a WebView2 control."""
++
++    def __init__(self) -> None:
++        self.CreationProperties: SimpleNamespace | None = None
++        self.ParentChanged = DotNetEvent()
++
++    def join_a_form(self) -> None:
++        for handler in self.ParentChanged.handlers:
++            handler(self, None)
++
++
++def test_the_browser_part_gets_no_network() -> None:
++    control = FakeControl()
++
++    assert window.close_browser_network(control) is control
++    control.CreationProperties = SimpleNamespace(AdditionalBrowserArguments="--first")
++    control.join_a_form()
++    control.join_a_form()
++
++    assert control.CreationProperties.AdditionalBrowserArguments == f"--first {window.NO_NETWORK}"
++    assert '--host-resolver-rules="MAP * ~NOTFOUND"' in window.NO_NETWORK
+diff --git a/shell/clause_tracer_shell/window.py b/shell/clause_tracer_shell/window.py
+index 57217e5..8825cfa 100644
+--- a/shell/clause_tracer_shell/window.py
++++ b/shell/clause_tracer_shell/window.py
+@@ -10,15 +10,23 @@ Effects: opens one window, shows file dialogs and opens the system browser.
+ so the tests run on a machine without pywebview.
+ """
+ 
++import importlib
++import sys
+ import threading
+ import webbrowser
+ from collections.abc import Callable
+ from pathlib import Path
+-from typing import Final, Literal, Protocol
++from typing import Any, Final, Literal, Protocol
+ 
+ from clause_tracer_shell import guard
+ 
+ START_PAGE: Final = "boot.html"
++# The window shows only the shell's own files, so WebView2 never needs the internet.
++# Without these arguments it contacts Microsoft by itself.
++NO_NETWORK: Final = (
++    "--disable-background-networking --disable-component-update "
++    '--host-resolver-rules="MAP * ~NOTFOUND"'
++)
+ 
+ 
+ class WindowPort(Protocol):
+@@ -58,6 +66,29 @@ def loaded_hook(pages_root: Path) -> Callable[[_BrowserWindow], None]:
+     return hook
+ 
+ 
++def close_browser_network(control: Any) -> Any:
++    """Add `NO_NETWORK` to a WebView2 control before it starts, and give the control back.
++
++    pywebview sets its own arguments, so a setting from the environment has no effect. It
++    then adds the control to its form, and starts it after that.
++    """
++
++    def add(_sender: object, _event: object) -> None:
++        properties = control.CreationProperties
++        if properties is not None and NO_NETWORK not in properties.AdditionalBrowserArguments:
++            properties.AdditionalBrowserArguments += f" {NO_NETWORK}"
++
++    control.ParentChanged += add
++    return control
++
++
++def _use_closed_controls() -> None:
++    """Make pywebview build every WebView2 control with no network."""
++    edge: Any = importlib.import_module("webview.platforms.edgechromium")
++    make_control = edge.WebView2
++    edge.WebView2 = lambda: close_browser_network(make_control())
++
++
+ class PywebviewWindow:
+     """The real window, made by pywebview."""
+ 
+@@ -65,6 +96,8 @@ class PywebviewWindow:
+         import webview
+ 
+         self._ready = threading.Event()
++        if sys.platform == "win32":
++            _use_closed_controls()
+         webview.settings["ALLOW_FILE_URLS"] = False
+         webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+         webview.settings["ALLOW_DOWNLOADS"] = False

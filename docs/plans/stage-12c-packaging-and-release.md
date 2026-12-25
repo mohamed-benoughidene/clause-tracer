@@ -16,9 +16,9 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 ### Builds
 
-- **M1.** One entry point for the file reader, the engine and the window; the build recipe for both systems; PyGObject in `uv.lock`; `pikepdf`, PyGObject and the report fonts shipped whole, with a test that fails on an absent file; missing standard streams on Windows; the GTK environment reset; the `WEBVIEW2_` variables removed; the first page says why a start fails or waits; one source for the version number; Pillow updated; saved replies made with the real detector, kept apart from the stage 8 ones; the self test runs a whole review.
+- **M1.** One entry point for the file reader, the engine and the window; the build recipe for both systems; PyGObject in `uv.lock`; `pikepdf`, PyGObject and the report fonts shipped whole, with a test that fails on an absent file; missing standard streams on Windows; the GTK environment reset; the `WEBVIEW2_` variables removed; the first page says why a start fails or waits; one source for the version number; saved replies made with the real detector, kept apart from the stage 8 ones; the self test runs a whole review.
 - **M2.** The `.deb` and the `tar.gz`; the `Depends:` line, menu entry and icon; Python's `readline` module left out and `libbz2` shipped; two equal builds of the files that get signed; checks on Ubuntu 24.04, the newest Ubuntu and Fedora, under Wayland and X11, with and without a session bus; the network check.
-- **M3.** The Inno Setup installer, with no admin rights; the Windows 11 check and the WebView2 check; the mutex; the job object that ends the engine; tests that no debugging port opens; the slow close; shortcut and icon; the network check.
+- **M3.** The Inno Setup installer, with no admin rights; the Windows 11 check and the WebView2 check; the mutex; the job object that ends the engine; tests that no debugging port opens; shortcut and icon; the network check.
 - **M4.** The hidden-text count; split, merge, the keys, dragging, Undo and the "One box looks cut" card, after the owner's table of cut boxes; adding or replacing a private text; ticking a kept row again after a reload; the Schedules row.
 - **M5.** Rename a review; keep the Read marks; keep the earlier suggestion; confirm a new personal item; edit a suggestion; "Why this matters" notes in the user's own playbooks; a blank playbook.
 - **M6.** The ready-made results of the sample contract; the one label wrong on purpose; the banner and the answer card; the first-launch and Help buttons; the key guide; proof that a real review never gets the wrong label.
@@ -42,29 +42,167 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 ## 4. Checks before starting
 
-Written with the tasks of each milestone.
+- [ ] `for p in docs/plans/stage-12c-code/S12C-M1-*.patch; do git apply --check "$p" || break; git apply "$p"; done` works on a scratch copy of `main`. If a patch does not apply, stop and tell the planner.
+- [ ] The owner has said yes to the words of questions 1 and 2 in part 6.
+- [x] The build, the installer and the checks of M1 to M3 ran on GitHub before the plan was written (branch `spike/packaging-real-app`, never merged).
 
 ## 5. Milestones and tasks
 
 Eight milestones, not the two to six that the README asks for: the window items need the room (owner, 25 Dec 2026).
 
+**How the code is given.** Each task has one patch file with the exact code, tests and README text: `docs/plans/stage-12c-code/<task id>.patch`. The code was written, type-checked and tested before the plan. For each task:
+
+1. Read the task and its patch.
+2. Apply only the tests: `git apply --include='*test*' docs/plans/stage-12c-code/<task id>.patch`. Run the tests of the task, and see the new ones fail. When every new file is a test, or the task names no test, skip this step.
+3. Take the tests back (`git apply -R` with the same words), then apply the whole patch: `git apply docs/plans/stage-12c-code/<task id>.patch`.
+4. Run the "Done when" commands, then commit the task.
+
+The patches of one milestone apply in the order of the task numbers. Never edit a patch, and never retype its code. When a patch does not apply, because a file changed on `main` after the plan was written, stop and tell the planner. `uv.lock` is in no patch: the task says when to run `.venv/bin/uv lock`.
+
 ### M1: One program that starts itself
 
 **Result:** The packaged folder opens its window and runs a full review on saved replies, on Linux and Windows, in CI. **Depends on:** None.
 
-Tasks not written yet.
+#### Decisions used by milestone 1
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| One frozen program: `--read-child` and `serve` run the engine, anything else opens the window | Planner, 25 Dec 2026 | [ADR 0009](../adr/0009-desktop-shell-protocol-and-packaging.md) |
+| The window stays open when a start fails, and the first page gives the reason and the code | Planner, 25 Dec 2026; the words need the owner (question 1) | [UX copy 4.20](../ux-copy.md) |
+| The version number stands in three files, and a test keeps them equal, because the shell may not import the engine | Planner, 25 Dec 2026 | S12C-M1-T1 |
+| The browser part of Windows gets no network: the app's own pages need none, and the trial saw it contact Microsoft by itself | Planner, 25 Dec 2026 | S12C-M1-T6 |
+| Pillow stays at 13.0.0: every version up to 13.0.0 has the open alert and no fixed version exists (checked 25 Dec 2026). The app never calls `ImageMath`, the part with the fault. M8 checks again | Planner, 25 Dec 2026 | This table |
+
+- [ ] **S12C-M1-T1: one test for the three version numbers**
+  - **Build:** No code. `tests/test_version.py` reads `[project] version` from `pyproject.toml` with `tomllib`, and compares it with `clause_tracer.__version__` and `clause_tracer_shell.lifecycle.APP_VERSION`.
+  - **Files:** `tests/test_version.py`.
+  - **Tests first:** `test_the_three_version_numbers_are_equal`. It passes at once, because all three are `0.0.0`. To see it fail, change `APP_VERSION` to `"0.0.1"`, run it, and change it back.
+  - **Done when:** `.venv/bin/uv run pytest tests/test_version.py -q` shows 1 passed.
+  - **Rules:** ADR 0009 (the shell and the engine share only the protocol).
+  - **Depends on:** None
+
+- [ ] **S12C-M1-T2: saved replies that fit the real detector**
+  - **Build:** The real detector hides "this Agreement" in 7.1 and 9.1 as `⟦Company 1⟧`, so two of the stage 8 replies quote words the app never sent. `scripts/record_packaged_replies.py` has `packaged_bodies() -> dict[str, str]` and `record_packaged(output_path: Path = PACKAGED_REPLAY_PATH) -> frozenset[str]`; it runs the sample with `PresidioDetector` and writes `tests/fixtures/packaged/replay.json`. `record_stage8_fixtures.py` gets `write_replay(replay, output_path)`, used by both. `sample_recordings(path: Path = REPLAY)` and the new `PACKAGED_REPLAY` are in `sample_replies.py`. `make_saved_replies.py` takes `--packaged`.
+  - **Files:** the patch lists them. The two bodies in `tests/fixtures/packaged/bodies/` are part of the patch: do not write them again.
+  - **Tests first:** in `tests/test_record_packaged_replies.py`: `test_only_two_replies_differ_and_only_in_the_placeholder` and `test_the_committed_file_is_what_the_recorder_writes` (marked `real_model`).
+  - **Done when:** `.venv/bin/uv run pytest tests/test_record_packaged_replies.py -m "real_model or not real_model" -q` shows 2 passed, and `git status` shows no change after `.venv/bin/uv run python scripts/record_packaged_replies.py`.
+  - **Rules:** Constitution T11 (the labels are those of Spec 14.5; if a label differs, stop and ask the owner), D1.
+  - **Depends on:** None
+
+- [ ] **S12C-M1-T3: the self test runs a whole review**
+  - **Build:** `selftest._journey(api) -> dict[str, object]` now also starts the review, waits for `review_ready` with `_wait_for_the_end(api, after)` (limit `REVIEW_WAIT_SECONDS = 60.0`), reads the label counts, and makes the `summary` and `full` PDF reports beside the result file. The result file holds `{"ok": true, "counts": {...}}`.
+  - **Files:** `shell/clause_tracer_shell/selftest.py`, its test, `shell/window_tests/test_real_window.py`, `shell/README.md`.
+  - **Tests first:** `test_selftest_runs_a_whole_review_on_the_fake_engine`, `test_selftest_fails_when_the_review_fails`; the window test expects the counts 4 acceptable, 1 preferred, 3 unsure, 3 walk-away.
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell/tests/test_selftest.py -q` passes, and the `window` job passes on the pull request.
+  - **Rules:** Constitution T13; Spec 14.5.
+  - **Depends on:** S12C-M1-T2
+
+- [ ] **S12C-M1-T4: the bridge says how the start went**
+  - **Build:** `Api.start_state() -> dict[str, object]` gives `{"state": "starting" | "ready" | "failed", "code": str, "reason": str}`. `Api._start_ready()` and `Api._start_failed(error: EngineError)` set it. `Shell.run` no longer closes the window when the engine does not start: it waits until the user closes it, and the exit code is then 1. `engine_command` gives `[sys.executable, "serve", "--stdio"]` when `sys.frozen` is set.
+  - **Files:** `api.py`, `lifecycle.py`, their tests, `tests/fake_stdio.py` (new variable `FAKE_HELLO_FAILS`), the module README.
+  - **Tests first:** `test_a_refused_start_keeps_the_window_and_gives_the_reason`, `test_an_engine_that_is_not_there_keeps_the_window`, `test_a_good_start_is_ready`, `test_the_packaged_app_starts_itself`.
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell -q` passes.
+  - **Rules:** Constitution D4; system design 6.1.
+  - **Depends on:** None
+
+- [ ] **S12C-M1-T5: the first page shows why a start waits or fails**
+  - **Build:** `boot.html` gets the card `#start-card`. `boot.js` reads `start_state` every 250 ms, shows the waiting words after 10 seconds, and shows the words of the code when the start failed. The words are `CT_TEXT.start` in `words.js`, equal to UX copy 4.20. **A fault fixed here:** `boot.html`, `settings.html` and `privacy-check.html` never listened to the engine's events, so the passphrase question never reached the user. Each now calls `CT_BRIDGE.startEvents`.
+  - **Files:** the patch lists them.
+  - **Tests first:** in `shell/page_tests/test_start_state.py`: `test_a_failed_start_says_why`, `test_a_long_wait_says_so`, `test_the_passphrase_dialog_opens_from_the_event_stream`, `test_a_page_with_an_ask_listens_for_it`.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_start_state.py -q` passes in Chromium and WebKit, and `.venv/bin/uv run python scripts/copy_lint.py` shows 0 FAIL.
+  - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 1).
+  - **Depends on:** S12C-M1-T4
+
+- [ ] **S12C-M1-T6: on Windows, the engine ends with the window, and the browser part has no network**
+  - **Build:** `job.py`: `end_with_this_program(process: subprocess.Popen[bytes]) -> int | None` puts the child in a job object with the limit "kill on close" and gives its handle. It gives `None` on another system, and when Windows refuses. `EngineClient` keeps the handle in `self._job`. The engine already ends when its input closes; this is a second safety for a stuck engine. In `window.py`, `close_browser_network(control)` adds `NO_NETWORK` to the WebView2 control of pywebview before it starts. It relies on the order of the steps in pywebview 6.2.1: when that pin changes, the `windows` job must pass again before the merge.
+  - **Files:** `job.py`, `client.py`, `window.py`, `tests/test_job.py`, `tests/test_window.py`, the module README.
+  - **Tests first:** `test_other_systems_get_no_job`; `test_the_child_ends_when_the_parent_is_killed` (runs on Windows only); `test_the_browser_part_gets_no_network`.
+  - **Done when:** `.venv/bin/uv run pytest shell/clause_tracer_shell/tests/test_job.py shell/clause_tracer_shell/tests/test_window.py -q` passes with 1 skipped on Linux, and the `windows` job passes.
+  - **Rules:** ADR 0009 ("a job object ends the engine").
+  - **Depends on:** None
+
+- [ ] **S12C-M1-T7: the one program, and the packages that build it**
+  - **Build:** `installer/entry.py` with `main(argv) -> int`, `prepare()`, `drop_webview2_settings(env)`, `use_system_gtk(env, bundle)`, `fill_missing_streams()` and `hold_mutex()`. In `pyproject.toml`: `psutil==7.2.2` in the group `dev`; the new groups `shell-linux` (`pygobject==3.50.0` on Linux) and `package` (`pyinstaller==6.22.3`); `installer` in the ruff, mypy and pytest paths. After the patch, run `.venv/bin/uv lock` and commit `uv.lock`.
+  - **Files:** `pyproject.toml`, `uv.lock`, `installer/entry.py`, `installer/README.md`, `installer/tests/test_entry.py`.
+  - **Tests first:** `test_the_first_word_picks_the_part` (5 cases), `test_every_webview2_setting_goes`, `test_gtk_comes_from_the_system`, `test_an_empty_environment_gets_the_system_folders`, `test_missing_streams_are_filled`.
+  - **Done when:** `.venv/bin/uv run pytest installer -q` passes, and `git diff uv.lock` adds exactly eight packages (`altgraph`, `macholib`, `pefile`, `psutil`, `pycairo`, `pygobject`, `pyinstaller`, `pyinstaller-hooks-contrib`) and changes the version of none.
+  - **Rules:** Constitution S1 (this is the only file that knows both packages), ADR 0009 (no debugging port).
+  - **Depends on:** S12C-M1-T4
+
+- [ ] **S12C-M1-T8: the build recipe and the check of the program**
+  - **Build:** `installer/clause-tracer.spec` makes `dist/clause-tracer/`. `pikepdf`, `gi` and `pygtkcompat` lie on disk whole, so a user can replace them (MPL-2.0, LGPL-2.1). `readline` stays out (GPL-3.0). `installer/check_app.py EXE REPLIES [--window-only]` checks the program from outside: whole packages, no `readline`, the reader for text, Word and PDF, a whole review in the window with the labels of Spec 14.5, no listening port, no address outside this computer, and nothing left after a kill. `app.py` now names the reason when the window library does not load.
+  - **Files:** the patch lists them.
+  - **Tests first:** in `installer/tests/test_check_app.py`: `test_a_whole_package_has_no_problem`, `test_an_absent_and_a_changed_file_are_named`, `test_readline_is_named`; the changed `test_main_without_pywebview_prints_how_to_install`.
+  - **Done when:** `.venv/bin/uv run pytest installer shell/clause_tracer_shell -q` passes. The build itself is proved by the next task.
+  - **Rules:** ADR 0014 (licences), ADR 0009.
+  - **Depends on:** S12C-M1-T2, S12C-M1-T3, S12C-M1-T7
+
+- [ ] **S12C-M1-T9: the job that builds and checks both systems**
+  - **Build:** `.github/workflows/package.yml` with the jobs `linux` and `windows`. No key, no AI call, no upload.
+  - **Files:** `.github/workflows/package.yml`.
+  - **Tests first:** None. The job is the check.
+  - **Done when:** both jobs pass on the pull request, and each log shows `PASS a full review in the window` and no line that starts with `FAIL`.
+  - **Rules:** AGENTS.md (no paid run); every action is pinned by commit.
+  - **Depends on:** S12C-M1-T8
 
 ### M2: The Linux package
 
 **Result:** A full review runs in the installed app on Linux. **Depends on:** M1.
 
-Tasks not written yet.
+#### Decisions used by milestone 2
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| A `.deb` built on Ubuntu 24.04, and a `tar.gz` for other systems | Owner | [ADR 0009](../adr/0009-desktop-shell-protocol-and-packaging.md) |
+| The `Depends:` list is written in the code, and each build works it out again and stops when it differs | Planner, 25 Dec 2026 | S12C-M2-T1 |
+| The app installs to `/opt/clause-tracer`, with a menu entry and icons. It adds no command to the path | Planner, 25 Dec 2026 | S12C-M2-T1 |
+| On Fedora the user installs `openssl3-libs`: the newest Fedora has OpenSSL 4, and the app needs OpenSSL 3. The app ships no OpenSSL of its own, so the system keeps it safe | Planner, 25 Dec 2026 | S12C-M2-T2; the download page of M8 names it |
+| Two builds of one commit give equal files, so a user can check a download | Owner | [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
+
+- [ ] **S12C-M2-T1: the two Linux downloads**
+  - **Build:** `installer/build_linux.py VERSION` makes `dist/clause-tracer_VERSION_amd64.deb` and `dist/clause-tracer-VERSION-linux-x86_64.tar.gz` from the packaged folder. Every time stamp is `SOURCE_DATE_EPOCH`, every owner is root and every list is sorted. It stops with a reason when the libraries of the app no longer match `DEPENDS`. When it stops, do not edit the list: tell the planner which package is new or gone.
+  - **Files:** `installer/build_linux.py`, `installer/clause-tracer.desktop`, `installer/tests/test_build_linux.py`, `installer/README.md`.
+  - **Tests first:** `test_package_of` (4 cases), `test_newest_glibc_compares_numbers`, `test_the_depends_line_is_sorted_and_has_no_gpl_readline`.
+  - **Done when:** `.venv/bin/uv run pytest installer/tests/test_build_linux.py -q` passes. The build itself is proved by the next task.
+  - **Rules:** ADR 0009, ADR 0014; Constitution D1.
+  - **Depends on:** S12C-M1-T9
+
+- [ ] **S12C-M2-T2: the checks on three Linux systems**
+  - **Build:** The job `linux` of `package.yml` gets four parts that run at the same time: `installed` (install the `.deb` on Ubuntu 24.04, run every check, remove it, and see that `/opt/clause-tracer` is gone), `ubuntu-rolling` and `fedora-latest` (`installer/check_in_container.sh`), and `equal-builds` (build twice, compare the SHA-256 of both downloads). `check_in_container.sh IMAGE DOWNLOAD REPLIES` runs a whole review three times in a container that has no network at all: on X11 with a session bus, on X11 without one, and on Wayland.
+  - **Files:** `.github/workflows/package.yml`, `installer/check_in_container.sh`, `installer/README.md`.
+  - **Tests first:** None. The job is the check.
+  - **Done when:** the four parts pass on the pull request. The logs of `ubuntu-rolling` and `fedora-latest` each show `PASS a full review in the window` three times.
+  - **Rules:** Constitution T13; testing strategy section 9.
+  - **Depends on:** S12C-M2-T1
 
 ### M3: The Windows installer
 
 **Result:** A full review runs in the installed app on Windows. **Depends on:** M1.
 
-Tasks not written yet.
+#### Decisions used by milestone 3
+
+| Decision | Who decided | Where it is recorded |
+| --- | --- | --- |
+| Windows 11 only; the installer refuses an older Windows | Owner, 25 Dec 2026 | [ADR 0009](../adr/0009-desktop-shell-protocol-and-packaging.md) |
+| The installer only checks for WebView2. When it is absent, it says so and offers Microsoft's page | Owner, 25 Dec 2026 | ADR 0009 |
+| The Windows 11 check is code in the script, not `MinVersion`, because `MinVersion` shows Inno Setup's own words | Planner, 25 Dec 2026 | S12C-M3-T1 |
+| "Slow close" needs no task: the window hides at once, and the last browser files go within a few seconds | Planner, 25 Dec 2026 | This table |
+
+- [ ] **S12C-M3-T1: the installer script**
+  - **Build:** `installer/clause-tracer.iss`: per user, with no admin rights, in `{autopf}\Clause Tracer`, with the licence page and a Start menu entry. `AppMutex` makes the installer and the uninstaller wait for an open app. An update removes the old `_internal` folder first. `InitializeSetup` refuses a Windows build below 22000, then a computer with no WebView2.
+  - **Files:** `installer/clause-tracer.iss`, `installer/tests/test_setup_script.py`, `installer/README.md`, `docs/ux-copy.md` (section 4.21).
+  - **Tests first:** `test_the_installer_looks_for_the_mutex_of_the_app`, `test_the_installer_asks_for_no_admin_rights`, `test_the_words_are_those_of_the_deck`.
+  - **Done when:** `.venv/bin/uv run pytest installer/tests/test_setup_script.py -q` shows 3 passed.
+  - **Rules:** AGENTS.md ("Words on screen"). The words must have the owner's yes first (question 2).
+  - **Depends on:** S12C-M1-T9
+
+- [ ] **S12C-M3-T2: the checks of the installer**
+  - **Build:** `installer/check_setup.py SETUP REPLIES` takes the WebView2 values out of the registry and expects a refusal, puts them back, installs, runs `check_app.py` on the installed app, asks for a debugging port through the registry and expects none, starts the uninstaller while the app is open and expects it to stop, then uninstalls and expects no folder. With `--refused-by-old-windows` it only expects the refusal. In `package.yml`, the job `windows` builds and checks the installer, and the job `old-windows` runs the refusal on `windows-2022` (build 20348).
+  - **Files:** `installer/check_setup.py`, `installer/README.md`, `.github/workflows/package.yml`.
+  - **Tests first:** None. The job is the check. Never run `check_setup.py` on a computer that a person uses.
+  - **Done when:** the jobs `windows` and `old-windows` pass, and no line of either log starts with `FAIL`.
+  - **Rules:** Constitution T13; ADR 0009 (no debugging port).
+  - **Depends on:** S12C-M3-T1
 
 ### M4: Contract check and privacy check
 

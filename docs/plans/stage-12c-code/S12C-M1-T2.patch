@@ -1,0 +1,370 @@
+diff --git a/scripts/README.md b/scripts/README.md
+index 75accee..ba7f7f3 100644
+--- a/scripts/README.md
++++ b/scripts/README.md
+@@ -23,7 +23,8 @@ A nightly job, `.github/workflows/nightly.yml`, runs `uv run pytest -q` on `ubun
+ | `vendor_unicode.py` | Writes `src/clause_tracer/core/_lookalike_data.py` from the vendored Unicode 18.0.0 files `src/clause_tracer/core/data/Scripts.txt` and `confusables.txt`: the Latin, Cyrillic and Greek script ranges and the mapping of each confusable character to its prototype. It formats the output with ruff and writes `\n` line endings. Run it with `.venv/bin/uv run python scripts/vendor_unicode.py`. Its tests are `tests/test_vendor_unicode.py`. |
+ | `check_owner_tables.py` | The owner-table guard (Constitution T11): fails a change that edits code and an owner table together, so expected answers are never written in the same step as the code that must match them. With no argument it checks the working tree as one change; with `--commits BASE` it checks each commit since `BASE` on its own and skips one whose message carries the line `Owner-Approved-Tables: yes`. Exit code 1 means a change failed. Standard library only; its tests are `tests/test_check_owner_tables.py`. |
+ | `record_stage8_fixtures.py` | Writes the stage 8 replay file. It runs the sample contract through `review`, `privacy --confirm` and `send`, answering every AI request from the hand-written bodies in `tests/fixtures/stage8/bodies/`, then writes `tests/fixtures/stage8/replay.json` (request hash to reply text, sorted keys, two-space indent). Run it with `.venv/bin/uv run python scripts/record_stage8_fixtures.py`. No AI call is made and nothing costs money. Its tests are `tests/test_record_stage8_fixtures.py`. |
+-| `make_saved_replies.py` | Writes the saved replies of the Spec 14.5 sample review to the path given on the command line, in the format that `serve --saved-replies` reads. Run it with `.venv/bin/uv run python scripts/make_saved_replies.py PATH`. No AI call is made. Its test is `src/clause_tracer/cli/serve/tests/test_saved_replies.py`. |
++| `make_saved_replies.py` | Writes the saved replies of the Spec 14.5 sample review to the path given on the command line, in the format that `serve --saved-replies` reads. Run it with `.venv/bin/uv run python scripts/make_saved_replies.py PATH`. With `--packaged` it writes the replies that fit the real detector, for the installed app. No AI call is made. Its test is `src/clause_tracer/cli/serve/tests/test_saved_replies.py`. |
++| `record_packaged_replies.py` | Writes the replay file of the installed app. It runs the sample contract with the real detector (Presidio), answering every AI request from `tests/fixtures/stage8/bodies/`, or from `tests/fixtures/packaged/bodies/` where a body of the same name is there, then writes `tests/fixtures/packaged/replay.json`. Run it with `.venv/bin/uv run python scripts/record_packaged_replies.py`, also after a prompt change. No AI call is made and nothing costs money. Its tests are `tests/test_record_packaged_replies.py`. |
+ | `sync_shell_assets.py` | Copies the prototype's shared look (`styles.css`, `icons.js`, `app.js`, the logo and symbol files, `hero-butterflies.webp` and the IBM Plex files of `fonts/` with `OFL.txt`) into `shell/pages/assets/`, and with `--check` prints the copies that differ and exits 1. The prototype stays the source of the look. Run it with `.venv/bin/uv run python scripts/sync_shell_assets.py`. Standard library only; its tests are `tests/test_sync_shell_assets.py`. |
+ | `check_licences.py` | The licence check of the runtime group (ADR 0007 action item 2): MIT, MIT-0, BSD or Apache, with a named exception for `pikepdf` (MPL-2.0), `pillow` (MIT-CMU), `typing-extensions` (PSF-2.0) and `pypdfium2` (`BSD-3-Clause, Apache-2.0, dependency licenses`), or names a package by the SHA-256 of its licence file. For `OR` one choice is enough; for `AND`, commas and semicolons every piece must be allowed. It walks the installed runtime packages and their dependencies, with the extras they ask for, prints each offender as `<name> <licence text>` and prints `licences: ok (<n> packages)` when there is none. Exit code 1 means a licence is not allowed. Standard library only, apart from `packaging`; its tests are `tests/test_check_licences.py`. |
+ | `copy_lint.py` | Lints the fixed copy and the look of the prototype: the on-screen strings of `docs/ux-copy.md`, the text of `prototype/*.html`, and the CSS. Run it with `python scripts/copy_lint.py` (`--quiet` prints failures only, `--warnings-as-errors` fails on a warning too). Exit code 1 means a FAIL. The checks are listed in `docs/ux-copy.md` section 1.1. Standard library only; its tests are `tests/test_copy_lint.py`. |
+diff --git a/scripts/make_saved_replies.py b/scripts/make_saved_replies.py
+index 6767a8d..1a26a47 100644
+--- a/scripts/make_saved_replies.py
++++ b/scripts/make_saved_replies.py
+@@ -1,13 +1,15 @@
+ """Write the saved replies of the sample review to one file (S12A-M3-T6).
+ 
+-Usage: python scripts/make_saved_replies.py <path>
++Usage: python scripts/make_saved_replies.py <path> [--packaged]
++
++`--packaged` writes the replies that fit the real detector, for the installed app.
+ """
+ 
+ import sys
+ from collections.abc import Sequence
+ from pathlib import Path
+ 
+-from clause_tracer.cli.serve.sample_replies import sample_recordings
++from clause_tracer.cli.serve.sample_replies import PACKAGED_REPLAY, REPLAY, sample_recordings
+ from clause_tracer.cli.serve.saved_replies import save_saved_replies
+ 
+ 
+@@ -15,10 +17,13 @@ def main(argv: Sequence[str] | None = None) -> int:
+     """Write the file at the path given on the command line."""
+ 
+     args = list(sys.argv[1:] if argv is None else argv)
+-    if len(args) != 1:
+-        print("usage: make_saved_replies.py <path>", file=sys.stderr)
++    is_packaged = "--packaged" in args
++    paths = [value for value in args if value != "--packaged"]
++    if len(paths) != 1:
++        print("usage: make_saved_replies.py <path> [--packaged]", file=sys.stderr)
+         return 2
+-    save_saved_replies(sample_recordings(), Path(args[0]))
++    source = PACKAGED_REPLAY if is_packaged else REPLAY
++    save_saved_replies(sample_recordings(source), Path(paths[0]))
+     return 0
+ 
+ 
+diff --git a/scripts/record_packaged_replies.py b/scripts/record_packaged_replies.py
+new file mode 100644
+index 0000000..c7339c6
+--- /dev/null
++++ b/scripts/record_packaged_replies.py
+@@ -0,0 +1,74 @@
++"""Write the saved replies of the packaged-app tests, with the real detector on (S12C-M1-T2).
++
++Run: `.venv/bin/uv run python scripts/record_packaged_replies.py`
++
++The tests of stage 8 replay the sample review with a fake detector. The installed app
++runs the real one (Presidio), which hides a few more words, so two of the hand-written
++replies quote text that the app never sent. `tests/fixtures/packaged/bodies/` holds those
++two replies again, with the placeholder text; every other reply comes from
++`tests/fixtures/stage8/bodies/`. The command writes `tests/fixtures/packaged/replay.json`.
++No AI call is made and nothing costs money. A prompt change changes the request hashes,
++so run the command again.
++"""
++
++from dataclasses import replace
++from pathlib import Path
++from tempfile import TemporaryDirectory
++
++from record_stage8_fixtures import (
++    BODIES_DIR,
++    ROOT,
++    SAMPLE_CONTRACT,
++    RecordingClient,
++    load_bodies,
++    write_replay,
++)
++
++from clause_tracer.adapters.presidio import IDENTITY, PresidioDetector
++from clause_tracer.cli.commands import privacy, review, send
++from clause_tracer.cli.engine import open_engine
++from clause_tracer.cli.pipeline import ai_input_classes
++from clause_tracer.cli.tests.env_for_tests import make_env, type_one_party
++
++PACKAGED_DIR = ROOT / "tests" / "fixtures" / "packaged"
++PACKAGED_BODIES_DIR = PACKAGED_DIR / "bodies"
++PACKAGED_REPLAY_PATH = PACKAGED_DIR / "replay.json"
++
++
++def packaged_bodies() -> dict[str, str]:
++    """The stage 8 replies, with the packaged ones in place of those of the same name."""
++
++    return {**load_bodies(BODIES_DIR), **load_bodies(PACKAGED_BODIES_DIR)}
++
++
++def record_packaged(output_path: Path = PACKAGED_REPLAY_PATH) -> frozenset[str]:
++    """Run the sample with the real detector and write the replay file.
++
++    Output: the body names that were used.
++    Raises:  AssertionError for a request with no body, or a body never used.
++    """
++
++    client = RecordingClient(packaged_bodies())
++    with TemporaryDirectory() as temporary:
++        env = make_env(
++            Path(temporary),
++            ai_client=client,
++            detector=PresidioDetector(),
++            detector_name=IDENTITY,
++        )
++        env = replace(env, input_classes=ai_input_classes())
++        review(env, input_path=SAMPLE_CONTRACT, playbook_path=None)
++        with open_engine(env) as engine:
++            review_id = engine.store.list_reviews()[-1]
++        type_one_party(env, review_id)
++        privacy(env, review_id=review_id, confirm=True)
++        send(env, review_id=review_id)
++    unused = client.unused()
++    if unused:
++        raise AssertionError(f"bodies never used: {sorted(unused)}")
++    write_replay(client.replay(), output_path)
++    return client.used()
++
++
++if __name__ == "__main__":
++    record_packaged()
+diff --git a/scripts/record_stage8_fixtures.py b/scripts/record_stage8_fixtures.py
+index 61c1d65..4bc0c6e 100644
+--- a/scripts/record_stage8_fixtures.py
++++ b/scripts/record_stage8_fixtures.py
+@@ -91,6 +91,16 @@ class RecordingClient:
+         return dict(self._recordings)
+ 
+ 
++def write_replay(replay: Mapping[str, str], output_path: Path) -> None:
++    """Write a replay file: sorted keys, two-space indent, one newline at the end."""
++
++    output_path.write_text(
++        json.dumps(replay, indent=2, sort_keys=True) + "\n",
++        encoding="utf-8",
++        newline="\n",
++    )
++
++
+ def record(bodies_dir: Path = BODIES_DIR, output_path: Path = REPLAY_PATH) -> frozenset[str]:
+     """Run the sample through the pipeline and write the replay file.
+ 
+@@ -128,11 +138,7 @@ def record(bodies_dir: Path = BODIES_DIR, output_path: Path = REPLAY_PATH) -> fr
+     unused = client.unused()
+     if unused:
+         raise AssertionError(f"bodies never used: {sorted(unused)}")
+-    output_path.write_text(
+-        json.dumps(client.replay(), indent=2, sort_keys=True) + "\n",
+-        encoding="utf-8",
+-        newline="\n",
+-    )
++    write_replay(client.replay(), output_path)
+     return client.used()
+ 
+ 
+diff --git a/src/clause_tracer/cli/serve/sample_replies.py b/src/clause_tracer/cli/serve/sample_replies.py
+index 0a904d7..ad5d71a 100644
+--- a/src/clause_tracer/cli/serve/sample_replies.py
++++ b/src/clause_tracer/cli/serve/sample_replies.py
+@@ -13,6 +13,7 @@ from clause_tracer.core import AiReply, Usage
+ 
+ ROOT = Path(__file__).resolve().parents[4]
+ REPLAY = ROOT / "tests" / "fixtures" / "stage8" / "replay.json"
++PACKAGED_REPLAY = ROOT / "tests" / "fixtures" / "packaged" / "replay.json"
+ 
+ 
+ def _reply(text: str) -> AiReply:
+@@ -26,8 +27,11 @@ def _reply(text: str) -> AiReply:
+     )
+ 
+ 
+-def sample_recordings() -> dict[str, AiReply]:
+-    """The recordings of the sample review."""
++def sample_recordings(path: Path = REPLAY) -> dict[str, AiReply]:
++    """The recordings of the sample review.
+ 
+-    recordings: dict[str, str] = json.loads(REPLAY.read_text(encoding="utf-8"))
++    `REPLAY` fits the fake detector of the tests, `PACKAGED_REPLAY` the real one.
++    """
++
++    recordings: dict[str, str] = json.loads(path.read_text(encoding="utf-8"))
+     return {key: _reply(text) for key, text in recordings.items()}
+diff --git a/tests/fixtures/README.md b/tests/fixtures/README.md
+index f390e8f..abf0f19 100644
+--- a/tests/fixtures/README.md
++++ b/tests/fixtures/README.md
+@@ -12,3 +12,8 @@ Sample contracts and saved AI replies for the integration and end-to-end tests g
+ - `stage8/replay.json`: the request hash to reply text map that the replay fake reads.
+ 
+ Regenerate `replay.json` only with the named command, `.venv/bin/uv run python scripts/record_stage8_fixtures.py`, and read the diff. The bodies do not change when a prompt changes; only the hashes do.
++
++`packaged/` holds the replay of the installed app, which runs the real detector (Presidio). That detector hides a few more words than the fake one of stage 8, so two replies quote other text:
++
++- `packaged/bodies/`: those two replies. Every other reply comes from `stage8/bodies/`.
++- `packaged/replay.json`: written only by `.venv/bin/uv run python scripts/record_packaged_replies.py`.
+diff --git a/tests/fixtures/packaged/bodies/extract__7a__1.json b/tests/fixtures/packaged/bodies/extract__7a__1.json
+new file mode 100644
+index 0000000..db6f774
+--- /dev/null
++++ b/tests/fixtures/packaged/bodies/extract__7a__1.json
+@@ -0,0 +1,19 @@
++{
++  "values": [
++    {
++      "amount_text": null,
++      "answer": "no",
++      "clause_id": "7.1",
++      "condition_quote": null,
++      "quote": "All work created under this ⟦Company 1⟧ is a work made for hire and belongs to the Agency from the moment it is created.",
++      "raw_value": "no",
++      "sentence_ids": [
++        "7.1.s1"
++      ],
++      "start_point_as_written": null,
++      "total_text": null,
++      "unit_as_written": null,
++      "vague": false
++    }
++  ]
++}
+diff --git a/tests/fixtures/packaged/bodies/extract__9__1.json b/tests/fixtures/packaged/bodies/extract__9__1.json
+new file mode 100644
+index 0000000..94fa58d
+--- /dev/null
++++ b/tests/fixtures/packaged/bodies/extract__9__1.json
+@@ -0,0 +1,34 @@
++{
++  "values": [
++    {
++      "amount_text": null,
++      "answer": null,
++      "clause_id": "9.1",
++      "condition_quote": null,
++      "quote": "For 12 months after this ⟦Company 1⟧ ends, the Developer will not provide similar services to any customer of the Agency.",
++      "raw_value": "12 months",
++      "sentence_ids": [
++        "9.1.s1"
++      ],
++      "start_point_as_written": null,
++      "total_text": null,
++      "unit_as_written": "months",
++      "vague": false
++    },
++    {
++      "amount_text": null,
++      "answer": null,
++      "clause_id": "14.3",
++      "condition_quote": null,
++      "quote": "The Developer will not work for a direct competitor of the Agency for 6 to 9 months after this Agreement ends.",
++      "raw_value": "6 to 9 months",
++      "sentence_ids": [
++        "14.3.s1"
++      ],
++      "start_point_as_written": null,
++      "total_text": null,
++      "unit_as_written": "months",
++      "vague": false
++    }
++  ]
++}
+diff --git a/tests/fixtures/packaged/replay.json b/tests/fixtures/packaged/replay.json
+new file mode 100644
+index 0000000..b2d0095
+--- /dev/null
++++ b/tests/fixtures/packaged/replay.json
+@@ -0,0 +1,38 @@
++{
++  "0022caa318be25618cd482cf36fb7ea1c24d23cd3f4370e26901b88786237122": "{\n  \"items\": [\n    {\n      \"clause_id\": \"8\",\n      \"type\": \"Confidentiality\"\n    },\n    {\n      \"clause_id\": \"8.1\",\n      \"type\": \"Confidentiality\"\n    },\n    {\n      \"clause_id\": \"8.2\",\n      \"type\": \"Confidentiality\"\n    },\n    {\n      \"clause_id\": \"9.2\",\n      \"type\": \"Hiring staff and working for others\"\n    },\n    {\n      \"clause_id\": \"10\",\n      \"type\": \"Quality and promises\"\n    },\n    {\n      \"clause_id\": \"10.1\",\n      \"type\": \"Quality and promises\"\n    },\n    {\n      \"clause_id\": \"10.2\",\n      \"type\": \"Quality and promises\"\n    },\n    {\n      \"clause_id\": \"12\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"12.1\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"12.3\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"12.4\",\n      \"type\": \"Ending and handing things back\"\n    },\n    {\n      \"clause_id\": \"13\",\n      \"type\": \"Data protection\"\n    },\n    {\n      \"clause_id\": \"13.1\",\n      \"type\": \"Data protection\"\n    },\n    {\n      \"clause_id\": \"14\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"14.1\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"14.2\",\n      \"type\": \"Which document wins if they clash\"\n    },\n    {\n      \"clause_id\": \"14.4\",\n      \"type\": \"Transferring the contract\"\n    },\n    {\n      \"clause_id\": \"14.5\",\n      \"type\": \"Notices\"\n    },\n    {\n      \"clause_id\": \"p4\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"p5\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"S1\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"S1.1\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"S1.2\",\n      \"type\": \"Scope of work\"\n    }\n  ]\n}\n",
++  "029efb2ff2f933f052a07dd10b21c24124934545922d7000463f04e79e0d1c6e": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"5.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Agency will pay 25% of the total Charges on signing this Agreement.\",\n      \"raw_value\": \"25%\",\n      \"sentence_ids\": [\n        \"5.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": \"percent\",\n      \"vague\": false\n    }\n  ]\n}\n",
++  "11948daecd84268e28ff2c10d37acfa9db7f411d1b1ca397ae9ad49c5fdd8aa0": "{\n  \"clause_id\": \"14.6\",\n  \"place\": \"England and Wales\",\n  \"quote\": \"governed by the laws of England and Wales\"\n}\n",
++  "13437aafbaa12c6fc942fc034820db416eb5772da30444e786e6dcdef46117c7": "{\n  \"clause_ids\": []\n}\n",
++  "163e8d21790a5c270ae17ba8e719fa06c84c2c072df85430be8799d1d56746fe": "{\n  \"answer\": true\n}\n",
++  "1b8517370c07b37f3c887ad511115da791102af177d96cc4fec2d6c1209151bc": "{\n  \"clause_ids\": [\n    \"3.2\"\n  ]\n}\n",
++  "1cdb79ca78ef640873cd77133587b351153cec9522a0fbfac514e61dedfaf510": "{\n  \"clause_ids\": [\n    \"5.4\"\n  ]\n}\n",
++  "234322cd6d61ebd144ba770573c1b3047e5b57a3f7ea34196236ee1fba7c7528": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"no\",\n      \"clause_id\": \"12.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Agency will pay for work done if it cancels.\",\n      \"raw_value\": \"no\",\n      \"sentence_ids\": [\n        \"12.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
++  "26d5f2309a93155bfb77e1df732672f820b9fbe72eab8e4857c178f32d82e401": "{\n  \"clause_ids\": [\n    \"9.1\",\n    \"14.3\"\n  ]\n}\n",
++  "2a8b2a77c508860855488f7df26ba28520317fa401780676ef5ed0b6acbb6eca": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"no\",\n      \"clause_id\": \"12.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Agency will pay for work done if it cancels.\",\n      \"raw_value\": \"no\",\n      \"sentence_ids\": [\n        \"12.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
++  "2de9aed7c5a53dce123d9a97fa8f8134a13a0e310f4af7ca3529c6fe66bfb449": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"3.2\",\n      \"condition_quote\": null,\n      \"quote\": \"The Developer will make reasonable revisions to the Deliverables at the Agency's request.\",\n      \"raw_value\": null,\n      \"sentence_ids\": [\n        \"3.2.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": true\n    }\n  ]\n}\n",
++  "330e4a9c44ded0290723787ac81cb1f39da9875ed62f07caa93502cf4041f709": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"9.1\",\n      \"condition_quote\": null,\n      \"quote\": \"For 12 months after this \u27e6Company 1\u27e7 ends, the Developer will not provide similar services to any customer of the Agency.\",\n      \"raw_value\": \"12 months\",\n      \"sentence_ids\": [\n        \"9.1.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": \"months\",\n      \"vague\": false\n    },\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"14.3\",\n      \"condition_quote\": null,\n      \"quote\": \"The Developer will not work for a direct competitor of the Agency for 6 to 9 months after this Agreement ends.\",\n      \"raw_value\": \"6 to 9 months\",\n      \"sentence_ids\": [\n        \"14.3.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": \"months\",\n      \"vague\": false\n    }\n  ]\n}\n",
++  "3e5605d7a8431990647dddd9fc666f287164f9cef540b7115db6aec8a3d5e4cb": "{\n  \"answer\": true\n}\n",
++  "4160fe30d82b1aee4c395ed72c526b72eb565d2d7e74a711b333f4bf934f55ef": "{\n  \"clause_ids\": []\n}\n",
++  "42130e7f3de1213ec94d474d32d6dcb5802ada56e6bd85c11f9ecbe43e97c573": "{\n  \"clause_ids\": [\n    \"11.1\"\n  ]\n}\n",
++  "4375d2f56745b5c9e3d150d70f87c40cb11e93147fb91fd7532b273f365e01e3": "{\n  \"clause_ids\": [\n    \"12.2\"\n  ]\n}\n",
++  "4b682253dd09ad365d09283ef037f7ab927277b5790f000a74f164e98deb5873": "{\n  \"answer\": true\n}\n",
++  "4f9c419cb97fe97f43024ac97235faa51a811d4f15631ee36511c71e42ce7be0": "{\n  \"clauses\": []\n}\n",
++  "508de4c905e2c8ada965fde37c57a09164400b09a67069fc423aa6fd713076ec": "{\n  \"clauses\": [\n    {\n      \"clause_id\": \"12.2\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"4\"\n      ]\n    },\n    {\n      \"clause_id\": \"14.3\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"9\"\n      ]\n    },\n    {\n      \"clause_id\": \"14.6\",\n      \"names_governing_law\": true,\n      \"position_ids\": []\n    }\n  ]\n}\n",
++  "51f97d0af60bd00f0a5df3521e5f8583092fb4c42585bb9123696afe1fc2ec10": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": null,\n      \"clause_id\": \"5.4\",\n      \"condition_quote\": null,\n      \"quote\": \"Invoices will be paid within 60 days of the invoice date.\",\n      \"raw_value\": \"60 days\",\n      \"sentence_ids\": [\n        \"5.4.s1\"\n      ],\n      \"start_point_as_written\": \"the invoice date\",\n      \"total_text\": null,\n      \"unit_as_written\": \"days\",\n      \"vague\": false\n    }\n  ]\n}\n",
++  "8103b2c1b9e8cbe94bae42aa6632887c37f1c7c3cf70701a8a5339c3a7359ff9": "{\n  \"clauses\": []\n}\n",
++  "9ceb74730e92a547fd4496dd3add1fbda9b5211bf7e0d7dba5c2ba0d2060d407": "{\n  \"clause_ids\": [\n    \"5.2\"\n  ]\n}\n",
++  "a2b8c95c9165e2738fb8c52aead6ce657968d42bdcc23f09f4ff43fcbb334a51": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"yes\",\n      \"clause_id\": \"4.1\",\n      \"condition_quote\": null,\n      \"quote\": \"Work outside Schedule 1 must be agreed in writing and will be paid at the hourly rate of \\u00a345.\",\n      \"raw_value\": \"yes\",\n      \"sentence_ids\": [\n        \"4.1.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
++  "a38187842cda6d2dbda00a51cfdea01dc1ff12c7b51d84ab69550d58e30a741b": "{\n  \"clause_ids\": [\n    \"4.1\"\n  ]\n}\n",
++  "b683f3ef5a0bb2bca1721cc56bc3185e3b9e9d939d4e4af87465ca61bedb7748": "{\n  \"values\": [\n    {\n      \"amount_text\": null,\n      \"answer\": \"no\",\n      \"clause_id\": \"7.1\",\n      \"condition_quote\": null,\n      \"quote\": \"All work created under this \u27e6Company 1\u27e7 is a work made for hire and belongs to the Agency from the moment it is created.\",\n      \"raw_value\": \"no\",\n      \"sentence_ids\": [\n        \"7.1.s1\"\n      ],\n      \"start_point_as_written\": null,\n      \"total_text\": null,\n      \"unit_as_written\": null,\n      \"vague\": false\n    }\n  ]\n}\n",
++  "b8586b37a24ded4ec9403848fee60566c68e5905461bbfb888f310c39bba5347": "{\n  \"clauses\": [\n    {\n      \"clause_id\": \"7.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"7a\"\n      ]\n    },\n    {\n      \"clause_id\": \"9.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"9\"\n      ]\n    },\n    {\n      \"clause_id\": \"11.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"10\"\n      ]\n    }\n  ]\n}\n",
++  "bada37ef80d9866ab60700f88e3710135026e00aa92e7ec7d23e23af54b2a820": "{\n  \"answer\": true\n}\n",
++  "bf17409be945d929e02010fab34ec8c3fc485bd9dd217849bb9d51f1468c1346": "{\n  \"clause_ids\": [\n    \"7.1\"\n  ]\n}\n",
++  "c085d7ab7168e0cff1d40423136acf0b92302dbfca1a947e7c32ec1c395f588a": "{\n  \"clauses\": [\n    {\n      \"clause_id\": \"3.2\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"5\"\n      ]\n    },\n    {\n      \"clause_id\": \"4.1\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"6\"\n      ]\n    },\n    {\n      \"clause_id\": \"5.2\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"2\"\n      ]\n    },\n    {\n      \"clause_id\": \"5.4\",\n      \"names_governing_law\": false,\n      \"position_ids\": [\n        \"1\"\n      ]\n    }\n  ]\n}\n",
++  "dba68141d11803b5760e987a1c88caa8a4d01a0b37cb5ebb7b653d218deeb525": "{\n  \"items\": [\n    {\n      \"clause_id\": \"11.1\",\n      \"level\": \"preferred\",\n      \"quote\": \"The Developer's total liability is capped at the fees paid under this Agreement, except as set out in the Master Agreement.\",\n      \"sentence_ids\": [\n        \"11.1.s1\"\n      ]\n    }\n  ]\n}\n",
++  "e09efa28348c33466aa8a8b77117bb3c5b821a9f4888fde7e5fca15229a2ded0": "{\n  \"answer\": true\n}\n",
++  "e13bf9358024cd8fd3ab086c7800991dede293ac6d4580f71a888d518f3ef458": "{\n  \"clause_ids\": []\n}\n",
++  "e201f75dc1c61d1ea25b6df9d37c5dd7046dc685d9aaf22fcb1b2f6bcd6aac98": "{\n  \"items\": [\n    {\n      \"clause_id\": \"p1\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"p2\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(1)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(2)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"p3\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(A)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"(B)\",\n      \"type\": \"Parties\"\n    },\n    {\n      \"clause_id\": \"1\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"1.1\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"1.2\",\n      \"type\": \"Other standard terms\"\n    },\n    {\n      \"clause_id\": \"2\",\n      \"type\": \"Start, length and renewal\"\n    },\n    {\n      \"clause_id\": \"2.1\",\n      \"type\": \"Start, length and renewal\"\n    },\n    {\n      \"clause_id\": \"2.2\",\n      \"type\": \"Start, length and renewal\"\n    },\n    {\n      \"clause_id\": \"3\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"3.1\",\n      \"type\": \"Scope of work\"\n    },\n    {\n      \"clause_id\": \"3.3\",\n      \"type\": \"Deadlines and delays\"\n    },\n    {\n      \"clause_id\": \"3.4\",\n      \"type\": \"How the work is done\"\n    },\n    {\n      \"clause_id\": \"4.2\",\n      \"type\": \"Changes to the deal\"\n    },\n    {\n      \"clause_id\": \"5\",\n      \"type\": \"Fees and price terms\"\n    },\n    {\n      \"clause_id\": \"5.1\",\n      \"type\": \"Fees and price terms\"\n    },\n    {\n      \"clause_id\": \"5.5\",\n      \"type\": \"Expenses and tax\"\n    },\n    {\n      \"clause_id\": \"5.6\",\n      \"type\": \"Expenses and tax\"\n    },\n    {\n      \"clause_id\": \"6\",\n      \"type\": \"What the other side provides\"\n    },\n    {\n      \"clause_id\": \"6.1\",\n      \"type\": \"What the other side provides\"\n    },\n    {\n      \"clause_id\": \"7.3\",\n      \"type\": \"Existing tools and materials\"\n    }\n  ]\n}\n",
++  "eea436bf570ab9b665b21333226e464e4cb3c5aa08ba96658bd5072ae6026f57": "{\n  \"answer\": true\n}\n",
++  "f1f895e23c568b43a968712fc02f1abca23a876d5b021771e0d214f314202b8d": "{\n  \"question\": \"How many rounds of revisions are included?\",\n  \"reading_1\": \"The clause asks for reasonable revisions, with no set number.\",\n  \"reading_2\": \"A request for more changes could go on without a limit.\"\n}\n",
++  "fffc67a5ed3b105cb13f827edd90d110364d34ae5e2f1d19335b82230cbb463f": "{\n  \"answer\": true\n}\n"
++}
+diff --git a/tests/test_record_packaged_replies.py b/tests/test_record_packaged_replies.py
+new file mode 100644
+index 0000000..b50ecdf
+--- /dev/null
++++ b/tests/test_record_packaged_replies.py
+@@ -0,0 +1,48 @@
++"""The saved replies of the packaged-app tests fit the real detector (S12C-M1-T2)."""
++
++import importlib.util
++import json
++import sys
++from pathlib import Path
++from types import ModuleType
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[1]
++SCRIPTS = ROOT / "scripts"
++PACKAGED = ROOT / "tests" / "fixtures" / "packaged"
++STAGE8_BODIES = ROOT / "tests" / "fixtures" / "stage8" / "bodies"
++
++
++def _recorder(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
++    monkeypatch.syspath_prepend(str(SCRIPTS))
++    path = SCRIPTS / "record_packaged_replies.py"
++    spec = importlib.util.spec_from_file_location("record_packaged_replies", path)
++    assert spec is not None and spec.loader is not None
++    module = importlib.util.module_from_spec(spec)
++    monkeypatch.setitem(sys.modules, spec.name, module)
++    spec.loader.exec_module(module)
++    return module
++
++
++def test_only_two_replies_differ_and_only_in_the_placeholder() -> None:
++    names = sorted(path.name for path in (PACKAGED / "bodies").glob("*.json"))
++
++    assert names == ["extract__7a__1.json", "extract__9__1.json"]
++    for name in names:
++        packaged = (PACKAGED / "bodies" / name).read_text(encoding="utf-8")
++        assert packaged.count("⟦Company 1⟧") == 1
++        original = (STAGE8_BODIES / name).read_text(encoding="utf-8")
++        assert packaged.replace("⟦Company 1⟧", "Agreement") == original
++
++
++@pytest.mark.real_model
++def test_the_committed_file_is_what_the_recorder_writes(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    output = tmp_path / "replay.json"
++
++    _recorder(monkeypatch).record_packaged(output)
++
++    committed = json.loads((PACKAGED / "replay.json").read_text(encoding="utf-8"))
++    assert json.loads(output.read_text(encoding="utf-8")) == committed

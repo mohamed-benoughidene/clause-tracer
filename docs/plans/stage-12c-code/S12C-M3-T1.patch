@@ -1,0 +1,167 @@
+diff --git a/docs/ux-copy.md b/docs/ux-copy.md
+index dd9ae4a..da0f246 100644
+--- a/docs/ux-copy.md
++++ b/docs/ux-copy.md
+@@ -801,6 +801,17 @@ The page shows only the logo while the app starts. It shows a card when the star
+ | Any other code | Clause Tracer stopped while it was starting. Your saved reviews are safe. Close it and open it again. If it stops again, report the code below on GitHub. |
+ | Code line, under every failure | Code: [code] |
+ 
++### 4.21 Windows installer
++
++The other pages of the installer show the standard words of Inno Setup.
++
++| Element | Copy |
++| --- | --- |
++| Windows older than 11 | Clause Tracer needs Windows 11. This computer runs an older version of Windows. Nothing was installed. |
++| No WebView2 | Clause Tracer needs Microsoft Edge WebView2, the part of Windows that shows its window. This computer doesn't have it. Open Microsoft's page, install WebView2, then run this installer again. Nothing was installed. |
++| Button | Open Microsoft's page |
++| Button | Close |
++
+ ## 5. Localisation notes
+ 
+ Version 1 is English only (Spec 9). Write now so translation later is cheap:
+diff --git a/installer/README.md b/installer/README.md
+index 149e055..fac022a 100644
+--- a/installer/README.md
++++ b/installer/README.md
+@@ -10,6 +10,7 @@ Turns the repo into the installed app and checks the result (ADR 0009, ADR 0014)
+ | `build_linux.py` | `dist/clause-tracer/`, `dropped.json`, the version and `SOURCE_DATE_EPOCH` | the `.deb` and the `.tar.gz` in `dist/` |
+ | `clause-tracer.desktop` | none | the menu entry of the `.deb` |
+ | `check_in_container.sh` | a system image, a Linux download and the replies | a whole review on another Linux system, with no network, on X11 and Wayland |
++| `clause-tracer.iss` | `dist/clause-tracer/` and the version | the Inno Setup recipe of the Windows installer |
+ 
+ The unit tests are in `tests/`. The builds and their checks run in `.github/workflows/package.yml`, with saved replies: no AI call and no key.
+ 
+diff --git a/installer/clause-tracer.iss b/installer/clause-tracer.iss
+new file mode 100644
+index 0000000..2e08a77
+--- /dev/null
++++ b/installer/clause-tracer.iss
+@@ -0,0 +1,93 @@
++; The Windows installer (S12C-M3-T1, ADR 0009). Run from the repo root, after PyInstaller:
++; ISCC.exe /DAppVersion=0.9.0 installer\clause-tracer.iss
++; It asks for no admin rights, carries nothing from the network and never goes online.
++#ifndef AppVersion
++  #error Give the version: /DAppVersion=x.y.z
++#endif
++
++[Setup]
++AppId={{6E0B8C52-6B1C-4E0B-9C0F-6B6B8E1D3A57}
++AppName=Clause Tracer
++AppVersion={#AppVersion}
++AppPublisher=Clause Tracer
++AppMutex=ClauseTracerIsRunning
++DefaultDirName={autopf}\Clause Tracer
++DisableProgramGroupPage=yes
++PrivilegesRequired=lowest
++SourceDir=..
++OutputDir=dist
++OutputBaseFilename=clause-tracer-{#AppVersion}-windows-setup
++LicenseFile=LICENSE
++Compression=lzma2
++SolidCompression=yes
++ArchitecturesAllowed=x64compatible
++ArchitecturesInstallIn64BitMode=x64compatible
++UninstallDisplayIcon={app}\clause-tracer.exe
++WizardStyle=modern
++
++[Files]
++Source: "dist\clause-tracer\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
++
++[InstallDelete]
++; An older version may hold files that this one does not.
++Type: filesandordirs; Name: "{app}\_internal"
++
++[Icons]
++Name: "{autoprograms}\Clause Tracer"; Filename: "{app}\clause-tracer.exe"
++
++[CustomMessages]
++OldWindows=Clause Tracer needs Windows 11. This computer runs an older version of Windows.%n%nNothing was installed.
++NoWebView2=Clause Tracer needs Microsoft Edge WebView2, the part of Windows that shows its window. This computer doesn't have it.%n%nOpen Microsoft's page, install WebView2, then run this installer again. Nothing was installed.
++OpenPage=Open Microsoft's page
++CloseSetup=Close
++
++[Code]
++const
++  WebView2Page = 'https://developer.microsoft.com/microsoft-edge/webview2/';
++  WebView2Key = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
++  FirstWindows11Build = 22000;
++
++function HasVersion(Root: Integer; Key: String): Boolean;
++var
++  Version: String;
++begin
++  Result := RegQueryStringValue(Root, Key, 'pv', Version)
++    and (Version <> '') and (Version <> '0.0.0.0');
++end;
++
++{ The two places that Microsoft names: for every user, and for this user. }
++function HasWebView2: Boolean;
++begin
++  Result := HasVersion(HKLM32, 'SOFTWARE\' + WebView2Key)
++    or HasVersion(HKCU, 'Software\' + WebView2Key);
++end;
++
++function IsWindows11: Boolean;
++var
++  Version: TWindowsVersion;
++begin
++  GetWindowsVersionEx(Version);
++  Result := (Version.Major > 10)
++    or ((Version.Major = 10) and (Version.Build >= FirstWindows11Build));
++end;
++
++function InitializeSetup: Boolean;
++var
++  ErrorCode: Integer;
++begin
++  Result := False;
++  if not IsWindows11 then begin
++    Log('Refused: older than Windows 11.');
++    SuppressibleMsgBox(CustomMessage('OldWindows'), mbError, MB_OK, IDOK);
++    Exit;
++  end;
++  if not HasWebView2 then begin
++    Log('Refused: no WebView2.');
++    if SuppressibleTaskDialogMsgBox(SetupMessage(msgSetupAppTitle), CustomMessage('NoWebView2'),
++      mbError, MB_OKCANCEL, [CustomMessage('OpenPage'), CustomMessage('CloseSetup')], 0,
++      IDCANCEL) = IDOK then
++      ShellExecAsOriginalUser('open', WebView2Page, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
++    Exit;
++  end;
++  Result := True;
++end;
+diff --git a/installer/tests/test_setup_script.py b/installer/tests/test_setup_script.py
+new file mode 100644
+index 0000000..6d28a7f
+--- /dev/null
++++ b/installer/tests/test_setup_script.py
+@@ -0,0 +1,28 @@
++"""Tests for the text of the Windows installer script (S12C-M3-T1)."""
++
++import re
++from pathlib import Path
++
++INSTALLER = Path(__file__).resolve().parents[1]
++SCRIPT = (INSTALLER / "clause-tracer.iss").read_text(encoding="utf-8")
++DECK = INSTALLER.parent / "docs" / "ux-copy.md"
++
++
++def test_the_installer_looks_for_the_mutex_of_the_app() -> None:
++    entry = (INSTALLER / "entry.py").read_text(encoding="utf-8")
++    (name,) = re.findall(r'^MUTEX_NAME: Final = "(\w+)"$', entry, re.MULTILINE)
++
++    assert f"AppMutex={name}\n" in SCRIPT
++
++
++def test_the_installer_asks_for_no_admin_rights() -> None:
++    assert "PrivilegesRequired=lowest\n" in SCRIPT
++
++
++def test_the_words_are_those_of_the_deck() -> None:
++    messages = SCRIPT.split("[CustomMessages]\n")[1].split("\n\n")[0].splitlines()
++    deck = DECK.read_text(encoding="utf-8")
++
++    words = [one.split("=", 1)[1].replace("%n%n", " ") for one in messages]
++    assert len(words) == 4
++    assert [one for one in words if f"| {one} |" not in deck] == []
