@@ -37,7 +37,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
 | [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status Done (21 Dec 2026); eight milestones, all on `main` |
-| [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Draft; all tasks are written, and their tested code is on the branch `spike/milestones`. Eight milestones, accepted by the owner on 25 Dec 2026 |
+| [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Status Accepted (25 Dec 2026); the tested code of its tasks is on the branch `spike/milestones`. Eight milestones, accepted by the owner on 25 Dec 2026 |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 

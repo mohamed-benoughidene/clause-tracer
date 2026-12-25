@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | Stage | 12c, packaging and release, with 14 window items that 12b left out |
-| Status | Draft (see [the README](README.md)). Only the owner accepts a plan. All tasks are written; the owner's answers in part 6 are still open |
+| Status | Accepted (see [the README](README.md)) |
 | Branch | One branch for each milestone: `feat/package-mN-short-name` |
-| Accepted on | Not yet. The owner accepted the eight milestones and their order on 25 Dec 2026 |
+| Accepted on | 25 Dec 2026, by the owner, with the answers in part 6. The owner gave one yes for the eight merges of the milestones; the tag, the draft release and the signature need their own yes |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 
 ## 1. Goal
@@ -42,8 +42,8 @@ Clause Tracer installs on Linux and Windows 11, and a full review runs in the in
 
 ## 4. Checks before starting
 
-- [ ] The branch `spike/milestones` has 38 task commits on top of this plan.
-- [ ] Part 6 has the owner's answer to each question of the milestone that starts.
+- [x] The branch `spike/milestones` has 38 task commits on top of this plan.
+- [x] Part 6 has the owner's answer to each question (25 Dec 2026).
 - [x] The build, the installer and the checks of M1 to M3 ran on GitHub before the plan was written (branch `spike/packaging-real-app`, never merged).
 
 ## 5. Milestones and tasks
@@ -440,7 +440,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | On Windows, PyInstaller may take Microsoft's files only from Windows itself. In the trial it took 45 of them from the Java folder of GitHub's computer. The files that Windows 11 has itself stay out | Planner, 25 Dec 2026 | S12C-M8-T1 |
 | The list of domain endings inside `tldextract` is under the MPL-2.0, so it has its own entry with its text and its source | Planner, 25 Dec 2026 | S12C-M8-T1 |
 | ReportLab's own fonts stay out of the app. One of them is under the GPL, and the reports use the fonts of `outputs` | Planner, 25 Dec 2026 | S12C-M8-T1 |
-| `pycairo` (LGPL-2.1 or MPL-1.1) comes with PyGObject, and PyInstaller's start program is under the GPL with an exception for built apps. Both are allowed by name | Planner, 25 Dec 2026; the rule is the owner's, so the owner must confirm it (question 9) | `docs/testing-strategy.md` section 8 |
+| `pycairo` (LGPL-2.1 or MPL-1.1) comes with PyGObject, and PyInstaller's start program is under the GPL with an exception for built apps. Both are allowed by name | Planner, 25 Dec 2026; the rule is the owner's, and the owner confirmed it (question 9, 25 Dec 2026) | `docs/testing-strategy.md` section 8 |
 | No extra tool looks for secrets. GitHub's own scan knows OpenRouter keys, covers the history and stops a push that holds one | Planner, 25 Dec 2026 | `docs/testing-strategy.md` section 8 |
 | `GHSA-rr9w-vmjp-9cg9` (Pillow) is left out of the vulnerability check until Pillow has a fix. It is a crash in `ImageMath`, which the app never calls | Planner, 25 Dec 2026 | S12C-M8-T2 |
 | Each download is built once. The checks and the draft release use those same files, kept on GitHub for one day | Planner, 25 Dec 2026 | S12C-M8-T4; [ADR 0014](../adr/0014-protection-and-release-integrity.md) |
@@ -522,15 +522,15 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 | # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | The words of a start that fails or waits | M1 | Yes: [UX copy 4.20](../ux-copy.md), written in S12C-M1-T5 | | Owner |
-| 2 | The words of the installer's two refusals | M3 | Yes: UX copy 4.21, written in S12C-M3-T1 | | Owner |
-| 3 | The expected answers for a box that looks cut | M4 | Yes: the table of S12C-M4-T1, 12 pairs. On 180 public contracts the finder gave no false hint | | Owner (Constitution T11) |
+| 1 | The words of a start that fails or waits | M1 | Yes: [UX copy 4.20](../ux-copy.md), written in S12C-M1-T5 | Yes: the words as drafted (25 Dec 2026) | Owner |
+| 2 | The words of the installer's two refusals | M3 | Yes: UX copy 4.21, written in S12C-M3-T1 | Yes: the words as drafted (25 Dec 2026) | Owner |
+| 3 | The expected answers for a box that looks cut | M4 | Yes: the table of S12C-M4-T1, 12 pairs. On 180 public contracts the finder gave no false hint | Yes: the table as drafted (25 Dec 2026) | Owner (Constitution T11) |
 | 4 | Are the results of the practice review stored or replayed, and does it show in Home, auto-delete and Output? | M6 | Stored in the package. It shows on Home as "Practice review", auto-delete removes it like any review, and Output works without the AI. | Yes, as recommended | Planner and advisor, 25 Dec 2026 |
-| 5 | The words of the uninstaller's question | M7 | Yes: UX copy 4.21, written in S12C-M7-T4 | | Owner |
-| 6 | The words of the licences page and the download page | M8 | Yes: UX copy 4.18 (S12C-M8-T1) and `installer/release-notes.md` (S12C-M8-T4) | | Owner |
-| 7 | The new words of the Contract check and Privacy check screens | M4 | Yes: UX copy 4.4 and 4.5, written in S12C-M4-T4 and T5 | | Owner |
-| 8 | The new words of the Rewrite dialog and the playbook editor; and is it right that the switch "Send why notes to the AI" stays without effect until 12d? | M5 | Yes to both: UX copy, written in S12C-M5-T3 to T6. No real request leaves the app before 12d | | Owner |
-| 9 | May the Linux app carry `pycairo` (LGPL-2.1 or MPL-1.1), and both apps the start program of PyInstaller (GPL with an exception for built apps)? The licence rule names only `pikepdf` and PyGObject | M8 | Yes. PyGObject does not work without `pycairo`, and the exception of PyInstaller allows an app under any licence | | Owner |
+| 5 | The words of the uninstaller's question | M7 | Yes: UX copy 4.21, written in S12C-M7-T4 | Yes: the words as drafted (25 Dec 2026) | Owner |
+| 6 | The words of the licences page and the download page | M8 | Yes: UX copy 4.18 (S12C-M8-T1) and `installer/release-notes.md` (S12C-M8-T4) | Yes: the words as drafted (25 Dec 2026) | Owner |
+| 7 | The new words of the Contract check and Privacy check screens | M4 | Yes: UX copy 4.4 and 4.5, written in S12C-M4-T4 and T5 | Yes: the words as drafted (25 Dec 2026) | Owner |
+| 8 | The new words of the Rewrite dialog and the playbook editor; and is it right that the switch "Send why notes to the AI" stays without effect until 12d? | M5 | Yes to both: UX copy, written in S12C-M5-T3 to T6. No real request leaves the app before 12d | Yes to both (25 Dec 2026) | Owner |
+| 9 | May the Linux app carry `pycairo` (LGPL-2.1 or MPL-1.1), and both apps the start program of PyInstaller (GPL with an exception for built apps)? The licence rule names only `pikepdf` and PyGObject | M8 | Yes. PyGObject does not work without `pycairo`, and the exception of PyInstaller allows an app under any licence | Yes to both licences (25 Dec 2026) | Owner |
 
 ## 7. Done when
 
