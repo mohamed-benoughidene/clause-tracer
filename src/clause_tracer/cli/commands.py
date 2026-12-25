@@ -1020,6 +1020,16 @@ def require_ai(env: CliEnv, engine: Engine) -> None:
         raise CommandRefused("no_key", {})
 
 
+def ai_is_ready(env: CliEnv, engine: Engine) -> bool:
+    """True when `require_ai` would let a call through."""
+
+    try:
+        require_ai(env, engine)
+    except CommandRefused:
+        return False
+    return True
+
+
 def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:
     """Refuse, in words, when a step needs the AI service and none can be used."""
 

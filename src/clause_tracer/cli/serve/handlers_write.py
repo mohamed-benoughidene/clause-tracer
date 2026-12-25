@@ -1,4 +1,4 @@
-"""The writing handlers: clause rewrite, suggestion discard, message and report.
+"""The writing handlers: clause rewrite, suggestions, message and report.
 
 Input:   the context of the request and its params.
 Output:  one result object for each handler.
@@ -7,14 +7,22 @@ Effects: AI calls for a rewrite, and saved suggestions or message state.
 
 import dataclasses
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import clause_tracer.outputs
 from clause_tracer.cli._wiring import CancelFlag
 from clause_tracer.cli.ask_items import ask_items
-from clause_tracer.cli.commands import _detector_for, _latest_parties, require_ai, sent_steps_for
+from clause_tracer.cli.commands import (
+    _detector_for,
+    _latest_parties,
+    ai_is_ready,
+    require_ai,
+    sent_steps_for,
+)
 from clause_tracer.cli.message_items import message_items
 from clause_tracer.cli.message_rewrite import (
     MessageNotAllowed,
@@ -27,6 +35,7 @@ from clause_tracer.cli.message_state import (
     edit_message_text,
     labels_changed,
 )
+from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_command import build_report_file
 from clause_tracer.cli.review_parts import (
     ReviewParts,
@@ -36,9 +45,11 @@ from clause_tracer.cli.review_parts import (
 from clause_tracer.cli.rewrite import (
     NotAllowed,
     SuggestionSaved,
-    recheck_suggestions,
+    check_wording,
     rewrite_with_ai,
+    typed_suggestion,
 )
+from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
 from clause_tracer.cli.runner import run_steps
 from clause_tracer.cli.serve.errors import ReviewRunning, ServeRefusal
 from clause_tracer.cli.serve.handlers_user import settle_status
@@ -46,15 +57,19 @@ from clause_tracer.cli.serve.params import need_review_id, need_str, optional_st
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.core import (
+    AiReply,
+    AiRequest,
     ClauseId,
     Level,
     MatchOutcome,
     MessageState,
+    ModelServiceError,
     Party,
     PositionId,
     ReviewId,
     ReviewNotFoundError,
     ReviewStatus,
+    SuggestionState,
     Tone,
     canonical_json_bytes,
 )
@@ -67,6 +82,7 @@ from clause_tracer.outputs import (
 )
 
 _MAX_INSTRUCTION = 1_000
+_MAX_SUGGESTION = 20_000
 _MAX_MESSAGE = 50_000
 TEMPLATES_FILE = Path(clause_tracer.outputs.__file__).parent / "templates" / "message.toml"
 _UNSET: object = object()
@@ -89,8 +105,18 @@ class _Gathered:
     parties: tuple[Party, ...]
 
 
+class _ClosedClient:
+    """Stands in for the AI service while it cannot be used: the saved steps need no call."""
+
+    def complete(self, request: AiRequest) -> AiReply:
+        raise CommandRefused("sending_closed", {})
+
+
 def _gather(context: Context, review_id: ReviewId) -> _Gathered:
     engine = context.engine
+    if engine.deps.ai_client is None:
+        deps = dataclasses.replace(engine.deps, ai_client=_ClosedClient())
+        engine = dataclasses.replace(engine, deps=deps)
     store = engine.store
     row = store.load_review(review_id)
     if row is None:
@@ -116,27 +142,71 @@ def _gather(context: Context, review_id: ReviewId) -> _Gathered:
     )
 
 
+def _confirmed(params: Mapping[str, object]) -> frozenset[str]:
+    """The new personal items that the user confirmed, as typed."""
+
+    value = params.get("confirmed", [])
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "confirmed"})
+    return frozenset(value)
+
+
+def _new_items(gate: GateNeedsConfirmation | None) -> list[dict[str, str]]:
+    """Each new personal item with its kind, for the window that asks the user."""
+
+    if gate is None:
+        return []
+    pairs = zip(gate.texts, gate.items, strict=True)
+    kind_of = {text: item.kind.value for text, item in pairs}
+    return [{"text": text, "kind": kind} for text, kind in kind_of.items()]
+
+
+def _keep_pending(context: Context, result: SuggestionSaved) -> Mapping[str, object]:
+    """Hold the checked suggestion until the user takes it, and answer with it."""
+
+    context.session.pending_suggestion = result.suggestion
+    return {
+        "result": "rewritten",
+        "suggestion": _to_json(result.suggestion),
+        "new_items": _new_items(result.new_items),
+    }
+
+
+@contextmanager
+def _cancellable(context: Context, review_id: ReviewId) -> Iterator[CancelFlag]:
+    """A cancel flag that the `cancel` request of this review can set."""
+
+    flag = CancelFlag()
+    context.session.request_flag = flag
+    context.session.request_review = review_id
+    try:
+        yield flag
+    finally:
+        context.session.request_flag = None
+        context.session.request_review = None
+
+
+def _refuse_while_running(context: Context, review_id: ReviewId) -> None:
+    row = context.engine.store.load_review(review_id)
+    if row is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    if row.status is ReviewStatus.RUNNING:
+        raise ReviewRunning(review_id)
+
+
 def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
-    """Rewrite one clause with the AI, and save the checked suggestion."""
+    """Rewrite one clause with the AI. Nothing is saved until `use_suggestion`."""
 
     review_id = need_review_id(params)
     clause_id = ClauseId(need_str(params, "clause_id"))
     instruction = optional_str(params, "instruction")
     if instruction is not None and len(instruction) > _MAX_INSTRUCTION:
         raise Fault(FRAMING_BAD_PARAMS, {"field": "instruction"})
-    store = context.engine.store
-    row = store.load_review(review_id)
-    if row is None:
-        raise ReviewNotFoundError({"review_id": review_id})
-    if row.status is ReviewStatus.RUNNING:
-        raise ReviewRunning(review_id)
+    confirmed = _confirmed(params)
+    _refuse_while_running(context, review_id)
     require_ai(context.env, context.engine)
     gathered = _gather(context, review_id)
-    detector = _detector_for(context.env, context.engine, review_id)
-    flag = CancelFlag()
-    context.session.request_flag = flag
-    context.session.request_review = review_id
-    try:
+    with _cancellable(context, review_id) as flag:
         result = rewrite_with_ai(
             review_id=review_id,
             clause_id=clause_id,
@@ -147,28 +217,89 @@ def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[st
             levels=gathered.levels,
             parties=gathered.parties,
             deps=context.engine.deps,
-            detector=detector,
+            detector=_detector_for(context.env, context.engine, review_id),
             cancel=flag,
+            confirmed=confirmed,
+            save=False,
         )
-        if isinstance(result, SuggestionSaved):
-            recheck_suggestions(
-                review_id=review_id,
-                outputs=gathered.outputs,
-                playbook=gathered.parts.playbook,
-                matches=gathered.matches,
-                parties=gathered.parties,
-                deps=context.engine.deps,
-                detector=detector,
-                cancel=flag,
-            )
-            settle_status(context.engine, context.env, review_id)
-            return {"result": "saved", "suggestion": _to_json(result.suggestion)}
-        if isinstance(result, NotAllowed):
-            return {"result": "not_allowed", "reason": result.reason.value}
-        return {"result": "needs_confirmation", "count": len(result.items)}
-    finally:
-        context.session.request_flag = None
-        context.session.request_review = None
+    if isinstance(result, SuggestionSaved):
+        return _keep_pending(context, result)
+    context.session.pending_suggestion = None
+    if isinstance(result, NotAllowed):
+        return {"result": "not_allowed", "reason": result.reason.value}
+    return {"result": "needs_confirmation", "new_items": _new_items(result)}
+
+
+def edit_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Check a wording that the user typed. Nothing is saved until `use_suggestion`.
+
+    When the AI cannot be used, or its call fails, the wording is not re-checked.
+    """
+
+    review_id = need_review_id(params)
+    clause_id = ClauseId(need_str(params, "clause_id"))
+    text = need_str(params, "text")
+    if text.strip() == "" or len(text) > _MAX_SUGGESTION:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
+    confirmed = _confirmed(params)
+    _refuse_while_running(context, review_id)
+    gathered = _gather(context, review_id)
+    pending = context.session.pending_suggestion
+    known = [
+        one
+        for one in (pending, *context.engine.store.load_suggestions(review_id))
+        if one is not None and one.review_id == review_id and one.clause_id == clause_id
+    ]
+    typed = typed_suggestion(
+        review_id=review_id,
+        clause_id=clause_id,
+        text=text,
+        known=known,
+        outputs=gathered.outputs,
+        deps=context.engine.deps,
+    )
+    if isinstance(typed, NotAllowed):
+        return {"result": "not_allowed", "reason": typed.reason.value}
+    if typed.state is not SuggestionState.NOT_RECHECKED:
+        return _keep_pending(context, SuggestionSaved(suggestion=typed))
+    with _cancellable(context, review_id) as flag:
+        check = partial(
+            check_wording,
+            typed,
+            outputs=gathered.outputs,
+            playbook=gathered.parts.playbook,
+            matches=gathered.matches,
+            parties=gathered.parties,
+            deps=context.engine.deps,
+            detector=_detector_for(context.env, context.engine, review_id),
+            cancel=flag,
+            confirmed=confirmed,
+        )
+        try:
+            result = check(ask=ai_is_ready(context.env, context.engine))
+        except ModelServiceError:
+            # The user typed this wording, so a failed call must not lose it.
+            result = check(ask=False)
+    return _keep_pending(context, result)
+
+
+def use_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Save the suggestion that the last rewrite or edit of this clause made."""
+
+    review_id = need_review_id(params)
+    clause_id = ClauseId(need_str(params, "clause_id"))
+    _refuse_while_running(context, review_id)
+    pending = context.session.pending_suggestion
+    is_this_one = (
+        pending is not None and pending.review_id == review_id and pending.clause_id == clause_id
+    )
+    if pending is None or not is_this_one:
+        raise ServeRefusal("suggestion_gone", {"review_id": str(review_id)})
+    context.session.pending_suggestion = None
+    taken = dataclasses.replace(pending, changed_at=context.env.clock.now())
+    context.engine.store.save_suggestion(taken)
+    settle_status(context.engine, context.env, review_id)
+    return {"suggestion": _to_json(taken)}
 
 
 def discard_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -417,6 +548,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
         detector=_detector_for(context.env, context.engine, review_id),
         cancel=context.env.new_cancel_flag(),
         save=False,
+        confirmed=_confirmed(params),
     )
     if isinstance(result, MessageRewritten):
         context.session.pending_message = result.state
@@ -426,7 +558,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
         return {"result": "not_allowed", "reason": result.reason.value}
     if isinstance(result, MessageRewriteFailed):
         return {"result": "failed"}
-    return {"result": "needs_confirmation", "count": len(result.items)}
+    return {"result": "needs_confirmation", "new_items": _new_items(result)}
 
 
 def _flag(params: Mapping[str, object], key: str) -> bool:

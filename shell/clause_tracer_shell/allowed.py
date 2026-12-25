@@ -52,7 +52,12 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "mark_read": (frozenset({"review_id", "position_id", "read"}), _NONE),
     "mark_warning_read": (frozenset({"review_id", "warning"}), frozenset({"name"})),
     "rename_review": (frozenset({"review_id", "name"}), _NONE),
-    "rewrite_clause": (frozenset({"review_id", "clause_id"}), frozenset({"instruction"})),
+    "rewrite_clause": (
+        frozenset({"review_id", "clause_id"}),
+        frozenset({"instruction", "confirmed"}),
+    ),
+    "edit_suggestion": (frozenset({"review_id", "clause_id", "text"}), frozenset({"confirmed"})),
+    "use_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),
     "discard_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),
     "get_message": (frozenset({"review_id"}), frozenset({"tone"})),
     "edit_message": (frozenset({"review_id", "text"}), _NONE),
@@ -60,7 +65,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
         frozenset({"review_id"}),
         frozenset({"to_name", "from_name", "tone", "ticks"}),
     ),
-    "rewrite_message": (frozenset({"review_id"}), _NONE),
+    "rewrite_message": (frozenset({"review_id"}), frozenset({"confirmed"})),
     "build_report": (
         frozenset({"review_id", "output", "format"}),
         frozenset({"force", "include_notes"}),

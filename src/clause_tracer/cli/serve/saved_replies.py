@@ -17,8 +17,10 @@ from clause_tracer.core import (
     AiReply,
     AiRequest,
     ConfigError,
+    NetworkUnavailableError,
     ReplayAiClient,
     StorageCorruptError,
+    UnrecordedRequest,
     canonical_json_bytes,
 )
 
@@ -57,8 +59,11 @@ def _slow_seconds() -> float:
     return max(milliseconds, 0) / 1000
 
 
-class _SlowReplayAiClient(ReplayAiClient):
-    """A replay client that waits before each reply, so a run can be caught."""
+class _SavedRepliesClient(ReplayAiClient):
+    """A replay client for the engine: a request with no saved reply fails as with no network.
+
+    It can wait before each reply, so a test can catch a run.
+    """
 
     def __init__(self, recordings: Mapping[str, AiReply], seconds: float) -> None:
         super().__init__(recordings)
@@ -66,7 +71,10 @@ class _SlowReplayAiClient(ReplayAiClient):
 
     def complete(self, request: AiRequest) -> AiReply:
         time.sleep(self._seconds)
-        return super().complete(request)
+        try:
+            return super().complete(request)
+        except UnrecordedRequest:
+            raise NetworkUnavailableError({"step": request.step}) from None
 
 
 def load_saved_replies(path: Path) -> ReplayAiClient:
@@ -88,7 +96,4 @@ def load_saved_replies(path: Path) -> ReplayAiClient:
             replies[key] = decode(canonical_json_bytes(value), AiReply, part="saved_replies")
     except (OSError, ValueError, TypeError, KeyError, StorageCorruptError):
         raise _refused() from None
-    seconds = _slow_seconds()
-    if seconds > 0:
-        return _SlowReplayAiClient(replies, seconds)
-    return ReplayAiClient(replies)
+    return _SavedRepliesClient(replies, _slow_seconds())

@@ -45,6 +45,7 @@ class FakeEngine:
         self._positions: dict[str, list[str]] = {}
         self._decisions: dict[str, dict[str, str]] = {}
         self._ticks: set[str] = set()
+        self._pending_suggestion: tuple[object, object] | None = None
         self._messages: dict[str, dict[str, object]] = {}
         self._playbooks: dict[str, dict[str, object]] = {}
         self._customers: dict[str, str] = {}
@@ -515,16 +516,29 @@ class FakeEngine:
                     {"type": "response", "id": message.id, "result": self._label_result(review_id)}
                 )
                 continue
-            if message.method == "rewrite_clause":
-                if not self._saved_replies:
+            if message.method == "use_suggestion":
+                pending = (message.params.get("review_id"), message.params.get("clause_id"))
+                if self._pending_suggestion != pending:
+                    self._fail(message.id, {"code": "suggestion_gone", "context": {}})
+                    continue
+                self._pending_suggestion = None
+                self._write({"type": "response", "id": message.id, "result": {"suggestion": {}}})
+                continue
+            if message.method in ("rewrite_clause", "edit_suggestion"):
+                closed = message.method == "rewrite_clause" and not self._saved_replies
+                if closed:
                     self._fail(message.id, {"code": "sending_closed", "context": {}})
                     continue
                 self._write(
                     {
                         "type": "response",
                         "id": message.id,
-                        "result": {"result": "saved", "suggestion": {}},
+                        "result": {"result": "rewritten", "suggestion": {}, "new_items": []},
                     }
+                )
+                self._pending_suggestion = (
+                    message.params.get("review_id"),
+                    message.params.get("clause_id"),
                 )
                 continue
             if message.method == "discard_suggestion":

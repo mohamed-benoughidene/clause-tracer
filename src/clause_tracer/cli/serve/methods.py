@@ -44,9 +44,11 @@ from clause_tracer.cli.serve.handlers_write import (
     build_report,
     discard_suggestion,
     edit_message,
+    edit_suggestion,
     get_message,
     rewrite_clause,
     rewrite_message,
+    use_suggestion,
 )
 from clause_tracer.cli.serve.session import Context, Handler
 
@@ -74,6 +76,8 @@ METHODS: Mapping[str, Handler] = {
     "rename_review": rename_review,
     "rewrite_clause": rewrite_clause,
     "discard_suggestion": discard_suggestion,
+    "edit_suggestion": edit_suggestion,
+    "use_suggestion": use_suggestion,
     "get_message": get_message,
     "edit_message": edit_message,
     "build_message": build_message,

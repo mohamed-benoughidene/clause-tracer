@@ -23,6 +23,7 @@ def test_public_names() -> None:
         "kept_rows",
         "load_privacy_fixture",
         "map_to_original",
+        "placeholder_token",
         "regroup_entities",
         "render_privacy_report",
         "replace_known_names",
