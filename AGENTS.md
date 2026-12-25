@@ -42,7 +42,12 @@ Read [Constitution.md](Constitution.md) before you write, move or split any code
 - **Keep the import rules.** `core` imports nothing else. Pipeline modules import only `core`. Adapters are passed in, never imported. Only `cli` wires modules together. `lint-imports` enforces this. When a rule blocks you, put the shared shape in `core` or ask the user. Leave the contracts in `pyproject.toml` as they are.
 - **Test with fakes.** Unit tests use fake adapters and saved AI replies from `samples/` or `tests/fixtures/`. They run with no network, no API key and no cost.
 - **Leave expected answers to the user.** Don't change code and the expected values of its acceptance tests in one step (Constitution T11). Regenerate saved expected output only with the named command, and say so.
-- **Build from the plan, and do not design.** A task in an accepted plan gives the exact names, fields, signatures and tests ([docs/plans/README.md](docs/plans/README.md)). If a task seems to need a design choice, stop and ask the user. Don't choose.
+- **Build from an accepted plan, and work fast.** The owner decided this on 25 Dec 2026, after stage 12c was written twice ([docs/plans/README.md](docs/plans/README.md#how-we-stay-fast)):
+  - **Write code once.** A plan holds decisions, exact names, words, owner tables and checks. It holds no function bodies. Code from a small trial becomes the code of the milestone.
+  - **The strong model plans and reviews. A cheaper model builds.** The strong model costs too much to write the code. The builder writes the code and the tests from the plan, and makes the fixes after a review. If a design choice is missing, it stops and asks the planner; it does not choose.
+  - **The user still decides** the product, the words on screen, expected answers, privacy, money and legal points. Ask these together, before the build starts, each with a recommendation.
+  - **Do not wait idle.** While a check or an answer is pending, review the code or build the next milestone on a local branch.
+  - **Measure at the end of each stage** where the time went, and propose one change for the largest waste.
 - Put complex conditions into well-named boolean variables.
 
 ## Before you change docs or the prototype

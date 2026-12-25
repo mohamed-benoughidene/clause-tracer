@@ -104,3 +104,11 @@ The research notes hold precise questions for a lawyer on each point. They are k
 ## Amendment, 13 Dec 2026: where the test set is used
 
 The private repository holds the ten contracts, the answer keys, the built cases made from them and their saved replies. Paid runs start only on the owner's computer, which reads a local copy of the repository. CI of this repo has no access to it, and no API key is stored on GitHub (owner). This replaces "used only in CI" in the decision, "CI access" in the consequences, and "give CI read access only" in action item 4. The reason: a paid run in CI would need the key on GitHub, and a job would start the spend, but each paid run needs the owner's yes ([testing strategy 7.5](../testing-strategy.md#75-budget)).
+
+## Amendment, 25 Dec 2026: the signing key, the release page and the parts list
+
+The owner decided on 25 Dec 2026:
+
+- **The signing key stays on the owner's computer**, with a passphrase and an offline copy. It is never stored on GitHub. GitHub builds a draft release. The owner checks the build attestation, signs `SHA256SUMS`, attaches the signature and then publishes. The public key carries GitHub's no-reply address.
+- **Releases are on GitHub Releases of this repository.** The draft is version `0.9.0` and the first public release is `1.0.0`.
+- **The SBOM lists only what ships.** It is made from an environment that holds only the shipped packages. The C libraries inside them, such as SQLCipher and OpenSSL, are added from a checked list. (Planner, 25 Dec 2026: the build makes it from the files that are really in the app, one list for each system. A file that belongs to nobody stops the build.)

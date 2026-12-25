@@ -15,7 +15,7 @@ The project owner accepted the following on 12 Nov 2026. It replaces Spec 13's "
 - **Shell.** pywebview 6.x, reusing the HTML prototype. The Qt backend stays as a Linux escape hatch only.
 - **UI to Python.** The UI calls `window.pywebview.api`, a narrow Python `js_api` facade.
 - **Engine.** The facade spawns the same frozen executable with a `serve --stdio` sub-command. They exchange newline-delimited JSON carrying `protocol_version`. Cancel is a message, then terminate after a timeout. The child exits at end-of-file on stdin; on Windows, a Job Object with kill-on-close also guards it.
-- **Packaging.** PyInstaller one-dir. Inno Setup on GitHub's `windows-latest` runner, carrying or fetching the WebView2 bootstrapper.
+- **Packaging.** PyInstaller one-dir. Inno Setup on GitHub's `windows-latest` runner, carrying or fetching the WebView2 bootstrapper (replaced on 25 Dec 2026: the installer only checks for WebView2, see the last amendment).
 - **Signing.** Release unsigned first, with published checksums. Then buy an individual OV certificate (about $99 a year) if the developer is outside the US and Canada.
 - **Windows testing.** Build, silently install and drive the real WebView2 window in CI with Playwright for Python over CDP. A Windows 11 Enterprise 90-day evaluation VM under QEMU/KVM covers the manual SmartScreen and installer look.
 - **Front-end tests.** pytest and Playwright for Python against the static pages with a fake `window.pywebview.api`, in Chromium and WebKit. One real-app smoke test under Xvfb on Linux.
@@ -207,8 +207,31 @@ The project owner decided on 13 Nov 2026 which Linux systems version 1 supports.
 - **Release checks:** install the `.deb` on Ubuntu 24.04 and on the newest Ubuntu ([testing strategy](../testing-strategy.md) section 12).
 - **History, not changed:** the trial results for Ubuntu 22.04 and Linux Mint 21.3 above stay as they are. They show what an older target would have cost. They do not promise support.
 
-The oldest supported Windows version is still open ([system design](../system-design.md) section 13).
+The oldest supported Windows version was still open that day. It is decided in the last amendment.
 
 ## Note (3 Dec 2026)
 
 Terminating the engine after a timeout applies only when the whole app closes; a cancel stops one review (stage 6 plan, Q-A1).
+
+## Amendment (25 Dec 2026): a trial build of the real app, and six packaging decisions
+
+A trial build of the real app passed on Ubuntu 24.04 and on Windows Server 2025. What it showed, and what it did not test, is in [the stage 12c research](../../reports/Stage%2012c%20packaging%20and%20release%20research.md). The owner decided on 25 Dec 2026:
+
+1. **Windows testing.** The app's own self test drives the installed app's real window. This replaces Playwright over the debugging port, which stays closed in every build. Playwright still tests the pages.
+2. **PyGObject.** It is pinned to 3.50.0 in `uv.lock`, in a dependency group of its own, for Linux only.
+3. **Fedora.** There is still one Linux build. It carries `libbz2`, because Fedora does not have the library name that the Ubuntu build asks for. The archive is tested on Fedora before a release.
+4. **Closing on Windows.** The app holds a named mutex until its process ends, so setup and uninstall ask the user to close the app first (`AppMutex`).
+5. **The debugging port.** At start the app removes every `WEBVIEW2_` environment variable. Tests cover the variable and the registry route. If the registry route opens the port, action item 3 cannot be met as written, and the question goes back to the owner.
+6. **The job object.** It is built as decided above. The trial's kill tests passed without it, so it is a second safety.
+
+The size of the app stays as measured, about 240 to 290 MB to download. One numpy library that is in the Linux build twice is removed if every check still passes.
+
+The `Depends:` line of the real app differs from the trial line above. The current line is in [the stage 12c research](../../reports/Stage%2012c%20packaging%20and%20release%20research.md); without Python's `readline` module, it no longer needs `libreadline8t64`.
+
+## Amendment (25 Dec 2026): the oldest supported Windows
+
+The owner decided on 25 Dec 2026 that version 1 supports **Windows 11 only**. The installer refuses an older version and says why (a check of the build number in the setup script, because `MinVersion` would show Inno Setup's own words). The reasons: the evaluation machine above is Windows 11, and the CI machine is a server edition, so nothing in the plan can prove Windows 10. Microsoft ended normal support for Windows 10 on 14 Oct 2025. Windows 10 22H2 can be added later if a machine to test it on becomes available.
+
+## Amendment (25 Dec 2026): the installer only checks for WebView2
+
+The owner decided on 25 Dec 2026 that the installer neither carries nor downloads the WebView2 bootstrapper. It checks the two registry values that Microsoft documents. If WebView2 is missing, it says so, shows a link to Microsoft's download page and stops. Windows 11 includes WebView2, so this is rare, and the installer never contacts another host itself (Spec 8.1).
