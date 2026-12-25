@@ -385,9 +385,10 @@
     update();
 
     // Yes/no: the "Reads as" line follows the two selects.
-    var yes = q('yn-yes'), no = q('yn-no'), reads = q('yn-preview');
+    var yes = q('yn-yes'), no = q('yn-no'), levels = q('yn-preview').querySelectorAll('strong');
     function readsAs() {
-      reads.innerHTML = 'Reads as: Yes counts as <strong>' + yes.value + '</strong> \u00b7 No, unclear or missing counts as <strong>' + no.value + '</strong>';
+      levels[0].textContent = yes.value;
+      levels[1].textContent = no.value;
     }
     yes.addEventListener('change', readsAs); no.addEventListener('change', readsAs);
 
