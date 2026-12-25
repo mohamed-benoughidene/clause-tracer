@@ -146,7 +146,7 @@ This is the feature the product is named after.
 ### 4.6 Writing
 
 - The user highlights a clause and rewrites it by hand, or asks the AI with an optional instruction. The AI aims for the preferred level of every position the clause affects.
-- The user can add a clause from a Missing list item. (Not in the first window build. It lands in a short stage after 12c and before the first public release; owner, 19 Dec 2026.)
+- The user can add a clause from a Missing list item. (Not in the first window build. It lands in stage 12d, before the first public release; owner, 19 and 25 Dec 2026.)
 - Before a rewrite is sent, code replaces every known name and address with its placeholder, in the clause and in the user's instruction. Before the re-check, Presidio checks the new wording for new personal data, which the user confirms. Placeholders are put back in what comes back.
 - Each suggestion is re-checked against every position its clause affects and shown before and after. Its label is for information only and doesn't change the counter or status.
 - One suggestion per clause. A new one replaces the old after confirmation. Suggestions can be edited or removed.
