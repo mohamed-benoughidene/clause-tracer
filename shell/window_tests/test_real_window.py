@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from clause_tracer.cli.serve.sample_replies import sample_recordings
+from clause_tracer.cli.serve.sample_replies import PACKAGED_REPLAY, sample_recordings
 from clause_tracer.cli.serve.saved_replies import save_saved_replies
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
 
@@ -35,7 +35,7 @@ WAIT_SECONDS = 180
 
 def _run(tmp_path: Path) -> tuple[subprocess.CompletedProcess[bytes], dict[str, object]]:
     replies = tmp_path / "saved-replies.json"
-    save_saved_replies(sample_recordings(), replies)
+    save_saved_replies(sample_recordings(PACKAGED_REPLAY), replies)
     out = tmp_path / "result.json"
     env = os.environ.copy()
     env.update(
@@ -67,6 +67,8 @@ def test_the_window_runs_a_review_on_saved_replies(tmp_path: Path) -> None:
     child, result = _run(tmp_path)
 
     assert result["ok"] is True, result
+    # The labels of Spec 14.5.
+    assert result["counts"] == {"acceptable": 4, "preferred": 1, "unsure": 3, "walk_away": 3}
     assert child.returncode == 0
 
 

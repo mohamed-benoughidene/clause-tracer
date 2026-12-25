@@ -88,7 +88,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution T11 (the labels are those of Spec 14.5; if a label differs, stop and ask the owner), D1.
   - **Depends on:** None
 
-- [ ] **S12C-M1-T3: the self test runs a whole review**
+- [x] **S12C-M1-T3: the self test runs a whole review**
   - **Build:** `selftest._journey(api) -> dict[str, object]` now also starts the review, waits for `review_ready` with `_wait_for_the_end(api, after)` (limit `REVIEW_WAIT_SECONDS = 60.0`), reads the label counts, and makes the `summary` and `full` PDF reports beside the result file. The result file holds `{"ok": true, "counts": {...}}`.
   - **Files:** `shell/clause_tracer_shell/selftest.py`, its test, `shell/window_tests/test_real_window.py`, `shell/README.md`.
   - **Tests first:** `test_selftest_runs_a_whole_review_on_the_fake_engine`, `test_selftest_fails_when_the_review_fails`; the window test expects the counts 4 acceptable, 1 preferred, 3 unsure, 3 walk-away.

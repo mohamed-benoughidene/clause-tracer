@@ -2,15 +2,17 @@
 
 Input:   the bridge facade, and the environment: CT_SHELL_SELFTEST_OUT (the result
          file) and CT_SHELL_SELFTEST_CONTRACT (the contract to read).
-Output:  `{"ok": true}` in the result file, or `{"ok": false, "error": ...}`.
+Output:  `{"ok": true, "counts": {...}}` in the result file, or `{"ok": false, "error": ...}`.
 Raises:  nothing: a failed step is written to the result file.
-Effects: runs a whole review on saved replies and writes one file.
+Effects: runs a whole review on saved replies, makes two reports beside the result file
+         and writes that file.
 """
 
 import contextlib
 import json
 import os
 import threading
+import time
 import uuid
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -20,6 +22,7 @@ from clause_tracer_shell.api import Api
 
 # An invented passphrase for the test: the engine on a machine with no key store asks for one.
 TEST_PASSPHRASE: Final = "window-test-passphrase"
+REVIEW_WAIT_SECONDS: Final = 60.0
 
 
 def enabled(saved_replies: Path | None) -> bool:
@@ -61,7 +64,25 @@ def answer_asks(api: Api, stop: threading.Event) -> None:
                 api.answer_ask(str(event.get("ask_id", "")), dict(reply))
 
 
-def _journey(api: Api) -> None:
+def _wait_for_the_end(api: Api, after: int) -> None:
+    """Follow the events of the review until it is ready, and fail when it is not."""
+    deadline = time.monotonic() + REVIEW_WAIT_SECONDS
+    while time.monotonic() < deadline:
+        answer = api.next_events(after)
+        last = answer.get("last")
+        after = last if isinstance(last, int) else after
+        events = answer.get("events")
+        for event in events if isinstance(events, list) else []:
+            name = event.get("event") if isinstance(event, Mapping) else None
+            if name == "review_ready":
+                return
+            if name in ("review_failed", "review_interrupted", "engine_gone"):
+                raise RuntimeError(f"the review ended with {name}")
+    raise RuntimeError("the review did not end in time")
+
+
+def _journey(api: Api) -> dict[str, object]:
+    """Run a whole review and make both reports; give the label counts."""
     contract = os.environ.get("CT_SHELL_SELFTEST_CONTRACT")
     if contract is None:
         raise RuntimeError("CT_SHELL_SELFTEST_CONTRACT is not set")
@@ -70,8 +91,21 @@ def _journey(api: Api) -> None:
     # The saved replies were recorded for this one party, so no other name would match them.
     parties = [{"name": "Zebulon Quillfeather", "address": None, "yours": True}]
     _call(api, "update_draft", {"review_id": review_id, "parties": parties, "confirm": True})
-    # The review itself is not run here: the real engine sends other text than the saved replies
-    # hold, so only the page tests (on the test engine) run it.
+    position = api.event_position()
+    _call(api, "start_review", {"review_id": review_id})
+    _wait_for_the_end(api, position)
+    view = _call(api, "get_review_view", {"review_id": review_id}).get("view")
+    counts = view.get("counts") if isinstance(view, Mapping) else None
+    if not isinstance(counts, Mapping):
+        raise RuntimeError("the review has no label counts")
+    folder = Path(os.environ["CT_SHELL_SELFTEST_OUT"]).parent
+    for form in ("summary", "full"):
+        report = folder / f"selftest-{form}.pdf"
+        params: dict[str, object] = {"review_id": review_id, "output": str(report), "format": form}
+        _call(api, "build_report", params)
+        if not report.read_bytes().startswith(b"%PDF"):
+            raise RuntimeError(f"the {form} report is not a PDF file")
+    return dict(counts)
 
 
 def write_failure(error: str, close: Callable[[], None] | None = None) -> None:
@@ -93,8 +127,8 @@ def run(
     """Run the journey, write the result, and close the window."""
     out = Path(os.environ["CT_SHELL_SELFTEST_OUT"])
     try:
-        _journey(api)
-        result: dict[str, object] = {"ok": True}
+        counts = _journey(api)
+        result: dict[str, object] = {"ok": True, "counts": counts}
         if url is not None:
             result["url"] = url()
     except Exception as error:
