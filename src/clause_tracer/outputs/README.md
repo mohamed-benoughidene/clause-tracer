@@ -36,7 +36,6 @@ SHA-256 in its manifest), the slots, the reply model and the checks. It is pure;
   filled; a marker inside a topic or a line stays as it is (S9-M3-T10).
 - Layout: greeting, intro (with `intro.points` when a line is listed), the lines
   one under another, then the sign-off. Blank lines separate the blocks.
-- The PDF report is not built yet.
 
 ## The message rewrite
 - `message_rewrite_slots` gives the prompt slots `placeholder_rule`, `tone` and
