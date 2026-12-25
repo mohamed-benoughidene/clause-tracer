@@ -110,6 +110,7 @@ FIXTURES: Final[dict[str, Any]] = {
             "missing": [],
             "read_first": {
                 "hidden_text": False,
+                "hidden_count": 0,
                 "unloaded_documents": [],
                 "unedited_starter": False,
             },

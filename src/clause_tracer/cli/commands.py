@@ -349,6 +349,7 @@ class ListChange:
     kind: PlaceholderKind | None
     rows: tuple[int, ...]
     name: int | None
+    text: str | None = None
 
 
 def _doubt_lines(
@@ -728,7 +729,7 @@ def _add_correction(
         raise ValueError("an add change names its kind")
     document = cast(Document, outputs["read"])
     entities = cast(tuple[PlaceholderEntity, ...], outputs["group"])
-    typed = _ask_line(env, "ask_add", {})
+    typed = _ask_line(env, "ask_add", {}) if change.text is None else change.text
     if not typed.strip():
         raise CommandRefused("add_empty", {})
     hits = find_typed(document.text, typed)

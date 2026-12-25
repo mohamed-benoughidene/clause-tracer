@@ -235,7 +235,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution D1, S3, T11.
   - **Depends on:** S12C-M4-T1
 
-- [ ] **S12C-M4-T3: what the engine tells the two screens**
+- [x] **S12C-M4-T3: what the engine tells the two screens**
   - **Build:** in a draft, `get_review` gives `review.draft` with `cut_boxes`, `last_fix` and `kept_rows`; code works them out from the saved records, and nothing new is stored. `update_draft` takes `move` and `undo`, and an `add` with its `text` (300 characters at most) asks no question. With no `text`, `add` asks as before. `get_review_view` gives `read_first.hidden_count`, and the review shows that count.
   - **Files:** `cli/commands.py`, `cli/serve/handlers_draft.py`, `handlers_read.py`, `handlers_view.py` and their tests; `tests/protocol/fake_engine.py`, `tests/protocol/test_contract_drafts.py`; `shell/pages/js/review.js`; seven files of `shell/page_tests/` that get the new count; `docs/system-design.md`, `docs/ux-copy.md`.
   - **Tests first:** `test_a_cut_box_is_named_fixed_and_taken_back`, `test_a_typed_text_is_added_with_no_question`, `test_a_text_that_does_not_fit_is_32602`, `test_a_kept_row_stays_listed_until_it_is_ticked_again`, `test_a_checked_review_has_no_draft_part`, `test_a_draft_carries_what_the_check_screens_need`.

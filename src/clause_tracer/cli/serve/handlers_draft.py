@@ -64,6 +64,10 @@ _UPDATE_KEYS = frozenset(
 )
 
 
+# A name or an address; the page stops at the same length.
+_MAX_ADDED = 300
+
+
 def _check_keys(params: Mapping[str, object], allowed: frozenset[str]) -> None:
     for key in params:
         if key not in allowed:
@@ -214,7 +218,11 @@ def _clause_fixes(params: Mapping[str, object]) -> tuple[ClauseFix, ...]:
             raise Fault(FRAMING_BAD_PARAMS, {"field": "clause_fixes"})
         kind = one["kind"]
         offset = one["offset"]
-        if kind not in ("join", "split") or isinstance(offset, bool) or not isinstance(offset, int):
+        if (
+            kind not in list(ClauseFixKind)
+            or isinstance(offset, bool)
+            or not isinstance(offset, int)
+        ):
             raise Fault(FRAMING_BAD_PARAMS, {"field": "clause_fixes"})
         fixes.append(ClauseFix(kind=ClauseFixKind(kind), offset=offset))
     return tuple(fixes)
@@ -240,6 +248,10 @@ def _privacy_changes(params: Mapping[str, object]) -> tuple[ListChange, ...]:
             raise Fault(FRAMING_BAD_PARAMS, {"field": "privacy_changes"})
         kind = one.get("kind")
         name = one.get("name")
+        text = one.get("text")
+        is_a_typed_text = isinstance(text, str) and len(text) <= _MAX_ADDED
+        if text is not None and not (action == "add" and is_a_typed_text):
+            raise Fault(FRAMING_BAD_PARAMS, {"field": "privacy_changes"})
         try:
             changes.append(
                 ListChange(
@@ -247,6 +259,7 @@ def _privacy_changes(params: Mapping[str, object]) -> tuple[ListChange, ...]:
                     kind=PlaceholderKind(kind) if isinstance(kind, str) else None,
                     rows=tuple(rows),
                     name=name if isinstance(name, int) else None,
+                    text=text if isinstance(text, str) else None,
                 )
             )
         except ValueError:

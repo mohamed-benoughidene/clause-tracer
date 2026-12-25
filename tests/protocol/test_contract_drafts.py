@@ -120,3 +120,17 @@ def test_clause_fix_changes_the_counts(launcher: Launcher, tmp_path: Path) -> No
         assert after["clauses"] == before["clauses"] + 1  # type: ignore[operator]
     finally:
         running.stop()
+
+
+def test_a_draft_carries_what_the_check_screens_need(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        review_id = uuid.uuid4().hex
+        _create(running, review_id, _file(tmp_path))
+        running.send(_request("r2", "get_review", {"review_id": review_id}))
+        response, _ = running.read_until_response("r2")
+        help_: object = response["result"]["review"]["draft"]  # type: ignore[index]
+        assert help_ == {"cut_boxes": [], "last_fix": None, "kept_rows": []}
+    finally:
+        running.stop()

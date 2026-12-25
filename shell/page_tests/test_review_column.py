@@ -71,6 +71,7 @@ def _view(review: dict[str, Any]) -> dict[str, Any]:
             "missing": [],
             "read_first": {
                 "hidden_text": False,
+                "hidden_count": 0,
                 "unloaded_documents": [],
                 "unedited_starter": False,
             },
@@ -242,6 +243,7 @@ def test_read_first_rows(page: Page, fake: Any, pages_root: Path) -> None:
     view = _view(_ready())
     view["view"]["read_first"] = {
         "hidden_text": True,
+        "hidden_count": 1,
         "unloaded_documents": ["Master Agreement"],
         "unedited_starter": True,
     }

@@ -185,6 +185,7 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
             "missing": missing,
             "read_first": {
                 "hidden_text": bool(parts.document.hidden),
+                "hidden_count": len(parts.document.hidden),
                 "unloaded_documents": (
                     [] if link_map is None else [one.name for one in link_map.outside_documents]
                 ),
