@@ -128,7 +128,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S1 (this is the only file that knows both packages), ADR 0009 (no debugging port).
   - **Depends on:** S12C-M1-T4
 
-- [ ] **S12C-M1-T8: the build recipe and the check of the program**
+- [x] **S12C-M1-T8: the build recipe and the check of the program**
   - **Build:** `installer/clause-tracer.spec` makes `dist/clause-tracer/`. `pikepdf`, `gi` and `pygtkcompat` lie on disk whole, so a user can replace them (MPL-2.0, LGPL-2.1). `readline` stays out (GPL-3.0). `installer/check_app.py EXE REPLIES [--window-only]` checks the program from outside: whole packages, no `readline`, the reader for text, Word and PDF, a whole review in the window with the labels of Spec 14.5, no listening port, no address outside this computer, and nothing left after a kill. `app.py` now names the reason when the window library does not load.
   - **Files:** the commit shows them.
   - **Tests first:** in `installer/tests/test_check_app.py`: `test_a_whole_package_has_no_problem`, `test_an_absent_and_a_changed_file_are_named`, `test_readline_is_named`; the changed `test_main_without_pywebview_prints_how_to_install`.

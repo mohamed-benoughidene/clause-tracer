@@ -17,6 +17,8 @@ def test_main_without_pywebview_prints_how_to_install(monkeypatch: Any, capsys: 
     assert code == 2
     assert captured.err.count("\n") == 1
     assert "pywebview" in captured.err
+    # The reason of the import error, so a broken package can be told from an absent one.
+    assert "import of webview halted" in captured.err
 
 
 def test_the_module_leaves_at_once_with_the_code_of_main(monkeypatch: pytest.MonkeyPatch) -> None:
