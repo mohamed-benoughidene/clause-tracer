@@ -81,9 +81,13 @@ def test_boot_applies_theme_and_text_size(page: Page, fake: Any, pages_root: Pat
 
 def test_boot_does_not_use_window_name(page: Page, fake: Any, pages_root: Path) -> None:
     fake(page, {**_settings(), "check_key": {"has_key": True}}, [])
+    # Without the hold, the page can leave while the test reads it.
+    page.add_init_script(HOLD_CHECK_KEY)
     page.goto((pages_root / "boot.html").as_uri())
+    page.wait_for_function("() => window.__releaseCheckKey")
 
     assert page.evaluate("() => window.name") == ""
+    page.evaluate("() => window.__releaseCheckKey()")
     _goes_to(page, "home.html")
     assert page.evaluate("() => window.name") == ""
 

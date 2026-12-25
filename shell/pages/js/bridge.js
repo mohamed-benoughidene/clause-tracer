@@ -55,6 +55,8 @@
       }
       for (const event of answer.events || []) {
         if (event.event === "engine_gone") {
+          // The first page says itself why the start failed.
+          if (document.body.hasAttribute("data-start-page")) return;
           goToError("engine_gone");
           return;
         }

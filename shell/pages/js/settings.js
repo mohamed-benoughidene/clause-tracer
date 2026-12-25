@@ -251,6 +251,7 @@
   void (async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
+    void CT_BRIDGE.startEvents(await window.pywebview.api.event_position());
     await load();
   })();
 })();

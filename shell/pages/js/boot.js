@@ -62,8 +62,46 @@
   document.getElementById("passphrase").addEventListener("cancel", onCancel);
   buttons[1].addEventListener("click", onOk);
 
+  const WAITING_AFTER_MS = 10000;
+  const WATCH_EVERY_MS = 250;
+
+  function showStart(title, body, code) {
+    document.getElementById("start-title").textContent = title;
+    document.getElementById("start-body").textContent = body;
+    const line = document.getElementById("start-code");
+    line.hidden = code === "";
+    line.textContent = CT_TEXT.start.code_line.replace("[code]", code);
+    document.getElementById("start-card").hidden = false;
+  }
+
+  function showFailed(start) {
+    const words = CT_TEXT.start;
+    const body = words[start.code + "_" + start.reason] || words[start.code] || words.other;
+    showStart(words.failed_title, body, start.code);
+  }
+
+  // True when the engine is ready, false when it can't start; the reason is then on the page.
+  async function watchStart() {
+    const began = Date.now();
+    for (;;) {
+      const start = await window.pywebview.api.start_state();
+      if (start.state === "ready") return true;
+      if (start.state === "failed") {
+        document.getElementById("passphrase").close();
+        showFailed(start);
+        return false;
+      }
+      const isWaiting = ask === null && Date.now() - began >= WAITING_AFTER_MS;
+      if (isWaiting) showStart(CT_TEXT.start.waiting_title, CT_TEXT.start.waiting, "");
+      await new Promise(resolve => setTimeout(resolve, WATCH_EVERY_MS));
+    }
+  }
+
   async function main() {
     await CT_BRIDGE.ready();
+    // The engine may ask for a passphrase before it is ready, so listen from the first event.
+    void CT_BRIDGE.startEvents(0);
+    if (!(await watchStart())) return;
     await CT_BRIDGE.applySettings();
     const key = await CT_BRIDGE.call("check_key");
     window.location.href = key && key.has_key ? "home.html" : "index.html";
