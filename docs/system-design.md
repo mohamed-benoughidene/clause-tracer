@@ -690,7 +690,7 @@ The owner accepted ADRs 0005 to 0015 on 12 Nov 2026, ADR 0016 on 13 Nov 2026, an
 - How CI drives the Windows window. **Closed** (owner, 25 Dec 2026): the app's own self test drives it, and the debugging port stays closed (ADR 0009, amendment of 25 Dec 2026).
 - The oldest supported Windows version. **Closed** (owner, 25 Dec 2026): Windows 11. The oldest supported Linux is Ubuntu 24.04 (13 Nov 2026). Both are in ADR 0009.
 - The playbook file format, and which module reads it (section 15.6).
-- The uninstall flow: Spec 8.3 says uninstall offers to remove all data and keys, and the flow has no design yet (settled at the shell stage; testing strategy section 1).
+- The uninstall flow. **Closed** (owner, 25 Dec 2026): Spec 8.3 describes it. "Delete everything" is one engine action. The Windows uninstaller runs it before it removes the program.
 - The third-party licences page is not in the prototype yet ([ux-copy 4.18](ux-copy.md#418-third-party-licences-licenceshtml-not-built-yet)).
 - A compact navigation for large text sizes. At 150% and 200% the sidebar stacks above the content and fills the first screen on Home, so a compact navigation is still to design (found 14 Nov 2026, [design-system](design-system.md) 3.10).
 - The smaller build questions marked "Not yet decided" in section 15, for the stages after stage 1. The stage 1 label and scan edge cases were answered on 14 Nov 2026 (the stage 1 plan, section 6).

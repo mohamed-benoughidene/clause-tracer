@@ -326,7 +326,7 @@ A fixed sequence run by the app's code. The AI never decides what runs next and 
 
 - Everything saved is encrypted: reviews (contract, names, quotes, AI output, notes, suggestions, messages), playbooks, and customers.
 - The encryption key and the API key are kept in the system's password store (Windows Credential Manager, Linux Secret Service). If Linux has no password store, the app asks for a passphrase and never saves plain text.
-- Auto-delete runs at startup and while the app is open. "Delete all reviews" also clears temporary files. Uninstall offers to remove all data and keys.
+- Auto-delete runs at startup and while the app is open. "Delete all reviews" also clears temporary files. "Delete everything" in Settings removes all data and keys, on both systems, and always the reviews before the key. On Windows the uninstaller also asks whether to remove them; "keep" is the default, and an uninstall with nobody present keeps them. On Linux the uninstall removes only the app and keeps the data; Help and the download page say so (owner, 25 Dec 2026).
 - "Copy error details" includes only the app version, the step, and an error code.
 - Saved PDFs, exported playbooks and copied messages leave the app's protection. The app says so when saving.
 - Saved data is protected from other people who use the computer and from someone who takes the disk. It isn't protected from harmful software running in the user's own account, and Help says so.
