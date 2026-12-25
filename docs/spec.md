@@ -87,7 +87,7 @@ The review is saved at every step, so the user can stop and come back.
 
 - Users create as many playbooks as they want: blank, copied from a starter, duplicated, or imported from a file. Starters are read-only and must be copied to edit. On the first review, when the user has no playbook, step 2 of New review already holds a copy of the starter, picked (decided 14 Nov 2026).
 - Each playbook has a name, a side (typed by the user, such as "service provider"), and optionally one customer.
-- Each position has a topic, a type, levels, a missing level, and an optional "why this matters to me" note.
+- Each position has a topic, a type, levels, a missing level, and an optional "why this matters to me" note. The user can write notes in their own playbooks. An imported playbook file that holds notes is refused (owner, 25 Dec 2026).
 - **Number positions** set a unit (days, %, months, rounds), a direction (lower is better, or higher is better), two limits, and a missing level. Preferred is at or beyond the first limit, acceptable at or beyond the second, and everything past that is walk-away.
 - **Yes/no positions** set the question and two levels: one for "yes" and one for "no, unclear or missing." Their missing level is always the "no" level, not a separate field. The "yes" level must be better than the "no" level.
 - **Words positions** describe each level in a sentence and set a missing level.

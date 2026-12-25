@@ -212,3 +212,18 @@ The oldest supported Windows version is still open ([system design](../system-de
 ## Note (3 Dec 2026)
 
 Terminating the engine after a timeout applies only when the whole app closes; a cancel stops one review (stage 6 plan, Q-A1).
+
+## Amendment (25 Dec 2026): a trial build of the real app, and six packaging decisions
+
+A trial build of the real app passed on Ubuntu 24.04 and on Windows Server 2025. What it showed, and what it did not test, is in [the stage 12c research](../../reports/Stage%2012c%20packaging%20and%20release%20research.md). The owner decided on 25 Dec 2026:
+
+1. **Windows testing.** The app's own self test drives the installed app's real window. This replaces Playwright over the debugging port, which stays closed in every build. Playwright still tests the pages.
+2. **PyGObject.** It is pinned to 3.50.0 in `uv.lock`, in a dependency group of its own, for Linux only.
+3. **Fedora.** There is still one Linux build. It carries `libbz2`, because Fedora does not have the library name that the Ubuntu build asks for. The archive is tested on Fedora before a release.
+4. **Closing on Windows.** The app holds a named mutex until its process ends, so setup and uninstall ask the user to close the app first (`AppMutex`).
+5. **The debugging port.** At start the app removes every `WEBVIEW2_` environment variable. Tests cover the variable and the registry route. If the registry route opens the port, action item 3 cannot be met as written, and the question goes back to the owner.
+6. **The job object.** It is built as decided above. The trial's kill tests passed without it, so it is a second safety.
+
+The size of the app stays as measured, about 240 to 290 MB to download. One numpy library that is in the Linux build twice is removed if every check still passes.
+
+The `Depends:` line of the real app differs from the trial line above. The current line is in [the stage 12c research](../../reports/Stage%2012c%20packaging%20and%20release%20research.md); without Python's `readline` module, it no longer needs `libreadline8t64`.

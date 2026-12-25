@@ -624,7 +624,7 @@ The source is public, so nothing technical stops a copy, and hiding the shipped 
 | Signing | Unsigned at first, with published checksums. An individual certificate later | ADR 0009 |
 | Integrity | Signed `SHA256SUMS`, GitHub build attestations, a reproducible Linux build | [ADR 0014](adr/0014-protection-and-release-integrity.md) |
 | Updates | "Check for updates" opens the GitHub release page, only when pressed (Spec 8.1) | Spec |
-| Windows testing | CI installs the build silently and drives the real window with Playwright for Python. A 90-day evaluation VM covers the manual look | ADR 0009 |
+| Windows testing | CI installs the build silently and the app's own self test drives the real window (owner, 25 Dec 2026). A 90-day evaluation VM covers the manual look | ADR 0009 |
 
 CI runs `scripts/check.sh` on Linux and on Windows for every pull request and every push to `main`. Each system splits the tests into three parts (`cli`, `shell` and `rest`) that run as parallel jobs, and a final job checks that every test ran exactly once and applies the coverage floors. A nightly job runs the property tests at 2,000 examples. The Windows job, pinned to the `windows-2025` image, joined in stage 5, because the developer has no Windows machine to catch problems with files, paths or wheels by hand.
 
@@ -687,7 +687,7 @@ The owner accepted ADRs 0005 to 0015 on 12 Nov 2026, ADR 0016 on 13 Nov 2026, an
 - Presidio's speed on a real 60,000-character contract on an ordinary laptop.
 - The running screen's first stage is labelled "Reading the pages (step 5)" (Spec 14.1 row 6), but step 5 (`links`) already ran before the privacy check (section 4.1). What that stage shows is not decided.
 - How page pictures reach the window. The page policy has no `img-src data:`, pages cannot fetch files, and writing pictures to disk would break "everything saved is encrypted". Needed before build stage 12.
-- How CI drives the Windows window. ADR 0009 plans Playwright over the debugging port, which release builds turn off. A separate test build or another driver is needed.
+- How CI drives the Windows window. **Closed** (owner, 25 Dec 2026): the app's own self test drives it, and the debugging port stays closed (ADR 0009, amendment of 25 Dec 2026).
 - The oldest supported Windows version. The oldest supported Linux is decided: Ubuntu 24.04 (13 Nov 2026, ADR 0009).
 - The playbook file format, and which module reads it (section 15.6).
 - The uninstall flow: Spec 8.3 says uninstall offers to remove all data and keys, and the flow has no design yet (settled at the shell stage; testing strategy section 1).
@@ -913,7 +913,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Three parts (owner, 19 Dec 2026).** Stage 12 is built and planned in three parts, each with its own plan and its own "Done when": **12a** the engine protocol (`serve --stdio`, every request and event of 6.1, and the work the command line lacks); **12b** the shell (the pywebview window, the screens and their words, the update check); **12c** packaging and release (PyInstaller, the installers, the licences page, the release chain). The plan of 12a is [stage-12a-engine-protocol.md](plans/stage-12a-engine-protocol.md). The plan of 12b is [stage-12b-shell.md](plans/stage-12b-shell.md).
 - **Status (21 Dec 2026).** 12a and 12b are done. 12c is next.
 - **Decided 19 Dec 2026 (owner).** One review runs at a time. Closing a tab does not stop a run: only Cancel or closing the app does. Real sending stays closed in 12a: `start_review`, `resume_review`, `rerun_review` and the AI rewrites refuse with `sending_closed` unless a test switch gives them saved replies; no switch gives a client that sends. The engine asks the window for the passphrase with one request. Serve-mode events carry no cost field. The count of affected reviews is the count the deleting function would delete.
-- **Decided 25 Dec 2026 (owner).** 12c holds packaging and release, and also the 15 window items that 12b left out ([12b plan, part 9](plans/stage-12b-shell.md#9-notes-for-the-next-stage)). "Add a clause from a Missing list item" stays in the short stage after 12c.
+- **Decided 25 Dec 2026 (owner).** 12c holds packaging and release, and also the 15 window items that 12b left out ([12b plan, part 9](plans/stage-12b-shell.md#9-notes-for-the-next-stage)). "Add a clause from a Missing list item" stays in the short stage after 12c. The packaging and release answers of the same day are in the last amendments of [ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md) and [ADR 0014](adr/0014-protection-and-release-integrity.md). "Why this matters" notes can be written in the user's own playbooks; an imported file that holds them is still refused (Spec 4.1).
 - **Do not forget (from stage 5).** The words for a refused Word file with imported content (reason `word_alt_chunk`) are open (Spec 13). Ask the owner before the screen is built.
 - **Builds.**
   - **Engine protocol:** `serve --stdio` with `protocol_version` and every request and event of section 6.1.

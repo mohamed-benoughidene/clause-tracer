@@ -276,7 +276,7 @@ The interface tests are written in Python, so the owner can review them.
 | **Engine protocol** | One contract suite for every request and event, run against a fake engine and the real one over stdio. A version mismatch must fail at start-up |
 | **Process life cycle** | Kill the shell mid-review: the engine exits and the review is Interrupted. Cancel answers with no cost |
 | **Real app on Linux** | One smoke test of the real window under a virtual display. Version 1 supports Ubuntu 24.04 and later, so the installs are checked on 24.04 and the newest Ubuntu, not on 22.04 |
-| **Windows** | CI builds the installer, installs it silently, drives the real window with Playwright, and uploads screenshots and video. A 90-day Windows evaluation machine covers the manual look at install warnings |
+| **Windows** | CI builds the installer, installs it silently, and drives the real window with the app's own self test (owner, 25 Dec 2026; the debugging port stays closed, so no Playwright here). A 90-day Windows evaluation machine covers the manual look at install warnings |
 | **Accessibility** | Keyboard paths for every control (Spec 14.4). Automated checks are an open point. **Release check** (decided 14 Nov 2026): with text at 200%, every page fits a window 1366 px wide with no sideways scrolling, in version 1 |
 
 Limits to state plainly: the CI Windows machine is a server edition, so it will not show the install warning a home user sees. Screen-reader behaviour has not been checked on either system.
