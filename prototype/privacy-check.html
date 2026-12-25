@@ -113,6 +113,7 @@
         <form class="find" role="search" onsubmit="return false">
           <label class="visually-hidden" for="hide-words">Type words to find and replace</label>
           <div class="search" style="flex:1"><svg class="icon"><use href="#i-search"/></svg><input class="input" id="hide-words" type="search" placeholder="Type words to find and replace"></div>
+          <select class="input" aria-label="What the words are" style="width:auto"><option>What is it?</option><option>Person</option><option>Company</option><option>Address</option><option>Email</option><option>Phone</option><option>ID</option><option>Bank</option></select>
           <button class="btn btn-sm" type="button" data-toast="Replaced. Check the marked words."><svg class="icon"><use href="#i-eye-off"/></svg>Replace this</button>
         </form>
       </div>

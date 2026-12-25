@@ -96,6 +96,11 @@ window.CT_TEXT = {
     split_one: "Item [row] has only one name, so it can't be split. Pick an item with two names or more.",
     bad_variant: "Item [row] has no such name.",
     confirm_stale: "The list changed while you were looking at it. Check it again, then start the review.",
+    add_empty: "No words were typed, so nothing changed. Type the words to replace.",
+    add_not_found:
+      "Those words aren't in the contract, so nothing changed. Type them as the contract writes them.",
+    add_already: "Those words are already replaced, so nothing changed.",
+    bad_kept_row: "The list changed while you were looking at it. Check it again.",
     party_needs_name: "Each party needs a name. Add the name the contract uses.",
   },
   running: {

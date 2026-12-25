@@ -251,7 +251,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Never guess"); Constitution B7. Contract text goes in with `textContent` only.
   - **Depends on:** S12C-M4-T3
 
-- [ ] **S12C-M4-T5: the Privacy check screen**
+- [x] **S12C-M4-T5: the Privacy check screen**
   - **Build:** the texts that will be replaced are marked on the page, in both views. The user types words or drags across them, says what they are, and replaces them. An unticked row stays in the list, also after a reload. After a refusal the list is drawn again, so a tick never lies.
   - **Files:** `shell/pages/privacy-check.html`, `shell/pages/js/privacy-check.js`, `shell/pages/js/words.js`, `shell/page_tests/test_privacy_check.py`, `shell/page_tests/test_check_fixes.py`, `prototype/privacy-check.html`, `docs/ux-copy.md`.
   - **Tests first:** the five privacy tests of `test_check_fixes.py`. In `test_privacy_check.py` two old tests are replaced: `test_tick_again_sends_restore_with_its_place` held the old, wrong model (a list in the page's memory), and `test_add_and_replace_controls_are_hidden` said the controls are hidden.

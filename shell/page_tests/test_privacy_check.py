@@ -124,19 +124,32 @@ def test_untick_sends_keep_with_the_row(page: Page, fake: Any) -> None:
     _wait_call(page, "get_review", 2)
 
 
-def test_tick_again_sends_restore_with_its_place(page: Page, fake: Any) -> None:
-    _open(page, fake)
-    page.click(_row(page, 2) + ' input[type="checkbox"]')
-    _wait_call(page, "update_draft", 1)
-    _wait_call(page, "get_review", 2)
-    page.click(_row(page, 4) + ' input[type="checkbox"]')
-    _wait_call(page, "update_draft", 2)
-    _wait_call(page, "get_review", 3)
-    page.click(_row(page, 4) + ' input[type="checkbox"]')
-    _wait_call(page, "update_draft", 3)
+def test_a_kept_row_is_drawn_unticked_and_sends_restore_with_its_place(
+    page: Page, fake: Any
+) -> None:
+    review = _ready()
+    kept = [{"kind": "person", "texts": ["Ada"]}, {"kind": "company", "texts": ["Acme", "ACME"]}]
+    review["review"]["draft"] = {"cut_boxes": [], "last_fix": None, "kept_rows": kept}
+    _open(page, fake, _table(review))
+    row = page.locator("#repl-list li.kept").nth(1)
 
-    sent = _calls(page, "update_draft")[2]["params"]
+    assert not row.locator("input").is_checked()
+    assert row.locator(".val").inner_text() == "Acme, ACME"
+    row.locator("input").click()
+    _wait_call(page, "update_draft")
+
+    sent = _calls(page, "update_draft")[0]["params"]
     assert sent["privacy_changes"] == [{"action": "restore", "rows": [2]}]
+
+
+def test_a_refused_untick_ticks_the_row_again(page: Page, fake: Any) -> None:
+    refusal = {"error": {"code": "keep_party", "context": {"row": 1}}}
+    _open(page, fake, _table(update_draft=refusal))
+    page.click(_row(page, 1) + ' input[type="checkbox"]')
+    page.wait_for_selector("#refusals .notice")
+
+    assert page.locator(_row(page, 1) + " input").is_checked()
+    assert "comes from the party details" in page.inner_text("#refusals")
 
 
 def test_merge_sends_two_rows(page: Page, fake: Any) -> None:
@@ -280,11 +293,19 @@ def test_start_refused_with_sending_closed_shows_the_words(page: Page, fake: Any
     assert "privacy-check.html" in page.url
 
 
-def test_add_and_replace_controls_are_hidden(page: Page, fake: Any) -> None:
+def test_replace_waits_for_the_words_and_the_kind(page: Page, fake: Any) -> None:
     _open(page, fake)
+    button = page.locator("#replace-text")
+    assert button.is_disabled()
+    page.fill("#hide-words", "the only bakery in town")
+    assert button.is_disabled()
+    page.select_option("#hide-kind", "company")
 
-    assert page.locator("#add-text").is_hidden()
-    assert page.locator("#replace-text").is_hidden()
+    button.click()
+    _wait_call(page, "update_draft")
+
+    change = {"action": "add", "kind": "company", "text": "the only bakery in town"}
+    assert _calls(page, "update_draft")[0]["params"]["privacy_changes"] == [change]
 
 
 def test_hostile_names_stay_text(page: Page, fake: Any) -> None:

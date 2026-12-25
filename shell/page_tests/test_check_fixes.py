@@ -144,3 +144,97 @@ def test_a_heading_can_be_split(page: Page, engine: EngineClient) -> None:
 
     expect(page.locator(".box")).to_have_count(count + 1)
     expect(page.locator(_box(page, "12") + " .box-text")).to_have_text("Term")
+
+
+def _drag(page: Page, first: str, last: str) -> None:
+    """Drag from inside the first text to inside the last one, on the contract page."""
+    spots = page.locator("#contract-text").evaluate(
+        """(holder, words) => {
+          const find = word => {
+            const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const at = walker.currentNode.data.indexOf(word);
+              if (at < 0) continue;
+              const range = document.createRange();
+              range.setStart(walker.currentNode, at + 1);
+              range.setEnd(walker.currentNode, at + 2);
+              range.startContainer.parentElement.scrollIntoView({ block: "center" });
+              return range;
+            }
+          };
+          const spot = range => {
+            const box = range.getBoundingClientRect();
+            return [box.left + 1, box.top + box.height / 2];
+          };
+          const ranges = words.map(find);
+          return ranges.map(spot);
+        }""",
+        [first, last],
+    )
+    page.mouse.move(*spots[0])
+    page.mouse.down()
+    page.mouse.move(*spots[1], steps=5)
+    page.mouse.up()
+
+
+def test_dragged_words_are_whole_and_are_replaced(page: Page, engine: EngineClient) -> None:
+    _open(page, engine, "privacy-check.html")
+    expect(page.locator(".swap").first).to_be_visible()
+
+    _drag(page, "travel", "costs")
+    expect(page.locator("#hide-words")).to_have_value("travel costs")
+    page.select_option("#hide-kind", "company")
+    page.click("#replace-text")
+
+    expect(page.locator("#toast")).to_have_text("Replaced. Check the marked words.")
+    expect(page.locator('.swap[data-ph="Company 1"]')).to_have_text("travel costs")
+    expect(page.locator("#contract-text")).to_contain_text("Fees \U0001f600")
+
+
+def test_a_drag_across_a_mark_takes_the_real_words(page: Page, engine: EngineClient) -> None:
+    _open(page, engine, "privacy-check.html")
+    expect(page.locator('.swap[data-ph="Person 1"]')).to_have_text("Karim Benali")
+
+    _drag(page, "pays", "each")
+
+    expect(page.locator("#hide-words")).to_have_value("pays Karim Benali each")
+
+
+def test_an_unticked_row_stays_after_a_reload_and_comes_back(
+    page: Page, engine: EngineClient
+) -> None:
+    _open(page, engine, "privacy-check.html")
+    row = page.locator("#repl-list li").filter(has_text="post@brightline.example")
+    expect(row.locator("input")).to_be_checked()
+
+    row.locator("input").click()
+    expect(page.locator("#repl-list li.kept")).to_have_count(1)
+    page.reload()
+    expect(row.locator("input")).not_to_be_checked()
+    expect(page.locator('.swap[data-ph="Email 1"]')).to_have_count(0)
+    row.locator("input").click()
+
+    expect(page.locator('.swap[data-ph="Email 1"]')).to_have_text("post@brightline.example")
+    expect(row.locator("input")).to_be_checked()
+
+
+def test_a_party_stays_replaced_and_the_page_says_why(page: Page, engine: EngineClient) -> None:
+    _open(page, engine, "privacy-check.html")
+    row = page.locator("#repl-list li").filter(has_text="Karim Benali")
+
+    row.locator("input").click()
+
+    expect(page.locator("#refusals")).to_contain_text("comes from the party details")
+    expect(row.locator("input")).to_be_checked()
+
+
+def test_words_that_are_not_there_are_refused_in_plain_words(
+    page: Page, engine: EngineClient
+) -> None:
+    _open(page, engine, "privacy-check.html")
+    page.fill("#hide-words", "Nobody Here")
+    page.select_option("#hide-kind", "person")
+    page.click("#replace-text")
+
+    expect(page.locator("#refusals")).to_contain_text("Those words aren't in the contract")
+    expect(page.locator("#hide-words")).to_have_value("Nobody Here")

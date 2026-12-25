@@ -268,7 +268,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | --- | --- |
 | Heading | Privacy check |
 | Steps | The stepper of 4.3. Hidden text on finished steps: Contract, done · Contract check, done |
-| Find to replace | Type words to find and replace · [Replace this] · toast: Replaced. Check the marked words. |
+| Find to replace | Type words to find and replace · What is it? (first choice of the list; name read aloud: What the words are) · Person · Company · Address · Email · Phone · ID · Bank · [Replace this] · toast: Replaced. Check the marked words. |
 | Legend | Will be replaced |
 | Select hint | Drag across any words on the pages to replace them, like selecting text anywhere else. Details like “the only bakery in town” can identify someone too. |
 | View switch | Pages show: Real text · What the AI sees |
@@ -284,7 +284,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Time | About 3 minutes |
 | Offline (new) | Sending for review needs the internet. Your draft is saved. |
 | Footer | [Back to party details] [Send for review] |
-| Refusals (owner, 19 Dec 2026) | `keep_party`: Item [row] comes from the party details, so it's always replaced. · `bad_row`: There is no item [row] in the list. · `same_kind`: Items [first] and [second] are different kinds, so they can't be joined. Join two items of the same kind. · `same_row`: Both are the same item. Pick two different items. · `split_one`: Item [row] has only one name, so it can't be split. Pick an item with two names or more. · `bad_variant`: Item [row] has no such name. · `confirm_stale`: The list changed while you were looking at it. Check it again, then start the review. · `party_needs_name`: Each party needs a name. Add the name the contract uses. |
+| Refusals (owner, 19 Dec 2026) | `keep_party`: Item [row] comes from the party details, so it's always replaced. · `bad_row`: There is no item [row] in the list. · `same_kind`: Items [first] and [second] are different kinds, so they can't be joined. Join two items of the same kind. · `same_row`: Both are the same item. Pick two different items. · `split_one`: Item [row] has only one name, so it can't be split. Pick an item with two names or more. · `bad_variant`: Item [row] has no such name. · `add_empty`: No words were typed, so nothing changed. Type the words to replace. · `add_not_found`: Those words aren't in the contract, so nothing changed. Type them as the contract writes them. · `add_already`: Those words are already replaced, so nothing changed. · `bad_kept_row`: The list changed while you were looking at it. Check it again. · `confirm_stale`: The list changed while you were looking at it. Check it again, then start the review. · `party_needs_name`: Each party needs a name. Add the name the contract uses. |
 
 ### 4.6 Review running (`running.html`)
 
