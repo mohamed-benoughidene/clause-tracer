@@ -96,7 +96,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution T13; Spec 14.5.
   - **Depends on:** S12C-M1-T2
 
-- [ ] **S12C-M1-T4: the bridge says how the start went**
+- [x] **S12C-M1-T4: the bridge says how the start went**
   - **Build:** `Api.start_state() -> dict[str, object]` gives `{"state": "starting" | "ready" | "failed", "code": str, "reason": str}`. `Api._start_ready()` and `Api._start_failed(error: EngineError)` set it. `Shell.run` no longer closes the window when the engine does not start: it waits until the user closes it, and the exit code is then 1. `engine_command` gives `[sys.executable, "serve", "--stdio"]` when `sys.frozen` is set.
   - **Files:** `api.py`, `lifecycle.py`, their tests, `tests/fake_stdio.py` (new variable `FAKE_HELLO_FAILS`), the module README.
   - **Tests first:** `test_a_refused_start_keeps_the_window_and_gives_the_reason`, `test_an_engine_that_is_not_there_keeps_the_window`, `test_a_good_start_is_ready`, `test_the_packaged_app_starts_itself`.

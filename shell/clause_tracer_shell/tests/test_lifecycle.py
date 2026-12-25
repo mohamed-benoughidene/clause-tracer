@@ -8,6 +8,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
+
 from clause_tracer_shell.api import Api
 from clause_tracer_shell.client import EngineClient
 from clause_tracer_shell.lifecycle import Shell, _settings_path, engine_command
@@ -224,3 +226,63 @@ def test_a_window_closed_while_the_engine_waits_ends_the_run(tmp_path: Path) -> 
 
     assert not thread.is_alive()
     assert client.alive is False
+
+
+def _run_until_failed(shell: Shell, api: Api, port: FakeWindow) -> list[int]:
+    """Run the shell, wait for the failed start, close the window and give the exit code."""
+    codes: list[int] = []
+    thread = threading.Thread(target=lambda: codes.append(shell.run()))
+    thread.start()
+    _wait_for(lambda: api.start_state()["state"] == "failed" and port.loaded != [])
+    assert thread.is_alive(), "the window must stay open to show the reason"
+    assert port.destroyed is False
+    port.close()
+    thread.join(10)
+    assert not thread.is_alive()
+    return codes
+
+
+def test_a_refused_start_keeps_the_window_and_gives_the_reason(tmp_path: Path) -> None:
+    (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
+    port = FakeWindow()
+    client = EngineClient(fake_engine_command(), {**os.environ, "FAKE_HELLO_FAILS": "1"})
+    api = Api(client, PortDialogs(port), BrowserOpener())
+    assert api.start_state() == {"state": "starting", "code": "", "reason": ""}
+
+    assert _run_until_failed(Shell(port, client, api, tmp_path), api, port) == [1]
+    assert api.start_state() == {
+        "state": "failed",
+        "code": "secret_store_unavailable",
+        "reason": "locked",
+    }
+
+
+def test_an_engine_that_is_not_there_keeps_the_window(tmp_path: Path) -> None:
+    (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
+    port = FakeWindow()
+    client = EngineClient([str(tmp_path / "no-such-program")])
+    api = Api(client, PortDialogs(port), BrowserOpener())
+
+    assert _run_until_failed(Shell(port, client, api, tmp_path), api, port) == [1]
+    assert api.start_state() == {"state": "failed", "code": "engine_gone", "reason": ""}
+
+
+def test_a_good_start_is_ready(tmp_path: Path) -> None:
+    shell, _client, api, port = _shell(tmp_path)
+    thread = threading.Thread(target=shell.run)
+    thread.start()
+    _wait_for(lambda: api.start_state()["state"] == "ready")
+
+    port.close()
+    thread.join(10)
+
+    assert not thread.is_alive()
+
+
+def test_the_packaged_app_starts_itself(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+
+    command, env = engine_command(None, None)
+
+    assert command == [sys.executable, "serve", "--stdio"]
+    assert env is None
