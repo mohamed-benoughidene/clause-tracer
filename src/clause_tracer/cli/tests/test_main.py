@@ -11,6 +11,7 @@ from typing import cast
 import pytest
 
 import clause_tracer.ingest
+from clause_tracer import __version__
 from clause_tracer.cli.__main__ import main
 from clause_tracer.cli._wiring import build_cli_env
 from clause_tracer.cli.child_runner import read_file_in_child
@@ -97,7 +98,7 @@ def test_internal_error_prints_no_traceback(tmp_path: Path) -> None:
     assert main(["review", "--input", str(SAMPLE_CONTRACT)], env=env) == 1
     text = _stderr(env)
     assert "Code: internal" in text
-    assert "Clause Tracer 0.0.0" in text
+    assert f"Clause Tracer {__version__}" in text
     assert "Traceback" not in text
     assert "Heron9Canary" not in text
 
@@ -120,7 +121,7 @@ def test_error_in_a_command_with_no_review_option(tmp_path: Path) -> None:
     env.settings_path.write_text("not json", encoding="utf-8")
     assert main(["list"], env=env) == 5
     text = _stderr(env)
-    assert "Clause Tracer 0.0.0" in text
+    assert f"Clause Tracer {__version__}" in text
     assert text.strip().endswith("Code: config:unreadable")
     assert "Traceback" not in text
 

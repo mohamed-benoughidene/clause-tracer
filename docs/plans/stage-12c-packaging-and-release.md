@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12c, packaging and release, with 14 window items that 12b left out |
-| Status | Accepted (see [the README](README.md)) |
+| Status | In progress (see [the README](README.md)) |
 | Branch | One branch for each milestone: `feat/package-mN-short-name` |
 | Accepted on | 25 Dec 2026, by the owner, with the answers in part 6. The owner gave one yes for the eight merges of the milestones; the tag, the draft release and the signature need their own yes |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -72,7 +72,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The browser part of Windows gets no network: the app's own pages need none, and the trial saw it contact Microsoft by itself | Planner, 25 Dec 2026 | S12C-M1-T6 |
 | Pillow stays at 13.0.0: every version up to 13.0.0 has the open alert and no fixed version exists (checked 25 Dec 2026). The app never calls `ImageMath`, the part with the fault. M8 checks again | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M1-T1: one test for the three version numbers**
+- [x] **S12C-M1-T1: one test for the three version numbers**
   - **Build:** No code of the app. Two tests of `test_main.py` had the number `0.0.0` in them; they now take it from the package. `tests/test_version.py` reads `[project] version` from `pyproject.toml` with `tomllib`, and compares it with `clause_tracer.__version__` and `clause_tracer_shell.lifecycle.APP_VERSION`.
   - **Files:** `tests/test_version.py`, `src/clause_tracer/cli/tests/test_main.py`.
   - **Tests first:** `test_the_three_version_numbers_are_equal`. It passes at once, because all three are `0.0.0`. To see it fail, change `APP_VERSION` to `"0.0.1"`, run it, and change it back.
