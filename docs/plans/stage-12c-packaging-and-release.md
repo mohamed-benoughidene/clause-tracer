@@ -283,8 +283,8 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 - [ ] **S12C-M5-T1: rename and delete on Home**
   - **Build:** `ReviewStore.set_name` (port, fake, encrypted store), which works in any status. The request `rename_review` joins white space, and refuses a blank name and one of more than 200 characters. On Home, each row has the menu Open, Rename and Delete…, and both dialogs of the deck. An open tab of a renamed review gets the new title; a closed one is not opened.
   - **Files:** `core/ports.py`, `core/fakes.py`, `core/README.md`, `adapters/storage/review_store.py`, `cli/serve/handlers_user.py`, `cli/serve/methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/home.html`, `shell/pages/js/home.js`, `docs/system-design.md`, and their tests.
-  - **Tests first:** three `test_set_name_*` tests in `tests/contracts/test_review_store_contract.py`; `test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one`; `test_a_review_gets_a_new_name` (contract); five tests in `shell/page_tests/test_home.py`. Two old tests are replaced: `test_delete_calls_the_engine` held a delete with no question, and `test_delete_running_asks_first` the old dialog.
-  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py src/clause_tracer/core src/clause_tracer/cli/serve/tests/test_handlers_user.py tests/protocol/test_contract_user.py shell/page_tests/test_home.py -q` shows no failure.
+  - **Tests first:** three `test_set_name_*` tests in `tests/contracts/test_review_store_contract.py`; `test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one`; `test_a_review_gets_a_new_name` (contract); five tests in `shell/page_tests/test_home.py`. Two old tests are replaced: `test_delete_calls_the_engine` held a delete with no question, and `test_delete_running_asks_first` the old dialog. `test_delete_review_drops_the_tab` in `test_tabs.py` now goes through the menu and the question.
+  - **Done when:** `.venv/bin/uv run pytest tests/contracts/test_review_store_contract.py src/clause_tracer/core src/clause_tracer/cli/serve/tests/test_handlers_user.py tests/protocol/test_contract_user.py shell/page_tests/test_home.py shell/page_tests/test_tabs.py -q` shows no failure.
   - **Rules:** Constitution S3; AGENTS.md ("Words on screen").
   - **Depends on:** S12C-M4-T5
 
@@ -307,8 +307,8 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 - [ ] **S12C-M5-T4: suggestions in the window**
   - **Build:** the Rewrite dialog has "Write it yourself" and "Ask AI", Edit, Copy, Regenerate, and Confirm for new personal details. Cancel changes nothing. The list of suggestions has a working Edit, and says "Unsure" or "Not re-checked". The Output screen has the same Confirm for its message.
   - **Files:** `shell/pages/review.html`, `shell/pages/output.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_review_suggestions.py`, `test_output_rewrite.py`, `test_review_real_engine.py`, `prototype/review.html`, `prototype/states.html`, `docs/ux-copy.md`.
-  - **Tests first:** `test_review_real_engine.py` (the real engine: a name, a Read mark and a typed suggestion stay after a reload), and the new tests of the two other files. Three old tests are replaced: they held that Cancel deletes the suggestion.
-  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_review_suggestions.py shell/page_tests/test_output_rewrite.py shell/page_tests/test_review_real_engine.py -q` shows no failure, on Chromium and WebKit.
+  - **Tests first:** `test_review_real_engine.py` (the real engine: a name, a Read mark and a typed suggestion stay after a reload), and the new tests of the two other files. Three old tests are replaced: they held that Cancel deletes the suggestion. `test_journey_output.py` gets the new result word of the engine, `rewritten`.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_review_suggestions.py shell/page_tests/test_output_rewrite.py shell/page_tests/test_review_real_engine.py shell/page_tests/test_journey_output.py -q` shows no failure, on Chromium and WebKit.
   - **Rules:** AGENTS.md ("Words on screen"). The new words must have the owner's yes first (question 8).
   - **Depends on:** S12C-M5-T3
 
@@ -323,8 +323,8 @@ The patches of one milestone apply in the order of the task numbers. Never edit 
 - [ ] **S12C-M5-T6: the playbook editor**
   - **Build:** the field "Why this matters to me", the Type of a position, a list for the unit, and "Create blank" on the Playbooks page. Another type keeps the id, the topic and the note, and starts the levels again. The page says in words what is missing, and asks the engine only when every field holds something. The first save makes the playbook, links the customer and puts its id in the address.
   - **Files:** `shell/pages/playbook-editor.html`, `playbooks.html`, `shell/pages/js/playbook-editor.js`, `starter-preview.js`, `live.js`, `words.js`, `shell/page_tests/test_playbook_editor.py`, `test_playbook_real_engine.py`, `docs/ux-copy.md`.
-  - **Tests first:** `test_playbook_real_engine.py`, and the new tests of `test_playbook_editor.py`. `test_why_note_field_is_hidden` is replaced: it said the field is not built.
-  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_playbook_editor.py shell/page_tests/test_playbook_real_engine.py shell/page_tests/test_playbooks.py -q` shows no failure, on Chromium and WebKit.
+  - **Tests first:** `test_playbook_real_engine.py`, and the new tests of `test_playbook_editor.py`. `test_why_note_field_is_hidden` and `test_create_blank_is_not_offered` are replaced: they said that these parts are not built.
+  - **Done when:** `.venv/bin/uv run pytest shell/page_tests/test_playbook_editor.py shell/page_tests/test_playbook_real_engine.py shell/page_tests/test_playbooks.py shell/page_tests/test_playbook_import.py -q` shows no failure, on Chromium and WebKit.
   - **Rules:** AGENTS.md ("Never guess", "Words on screen"). The new words must have the owner's yes first (question 8).
   - **Depends on:** S12C-M5-T5
 
