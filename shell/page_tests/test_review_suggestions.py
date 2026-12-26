@@ -663,3 +663,72 @@ def test_a_refused_regenerate_keeps_use_hidden(page: Page, fake: Any, pages_root
     page.wait_for_selector("#rewrite-error:not([hidden])")
 
     assert page.locator("#rewrite-use").is_hidden()
+
+
+def test_the_rewrite_dialog_says_checking_only_while_the_call_waits(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={
+            "rewrite_clause": {"hold": True, "answer": _rewritten()},
+            "cancel": {"cancelling": True},
+        },
+    )
+    _open_rewrite(page)
+    assert not _checking_line_on(page, "rewrite-wait")
+
+    page.click("#rewrite-run")
+    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'rewrite_clause')")
+    assert _checking_line_on(page, "rewrite-wait")
+    assert page.inner_text("#rewrite-wait") == "Checking the rewrite."
+
+    page.evaluate("() => window.__release()")
+    page.wait_for_function("() => document.getElementById('rewrite-run').disabled === false")
+    assert not _checking_line_on(page, "rewrite-wait")
+
+
+def test_closing_a_waiting_rewrite_clears_the_line_and_reopening_works(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={
+            "rewrite_clause": {"hold": True, "answer": _rewritten()},
+            "cancel": {"cancelling": True},
+        },
+    )
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'rewrite_clause')")
+
+    page.click("#rewrite-cancel")
+    page.wait_for_selector("#rewrite", state="hidden")
+    assert not _checking_line_on(page, "rewrite-wait")
+
+    page.click("#rewrite-clause")
+    page.wait_for_selector("#rewrite[open]")
+    assert page.is_enabled("#rewrite-run")
+    page.click("#rewrite-run")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(call => call.method === 'rewrite_clause').length === 2"
+    )
+    page.evaluate("() => window.__release()")
+    page.wait_for_function("() => document.getElementById('rewrite-run').disabled === false")
+
+    cancels = [call for call in _calls(page) if call["method"] == "cancel"]
+    assert cancels == [{"method": "cancel", "params": {"review_id": REVIEW_ID}}]
+    assert not _checking_line_on(page, "rewrite-wait")
+    assert page.inner_text("#rw-after") == "New wording"
+
+
+def _checking_line_on(page: Page, line_id: str) -> bool:
+    return bool(
+        page.evaluate(
+            "(id) => document.getElementById(id).classList.contains('on')", line_id
+        )
+    )

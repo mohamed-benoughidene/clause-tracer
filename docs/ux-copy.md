@@ -729,6 +729,12 @@ The command line prints one line per error or warning: these words, then the cod
 | `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
 | `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
 
+**Waiting for a rewrite.** While a rewrite call waits, the rewrite dialog on the review page and the "Rewrite with AI" dialog on the output page show this line, and no other. It goes when the call ends or the dialog closes.
+
+| Where | Words |
+| --- | --- |
+| Rewrite dialog on the review page, and "Rewrite with AI" on the output page | Checking the rewrite. |
+
 **Failed AI calls, in a dialog or on a page.** The words of each code below show in the rewrite dialogs (inside the dialog, with the typed instruction kept) and, for `no_key`, on the Send, Resume and Re-run screens. Any other code of those requests opens the error page. On the key page, `network_unavailable` and `model_timeout` show their words, not the words of a wrong key.
 
 | Code | Words |

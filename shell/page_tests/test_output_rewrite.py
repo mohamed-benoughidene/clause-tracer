@@ -283,3 +283,42 @@ def test_a_new_rewrite_after_closing_asks_without_the_old_items(
     call = _last(page, "rewrite_message")
     assert call is not None
     assert "confirmed" not in call["params"]
+
+
+def _checking_on(page: Page) -> bool:
+    return bool(
+        page.evaluate("() => document.getElementById('rewrite-wait').classList.contains('on')")
+    )
+
+
+def test_closing_a_waiting_message_rewrite_clears_the_line_and_reopening_works(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={
+            "rewrite_message": {"hold": True, "answer": {"result": "failed"}},
+            "cancel": {"cancelling": True},
+        },
+    )
+
+    page.click("#rewrite-ai")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'rewrite_message')"
+    )
+    assert _checking_on(page)
+    page.evaluate("() => document.getElementById('rewrite-ai-dialog').close()")
+    page.wait_for_function("() => !document.getElementById('rewrite-wait').classList.contains('on')")
+
+    page.click("#rewrite-ai")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(call => call.method === 'rewrite_message').length === 2"
+    )
+    page.evaluate("() => window.__release()")
+    page.wait_for_function("() => document.getElementById('rewrite-failed').hidden === false")
+
+    cancels = [call for call in _calls(page) if call["method"] == "cancel"]
+    assert cancels == [{"method": "cancel", "params": {"review_id": REVIEW_ID}}]
+    assert not _checking_on(page)

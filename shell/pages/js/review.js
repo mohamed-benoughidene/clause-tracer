@@ -1042,6 +1042,7 @@
     byId("rewrite-run").disabled = true;
     byId("rewrite-use").disabled = true;
     rewrite.waiting = true;
+    setState("checking", true);
     try {
       const answer = await CT_BRIDGE.call(method, params);
       if (state.rewrite !== rewrite) return null;
@@ -1067,6 +1068,7 @@
       if (state.rewrite === rewrite) {
         byId("rewrite-run").disabled = false;
         byId("rewrite-use").disabled = false;
+        setState("checking", false);
       }
     }
   }
@@ -1141,6 +1143,7 @@
     const rewrite = state.rewrite;
     if (!rewrite || !rewrite.waiting) return;
     rewrite.waiting = false;
+    setState("checking", false);
     CT_BRIDGE.call("cancel", { review_id: reviewId }).catch(() => {});
   }
 

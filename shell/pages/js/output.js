@@ -229,10 +229,13 @@
   }
 
   // Closing the dialog while the call waits sends one cancel. The run counter drops the late answer.
+  // The run counter makes the late answer stale, so the finally block does not clear the line:
+  // the line is cleared here.
   function closeRewriteDialog() {
     if (!state.rewriteWaiting) return;
     state.rewriteWaiting = false;
     state.rewriteRun += 1;
+    setState("checking", false);
     call("cancel", { review_id: reviewId }).catch(() => {});
   }
 
