@@ -53,4 +53,4 @@ Option B is smaller now. Option A costs about 290 MB, but avoids a second change
 
 ## Action Items
 1. [x] Stage 2, task S2-M1-T6: add the pinned dependency (`lingua-language-detector==2.2.0`, done 20 Nov 2026).
-2. [ ] Stage 12: check the installer size with Lingua inside, and whether limiting the languages built in shrinks it.
+2. [ ] Stage 12: check the installer size with Lingua inside, and whether limiting the languages built in shrinks it. (The size is measured, stage 12c: Lingua takes 306 of 796 MB installed on Linux and 305 of 669 MB on Windows; the download of `0.9.0` is 278 MB as a `.deb` and 235 MB on Windows. Whether fewer languages shrink it was not tried.)

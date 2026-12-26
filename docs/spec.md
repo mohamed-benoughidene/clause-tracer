@@ -347,6 +347,7 @@ A fixed sequence run by the app's code. The AI never decides what runs next and 
 ## 9. Running the app
 
 - **Form:** a desktop app with an installer. Built first as a Python command-line tool to test the review, then wrapped. The command-line tool follows the same storage and privacy rules.
+- **Download size:** 235 MB on Windows, and 278 MB (`.deb`) or 354 MB (`tar.gz`) on Linux (version 0.9.0, measured 26 Dec 2026).
 - **Systems:** Linux and Windows. Linux means Ubuntu 24.04 and later, Linux Mint 22 and later, Debian 13, and Fedora through the plain archive (decided 13 Nov 2026, ADR 0009). Ubuntu 22.04 and Linux Mint 21 are not supported. There is one Linux build. Windows means Windows 11 (owner, 25 Dec 2026, ADR 0009); the installer refuses an older version and says why. The Windows installer is built by GitHub Actions and tested in a Windows virtual machine. It's unsigned, so the download page explains the "Windows protected your PC" warning: click "More info," then "Run anyway." Mac comes later.
 - **API key:** first launch shows the key guide, including how to turn off Safety Retention. Clear messages for a wrong key, no credit, no internet, or a rate limit (the AI service is busy, or the key's limit is reached).
 - **Cost:** recorded per review, for the spend cap. The app shows no money figure: no estimate before sending, no cost while running or when done, and no account credit (owner, 11 and 12 Dec 2026). This replaces the cost range decided on 14 Nov 2026.
@@ -430,7 +431,7 @@ The free replay tests run on every change. The paid test set runs by hand, under
 Each item has a decision record (ADR). Ticked items were decided on 12 Nov 2026. [`system-design.md`](system-design.md) section 13 lists them all, with more that came up during design.
 
 - [x] Desktop shell: neither Tauri nor Electron. pywebview, so all shell code is Python (decided 12 Nov 2026, [ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)).
-- [x] How Presidio and its language model are bundled: the medium spaCy model, bundled in the installer (decided 12 Nov 2026, [ADR 0008](adr/0008-personal-data-detection-bundle.md)). The download size is still to be measured.
+- [x] How Presidio and its language model are bundled: the medium spaCy model, bundled in the installer (decided 12 Nov 2026, [ADR 0008](adr/0008-personal-data-detection-bundle.md)). The download of version 0.9.0 is 235 MB on Windows, and 278 MB (`.deb`) or 354 MB (`tar.gz`) on Linux (26 Dec 2026).
 - [x] Licence: Functional Source License, FSL-1.1-ALv2 (decided 7 Nov 2026).
 - [x] Which 2 or 3 models to start testing with, from OpenRouter's zero-retention list: Claude Sonnet 5.5 as the default, with GPT-6.1 Terra and DeepSeek V4.1 Flash as comparisons (decided 12 Nov 2026, [ADR 0010](adr/0010-starting-models.md)).
 - [ ] Whether Jev beats an AI model on steps 6a and 9, and whether it can run under the same privacy rules. Version 1 isn't built on it; it stays an experiment ([ADR 0010](adr/0010-starting-models.md)).

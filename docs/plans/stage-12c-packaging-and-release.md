@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12c, packaging and release, with 14 window items that 12b left out |
-| Status | In progress (see [the README](README.md)) |
+| Status | Done (26 Dec 2026) |
 | Branch | One branch for each milestone: `feat/package-mN-short-name` |
 | Accepted on | 25 Dec 2026, by the owner, with the answers in part 6. The owner gave one yes for the eight merges of the milestones; the tag, the draft release and the signature need their own yes |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -495,7 +495,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** `WRITING_DOCS.md` section 9.
   - **Depends on:** S12C-M8-T5
 
-- [ ] **S12C-M8-T7: version 0.9.0, the draft and the final test** (gated: the owner takes part)
+- [x] **S12C-M8-T7: version 0.9.0, the draft and the final test** (gated: the owner takes part)
 
   > **WARNING.** A tag, a draft release and an attestation leave the computer, and an attestation can't be taken back. Do each numbered step only after the owner said yes to that step.
 
@@ -510,7 +510,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0014. Leave the old drafts `v0.1.1`, `v0.1.2` and `v0.2.0` alone.
   - **Depends on:** S12C-M8-T6
 
-- [ ] **S12C-M8-T8: close the stage**
+- [x] **S12C-M8-T8: close the stage**
   - **Build:** follow "When the stage is done" in [the README](README.md). Write the measured size, start time and memory into the action items that ask for them ([ADR 0008](../adr/0008-personal-data-detection-bundle.md) item 4, [ADR 0009](../adr/0009-desktop-shell-protocol-and-packaging.md) item 4, [ADR 0017](../adr/0017-language-detection-with-lingua.md)); the numbers are in [the research report](../../reports/Stage%2012c%20packaging%20and%20release%20research.md). Leave these points on the README's list, because this stage does not close them: a real Ubuntu or Mint desktop session, list levels and tables of Word files, the compact navigation for big text, and the reply of the AI Act Service Desk.
   - **Files:** this plan, `AGENTS.md`, `README.md`, `docs/plans/README.md`, `docs/testing-strategy.md` section 13.
   - **Tests first:** none.
@@ -534,15 +534,15 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated (see the README, "When the stage is done").
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] An automatic test runs a whole review on saved replies in the installed app's real window, on both systems.
-- [ ] The release checks of the system design, section 15.12, pass on the exact build of the draft release.
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes with no errors.
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [x] Every promise the stage touches has its test (Constitution T13).
+- [x] The lines that state the project's status are updated (see the README, "When the stage is done").
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [x] An automatic test runs a whole review on saved replies in the installed app's real window, on both systems.
+- [x] The release checks of the system design, section 15.12, pass on the exact build of the draft release.
 
 ## 8. Change log
 
@@ -552,6 +552,46 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 ## 9. Notes for the next stage
 
+**What was built.** Clause Tracer installs on Windows 11, on Ubuntu and on Fedora, and a full review on saved replies runs in the installed app. The private draft release `0.9.0` is on GitHub, built from the tag `v0.9.0` (`27caccb`), attested by GitHub and signed by the owner on 26 Dec 2026. The 14 window items are in the app. Sending is still closed. The public key is the one on the owner's GitHub page, with the fingerprint `87B48D59205AFD40A1E26570A99E33FE541D19E0`; it is valid until 25 Dec 2029.
+
+**The final test, on the exact files of the draft** (run 51954556366): a full review in the window on Ubuntu 24.04 and on Windows Server 2025; on the newest Ubuntu and on Fedora three times each, under X11 with and without a session bus and under Wayland, with no network. The installer, the uninstaller and the refusals passed on Windows, and two Linux builds were equal. It did not run on a home computer with Windows 11.
+
+**Measured**
+
+| Measure | Linux | Windows |
+| --- | --- | --- |
+| Download of `0.9.0` | 278 MB (`.deb`), 354 MB (`tar.gz`) | 235 MB |
+| Installed (trial build) | 796 MB | 669 MB |
+| Of that, the language detector | 306 MB | 305 MB |
+| First page visible (trial build) | 0.7 to 1.2 s | 1.5 to 1.6 s |
+| Engine ready (trial build) | 1.3 to 1.8 s | 2.2 to 2.3 s |
+| Highest memory, window and engine (trial build) | about 1,050 MB | about 830 MB |
+
+The trial numbers are from GitHub's machines, after a first start ([the research](../../reports/Stage%2012c%20packaging%20and%20release%20research.md)). They were not measured again on `0.9.0`.
+
+**Deviations, in short.** Part 10 lists eight. Seven came from code reviews, before the merge: five of these changed what the user sees. The eighth is the job of the mutation report, which lost its list.
+
+**Where the time went** (Algeria time; one night is left out)
+
+| Part | When | Time |
+| --- | --- | --- |
+| Planning, with trial builds and the first writing of the code | 25 Dec, 16:36 to 22:33 | About 6 hours |
+| Eight milestones: review, fixes, checks and merge | 25 Dec, 22:33 to 23:53; 26 Dec, 10:31 to 11:33 | About 2 hours 20 minutes |
+| Version, two failures on `main`, mutation report, new tests, key, tag, checks and signature | 26 Dec, 11:33 to 15:40 | About 4 hours |
+
+Up to the signature, the strong model wrote about 940,000 tokens and the cheaper model about 200,000. No real AI call of the app was made, so nothing was spent from the budget for paid runs.
+
+**The largest waste, and one proposed rule.** Most of the planning time went into code that was written during planning. [How we stay fast](README.md#how-we-stay-fast) already forbids that since 25 Dec 2026. The next waste was on `main`: `windows-tests (cli)` failed after milestone 8, and the version change was merged before anybody looked. A pull request runs the Windows tests without coverage, so it can pass where `main` fails. **Proposed, for the owner:** before the next merge, look at the result of the last run on `main`.
+
+**What the next stage should know**
+
+- Both failures on `main` were time limits of 5 seconds on a slow Windows computer. Two are now 30 seconds (pull requests 361 and 362). Other tests in `cli/serve/tests/` still wait 2 or 5 seconds for a thread. They start no program, so the risk is lower.
+- A step that runs only on a tag, or only by hand, is not tested by a pull request. Two such steps held an error in this stage: the parts list with no serial number, and the mutation report. Run such a workflow by hand once before you need it.
+- On Linux the log of the packaged app can show a `JavascriptException` about `next_events`. It came up in two of the seven Linux runs of the release build, and each review still passed. The likely cause is an answer that arrives after the window changed to another page. Nobody has proved this. Look at it before the public release.
+- 199 unnoticed changes of the mutation report, outside the label picker and the quote check, were not read one by one.
+- The words of the first page after the user cancels the passphrase wait for the owner.
+- `v0.9.0` is used. The next build needs a new version number.
+- These points stay open on [the list of the README](README.md#open-questions-gaps-and-known-limits): a real Ubuntu or Mint desktop session, list levels and tables of Word files, the compact navigation for big text, and the reply of the AI Act Service Desk.
 - `test_late_response_is_dropped` waits with `timeout=0`, which is a race. It failed once on a computer under load. If it fails in CI, run it again before you look for a fault in the task.
 
 ## 10. Deviations from the plan

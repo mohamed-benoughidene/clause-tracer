@@ -84,7 +84,7 @@ The honest claim is smaller than "erased", because an app cannot overwrite an SS
 ## Action Items
 1. [ ] Read the licence file inside the `apsw-sqlite3mc` wheel and check SQLite3MC's per-page authentication.
 2. [x] Argon2id from `cryptography` 50.0.2, 64 MiB, 3 passes, 4 lanes; owner, 3 Dec 2026.
-3. [ ] Confirm `keyring` works under PyInstaller on Windows and Linux (moved to stage 12; the size half is done: a test against 2,560 bytes, 3 Dec 2026).
+3. [x] Confirm `keyring` works under PyInstaller on Windows and Linux (passed on both in stage 12c, on Linux with an unlocked store; the size half: a test against 2,560 bytes, 3 Dec 2026).
 4. [x] Write tests: pragma read-back, canary byte scan with a positive control, crypto-shredding, and a crash between key deletion and row deletion.
 5. [x] Update Spec 8.3 with the honest claim and the backup note, and add matching lines to `docs/ux-copy.md` (done 12 Nov 2026).
 6. [ ] Try both `apsw-sqlite3mc` and `sqlcipher3` on Linux and in Windows CI, then bring the choice to the owner.
