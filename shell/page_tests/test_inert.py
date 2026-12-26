@@ -32,6 +32,7 @@ PAGES: Final = (
     "customers.html",
     "settings.html",
     "help.html",
+    "licences.html",
 )
 
 HOSTILE: Final[tuple[str, ...]] = (

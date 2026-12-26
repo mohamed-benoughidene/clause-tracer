@@ -58,6 +58,7 @@ This prototype replaces the FigCraft one (`Prototyping/clause-tracer/build/`), w
 | `customers.html` | 17 Customers |
 | `settings.html` | 18 Settings |
 | `help.html` | 19 Help |
+| `licences.html` | 21 Third-party licences, with two entries as examples. The build of the app makes the full list |
 | `error.html` | 20 Error |
 | `states.html` | **Prototype map**: every flow to click through and every Spec §14.2 state, one link each. Start here to review. |
 

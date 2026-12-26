@@ -516,7 +516,7 @@ The brief for whoever designs the prototype. Read sections 1 to 13 first, plus t
 | 18 | Settings | See 14.3. |
 | 19 | Help | How a review works, "Words used in this app," key guide, "What gets sent," "What's protected," not legal advice, licence, keyboard shortcuts. |
 | 20 | Error | Unexpected error, "Your files are safe." "Copy the details" (version, step, error code), with a suggestion to report the problem on GitHub (the app opens nothing itself). "Back to reviews." |
-| 21 | Third-party licences | Every bundled library, and the Remix icons, with their version and licence, the full notices the licences require, and a link to the source of the MPL-2.0 and LGPL libraries (`pikepdf`, PyGObject). Reached from Help. Copy in `ux-copy.md` section 4.18. Not in the prototype yet. |
+| 21 | Third-party licences | Every bundled library, and the Remix icons, with their version and licence, the full notices the licences require, and a link to the source of the MPL-2.0 and LGPL libraries (`pikepdf`, `certifi`, `tqdm`, PyGObject, `pycairo`). The build of the app makes the list from the files that are in it. Reached from Help. Copy in `ux-copy.md` section 4.18. |
 
 **The shell** (all screens except First launch and the prototype map; prototype decisions of 15 Nov 2026, owner). A strip of window tabs runs along the top: Home, one tab for each open review, and a "+" that opens New review. Each review tab has a close button and a small pie that shows how many of its positions are checked. A menu on the left folds to an icon rail ("Collapse menu", "Expand menu" and Ctrl+B), and the choice is kept. A narrow window, or text at 150% or 200%, ignores the fold. The tabs mean several reviews can be open at once. Open tabs are not kept after a restart (section 13).
 

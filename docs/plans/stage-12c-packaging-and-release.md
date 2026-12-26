@@ -447,7 +447,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The workflow makes only a draft. The owner signs `SHA256SUMS` on their own computer, so no signing key is on GitHub | Planner, 25 Dec 2026 | S12C-M8-T4, T7 |
 | The compact navigation for big text stays open. This stage only proves that no page is too wide | Owner, 14 Nov 2026 (the rule); planner (the limit of the task) | `docs/spec.md` 13 |
 
-- [ ] **S12C-M8-T1: the licences**
+- [x] **S12C-M8-T1: the licences**
   - **Build:** `installer/licences.py` finds the package of every file in the app, checks its licence, and writes the list into `licences.html` and each text into the folder `licences/` of the app. The page is reached from Help; a link to a source opens after the usual warning. It also writes the SBOM of the system into `dist/`. `clause-tracer.spec` calls it, drops ReportLab's fonts, and looks for Microsoft's files only in Windows. `check_app.py` checks the result in the built app.
   - **Files:** `installer/licences.py`, `installer/licences/`, `clause-tracer.spec`, `check_app.py`, `scripts/check_licences.py`, `scripts/copy_lint_allow.txt`, `shell/pages/licences.html`, `shell/pages/js/licences.js`, `help.html`, the same two pages and `states.html` of `prototype/`, `docs/spec.md`, `docs/ux-copy.md` 4.18, and their tests.
   - **Tests first:** `installer/tests/test_licences.py`; `shell/page_tests/test_licences_page.py`; two rows in `tests/test_check_licences.py`; `licences.html` in `test_inert.py`.

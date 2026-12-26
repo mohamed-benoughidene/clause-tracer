@@ -4,12 +4,22 @@
 # that belongs to the system stay out; dropped.json beside dist/ lists them for the package.
 import json
 import os
+import shutil
 import sys
+from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules, copy_metadata
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
+sys.path.insert(0, SPECPATH)
+import licences
+
 IS_WINDOWS = sys.platform == "win32"
+if IS_WINDOWS:
+    # PyInstaller looks for the files of Microsoft along PATH, and another program there (Java, on
+    # GitHub's computers) can carry its own copies. Only the ones of Windows itself may ship.
+    windows = os.environ["SYSTEMROOT"]
+    os.environ["PATH"] = os.pathsep.join([os.path.join(windows, "System32"), windows])
 
 # Shipped with every file they have. pikepdf (MPL-2.0) and PyGObject (LGPL-2.1) must also
 # stay replaceable, so their Python files lie on disk as plain files.
@@ -22,6 +32,12 @@ METADATA = ["spacy", "thinc", "spacy-legacy", "spacy-loggers", "en-core-web-md",
 # `readline` would bring GNU Readline (GPL-3.0) into the folder, and the app never uses it.
 NOT_SHIPPED = ["readline", "pytest", "_pytest", "hypothesis", "playwright", "faker", "mypy", "tkinter",
                "torch", "webview.platforms.qt", "webview.platforms.cef", "PyQt5", "PyQt6", "PySide6"]
+
+
+# ReportLab's own fonts stay out: one of them is under the GPL, and the reports use the fonts of
+# clause_tracer.outputs.
+def is_a_font_of_reportlab(entry):
+    return "reportlab/fonts" in entry[0].replace("\\", "/")
 
 
 def is_not_a_test(name):
@@ -72,6 +88,24 @@ if not IS_WINDOWS:
     # numpy's own folder and the top folder each get numpy's big library: keep numpy's.
     kept = {os.path.basename(entry[0]) for entry in a.binaries if ".libs/" in entry[0]}
     a.binaries = [entry for entry in a.binaries if "/" in entry[0] or entry[0] not in kept]
+else:
+    # Windows 10 and later have these files themselves, and always use their own.
+    a.binaries = [entry for entry in a.binaries
+                  if not os.path.basename(entry[0]).lower().startswith(("api-ms-win-", "ucrtbase"))]
+
+a.datas = [entry for entry in a.datas if not is_a_font_of_reportlab(entry)]
+# The licences page and folder, made from the files that are really in the app.
+made = Path(ROOT) / "build" / "licences"
+shutil.rmtree(made, ignore_errors=True)
+entries = licences.collect(entry[1] for part in (a.scripts, a.pure, a.binaries, a.datas) for entry in part
+                           if entry[1] and os.path.isfile(entry[1]))
+licences.write_page(entries, Path(ROOT) / "shell" / "pages" / "licences.html", made / "licences.html")
+licences.write_folder(entries, made / "texts")
+licences.write_parts_list(entries, Path(DISTPATH))
+a.datas = [entry for entry in a.datas if entry[0].replace("\\", "/") != "pages/licences.html"]
+a.datas += [(os.path.join("pages", "licences.html"), str(made / "licences.html"), "DATA")]
+a.datas += [(os.path.join("licences", str(path.relative_to(made / "texts"))), str(path), "DATA")
+            for path in sorted((made / "texts").rglob("*")) if path.is_file()]
 
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="clause-tracer", debug=False,
