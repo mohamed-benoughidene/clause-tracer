@@ -113,6 +113,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "ReportMissing.why",
         "ReportNotCovered.clause_type",
         "ReportSuggestion.clause_number",
+        "ReportSuggestion.topic",
         "ReportInput.review_name",
         "ReportInput.playbook_name",
         "FullReportInput.contract_text",

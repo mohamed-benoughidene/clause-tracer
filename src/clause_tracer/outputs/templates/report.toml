@@ -121,6 +121,10 @@ source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
 text = "{text}"
 source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"
 
+[entry."suggestion_line.new_clause"]
+text = "{topic}: {text}"
+source = "Stage 12d, new clause in the report (topic first, no clause number); words to confirm with the owner"
+
 [entry."suggestion_unsure"]
 text = "Unsure"
 source = "ux-copy 4.8, Report suggestions (owner, 18 Dec 2026)"

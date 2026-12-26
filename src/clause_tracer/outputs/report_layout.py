@@ -21,6 +21,7 @@ from clause_tracer.core import (
     Level,
     ReportInput,
     ReportItem,
+    ReportSuggestion,
     SuggestionState,
     WrittenBy,
 )
@@ -64,6 +65,7 @@ REQUIRED_ENTRIES: Final[frozenset[str]] = frozenset(
         "not_covered_line",
         "suggestion_line",
         "suggestion_line.no_clause",
+        "suggestion_line.new_clause",
         "suggestion_unsure",
         "suggestion_not_rechecked",
         "label.preferred",
@@ -182,6 +184,16 @@ def _fill(templates: ReportTemplates, key: str, **slots: str) -> str:
     return templates[key].format(**slots)
 
 
+def _suggestion_key(suggestion: ReportSuggestion) -> str:
+    """The line of a suggestion: a new clause by its topic, else by its clause number."""
+
+    if suggestion.topic is not None:
+        return "suggestion_line.new_clause"
+    if suggestion.clause_number is not None:
+        return "suggestion_line"
+    return "suggestion_line.no_clause"
+
+
 def _counts(report: ReportInput, templates: ReportTemplates) -> str:
     counts = {level: 0 for level in LEVEL_ORDER}
     for item in report.items:
@@ -289,15 +301,11 @@ def build_report(report: ReportInput, templates: ReportTemplates) -> ReportDocum
     if report.suggestions:
         blocks.append(Block(BlockKind.HEADING, _fill(templates, "heading.suggestions")))
         for suggestion in report.suggestions:
-            key = (
-                "suggestion_line"
-                if suggestion.clause_number is not None
-                else "suggestion_line.no_clause"
-            )
             line = _fill(
                 templates,
-                key,
+                _suggestion_key(suggestion),
                 clause=suggestion.clause_number or "",
+                topic=suggestion.topic or "",
                 text=" ".join(suggestion.after.text.split()),
             )
             if suggestion.state is SuggestionState.UNSURE:

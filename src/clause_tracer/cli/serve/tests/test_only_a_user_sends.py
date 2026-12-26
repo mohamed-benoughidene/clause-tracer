@@ -48,6 +48,8 @@ from clause_tracer.core import (
 )
 
 CLAUSE = "5.5"
+# A position that is not in the review: a stale review is refused before the position is read.
+POSITION = "stale-position"
 STALE_MODEL = "m2"
 REPLY = '{"edits":[{"old":"reasonable expenses","new":"costs it approved"}]}'
 
@@ -59,6 +61,8 @@ SENDERS = frozenset(
         "rewrite_clause",
         "edit_suggestion",
         "rewrite_message",
+        "write_new_clause",
+        "edit_new_clause",
     }
 )
 
@@ -79,6 +83,7 @@ PLAYBOOK_PATH = Path(clause_tracer.cli.__file__).parent / "samples" / "one-posit
 EXPECTED_REFUSALS: Mapping[str, str] = {
     "set_private_mode": "not_a_draft",
     "use_suggestion": "suggestion_gone",
+    "use_new_clause": "new_clause_gone",
 }
 
 
@@ -190,6 +195,8 @@ def _silent_params(
         "rename_review": {"review_id": rid, "name": "Renamed sample"},
         "set_private_mode": {"review_id": rid, "private_mode": "off"},
         "discard_suggestion": {"review_id": rid, "clause_id": CLAUSE},
+        "use_new_clause": {"review_id": rid, "position_id": pid},
+        "discard_new_clause": {"review_id": rid, "position_id": pid},
         "use_suggestion": {"review_id": rid, "clause_id": CLAUSE},
         "get_message": {"review_id": rid},
         "edit_message": {"review_id": rid, "text": "Hello."},
@@ -286,6 +293,8 @@ def test_stale_rewrites_are_refused_before_any_call(
         "rewrite_clause": {"review_id": rid, "clause_id": CLAUSE, "instruction": "Go."},
         "edit_suggestion": {"review_id": rid, "clause_id": CLAUSE, "text": "Typed wording."},
         "rewrite_message": {"review_id": rid},
+        "write_new_clause": {"review_id": rid, "position_id": POSITION},
+        "edit_new_clause": {"review_id": rid, "position_id": POSITION, "text": "Typed."},
     }
     with _context(env) as context:
         for name, params in cases.items():

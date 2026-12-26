@@ -15,6 +15,7 @@ from clause_tracer.cli.commands import (
 )
 from clause_tracer.cli.engine import Engine, run_auto_delete
 from clause_tracer.cli.env import CancelSwitch
+from clause_tracer.cli.new_clause import recheck_new_clauses
 from clause_tracer.cli.practice import refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import rerun_in
@@ -97,6 +98,13 @@ def _rerun_work(context: Context, review_id: ReviewId, planned: Mapping[str, obj
             matches = outputs["match"]
             if not isinstance(matches, MatchOutcome):
                 raise TypeError("the match step did not return its outcome")
+            recheck_new_clauses(
+                review_id=review_id,
+                playbook=playbook,
+                matches=matches,
+                deps=engine.deps,
+                cancel=flag,
+            )
             recheck_suggestions(
                 review_id=review_id,
                 outputs=outputs,

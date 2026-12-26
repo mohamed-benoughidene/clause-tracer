@@ -28,6 +28,7 @@ from clause_tracer.cli.commands import (
 from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.new_clause import recheck_new_clauses
 from clause_tracer.cli.practice import refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rewrite import recheck_suggestions
@@ -116,6 +117,13 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             matches = outputs["match"]
             if not isinstance(matches, MatchOutcome):
                 raise TypeError("the match step did not return its outcome")
+            recheck_new_clauses(
+                review_id=review_id,
+                playbook=playbook,
+                matches=matches,
+                deps=engine.deps,
+                cancel=flag,
+            )
             recheck_suggestions(
                 review_id=review_id,
                 outputs=outputs,

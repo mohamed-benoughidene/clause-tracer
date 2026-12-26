@@ -67,6 +67,8 @@ class ReportSuggestion:
     clause_number: str | None
     after: Wording
     state: SuggestionState
+    # Set for a new clause (12d-M3-T4): it has no clause number, so it is listed with its topic.
+    topic: str | None = None
 
 
 class ReportPrivateMode(StrEnum):

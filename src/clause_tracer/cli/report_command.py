@@ -75,6 +75,7 @@ def build_report_file(
         parts,
         checks=engine.store.load_position_checks(review_id),
         suggestions=engine.store.load_suggestions(review_id),
+        new_clauses=engine.store.load_new_clauses(review_id),
         include_notes=include_notes,
         private_mode=report_private_mode(modes, row.privacy_mode),
     )

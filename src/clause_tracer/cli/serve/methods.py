@@ -50,13 +50,17 @@ from clause_tracer.cli.serve.handlers_view import get_review_view
 from clause_tracer.cli.serve.handlers_write import (
     build_message,
     build_report,
+    discard_new_clause,
     discard_suggestion,
     edit_message,
+    edit_new_clause_request,
     edit_suggestion,
     get_message,
     rewrite_clause,
     rewrite_message,
+    use_new_clause,
     use_suggestion,
+    write_new_clause_request,
 )
 from clause_tracer.cli.serve.session import Context, Handler
 
@@ -88,6 +92,10 @@ METHODS: Mapping[str, Handler] = {
     "discard_suggestion": discard_suggestion,
     "edit_suggestion": edit_suggestion,
     "use_suggestion": use_suggestion,
+    "write_new_clause": write_new_clause_request,
+    "edit_new_clause": edit_new_clause_request,
+    "use_new_clause": use_new_clause,
+    "discard_new_clause": discard_new_clause,
     "get_message": get_message,
     "edit_message": edit_message,
     "build_message": build_message,

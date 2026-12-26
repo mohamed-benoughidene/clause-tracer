@@ -40,7 +40,14 @@ from clause_tracer.cli.serve.wire import (
 )
 from clause_tracer.cli.settings_file import load_settings
 from clause_tracer.cli.words import plain_words
-from clause_tracer.core import ConfigError, MessageState, ReviewId, ReviewStatus, Suggestion
+from clause_tracer.core import (
+    ConfigError,
+    MessageState,
+    NewClause,
+    ReviewId,
+    ReviewStatus,
+    Suggestion,
+)
 
 Handler = Callable[["Context", Mapping[str, object]], Mapping[str, object]]
 
@@ -78,6 +85,7 @@ class Session:
         self.request_review: ReviewId | None = None
         self.pending_message: MessageState | None = None
         self.pending_suggestion: Suggestion | None = None
+        self.pending_new_clause: NewClause | None = None
         self.engine: Engine | None = None
         # True once everything is deleted: the store is closed, so no request can follow.
         self.erased = False

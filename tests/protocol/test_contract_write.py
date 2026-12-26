@@ -232,3 +232,43 @@ def test_a_typed_wording_is_saved_only_once_it_is_used(launcher: Launcher, tmp_p
         assert again["error"]["code"] == "suggestion_gone"  # type: ignore[index]
     finally:
         running.stop()
+
+
+def test_write_new_clause_without_replies_is_no_key(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        review_id = _draft(running, tmp_path)
+        response = _send(
+            running, "r2", "write_new_clause", {"review_id": review_id, "position_id": "p1"}
+        )
+        assert response["error"]["code"] == "no_key"  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+def test_use_new_clause_with_nothing_pending_is_gone(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        review_id = _draft(running, tmp_path)
+        response = _send(
+            running, "r2", "use_new_clause", {"review_id": review_id, "position_id": "p1"}
+        )
+        assert response["error"]["code"] == "new_clause_gone"  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+def test_discard_new_clause_is_safe_to_repeat(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        review_id = _draft(running, tmp_path)
+        first = _send(
+            running, "r2", "discard_new_clause", {"review_id": review_id, "position_id": "p1"}
+        )
+        second = _send(
+            running, "r3", "discard_new_clause", {"review_id": review_id, "position_id": "p1"}
+        )
+        assert first["result"] == {}
+        assert second["result"] == {}
+    finally:
+        running.stop()

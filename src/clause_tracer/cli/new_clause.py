@@ -1,11 +1,14 @@
-"""The new clause for one missing position: the AI writes it, code checks it (12d-M3-T3).
+"""The new clause for one missing position: the AI writes it, or the user types it (12d-M3-T3, T4).
 
-It follows `rewrite_with_ai`: the instruction and the new wording pass the name
-gate, the AI call is retried once for a failed scan, and the clause is re-checked
-against its one position. The records of the call are saved as `new_clause`; the
+The AI path follows `rewrite_with_ai`: the instruction passes the name gate, the
+call is retried once for a failed scan or an unreadable reply, and the clause is
+re-checked against its one position. The typed path runs the same code checks and
+the same gate, but it sends nothing to the AI. Its clause is re-checked only when
+the AI can be used. The records of the AI call are saved as `new_clause`; the
 model is the one of the rewrite step (Spec 4.6, ADR 0011).
 """
 
+import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,10 +30,8 @@ from clause_tracer.cli.rewrite import (
     _placeholder,
 )
 from clause_tracer.cli.rewrite_gate import (
-    GateClear,
     GateNeedsConfirmation,
     gate_text,
-    with_placeholders,
 )
 from clause_tracer.cli.rewrite_points import points_for
 from clause_tracer.cli.rewrite_recheck import RecheckDone, recheck_wording
@@ -76,10 +77,10 @@ RECORD_STEP: Final[str] = "new_clause"  # the name of the saved records
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class NewClauseSaved:
-    """The checked new clause, stored unless the caller asked for no save.
+    """The new clause that was checked, stored unless the caller asked for no save.
 
     `new_items` is set when a personal item in the new wording is not confirmed yet;
-    the clause is then not re-checked.
+    the clause is then kept as not re-checked.
     """
 
     clause: NewClause
@@ -108,6 +109,18 @@ def is_missing(matches: MatchOutcome, position_id: PositionId) -> bool:
 
 def _reads_as_two_clauses(text: str) -> bool:
     return len(split_clauses(read_pasted_text(text))) != 1
+
+
+def _judge_text(text: str, context: ScanContext, detector: PiiDetector) -> _Written | _Unsure:
+    """The checks that code makes on any new clause text, whoever wrote it (Spec 4.6)."""
+
+    if reference_problem(text):
+        return _Unsure(flag=SuggestionFlag.REFERENCE_UNKNOWN, text=text)
+    if _reads_as_two_clauses(text):
+        return _Unsure(flag=SuggestionFlag.CLAUSES_CHANGED, text=text)
+    if scan_rewrite(text, context, detector):
+        return _Unsure(flag=SuggestionFlag.SCAN_FAILED, text=text)
+    return _Written(text=text)
 
 
 def _request(
@@ -144,10 +157,9 @@ def _request(
             note = BROKEN_NOTE
             continue
         text = parsed.value.text.strip()
-        if reference_problem(text):
-            return _Unsure(flag=SuggestionFlag.REFERENCE_UNKNOWN, text=text)
-        if _reads_as_two_clauses(text):
-            return _Unsure(flag=SuggestionFlag.CLAUSES_CHANGED, text=text)
+        if reference_problem(text) or _reads_as_two_clauses(text):
+            # No retry: the wording is refused as it is (Spec 4.6).
+            return _judge_text(text, context, detector)
         findings = scan_rewrite(text, context, detector)
         if findings:
             note = scan_note(findings)
@@ -157,172 +169,12 @@ def _request(
     return last
 
 
-def write_new_clause(
+def _new_clause(
     *,
-    review_id: ReviewId,
-    position_id: PositionId,
-    instruction: str | None,
-    outputs: Mapping[str, object],
-    playbook: Playbook,
-    matches: MatchOutcome,
-    levels: Mapping[PositionId, Level],
-    parties: tuple[Party, ...],
-    deps: RunDeps,
-    detector: PiiDetector,
-    cancel: CancelCheck,
-    confirmed: frozenset[str] = frozenset(),
-    save: bool = True,
-) -> NewClauseSaved | NotAllowed | GateNeedsConfirmation:
-    """Write one new clause for a missing position, gate it, check it and re-check it.
-
-    Input:   the review id; the missing position; an optional instruction from the
-             user; the outputs of the review; the playbook; the match outcome; the
-             current level of each position; the parties; the run dependencies;
-             the detector; the cancel check; the new personal items that the user
-             confirmed; whether to store it.
-    Output:  `NewClauseSaved`; `NotAllowed` when the position was found
-             (`NOT_MISSING_NOW`) or there is nothing to aim at; `GateNeedsConfirmation`
-             when a name that the user has not confirmed is in the instruction.
-    Raises:  ValueError for a position that is not in the playbook; the errors of
-             the steps and of the AI call.
-    Effects: AI calls, and one saved new clause when `save` is true.
-    """
-
-    position = next((item for item in playbook.positions if item.id == position_id), None)
-    if position is None:
-        raise ValueError("the new clause is for a position of the playbook")
-    if not is_missing(matches, position_id):
-        return NotAllowed(reason=NotRewritable.NOT_MISSING_NOW)
-
-    gated_instruction: str | None = None
-    if instruction is not None:
-        gate = gate_text(
-            text=instruction,
-            outputs=outputs,
-            parties=parties,
-            detector=detector,
-            confirmed=confirmed,
-        )
-        if isinstance(gate, GateNeedsConfirmation):
-            return gate
-        gated_instruction = gate.text
-    hide = hide_names(outputs)
-    points = tuple(
-        RewritePoint(topic=hide(point.topic), preferred=hide(point.preferred))
-        for point in points_for(playbook.positions, (position_id,), dict(levels))
-    )
-    has_instruction = gated_instruction is not None and gated_instruction.strip() != ""
-    if not points and not has_instruction:
-        return NotAllowed(reason=NotRewritable.NOTHING_TO_AIM_AT)
-
-    document = _document(outputs["read"])
-    clauses = _clauses(outputs["split"])
-    placeholder = _placeholder(outputs["anonymise"])
-    link_map = _link_map(outputs, document, clauses)
-    slots = new_clause_slots(
-        placeholder_rule=PLACEHOLDER_RULE,
-        topic=hide(position.topic),
-        points=points,
-        defined_terms=tuple(hide(term.term) for term in link_map.terms),
-        instruction=gated_instruction,
-    )
-    context = new_clause_scan_context(
-        instruction=gated_instruction,
-        positions=(position,),
-        defined_roles=tuple(term.term for term in link_map.terms),
-    )
-    call_settings = step_call_settings(deps, review_id, REQUEST_STEP)
-    written = _request(
-        ai=CallerAiClient(
-            step_ai_caller(
-                review_id=review_id,
-                step=REQUEST_STEP,
-                deps=deps,
-                cancel=cancel,
-                saved_as=RECORD_STEP,
-                prompt_steps=(RECORD_STEP,),
-            )
-        ),
-        settings=CheckingCallSettings(
-            model=call_settings.model, privacy_mode=call_settings.privacy_mode
-        ),
-        call_key=f"{RECORD_STEP}__{position_id}",
-        slots=slots,
-        context=context,
-        detector=detector,
-    )
-    instruction_wording = (
-        Wording(text=instruction, written_by=WrittenBy.USER)
-        if instruction is not None and instruction.strip() != ""
-        else None
-    )
-    if isinstance(written, _Unsure):
-        clause = _saved_clause(
-            review_id,
-            position_id,
-            instruction_wording,
-            Wording(text=written.text, written_by=WrittenBy.AI),
-            level=None,
-            state=SuggestionState.UNSURE,
-            flags=(written.flag,),
-            changed_at=deps.clock.now(),
-        )
-        return _store(deps, clause, save=save)
-
-    restored = restore_reply(placeholder, document, written.text)
-    gate = gate_text(
-        text=restored, outputs=outputs, parties=parties, detector=detector, confirmed=confirmed
-    )
-    if isinstance(gate, GateNeedsConfirmation):
-        clause = _saved_clause(
-            review_id,
-            position_id,
-            instruction_wording,
-            Wording(text=written.text, written_by=WrittenBy.AI),
-            level=None,
-            state=SuggestionState.NOT_RECHECKED,
-            flags=(),
-            changed_at=deps.clock.now(),
-        )
-        return _store(deps, clause, save=save, new_items=gate)
-    assert isinstance(gate, GateClear)
-    recheck = recheck_wording(
-        review_id=review_id,
-        playbook=playbook,
-        affected=(position_id,),
-        after=with_placeholders(written.text, gate.added),
-        caller_for=lambda step: step_ai_caller(
-            review_id=review_id,
-            step=step,
-            deps=deps,
-            cancel=cancel,
-            saved_as=f"recheck_{step}",
-        ),
-        settings_for=lambda step: step_call_settings(deps, review_id, step),
-        cancel=cancel,
-    )
-    level: Level | None = None
-    if isinstance(recheck, RecheckDone) and recheck.levels:
-        level = recheck.levels[0][1]
-    clause = _saved_clause(
-        review_id,
-        position_id,
-        instruction_wording,
-        Wording(text=written.text, written_by=WrittenBy.AI),
-        level=level,
-        state=SuggestionState.CHECKED,
-        flags=(),
-        changed_at=deps.clock.now(),
-    )
-    return _store(deps, clause, save=save)
-
-
-def _saved_clause(
     review_id: ReviewId,
     position_id: PositionId,
     instruction: Wording | None,
     after: Wording,
-    *,
     level: Level | None,
     state: SuggestionState,
     flags: tuple[SuggestionFlag, ...],
@@ -351,3 +203,377 @@ def _store(
     if save:
         deps.store.save_new_clause(clause)
     return NewClauseSaved(clause=clause, new_items=new_items)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Shared:
+    """What the checks of a new clause read; one value for the AI and the typed path."""
+
+    review_id: ReviewId
+    position_id: PositionId
+    playbook: Playbook
+    outputs: Mapping[str, object]
+    parties: tuple[Party, ...]
+    deps: RunDeps
+    detector: PiiDetector
+    cancel: CancelCheck
+    confirmed: frozenset[str]
+    save: bool
+
+
+def _finish(
+    shared: _Shared,
+    *,
+    instruction: Wording | None,
+    judged: _Written | _Unsure,
+    writer: WrittenBy,
+    gate_input: str,
+    can_ask: bool,
+) -> NewClauseSaved:
+    """Gate, re-check and store a judged new clause. An unsure one is stored with no re-check.
+
+    `gate_input` is the text with the real names (the AI reply restored, or the typed
+    text); `writer` is who wrote the wording.
+    """
+
+    if isinstance(judged, _Unsure):
+        clause = _new_clause(
+            review_id=shared.review_id,
+            position_id=shared.position_id,
+            instruction=instruction,
+            after=Wording(text=judged.text, written_by=writer),
+            level=None,
+            state=SuggestionState.UNSURE,
+            flags=(judged.flag,),
+            changed_at=shared.deps.clock.now(),
+        )
+        return _store(shared.deps, clause, save=shared.save)
+    gate = gate_text(
+        text=gate_input,
+        outputs=shared.outputs,
+        parties=shared.parties,
+        detector=shared.detector,
+        confirmed=shared.confirmed,
+    )
+    if isinstance(gate, GateNeedsConfirmation):
+        clause = _new_clause(
+            review_id=shared.review_id,
+            position_id=shared.position_id,
+            instruction=instruction,
+            after=Wording(text=judged.text, written_by=writer),
+            level=None,
+            state=SuggestionState.NOT_RECHECKED,
+            flags=(),
+            changed_at=shared.deps.clock.now(),
+        )
+        return _store(shared.deps, clause, save=shared.save, new_items=gate)
+    level: Level | None = None
+    state = SuggestionState.NOT_RECHECKED
+    if can_ask:
+        recheck = recheck_wording(
+            review_id=shared.review_id,
+            playbook=shared.playbook,
+            affected=(shared.position_id,),
+            after=gate.text,
+            caller_for=lambda step: step_ai_caller(
+                review_id=shared.review_id,
+                step=step,
+                deps=shared.deps,
+                cancel=shared.cancel,
+                saved_as=f"recheck_{step}",
+            ),
+            settings_for=lambda step: step_call_settings(shared.deps, shared.review_id, step),
+            cancel=shared.cancel,
+        )
+        if isinstance(recheck, RecheckDone) and recheck.levels:
+            level = recheck.levels[0][1]
+            state = SuggestionState.CHECKED
+    clause = _new_clause(
+        review_id=shared.review_id,
+        position_id=shared.position_id,
+        instruction=instruction,
+        after=Wording(text=gate.text, written_by=writer),
+        level=level,
+        state=state,
+        flags=(),
+        changed_at=shared.deps.clock.now(),
+    )
+    return _store(shared.deps, clause, save=shared.save)
+
+
+def _position_or_refuse(
+    playbook: Playbook, matches: MatchOutcome, position_id: PositionId
+) -> NotAllowed | None:
+    if not any(item.id == position_id for item in playbook.positions):
+        raise ValueError("the new clause is for a position of the playbook")
+    if not is_missing(matches, position_id):
+        return NotAllowed(reason=NotRewritable.NOT_MISSING_NOW)
+    return None
+
+
+def write_new_clause(
+    *,
+    review_id: ReviewId,
+    position_id: PositionId,
+    instruction: str | None,
+    outputs: Mapping[str, object],
+    playbook: Playbook,
+    matches: MatchOutcome,
+    levels: Mapping[PositionId, Level],
+    parties: tuple[Party, ...],
+    deps: RunDeps,
+    detector: PiiDetector,
+    cancel: CancelCheck,
+    confirmed: frozenset[str] = frozenset(),
+    save: bool = True,
+) -> NewClauseSaved | NotAllowed | GateNeedsConfirmation:
+    """Write one new clause for a missing position with the AI, then gate, check and store it.
+
+    Input:   the review id; the missing position; an optional instruction from the
+             user; the outputs of the review; the playbook; the match outcome; the
+             current level of each position; the parties; the run dependencies;
+             the detector; the cancel check; the new personal items that the user
+             confirmed; whether to store it.
+    Output:  `NewClauseSaved`; `NotAllowed` when the position was found
+             (`NOT_MISSING_NOW`) or there is nothing to aim at; `GateNeedsConfirmation`
+             when a name that the user has not confirmed is in the instruction.
+    Raises:  ValueError for a position that is not in the playbook; the errors of
+             the steps and of the AI call.
+    Effects: AI calls, and one saved new clause when `save` is true.
+    """
+
+    refused = _position_or_refuse(playbook, matches, position_id)
+    if refused is not None:
+        return refused
+    position = next(item for item in playbook.positions if item.id == position_id)
+    instruction_gate: str | None = None
+    if instruction is not None:
+        gate = gate_text(
+            text=instruction,
+            outputs=outputs,
+            parties=parties,
+            detector=detector,
+            confirmed=confirmed,
+        )
+        if isinstance(gate, GateNeedsConfirmation):
+            return gate
+        instruction_gate = gate.text
+    hide = hide_names(outputs)
+    points = tuple(
+        RewritePoint(topic=hide(point.topic), preferred=hide(point.preferred))
+        for point in points_for(playbook.positions, (position_id,), dict(levels))
+    )
+    has_instruction = instruction_gate is not None and instruction_gate.strip() != ""
+    if not points and not has_instruction:
+        return NotAllowed(reason=NotRewritable.NOTHING_TO_AIM_AT)
+
+    document = _document(outputs["read"])
+    clauses = _clauses(outputs["split"])
+    placeholder = _placeholder(outputs["anonymise"])
+    link_map = _link_map(outputs, document, clauses)
+    slots = new_clause_slots(
+        placeholder_rule=PLACEHOLDER_RULE,
+        topic=hide(position.topic),
+        points=points,
+        defined_terms=tuple(hide(term.term) for term in link_map.terms),
+        instruction=instruction_gate,
+    )
+    context = new_clause_scan_context(
+        instruction=instruction_gate,
+        positions=(position,),
+        defined_roles=tuple(term.term for term in link_map.terms),
+    )
+    call_settings = step_call_settings(deps, review_id, REQUEST_STEP)
+    judged = _request(
+        ai=CallerAiClient(
+            step_ai_caller(
+                review_id=review_id,
+                step=REQUEST_STEP,
+                deps=deps,
+                cancel=cancel,
+                saved_as=RECORD_STEP,
+                prompt_steps=(RECORD_STEP,),
+            )
+        ),
+        settings=CheckingCallSettings(
+            model=call_settings.model, privacy_mode=call_settings.privacy_mode
+        ),
+        call_key=f"{RECORD_STEP}__{position_id}",
+        slots=slots,
+        context=context,
+        detector=detector,
+    )
+    shared = _Shared(
+        review_id=review_id,
+        position_id=position_id,
+        playbook=playbook,
+        outputs=outputs,
+        parties=parties,
+        deps=deps,
+        detector=detector,
+        cancel=cancel,
+        confirmed=confirmed,
+        save=save,
+    )
+    instruction_wording = (
+        Wording(text=instruction, written_by=WrittenBy.USER)
+        if instruction is not None and instruction.strip() != ""
+        else None
+    )
+    if isinstance(judged, _Unsure):
+        return _finish(
+            shared,
+            instruction=instruction_wording,
+            judged=judged,
+            writer=WrittenBy.AI,
+            gate_input=judged.text,
+            can_ask=True,
+        )
+    return _finish(
+        shared,
+        instruction=instruction_wording,
+        judged=judged,
+        writer=WrittenBy.AI,
+        gate_input=restore_reply(placeholder, document, judged.text),
+        can_ask=True,
+    )
+
+
+def edit_new_clause(
+    *,
+    review_id: ReviewId,
+    position_id: PositionId,
+    text: str,
+    outputs: Mapping[str, object],
+    playbook: Playbook,
+    matches: MatchOutcome,
+    parties: tuple[Party, ...],
+    deps: RunDeps,
+    detector: PiiDetector,
+    cancel: CancelCheck,
+    can_ask: bool,
+    confirmed: frozenset[str] = frozenset(),
+    save: bool = True,
+) -> NewClauseSaved | NotAllowed | GateNeedsConfirmation:
+    """Check a new clause the user typed. No AI call is made to write it.
+
+    Input:   the review id; the missing position; the typed text; the outputs of
+             the review; the playbook; the match outcome; the parties; the run
+             dependencies; the detector; the cancel check; whether the AI can be
+             used for the re-check; the new personal items that the user
+             confirmed; whether to store it.
+    Output:  `NewClauseSaved`; `NotAllowed` when the position was found
+             (`NOT_MISSING_NOW`); `GateNeedsConfirmation` for a new name.
+    Raises:  ValueError for a position that is not in the playbook.
+    Effects: AI calls of the re-check, only when `can_ask` is true; one saved new
+             clause when `save` is true.
+    """
+
+    refused = _position_or_refuse(playbook, matches, position_id)
+    if refused is not None:
+        return refused
+    context = new_clause_scan_context(
+        instruction=None,
+        positions=tuple(item for item in playbook.positions if item.id == position_id),
+        defined_roles=(),
+    )
+    shared = _Shared(
+        review_id=review_id,
+        position_id=position_id,
+        playbook=playbook,
+        outputs=outputs,
+        parties=parties,
+        deps=deps,
+        detector=detector,
+        cancel=cancel,
+        confirmed=confirmed,
+        save=save,
+    )
+    # The name gate runs first, so that a new name is asked about and not read as a scan failure.
+    gate = gate_text(
+        text=text,
+        outputs=outputs,
+        parties=parties,
+        detector=detector,
+        confirmed=confirmed,
+    )
+    if isinstance(gate, GateNeedsConfirmation):
+        return gate
+    judged = _judge_text(gate.text, context, detector)
+    return _finish(
+        shared,
+        instruction=None,
+        judged=judged,
+        writer=WrittenBy.USER,
+        gate_input=gate.text,
+        can_ask=can_ask,
+    )
+
+
+def recheck_new_clauses(
+    *,
+    review_id: ReviewId,
+    playbook: Playbook,
+    matches: MatchOutcome,
+    deps: RunDeps,
+    cancel: CancelCheck,
+) -> int:
+    """Re-check every saved new clause of one review after a Re-run (12d-M3-T4).
+
+    Input:   the review id; the new playbook; the match outcome of the new run; the
+             run dependencies; the cancel check.
+    Output:  how many new clauses were saved again.
+    Raises:  the errors of the steps and of the AI call.
+    Effects: AI calls for a clause whose position is still missing, and a saved new
+             clause for each one that is read.
+
+    A clause whose position is found now is unsure with `not_missing`, and no call
+    is made. A clause whose position is still missing is re-checked against it.
+    """
+
+    saved = 0
+    for clause in deps.store.load_new_clauses(review_id):
+        if not any(item.id == clause.position_id for item in playbook.positions):
+            continue
+        if not is_missing(matches, clause.position_id):
+            unsure = dataclasses.replace(
+                clause,
+                state=SuggestionState.UNSURE,
+                level=None,
+                flags=(SuggestionFlag.NOT_MISSING,),
+                changed_at=deps.clock.now(),
+            )
+            deps.store.save_new_clause(unsure)
+            saved += 1
+            continue
+        recheck = recheck_wording(
+            review_id=review_id,
+            playbook=playbook,
+            affected=(clause.position_id,),
+            after=clause.after.text,
+            caller_for=lambda step: step_ai_caller(
+                review_id=review_id,
+                step=step,
+                deps=deps,
+                cancel=cancel,
+                saved_as=f"recheck_{step}",
+            ),
+            settings_for=lambda step: step_call_settings(deps, review_id, step),
+            cancel=cancel,
+        )
+        level: Level | None = None
+        state = SuggestionState.NOT_RECHECKED
+        if isinstance(recheck, RecheckDone) and recheck.levels:
+            level = recheck.levels[0][1]
+            state = SuggestionState.CHECKED
+        deps.store.save_new_clause(
+            dataclasses.replace(
+                clause,
+                state=state,
+                level=level,
+                flags=(),
+                changed_at=deps.clock.now(),
+            )
+        )
+        saved += 1
+    return saved

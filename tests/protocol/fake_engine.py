@@ -567,6 +567,17 @@ class FakeEngine:
             if message.method == "discard_suggestion":
                 self._write({"type": "response", "id": message.id, "result": {}})
                 continue
+            if message.method == "discard_new_clause":
+                self._write({"type": "response", "id": message.id, "result": {}})
+                continue
+            if message.method == "use_new_clause":
+                # Nothing is pending in the fake: the same answer as the real engine gives.
+                self._fail(message.id, {"code": "new_clause_gone", "context": {}})
+                continue
+            if message.method == "write_new_clause":
+                # The fake has no AI service: the same answer as the real engine gives.
+                self._fail(message.id, {"code": "no_key", "context": {}})
+                continue
             if message.method == "mark_read":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id) or str(review_id) not in self._positions:

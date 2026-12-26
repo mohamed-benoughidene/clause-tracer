@@ -63,6 +63,16 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "edit_suggestion": (frozenset({"review_id", "clause_id", "text"}), frozenset({"confirmed"})),
     "use_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),
     "discard_suggestion": (frozenset({"review_id", "clause_id"}), _NONE),
+    "write_new_clause": (
+        frozenset({"review_id", "position_id"}),
+        frozenset({"instruction", "confirmed"}),
+    ),
+    "edit_new_clause": (
+        frozenset({"review_id", "position_id", "text"}),
+        frozenset({"confirmed"}),
+    ),
+    "use_new_clause": (frozenset({"review_id", "position_id"}), _NONE),
+    "discard_new_clause": (frozenset({"review_id", "position_id"}), _NONE),
     "get_message": (frozenset({"review_id"}), frozenset({"tone"})),
     "edit_message": (frozenset({"review_id", "text"}), _NONE),
     "build_message": (

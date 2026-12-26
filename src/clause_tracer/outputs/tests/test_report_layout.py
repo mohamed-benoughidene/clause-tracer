@@ -68,6 +68,7 @@ def _templates() -> dict[str, str]:
         "not_covered_line": "NCL {type} {count}",
         "suggestion_line": "SL {clause} {text}",
         "suggestion_line.no_clause": "SLN {text}",
+        "suggestion_line.new_clause": "SLNC {topic}: {text}",
         "suggestion_unsure": "SU",
         "suggestion_not_rechecked": "SNR",
     }

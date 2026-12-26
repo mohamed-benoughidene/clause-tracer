@@ -1,13 +1,19 @@
 """The AI writes a new clause for a missing position (12d-M3-T3, on saved replies)."""
 
 import dataclasses
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 import clause_tracer.ingest
 from clause_tracer.checking.sent_text import build_sent_text
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
-from clause_tracer.cli.new_clause import NewClauseSaved, write_new_clause
+from clause_tracer.cli.new_clause import (
+    NewClauseSaved,
+    edit_new_clause,
+    recheck_new_clauses,
+    write_new_clause,
+)
 from clause_tracer.cli.rewrite import NotAllowed, NotRewritable
 from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
 from clause_tracer.cli.runner import RunDeps
@@ -21,6 +27,7 @@ from clause_tracer.core import (
     Level,
     MatchFound,
     MatchOutcome,
+    NewClause,
     NothingFound,
     NumberRule,
     PiiSource,
@@ -38,7 +45,9 @@ from clause_tracer.core import (
     SuggestionFlag,
     SuggestionState,
     Unit,
+    Wording,
     WordsRule,
+    WrittenBy,
     YesNoRule,
 )
 from clause_tracer.ingest import read_pasted_text, split_clauses
@@ -304,3 +313,163 @@ def test_a_position_with_nothing_to_aim_at_is_refused_with_no_call() -> None:
     )
     assert result == NotAllowed(reason=NotRewritable.NOTHING_TO_AIM_AT)
     assert ai.requests == []
+
+
+def _edit(
+    text: str,
+    *,
+    can_ask: bool,
+    matches: MatchOutcome | None = None,
+    store: InMemoryReviewStore | None = None,
+) -> tuple[NewClauseSaved | NotAllowed | GateNeedsConfirmation, ScriptedAi, InMemoryReviewStore]:
+    store = store or _store()
+    ai = ScriptedAi({"extract": [EXTRACT], "judge": [JUDGE]})
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    result = edit_new_clause(
+        review_id=ReviewId(REVIEW),
+        position_id=P,
+        text=text,
+        outputs=_outputs(),
+        playbook=_playbook(),
+        matches=matches if matches is not None else _matches(P, W, Y),
+        parties=(),
+        deps=deps,
+        detector=FakePiiDetector({}),
+        cancel=never_cancelled,
+        can_ask=can_ask,
+    )
+    return result, ai, store
+
+
+def test_a_typed_clause_without_the_ai_is_saved_not_rechecked() -> None:
+    result, ai, store = _edit("Payment is due within 30 days of the invoice.", can_ask=False)
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.state is SuggestionState.NOT_RECHECKED
+    assert result.clause.after.written_by.value == "user"
+    assert result.clause.level is None
+    assert ai.requests == []
+    assert store.load_new_clauses(ReviewId(REVIEW)) == (result.clause,)
+
+
+def test_a_typed_clause_with_the_ai_is_checked_against_its_position() -> None:
+    result, ai, _store = _edit("Payment is due within 30 days of the invoice.", can_ask=True)
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.state is SuggestionState.CHECKED
+    assert result.clause.level is not None
+    assert [request.step for request in ai.requests][:1] == ["extract"]
+
+
+def test_a_typed_clause_number_is_unsure_with_no_call() -> None:
+    result, ai, _store = _edit("5.4 Payment is due within 30 days.", can_ask=True)
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.state is SuggestionState.UNSURE
+    assert result.clause.flags == (SuggestionFlag.REFERENCE_UNKNOWN,)
+    assert ai.requests == []
+
+
+def test_two_typed_clauses_are_unsure_with_no_call() -> None:
+    result, ai, _store = _edit(
+        "Payment is due within 30 days.\n2.1 Notice is given in writing.", can_ask=True
+    )
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.flags == (SuggestionFlag.CLAUSES_CHANGED,)
+    assert ai.requests == []
+
+
+def test_a_typed_number_nobody_gave_is_unsure_with_no_call() -> None:
+    result, ai, _store = _edit("Payment is due within 99 days.", can_ask=True)
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.state is SuggestionState.UNSURE
+    assert result.clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []
+
+
+def test_a_typed_new_name_is_not_saved_until_confirmed() -> None:
+    text = "Ask Zorblax to pay within 30 days."
+    start = text.index("Zorblax")
+    planted = PiiSuggestion(
+        span=Span(start=start, end=start + len("Zorblax")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    store = _store()
+    ai = ScriptedAi({})
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    result = edit_new_clause(
+        review_id=ReviewId(REVIEW),
+        position_id=P,
+        text=text,
+        outputs=_outputs(),
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        parties=(),
+        deps=deps,
+        detector=FakePiiDetector({text: (planted,)}),
+        cancel=never_cancelled,
+        can_ask=False,
+    )
+    assert isinstance(result, GateNeedsConfirmation)
+    assert store.load_new_clauses(ReviewId(REVIEW)) == ()
+
+
+def test_a_typed_clause_for_a_found_position_is_refused() -> None:
+    result, ai, store = _edit(
+        "Payment is due within 30 days.", can_ask=False, matches=_matches(W, Y, found=(P,))
+    )
+    assert result == NotAllowed(reason=NotRewritable.NOT_MISSING_NOW)
+    assert ai.requests == []
+    assert store.load_new_clauses(ReviewId(REVIEW)) == ()
+
+
+def _saved(store: InMemoryReviewStore, state: SuggestionState = SuggestionState.CHECKED) -> None:
+    store.save_new_clause(
+        NewClause(
+            review_id=ReviewId(REVIEW),
+            position_id=P,
+            schema_version=1,
+            instruction=None,
+            after=Wording(text="Payment is due within 30 days.", written_by=WrittenBy.AI),
+            level=None if state is SuggestionState.NOT_RECHECKED else Level.ACCEPTABLE,
+            state=state,
+            flags=(),
+            changed_at=datetime(2026, 12, 26, 9, 0, tzinfo=UTC),
+        )
+    )
+
+
+def test_a_rerun_marks_a_clause_whose_position_is_found_now() -> None:
+    store = _store()
+    _saved(store)
+    ai = ScriptedAi({})
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    count = recheck_new_clauses(
+        review_id=ReviewId(REVIEW),
+        playbook=_playbook(),
+        matches=_matches(W, Y, found=(P,)),
+        deps=deps,
+        cancel=never_cancelled,
+    )
+    assert count == 1
+    (clause,) = store.load_new_clauses(ReviewId(REVIEW))
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.NOT_MISSING,)
+    assert clause.level is None
+    assert ai.requests == []
+
+
+def test_a_rerun_rechecks_a_clause_whose_position_is_still_missing() -> None:
+    store = _store()
+    _saved(store, state=SuggestionState.NOT_RECHECKED)
+    ai = ScriptedAi({"extract": [EXTRACT], "judge": [JUDGE]})
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    recheck_new_clauses(
+        review_id=ReviewId(REVIEW),
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        deps=deps,
+        cancel=never_cancelled,
+    )
+    (clause,) = store.load_new_clauses(ReviewId(REVIEW))
+    assert clause.state is SuggestionState.CHECKED
+    assert clause.level is not None
+    assert ai.requests

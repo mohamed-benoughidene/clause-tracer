@@ -457,6 +457,10 @@ The requests:
 | `edit_suggestion` | `{"review_id", "clause_id", "text", "confirmed"?}`. `text` is the wording that the user typed | `{"result": "rewritten", ...}` or `{"result": "not_allowed", "reason"}`, as `rewrite_clause`. Saves nothing. With no AI service, the state is `not_rechecked` and nothing is sent |
 | `use_suggestion` | `{"review_id", "clause_id"}` | `{"suggestion"}`: saves what the last `rewrite_clause` or `edit_suggestion` of this clause made. Refused with `suggestion_gone` when there is none |
 | `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
+| `write_new_clause` | `{"review_id", "position_id", "instruction"?, "confirmed"?}` | `{"result": "rewritten", "new_clause", "new_items"}`, `{"result": "not_allowed", "reason"}` (`not_missing_now`, `nothing_to_aim_at`), `{"result": "needs_confirmation", "new_items"}`. Saves nothing. Refused with `no_key` when no AI service is set |
+| `edit_new_clause` | `{"review_id", "position_id", "text", "confirmed"?}`. `text` is the clause the user typed | As `write_new_clause`. Makes no call to write the clause; it is re-checked only when the AI can be used. Saves nothing |
+| `use_new_clause` | `{"review_id", "position_id"}` | `{"new_clause"}`: saves what the last `write_new_clause` or `edit_new_clause` of this position made. Refused with `new_clause_gone` when there is none |
+| `discard_new_clause` | `{"review_id", "position_id"}` | `{}` |
 | `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}, "rebuilt": bool, "items": [...]}` |
 | `edit_message` | `{"review_id", "text"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
 | `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
