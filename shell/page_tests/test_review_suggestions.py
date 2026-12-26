@@ -280,8 +280,10 @@ def test_closing_a_waiting_rewrite_sends_one_cancel_and_drops_the_answer(
 
     page.click("#rewrite-cancel")
     page.wait_for_selector("#rewrite", state="hidden")
-    page.evaluate("() => window.__release()")
     page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'cancel')")
+    # The late answer: it comes after the cancel, and the dialog drops it.
+    page.evaluate("() => window.__release()")
+    page.wait_for_timeout(200)
 
     cancels = [call for call in _calls(page) if call["method"] == "cancel"]
     assert cancels == [{"method": "cancel", "params": {"review_id": REVIEW_ID}}]
