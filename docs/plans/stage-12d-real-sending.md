@@ -128,7 +128,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the `cli` tests pass, and the line is gone from the [one list](README.md#open-questions-gaps-and-known-limits).
   - **Rules:** Constitution T13.
   - **Depends on:** None
-- [ ] **S12D-M2-T5: the script error about `next_events`**
+- [x] **S12D-M2-T5: the script error about `next_events`**
   - **Build:** first a test that changes the page while an answer of `next_events` is on its way, and shows the `JavascriptException`. Then the fix: a late answer for a page that is gone is dropped, with no line in the log. If the test cannot show the error in half a day, stop and tell the planner.
   - **Files:** `shell/clause_tracer_shell/api.py`, `shell/pages/js/bridge.js`, the window tests.
   - **Tests first:** as above; no event is lost for the page that comes after.

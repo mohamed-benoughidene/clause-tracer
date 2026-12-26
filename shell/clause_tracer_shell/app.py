@@ -76,6 +76,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     dialogs = PortDialogs()
     api = Api(client, dialogs, BrowserOpener())
     port = PywebviewWindow(api, PAGES_ROOT)
+    port.drop_late_answers()
     dialogs.use(port)
     shell = Shell(port, client, api, PAGES_ROOT)
     thread_errors = selftest.record_thread_errors()
