@@ -310,7 +310,9 @@ def test_closing_a_waiting_message_rewrite_clears_the_line_and_reopening_works(
     )
     assert _checking_on(page)
     page.evaluate("() => document.getElementById('rewrite-ai-dialog').close()")
-    page.wait_for_function("() => !document.getElementById('rewrite-wait').classList.contains('on')")
+    page.wait_for_function(
+        "() => !document.getElementById('rewrite-wait').classList.contains('on')"
+    )
 
     page.click("#rewrite-ai")
     page.wait_for_function(

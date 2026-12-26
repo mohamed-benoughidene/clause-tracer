@@ -681,7 +681,9 @@ def test_the_rewrite_dialog_says_checking_only_while_the_call_waits(
     assert not _checking_line_on(page, "rewrite-wait")
 
     page.click("#rewrite-run")
-    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'rewrite_clause')")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'rewrite_clause')"
+    )
     assert _checking_line_on(page, "rewrite-wait")
     assert page.inner_text("#rewrite-wait") == "Checking the rewrite."
 
@@ -704,7 +706,9 @@ def test_closing_a_waiting_rewrite_clears_the_line_and_reopening_works(
     )
     _open_rewrite(page)
     page.click("#rewrite-run")
-    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'rewrite_clause')")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'rewrite_clause')"
+    )
 
     page.click("#rewrite-cancel")
     page.wait_for_selector("#rewrite", state="hidden")
@@ -728,7 +732,5 @@ def test_closing_a_waiting_rewrite_clears_the_line_and_reopening_works(
 
 def _checking_line_on(page: Page, line_id: str) -> bool:
     return bool(
-        page.evaluate(
-            "(id) => document.getElementById(id).classList.contains('on')", line_id
-        )
+        page.evaluate("(id) => document.getElementById(id).classList.contains('on')", line_id)
     )
