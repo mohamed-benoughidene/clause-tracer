@@ -447,16 +447,18 @@ def step_ai_caller(
     deps: RunDeps,
     cancel: CancelCheck,
     saved_as: str | None = None,
+    prompt_steps: tuple[str, ...] | None = None,
 ) -> AiCaller:
     """An AI caller for one step outside a run; every call is saved as a raw record (D8).
 
-    `saved_as` names the saved records; the model and the mode still come from `step`.
+    `saved_as` names the saved records and `prompt_steps` the prompt steps that the
+    requests may hold (12d-M3-T3); the model and the mode still come from `step`.
     """
 
     return _StepAiCaller(
         review_id=review_id,
         step=step,
-        prompt_steps=(step,),
+        prompt_steps=prompt_steps or (step,),
         deps=deps,
         cancel=cancel,
         saved_as=saved_as,

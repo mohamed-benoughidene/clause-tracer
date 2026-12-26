@@ -919,7 +919,7 @@ def _findings(value: object) -> tuple[PiiSuggestion, ...]:
 
 
 # The writing steps, which save their own AI records outside `sent_steps` (S12D-M2-T3).
-WRITING_STEPS: Final = ("rewrite", "message_rewrite")
+WRITING_STEPS: Final = ("rewrite", "message_rewrite", "new_clause")
 
 
 def production_input_classes() -> dict[str, type[StepInputs]]:
