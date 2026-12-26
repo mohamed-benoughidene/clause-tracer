@@ -152,9 +152,14 @@
     try {
       await CT_BRIDGE.call("set_key", { key: key });
     } catch (error) {
-      const words = { key_empty: TEXT.key_empty, key_rejected: TEXT.key_rejected }[
-        String(error.code)
-      ];
+      // A check that could not reach the service says so; it is not a wrong key.
+      const aiWords = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+      const words = {
+        key_empty: TEXT.key_empty,
+        key_rejected: TEXT.key_rejected,
+        network_unavailable: aiWords.network_unavailable,
+        model_timeout: aiWords.model_timeout,
+      }[String(error.code)];
       if (!words) throw error;
       document.getElementById("key-error").textContent = words;
       return;

@@ -325,3 +325,16 @@ def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
 
     assert page.inner_text("#everything-end-title") == "Not everything was deleted"
     assert "still holds a key" in page.inner_text("#everything-end-text")
+
+
+def test_a_key_save_that_cannot_reach_the_service_shows_its_words(page: Page, fake: Any) -> None:
+    _open(page, fake, set_key={"error": {"code": "network_unavailable", "context": {}}})
+    page.click("#change-key")
+    page.fill("#key-input", "sk-or-secret-123")
+    page.click("#key-save")
+    page.wait_for_function("() => document.getElementById('key-error').textContent !== ''")
+
+    assert page.inner_text("#key-error") == (
+        "The AI service can't be reached. Check your internet connection, then try again."
+    )
+    assert page.evaluate("() => document.getElementById('key-dialog').open")

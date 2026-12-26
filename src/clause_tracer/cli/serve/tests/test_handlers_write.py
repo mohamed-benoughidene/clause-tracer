@@ -50,6 +50,7 @@ from clause_tracer.core import (
     PiiSuggestion,
     PlaceholderKind,
     PrivacyMode,
+    RateLimitedError,
     ReviewCancelled,
     ReviewId,
     ReviewRow,
@@ -941,6 +942,32 @@ class _FlagProbe:
         assert self.session is not None
         self.seen.append(self.session.request_review)
         raise ModelServiceError({"step": request.step})
+
+
+class _RateLimited:
+    """A client whose call fails with the service asking to wait."""
+
+    def complete(self, request: AiRequest) -> AiReply:
+        raise RateLimitedError({"step": request.step})
+
+
+@pytest.mark.parametrize("name", ["rewrite_clause", "rewrite_message"])
+def test_a_service_error_leaves_the_rewrite_with_its_code(tmp_path: Path, name: str) -> None:
+    """The service error is not turned into a `failed` result: the window reads its code."""
+
+    env, review_id = run_sample(tmp_path)
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=_RateLimited()))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+        params: dict[str, object] = {"review_id": str(review_id)}
+        if name == "rewrite_clause":
+            params.update({"clause_id": CLAUSE, "instruction": "Go."})
+        with pytest.raises(RateLimitedError) as raised:
+            METHODS[name](context, params)
+
+    assert raised.value.code == "rate_limited"
 
 
 @pytest.mark.parametrize("name", ["rewrite_clause", "rewrite_message"])

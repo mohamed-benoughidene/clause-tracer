@@ -339,6 +339,7 @@ def test_resume_sends_one_request_in_each_stopped_state(
 ) -> None:
     _open(page, fake, [_event(1, "review_failed", code=code, step="judge", index=3)], pages_root)
     _state_on(page, state)
+    assert page.is_hidden("#resume-error")
     records = _record(page)
     assert records == []
 
