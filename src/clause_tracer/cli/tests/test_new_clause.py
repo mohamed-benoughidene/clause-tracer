@@ -583,7 +583,7 @@ def test_a_rerun_marks_an_unsure_clause_not_missing_when_the_position_is_found()
     _rerun(store, ScriptedAi({}), matches=_matches(W, Y, found=(P,)))
     clause = _only(store)
     assert clause.state is SuggestionState.UNSURE
-    assert clause.flags == (SuggestionFlag.NOT_MISSING,)
+    assert clause.flags == (SuggestionFlag.REFERENCE_UNKNOWN, SuggestionFlag.NOT_MISSING)
 
 
 def test_a_clause_whose_position_left_the_playbook_is_not_checked() -> None:
@@ -676,3 +676,78 @@ def test_a_defined_term_that_is_a_known_name_goes_out_as_its_placeholder(
     assert isinstance(terms, tuple)
     assert "Developer" not in terms
     assert any(term.startswith("⟦") for term in terms)
+
+
+def _without_p() -> Playbook:
+    base = _playbook()
+    return dataclasses.replace(base, positions=base.positions[1:])
+
+
+def test_a_scan_failed_clause_stays_unsure_on_a_failed_match_with_no_call() -> None:
+    store = _store()
+    store.save_new_clause(
+        _clause(
+            "Payment is due within 99 days.", SuggestionState.UNSURE, (SuggestionFlag.SCAN_FAILED,)
+        )
+    )
+    ai = ScriptedAi({})
+    failed = MatchOutcome(
+        matches=(PositionMatch(position_id=P, result=CallFailed(code="model_timeout")),),
+        governing_law=(),
+        dropped_ids=0,
+    )
+    _rerun(store, ai, matches=failed)
+    clause = _only(store)
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []
+
+
+def test_two_reruns_with_the_position_missing_keep_the_scan_flag_with_no_call() -> None:
+    store = _store()
+    store.save_new_clause(
+        _clause(
+            "Payment is due within 99 days.", SuggestionState.UNSURE, (SuggestionFlag.SCAN_FAILED,)
+        )
+    )
+    ai = ScriptedAi({})
+    _rerun(store, ai, matches=_matches(P, W, Y))
+    _rerun(store, ai, matches=_matches(P, W, Y))
+    clause = _only(store)
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []
+
+
+def test_a_found_position_adds_not_missing_and_missing_again_takes_it_away() -> None:
+    store = _store()
+    store.save_new_clause(
+        _clause(
+            "Payment is due within 99 days.", SuggestionState.UNSURE, (SuggestionFlag.SCAN_FAILED,)
+        )
+    )
+    ai = ScriptedAi({})
+    _rerun(store, ai, matches=_matches(W, Y, found=(P,)))
+    assert _only(store).flags == (SuggestionFlag.SCAN_FAILED, SuggestionFlag.NOT_MISSING)
+    _rerun(store, ai, matches=_matches(P, W, Y))
+    clause = _only(store)
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []
+
+
+def test_a_position_that_leaves_and_comes_back_keeps_the_scan_flag_with_no_call() -> None:
+    store = _store()
+    store.save_new_clause(
+        _clause(
+            "Payment is due within 99 days.", SuggestionState.UNSURE, (SuggestionFlag.SCAN_FAILED,)
+        )
+    )
+    ai = ScriptedAi({})
+    _rerun(store, ai, matches=_matches(W, Y), playbook=_without_p())
+    assert _only(store).flags == (SuggestionFlag.SCAN_FAILED,)
+    _rerun(store, ai, matches=_matches(P, W, Y))
+    clause = _only(store)
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []

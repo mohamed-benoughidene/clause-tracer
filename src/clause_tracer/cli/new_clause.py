@@ -601,6 +601,17 @@ def _recheck_one(
     """The clause after one Re-run: its state, level and flags, saved by the caller."""
 
     now = deps.clock.now()
+    own_flags = tuple(flag for flag in clause.flags if flag is not SuggestionFlag.NOT_MISSING)
+    if clause.state is SuggestionState.UNSURE and own_flags:
+        # The wording has its own reason (a failed scan, a reference, two clauses, an
+        # edit): it stays unsure with that reason, whatever the position does now (12d-M3-T4).
+        if any(item.id == clause.position_id for item in playbook.positions) and (
+            _position_state(matches, clause.position_id) == "found"
+        ):
+            flags = (*own_flags, SuggestionFlag.NOT_MISSING)
+        else:
+            flags = own_flags
+        return dataclasses.replace(clause, level=None, flags=flags, changed_at=now)
     if not any(item.id == clause.position_id for item in playbook.positions):
         return dataclasses.replace(
             clause, state=SuggestionState.NOT_RECHECKED, level=None, flags=(), changed_at=now
