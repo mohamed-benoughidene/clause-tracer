@@ -217,7 +217,7 @@ class FakeEngine:
         if status not in ("draft", "interrupted"):
             self._fail(
                 request_id,
-                {"code": "not_interrupted", "context": {"id": review_id, "status": status}},
+                {"code": "not_a_draft", "context": {"id": review_id, "status": status}},
             )
             return
         self._write({"type": "response", "id": request_id, "result": {"private_mode": mode}})

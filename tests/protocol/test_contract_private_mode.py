@@ -135,6 +135,6 @@ def test_a_ready_review_is_refused_and_nothing_changes(launcher: Launcher, tmp_p
             running, "r5", "set_private_mode", {"review_id": review_id, "private_mode": "off"}
         )
 
-        assert response["error"]["code"] == "not_interrupted"  # type: ignore[index]
+        assert response["error"]["code"] == "not_a_draft"  # type: ignore[index]
     finally:
         running.stop()

@@ -156,7 +156,7 @@ def set_private_mode(context: Context, params: Mapping[str, object]) -> Mapping[
     row = _row(engine, review_id)
     if row.status not in PRIVATE_MODE_STATUSES:
         raise CommandRefused(
-            "not_interrupted",
+            "not_a_draft",
             {"id": review_id, "status": plain_words("status", row.status.value, {})},
         )
     engine.store.set_privacy_mode(review_id, PrivacyMode(private_mode), context.env.clock.now())
