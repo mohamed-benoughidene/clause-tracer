@@ -12,7 +12,11 @@ from keyring.errors import KeyringLocked, PasswordDeleteError
 
 from clause_tracer.adapters.keyring import KeyringSecretStore, pinned_backend
 from clause_tracer.adapters.keyring.memory_backend import InMemoryPasswordBackend
-from clause_tracer.adapters.keyring.store import DEFAULT_SERVICE_PREFIX, STATE_PROBE_ID
+from clause_tracer.adapters.keyring.store import (
+    DEFAULT_SERVICE_PREFIX,
+    SEPARATE_SERVICE_PREFIX,
+    STATE_PROBE_ID,
+)
 from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
 
 PROVIDER_ID = "openrouter"
@@ -287,3 +291,30 @@ def test_never_asks_keyring_to_find_a_backend(monkeypatch: pytest.MonkeyPatch) -
     store = KeyringSecretStore(backend=InMemoryPasswordBackend())
     store.put_secret(PROVIDER_ID, "sk-test")
     assert store.get_secret(PROVIDER_ID) == "sk-test"
+
+
+def test_a_test_can_never_change_the_real_entries(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorder = InMemoryPasswordBackend()
+    recorder.set_password("clause-tracer:openrouter", PROVIDER_ID, "the real key")
+    monkeypatch.setattr("clause_tracer.adapters.keyring.store.pinned_backend", lambda: recorder)
+    real = KeyringSecretStore()
+
+    with pytest.raises(RuntimeError, match="real password store"):
+        real.delete_secret(PROVIDER_ID)
+    with pytest.raises(RuntimeError, match="real password store"):
+        real.put_secret(PROVIDER_ID, "sk-test")
+
+    assert real.get_secret(PROVIDER_ID) == "the real key"
+
+
+def test_a_separate_store_has_its_own_entries(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorder = InMemoryPasswordBackend()
+    recorder.set_password("clause-tracer:openrouter", PROVIDER_ID, "the real key")
+    monkeypatch.setattr("clause_tracer.adapters.keyring.store.pinned_backend", lambda: recorder)
+    separate = KeyringSecretStore(service_prefix=SEPARATE_SERVICE_PREFIX)
+
+    separate.put_secret(PROVIDER_ID, "sk-test")
+    separate.delete_secret(PROVIDER_ID)
+
+    assert separate.get_secret(PROVIDER_ID) is None
+    assert recorder.get_password("clause-tracer:openrouter", PROVIDER_ID) == "the real key"

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, TextIO
 
-from clause_tracer.adapters.keyring import PasswordBackend
+from clause_tracer.adapters.keyring import DEFAULT_SERVICE_PREFIX, PasswordBackend
 from clause_tracer.cli.events import Event
 from clause_tracer.cli.keys import (
     PassphraseSource,
@@ -61,3 +61,7 @@ class CliEnv:
     check_key: Callable[[str], bool] | None = None
     make_ai_client: Callable[[Callable[[], str]], AiClient] | None = None
     event_sink: Callable[[Event], None] | None = None
+    # The name before every entry in the password store. A separate data folder has its own.
+    password_prefix: str = DEFAULT_SERVICE_PREFIX
+    # The real default data folder. None: this environment does not know it, and never deletes it.
+    default_data_dir: Path | None = None

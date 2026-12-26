@@ -17,7 +17,7 @@ from clause_tracer.cli.events import EventSink
 from clause_tracer.cli.keys import terminal_passphrase, terminal_yes_no
 from clause_tracer.cli.pipeline import ai_input_classes
 from clause_tracer.cli.runner import RunDeps
-from clause_tracer.cli.settings_file import fixed_settings, settings_path
+from clause_tracer.cli.settings_file import default_data_dir, fixed_settings, settings_path
 from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
 
 
@@ -105,6 +105,7 @@ def build_cli_env() -> CliEnv:
     _reconfigure(sys.stdin, encoding="utf-8")
     return CliEnv(
         settings_path=settings_path(),
+        default_data_dir=default_data_dir(),
         clock=SystemClock(),
         password_backend=None,
         ask_passphrase=terminal_passphrase,

@@ -9,6 +9,7 @@ import dataclasses
 import os
 from pathlib import Path
 
+from clause_tracer.adapters.keyring import SEPARATE_SERVICE_PREFIX
 from clause_tracer.cli._wiring import build_cli_env
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
@@ -33,15 +34,20 @@ def _with_writing_inputs(env: CliEnv) -> CliEnv:
     return dataclasses.replace(env, input_classes={**env.input_classes, **extra})
 
 
-def serve(env: CliEnv | None = None, *, saved_replies: Path | None = None) -> int:
+def serve(
+    env: CliEnv | None = None, *, saved_replies: Path | None = None, separate_keys: bool = False
+) -> int:
     """Run the engine over standard input and output.
 
-    Only `--saved-replies` builds a client, and that client only replays.
+    Only `--saved-replies` builds a client, and that client only replays. `--separate-keys` is
+    for a data folder of its own: its keys never touch the ones of the person's real reviews.
     """
 
     protocol = take_over_streams()
     chosen = env if env is not None else build_cli_env()
     chosen = _with_writing_inputs(chosen)
+    if separate_keys:
+        chosen = dataclasses.replace(chosen, password_prefix=SEPARATE_SERVICE_PREFIX)
     if saved_replies is not None:
         chosen = dataclasses.replace(chosen, ai_client=load_saved_replies(saved_replies))
     stray = _stray_print_hook()

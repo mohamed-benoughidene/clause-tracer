@@ -395,7 +395,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 > **WARNING.** "Delete everything" and "Remove key" delete real data. Run the tests of this milestone only with pytest. Never start the installed app, `erase_command.py` or `installer/check_setup.py` on a computer that holds real reviews: those reviews can't be read again without their key.
 
-- [ ] **S12C-M7-T1: keep tests and separate folders away from the real keys**
+- [x] **S12C-M7-T1: keep tests and separate folders away from the real keys**
   - **Build:** `KeyringSecretStore` refuses `put_secret` and `delete_secret` on the real entries while `PYTEST_CURRENT_TEST` is set; a child process inherits it. `SEPARATE_SERVICE_PREFIX` names the entries of a separate folder. `serve --separate-keys` uses it, and the window passes it with `--data-dir`. `CliEnv` gets `password_prefix` and `default_data_dir`; only the real start of the program fills the second one.
   - **Files:** `adapters/keyring/store.py`, `adapters/keyring/__init__.py`, `cli/env.py`, `cli/engine.py`, `cli/_wiring.py`, `cli/__main__.py`, `cli/serve/command.py`, `cli/serve/threads.py`, `shell/clause_tracer_shell/lifecycle.py`, and their tests.
   - **Tests first:** `test_a_test_can_never_change_the_real_entries` and `test_a_separate_store_has_its_own_entries`, both on a stand-in store.

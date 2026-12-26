@@ -20,6 +20,7 @@ from clause_tracer.adapters.keyring.master_key import (
 from clause_tracer.adapters.keyring.memory_backend import InMemoryPasswordBackend
 from clause_tracer.adapters.keyring.store import (
     DEFAULT_SERVICE_PREFIX,
+    SEPARATE_SERVICE_PREFIX,
     STATE_PROBE_ID,
     WINDOWS_CREDENTIAL_LIMIT_BYTES,
     KeyringSecretStore,
@@ -38,6 +39,7 @@ __all__: list[str] = [
     "MASTER_KEY_ID",
     "PasswordBackend",
     "SALT_BYTES",
+    "SEPARATE_SERVICE_PREFIX",
     "STATE_PROBE_ID",
     "WINDOWS_CREDENTIAL_LIMIT_BYTES",
     "decode_master_key",

@@ -131,7 +131,7 @@ def test_there_is_no_sending_switch() -> None:
         if option not in ("-h", "--help")
     }
 
-    assert options == {"--stdio", "--saved-replies"}
+    assert options == {"--stdio", "--saved-replies", "--separate-keys"}
 
 
 def test_script_writes_a_file_the_loader_reads(tmp_path: Path) -> None:

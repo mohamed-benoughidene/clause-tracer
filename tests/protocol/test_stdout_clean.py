@@ -9,7 +9,7 @@ from pathlib import Path
 
 from clause_tracer.cli.exit_codes import ExitCode
 
-COMMAND = [sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio"]
+COMMAND = [sys.executable, "-m", "clause_tracer.cli", "serve", "--stdio", "--separate-keys"]
 
 
 def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
@@ -27,6 +27,8 @@ def _env(tmp_path: Path, **extra: str) -> dict[str, str]:
             "XDG_DATA_HOME": str(tmp_path),
             "APPDATA": str(tmp_path / "config"),
             "LOCALAPPDATA": str(tmp_path),
+            # No password store on Linux, so a test writes nothing into the one of the person.
+            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={tmp_path}/no-bus",
         }
     )
     env.update(extra)

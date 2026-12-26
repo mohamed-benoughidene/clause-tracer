@@ -80,6 +80,12 @@ class Engine:
         return self.opened.store
 
 
+def keyring_store_of(env: CliEnv) -> KeyringSecretStore:
+    """The password store of this environment, with its own entry names."""
+
+    return KeyringSecretStore(service_prefix=env.password_prefix, backend=env.password_backend)
+
+
 @contextmanager
 def open_engine(env: CliEnv) -> Iterator[Engine]:
     """Start the engine, and close what it opened in reverse order."""
@@ -99,7 +105,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
         try:
             opened = open_or_create_store(
                 data_dir,
-                keyring_store=KeyringSecretStore(backend=env.password_backend),
+                keyring_store=keyring_store_of(env),
                 ask=env.ask_passphrase,
                 say=_say_to(env),
                 input_classes=env.input_classes,

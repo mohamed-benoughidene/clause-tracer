@@ -74,6 +74,8 @@ def engine_command(
         command.extend(["--saved-replies", str(saved_replies)])
     if data_dir is None:
         return command, None
+    # A folder of its own has keys of its own, so it never changes the ones of the real reviews.
+    command.append("--separate-keys")
     _write_settings(data_dir, saved_replies=saved_replies is not None)
     return command, _process_env(data_dir)
 

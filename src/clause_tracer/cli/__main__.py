@@ -50,7 +50,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
         parser.print_help()
         return 0
     if args.command == "serve":
-        return serve(env, saved_replies=args.saved_replies)
+        return serve(env, saved_replies=args.saved_replies, separate_keys=args.separate_keys)
     chosen = env or build_cli_env()
     review_id = ReviewId(getattr(args, "review", None) or "")
     try:
@@ -210,6 +210,7 @@ def _parser() -> argparse.ArgumentParser:
     serve_command = commands.add_parser("serve")
     serve_command.add_argument("--stdio", action="store_true", required=True)
     serve_command.add_argument("--saved-replies", type=Path, default=None)
+    serve_command.add_argument("--separate-keys", action="store_true")
     return parser
 
 

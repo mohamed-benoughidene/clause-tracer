@@ -9,10 +9,9 @@ import dataclasses
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from clause_tracer.adapters.keyring import KeyringSecretStore
 from clause_tracer.adapters.storage import SqlCipherReviewStore, open_database
 from clause_tracer.cli._wiring import build_run_deps
-from clause_tracer.cli.engine import Engine, _events_to
+from clause_tracer.cli.engine import Engine, _events_to, keyring_store_of
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.keys import secret_store_for
 
@@ -26,7 +25,7 @@ def thread_engine(base: Engine, env: CliEnv) -> Iterator[Engine]:
         store = SqlCipherReviewStore(database, input_classes=env.input_classes)
         secrets = secret_store_for(
             base.opened.key_source,
-            keyring_store=KeyringSecretStore(backend=env.password_backend),
+            keyring_store=keyring_store_of(env),
             database=database,
         )
         deps = build_run_deps(

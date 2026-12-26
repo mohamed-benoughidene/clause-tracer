@@ -24,7 +24,7 @@ To open the window on saved replies (Linux; pywebview's GTK window needs the sys
 .venv/bin/uv run --group shell python -m clause_tracer_shell --saved-replies FILE --data-dir DIR
 ```
 
-`--saved-replies FILE` runs the engine on saved replies, and sending stays closed. `--data-dir DIR` keeps the app's data in that folder. Without `--saved-replies` the window runs and sending stays closed too.
+`--saved-replies FILE` runs the engine on saved replies, and sending stays closed. `--data-dir DIR` keeps the app's data in that folder, with keys of its own in the password store (`clause-tracer-separate`), so it never touches your real reviews or keys. Without `--saved-replies` the window runs and sending stays closed too.
 
 The window job (`.github/workflows/window.yml`) runs on each pull request that changes the shell, the `serve` command or `pyproject.toml`, and on `main` after a merge.
 
