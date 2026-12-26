@@ -236,7 +236,11 @@ def run_steps(
 
         raw: dict[RawKind, tuple[bytes, ...]] = {
             kind: tuple(record.payload for record in deps.store.load_raw(review_id, kind))
-            for kind in spec.raw_inputs
+            for kind in (
+                *spec.raw_inputs,
+                *spec.optional_raw_inputs,
+                *spec.context_raw_inputs,
+            )
         }
         inputs = input_hashes(spec, raw, output_bytes)
         call_settings: CallSettings | None

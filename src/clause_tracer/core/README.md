@@ -26,7 +26,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `WrittenBy` | `CODE`, `AI`, `USER` |
 | `ReviewStatus` | `DRAFT`, `RUNNING`, `INTERRUPTED`, `FAILED`, `READY_TO_CHECK`, `DONE` |
 | `PrivacyMode` | `ON`, `OFF` |
-| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX`, `WARNING_READ` |
+| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX`, `WARNING_READ`, `WHY_NOTES` (the notes of one run, by position id; empty while the switch is off) |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` |
 | `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` |
 | `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` |

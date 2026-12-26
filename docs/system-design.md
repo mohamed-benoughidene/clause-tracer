@@ -157,7 +157,7 @@ The values column gives the exact member names.
 | `WrittenBy` | `CODE`, `AI`, `USER` | ADR 0016 |
 | `ReviewStatus` | `DRAFT`, `RUNNING`, `INTERRUPTED`, `FAILED`, `READY_TO_CHECK`, `DONE` | Spec 6.3 |
 | `PrivacyMode` | `ON`, `OFF` | Neutral. The adapter maps it to the provider's settings (ADR 0015) |
-| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION` | The raw data other than AI records (Spec 6.3, section 5.1) |
+| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX`, `WARNING_READ`, `WHY_NOTES` | The raw data other than AI records (Spec 6.3, section 5.1). `WHY_NOTES` holds the notes of one run by position id, empty while the notes switch is off (12d-M3-T1) |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` | The user's decision on one position (Spec 4.4) |
 | `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` | Where the master key comes from (Q-A4) |
 | `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` | What the system password store said when asked (N13a) |
@@ -373,7 +373,7 @@ The AI answers with pointers: clause and sentence ids from a closed list, then a
 
 | Kind | Examples | Rule |
 | --- | --- | --- |
-| **Raw** | Original file bytes, pasted text, typed party details, the confirmed placeholder map, the playbook snapshot, Presidio's findings, every AI request with its exact reply (failed ones too) | Append-only, never edited (D1, D8) |
+| **Raw** | Original file bytes, pasted text, typed party details, the confirmed placeholder map, the playbook snapshot, the notes of one run (`WHY_NOTES`, saved only when they change), Presidio's findings, every AI request with its exact reply (failed ones too) | Append-only, never edited (D1, D8) |
 | **Derived** | Canonical text, clauses, links, values, labels, explanations, the report | Rebuildable from raw; stored with `derived_by = step@version` and its cache key (D2) |
 | **User state** | Checks, notes, ticks, tone, suggestions | Kept apart, keyed by stable position ids, so Re-run keeps it (Spec 6.3) |
 

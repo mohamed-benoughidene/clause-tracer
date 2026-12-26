@@ -21,6 +21,7 @@ from clause_tracer.cli.commands import (
     _latest_parties,
     run_sent,
     save_parties,
+    save_why_notes,
     screen_text,
     sent_steps_for,
 )
@@ -170,6 +171,13 @@ def rerun_in(
         party_changed = True
     previous = _latest_snapshot(engine.store, review_id)
     _save_snapshot(engine.store, review_id, current, now)
+    save_why_notes(
+        engine.store,
+        review_id,
+        current,
+        send_why_notes=engine.settings.send_why_notes,
+        now=now,
+    )
     carried = carry_checks(previous, current, engine.store.load_position_checks(review_id), now)
     for check in carried.reset:
         engine.store.save_position_check(check)
