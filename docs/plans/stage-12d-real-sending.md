@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12d, real sending in the installed app |
-| Status | Accepted |
+| Status | In progress |
 | Branch | `feat/sending-mN-short-name`, one for each milestone |
 | Accepted on | 26 Dec 2026 |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -60,7 +60,7 @@ Read in the code and the docs on 26 Dec 2026:
 
 *A review that stops because no private-mode model is free can go on without private mode, and the app says which steps ran how.*
 
-- [ ] **S12D-M1-T1: the packaged app reaches OpenRouter (free)**
+- [x] **S12D-M1-T1: the packaged app reaches OpenRouter (free)**
   - **Build:** `installer/check_service.py`, which starts the installed engine with `--data-dir` in a new folder and sends `set_key` with an invented key. The answer must be the error `key_rejected`, which means that OpenRouter was reached and refused the key. Every other answer is a failure; `network_unavailable` means that the packaged app cannot make a safe connection. It runs in `package.yml` on Ubuntu and on Windows, not in the jobs with no network. No contract and no real key is used.
   - **Files:** `installer/check_service.py`, `installer/tests/`, `installer/README.md`, `.github/workflows/package.yml`.
   - **Tests first:** the script passes on `key_rejected` and fails on every other answer, on a fake engine.
