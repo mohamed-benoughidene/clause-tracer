@@ -121,7 +121,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** all checks pass on both systems.
   - **Rules:** Constitution S1, T13; ADR 0005.
   - **Depends on:** M1, S12D-M2-T1, S12D-M2-T2
-- [ ] **S12D-M2-T4: no cost on the screen of the command line**
+- [x] **S12D-M2-T4: no cost on the screen of the command line**
   - **Build:** the events that the command line writes to standard error carry none of the `MONEY_KEYS`. The log file keeps them ([stage 9, question 40](stage-09-openrouter-and-first-run.md#6-open-questions)).
   - **Files:** `cli/events.py`, `cli/engine.py`, their tests.
   - **Tests first:** a call with a cost: standard error holds no money key, the log holds it.
