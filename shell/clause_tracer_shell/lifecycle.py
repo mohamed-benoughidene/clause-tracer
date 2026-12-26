@@ -24,7 +24,7 @@ from clause_tracer_shell.window import WindowPort
 WINDOW_TIMEOUT_SECONDS: Final = 90.0
 CLOSE_GRACE_SECONDS: Final = 10.0
 ASK_TIMEOUT_SECONDS: Final = 300.0
-APP_VERSION: Final = "0.0.0"
+APP_VERSION: Final = "0.9.0"
 _ASK_EVENTS: Final = {
     "passphrase": "ask_passphrase",
     "new_passphrase": "ask_new_passphrase",
