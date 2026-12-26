@@ -24,7 +24,7 @@ from clause_tracer.adapters.storage.codec import decode, encode
 from clause_tracer.checking.matching import ClauseText, match_positions
 from clause_tracer.checking.requests import CallSettings
 from clause_tracer.cli.__main__ import error_values
-from clause_tracer.cli._wiring import build_cli_env, new_record_id
+from clause_tracer.cli._wiring import build_tool_env, new_record_id
 from clause_tracer.cli.answer_keys import AnswerKeyError, load_complete_key
 from clause_tracer.cli.commands import privacy, resume, review, send, sent_steps_for
 from clause_tracer.cli.contract_set import ContractFile, list_contracts, read_contract
@@ -768,7 +768,7 @@ def main(
     """Run one test set. The keyword arguments are for tests."""
 
     args = _parser().parse_args(argv)
-    chosen = env or build_cli_env()
+    chosen = env or build_tool_env()
     ledger = SpendLedger(ledger_file or ledger_path())
     if args.batch_size is not None and not args.match_only:
         _line(chosen.stderr, "The batch size needs --match-only.")

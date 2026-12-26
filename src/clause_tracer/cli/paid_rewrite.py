@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import TextIO
 
 import clause_tracer.outputs
-from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli._wiring import build_tool_env
 from clause_tracer.cli.ask_items import ask_items
 from clause_tracer.cli.commands import _detector_for, _latest_parties, sent_steps_for
 from clause_tracer.cli.engine import open_engine
@@ -313,7 +313,7 @@ def main(
     parser.add_argument("--review", required=True)
     parser.add_argument("command", choices=("rewrite", "message"))
     args = parser.parse_args(argv)
-    chosen = _with_rewrite_inputs(env or build_cli_env())
+    chosen = _with_rewrite_inputs(env or build_tool_env())
     review_id = ReviewId(args.review)
     try:
         loaded = _load(chosen, review_id)

@@ -4,6 +4,7 @@ ADR 0005 keeps adapters out of the rules. `cli` builds them here and
 passes them in.
 """
 
+import dataclasses
 import io
 import sys
 import threading
@@ -102,6 +103,15 @@ def live_ai_client(key: Callable[[], str]) -> AiClient:
     from clause_tracer.cli.engine import cancellable_sleep
 
     return OpenRouterClient(key=key, sleep=cancellable_sleep)
+
+
+def build_tool_env() -> CliEnv:
+    """The env of a tool that never sends: no live client is set, so a path without a guard refuses.
+
+    The paid tools put their spend guard on this env. Without the guard, a call finds no client.
+    """
+
+    return dataclasses.replace(build_cli_env(), make_ai_client=None)
 
 
 def build_cli_env() -> CliEnv:
