@@ -15,7 +15,7 @@ import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.checking.ai_text import SAMPLE_LINES_PATH, TEXT_PROMPT_HASH, write_ai_text
@@ -859,6 +859,24 @@ def _findings(value: object) -> tuple[PiiSuggestion, ...]:
     if not isinstance(value, tuple) or not all(isinstance(item, PiiSuggestion) for item in value):
         raise TypeError("the find step did not return suggestions")
     return value
+
+
+# The writing steps, which save their own AI records outside `sent_steps` (S12D-M2-T3).
+WRITING_STEPS: Final = ("rewrite", "message_rewrite")
+
+
+def production_input_classes() -> dict[str, type[StepInputs]]:
+    """The input class of every step that can save an AI record, for the real app.
+
+    One place for `build_cli_env`, the engine command, the paid tools and the tests. The
+    store reads back a record only with the class of its step, so a missing step is
+    StorageCorruptError when the record is read.
+    """
+
+    classes = ai_input_classes()
+    for name in WRITING_STEPS:
+        classes[name] = CallInputs
+    return classes
 
 
 def ai_input_classes() -> dict[str, type[StepInputs]]:

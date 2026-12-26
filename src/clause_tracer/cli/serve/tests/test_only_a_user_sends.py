@@ -39,7 +39,6 @@ from clause_tracer.core import (
     AiClient,
     AiReply,
     AiRequest,
-    CallInputs,
     PositionId,
     ReplayAiClient,
     ReviewId,
@@ -105,17 +104,6 @@ class _Counting:
         return self._inner.complete(request)
 
 
-def _with_writing_inputs(env: CliEnv) -> CliEnv:
-    return dataclasses.replace(
-        env,
-        input_classes={
-            **env.input_classes,
-            "rewrite": CallInputs,
-            "message_rewrite": CallInputs,
-        },
-    )
-
-
 def _set_model(env: CliEnv, model: str) -> None:
     data = json.loads(env.settings_path.read_text(encoding="utf-8"))
     data["default_model"] = model
@@ -158,13 +146,12 @@ def _live(
     if monkeypatch is not None:
         _changed_versions(env, monkeypatch)
     calls: list[str] = []
-    live = _with_writing_inputs(
-        dataclasses.replace(
-            env,
-            ai_client=None,
-            make_ai_client=lambda key: _Counting(calls, inner),
-        )
+    live = dataclasses.replace(
+        env,
+        ai_client=None,
+        make_ai_client=lambda key: _Counting(calls, inner),
     )
+
     with open_engine(live) as engine:
         engine.opened.secrets.put_secret(OPENROUTER_KEY_ID, "sk-or-test-invented")
     return live, review_id, calls

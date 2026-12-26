@@ -17,7 +17,6 @@ import pytest
 
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
 from clause_tracer.cli.engine import open_engine
-from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rewrite import NotAllowed, NotRewritable
 from clause_tracer.cli.serve import handlers_write
@@ -42,7 +41,6 @@ from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.core import (
     AiReply,
     AiRequest,
-    CallInputs,
     FakePiiDetector,
     ModelServiceError,
     NetworkUnavailableError,
@@ -68,24 +66,13 @@ PARTY = "Zebulon Quillfeather"
 KNOWN_NAME = "Karim Benali"
 
 
-def _with_writing_inputs(env: CliEnv) -> CliEnv:
-    return dataclasses.replace(
-        env,
-        input_classes={
-            **env.input_classes,
-            "rewrite": CallInputs,
-            "message_rewrite": CallInputs,
-        },
-    )
-
-
 @contextmanager
 def _ready(
     tmp_path: Path, *, replies: dict[str, list[str]] | None = None
 ) -> Iterator[tuple[Context, ReviewId, ScriptedAi]]:
     env, review_id = run_sample(tmp_path)
     ai = ScriptedAi(replies or {"rewrite": [REPLY]})
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=ai))
+    env = dataclasses.replace(env, ai_client=ai)
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         session = Session(env=env, channel=channel, methods={})
@@ -94,7 +81,7 @@ def _ready(
 
 def test_rewrite_without_a_client_is_no_key(tmp_path: Path) -> None:
     env, review_id = run_sample(tmp_path)
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    env = dataclasses.replace(env, ai_client=None)
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         context = Context(
@@ -398,7 +385,7 @@ def test_cancel_during_a_rewrite_stops_it(tmp_path: Path) -> None:
     channel = Channel(io.BytesIO())
     session = Session(env=env, channel=channel, methods={})
     client = _WaitingClient(session)
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=client))
+    env = dataclasses.replace(env, ai_client=client)
     session.env = env
     with open_engine(env) as engine:
         context = Context(engine=engine, env=env, channel=channel, session=session)
@@ -499,7 +486,7 @@ def test_rewrite_message_while_a_run_goes_on_is_review_running(tmp_path: Path) -
 
 def test_build_message_is_not_gated(tmp_path: Path) -> None:
     env, review_id = run_sample(tmp_path)
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    env = dataclasses.replace(env, ai_client=None)
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         context = Context(
@@ -548,7 +535,7 @@ def test_build_message_holds_no_ai_wording(tmp_path: Path) -> None:
 
 def test_rewrite_message_without_a_client_is_no_key(tmp_path: Path) -> None:
     env, review_id = run_sample(tmp_path)
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
+    env = dataclasses.replace(env, ai_client=None)
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         context = Context(
@@ -956,7 +943,7 @@ def test_a_service_error_leaves_the_rewrite_with_its_code(tmp_path: Path, name: 
     """The service error is not turned into a `failed` result: the window reads its code."""
 
     env, review_id = run_sample(tmp_path)
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=_RateLimited()))
+    env = dataclasses.replace(env, ai_client=_RateLimited())
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         session = Session(env=env, channel=channel, methods={})
@@ -974,7 +961,7 @@ def test_a_service_error_leaves_the_rewrite_with_its_code(tmp_path: Path, name: 
 def test_a_rewrite_holds_the_cancel_flag_while_it_calls(tmp_path: Path, name: str) -> None:
     env, review_id = run_sample(tmp_path)
     probe = _FlagProbe()
-    env = _with_writing_inputs(dataclasses.replace(env, ai_client=probe))
+    env = dataclasses.replace(env, ai_client=probe)
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         session = Session(env=env, channel=channel, methods={})
@@ -987,3 +974,27 @@ def test_a_rewrite_holds_the_cancel_flag_while_it_calls(tmp_path: Path, name: st
         with contextlib.suppress(ModelServiceError):
             METHODS[name](context, params)
     assert probe.seen == [review_id]
+
+
+def test_the_production_mapping_reads_back_the_writing_records(tmp_path: Path) -> None:
+    """Both writing steps save records; the store reads them with the production mapping."""
+    from clause_tracer.cli._wiring import build_cli_env
+
+    env, review_id = run_sample(tmp_path)
+    text = _message_text(tmp_path / "probe")
+    ai = ScriptedAi({"rewrite": [REPLY], "message_rewrite": [_rewritten_reply(text)]})
+    production = dataclasses.replace(env, ai_client=ai, input_classes=build_cli_env().input_classes)
+    with open_engine(production) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=production, channel=channel, methods={})
+        context = Context(engine=engine, env=production, channel=channel, session=session)
+        clause: Any = rewrite_clause(
+            context, {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Go."}
+        )
+        message: Any = rewrite_message(context, {"review_id": str(review_id)})
+        records = engine.store.load_records(review_id)
+
+    saved = {record.request.step for record in records if record.reply is not None}
+    assert {"rewrite", "message_rewrite"} <= saved
+    assert clause["suggestion"]["state"] in {"checked", "not_rechecked"}
+    assert message["result"] in {"rewritten", "failed", "not_allowed", "needs_confirmation"}

@@ -113,6 +113,9 @@ def test_build_cli_env_registers_every_prompt_step() -> None:
         for name in (step.prompt_steps or (step.name,))
     }
 
+    from clause_tracer.cli.pipeline import WRITING_STEPS
+
+    names = names | set(WRITING_STEPS)
     assert names
     assert set(env.input_classes) == names
     assert all(env.input_classes[name] is CallInputs for name in names)

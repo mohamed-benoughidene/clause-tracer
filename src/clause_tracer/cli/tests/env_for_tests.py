@@ -14,12 +14,11 @@ from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli._wiring import CancelFlag, new_record_id
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
-from clause_tracer.cli.pipeline import NoDetector, Reader
+from clause_tracer.cli.pipeline import NoDetector, Reader, production_input_classes
 from clause_tracer.cli.steps import StepSpec
 from clause_tracer.cli.tests.steps_for_tests import NOW
 from clause_tracer.core import (
     AiClient,
-    CallInputs,
     FixedClock,
     Party,
     PiiDetector,
@@ -76,18 +75,7 @@ def make_env(
         detector_name=detector_name or "none",
         extra_steps=extra_steps,
         ai_client=ai_client,
-        input_classes={
-            "echo": EchoInputs,
-            "match_position": CallInputs,
-            "match_clause": CallInputs,
-            "match_pair": CallInputs,
-            "extract": CallInputs,
-            "governing_law": CallInputs,
-            "judge": CallInputs,
-            "words_text": CallInputs,
-            "vague_text": CallInputs,
-            "clause_type": CallInputs,
-        },
+        input_classes={"echo": EchoInputs, **production_input_classes()},
         new_cancel_flag=new_flag,
         catch_ctrl_c=False,
         read_line=read_line or _no_line,

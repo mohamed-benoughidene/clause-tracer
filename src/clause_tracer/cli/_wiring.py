@@ -17,7 +17,7 @@ from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.events import EventSink
 from clause_tracer.cli.keys import terminal_passphrase, terminal_yes_no
-from clause_tracer.cli.pipeline import ai_input_classes
+from clause_tracer.cli.pipeline import production_input_classes
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.settings_file import default_data_dir, fixed_settings, settings_path
 from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
@@ -145,7 +145,7 @@ def build_cli_env() -> CliEnv:
         check_key=check_key,
         ask_key=terminal_passphrase,
         ask_yes_no=terminal_yes_no,
-        input_classes=ai_input_classes(),
+        input_classes=production_input_classes(),
         new_cancel_flag=CancelFlag,
         catch_ctrl_c=True,
         read_line=read_line,

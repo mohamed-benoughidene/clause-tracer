@@ -44,7 +44,6 @@ from clause_tracer.cli.words import message_line
 from clause_tracer.core import (
     AiReply,
     AiRequest,
-    CallInputs,
     CancelCheck,
     ClauseId,
     Level,
@@ -68,7 +67,6 @@ from clause_tracer.outputs import (
 
 TEMPLATES_FILE = Path(clause_tracer.outputs.__file__).parent / "templates" / "message.toml"
 SHORTEN_INSTRUCTION = "Shorten it."
-REWRITE_STEPS = ("rewrite", "message_rewrite")
 
 
 class _RefusingAi:
@@ -285,20 +283,6 @@ def _message_all(
         stream.write(_message_line(tone, result) + "\n")
 
 
-def _with_rewrite_inputs(env: CliEnv) -> CliEnv:
-    """The env whose store can read back the AI records of the rewrite steps.
-
-    The sent steps do not include the two rewrite prompts, so the input
-    classes of the command do not hold them. The store needs one for each
-    prompt step, or it cannot read a saved AI record.
-    """
-
-    extra = {name: CallInputs for name in REWRITE_STEPS if name not in env.input_classes}
-    if not extra:
-        return env
-    return dataclasses.replace(env, input_classes={**env.input_classes, **extra})
-
-
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -313,7 +297,7 @@ def main(
     parser.add_argument("--review", required=True)
     parser.add_argument("command", choices=("rewrite", "message"))
     args = parser.parse_args(argv)
-    chosen = _with_rewrite_inputs(env or build_tool_env())
+    chosen = env or build_tool_env()
     review_id = ReviewId(args.review)
     try:
         loaded = _load(chosen, review_id)
