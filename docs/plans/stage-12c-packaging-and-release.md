@@ -411,7 +411,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen").
   - **Depends on:** S12C-M7-T1
 
-- [ ] **S12C-M7-T3: delete everything**
+- [x] **S12C-M7-T3: delete everything**
   - **Build:** `cli/erase.py`: `erase_everything` takes every engine lock and asks the password store for its state, and only then deletes: the reviews, the logs, both keys, the settings. It reads each key back. `EraseFailed` names what is left. The request `delete_everything` answers, then the engine ends. Settings asks first, and its last words stay on the page.
   - **Files:** `cli/erase.py`, `cli/erase_command.py`, `cli/engine_lock.py`, `cli/serve/handlers_data.py`, `methods.py`, `session.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/settings.html`, `shell/pages/js/settings.js`, `words.js`, `prototype/settings.html`, `prototype/states.html`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `cli/tests/test_erase.py`, in temporary folders and with a password store in memory; two tests in `test_handlers_data.py`; `test_delete_everything_answers_then_the_engine_ends` (contract); three tests in `shell/page_tests/test_settings.py`.

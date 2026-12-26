@@ -2,8 +2,8 @@
 
 The lock is a file, `engine.lock`, held with an operating-system lock that
 the system frees when the process dies. It is not a `sqlcipher3` locking
-mode, so the store's connection settings do not change. The file is never
-deleted.
+mode, so the store's connection settings do not change. Only "Delete
+everything" deletes the file, after it let the lock go.
 """
 
 import errno

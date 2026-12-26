@@ -231,3 +231,14 @@ def test_a_key_is_saved_then_removed(launcher: Launcher, tmp_path: Path) -> None
         assert _send(running, "r4", "get_settings")["result"]["has_key"] is False
     finally:
         running.stop()
+
+
+def test_delete_everything_answers_then_the_engine_ends(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        assert _send(running, "r1", "delete_everything")["result"] == {"deleted": True}
+        assert running.wait() == 0
+    finally:
+        running.stop()
+    assert not (tmp_path / "data").exists()

@@ -123,6 +123,10 @@
           <div class="ctl"><button class="btn btn-sm" type="button" id="delete-all" data-act="delete-all">Delete all reviews</button></div>
         </div>
         <p id="delete-count"></p>
+        <div class="srow">
+          <div class="text"><p class="h3">Everything</p><p class="small muted">Reviews, playbooks, customers, settings and the key, all from this computer.</p></div>
+          <div class="ctl"><button class="btn btn-sm" type="button" id="delete-everything" data-act="delete-everything">Delete everything</button></div>
+        </div>
       </section>
 
       <section class="card" id="about">
@@ -152,6 +156,24 @@
     </div>
     <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="delete-all-yes" data-act="delete-all-yes">Delete all reviews</button></div>
   </form>
+</dialog>
+
+<dialog id="everything-dialog" aria-labelledby="everything-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="everything-title">Delete everything?</h2>
+      <p class="muted">Reviews, playbooks, customers, settings and the key are all removed from this computer. This can't be undone.</p>
+      <p id="everything-error" role="alert"></p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="everything-yes" data-act="everything-yes">Delete everything</button></div>
+  </form>
+</dialog>
+
+<dialog id="everything-end" aria-labelledby="everything-end-title">
+  <div class="dialog-body" role="status">
+    <h2 class="h2" id="everything-end-title"></h2>
+    <p class="muted" id="everything-end-text"></p>
+  </div>
 </dialog>
 
 <dialog id="remove-key-dialog" aria-labelledby="remove-key-title">

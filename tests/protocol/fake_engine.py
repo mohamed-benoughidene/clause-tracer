@@ -783,6 +783,9 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "delete_everything":
+                self._write({"type": "response", "id": message.id, "result": {"deleted": True}})
+                return 0
             if message.method == "delete_all":
                 count = len(set(self._drafts) | set(self._statuses))
                 self._drafts.clear()

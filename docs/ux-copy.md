@@ -551,7 +551,11 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Delete reviews | Delete all 12 reviews? · This removes every review on this computer, with its labels and notes. Your playbooks, customers and key stay. This can't be undone. · Cancel / Delete all reviews · toast: Reviews deleted |
 | Lower auto-delete | Lower auto-delete to 7 days? · 4 reviews haven't changed in 7 days. They'll be deleted on 8 Nov, in 3 days, unless you change them first. · Cancel / Lower to 7 days |
 | Data | Nothing is removed without asking first. · Everything · Reviews, playbooks, customers, settings and the key, all from this computer. · [Delete everything] |
-| Delete everything | Delete everything? · Reviews, playbooks, customers, settings and the key are all removed from this computer. This can't be undone. · Cancel / Delete everything · toast: Everything deleted |
+| Delete everything | Delete everything? · Reviews, playbooks, customers, settings and the key are all removed from this computer. This can't be undone. · Cancel / Delete everything |
+| Everything deleted (stays until the window closes; the app has ended) | Everything deleted · Your reviews, playbooks, customers, settings and key are no longer on this computer. You can close this window. The next time you open Clause Tracer, it starts like the first time. |
+| Delete everything can't start | The words of `secret_store_unavailable` and `engine_busy` in 4.20, inside the dialog. Nothing is deleted then. |
+| Delete everything stopped, files left | Not everything was deleted · Some files are still on this computer, because another program uses them. Close this window, open Clause Tracer and delete everything again. |
+| Delete everything stopped, key left | Not everything was deleted · Your reviews are deleted, but the password store still holds a key. Close this window, open Clause Tracer and delete everything again. |
 | Advanced: models | Model choice · Which AI model does each step. The recommended one is already picked. · One for every step · One per step · Model: Claude Sonnet 5.5 (recommended) · Steps: Match · Extract · Judge words positions · Explain · Sort not-covered parts · Rewrite · Rewrite message · Jev is only offered for match and judge. In private mode, only models that don't keep your contract are offered. |
 | Model can't do step (new) | This model can't do this step. Pick another model. |
 | Untested model (new) | This model isn't tested with Clause Tracer yet. Results may be less reliable. |

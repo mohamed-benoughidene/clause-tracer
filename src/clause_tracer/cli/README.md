@@ -421,6 +421,8 @@ The file holds `default_model` (empty before stage 9), `step_models`, `private_m
 
 ## The engine lock
 
+`erase.py` deletes everything that the app keeps. `erase_everything(settings_path, default_dir, secrets, held, before_delete)` takes the lock of every folder and asks the password store for its state. Only then it deletes the reviews, the logs, both keys and the settings. `EraseFailed.part` is `"files"` or `"keys"`. It opens no review and needs no passphrase. `default_dir` is the real default folder; with `None`, it refuses to delete that folder, so a test can't. `tidy(folder)` deletes the lock file at the end. `erase_command.py` is `delete-everything --yes` of the installed app, for the Windows uninstaller. It gives 0 when nothing is left, 1 when something is, and 2 when it refuses to run.
+
 `engine_lock.py` holds `engine.lock` in the data folder with an operating-system lock, so one engine runs per data folder (Q-A1). `EngineLock` is a context manager; `held` says whether this object holds the lock; a second lock on the same folder raises `EngineBusyError`. The system frees the lock when the process dies, and the file is never deleted.
 
 On Windows, a command started just after an engine crashed can get `engine_busy` for a short time, because Windows frees the lock of a killed process after a short, unfixed time (S6-M4-T18). The words for `engine_busy` already say to wait and run the command again.

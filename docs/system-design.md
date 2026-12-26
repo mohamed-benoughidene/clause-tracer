@@ -463,6 +463,7 @@ The requests:
 | `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
 | `delete_review` | `{"review_id"}` | `{"deleted": 0 or 1}`; a run of that review is cancelled first |
 | `delete_all` | `{}` | `{"deleted": count}`; a run is cancelled first, and the log is opened again |
+| `delete_everything` | `{}` | `{"deleted": true}`, then the engine ends. Reviews, playbooks, customers, logs, both keys and the settings go, the reviews first, also in the default folder. Before the first deletion it can refuse with `engine_busy` or `secret_store_unavailable`; after it, `delete_failed` names the `part` that is left: `files` or `keys` |
 | `list_playbooks` | `{}` | `{"playbooks": [{"id", "name", "side", "starter", "customer_id", "positions"}]}` |
 | `get_playbook` | `{"playbook_id"}` | `{"file": text}`, the text of a playbook file |
 | `save_playbook` | `{"playbook_id", "file"}` | the summary entry; the starter is refused |

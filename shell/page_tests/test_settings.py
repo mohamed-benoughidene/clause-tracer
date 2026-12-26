@@ -257,3 +257,41 @@ def test_with_no_key_there_is_nothing_to_remove(page: Page, fake: Any) -> None:
         "() => document.querySelector('.sidebar-foot').innerText.includes('No key saved')"
     )
     assert "Private mode: Off" in page.inner_text(".sidebar-foot")
+
+
+def test_delete_everything_asks_and_the_last_words_stay(page: Page, fake: Any) -> None:
+    _open(page, fake, delete_everything={"deleted": True})
+    page.click("#delete-everything")
+    assert _calls(page, "delete_everything") == []
+
+    page.click("#everything-yes")
+    page.wait_for_function("() => document.getElementById('everything-end').open")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+
+    # A browser may close a dialog at the second Esc without asking; the page opens it again.
+    page.wait_for_function("() => document.getElementById('everything-end').open")
+    assert page.inner_text("#everything-end-title") == "Everything deleted"
+    assert page.url == SETTINGS_PAGE
+
+
+def test_delete_everything_says_why_it_cannot_start(page: Page, fake: Any) -> None:
+    error = {"code": "secret_store_unavailable", "context": {"reason": "locked"}}
+    _open(page, fake, delete_everything={"error": error})
+    page.click("#delete-everything")
+    page.click("#everything-yes")
+    page.wait_for_function("() => document.getElementById('everything-error').innerText !== ''")
+
+    assert "Unlock it" in page.inner_text("#everything-error")
+    assert page.is_enabled("#everything-yes")
+
+
+def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
+    error = {"code": "delete_failed", "context": {"part": "keys"}}
+    _open(page, fake, delete_everything={"error": error})
+    page.click("#delete-everything")
+    page.click("#everything-yes")
+    page.wait_for_function("() => document.getElementById('everything-end').open")
+
+    assert page.inner_text("#everything-end-title") == "Not everything was deleted"
+    assert "still holds a key" in page.inner_text("#everything-end-text")

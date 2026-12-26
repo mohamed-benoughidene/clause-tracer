@@ -191,6 +191,45 @@
     document.getElementById("delete-all-dialog").close();
   });
 
+  CT_LIVE.on("delete-everything", function () {
+    document.getElementById("everything-error").textContent = "";
+    document.getElementById("everything-dialog").showModal();
+  });
+
+  // The engine ends after this, so the last words stay until the user closes the window.
+  function showEnd(title, text) {
+    document.getElementById("everything-dialog").close();
+    document.getElementById("everything-end-title").textContent = title;
+    document.getElementById("everything-end-text").textContent = text;
+    const end = document.getElementById("everything-end");
+    end.addEventListener("cancel", event => event.preventDefault());
+    end.addEventListener("close", () => end.showModal());
+    end.showModal();
+  }
+
+  CT_LIVE.on("everything-yes", async function () {
+    const button = document.getElementById("everything-yes");
+    button.disabled = true;
+    // The page says itself how it ended: no error page when the engine goes.
+    document.body.setAttribute("data-start-page", "");
+    try {
+      await CT_BRIDGE.call("delete_everything");
+      showEnd(TEXT.erased_title, TEXT.erased);
+    } catch (error) {
+      const context = error.context || {};
+      const start = CT_TEXT.start;
+      const refused = start[error.code + "_" + context.reason] || start[error.code];
+      if (refused) {
+        // Nothing is deleted yet, and the engine goes on.
+        document.body.removeAttribute("data-start-page");
+        document.getElementById("everything-error").textContent = refused;
+        button.disabled = false;
+        return;
+      }
+      showEnd(TEXT.erase_failed_title, context.part === "keys" ? TEXT.erase_keys : TEXT.erase_files);
+    }
+  });
+
   CT_LIVE.on("check-updates", function () {
     document.getElementById("update-warning").showModal();
   });

@@ -832,3 +832,37 @@ def test_settings_are_given_while_the_password_store_is_locked(
 
     assert answer["has_key"] is None
     assert answer["settings"]
+
+
+def test_delete_everything_leaves_nothing_and_ends_the_session(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_everything
+
+    folder = tmp_path / "app"
+    folder.mkdir()
+    env = make_env(folder)
+    with _context_of(env, io.BytesIO()) as context:
+        _draft(context, tmp_path)
+        context.engine.opened.secrets.put_secret("openrouter", "sk-test")
+
+        assert delete_everything(context, {}) == {"deleted": True}
+
+        assert context.session.erased
+        assert [path.name for path in (folder / "data").iterdir()] == ["engine.lock"]
+
+
+def test_delete_everything_refuses_while_the_password_store_is_locked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clause_tracer.adapters.keyring import KeyringSecretStore
+    from clause_tracer.cli.serve.handlers_data import delete_everything
+    from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
+
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        monkeypatch.setattr(KeyringSecretStore, "state", lambda self: KeyStoreState.LOCKED)
+
+        with pytest.raises(SecretStoreUnavailableError):
+            delete_everything(context, {})
+
+        assert not context.session.erased
+        assert context.engine.store.load_review(review_id) is not None

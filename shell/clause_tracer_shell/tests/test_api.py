@@ -101,11 +101,11 @@ def test_call_refuses_unknown_method() -> None:
     client = FakeClient()
     api = _api(client)
 
-    answer = api.call("delete_everything", {})
+    answer = api.call("format_the_disk", {})
 
     assert answer == {
         "ok": False,
-        "error": {"code": "unknown_method", "context": {"method": "delete_everything"}},
+        "error": {"code": "unknown_method", "context": {"method": "format_the_disk"}},
     }
     assert client.calls == []
 

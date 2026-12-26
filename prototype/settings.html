@@ -349,8 +349,15 @@
       <h2 class="h2" id="delete-all-title">Delete everything?</h2>
       <p class="muted">Reviews, playbooks, customers, settings and the key are all removed from this computer. This can't be undone.</p>
     </div>
-    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-toast="Everything deleted">Delete everything</button></div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" data-open="everything-end">Delete everything</button></div>
   </form>
+</dialog>
+
+<dialog id="everything-end" aria-labelledby="everything-end-title">
+  <div class="dialog-body">
+    <h2 class="h2" id="everything-end-title">Everything deleted</h2>
+    <p class="muted">Your reviews, playbooks, customers, settings and key are no longer on this computer. You can close this window. The next time you open Clause Tracer, it starts like the first time.</p>
+  </div>
 </dialog>
 
 <dialog id="delete-reviews" aria-labelledby="delete-reviews-title">
