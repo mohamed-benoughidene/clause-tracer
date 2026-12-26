@@ -18,6 +18,7 @@ from clause_tracer.core import (
     ReportMark,
     ReportMissing,
     ReportNotCovered,
+    ReportPrivateMode,
     ReportSuggestion,
     SuggestionState,
     Wording,
@@ -25,6 +26,7 @@ from clause_tracer.core import (
 )
 from clause_tracer.outputs.report_full import build_full_report
 from clause_tracer.outputs.report_layout import (
+    REPORT_TEMPLATES_PATH,
     Block,
     BlockKind,
     ReportDocument,
@@ -41,6 +43,7 @@ def _templates() -> dict[str, str]:
         "playbook": "P {playbook} {when} {mode}",
         "mode.on": "on",
         "mode.off": "off",
+        "mode.mixed": "mixed",
         "footer": "F {mode}",
         "count": "C {label} {count}",
         "label.preferred": "preferred",
@@ -104,7 +107,7 @@ def _report(**changes: object) -> ReportInput:
         "review_name": "Acme review",
         "playbook_name": "Starter",
         "playbook_as_of": datetime(2026, 12, 18, 10, 5, tzinfo=UTC),
-        "private_mode": True,
+        "private_mode": ReportPrivateMode.ON,
         "include_notes": False,
         "items": (),
         "missing": (),
@@ -123,12 +126,41 @@ def _text_of(document: ReportDocument, kind: BlockKind) -> str:
     return next(block.text for block in document.blocks if block.kind is kind)
 
 
+@pytest.mark.parametrize(
+    ("mode", "word"),
+    [
+        (ReportPrivateMode.ON, "on"),
+        (ReportPrivateMode.OFF, "off"),
+        (ReportPrivateMode.MIXED, "mixed"),
+    ],
+)
+def test_the_mode_line_shows_on_off_or_mixed(mode: ReportPrivateMode, word: str) -> None:
+    document = build_report(_report(private_mode=mode), _templates())
+
+    assert f"P Starter 2026-12-18 10:05 UTC {word}" in report_text(document)
+
+
+def test_the_shipped_mixed_words_are_exact() -> None:
+    templates = load_report_templates(REPORT_TEMPLATES_PATH)
+
+    assert templates["mode.mixed"] == "On for some steps, off for others"
+
+
 def test_the_loader_refuses_a_missing_entry(tmp_path: Path) -> None:
     entries = _templates()
     del entries["title"]
     path = _write_templates(tmp_path / "report.toml", entries)
 
     with pytest.raises(ValueError, match="missing entry: title"):
+        load_report_templates(path)
+
+
+def test_the_loader_refuses_a_missing_mixed_mode_entry(tmp_path: Path) -> None:
+    entries = _templates()
+    del entries["mode.mixed"]
+    path = _write_templates(tmp_path / "report.toml", entries)
+
+    with pytest.raises(ValueError, match="missing entry: mode.mixed"):
         load_report_templates(path)
 
 
@@ -414,7 +446,7 @@ def _case_input(row: Mapping[str, Any]) -> ReportInput:
         review_name=row["review_name"],
         playbook_name=row["playbook_name"],
         playbook_as_of=row["playbook_as_of"],
-        private_mode=row["private_mode"],
+        private_mode=ReportPrivateMode.ON if row["private_mode"] else ReportPrivateMode.OFF,
         include_notes=row["include_notes"],
         items=tuple(_case_item(item) for item in row.get("items", [])),
         missing=tuple(

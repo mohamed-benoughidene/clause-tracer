@@ -200,3 +200,104 @@ def test_running_page_opens_its_tab_on_every_load(page: Page, fake: Any, pages_r
     )
 
     assert opened == [{"review_id": REVIEW_ID, "title": "contract.txt", "page": "running.html"}]
+
+
+def _private_table(privacy_mode: str) -> dict[str, Any]:
+    return {
+        "get_review": {"review": {"row": {"name": "contract.txt", "privacy_mode": privacy_mode}}},
+        "set_private_mode": {"private_mode": "off"},
+    }
+
+
+def test_private_off_button_shows_only_when_private_mode_is_on(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [_event(1, "review_interrupted", code="no_private_model", step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("off"))
+    _state_on(page, "no-private-model")
+
+    assert page.is_hidden("#private-off-open")
+    assert page.is_visible("#footer-private-off")
+    assert page.is_hidden("#footer-private-on")
+
+
+def test_turn_off_makes_one_request_and_no_resume(page: Page, fake: Any, pages_root: Path) -> None:
+    events = [_event(1, "review_interrupted", code="no_private_model", step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("on"))
+    _state_on(page, "no-private-model")
+    page.click("#private-off-open")
+    page.click('[data-act="private-off-ok"]')
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'set_private_mode')")
+    page.wait_for_timeout(200)
+
+    methods = [call["method"] for call in page.evaluate("() => window.__fake.calls")]
+    assert methods.count("set_private_mode") == 1
+    assert "resume_review" not in methods
+    assert "start_review" not in methods
+
+
+def test_cancel_in_the_private_dialog_changes_nothing(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [_event(1, "review_interrupted", code="no_private_model", step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("on"))
+    _state_on(page, "no-private-model")
+    page.click("#private-off-open")
+    page.click('#private-off button[value="cancel"]')
+    page.wait_for_timeout(200)
+
+    methods = [call["method"] for call in page.evaluate("() => window.__fake.calls")]
+    assert "set_private_mode" not in methods
+    assert not page.evaluate("() => document.getElementById('private-off').open")
+    assert page.is_visible("#private-off-open")
+    assert page.is_visible("#footer-private-on")
+
+
+@pytest.mark.parametrize(
+    ("code", "state"),
+    [
+        ("invalid_api_key", "wrong-key"),
+        ("no_credit", "no-credit"),
+        ("network_unavailable", "no-internet"),
+        ("rate_limited", "rate-limit-no-wait"),
+    ],
+)
+def test_turn_off_button_is_not_in_the_other_stopped_states(
+    page: Page, fake: Any, pages_root: Path, code: str, state: str
+) -> None:
+    events = [_event(1, "review_interrupted", code=code, step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("on"))
+    _state_on(page, state)
+
+    assert page.is_hidden("#private-off-open")
+
+
+def test_no_privacy_line_until_the_mode_is_known(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, [], pages_root, table={})
+    page.wait_for_selector("#stage-list li")
+    page.wait_for_timeout(200)
+
+    assert page.is_hidden("#footer-private-on")
+    assert page.is_hidden("#footer-private-off")
+    assert page.is_hidden("#private-off-open")
+
+
+def test_turn_private_mode_off_calls_the_engine_and_keeps_resume(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [_event(1, "review_interrupted", code="no_private_model", step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("on"))
+    _state_on(page, "no-private-model")
+    page.click("#private-off-open")
+    page.click('[data-act="private-off-ok"]')
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'set_private_mode')")
+
+    sent = [
+        call
+        for call in page.evaluate("() => window.__fake.calls")
+        if call["method"] == "set_private_mode"
+    ]
+    assert sent[0]["params"] == {"review_id": REVIEW_ID, "private_mode": "off"}
+    assert page.is_hidden("#private-off-open")
+    assert page.is_visible("#footer-private-off")
+    assert page.is_visible('[data-state~="no-private-model"].on a[href="home.html"]')

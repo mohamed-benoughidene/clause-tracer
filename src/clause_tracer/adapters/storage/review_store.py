@@ -48,6 +48,7 @@ from clause_tracer.core import (
     can_move,
     is_due,
 )
+from clause_tracer.core.status_moves import PRIVATE_MODE_STATUSES
 
 
 class SqlCipherReviewStore:
@@ -187,13 +188,15 @@ class SqlCipherReviewStore:
             self._write_row(self._require_key(review_id), new_row)
 
     def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
-        """Change the private mode of a Draft, and restart the clock."""
+        """Change the private mode of a Draft or an interrupted review, and restart the clock."""
 
         self._check_aware(at)
         with self._database.transaction():
             row = self._require_row(review_id)
-            if row.status is not ReviewStatus.DRAFT:
-                raise ValueError("only a Draft can change its private mode")
+            if row.status not in PRIVATE_MODE_STATUSES:
+                raise ValueError(
+                    "only a Draft or an interrupted review can change its private mode"
+                )
             new_row = dataclasses.replace(
                 row, privacy_mode=mode, last_change=max(row.last_change, at)
             )

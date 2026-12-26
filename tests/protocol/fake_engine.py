@@ -199,6 +199,29 @@ class FakeEngine:
         self._messages.pop(review_id, None)
         return existed
 
+    def _set_private_mode(self, request_id: str, params: Mapping[str, object]) -> None:
+        review_id = params.get("review_id")
+        mode = params.get("private_mode")
+        if not _is_review_id(review_id):
+            self._fail(request_id, {"code": -32602, "context": {"field": "review_id"}})
+            return
+        if mode not in ("on", "off"):
+            self._fail(request_id, {"code": -32602, "context": {"field": "private_mode"}})
+            return
+        if str(review_id) not in self._drafts:
+            self._fail(
+                request_id, {"code": "review_not_found", "context": {"review_id": review_id}}
+            )
+            return
+        status = self._statuses.get(str(review_id), "draft")
+        if status not in ("draft", "interrupted"):
+            self._fail(
+                request_id,
+                {"code": "not_a_draft", "context": {"id": review_id, "status": status}},
+            )
+            return
+        self._write({"type": "response", "id": request_id, "result": {"private_mode": mode}})
+
     def _review_status(self, review_id: str) -> str:
         if self._statuses.get(review_id) not in ("ready_to_check", "done"):
             return self._statuses.get(review_id, "draft")
@@ -832,6 +855,9 @@ class FakeEngine:
                         },
                     }
                 )
+                continue
+            if message.method == "set_private_mode":
+                self._set_private_mode(message.id, message.params)
                 continue
             if message.method in ("start_review", "resume_review", "rerun_review"):
                 review_id = message.params.get("review_id")

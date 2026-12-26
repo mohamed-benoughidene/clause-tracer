@@ -4,8 +4,10 @@ from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from clause_tracer.cli.engine import open_engine
-from clause_tracer.cli.report_input import build_report_input
+from clause_tracer.cli.report_input import build_report_input, report_private_mode
 from clause_tracer.cli.review_parts import ReviewParts, load_review_parts
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.core import (
@@ -13,6 +15,7 @@ from clause_tracer.core import (
     Level,
     PositionCheck,
     PrivacyMode,
+    ReportPrivateMode,
     Wording,
     WrittenBy,
 )
@@ -51,7 +54,9 @@ def _check(
 def test_every_position_is_an_item_or_a_gap(tmp_path: Path) -> None:
     parts = _parts(tmp_path)
 
-    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
 
     assert len(report.items) + len(report.missing) == len(parts.playbook.positions)
 
@@ -59,7 +64,9 @@ def test_every_position_is_an_item_or_a_gap(tmp_path: Path) -> None:
 def test_a_quote_is_the_real_text(tmp_path: Path) -> None:
     parts = _parts(tmp_path)
 
-    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
 
     item = next(item for item in report.items if item.clause_number == "5.4")
     assert item.quote == "Invoices will be paid within 60 days of the invoice date."
@@ -68,7 +75,9 @@ def test_a_quote_is_the_real_text(tmp_path: Path) -> None:
 def test_the_sample_counts(tmp_path: Path) -> None:
     parts = _parts(tmp_path)
 
-    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
 
     counts = Counter([shown_level(item) for item in report.items])
     counts.update(gap.level for gap in report.missing)
@@ -90,7 +99,13 @@ def test_a_changed_label_is_shown(tmp_path: Path) -> None:
         your_label=Level.PREFERRED,
     )
 
-    report = build_report_input(parts, checks=(check,), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts,
+        checks=(check,),
+        suggestions=(),
+        include_notes=False,
+        private_mode=ReportPrivateMode.ON,
+    )
 
     item = next(item for item in report.items if item.position_id == walk_away.position_id)
     assert item.your_label is Level.PREFERRED
@@ -107,8 +122,20 @@ def test_a_note_is_left_out_unless_asked(tmp_path: Path) -> None:
         note=Wording(text="Please keep this.", written_by=WrittenBy.USER),
     )
 
-    without = build_report_input(parts, checks=(check,), suggestions=(), include_notes=False)
-    with_notes = build_report_input(parts, checks=(check,), suggestions=(), include_notes=True)
+    without = build_report_input(
+        parts,
+        checks=(check,),
+        suggestions=(),
+        include_notes=False,
+        private_mode=ReportPrivateMode.ON,
+    )
+    with_notes = build_report_input(
+        parts,
+        checks=(check,),
+        suggestions=(),
+        include_notes=True,
+        private_mode=ReportPrivateMode.ON,
+    )
 
     without_item = next(item for item in without.items if item.position_id == position.id)
     with_item = next(item for item in with_notes.items if item.position_id == position.id)
@@ -122,7 +149,13 @@ def test_the_names_are_put_back(tmp_path: Path) -> None:
     clause = parts.clauses[0]
     suggestion = make_suggestion(str(parts.row.review_id), str(clause.id), parts.as_of)
 
-    report = build_report_input(parts, checks=(), suggestions=(suggestion,), include_notes=False)
+    report = build_report_input(
+        parts,
+        checks=(),
+        suggestions=(suggestion,),
+        include_notes=False,
+        private_mode=ReportPrivateMode.ON,
+    )
 
     texts = [item.quote for item in report.items if item.quote is not None]
     texts += [item.why for item in report.items]
@@ -133,7 +166,9 @@ def test_the_names_are_put_back(tmp_path: Path) -> None:
 def test_not_covered_is_counted_by_type(tmp_path: Path) -> None:
     parts = _parts(tmp_path)
 
-    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
 
     counts = [(entry.count, entry.clause_type) for entry in report.not_covered]
     assert counts == sorted(counts, key=lambda pair: (-pair[0], pair[1]))
@@ -145,7 +180,13 @@ def test_a_suggestion_is_listed(tmp_path: Path) -> None:
     clause = parts.clauses[0]
     suggestion = make_suggestion(str(parts.row.review_id), str(clause.id), parts.as_of)
 
-    report = build_report_input(parts, checks=(), suggestions=(suggestion,), include_notes=False)
+    report = build_report_input(
+        parts,
+        checks=(),
+        suggestions=(suggestion,),
+        include_notes=False,
+        private_mode=ReportPrivateMode.ON,
+    )
 
     assert len(report.suggestions) == 1
     saved = report.suggestions[0]
@@ -156,17 +197,41 @@ def test_a_suggestion_is_listed(tmp_path: Path) -> None:
 def test_the_playbook_time_is_the_snapshot_time(tmp_path: Path) -> None:
     parts = _parts(tmp_path)
 
-    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
 
     assert report.playbook_as_of == parts.as_of
 
 
-def test_private_mode_follows_the_row(tmp_path: Path) -> None:
+def test_private_mode_is_the_one_the_caller_gives(tmp_path: Path) -> None:
     parts = _parts(tmp_path)
 
-    report = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    report = build_report_input(
+        parts,
+        checks=(),
+        suggestions=(),
+        include_notes=False,
+        private_mode=ReportPrivateMode.MIXED,
+    )
 
-    assert report.private_mode is (parts.row.privacy_mode is PrivacyMode.ON)
+    assert report.private_mode is ReportPrivateMode.MIXED
+
+
+@pytest.mark.parametrize(
+    ("modes", "row_mode", "expected"),
+    [
+        ({"extract": PrivacyMode.ON, "judge": PrivacyMode.ON}, PrivacyMode.OFF, "on"),
+        ({"extract": PrivacyMode.OFF, "judge": PrivacyMode.OFF}, PrivacyMode.ON, "off"),
+        ({"extract": PrivacyMode.ON, "judge": PrivacyMode.OFF}, PrivacyMode.ON, "mixed"),
+        ({}, PrivacyMode.OFF, "off"),
+        ({}, PrivacyMode.ON, "on"),
+    ],
+)
+def test_report_mode_follows_the_steps_that_ran(
+    modes: dict[str, PrivacyMode], row_mode: PrivacyMode, expected: str
+) -> None:
+    assert report_private_mode(modes, row_mode).value == expected
 
 
 def test_mismatched_positions_raise(tmp_path: Path) -> None:
@@ -174,7 +239,13 @@ def test_mismatched_positions_raise(tmp_path: Path) -> None:
     swapped = replace(parts, labels=(parts.labels[1], parts.labels[0], *parts.labels[2:]))
 
     try:
-        build_report_input(swapped, checks=(), suggestions=(), include_notes=False)
+        build_report_input(
+            swapped,
+            checks=(),
+            suggestions=(),
+            include_notes=False,
+            private_mode=ReportPrivateMode.ON,
+        )
     except ValueError as error:
         assert str(error) == "the labels and the inputs do not name the same positions"
     else:

@@ -229,7 +229,11 @@ def check_wording(
             affected=affected,
             after=with_placeholders(after, gate.added),
             caller_for=lambda step: step_ai_caller(
-                review_id=suggestion.review_id, step=step, deps=deps, cancel=cancel
+                review_id=suggestion.review_id,
+                step=step,
+                deps=deps,
+                cancel=cancel,
+                saved_as=f"recheck_{step}",
             ),
             settings_for=lambda step: step_call_settings(deps, suggestion.review_id, step),
             cancel=cancel,

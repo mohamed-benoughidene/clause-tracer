@@ -11,6 +11,7 @@ from clause_tracer.checking.prompts import load_prompt
 from clause_tracer.checking.sent_text import build_sent_text
 from clause_tracer.cli.events import StepFinished
 from clause_tracer.cli.pipeline import (
+    AI_STEP_NAMES,
     NoDetector,
     _clause_texts,
     draft_steps,
@@ -438,3 +439,10 @@ def test_old_stored_records_still_decode() -> None:
     )
 
     assert decode(encode(old_label), ToolLabel, part="label") == old_label
+
+
+def test_ai_step_names_are_the_steps_with_a_call() -> None:
+    steps = sent_steps(source_name="", reader=read_file, detector=NoDetector())
+
+    with_call = frozenset(step.name for step in steps if step.prompt_hash is not None)
+    assert with_call == AI_STEP_NAMES

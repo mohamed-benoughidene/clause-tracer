@@ -800,6 +800,11 @@ def draft_steps(
     )
 
 
+# The names of the sent steps that make an AI call. Test: they equal the names with a
+# prompt_hash in `sent_steps`. Callers that need only the names use this, not the steps.
+AI_STEP_NAMES: frozenset[str] = frozenset({"match", "extract", "judge", "text", "types"})
+
+
 def sent_steps(
     *,
     source_name: str,

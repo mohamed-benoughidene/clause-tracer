@@ -45,6 +45,7 @@ REQUIRED_ENTRIES: Final[frozenset[str]] = frozenset(
         "count",
         "mode.on",
         "mode.off",
+        "mode.mixed",
         "footer",
         "ai_line",
         "unchecked_notice",
@@ -236,7 +237,7 @@ def build_report(report: ReportInput, templates: ReportTemplates) -> ReportDocum
     Not covered and Suggestions. A heading is left out when its list is empty.
     """
 
-    mode = _fill(templates, "mode.on" if report.private_mode else "mode.off")
+    mode = _fill(templates, f"mode.{report.private_mode.value}")
     title = _fill(templates, "title", review=report.review_name)
     when = report.playbook_as_of.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
     has_ai = contains_ai_text(report)

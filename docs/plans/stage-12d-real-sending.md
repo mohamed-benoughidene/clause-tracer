@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12d, real sending in the installed app |
-| Status | Accepted |
+| Status | In progress |
 | Branch | `feat/sending-mN-short-name`, one for each milestone |
 | Accepted on | 26 Dec 2026 |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -60,35 +60,35 @@ Read in the code and the docs on 26 Dec 2026:
 
 *A review that stops because no private-mode model is free can go on without private mode, and the app says which steps ran how.*
 
-- [ ] **S12D-M1-T1: the packaged app reaches OpenRouter (free)**
+- [x] **S12D-M1-T1: the packaged app reaches OpenRouter (free)**
   - **Build:** `installer/check_service.py`, which starts the installed engine with `--data-dir` in a new folder and sends `set_key` with an invented key. The answer must be the error `key_rejected`, which means that OpenRouter was reached and refused the key. Every other answer is a failure; `network_unavailable` means that the packaged app cannot make a safe connection. It runs in `package.yml` on Ubuntu and on Windows, not in the jobs with no network. No contract and no real key is used.
   - **Files:** `installer/check_service.py`, `installer/tests/`, `installer/README.md`, `.github/workflows/package.yml`.
   - **Tests first:** the script passes on `key_rejected` and fails on every other answer, on a fake engine.
   - **Done when:** the `package` workflow passes on both systems.
   - **Rules:** testing strategy 8.
   - **Depends on:** None. It comes first: it is free, and it tests the largest unknown of the stage
-- [ ] **S12D-M1-T2: change the mode of a stopped review**
-  - **Build:** `ReviewStore.set_privacy_mode` accepts a review that is `DRAFT` or `INTERRUPTED`; any other status raises `ValueError`, as today. New request `set_private_mode {"review_id", "private_mode": "on" | "off"}` → `{"private_mode"}`. It refuses with `review_running` while that review runs, `practice_no_ai` for the practice review, and `not_interrupted` for any other status that is not allowed. It sends nothing and starts nothing. The window asks before "off"; the engine does not ask again. `privacy --review ID --private-mode on|off` works on a stopped review too, with its question.
+- [x] **S12D-M1-T2: change the mode of a stopped review**
+  - **Build:** `ReviewStore.set_privacy_mode` accepts a review that is `DRAFT` or `INTERRUPTED`; any other status raises `ValueError`, as today. New request `set_private_mode {"review_id", "private_mode": "on" | "off"}` → `{"private_mode"}`. It refuses with `review_running` while that review runs, `practice_no_ai` for the practice review, and `not_a_draft` for any other status that is not allowed. It sends nothing and starts nothing. The window asks before "off"; the engine does not ask again. `privacy --review ID --private-mode on|off` works on a stopped review too, with its question.
   - **Files:** `core/ports.py`, `core/fakes.py`, `adapters/storage/review_store.py`, `cli/commands.py`, `cli/serve/handlers_run.py`, `cli/serve/methods.py`, `shell/clause_tracer_shell/allowed.py`, `tests/protocol/`, the READMEs, system design 6.1.
   - **Tests first:** both stores (the fake and the real one) allow Draft and Interrupted, and refuse Running, Ready, Done and Failed; the contract suite covers the answer and each refusal; no AI call is made.
   - **Done when:** the store contract tests and `tests/protocol` pass.
   - **Rules:** Constitution S3, T1; Spec 8.2.
   - **Depends on:** None
-- [ ] **S12D-M1-T3: a finished call is not sent again**
+- [x] **S12D-M1-T3: a finished call is not sent again**
   - **Build:** when the runner looks for the saved reply of a request, it also accepts a saved reply whose request differs only in `privacy_mode`. The saved record keeps its own mode.
   - **Files:** `cli/runner.py`, `cli/tests/test_runner_ai.py`, `cli/README.md`.
   - **Tests first:** a step of three calls stops at the third with `NoPrivateModelError`; the mode goes to off; after resume the client gets one call, with the mode off. A request with another text is still sent.
   - **Done when:** the `cli` tests pass.
   - **Rules:** Constitution D1; Spec 8.2.
   - **Depends on:** None
-- [ ] **S12D-M1-T4: which steps ran in private mode**
-  - **Build:** in `core`, `step_modes(records: Iterable[AiRecord]) -> Mapping[str, PrivacyMode]`. A step is `OFF` when one of its calls was sent with the mode off, else `ON`. A step with no call is left out. `get_review_view` gets `private_modes: {step: "on" | "off"}` for the steps of the sent review only, not for rewrites. A re-check of a wording saves its calls today under `extract` and `judge`, the names of the run's own steps. From now on it saves them as `recheck_extract` and `recheck_judge`: `step_ai_caller` gets `saved_as: str | None = None`, and the model setting stays the one of the real step. `step_modes` leaves out every name that is not a step of the run. `ReportInput.private_mode` changes from `bool` to a new `ReportPrivateMode` with `ON`, `OFF` and `MIXED`; the report entry `mode.mixed` holds the words of question 7.
+- [x] **S12D-M1-T4: which steps ran in private mode**
+  - **Build:** in `core`, `step_modes(records: Iterable[AiRecord], *, steps: Collection[str]) -> Mapping[str, PrivacyMode]`, where `steps` holds the names of the run's own steps (the sent steps that have an AI call, `prompt_hash` not none, taken from the sent steps of `cli/pipeline.py`). A step is `OFF` when one of its records has the mode off, whether or not that call got a reply, else `ON`. A step with no call is left out. `get_review_view` gets `private_modes: {step: "on" | "off"}` for the steps of the sent review only, not for rewrites. A re-check of a wording saves its calls today under `extract` and `judge`, the names of the run's own steps. From now on it saves them as `recheck_extract` and `recheck_judge`: `step_ai_caller` gets `saved_as: str | None = None`, and the model setting stays the one of the real step. `step_modes` leaves out every name that is not a step of the run. `ReportInput.private_mode` changes from `bool` to a new `ReportPrivateMode` with `ON`, `OFF` and `MIXED`; the report entry `mode.mixed` holds the words of question 7.
   - **Files:** `core/`, `cli/runner.py`, `cli/rewrite.py`, `cli/serve/handlers_view.py`, `cli/report_input.py`, `outputs/report_layout.py`, `outputs/templates/report.toml`, the READMEs, system design 3.4 and 6.1.
   - **Tests first:** all on, all off, mixed, one step with both, no records; a rewrite with private mode off leaves `private_modes` as it was; the report shows each of the three words. The golden reports of today do not change.
   - **Done when:** the `core`, `outputs` and `cli` tests pass with no golden file changed.
   - **Rules:** Constitution S3, T11.
   - **Depends on:** None
-- [ ] **S12D-M1-T5: the button, the dialog and the banner**
+- [x] **S12D-M1-T5: the button, the dialog and the banner**
   - **Build:** on `running.html`, the state `no-private-model` gets the button "Turn private mode off…" and the dialog `private-off`, with the words of [ux-copy 4.6](../ux-copy.md). "Turn off" calls `set_private_mode`, shows the toast and changes the footer line. The user then presses Resume: turning the mode off sends nothing by itself. On `review.html`, the banner shows when `private_modes` holds both values. A stage counts as "didn't" when one of its steps is off. Only stages with an AI call are named, with the stage numbers of the running screen.
   - **Files:** `shell/pages/running.html`, `review.html`, `js/running.js`, `js/review.js`, `js/words.js`, `shell/page_tests/`.
   - **Tests first:** the button shows only in that state; Cancel changes nothing; "Turn off" makes exactly one request and does not resume; the banner for one step and for several on each side; no banner when all are equal.
@@ -271,11 +271,12 @@ The words of question 7 (e) and (f):
 
 | Date | Change | Why |
 | --- | --- | --- |
-| None | | |
+| 26 Dec 2026 | S12D-M1-T2 refuses with `not_a_draft`, not `not_interrupted`, for a status that is not allowed. S12D-M1-T4: `step_modes` takes the names of the run's steps as `steps`. | The words of `not_interrupted` speak of resuming, and `not_a_draft` says the review was already sent, as the command line does. The rule of T4 that leaves out the other names needs the list of the run's steps, which the signature did not have. |
+| 26 Dec 2026 | S12D-M1-T4 and T5: a stage with steps in both modes gives the banner “Private mode: On for some steps, off for others”, and a stage that is all on or all off gives the “Mixed” words. The Mixed banner can stand beside the playbook-changed banner. | The rule of the banner must show a split inside one stage, which the first build did not show. The owner's report words are the one wording for that case. The two banners are shown together, as the plan says. |
 
 ## 9. Notes for the next stage
 
-None yet.
+- Resume on `running.html` is a link to Home (`home.html`). It does not resume the review. It is fixed in M2, before sending opens, for all five stopped states (wrong key, no credit, no internet, rate limit, no private model).
 
 ## 10. Deviations from the plan
 

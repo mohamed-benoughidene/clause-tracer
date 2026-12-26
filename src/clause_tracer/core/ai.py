@@ -5,7 +5,7 @@ lists (ADR 0015). The exact reply bytes are saved before anything
 parses them (D8). Every datetime is timezone-aware.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -100,3 +100,23 @@ class AiRecord:
     error_code: str | None
     started_at: datetime
     finished_at: datetime
+
+
+def step_modes(records: Iterable[AiRecord], *, steps: Collection[str]) -> dict[str, PrivacyMode]:
+    """The private mode of each named step that has a call: off when one of its calls was off.
+
+    Input:   the saved AI records of a review, and the names of the run's own steps.
+    Output:  the mode of each step with a call. A record of another step is left out, and so
+             is a step with no call. A call with no reply counts for its mode.
+    Effects: none.
+    """
+
+    modes: dict[str, PrivacyMode] = {}
+    for record in records:
+        if record.step not in steps:
+            continue
+        if record.request.privacy_mode is PrivacyMode.OFF:
+            modes[record.step] = PrivacyMode.OFF
+        else:
+            modes.setdefault(record.step, PrivacyMode.ON)
+    return modes

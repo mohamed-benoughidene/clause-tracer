@@ -45,6 +45,7 @@ from clause_tracer.core import (
     CostTotal,
     DerivedRecord,
     ModelServiceError,
+    PrivacyMode,
     RawKind,
     RecordId,
     ReviewCancelled,
@@ -81,6 +82,18 @@ def _call_settings(deps: RunDeps, review_id: ReviewId, step: str) -> CallSetting
     return CallSettings(model=model_for(settings, step), privacy_mode=row.privacy_mode)
 
 
+def _same_call_hashes(request: AiRequest) -> frozenset[str]:
+    """The hashes this request has in each privacy mode.
+
+    A finished call is not sent again when the private mode changes (Spec 8.2). A saved
+    record keeps the mode it was sent in, so a saved call with either hash is this call.
+    """
+
+    return frozenset(
+        request_sha256(dataclasses.replace(request, privacy_mode=mode)) for mode in PrivacyMode
+    )
+
+
 class _StepAiCaller:
     """The AI call of one step (S6-M4-T12)."""
 
@@ -92,9 +105,12 @@ class _StepAiCaller:
         prompt_steps: tuple[str, ...],
         deps: RunDeps,
         cancel: CancelCheck,
+        saved_as: str | None = None,
     ) -> None:
         self._review_id = review_id
         self._step = step
+        # The name the record is saved under; a re-check's calls keep the run's names apart.
+        self._saved_as = saved_as or step
         self._prompt_steps = prompt_steps
         self._deps = deps
         self._cancel = cancel
@@ -120,8 +136,9 @@ class _StepAiCaller:
     def _call_once(self, request: AiRequest, *, attempt: int) -> AiReply:
         deps = self._deps
         sha = request_sha256(request)
+        same_hashes = _same_call_hashes(request)
         for record in deps.store.load_records(self._review_id):
-            if record.request_sha256 != sha:
+            if record.request_sha256 not in same_hashes:
                 continue
             if record.reply is None:
                 continue
@@ -142,7 +159,7 @@ class _StepAiCaller:
                     record_id=deps.new_record_id(),
                     schema_version=1,
                     review_id=self._review_id,
-                    step=self._step,
+                    step=self._saved_as,
                     attempt=attempt,
                     request_sha256=sha,
                     request=request,
@@ -158,7 +175,7 @@ class _StepAiCaller:
                 record_id=deps.new_record_id(),
                 schema_version=1,
                 review_id=self._review_id,
-                step=self._step,
+                step=self._saved_as,
                 attempt=attempt,
                 request_sha256=sha,
                 request=request,
@@ -420,12 +437,25 @@ def sweep_running(store: ReviewStore, lock: EngineLock) -> tuple[ReviewId, ...]:
 
 
 def step_ai_caller(
-    *, review_id: ReviewId, step: str, deps: RunDeps, cancel: CancelCheck
+    *,
+    review_id: ReviewId,
+    step: str,
+    deps: RunDeps,
+    cancel: CancelCheck,
+    saved_as: str | None = None,
 ) -> AiCaller:
-    """An AI caller for one step outside a run; every call is saved as a raw record (D8)."""
+    """An AI caller for one step outside a run; every call is saved as a raw record (D8).
+
+    `saved_as` names the saved records; the model and the mode still come from `step`.
+    """
 
     return _StepAiCaller(
-        review_id=review_id, step=step, prompt_steps=(step,), deps=deps, cancel=cancel
+        review_id=review_id,
+        step=step,
+        prompt_steps=(step,),
+        deps=deps,
+        cancel=cancel,
+        saved_as=saved_as,
     )
 
 

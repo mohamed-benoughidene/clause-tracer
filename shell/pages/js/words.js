@@ -132,6 +132,10 @@ window.CT_TEXT = {
   // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
   new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
   review: {
+    // The banner when the steps ran in both modes. [on] and [off] are "step 2" or "steps 1 and 2".
+    mixed_mode: "Mixed: [on] ran in private mode, [off] didn't.",
+    // The banner when one stage has steps in both modes (the owner's words of the report).
+    mixed_inside: "Private mode: On for some steps, off for others",
     // The answer card of the practice review (ux-copy 4.7, "Practice answer").
     practice: {
       title: "Practice review \u00b7 Position [id] \u00b7 [topic]",

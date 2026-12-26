@@ -85,11 +85,24 @@ def test_on_asks_nothing(tmp_path: Path) -> None:
 
 def test_the_switch_is_for_a_draft_only(tmp_path: Path) -> None:
     env, review_id, _ = _draft(tmp_path, [])
+    # A review left running is found as interrupted when an engine opens, so this one is ready.
     with open_engine(env) as engine:
         engine.store.set_status(review_id, ReviewStatus.RUNNING, env.clock.now())
+        engine.store.set_status(review_id, ReviewStatus.READY_TO_CHECK, env.clock.now())
     with pytest.raises(CommandRefused) as raised:
         privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.ON)
     assert raised.value.key == "not_a_draft"
+
+
+def test_the_switch_works_on_an_interrupted_review(tmp_path: Path) -> None:
+    env, review_id, asked = _draft(tmp_path, [True])
+    with open_engine(env) as engine:
+        engine.store.set_status(review_id, ReviewStatus.RUNNING, env.clock.now())
+        engine.store.set_status(review_id, ReviewStatus.INTERRUPTED, env.clock.now())
+    code = privacy(env, review_id=review_id, confirm=False, private_mode=PrivacyMode.OFF)
+    assert code is ExitCode.OK
+    assert len(asked) == 1
+    assert _mode(env, review_id) is PrivacyMode.OFF
 
 
 def test_main_passes_the_switch(tmp_path: Path) -> None:

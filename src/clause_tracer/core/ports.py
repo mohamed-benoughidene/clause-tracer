@@ -123,12 +123,12 @@ class ReviewStore(Protocol):
         ...
 
     def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
-        """Change the private mode of a Draft review (Spec 8.2).
+        """Change the private mode of a Draft or an interrupted review (Spec 8.2).
 
         Input: the review id, the new mode, and the time of the change.
         Output: None.
         Raises: ReviewNotFoundError when the review has no row; ValueError for a
-            naive `at`, or when the review is not a Draft.
+            naive `at`, or when the review is neither a Draft nor interrupted.
         Side effects: stores the new mode and restarts the auto-delete clock, as
             mark_changed does. The same mode changes nothing but the clock.
         """

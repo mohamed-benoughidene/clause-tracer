@@ -1201,6 +1201,41 @@
     if (next) selectPosition(next.position_id);
   }
 
+  // The stages of the sent review by private mode. A stage is "didn't" when one of its steps is off.
+  function stagesPhrase(numbers) {
+    if (numbers.length === 1) return "step " + numbers[0];
+    const head = numbers.slice(0, -1).join(", ");
+    return "steps " + head + " and " + numbers[numbers.length - 1];
+  }
+
+  // The banner words for the modes of the AI steps. Null when every step ran in one mode.
+  // One stage with steps in both modes gives the owner's words; otherwise the stages are
+  // all on or all off, and the words name them.
+  function mixedBanner(modes) {
+    const steps = CT_TEXT.running.steps;
+    const stageModes = new Map();
+    for (const [step, mode] of Object.entries(modes || {})) {
+      const info = steps[step];
+      if (!info) continue;
+      const stage = info[0] + 1;
+      if (!stageModes.has(stage)) stageModes.set(stage, new Set());
+      stageModes.get(stage).add(mode);
+    }
+    const seen = new Set();
+    for (const set of stageModes.values()) for (const mode of set) seen.add(mode);
+    if (seen.size < 2) return null;
+    const inside = [...stageModes.values()].some((set) => set.size === 2);
+    if (inside) return CT_TEXT.review.mixed_inside;
+    const numbers = (mode) =>
+      [...stageModes.entries()]
+        .filter(([, set]) => set.has(mode))
+        .map(([stage]) => stage)
+        .sort((a, b) => a - b);
+    return CT_TEXT.review.mixed_mode
+      .replace("[on]", stagesPhrase(numbers("on")))
+      .replace("[off]", stagesPhrase(numbers("off")));
+  }
+
   function setDone(done) {
     byId("review-done").hidden = !done;
     const output = byId("output-button");
@@ -1208,6 +1243,9 @@
     if (done) output.setAttribute("href", "output.html?review=" + reviewId);
     setState("playbook-changed", state.view.banner === "playbook_changed");
     setState("sample", state.view.banner === "practice");
+    const mixed = mixedBanner(state.view.private_modes);
+    setState("mixed-mode", mixed !== null);
+    byId("banner-mixed-text").textContent = mixed || "";
     byId("menu-rerun").hidden = state.view.banner === "practice";
   }
 

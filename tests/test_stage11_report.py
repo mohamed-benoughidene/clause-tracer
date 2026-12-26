@@ -8,6 +8,7 @@ import pikepdf
 
 from clause_tracer.core import (
     ReportInput,
+    ReportPrivateMode,
     ReportSuggestion,
     SuggestionState,
     Wording,
@@ -48,7 +49,7 @@ def _report(written_by: WrittenBy) -> ReportInput:
         review_name="Acme review",
         playbook_name="Starter",
         playbook_as_of=datetime(2026, 12, 18, 10, 5, tzinfo=UTC),
-        private_mode=True,
+        private_mode=ReportPrivateMode.ON,
         include_notes=False,
         items=(),
         missing=(),

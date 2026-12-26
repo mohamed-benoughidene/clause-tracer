@@ -73,6 +73,7 @@ jobs:
       - run: |
           sudo apt-get install -y ./dist/*.deb
           xvfb-run -a dbus-run-session -- .venv/bin/python installer/check_app.py /opt/clause-tracer/clause-tracer dist/replies.json
+          .venv/bin/python installer/check_service.py /opt/clause-tracer/clause-tracer
           sudo apt-get remove -y clause-tracer
           test ! -e /opt/clause-tracer
   linux-other:
@@ -144,6 +145,8 @@ jobs:
           uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
           MSYS2_ARG_CONV_EXCL="*" "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DAppVersion=$version" installer/clause-tracer.iss
           ls -l dist/*.exe
+      - run: uv run --no-sync python installer/check_service.py dist/clause-tracer/clause-tracer.exe
+      # Before the installer check: that check installs, then removes the app.
       - run: uv run --no-sync python installer/check_setup.py dist/clause-tracer-*-windows-setup.exe replies.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

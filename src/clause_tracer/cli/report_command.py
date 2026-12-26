@@ -13,13 +13,15 @@ from clause_tracer.cli.commands import LogFaults
 from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.pipeline import AI_STEP_NAMES
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_file import write_report_file
 from clause_tracer.cli.report_full_input import build_full_report_input
-from clause_tracer.cli.report_input import build_report_input
+from clause_tracer.cli.report_input import build_report_input, report_private_mode
 from clause_tracer.cli.review_parts import load_review_parts
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import ReviewId, ReviewNotFoundError
+from clause_tracer.core.ai import step_modes
 from clause_tracer.outputs import (
     REPORT_TEMPLATES_PATH,
     add_written_by_mark,
@@ -68,11 +70,13 @@ def build_report_file(
     parts = load_review_parts(engine.store, review_id)
     if parts is None:
         raise CommandRefused("report_not_ready", {"id": review_id})
+    modes = step_modes(engine.store.load_records(review_id), steps=AI_STEP_NAMES)
     report_input = build_report_input(
         parts,
         checks=engine.store.load_position_checks(review_id),
         suggestions=engine.store.load_suggestions(review_id),
         include_notes=include_notes,
+        private_mode=report_private_mode(modes, row.privacy_mode),
     )
     templates = load_report_templates(REPORT_TEMPLATES_PATH)
     if full:

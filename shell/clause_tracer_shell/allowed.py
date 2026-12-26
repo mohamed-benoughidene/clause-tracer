@@ -24,6 +24,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "get_review_view": (frozenset({"review_id"}), _NONE),
     "start_review": (frozenset({"review_id"}), _NONE),
     "resume_review": (frozenset({"review_id"}), _NONE),
+    "set_private_mode": (frozenset({"review_id", "private_mode"}), _NONE),
     "delete_review": (frozenset({"review_id"}), _NONE),
     "rerun_review": (frozenset({"review_id"}), frozenset({"parties"})),
     "restore_text": (frozenset({"review_id", "texts"}), _NONE),

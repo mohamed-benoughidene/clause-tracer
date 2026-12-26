@@ -21,6 +21,7 @@ from clause_tracer.cli.serve.handlers_view import get_review_view
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.cli.tests.steps_for_tests import make_row
+from clause_tracer.cli.tests.test_rerun import _ready_review
 from clause_tracer.core import (
     Clause,
     ClauseId,
@@ -30,12 +31,14 @@ from clause_tracer.core import (
     HiddenReason,
     HiddenText,
     Playbook,
+    PrivacyMode,
     RawKind,
     RawRecord,
     ReviewId,
     ReviewStatus,
     Span,
     canonical_json_bytes,
+    request_sha256,
 )
 
 
@@ -92,7 +95,55 @@ def test_view_has_every_key(tmp_path: Path) -> None:
         "banner",
         "practice",
         "labels_digest",
+        "private_modes",
     }
+
+
+def _sent_call_copy(context: Context, review_id: ReviewId, *, step: str, mode: PrivacyMode) -> None:
+    """Save one more copy of a sent call, under `step`, sent in `mode`."""
+
+    record = context.engine.store.load_records(review_id)[0]
+    request = dataclasses.replace(record.request, privacy_mode=mode)
+    context.engine.store.save_record(
+        dataclasses.replace(
+            record,
+            record_id=new_record_id(),
+            step=step,
+            request=request,
+            request_sha256=request_sha256(request),
+        )
+    )
+
+
+def test_private_modes_are_on_for_a_run_in_private_mode(tmp_path: Path) -> None:
+    with _view(tmp_path) as (context, review_id):
+        modes = cast("dict[str, str]", _get(context, review_id)["private_modes"])
+
+    assert modes
+    assert set(modes.values()) == {"on"}
+
+
+def test_a_step_with_a_call_sent_off_shows_off(tmp_path: Path) -> None:
+    with _view(tmp_path) as (context, review_id):
+        before = cast("dict[str, str]", _get(context, review_id)["private_modes"])
+        step = sorted(before)[0]
+        _sent_call_copy(context, review_id, step=step, mode=PrivacyMode.OFF)
+        after = cast("dict[str, str]", _get(context, review_id)["private_modes"])
+
+    assert after[step] == "off"
+    assert {name: mode for name, mode in after.items() if name != step} == {
+        name: mode for name, mode in before.items() if name != step
+    }
+
+
+def test_a_rewrite_call_is_not_a_step_of_the_review(tmp_path: Path) -> None:
+    with _view(tmp_path) as (context, review_id):
+        before = cast("dict[str, str]", _get(context, review_id)["private_modes"])
+        step = sorted(before)[0]
+        _sent_call_copy(context, review_id, step=f"recheck_{step}", mode=PrivacyMode.OFF)
+        after = cast("dict[str, str]", _get(context, review_id)["private_modes"])
+
+    assert after == before
 
 
 def test_positions_are_in_playbook_order(tmp_path: Path) -> None:
@@ -337,3 +388,17 @@ def test_banner_is_null_when_they_match(tmp_path: Path) -> None:
         view = _get(context, review_id)
 
     assert view["banner"] is None
+
+
+def test_a_deleted_playbook_gives_the_banner_not_a_refusal(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        engine.store.delete_playbook(row.playbook_id)
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+        view = _get(context, review_id)
+
+    assert view["banner"] == "playbook_changed"

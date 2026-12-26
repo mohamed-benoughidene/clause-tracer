@@ -57,10 +57,32 @@
     if (done) item.classList.add("done");
   }
 
+  // The private mode comes from the engine, so a reload or a second visit shows the same state.
+  // `on` is true, false, or null when the mode is not known. Null shows neither line and no button.
+  function showPrivacy(on) {
+    const known = on !== null;
+    document.getElementById("footer-private-on").hidden = !(known && on);
+    document.getElementById("footer-private-off").hidden = !(known && !on);
+    document.getElementById("private-off-open").hidden = !(known && on);
+  }
+
+  async function refreshPrivacy() {
+    try {
+      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+      const row = (answer && answer.review && answer.review.row) || {};
+      if (row.privacy_mode === "on") showPrivacy(true);
+      else if (row.privacy_mode === "off") showPrivacy(false);
+      else showPrivacy(null);
+    } catch (_) {
+      showPrivacy(null);
+    }
+  }
+
   function stop(code) {
     const state = FAILURE_STATES[code];
     if (state) {
       CT_LIVE.setStates([state]);
+      if (code === "no_private_model") void refreshPrivacy();
       return;
     }
     window.location.href = "error.html?code=" + encodeURIComponent(String(code));
@@ -101,6 +123,26 @@
     })();
   });
 
+  CT_LIVE.on("private-off", function () {
+    const dialog = document.getElementById("private-off");
+    if (dialog) dialog.showModal();
+  });
+
+  // One request. It does not resume the review: Resume stays the user's own next step.
+  CT_LIVE.on("private-off-ok", function () {
+    void (async function () {
+      try {
+        await CT_BRIDGE.call("set_private_mode", { review_id: reviewId, private_mode: "off" });
+      } catch (error) {
+        window.location.href =
+          "error.html?code=" + encodeURIComponent(String((error && error.code) || "unknown"));
+        return;
+      }
+      showPrivacy(false);
+      CT_LIVE.toast("Private mode off");
+    })();
+  });
+
   CT_LIVE.on("open-credit", function () {
     void CT_BRIDGE.openLink("https://openrouter.ai");
   });
@@ -129,6 +171,7 @@
   async function main() {
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
+    void refreshPrivacy();
     if (position !== null) {
       void openOwnTab();
     } else {
