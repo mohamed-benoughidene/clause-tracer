@@ -1,10 +1,10 @@
 """Only a user's action may send (S12D-M2-T1, Constitution T13, Spec 8.1).
 
 Every method of `methods.py` is classified here once: a sending method, a
-silent method that runs on a review, or a method that is not exercised here,
-with the reason. A silent method runs on a review whose saved steps are stale
-(the model in the settings changed), and the counting client must see no
-call. The probe proves that the check catches a method that does send.
+silent method that runs on a review, or a deleting method that runs on a review
+of its own. A silent method runs on a review whose saved steps are stale (the
+model in the settings changed), and the counting client must see no call. The
+probe proves that the check catches a method that does send.
 """
 
 import dataclasses
@@ -18,8 +18,10 @@ from typing import Any
 
 import pytest
 
+import clause_tracer.cli
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
 from clause_tracer.cli import commands
+from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.commands import sent_steps_for
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
@@ -33,8 +35,9 @@ from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.methods import METHODS
 from clause_tracer.cli.serve.sample_replies import sample_recordings
 from clause_tracer.cli.serve.session import Context, Handler, Session
+from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.steps import StepSpec
-from clause_tracer.cli.tests.sample_review_for_tests import run_sample
+from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.core import (
     AiClient,
     AiReply,
@@ -59,31 +62,18 @@ SENDERS = frozenset(
     }
 )
 
-NOT_EXERCISED: Mapping[str, str] = {
-    "create_draft": "needs its own Draft fixture; the Draft steps run no AI call",
-    "update_draft": "needs its own Draft fixture; the Draft steps run no AI call",
-    "open_practice_review": "makes the practice review, which has no AI call",
-    "delete_review": "deletes the review that the other checks use",
-    "delete_all": "deletes every review that the other checks use",
-    "delete_everything": "deletes every review and the store",
-    "list_playbooks": "reads playbooks, no review step (handlers_data tests)",
-    "get_playbook": "reads a playbook, no review step (handlers_data tests)",
-    "save_playbook": "writes a playbook, no review step (handlers_data tests)",
-    "delete_playbook": "deletes a playbook, no review step (handlers_data tests)",
-    "import_playbook": "reads a playbook file, no review step (handlers_data tests)",
-    "export_playbook": "writes a playbook file, no review step (handlers_data tests)",
-    "check_playbook": "checks a playbook, no review step (handlers_data tests)",
-    "list_customers": "reads customer names, no review step (handlers_data tests)",
-    "save_customer": "writes a customer, no review step (handlers_data tests)",
-    "delete_customer": "deletes a customer, no review step (handlers_data tests)",
-    "link_playbook": "links a playbook to a customer, no review step (handlers_data tests)",
-    "get_settings": "reads the settings, no review step (handlers_data tests)",
-    "set_settings": "changes the settings that this check reads (handlers_data tests)",
-    "auto_delete_preview": "counts what auto-delete would remove, no review step",
-    "remove_key": "removes the saved key that the live client reads",
-    "set_key": "saves a key and makes the OpenRouter key check, not an AI step",
-    "check_key": "makes the OpenRouter key check, not an AI step",
-}
+# The deleting methods. Each one runs on a review of its own, in its own folder, so that
+# the other checks keep their review.
+DELETERS = frozenset({"delete_review", "delete_all", "delete_everything"})
+
+
+def _accepting_key(key: str) -> bool:
+    """A fake key check, so no test reaches the network."""
+
+    return True
+
+
+PLAYBOOK_PATH = Path(clause_tracer.cli.__file__).parent / "samples" / "one-position.ctplaybook"
 
 # A silent call that the review state refuses: the one refusal the test expects.
 EXPECTED_REFUSALS: Mapping[str, str] = {
@@ -139,7 +129,8 @@ def _live(
 ) -> tuple[CliEnv, ReviewId, list[str]]:
     """A finished sample review, and an env whose live client counts its calls.
 
-    With `monkeypatch`, the saved steps are stale: their version changed.
+    With `monkeypatch`, the saved steps are stale: their version changed. The key check is
+    a fake, so no test reaches the network.
     """
 
     env, review_id = run_sample(tmp_path)
@@ -150,6 +141,7 @@ def _live(
         env,
         ai_client=None,
         make_ai_client=lambda key: _Counting(calls, inner),
+        check_key=_accepting_key,
     )
 
     with open_engine(live) as engine:
@@ -172,10 +164,18 @@ def _first_position(context: Context, review_id: ReviewId) -> PositionId:
 
 
 def _silent_params(
-    review_id: ReviewId, position_id: PositionId, out: Path
+    review_id: ReviewId,
+    position_id: PositionId,
+    out: Path,
+    *,
+    customer_id: str,
+    draft_id: str,
 ) -> dict[str, dict[str, object]]:
     rid = str(review_id)
     pid = str(position_id)
+    playbook = str(STARTER_ID)
+    invented = "invented-playbook"
+    playbook_text = PLAYBOOK_PATH.read_text(encoding="utf-8")
     return {
         "hello": {},
         "list_reviews": {},
@@ -195,6 +195,26 @@ def _silent_params(
         "edit_message": {"review_id": rid, "text": "Hello."},
         "build_message": {"review_id": rid},
         "build_report": {"review_id": rid, "output": str(out / "r.pdf"), "format": "summary"},
+        "create_draft": {"review_id": draft_id, "text": SAMPLE_CONTRACT.read_text("utf-8")},
+        "update_draft": {"review_id": draft_id, "private_mode": "on"},
+        "open_practice_review": {},
+        "list_playbooks": {},
+        "get_playbook": {"playbook_id": playbook},
+        "save_playbook": {"playbook_id": invented, "file": playbook_text},
+        "check_playbook": {"file": playbook_text},
+        "import_playbook": {"path": str(PLAYBOOK_PATH)},
+        "export_playbook": {"playbook_id": playbook, "path": str(out / "exported.ctplaybook")},
+        "list_customers": {},
+        "save_customer": {"name": "Invented Customer"},
+        "link_playbook": {"playbook_id": invented, "customer_id": customer_id},
+        "delete_customer": {"customer_id": customer_id},
+        "delete_playbook": {"playbook_id": invented},
+        "get_settings": {},
+        "set_settings": {"auto_delete_days": 30},
+        "auto_delete_preview": {"days": 30},
+        "set_key": {"key": "sk-or-test-invented"},
+        "check_key": {},
+        "remove_key": {},
     }
 
 
@@ -227,10 +247,12 @@ def _run_each(
 
 
 def test_each_method_is_classified_once() -> None:
-    silent = set(_silent_params(ReviewId("x"), PositionId("y"), Path("out")))
-    classified = SENDERS | silent | set(NOT_EXERCISED)
+    silent = set(
+        _silent_params(ReviewId("x"), PositionId("y"), Path("out"), customer_id="c", draft_id="d")
+    )
+    classified = SENDERS | silent | DELETERS
     assert set(METHODS) == classified
-    assert len(SENDERS) + len(silent) + len(NOT_EXERCISED) == len(METHODS)
+    assert len(SENDERS) + len(silent) + len(DELETERS) == len(METHODS)
 
 
 def test_silent_methods_make_no_call_on_a_stale_review(
@@ -240,7 +262,14 @@ def test_silent_methods_make_no_call_on_a_stale_review(
     env, review_id, calls = _live(tmp_path, inner=inner, monkeypatch=monkeypatch)
     with _context(env) as context:
         position_id = _first_position(context, review_id)
-        params = _silent_params(review_id, position_id, tmp_path)
+        customer = METHODS["save_customer"](context, {"name": "Invented Customer"})
+        params = _silent_params(
+            review_id,
+            position_id,
+            tmp_path,
+            customer_id=str(customer["id"]),
+            draft_id=str(new_record_id()),
+        )
         reached, failed = _run_each(context, calls, METHODS, params)
     assert reached == set()
     assert failed == {}
@@ -291,3 +320,18 @@ def test_a_probe_that_sends_is_caught(tmp_path: Path, monkeypatch: pytest.Monkey
     with _context(env) as context:
         reached, _failed = _run_each(context, calls, handlers, {"probe": {}})
     assert reached == {"probe"}
+
+
+@pytest.mark.parametrize("name", sorted(DELETERS))
+def test_a_deleting_method_makes_no_call_on_its_own_review(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    folder = tmp_path / name
+    folder.mkdir()
+    inner = ReplayAiClient(sample_recordings())
+    env, review_id, calls = _live(folder, inner=inner, monkeypatch=monkeypatch)
+    params: dict[str, object] = {} if name != "delete_review" else {"review_id": str(review_id)}
+    with _context(env) as context:
+        result = METHODS[name](context, params)
+    assert calls == []
+    assert result
