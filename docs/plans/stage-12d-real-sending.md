@@ -8,7 +8,7 @@
 | Accepted on | Not yet |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 
-This plan is written for the split that question 1 recommends. If the owner answers it another way, milestones 1 to 3 stay as they are, and the public release becomes milestone 4.
+This plan is written for the split that question 1 recommends. If the owner answers it another way, milestones 1 to 4 stay as they are, and the public release becomes milestone 5.
 
 ## 1. Goal
 
@@ -19,15 +19,16 @@ A person installs Clause Tracer, enters an OpenRouter key and gets a real review
 ### Builds
 
 - **M1.** A free check that the packaged app reaches OpenRouter on both systems; the "Turn private mode off…" button of a stopped review, and the "Mixed" banner, on the review page and in the report.
-- **M2.** Real sending in the window and in the command line, with a guard on what may send; slow answers and failed calls in the rewrite dialogs; a default model; no cost on the screen of the command line; the "why this matters" switch; the script error in the log.
-- **M3.** One paid test by the owner in the installed app; the draft `0.10.0`.
+- **M2.** Real sending in the window and in the command line, with a guard on what may send; slow answers and failed calls in the rewrite dialogs; a default model; no cost on the screen of the command line; the script error in the log.
+- **M3.** The switch for the "why this matters" notes gets its effect, and "Add this clause" for a point in the Missing list (owner, 26 Dec 2026).
+- **M4.** One paid test by the owner in the installed app; the draft `0.10.0`.
 
 ### Leaves to later stages
 
 If the owner accepts question 1, these move, in this order:
 
 - **Stage 10, reopened with a plan of its own:** the [open label problems](../stage-10-open-problems.md).
-- **The public release, a short plan after that:** the legal checks of Spec 10, the blind self-test, the click-through by a person on Windows, a real desktop session on Linux, "Add a clause from a Missing list item" (question 4), and `1.0.0`.
+- **The public release, a short plan after that:** the legal checks of Spec 10, the blind self-test, the click-through by a person on Windows, a real desktop session on Linux, and `1.0.0`.
 
 Not in this stage, and not promised: the model list of Spec 14.3 (a list of models, a mark on the tested one, a warning on the others). The page keeps its text box.
 
@@ -50,7 +51,7 @@ Read in the code and the docs on 26 Dec 2026:
 - [x] **A half-finished step does send its finished calls again.** The record of a call is found by the hash of the request, and the request holds the mode. S12D-M1-T3 closes this.
 - [x] **The mode of each call is stored already,** in `AiRecord.request.privacy_mode`. No new stored shape is needed.
 - [x] **A saved review can send without a click.** `_gather` in `handlers_write.py` runs the saved steps with the real client. After an app update that changes a step, opening a rewrite would send the steps again. S12D-M2-T1 closes this.
-- [x] **The window gives up too early.** It waits 120 seconds for an answer (`client.py`), and one call to OpenRouter may read for 120 seconds, with new tries after that. S12D-M2-T7 closes this.
+- [x] **The window gives up too early.** It waits 120 seconds for an answer (`client.py`), and one call to OpenRouter may read for 120 seconds, with new tries after that. S12D-M2-T6 closes this.
 - [x] **A rejected key answers `key_rejected`,** and is not saved (`set_key` in `handlers_data.py`).
 - [x] **A new installation has no model.** `default_model` is empty, and nothing refuses it.
 - [x] **OpenRouter can limit one key.** A key with a credit limit answers 403 "Key limit exceeded" when it is used up ([OpenRouter, capping shared keys](https://openrouter.ai/docs/guides/best-practices/capping-shared-agent-keys), read through Context7). `failures.py` already turns that into `no_credit`.
@@ -103,7 +104,7 @@ Read in the code and the docs on 26 Dec 2026:
 *With a saved key, the app and the command send a confirmed review. Nothing else sends.*
 
 - [ ] **S12D-M2-T1: only a user's action may send**
-  - **Build:** these requests may reach the AI service, and no other: `start_review`, `resume_review`, `rerun_review`, `rewrite_clause`, `edit_suggestion` and `rewrite_message`. In the command line: `send`, `resume` and `rerun`. When a request reads the saved steps of a finished review, it does so with a client that refuses. A step that is not saved any more gives the new refusal `review_outdated` (exit code USAGE), with the words of question 7. The three rewrite requests check this before their own call.
+  - **Build:** these requests may reach the AI service, and no other: `start_review`, `resume_review`, `rerun_review`, `rewrite_clause`, `edit_suggestion` and `rewrite_message`; M3 adds `write_new_clause` and `edit_new_clause`. In the command line: `send`, `resume` and `rerun`. When a request reads the saved steps of a finished review, it does so with a client that refuses. A step that is not saved any more gives the new refusal `review_outdated` (exit code USAGE), with the words of question 7. The three rewrite requests check this before their own call.
   - **Files:** `cli/serve/handlers_write.py`, `cli/refusals.py`, `cli/words.py`, `cli/paid_rewrite.py`, the pages that show a refusal, `docs/ux-copy.md`.
   - **Tests first:** one test calls every method of `methods.py` on a ready review with a client that counts, and fails when a method outside the list sends; a method that is added later and not listed fails too. A changed step version gives `review_outdated` and 0 calls for all three rewrite requests.
   - **Done when:** both tests pass, and each was seen to fail first.
@@ -130,21 +131,14 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the `cli` tests pass, and the line is gone from the [one list](README.md#open-questions-gaps-and-known-limits).
   - **Rules:** Constitution T13.
   - **Depends on:** None
-- [ ] **S12D-M2-T5: the "why this matters" switch**
-  - **Build:** as question 3 recommends: the switch is taken off the Settings page, `set_settings` refuses `send_why_notes: true` with the `config` error, and a `true` in an old file is read as `false`. The note field of the playbook editor says only "Never exported."
-  - **Files:** `shell/pages/settings.html`, `shell/pages/playbook-editor.html`, `shell/pages/js/settings.js`, `cli/settings_file.py`, `cli/serve/handlers_data.py`, `docs/ux-copy.md`, Spec 6.2, 8.1 and 14.3, the prototype.
-  - **Tests first:** a playbook with a marked note runs a whole review, a rewrite and a message on the fake client, and no request holds the mark.
-  - **Done when:** the tests pass.
-  - **Rules:** Constitution T13; Spec 8.1.
-  - **Depends on:** the owner's answer to question 3
-- [ ] **S12D-M2-T6: the script error about `next_events`**
+- [ ] **S12D-M2-T5: the script error about `next_events`**
   - **Build:** first a test that changes the page while an answer of `next_events` is on its way, and shows the `JavascriptException`. Then the fix: a late answer for a page that is gone is dropped, with no line in the log. If the test cannot show the error in half a day, stop and tell the planner.
   - **Files:** `shell/clause_tracer_shell/api.py`, `shell/pages/js/bridge.js`, the window tests.
   - **Tests first:** as above; no event is lost for the page that comes after.
   - **Done when:** the `window` job passes and its log holds no `JavascriptException`.
   - **Rules:** Constitution T6.
   - **Depends on:** None
-- [ ] **S12D-M2-T7: a real answer is slow, and a real call can fail**
+- [ ] **S12D-M2-T6: a real answer is slow, and a real call can fail**
   - **Build:** the window waits up to 600 seconds for `rewrite_clause`, `edit_suggestion` and `rewrite_message` (`REWRITE_SECONDS` in `client.py`); the other requests keep 120. Closing a rewrite dialog while it waits sends `cancel` for that review, and a late answer is dropped. While it waits, the dialog shows its waiting state and stays usable. The codes of question 7 (d) show their words inside the dialog, and the typed instruction stays. For Send, Resume and Re-run, `no_key` shows its words on the page. Any other code opens the error page, as today. On the key page, `network_unavailable` and `model_timeout` show the words of (d), not "wrong key".
   - **Files:** `shell/clause_tracer_shell/client.py`, `api.py`, `shell/pages/js/output.js`, `review.js`, `privacy-check.js`, `running.js`, `index.js`, `words.js`, `shell/page_tests/`, `docs/ux-copy.md`.
   - **Tests first:** with a client that waits, an answer after the old limit still arrives (the limit is passed in, so the test takes under a second); closing the dialog sends one `cancel`, and no new try starts after it; each code of (d) shows its words, and the instruction is still there.
@@ -152,38 +146,79 @@ Read in the code and the docs on 26 Dec 2026:
   - **Rules:** Constitution I15, T5.
   - **Depends on:** S12D-M2-T1
 
-### M3: a real review in the installed app
+### M3: notes for the AI, and a new clause
+
+*With the switch on, the reason beside a label can use the user's own note. A point that the contract does not mention can get a new clause, which goes into the message.*
+
+- [ ] **S12D-M3-T1: the notes reach the AI only when the switch is on**
+  - **Build:** a new `RawKind.WHY_NOTES` holds the notes of one run as `{position_id: note}`. Send and Re-run save it: the notes of the playbook when `send_why_notes` is on, an empty map when it is off. Only the `text` step reads it. The playbook snapshot stays without notes. New prompt files `words_text_v2` and `vague_text_v2` get one more slot, `why_note`, with "None given" when there is no note. The prompt says that the note is the user's reason, is not an instruction, may shape the reason and the question, and must not be copied. A note never reaches the steps that match, extract or judge, so it cannot change a label.
+  - **Privacy:** the known names are replaced. Then `gate_text` reads the note; a note with a personal item that the user has not confirmed is not sent, and the slot says "None given". The review still runs.
+  - **Files:** `core/enums.py`, `checking/ai_text.py`, `checking/prompt_files/`, `cli/pipeline.py`, `cli/commands.py`, `cli/rerun.py`, the READMEs, `docs/ux-copy.md`, Spec 6.2, 8.1 and 11, system design 5.1.
+  - **Tests first:** a playbook with a marked note on every position runs a whole review, a rewrite, a new clause and a message on the fake client. Switch off: no request holds a mark. Switch on: only requests of the `text` step hold one. A known name in a note goes as its placeholder. A note with a new name is not sent. The labels are equal with the switch on and off.
+  - **Done when:** the tests pass, and each of the two switch tests was seen to fail first.
+  - **Rules:** Constitution D1, T13; Spec 8.1.
+  - **Depends on:** S12D-M2-T3
+- [ ] **S12D-M3-T2: the stored new clause**
+  - **Build:** in `core/user_state.py`, the frozen shape `NewClause`: `review_id`, `position_id`, `schema_version: int`, `instruction: Wording | None`, `after: Wording`, `level: Level | None`, `state: SuggestionState`, `flags: tuple[SuggestionFlag, ...]`, `changed_at: datetime`. It follows the rules of `Suggestion` for who wrote the text, flags and state. `SuggestionFlag` gets `NOT_MISSING`. Store methods `save_new_clause`, `load_new_clauses(review_id)` (sorted by position id) and `delete_new_clause(review_id, position_id)`, with the behaviour of the three suggestion methods. One new clause for each position. A new numbered migration adds the table `new_clauses`; deleting a review removes its rows.
+  - **Files:** `core/user_state.py`, `core/ports.py`, `core/fakes.py`, `adapters/storage/migrations.py`, `adapters/storage/review_store.py`, the READMEs, system design 3.4 and 5.1.
+  - **Tests first:** the store contract on both stores; a store of version `0.9.0` opens, keeps its reviews and gets the table; delete leaves nothing.
+  - **Done when:** the `core` and `adapters` tests pass.
+  - **Rules:** Constitution D5, D6, S3.
+  - **Depends on:** None
+- [ ] **S12D-M3-T3: the AI writes a new clause**
+  - **Build:** in `writing`, the prompt `new_clause_v1` and the reply shape `NewClauseReply` with one key, `text`. The prompt gets the topic, the wording of the preferred level, the defined roles of the contract and the user's instruction. It asks for one clause with no clause number and no reference to another clause. The scans of a rewrite run on the text; the only numbers allowed are those of the preferred level and of the instruction. In `cli/new_clause.py`, `write_new_clause(...)` returns `NewClauseSaved`, `NotAllowed` or `GateNeedsConfirmation`, as `rewrite_with_ai` does. The instruction and the new wording pass `gate_text`. The clause is then re-checked with `recheck_wording` against its one position, and `level` holds the result. `NotRewritable` gets `NOT_MISSING_NOW` for a position that is not in the Missing list; `NOTHING_TO_AIM_AT` stays for a position with no preferred wording and no instruction.
+  - **Files:** `writing/`, `cli/new_clause.py`, `cli/names.py`, the READMEs.
+  - **Tests first:** on saved replies: a number, a yes/no and a words position; a number that nobody gave is refused, tried once more, then unsure with `SCAN_FAILED`; a clause number or a reference to another clause makes it unsure; a text that reads as two clauses is unsure with `CLAUSES_CHANGED`; an unconfirmed name in the instruction stops before any call; a position that was found is refused with 0 calls.
+  - **Done when:** the `writing` and `cli` tests pass.
+  - **Rules:** Constitution D8, I16, T7; Spec 4.6 and 6.2.
+  - **Depends on:** S12D-M3-T2, S12D-M2-T1
+- [ ] **S12D-M3-T4: requests, message, report and Re-run**
+  - **Build:** requests that mirror the suggestion ones: `write_new_clause {"review_id", "position_id", "instruction"?, "confirmed"?}`, `edit_new_clause {"review_id", "position_id", "text", "confirmed"?}`, `use_new_clause` and `discard_new_clause {"review_id", "position_id"}`. The answers have the same `result` values, with `new_clause` in place of `suggestion`. `get_review_view` gets `new_clauses`. In the message, a checked new clause replaces the "the contract doesn't say" line of its position (`line.new_clause`, words in question 7) and is ticked by default; an unsure one is not put in the message. In the report it stands under Suggestions with its topic. The AI line and the metadata mark count it when the AI wrote it. Re-run checks it again; when the position is not missing any more, it becomes unsure with `NOT_MISSING`.
+  - **Files:** `cli/serve/handlers_write.py`, `handlers_view.py`, `methods.py`, `cli/message_items.py`, `cli/report_input.py`, `cli/rewrite.py`, `core/report.py`, `outputs/`, `shell/clause_tracer_shell/allowed.py`, `tests/protocol/`, system design 6.1.
+  - **Tests first:** the contract suite for the four requests; the guard test of S12D-M2-T1 knows both sending ones; one line per position in the message, never two; a report whose only AI text is a new clause carries the mark; the Re-run cases. The golden files of today do not change.
+  - **Done when:** the tests pass with no golden file changed.
+  - **Rules:** ADR 0011, ADR 0016; Constitution T11.
+  - **Depends on:** S12D-M3-T3
+- [ ] **S12D-M3-T5: the screens**
+  - **Build:** "Add this clause" on each point of the Missing list whose missing level is not preferred. It opens the rewrite dialog with "Write it yourself" and "Ask AI", without a "before" side. The words are in question 7 (e). The Settings switch keeps its words, with the changed line of (f).
+  - **Files:** `shell/pages/review.html`, `settings.html`, `js/review.js`, `js/words.js`, `shell/page_tests/`, the prototype, `docs/ux-copy.md`.
+  - **Tests first:** the button shows only for those points; writing by hand with no AI key saves a clause that is not re-checked; a saved clause shows after a reload and can be removed; a failed call shows the words of (d).
+  - **Done when:** the page tests pass, and `scripts/copy_lint.py` shows 0 FAIL.
+  - **Rules:** Spec 4.6, 14.1 row 10.
+  - **Depends on:** S12D-M3-T4, S12D-M2-T6
+
+### M4: a real review in the installed app
 
 *The owner sees a real review in the installed app, and a signed private draft is built from the same commit.*
 
-- [ ] **S12D-M3-T1: version `0.10.0`**
+- [ ] **S12D-M4-T1: version `0.10.0`**
   - **Build:** the version in its three places, and the docs that S12D changes. Read the last run on `main` before the merge.
   - **Files:** `pyproject.toml`, `src/clause_tracer/__init__.py`, `shell/clause_tracer_shell/lifecycle.py`.
   - **Tests first:** the test that compares the three places passes.
   - **Done when:** `check`, `package` and `window` pass, and `main` is green after the merge.
   - **Rules:** ADR 0014.
-  - **Depends on:** M1, M2
-- [ ] **S12D-M3-T2: the paid test (Owner)**
-  - **Build:** the owner makes a new OpenRouter key with the credit limit of question 5 and no reset, installs the package of T1, starts it with `--data-dir` on a new folder (so the key that is already saved is not touched), types the key into the app, and does four things with the sample contract: one full review, one Resume after Cancel, one clause rewrite and one message rewrite. The planner writes the exact steps on one page first. Then the owner deletes the key at OpenRouter, and the amount that OpenRouter shows is added to the running total of the paid runs, so that the stop at $4.75 stays right. The page gives the command for that.
+  - **Depends on:** M1, M2, M3
+- [ ] **S12D-M4-T2: the paid test (Owner)**
+  - **Build:** the owner makes a new OpenRouter key with the credit limit of question 5 and no reset, installs the package of T1, starts it with `--data-dir` on a new folder (so the key that is already saved is not touched), types the key into the app, turns on the switch for the notes, and does five things with the sample contract: one full review, one Resume after Cancel, one clause rewrite, one new clause and one message rewrite. The planner writes the exact steps on one page first. Then the owner deletes the key at OpenRouter, and the amount that OpenRouter shows is added to the running total of the paid runs, so that the stop at $4.75 stays right. The page gives the command for that.
   - **Files:** the result in this plan and in testing strategy 7.5, with the amount that OpenRouter shows.
-  - **Tests first:** passes when the review reaches ready to check, the resumed review does not send a finished step again (the log shows it), both rewrites give a wording or a named reason, and no page shows a cost.
+  - **Tests first:** passes when the review reaches ready to check, the resumed review does not send a finished step again (the log shows it), both rewrites and the new clause give a wording or a named reason, the result says whether a note was sent (the log shows a call of the `text` step), and no page shows a cost.
   - **Done when:** the owner says that it passed.
   - **Rules:** testing strategy 7.5. **It never starts without the owner's yes for this run.**
-  - **Depends on:** S12D-M3-T1
-- [ ] **S12D-M3-T3: the draft release (Owner)**
+  - **Depends on:** S12D-M4-T1
+- [ ] **S12D-M4-T3: the draft release (Owner)**
   - **Build:** the tag `v0.10.0`, after the owner's yes; the checks of the files; the owner's signature, as in [S12C-M8](stage-12c-packaging-and-release.md). The draft stays private.
   - **Files:** None in the repo.
   - **Tests first:** the jobs of `release` are the final test.
   - **Done when:** all jobs passed and the signature is checked.
   - **Rules:** ADR 0014.
-  - **Depends on:** S12D-M3-T2
-- [ ] **S12D-M3-T4: close the stage**
+  - **Depends on:** S12D-M4-T2
+- [ ] **S12D-M4-T4: close the stage**
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".
   - **Tests first:** `scripts/copy_lint.py` shows 0 FAIL, and every link resolves.
   - **Done when:** the pull request is merged and `main` is green.
   - **Rules:** WRITING_DOCS section 9.
-  - **Depends on:** S12D-M3-T3
+  - **Depends on:** S12D-M4-T3
 
 ## 6. Open questions
 
@@ -191,11 +226,11 @@ Read in the code and the docs on 26 Dec 2026:
 | --- | --- | --- | --- | --- | --- |
 | 1 | Do the label problems of stage 10 come before the public release? In the last full test (`base-3`), 60 of 110 labels matched the answer key, 44 were unsure (a few of them rightly) and 8 were wrong with confidence ([baseline](../stage-10-baseline.md)). The gate for planted walk-aways failed too. Spec 11 says that version 1 is done only when its gates pass | All | Yes. 12d ends with a private draft that sends. Then the label work, then the public `1.0.0`. The alternative is to publish sooner and print the measured accuracy; Spec 11 must then change | | Owner |
 | 2 | Which model is the default? Spec 13 and ADR 0010 name Claude Sonnet 5.5; the ADR's note of 17 Dec 2026 names Claude Haiku 5.5 | S12D-M2-T2 | `anthropic/claude-haiku-5.5`. It is the only one tested on the ten contracts in private mode. One test pass of Sonnet costs more than the whole budget | | Owner |
-| 3 | The "why this matters" switch has no effect today. Build the sending, or take the switch away? Spec 11 says that no note is ever sent; Spec 6.2 allows these notes when the switch is on | S12D-M2-T5 | Take it away for version 1. Notes are not checked for personal data, and no test shows that they help | | Owner |
-| 4 | "Add a clause from a Missing list item": in this stage? It needs a new kind of AI writing with its own checks and a paid test. The message already asks for a missing point | None | Not in 12d. Decide it again in the plan of the public release | | Owner |
-| 5 | What is the spend cap of the paid test? The installed app has no spend guard of its own | S12D-M3-T2 | A new key with a credit limit of $0.25 at OpenRouter. The sample review cost about $0.02 before, and $1.90 of the $4.75 is spent | | Owner |
+| 3 | The "why this matters" switch has no effect today. Build the sending, or take the switch away? Spec 11 says that no note is ever sent; Spec 6.2 allows these notes when the switch is on | S12D-M3-T1 | First recommendation: take it away. Now: build it, for the reason texts only, and send no note that holds an unconfirmed personal item. Spec 11 then says "no note on a label, and no "why this matters" note while the switch is off" | Build it in 12d (26 Dec 2026) | Owner; the limits are the planner's, from Spec 8.1 |
+| 4 | "Add a clause from a Missing list item": in this stage? | S12D-M3-T2 to T5 | First recommendation: later. Now: build it as its own kind of AI writing, with the checks of a rewrite | Build it in 12d (26 Dec 2026) | Owner |
+| 5 | What is the spend cap of the paid test? The installed app has no spend guard of its own | S12D-M4-T2 | A new key with a credit limit of $0.25 at OpenRouter. The sample review cost about $0.02 before, and $1.90 of the $4.75 is spent | | Owner |
 | 6 | What does the reply of the AI Act Service Desk change? It says that the maker of such an app is likely the provider, also when it is free. It does not say whether a rewrite that is copied as plain text needs a mark | None | Nothing now. The app already acts as if the project is the provider ([ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md)). Read the guidelines again before the public release. This is not legal advice | | Owner |
-| 7 | The new texts: (a) the refusal `review_outdated`; (b) the report's private mode line when it is mixed; (c) the banner for one step; (d) the words for a failed call in the window | S12D-M1-T4, S12D-M1-T5, S12D-M2-T1, S12D-M2-T7 | (a) "The saved results of this review can't be used for a rewrite any more. Run the review again first. Nothing was sent." (b) "On for some steps, off for others" (c) "Mixed: step 2 ran in private mode, steps 3 and 4 didn't." (d) the table below | | Owner |
+| 7 | The new texts: (a) the refusal `review_outdated`; (b) the report's private mode line when it is mixed; (c) the banner for one step; (d) the words for a failed call in the window; (e) the new clause; (f) the line under the notes switch | S12D-M1-T4, S12D-M1-T5, S12D-M2-T1, S12D-M2-T6, S12D-M3-T4, S12D-M3-T5 | (a) "The saved results of this review can't be used for a rewrite any more. Run the review again first. Nothing was sent." (b) "On for some steps, off for others" (c) "Mixed: step 2 ran in private mode, steps 3 and 4 didn't." (d), (e) and (f) the tables below | | Owner |
 | 8 | The rule proposed at the end of 12c: look at the last run on `main` before the next merge. Is it in force? | All merges | Yes. It costs one look, and it would have shown a failure of 26 Dec 2026 before the next merge | | Owner |
 | 9 | Does turning private mode off also resume the review? | S12D-M1-T5 | No. Two clicks: the user sees the change before anything is sent | No | Planner: Spec 8.2, privacy |
 | 10 | Is a call that finished in private mode sent again after the change? | S12D-M1-T3 | No. Its reply is saved, and sending it again would show the text to a model that may keep it | No | Planner: Spec 8.2, privacy |
@@ -211,6 +246,18 @@ The words of question 7 (d):
 | `model_timeout` | The AI service took too long to answer. Try again. |
 | `rate_limited` | The AI service is busy. Try again in a minute. |
 | `no_private_model` | No private-mode model is available right now. Try again later. |
+
+The words of question 7 (e) and (f):
+
+| Where | Words |
+| --- | --- |
+| Button in the Missing list | Add this clause |
+| Dialog title | Add a clause: [topic] |
+| Under the title | The contract doesn't mention this. The AI aims for the preferred level of your playbook. |
+| Line in the message | {topic}: the contract doesn't say. Could we add this clause? ‘{new clause}’ |
+| Unsure, `NOT_MISSING` | The contract mentions this now, so the clause may not be needed. |
+| Refusal, `not_missing_now` | The contract mentions this, so there is nothing to add. Rewrite the clause instead. |
+| (f) Under the notes switch | Gives better explanations. Known names are replaced. A note with another name or address in it isn't sent, but the check can miss things. |
 
 ## 7. Done when
 
