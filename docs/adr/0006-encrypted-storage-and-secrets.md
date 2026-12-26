@@ -131,7 +131,8 @@ Milestone 3 builds the store.
 
 - The key is sent in its raw form: `PRAGMA key = "x'<64 hex digits>'"` takes the 32 bytes with no key derivation.
 - `PRAGMA cipher_log_level = NONE` is set before `PRAGMA key`.
-- The pragmas read back `journal_mode` = `wal`, `temp_store` = `2`, `secure_delete` = `1`, `journal_size_limit` = `0`, and `cipher_memory_security` the string `'0'`. A test checks them.
+- The pragmas read back `journal_mode` = `wal`, `temp_store` = `2`, `secure_delete` = `1`, `journal_size_limit` = `0`, `busy_timeout` = `30000`, and `cipher_memory_security` the string `'0'`. A test checks them.
+- A write waits up to 30 seconds while another part of the app writes (26 Dec 2026). The library's own limit is 5 seconds, and a slow Windows computer passed it in a test.
 - `cipher_memory_security` is never sent. System design 5.3 does not cover malware in the user's account, and the contract text also sits in the process's memory (N4).
 - A wrong key wrote nothing to standard error in the stage 6 test (3 Dec 2026), and a test keeps it so.
 - HKDF-SHA256 makes two keys from the master key: one opens the file, one wraps the review keys. Each review key seals everything of one review (owner, 3 Dec 2026).

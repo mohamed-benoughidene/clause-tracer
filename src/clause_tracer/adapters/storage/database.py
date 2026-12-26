@@ -26,6 +26,9 @@ from clause_tracer.core import (
 
 DATABASE_FILE: Final = "reviews.db"
 KEY_SOURCE_FILE: Final = "key-source.json"
+# How long a write waits while another part of the app writes. The library gives up after 5
+# seconds, which was too short on a slow disk.
+WRITE_WAIT_SECONDS: Final = 30.0
 
 
 def read_key_source(folder: Path) -> KeySourceRecord | None:
@@ -188,7 +191,7 @@ def _connect(path: Path, master_key: bytes) -> Database:
 
     page_key, wrap_key = derive_keys(master_key)
     database = Database(path, wrap_key)
-    connection = sqlcipher3.connect(str(path), isolation_level=None)
+    connection = sqlcipher3.connect(str(path), timeout=WRITE_WAIT_SECONDS, isolation_level=None)
     connection.execute("PRAGMA cipher_log_level = NONE")
     connection.execute(f"PRAGMA key = \"x'{page_key.hex()}'\"")
     try:
