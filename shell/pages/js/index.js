@@ -66,10 +66,15 @@
       }
       CT_LIVE.setStates(["key-error"]);
     } catch (error) {
-      // A check that could not reach the service says so; it does not say the key is wrong.
-      const code = error && error.code ? String(error.code) : "";
+      // Only a rejected key is the wrong-key state. A code with words says its words, and any
+      // other code opens the error page.
+      const code = error && error.code ? String(error.code) : "unknown";
       const aiWords = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
-      if (code === "network_unavailable" || code === "model_timeout") {
+      if (code !== "key_rejected") {
+        if (!aiWords[code]) {
+          window.location.href = "error.html?code=" + encodeURIComponent(code);
+          return;
+        }
         CT_LIVE.setStates([]);
         keyStatus().textContent = aiWords[code];
         field.focus();

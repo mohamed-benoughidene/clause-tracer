@@ -103,7 +103,7 @@ def test_key_saved_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
 
 
 def test_key_rejected_shows_key_error(page: Page, fake: Any) -> None:
-    error = {"code": "invalid_api_key", "context": {}}
+    error = {"code": "key_rejected", "context": {}}
     _open_key_view(page, fake, {"set_key": {"error": error}})
     page.fill("#key", KEY)
     page.click('[data-act="save-key"]')
@@ -145,6 +145,7 @@ def test_checking_state_shows_while_waiting(page: Page, fake: Any) -> None:
             "The AI service can't be reached. Check your internet connection, then try again.",
         ),
         ("model_timeout", "The AI service took too long to answer. Try again."),
+        ("rate_limited", "The AI service is busy. Try again in a minute."),
     ],
 )
 def test_a_key_check_that_cannot_reach_the_service_shows_its_words(
@@ -157,3 +158,11 @@ def test_a_key_check_that_cannot_reach_the_service_shows_its_words(
 
     assert page.inner_text("#key-status") == words
     assert not page.evaluate("() => document.getElementById('key-error').classList.contains('on')")
+
+
+def test_an_unexpected_code_on_the_key_page_opens_the_error_page(page: Page, fake: Any) -> None:
+    _open_key_view(page, fake, {"set_key": {"error": {"code": "weird", "context": {}}}})
+    page.fill("#key", KEY)
+    page.click('[data-act="save-key"]')
+
+    page.wait_for_url("**/error.html?code=weird")
