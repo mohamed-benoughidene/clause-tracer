@@ -570,7 +570,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Legal terms in plain English | Indemnity, Limitation of liability, Governing law, Termination, Confidential information, Intellectual property (IP), Work made for hire, Non-compete, Warranty, Force majeure (definitions as in the prototype) |
 | Key guide | Get an OpenRouter key · Create an account, add credit, turn off Safety Retention, create a key. · [Open the key guide] [Key settings] |
 | What gets sent | Only your positions and the contract go to [service], with names swapped for placeholders like “Person 1”. That includes a name typed into a position or a rewrite instruction. Never playbook names, customers, your notes, or To and From names. No telemetry. · [Change what gets sent in Settings] |
-| What's protected | Your reviews, playbooks and key are encrypted on this computer. That protects them from other people who use the computer, and from someone who takes the disk. · It doesn't protect them from harmful software running in your own account. Keep your system up to date, and keep its disk encryption on. · Deleting a review destroys its key, so it can't be read again. A backup of this computer made earlier may still hold it. |
+| What's protected | Your reviews, playbooks and key are encrypted on this computer. That protects them from other people who use the computer, and from someone who takes the disk. · It doesn't protect them from harmful software running in your own account. Keep your system up to date, and keep its disk encryption on. · Deleting a review destroys its key, so it can't be read again. A backup of this computer made earlier may still hold it. · On Linux, removing the app keeps your reviews, playbooks and key on this computer. To delete them too, first choose “Delete everything” in Settings. On Windows, the uninstaller asks. · [Open Settings] |
 | Shortcuts | Ctrl+K Commands · J Next unchecked · ] / [ Next / previous label · 1 / 2 / 3 Decide on a walk-away or unsure label · Ctrl+F Find in contract · [See all shortcuts] · Ctrl+/ opens the full list. The card shows the five above. The full list opens in a “Keyboard shortcuts” dialog with a Close button and holds every shortcut: those five, then M Merge a box with the next one (Contract check) · S Split a box (Contract check) · Esc Close a dialog or menu · Ctrl+/ Open this list. |
 | Legal | Not legal advice · Clause Tracer isn't a lawyer, and this isn't legal advice. · Free to use, including for paid work. Source available under the Functional Source License, with no warranty. Each version becomes Apache 2.0 two years after its release. Sample contract: Dominic Fallows, CC BY-SA 4.0. · [Read the licence (opens in your browser)] |
 | EU AI Act (owner 20 Dec 2026) | The EU AI Act's Article 50 sets transparency duties for AI systems. Clause Tracer's working position is that it is a provider, so Article 50 applies to it from the first release. Labels that the AI judged are marked as AI judgment. |
@@ -822,6 +822,11 @@ The other pages of the installer show the standard words of Inno Setup.
 | No WebView2 | Clause Tracer needs Microsoft Edge WebView2, the part of Windows that shows its window. This computer doesn't have it. Open Microsoft's page, install WebView2, then run this installer again. Nothing was installed. |
 | Button | Open Microsoft's page |
 | Button | Close |
+| The uninstaller's question, title | Delete your reviews too? |
+| The uninstaller's question, text | Your reviews, playbooks, customers, settings and key are still on this computer. If you keep them, they are there when you install Clause Tracer again. If you delete them, this can't be undone. |
+| First button of the question, the default | Keep them |
+| Second button of the question | Delete everything |
+| The deletion did not work; the app stays installed | Not everything was deleted, so Clause Tracer is still installed. Open Clause Tracer, go to Settings and choose Delete everything. Then uninstall it again. |
 
 ## 5. Localisation notes
 

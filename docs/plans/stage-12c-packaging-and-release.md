@@ -419,7 +419,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Spec 8.3; the warning above.
   - **Depends on:** S12C-M7-T2
 
-- [ ] **S12C-M7-T4: the uninstaller's question**
+- [x] **S12C-M7-T4: the uninstaller's question**
   - **Build:** `entry.py` runs `delete-everything --yes`. `CurUninstallStepChanged` in `clause-tracer.iss` asks after the check for an open app and before the first file goes. `check_setup.py` uses the app, uninstalls it silently and expects the data to stay; then it installs again, answers the question with "Delete everything" and expects no folder, no data and no key. `check_in_container.sh` runs the deletion on Linux. Help says what an uninstall keeps.
   - **Files:** `installer/entry.py`, `clause-tracer.iss`, `check_setup.py`, `check_in_container.sh`, `README.md`, `installer/tests/`, `shell/pages/help.html`, `prototype/help.html`, `docs/spec.md`, `docs/ux-copy.md`.
   - **Tests first:** the new row of `test_the_first_word_picks_the_part`; `test_a_silent_uninstall_asks_nothing_and_keeping_is_the_default`; `test_the_words_are_those_of_the_deck` counts nine texts.

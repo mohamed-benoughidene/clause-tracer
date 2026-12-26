@@ -4,12 +4,14 @@ Usage: python installer/check_setup.py SETUP REPLIES
        python installer/check_setup.py SETUP --refused-by-old-windows
 Input:   the installer, and the saved replies of `make_saved_replies.py --packaged`.
 Output:  one PASS or FAIL line for each check; exit code 1 when one fails.
-Effects: installs and removes the app, and changes registry values that it puts back.
+Effects: installs and removes the app, deletes the data that it made for this user, and
+         changes registry values that it puts back.
          It needs an administrator, so it runs only on GitHub's test computers.
 """
 
 import argparse
 import contextlib
+import ctypes
 import os
 import subprocess
 import sys
@@ -36,6 +38,10 @@ WEBVIEW2_PLACES: Final = (
 POLICY: Final = r"Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
 SETUP_SECONDS: Final = 300.0
 WINDOW_SECONDS: Final = 60.0
+DATA_FILE: Final = Path(os.environ["LOCALAPPDATA"]) / "Clause Tracer" / "reviews.db"
+WM_COMMAND: Final = 0x0111
+TASK_DIALOG_CLICK: Final = 0x0466
+IDOK, IDCANCEL, IDYES, IDNO = 1, 2, 6, 7
 
 
 def run_setup(setup: Path, log: Path) -> int:
@@ -128,6 +134,97 @@ def check_uninstall() -> list[str]:
     return [*problems, "the folder is still there"] if APP_FOLDER.exists() else problems
 
 
+def _dialog() -> tuple[int, str] | None:
+    """The open dialog of the uninstaller, as its window number and its title."""
+    found: list[tuple[int, str]] = []
+    user32 = ctypes.windll.user32
+
+    def look(window: int, _more: int) -> int:
+        kind, title = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(200)
+        user32.GetClassNameW(ctypes.c_void_p(window), kind, 64)
+        user32.GetWindowTextW(ctypes.c_void_p(window), title, 200)
+        is_shown = bool(user32.IsWindowVisible(ctypes.c_void_p(window)))
+        # Inno Setup names the app in its own dialogs, and only "Uninstall" in one of the script.
+        is_ours = "Clause Tracer" in title.value or title.value == "Uninstall"
+        if is_shown and kind.value == "#32770" and is_ours:
+            found.append((window, title.value))
+        return 1
+
+    for_each = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)(look)
+    user32.EnumWindows(for_each, None)
+    return found[0] if found else None
+
+
+def _press(button: int) -> str | None:
+    """Wait for a dialog, press one of its buttons and wait until it goes; give a problem."""
+    user32 = ctypes.windll.user32
+    deadline = time.monotonic() + WINDOW_SECONDS
+    while (dialog := _dialog()) is None:
+        if time.monotonic() > deadline:
+            return f"no dialog came for button {button}"
+        time.sleep(0.2)
+    window = ctypes.c_void_p(dialog[0])
+    # A task dialog knows the first message, and a plain message box the second.
+    user32.PostMessageW(window, TASK_DIALOG_CLICK, button, 0)
+    user32.PostMessageW(window, WM_COMMAND, button, 0)
+    if button == IDOK:
+        # The only button of a message box is number 2, although the box then answers OK.
+        user32.PostMessageW(window, WM_COMMAND, IDCANCEL, 0)
+    while user32.IsWindow(window):
+        if time.monotonic() > deadline:
+            return f"the dialog {dialog[1]!r} stayed open"
+        time.sleep(0.2)
+    return None
+
+
+def _has_master_key() -> bool:
+    listed = subprocess.run(["cmdkey", "/list"], capture_output=True, text=True, check=True)
+    return "clause-tracer:master-key" in listed.stdout
+
+
+def use_the_app() -> list[str]:
+    """Open the app as a person does, so its real folder and its real key exist."""
+    app = subprocess.Popen([str(EXE)])
+    deadline = time.monotonic() + WINDOW_SECONDS
+    try:
+        while not (DATA_FILE.exists() and _has_master_key()):
+            if time.monotonic() > deadline:
+                return ["the app made no store"]
+            time.sleep(0.5)
+        time.sleep(3)
+    finally:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(app.pid)], check=False)
+        app.wait(WINDOW_SECONDS)
+    return []
+
+
+def check_silent_keeps_the_data() -> list[str]:
+    """A silent uninstall removes the app and keeps the reviews and their key."""
+    problems = [*use_the_app(), *check_uninstall()]
+    if not DATA_FILE.exists():
+        problems.append("the reviews are gone")
+    if not _has_master_key():
+        problems.append("the key is gone")
+    return problems
+
+
+def check_uninstall_deletes_when_asked() -> list[str]:
+    """Answer the uninstaller's question with "Delete everything"; give the problems."""
+    problems = use_the_app()
+    subprocess.Popen([str(APP_FOLDER / "unins000.exe"), "/NORESTART"])
+    # "Are you sure?" yes, "Delete your reviews too?" the second button, "Removed" OK.
+    for button in (IDYES, IDNO, IDOK):
+        problem = _press(button)
+        if problem is not None:
+            return [*problems, problem]
+    deadline = time.monotonic() + WINDOW_SECONDS
+    while APP_FOLDER.exists() and time.monotonic() < deadline:
+        time.sleep(0.5)
+    left = [str(path) for path in (APP_FOLDER, DATA_FILE.parent) if path.exists()]
+    problems.extend(f"still there: {path}" for path in left)
+    return [*problems, "the key is still there"] if _has_master_key() else problems
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run every check and print its result."""
     parser = argparse.ArgumentParser(description="Check the Windows installer.")
@@ -176,6 +273,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             lambda: check_uninstall_waits_for_the_app(replies, folder),
         )
         report("the app uninstalls", check_uninstall)
+        report("the app installs again", install)
+        report("a silent uninstall keeps the data", check_silent_keeps_the_data)
+        report("the app installs over kept data", install)
+        report("the uninstaller deletes when asked", check_uninstall_deletes_when_asked)
     return 1 if failed else 0
 
 

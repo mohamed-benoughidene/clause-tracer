@@ -40,6 +40,11 @@ OldWindows=Clause Tracer needs Windows 11. This computer runs an older version o
 NoWebView2=Clause Tracer needs Microsoft Edge WebView2, the part of Windows that shows its window. This computer doesn't have it.%n%nOpen Microsoft's page, install WebView2, then run this installer again. Nothing was installed.
 OpenPage=Open Microsoft's page
 CloseSetup=Close
+DeleteTitle=Delete your reviews too?
+DeleteText=Your reviews, playbooks, customers, settings and key are still on this computer. If you keep them, they are there when you install Clause Tracer again.%n%nIf you delete them, this can't be undone.
+KeepData=Keep them
+DeleteData=Delete everything
+DeleteFailed=Not everything was deleted, so Clause Tracer is still installed.%n%nOpen Clause Tracer, go to Settings and choose Delete everything. Then uninstall it again.
 
 [Code]
 const
@@ -90,4 +95,26 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+{ The app itself deletes the data, because only the app knows every place of it. This step runs
+  after the uninstaller saw that the app is closed, and before it removes any file. "Keep them"
+  is the first button, so it is the default. A silent uninstall asks nothing and keeps the data. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code: Integer;
+  IsDone: Boolean;
+begin
+  if (CurUninstallStep <> usUninstall) or UninstallSilent then
+    Exit;
+  if SuppressibleTaskDialogMsgBox(CustomMessage('DeleteTitle'), CustomMessage('DeleteText'),
+    mbConfirmation, MB_YESNO, [CustomMessage('KeepData'), CustomMessage('DeleteData')], 0,
+    IDYES) <> IDNO then
+    Exit;
+  IsDone := Exec(ExpandConstant('{app}\clause-tracer.exe'), 'delete-everything --yes', '',
+    SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+  if not IsDone then begin
+    SuppressibleMsgBox(CustomMessage('DeleteFailed'), mbError, MB_OK, IDOK);
+    Abort;
+  end;
 end;

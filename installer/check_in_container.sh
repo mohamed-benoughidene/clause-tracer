@@ -42,4 +42,7 @@ one "X11 with a session bus" "xvfb-run -a dbus-run-session -- $check"
 one "X11 without a session bus" "xvfb-run -a $check"
 one "Wayland with a session bus" \
   "(weston --backend=headless --socket=wayland-check --idle-time=0 >/tmp/weston.log 2>&1 &) && sleep 2 && WAYLAND_DISPLAY=wayland-check GDK_BACKEND=wayland dbus-run-session -- $check"
+data='$HOME/.local/share/clause-tracer'
+one "delete everything" \
+  "mkdir -p $data/logs && touch $data/reviews.db $data/key-source.json $data/logs/clause-tracer.log && /opt/clause-tracer/clause-tracer delete-everything --yes && test ! -e $data && echo PASS nothing is left"
 exit "$failed"

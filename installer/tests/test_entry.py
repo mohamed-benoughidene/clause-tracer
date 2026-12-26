@@ -21,7 +21,7 @@ def entry() -> ModuleType:
 
 
 def _parts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, list[str]]]:
-    """Put stand-ins for the engine and the window, and give the calls they get."""
+    """Put stand-ins for the engine, the window and the deletion, and give the calls they get."""
     calls: list[tuple[str, list[str]]] = []
 
     def engine(argv: list[str]) -> int:
@@ -32,6 +32,11 @@ def _parts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, list[str]]]:
         calls.append(("window", argv))
         return 4
 
+    def erase(argv: list[str]) -> int:
+        calls.append(("erase", argv))
+        return 5
+
+    monkeypatch.setattr("clause_tracer.cli.erase_command.main", erase)
     monkeypatch.setattr("clause_tracer.cli.__main__.main", engine)
     monkeypatch.setattr("clause_tracer_shell.app.main", window)
     return calls
@@ -42,6 +47,7 @@ def _parts(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, list[str]]]:
     [
         (["serve", "--stdio"], "engine", 3),
         (["--read-child", "--name=a.pdf"], "engine", 3),
+        (["delete-everything", "--yes"], "erase", 5),
         ([], "window", 4),
         (["--saved-replies", "r.json"], "window", 4),
         (["--data-dir", "serve"], "window", 4),
