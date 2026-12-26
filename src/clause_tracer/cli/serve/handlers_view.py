@@ -10,9 +10,9 @@ from collections.abc import Mapping
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.checking.panel import TEMPLATES_PATH, law_line, load_templates
 from clause_tracer.cli.ask_items import ask_items
-from clause_tracer.cli.commands import sent_steps_for
 from clause_tracer.cli.message_items import message_items
 from clause_tracer.cli.message_state import labels_digest
+from clause_tracer.cli.pipeline import AI_STEP_NAMES
 from clause_tracer.cli.practice import PLANTED_POSITION, PLANTED_SHOULD_BE, is_practice
 from clause_tracer.cli.serve.handlers_user import load_warning_reads
 from clause_tracer.cli.serve.handlers_write import _ready_parts
@@ -170,12 +170,7 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
 
     practice = is_practice(review_id)
     banner = None if same_playbook else "playbook_changed"
-    ai_steps = frozenset(
-        spec.name
-        for spec in sent_steps_for(context.env, context.engine, parts.row)
-        if spec.prompt_hash is not None
-    )
-    modes = step_modes(store.load_records(review_id), steps=ai_steps)
+    modes = step_modes(store.load_records(review_id), steps=AI_STEP_NAMES)
 
     label_items = ask_items(inputs=parts.inputs, labels=parts.labels, clauses=parts.clauses)
     items = message_items(

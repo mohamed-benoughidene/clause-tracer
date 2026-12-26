@@ -9,10 +9,11 @@ Effects: reads the store; writes one file. No AI call, no network, no contract t
 from dataclasses import dataclass
 from pathlib import Path
 
-from clause_tracer.cli.commands import LogFaults, sent_steps_for
+from clause_tracer.cli.commands import LogFaults
 from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.pipeline import AI_STEP_NAMES
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_file import write_report_file
 from clause_tracer.cli.report_full_input import build_full_report_input
@@ -69,10 +70,7 @@ def build_report_file(
     parts = load_review_parts(engine.store, review_id)
     if parts is None:
         raise CommandRefused("report_not_ready", {"id": review_id})
-    ai_steps = frozenset(
-        spec.name for spec in sent_steps_for(env, engine, row) if spec.prompt_hash is not None
-    )
-    modes = step_modes(engine.store.load_records(review_id), steps=ai_steps)
+    modes = step_modes(engine.store.load_records(review_id), steps=AI_STEP_NAMES)
     report_input = build_report_input(
         parts,
         checks=engine.store.load_position_checks(review_id),

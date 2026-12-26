@@ -20,6 +20,7 @@ from clause_tracer.cli.serve.handlers_user import set_label, set_note
 from clause_tracer.cli.serve.handlers_view import get_review_view
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
+from clause_tracer.cli.tests.test_rerun import _ready_review
 from clause_tracer.cli.tests.steps_for_tests import make_row
 from clause_tracer.core import (
     Clause,
@@ -387,3 +388,17 @@ def test_banner_is_null_when_they_match(tmp_path: Path) -> None:
         view = _get(context, review_id)
 
     assert view["banner"] is None
+
+
+def test_a_deleted_playbook_gives_the_banner_not_a_refusal(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        engine.store.delete_playbook(row.playbook_id)
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+        view = _get(context, review_id)
+
+    assert view["banner"] == "playbook_changed"

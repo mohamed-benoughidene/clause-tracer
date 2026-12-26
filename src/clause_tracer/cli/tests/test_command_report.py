@@ -17,6 +17,7 @@ from clause_tracer.cli.report_input import build_report_input
 from clause_tracer.cli.review_parts import load_review_parts
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
+from clause_tracer.cli.tests.test_rerun import _ready_review
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
     CheckDecision,
@@ -327,3 +328,16 @@ def test_a_bad_format_is_a_usage_error(tmp_path: Path) -> None:
         _run(env, review_id, tmp_path / "report.pdf", "--format", "pdf")
 
     assert excinfo.value.code == 2
+
+
+def test_the_report_is_made_when_the_playbook_is_deleted(tmp_path: Path) -> None:
+    env, review_id = _ready_review(tmp_path)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        engine.store.delete_playbook(row.playbook_id)
+    _clear(env)
+    output = tmp_path / "report.pdf"
+
+    assert _run(env, review_id, output) == 0
+    assert output.read_bytes().startswith(b"%PDF")
