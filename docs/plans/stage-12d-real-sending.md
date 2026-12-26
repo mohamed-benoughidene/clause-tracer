@@ -273,10 +273,11 @@ The words of question 7 (e) and (f):
 | --- | --- | --- |
 | 26 Dec 2026 | S12D-M1-T2 refuses with `not_a_draft`, not `not_interrupted`, for a status that is not allowed. S12D-M1-T4: `step_modes` takes the names of the run's steps as `steps`. | The words of `not_interrupted` speak of resuming, and `not_a_draft` says the review was already sent, as the command line does. The rule of T4 that leaves out the other names needs the list of the run's steps, which the signature did not have. |
 | 26 Dec 2026 | S12D-M1-T4 and T5: a stage with steps in both modes gives the banner “Private mode: On for some steps, off for others”, and a stage that is all on or all off gives the “Mixed” words. The Mixed banner can stand beside the playbook-changed banner. | The rule of the banner must show a split inside one stage, which the first build did not show. The owner's report words are the one wording for that case. The two banners are shown together, as the plan says. |
+| 26 Dec 2026 | Extra task R (S12D-M2-T6): the Resume button of `running.html` sends `resume_review` in all five stopped states, as the Resume of Home does; the note of part 9 is removed. | Part 9 asked for this before sending opens. A Resume that only opened Home did not resume the review. |
 
 ## 9. Notes for the next stage
 
-- Resume on `running.html` is a link to Home (`home.html`). It does not resume the review. It is fixed in M2, before sending opens, for all five stopped states (wrong key, no credit, no internet, rate limit, no private model).
+None.
 
 ## 10. Deviations from the plan
 
