@@ -100,7 +100,7 @@ Read in the code and the docs on 26 Dec 2026:
 
 *With a saved key, the app and the command send a confirmed review. Nothing else sends.*
 
-- [ ] **S12D-M2-T1: only a user's action may send**
+- [x] **S12D-M2-T1: only a user's action may send**
   - **Build:** these requests may reach the AI service, and no other: `start_review`, `resume_review`, `rerun_review`, `rewrite_clause`, `edit_suggestion` and `rewrite_message`; M3 adds `write_new_clause` and `edit_new_clause`. In the command line: `send`, `resume` and `rerun`. When a request reads the saved steps of a finished review, it does so with a client that refuses. A step that is not saved any more gives the new refusal `review_outdated` (exit code USAGE), with the words of question 7. The three rewrite requests check this before their own call.
   - **Files:** `cli/serve/handlers_write.py`, `cli/refusals.py`, `cli/words.py`, `cli/paid_rewrite.py`, the pages that show a refusal, `docs/ux-copy.md`.
   - **Tests first:** one test calls every method of `methods.py` on a ready review with a client that counts, and fails when a method outside the list sends; a method that is added later and not listed fails too. A changed step version gives `review_outdated` and 0 calls for all three rewrite requests.

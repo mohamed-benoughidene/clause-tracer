@@ -419,6 +419,10 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("sending_closed", None): (
         "Sending to the AI service is not open in this version. Nothing was sent."
     ),
+    ("review_outdated", None): (
+        "The saved results of this review can't be used for a rewrite any more. "
+        "Run the review again first. Nothing was sent."
+    ),
     ("practice_no_ai", None): (
         "The practice review never uses the AI service. Nothing was sent. "
         "Start a real review to use it."

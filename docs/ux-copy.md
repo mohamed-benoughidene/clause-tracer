@@ -725,6 +725,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
 | `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
 | `sending_closed` | Exit 2, until the owner opens sending | Sending to the AI service is not open in this version. Nothing was sent. |
+| `review_outdated` | Exit 2, a rewrite or message rewrite when a saved step of the review is not saved any more | The saved results of this review can’t be used for a rewrite any more. Run the review again first. Nothing was sent. |
 | `practice_no_ai` | Exit 2. The practice review has ready-made results | The practice review never uses the AI service. Nothing was sent. Start a real review to use it. |
 | `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
 | `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |

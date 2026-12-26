@@ -5,7 +5,7 @@ rewrites each clause whose stored label holds a walk-away or unsure position,
 then rewrites the first one again with a short instruction.
 `... message` rewrites the message once for each tone. It is not part of the
 `clause-tracer` command. The outputs of the review are loaded with no AI client
-first, so a stale stored step refuses with `sending_closed` and spends nothing.
+first, so a stale stored step refuses with `review_outdated` and spends nothing.
 Only the rewrite calls use a second engine, opened on the env of `with_guard`.
 The tool prints ids, kinds, states and flag names only: no contract text, no AI
 text, no name and no money figure (Spec 6.2).
@@ -79,7 +79,7 @@ class _RefusingAi:
     """
 
     def complete(self, request: AiRequest) -> AiReply:
-        raise CommandRefused("sending_closed", {})
+        raise CommandRefused("review_outdated", {})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

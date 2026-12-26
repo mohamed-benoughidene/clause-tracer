@@ -106,18 +106,23 @@ class _Gathered:
     parties: tuple[Party, ...]
 
 
-class _ClosedClient:
-    """Stands in for the AI service while it cannot be used: the saved steps need no call."""
+class _SavedOnlyClient:
+    """Stands in for the AI service while the saved steps are read.
+
+    A saved step needs no call. A step that is not saved any more would need one,
+    so this refuses it: the review was changed since its last run, and a rewrite
+    must not send it again (Spec 8.1).
+    """
 
     def complete(self, request: AiRequest) -> AiReply:
-        raise CommandRefused("sending_closed", {})
+        raise CommandRefused("review_outdated", {})
 
 
 def _gather(context: Context, review_id: ReviewId) -> _Gathered:
     engine = context.engine
-    if engine.deps.ai_client is None:
-        deps = dataclasses.replace(engine.deps, ai_client=_ClosedClient())
-        engine = dataclasses.replace(engine, deps=deps)
+    # Always the refusing client, even when a live client is wired: a rewrite never sends a step.
+    deps = dataclasses.replace(engine.deps, ai_client=_SavedOnlyClient())
+    engine = dataclasses.replace(engine, deps=deps)
     store = engine.store
     row = store.load_review(review_id)
     if row is None:
