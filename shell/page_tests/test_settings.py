@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Any
 
+import pytest
 from playwright.sync_api import Page
 
 PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
@@ -325,3 +326,48 @@ def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
 
     assert page.inner_text("#everything-end-title") == "Not everything was deleted"
     assert "still holds a key" in page.inner_text("#everything-end-text")
+
+
+@pytest.mark.parametrize(
+    "code,words",
+    [
+        (
+            "network_unavailable",
+            "The AI service can't be reached. Check your internet connection, then try again.",
+        ),
+        ("model_timeout", "The AI service took too long to answer. Try again."),
+        ("rate_limited", "The AI service is busy. Try again in a minute."),
+    ],
+)
+def test_a_key_save_that_cannot_reach_the_service_shows_its_words(
+    page: Page, fake: Any, code: str, words: str
+) -> None:
+    _open(page, fake, set_key={"error": {"code": code, "context": {}}})
+    page.click("#change-key")
+    page.fill("#key-input", "sk-or-secret-123")
+    page.click("#key-save")
+    page.wait_for_function("() => document.getElementById('key-error').textContent !== ''")
+
+    assert page.inner_text("#key-error") == words
+    assert page.evaluate("() => document.getElementById('key-dialog').open")
+
+
+def test_a_rejected_key_shows_the_wrong_key_words(page: Page, fake: Any) -> None:
+    _open(page, fake, set_key={"error": {"code": "key_rejected", "context": {}}})
+    page.click("#change-key")
+    page.fill("#key-input", "sk-or-secret-123")
+    page.click("#key-save")
+    page.wait_for_function("() => document.getElementById('key-error').textContent !== ''")
+
+    assert page.inner_text("#key-error") == (
+        "OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-."
+    )
+
+
+def test_an_unexpected_code_on_settings_opens_the_error_page(page: Page, fake: Any) -> None:
+    _open(page, fake, set_key={"error": {"code": "weird", "context": {}}})
+    page.click("#change-key")
+    page.fill("#key-input", "sk-or-secret-123")
+    page.click("#key-save")
+
+    page.wait_for_url("**/error.html?code=weird")

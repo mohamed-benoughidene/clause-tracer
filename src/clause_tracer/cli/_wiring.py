@@ -4,10 +4,12 @@ ADR 0005 keeps adapters out of the rules. `cli` builds them here and
 passes them in.
 """
 
+import dataclasses
 import io
 import sys
 import threading
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TextIO
 
@@ -15,7 +17,7 @@ from clause_tracer.cli.child_runner import read_file_in_child
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.events import EventSink
 from clause_tracer.cli.keys import terminal_passphrase, terminal_yes_no
-from clause_tracer.cli.pipeline import ai_input_classes
+from clause_tracer.cli.pipeline import production_input_classes
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.settings_file import default_data_dir, fixed_settings, settings_path
 from clause_tracer.core import AiClient, Clock, RecordId, ReviewStore, Settings
@@ -90,6 +92,28 @@ def read_line(prompt: str) -> str | None:
     return line.rstrip("\r\n")
 
 
+def live_ai_client(key: Callable[[], str]) -> AiClient:
+    """The real AI client. The key is read at each call, and a cancel ends a pause (ADR 0005).
+
+    Only `build_cli_env` gives this factory. `--saved-replies` gives its own client first,
+    so this one is never built while saved replies are given.
+    """
+
+    from clause_tracer.adapters.openrouter import OpenRouterClient
+    from clause_tracer.cli.engine import cancellable_sleep
+
+    return OpenRouterClient(key=key, sleep=cancellable_sleep)
+
+
+def build_tool_env() -> CliEnv:
+    """The env of a tool that never sends: no live client is set, so a path without a guard refuses.
+
+    The paid tools put their spend guard on this env. Without the guard, a call finds no client.
+    """
+
+    return dataclasses.replace(build_cli_env(), make_ai_client=None)
+
+
 def build_cli_env() -> CliEnv:
     """Build the command-line environment from the real system.
 
@@ -117,11 +141,11 @@ def build_cli_env() -> CliEnv:
         detector_name=IDENTITY,
         extra_steps=(),
         ai_client=None,
-        make_ai_client=None,
+        make_ai_client=live_ai_client,
         check_key=check_key,
         ask_key=terminal_passphrase,
         ask_yes_no=terminal_yes_no,
-        input_classes=ai_input_classes(),
+        input_classes=production_input_classes(),
         new_cancel_flag=CancelFlag,
         catch_ctrl_c=True,
         read_line=read_line,

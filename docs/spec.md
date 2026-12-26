@@ -577,7 +577,7 @@ The screen shows one group at a time, picked from a list on the left (owner, 15 
 | --- | --- |
 | OpenRouter key | Change key, remove key, link to the key guide. |
 | Privacy | Private mode for new reviews (on). "Send “why this matters” notes to the AI, for better explanations" (off), with a warning that notes aren't privacy-checked. Link to "What gets sent." |
-| Models | One model for every step (default), picked from one list, or one per step. Per step lists: match, extract, judge words positions, explain, sort not-covered parts, rewrite, rewrite message. Recommended tested model shown. Warning on untested choices. Jev only for match and judge. In private mode, only zero-retention models offered. |
+| Models | One model for every step (default), picked from one list, or one per step. Per step lists: match, extract, judge words positions, explain, sort not-covered parts, rewrite, rewrite message. Recommended tested model shown. Warning on untested choices. Jev only for match and judge. In private mode, only zero-retention models offered. A new installation uses Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`) as the default (owner, 26 Dec 2026). |
 | Storage | Auto-delete after 7, 30 or 90 days (default 30). Delete all reviews. Where files are kept. |
 | Notifications | "Notify when a review finishes" (on): a system notification when a review running in the background is done. |
 | Data | "Delete everything": every review, playbook, customer, setting and the key, after a confirmation that names them and says it can't be undone. |

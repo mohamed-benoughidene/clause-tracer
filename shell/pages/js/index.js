@@ -65,7 +65,21 @@
         return;
       }
       CT_LIVE.setStates(["key-error"]);
-    } catch (_) {
+    } catch (error) {
+      // Only a rejected key is the wrong-key state. A code with words says its words, and any
+      // other code opens the error page.
+      const code = error && error.code ? String(error.code) : "unknown";
+      const aiWords = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+      if (code !== "key_rejected") {
+        if (!aiWords[code]) {
+          window.location.href = "error.html?code=" + encodeURIComponent(code);
+          return;
+        }
+        CT_LIVE.setStates([]);
+        keyStatus().textContent = aiWords[code];
+        field.focus();
+        return;
+      }
       CT_LIVE.setStates(["key-error"]);
     }
     field.setAttribute("aria-invalid", "true");

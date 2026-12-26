@@ -5,7 +5,7 @@ rewrites each clause whose stored label holds a walk-away or unsure position,
 then rewrites the first one again with a short instruction.
 `... message` rewrites the message once for each tone. It is not part of the
 `clause-tracer` command. The outputs of the review are loaded with no AI client
-first, so a stale stored step refuses with `sending_closed` and spends nothing.
+first, so a stale stored step refuses with `review_outdated` and spends nothing.
 Only the rewrite calls use a second engine, opened on the env of `with_guard`.
 The tool prints ids, kinds, states and flag names only: no contract text, no AI
 text, no name and no money figure (Spec 6.2).
@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import TextIO
 
 import clause_tracer.outputs
-from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli._wiring import build_tool_env
 from clause_tracer.cli.ask_items import ask_items
 from clause_tracer.cli.commands import _detector_for, _latest_parties, sent_steps_for
 from clause_tracer.cli.engine import open_engine
@@ -44,7 +44,6 @@ from clause_tracer.cli.words import message_line
 from clause_tracer.core import (
     AiReply,
     AiRequest,
-    CallInputs,
     CancelCheck,
     ClauseId,
     Level,
@@ -68,7 +67,6 @@ from clause_tracer.outputs import (
 
 TEMPLATES_FILE = Path(clause_tracer.outputs.__file__).parent / "templates" / "message.toml"
 SHORTEN_INSTRUCTION = "Shorten it."
-REWRITE_STEPS = ("rewrite", "message_rewrite")
 
 
 class _RefusingAi:
@@ -79,7 +77,7 @@ class _RefusingAi:
     """
 
     def complete(self, request: AiRequest) -> AiReply:
-        raise CommandRefused("sending_closed", {})
+        raise CommandRefused("review_outdated", {})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -285,20 +283,6 @@ def _message_all(
         stream.write(_message_line(tone, result) + "\n")
 
 
-def _with_rewrite_inputs(env: CliEnv) -> CliEnv:
-    """The env whose store can read back the AI records of the rewrite steps.
-
-    The sent steps do not include the two rewrite prompts, so the input
-    classes of the command do not hold them. The store needs one for each
-    prompt step, or it cannot read a saved AI record.
-    """
-
-    extra = {name: CallInputs for name in REWRITE_STEPS if name not in env.input_classes}
-    if not extra:
-        return env
-    return dataclasses.replace(env, input_classes={**env.input_classes, **extra})
-
-
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -313,7 +297,7 @@ def main(
     parser.add_argument("--review", required=True)
     parser.add_argument("command", choices=("rewrite", "message"))
     args = parser.parse_args(argv)
-    chosen = _with_rewrite_inputs(env or build_cli_env())
+    chosen = env or build_tool_env()
     review_id = ReviewId(args.review)
     try:
         loaded = _load(chosen, review_id)

@@ -8,9 +8,7 @@ Effects: none.
 import dataclasses
 from decimal import Decimal
 
-from clause_tracer.cli.events import EVENT_NAMES, Event
-
-MONEY_KEYS: frozenset[str] = frozenset({"cost_usd", "known_usd", "unpriced_calls"})
+from clause_tracer.cli.events import EVENT_NAMES, MONEY_FIELDS, Event
 
 
 def serve_event(event: Event) -> dict[str, object]:
@@ -18,7 +16,7 @@ def serve_event(event: Event) -> dict[str, object]:
 
     data: dict[str, object] = {"type": "event", "event": EVENT_NAMES[type(event)]}
     for field in dataclasses.fields(event):
-        if field.name in MONEY_KEYS:
+        if field.name in MONEY_FIELDS:
             continue
         value = getattr(event, field.name)
         data[field.name] = str(value) if isinstance(value, Decimal) else value
@@ -29,7 +27,7 @@ def has_money_key(value: object) -> bool:
     """True when a dict or list, at any depth, holds one of the money keys."""
 
     if isinstance(value, dict):
-        return any(key in MONEY_KEYS or has_money_key(item) for key, item in value.items())
+        return any(key in MONEY_FIELDS or has_money_key(item) for key, item in value.items())
     if isinstance(value, list):
         return any(has_money_key(item) for item in value)
     return False

@@ -108,6 +108,37 @@
     }
   }
 
+  // Resume: the same request as Resume on Home. One click sends one request (S12D-M2-T6).
+  let resuming = false;
+
+  function showResumeError(text) {
+    const line = document.getElementById("resume-error");
+    line.textContent = text;
+    line.hidden = false;
+  }
+
+  function resume() {
+    if (resuming) return;
+    resuming = true;
+    void (async function () {
+      try {
+        const after = await window.pywebview.api.event_position();
+        await CT_BRIDGE.call("resume_review", { review_id: reviewId });
+        window.location.href = "running.html?review=" + reviewId + "&after=" + after;
+      } catch (error) {
+        resuming = false;
+        const code = error && error.code ? String(error.code) : "unknown";
+        const aiWords = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+        if (code === "no_key") showResumeError(aiWords.no_key);
+        else window.location.href = "error.html?code=" + encodeURIComponent(code);
+      }
+    })();
+  }
+
+  for (const button of document.querySelectorAll("[data-resume]")) {
+    button.addEventListener("click", resume);
+  }
+
   CT_LIVE.on("cancel", function () {
     const dialog = document.getElementById("cancel-review");
     if (dialog) dialog.showModal();

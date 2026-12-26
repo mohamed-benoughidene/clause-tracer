@@ -21,8 +21,17 @@ def test_the_guarded_env_builds_a_guarded_client(tmp_path: Path) -> None:
     assert isinstance(env.make_ai_client(lambda: "sk-or-canary"), SpendGuard)
 
 
-def test_the_plain_env_keeps_sending_closed(tmp_path: Path) -> None:
+def test_the_plain_env_has_no_live_client(tmp_path: Path) -> None:
     assert make_env(tmp_path).make_ai_client is None
+
+
+def test_the_wired_env_still_goes_through_the_spend_guard(tmp_path: Path) -> None:
+    from clause_tracer.cli._wiring import build_cli_env
+
+    env = paid.with_guard(build_cli_env(), Decimal("0.25"), SpendLedger(tmp_path / "t.json"))
+    factory = env.make_ai_client
+    assert factory is not None
+    assert isinstance(factory(lambda: "sk-or-canary"), SpendGuard)
 
 
 @pytest.mark.parametrize("bad", ["0", "-1", "abc", "nan"])

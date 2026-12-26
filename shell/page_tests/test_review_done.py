@@ -249,23 +249,7 @@ def test_no_banner_is_not_visible(page: Page, fake: Any, pages_root: Path) -> No
     assert not page.locator("#banner-playbook-changed").is_visible()
 
 
-def test_rerun_sending_closed_shows_the_line(page: Page, fake: Any, pages_root: Path) -> None:
-    _open(
-        page,
-        fake,
-        pages_root,
-        table={"rerun_review": {"error": {"code": "sending_closed", "context": {}}}},
-    )
-
-    page.click("#more")
-    page.click("#menu-rerun")
-    page.click("#rerun-yes")
-    page.wait_for_selector("#rerun-error:not([hidden])")
-    text = page.eval_on_selector("#rerun-error", "element => element.textContent")
-    assert text == ("Sending to the AI service is not open in this version. Nothing was sent.")
-
-
-def test_rerun_other_error_goes_to_the_error_page(page: Page, fake: Any, pages_root: Path) -> None:
+def test_rerun_without_a_key_shows_the_words(page: Page, fake: Any, pages_root: Path) -> None:
     _open(
         page,
         fake,
@@ -276,7 +260,25 @@ def test_rerun_other_error_goes_to_the_error_page(page: Page, fake: Any, pages_r
     page.click("#more")
     page.click("#menu-rerun")
     page.click("#rerun-yes")
-    page.wait_for_url("**/error.html?code=no_key")
+    page.wait_for_selector("#rerun-error:not([hidden])")
+    text = page.eval_on_selector("#rerun-error", "element => element.textContent")
+    assert text == (
+        "No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent."
+    )
+
+
+def test_rerun_other_error_goes_to_the_error_page(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={"rerun_review": {"error": {"code": "not_ready_to_rerun", "context": {}}}},
+    )
+
+    page.click("#more")
+    page.click("#menu-rerun")
+    page.click("#rerun-yes")
+    page.wait_for_url("**/error.html?code=not_ready_to_rerun")
 
 
 def test_all_checked_hidden_when_not_covered_is_read(

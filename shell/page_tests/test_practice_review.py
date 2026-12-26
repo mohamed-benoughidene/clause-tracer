@@ -1,4 +1,4 @@
-"""The practice review in the window, on the real engine with sending closed (S12C-M6-T3)."""
+"""The practice review in the window, on the real engine with no saved key (S12C-M6-T3)."""
 
 import sys
 from collections.abc import Iterator

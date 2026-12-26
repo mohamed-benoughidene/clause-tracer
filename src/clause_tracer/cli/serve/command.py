@@ -19,19 +19,8 @@ from clause_tracer.cli.serve.saved_replies import load_saved_replies
 from clause_tracer.cli.serve.session import Session
 from clause_tracer.cli.serve.streams import take_over_streams
 from clause_tracer.cli.settings_file import load_settings
-from clause_tracer.core import CallInputs
 
 _STRAY_PRINT = "CLAUSE_TRACER_TEST_STRAY_PRINT"
-_WRITING_STEPS = ("rewrite", "message_rewrite")
-
-
-def _with_writing_inputs(env: CliEnv) -> CliEnv:
-    """The env whose store can read back the AI records of the writing steps."""
-
-    extra = {name: CallInputs for name in _WRITING_STEPS if name not in env.input_classes}
-    if not extra:
-        return env
-    return dataclasses.replace(env, input_classes={**env.input_classes, **extra})
 
 
 def serve(
@@ -39,13 +28,13 @@ def serve(
 ) -> int:
     """Run the engine over standard input and output.
 
-    Only `--saved-replies` builds a client, and that client only replays. `--separate-keys` is
-    for a data folder of its own: its keys never touch the ones of the person's real reviews.
+    `--saved-replies` gives a client that only replays, and the engine never sends with it. Without
+    it, the engine sends with the key saved in the password store. `--separate-keys` is for a data
+    folder of its own: its keys never touch the ones of the person's real reviews.
     """
 
     protocol = take_over_streams()
     chosen = env if env is not None else build_cli_env()
-    chosen = _with_writing_inputs(chosen)
     if separate_keys:
         chosen = dataclasses.replace(chosen, password_prefix=SEPARATE_SERVICE_PREFIX)
     if saved_replies is not None:

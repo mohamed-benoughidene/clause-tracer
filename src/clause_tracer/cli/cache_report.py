@@ -12,7 +12,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli._wiring import build_tool_env
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.core import AiRecord, AiReply, ReviewId, cache_key
@@ -58,7 +58,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
     """Print the saved calls of one review, and return 0 or 2."""
 
     args = _parser().parse_args(argv)
-    chosen = env or build_cli_env()
+    chosen = env or build_tool_env()
     with open_engine(chosen) as engine:
         records = engine.store.load_records(ReviewId(args.review))
         if not any(record.reply is not None for record in records):

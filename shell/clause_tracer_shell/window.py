@@ -18,7 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Final, Literal, Protocol
 
-from clause_tracer_shell import guard
+from clause_tracer_shell import guard, late_answers
 
 START_PAGE: Final = "boot.html"
 # The window shows only the shell's own files, so WebView2 never needs the internet.
@@ -116,6 +116,10 @@ class PywebviewWindow:
         self._window.events.loaded += loaded_hook(pages_root)
         self._window.events.shown += self._mark_ready
         self._window.events.loaded += self._mark_ready
+
+    def drop_late_answers(self) -> None:
+        """Drop the error of an answer to a page that has gone (see `late_answers`)."""
+        late_answers.install(self._window)
 
     def _mark_ready(self) -> None:
         self._ready.set()

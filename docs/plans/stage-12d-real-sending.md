@@ -100,43 +100,43 @@ Read in the code and the docs on 26 Dec 2026:
 
 *With a saved key, the app and the command send a confirmed review. Nothing else sends.*
 
-- [ ] **S12D-M2-T1: only a user's action may send**
+- [x] **S12D-M2-T1: only a user's action may send**
   - **Build:** these requests may reach the AI service, and no other: `start_review`, `resume_review`, `rerun_review`, `rewrite_clause`, `edit_suggestion` and `rewrite_message`; M3 adds `write_new_clause` and `edit_new_clause`. In the command line: `send`, `resume` and `rerun`. When a request reads the saved steps of a finished review, it does so with a client that refuses. A step that is not saved any more gives the new refusal `review_outdated` (exit code USAGE), with the words of question 7. The three rewrite requests check this before their own call.
   - **Files:** `cli/serve/handlers_write.py`, `cli/refusals.py`, `cli/words.py`, `cli/paid_rewrite.py`, the pages that show a refusal, `docs/ux-copy.md`.
   - **Tests first:** one test calls every method of `methods.py` on a ready review with a client that counts, and fails when a method outside the list sends; a method that is added later and not listed fails too. A changed step version gives `review_outdated` and 0 calls for all three rewrite requests.
   - **Done when:** both tests pass, and each was seen to fail first.
   - **Rules:** Constitution T13; Spec 8.1.
   - **Depends on:** None
-- [ ] **S12D-M2-T2: a new installation has a model**
+- [x] **S12D-M2-T2: a new installation has a model**
   - **Build:** `DEFAULT_MODEL` in `cli/settings_file.py`, with the value of question 2. It is the default of the field, and an empty text in an existing file or in `set_settings` is read as it. `set_run.py` uses the same name.
   - **Files:** `cli/settings_file.py`, `cli/set_run.py`, `cli/README.md`, Spec 13 and 14.3, ADR 0010 (a dated amendment).
   - **Tests first:** no file, an empty value and a set value.
   - **Done when:** the `cli` tests pass.
   - **Rules:** ADR 0010.
   - **Depends on:** the owner's answer to question 2
-- [ ] **S12D-M2-T3: the live client**
-  - **Build:** `build_cli_env` sets `make_ai_client` to the `OpenRouterClient`, with `cancellable_sleep` and the key read at each call. `--saved-replies` still wins and never builds the live client. With no key, every sending request refuses with `no_key`. The code `sending_closed` is removed from the code, the pages, the words and the tests. The paid tools keep their spend guard.
+- [x] **S12D-M2-T3: the live client**
+  - **Build:** `build_cli_env` sets `make_ai_client` to the `OpenRouterClient`, with `cancellable_sleep` and the key read at each call. `--saved-replies` still wins and never builds the live client. With no key, `start_review`, `resume_review`, `rerun_review`, `rewrite_clause` and `rewrite_message` refuse with `no_key` and make no call. `edit_suggestion` keeps the save of the user's own words: it sends nothing, and the code checks still run (decided 26 Dec 2026, planner). The code `sending_closed` is removed from the code, the pages, the words and the tests. The paid tools keep their spend guard.
   - **Files:** `cli/_wiring.py`, `cli/commands.py`, `cli/refusals.py`, `cli/words.py`, `cli/paid.py`, `cli/paid_rewrite.py`, `cli/serve/`, `shell/pages/js/`, `tests/protocol/`, `shell/README.md`, the READMEs, `docs/ux-copy.md`, system design 6.4.
   - **Tests first:** the wired env sends through a fake transport; no key gives `no_key` and 0 calls; with saved replies the live client is never made; `git grep sending_closed` finds only old plans. The socket block of the test suite stays on, and no job of CI holds a key.
   - **Done when:** all checks pass on both systems.
   - **Rules:** Constitution S1, T13; ADR 0005.
   - **Depends on:** M1, S12D-M2-T1, S12D-M2-T2
-- [ ] **S12D-M2-T4: no cost on the screen of the command line**
+- [x] **S12D-M2-T4: no cost on the screen of the command line**
   - **Build:** the events that the command line writes to standard error carry none of the `MONEY_KEYS`. The log file keeps them ([stage 9, question 40](stage-09-openrouter-and-first-run.md#6-open-questions)).
   - **Files:** `cli/events.py`, `cli/engine.py`, their tests.
   - **Tests first:** a call with a cost: standard error holds no money key, the log holds it.
   - **Done when:** the `cli` tests pass, and the line is gone from the [one list](README.md#open-questions-gaps-and-known-limits).
   - **Rules:** Constitution T13.
   - **Depends on:** None
-- [ ] **S12D-M2-T5: the script error about `next_events`**
+- [x] **S12D-M2-T5: the script error about `next_events`**
   - **Build:** first a test that changes the page while an answer of `next_events` is on its way, and shows the `JavascriptException`. Then the fix: a late answer for a page that is gone is dropped, with no line in the log. If the test cannot show the error in half a day, stop and tell the planner.
   - **Files:** `shell/clause_tracer_shell/api.py`, `shell/pages/js/bridge.js`, the window tests.
   - **Tests first:** as above; no event is lost for the page that comes after.
   - **Done when:** the `window` job passes and its log holds no `JavascriptException`.
   - **Rules:** Constitution T6.
   - **Depends on:** None
-- [ ] **S12D-M2-T6: a real answer is slow, and a real call can fail**
-  - **Build:** the window waits up to 600 seconds for `rewrite_clause`, `edit_suggestion`, `rewrite_message`, and later `write_new_clause` and `edit_new_clause` (`REWRITE_SECONDS` in `client.py`); the other requests keep 120. Closing a rewrite dialog while it waits sends `cancel` for that review, and a late answer is dropped. While it waits, the dialog shows its waiting state and stays usable. The codes of question 7 (d) show their words inside the dialog, and the typed instruction stays. For Send, Resume and Re-run, `no_key` shows its words on the page. Any other code opens the error page, as today. On the key page, `network_unavailable` and `model_timeout` show the words of (d), not "wrong key".
+- [x] **S12D-M2-T6: a real answer is slow, and a real call can fail**
+  - **Build:** the window waits up to 600 seconds for `rewrite_clause`, `edit_suggestion`, `rewrite_message`, and later `write_new_clause` and `edit_new_clause` (`REWRITE_SECONDS` in `client.py`); the other requests keep 120. Closing a rewrite dialog while it waits sends `cancel` for that review, and a late answer is dropped. While it waits, the dialog shows its waiting state and stays usable. The codes of question 7 (d) show their words inside the dialog, and the typed instruction stays. For Send, Resume and Re-run, `no_key` shows its words on the page. Any other code opens the error page, as today. On the key page and in Settings, a code with words shows its words, `rate_limited` included, and only `key_rejected` shows the wrong-key state. Any other code opens the error page (decided 26 Dec 2026, planner). While a rewrite call waits, the dialog shows "Checking the rewrite." (ux-copy, "Waiting for a rewrite"), and the line goes when the call ends or the dialog closes.
   - **Files:** `shell/clause_tracer_shell/client.py`, `api.py`, `shell/pages/js/output.js`, `review.js`, `privacy-check.js`, `running.js`, `index.js`, `words.js`, `shell/page_tests/`, `docs/ux-copy.md`.
   - **Tests first:** with a client that waits, an answer after the old limit still arrives (the limit is passed in, so the test takes under a second); closing the dialog sends one `cancel`, and no new try starts after it; each code of (d) shows its words, and the instruction is still there.
   - **Done when:** the shell and page tests pass.
@@ -273,13 +273,22 @@ The words of question 7 (e) and (f):
 | --- | --- | --- |
 | 26 Dec 2026 | S12D-M1-T2 refuses with `not_a_draft`, not `not_interrupted`, for a status that is not allowed. S12D-M1-T4: `step_modes` takes the names of the run's steps as `steps`. | The words of `not_interrupted` speak of resuming, and `not_a_draft` says the review was already sent, as the command line does. The rule of T4 that leaves out the other names needs the list of the run's steps, which the signature did not have. |
 | 26 Dec 2026 | S12D-M1-T4 and T5: a stage with steps in both modes gives the banner “Private mode: On for some steps, off for others”, and a stage that is all on or all off gives the “Mixed” words. The Mixed banner can stand beside the playbook-changed banner. | The rule of the banner must show a split inside one stage, which the first build did not show. The owner's report words are the one wording for that case. The two banners are shown together, as the plan says. |
+| 26 Dec 2026 | Extra task R (S12D-M2-T6): the Resume button of `running.html` sends `resume_review` in all five stopped states, as the Resume of Home does; the note of part 9 is removed. | Part 9 asked for this before sending opens. A Resume that only opened Home did not resume the review. |
+| 26 Dec 2026 | S12D-M2-T3: `build_cli_env` sets the live client (`live_ai_client` in `_wiring.py`). The refusal `sending_closed` is removed from the code, the words, the exit codes, the ux-copy table and the pages. `require_ai` refuses with `no_key` when there is no client or no saved key. Expected values changed, each named: `test_start_with_no_client_is_sending_closed`, `test_refused_rerun_does_not_reset_the_checks`, `test_rewrite_without_a_client_is_sending_closed` and `test_rewrite_message_without_a_client_is_sending_closed` (now `..._is_no_key`, expect `no_key`); `test_send_with_a_stored_key_but_no_client_is_no_key`, `test_resume_without_a_client_is_no_key`, `test_send_without_an_ai_client_is_no_key_and_keeps_the_status`; `test_refusal_exit_codes` loses the `sending_closed` row; protocol contract tests now expect `no_key` (names changed); `test_rerun_without_a_key_shows_the_words` expects the `no_key` words; `test_rerun_other_error_goes_to_the_error_page` uses `not_ready_to_rerun` as its input, since `no_key` has words now; `test_the_plain_env_has_no_live_client` (renamed). | Plan S12D-M2-T3 ("Build"): the window and the command send with the saved key. A missing client and a missing key give one word, `no_key`. |
+| 26 Dec 2026 | S12D-M2-T3 (test): `--saved-replies` never builds the live client, tested with a factory that raises; the live client sends through a fake transport; no key means no request. | Plan T3 tests. |
 
 ## 9. Notes for the next stage
 
-- Resume on `running.html` is a link to Home (`home.html`). It does not resume the review. It is fixed in M2, before sending opens, for all five stopped states (wrong key, no credit, no internet, rate limit, no private model).
+None.
 
 ## 10. Deviations from the plan
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 26 Dec 2026 | S12D-M2-T5 | The fix is a wrapper of the window's `evaluate_js` (`shell/clause_tracer_shell/late_answers.py`), not a change of `api.py` or `bridge.js`. It drops only the `JavascriptException` of an answer whose page has gone; every other error still raises. A window test shows the error without the wrapper and none with it. | pywebview gives the answer back after `next_events` has returned, so its return value cannot stop the error. | None. |
+| 26 Dec 2026 | S12D-M2-T1 | The stale-step tests make a step stale by changing its prompt version and the model. A model change alone reuses the finished outputs, by design (section 4). | The test needs a step that is really stale. | None. |
+| 26 Dec 2026 | S12D-M2-T6 | `edit_suggestion` saves the typed wording when there is no key or the call fails. The code checks still run, but the AI check is skipped. | Decided by the planner: the user's own words must not be lost, and nothing is sent. | Decided: keeps the save, sends nothing. |
+| 26 Dec 2026 | S12D-M2-T6 | The key page and Settings showed the wrong-key state for any code without words, such as `rate_limited`. | Decided by the planner: only `key_rejected` is a wrong key. | Decided and built: a code with words shows its words, any other code opens the error page. |
+| 26 Dec 2026 | S12D-M2-T3 | `require_ai` gives `no_key` also when a key is saved but the engine has no client. The words then say "No OpenRouter key is saved yet", which is wrong. | Only a test env with no client can reach this case: `build_cli_env` always sets the factory. | None in the product. The tests with a plain env accept `no_key`. |
+| 26 Dec 2026 | S12D-M2-T6 | The waiting state of a rewrite dialog had no words in the plan or in `docs/ux-copy.md`. | Decided by the planner: "Checking the rewrite." on both dialogs, only while the call waits. | Decided and built; in ux-copy. |
+| 26 Dec 2026 | S12D-M2-T3 | `check_key` and `set_key` (OpenRouter key check, not an AI step) are not in the stale-step guard. | They are not AI steps. | None. |

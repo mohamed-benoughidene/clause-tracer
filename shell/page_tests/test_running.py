@@ -49,6 +49,27 @@ def _state_on(page: Page, name: str) -> None:
     page.wait_for_selector(f'[data-state~="{name}"].on')
 
 
+def _record(page: Page) -> list[dict[str, Any]]:
+    """Every request the page makes, and it keeps them after the page moves on."""
+    records: list[dict[str, Any]] = []
+    # A name of its own: fake_api.js also calls window.__record with the method name only.
+    page.expose_function(
+        "__record_call",
+        lambda method, params=None: records.append({"method": method, "params": params}),
+    )
+    page.evaluate(
+        """() => {
+            const api = window.pywebview.api;
+            const start = api.call;
+            api.call = (method, params) => {
+                window.__record_call(method, params);
+                return start(method, params);
+            };
+        }"""
+    )
+    return records
+
+
 def test_steps_advance_the_pie(page: Page, fake: Any, pages_root: Path) -> None:
     events = [
         _event(1, "step_started", step="read", index=1, total=4),
@@ -300,4 +321,84 @@ def test_turn_private_mode_off_calls_the_engine_and_keeps_resume(
     assert sent[0]["params"] == {"review_id": REVIEW_ID, "private_mode": "off"}
     assert page.is_hidden("#private-off-open")
     assert page.is_visible("#footer-private-off")
-    assert page.is_visible('[data-state~="no-private-model"].on a[href="home.html"]')
+    assert page.is_visible('[data-state~="no-private-model"].on [data-resume]')
+
+
+_STOPPED = [
+    ("invalid_api_key", "wrong-key"),
+    ("no_credit", "no-credit"),
+    ("network_unavailable", "no-internet"),
+    ("no_private_model", "no-private-model"),
+    ("rate_limited", "rate-limit-no-wait"),
+]
+
+
+@pytest.mark.parametrize("code,state", _STOPPED)
+def test_resume_sends_one_request_in_each_stopped_state(
+    page: Page, fake: Any, pages_root: Path, code: str, state: str
+) -> None:
+    _open(page, fake, [_event(1, "review_failed", code=code, step="judge", index=3)], pages_root)
+    _state_on(page, state)
+    assert page.is_hidden("#resume-error")
+    records = _record(page)
+    assert records == []
+
+    with page.expect_navigation():
+        page.click(f'.stage[data-state~="{state}"] [data-resume]')
+
+    assert [call["method"] for call in records] == ["resume_review"]
+    assert records[0]["params"] == {"review_id": REVIEW_ID}
+
+
+def test_a_double_click_on_resume_sends_one_request(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [_event(1, "review_failed", code="no_credit", step="judge", index=3)]
+    _open(page, fake, events, pages_root)
+    _state_on(page, "no-credit")
+    records = _record(page)
+
+    with page.expect_navigation():
+        page.dblclick('.stage[data-state~="no-credit"] [data-resume]')
+
+    assert [call["method"] for call in records] == ["resume_review"]
+
+
+def test_resume_with_no_key_shows_the_words_on_the_page(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"resume_review": {"error": {"code": "no_key", "context": {}}}}
+    _open(
+        page,
+        fake,
+        [_event(1, "review_failed", code="invalid_api_key", step="judge", index=3)],
+        pages_root,
+        table=table,
+    )
+    _state_on(page, "wrong-key")
+
+    page.click('.stage[data-state~="wrong-key"] [data-resume]')
+    page.wait_for_selector("#resume-error:not([hidden])")
+
+    assert page.inner_text("#resume-error") == (
+        "No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent."
+    )
+    assert "running.html" in page.url
+
+
+def test_resume_with_another_code_opens_the_error_page(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"resume_review": {"error": {"code": "not_interrupted", "context": {}}}}
+    _open(
+        page,
+        fake,
+        [_event(1, "review_failed", code="invalid_api_key", step="judge", index=3)],
+        pages_root,
+        table=table,
+    )
+    _state_on(page, "wrong-key")
+
+    page.click('.stage[data-state~="wrong-key"] [data-resume]')
+
+    page.wait_for_url("**/error.html?code=not_interrupted")

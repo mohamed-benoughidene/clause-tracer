@@ -122,7 +122,7 @@ class FakeEngine:
                 )
                 return
             if not self._saved_replies:
-                self._fail(request_id, {"code": "sending_closed", "context": {}})
+                self._fail(request_id, {"code": "no_key", "context": {}})
                 return
             if method == "resume_review" and self._statuses.get(review_id) != "interrupted":
                 self._fail(request_id, {"code": "not_interrupted", "context": {"id": review_id}})
@@ -550,7 +550,7 @@ class FakeEngine:
             if message.method in ("rewrite_clause", "edit_suggestion"):
                 closed = message.method == "rewrite_clause" and not self._saved_replies
                 if closed:
-                    self._fail(message.id, {"code": "sending_closed", "context": {}})
+                    self._fail(message.id, {"code": "no_key", "context": {}})
                     continue
                 self._write(
                     {

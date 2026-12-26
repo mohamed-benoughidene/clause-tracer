@@ -127,11 +127,29 @@ def write_failure(error: str, close: Callable[[], None] | None = None) -> None:
             close()
 
 
+def record_thread_errors() -> list[str]:
+    """Keep every error that a thread raises, so the result can name a late answer that failed.
+
+    The window answers each bridge call from a thread of its own. When the page changed
+    while the answer was on its way, that thread raised, and nothing else showed it.
+    """
+    errors: list[str] = []
+    report = threading.excepthook
+
+    def record(args: threading.ExceptHookArgs) -> None:
+        errors.append(f"{args.exc_type.__name__}: {args.exc_value}")
+        report(args)
+
+    threading.excepthook = record
+    return errors
+
+
 def run(
     api: Api,
     *,
     url: Callable[[], str] | None = None,
     close: Callable[[], None] | None = None,
+    thread_errors: list[str] | None = None,
 ) -> None:
     """Run the journey, write the result, and close the window."""
     out = Path(os.environ["CT_SHELL_SELFTEST_OUT"])
@@ -143,6 +161,8 @@ def run(
     except Exception as error:
         result = {"ok": False, "error": str(error)}
     finally:
+        if thread_errors is not None:
+            result["thread_errors"] = list(thread_errors)
         out.write_bytes(json.dumps(result).encode("utf-8"))
         if close is not None:
             close()

@@ -280,17 +280,25 @@ def test_confirm_stale_rereads_the_list(page: Page, fake: Any) -> None:
     assert "The list changed while you were looking at it." in page.inner_text("#refusals")
 
 
-def test_start_refused_with_sending_closed_shows_the_words(page: Page, fake: Any) -> None:
-    refusal = {"error": {"code": "sending_closed", "context": {}}}
+def test_start_refused_with_no_key_shows_the_words(page: Page, fake: Any) -> None:
+    refusal = {"error": {"code": "no_key", "context": {}}}
     _open(page, fake, _table(start_review=refusal))
     page.click('[data-act="start"]')
     _wait_call(page, "start_review")
 
     assert (
-        "Sending to the AI service is not open in this version. Nothing was sent."
+        "No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent."
         in page.inner_text("#refusals")
     )
     assert "privacy-check.html" in page.url
+
+
+def test_start_with_another_code_opens_the_error_page(page: Page, fake: Any) -> None:
+    refusal = {"error": {"code": "network_unavailable", "context": {}}}
+    _open(page, fake, _table(start_review=refusal))
+    page.click('[data-act="start"]')
+
+    page.wait_for_url("**/error.html?code=network_unavailable")
 
 
 def test_replace_waits_for_the_words_and_the_kind(page: Page, fake: Any) -> None:

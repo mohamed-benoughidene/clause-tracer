@@ -47,7 +47,7 @@ def _draft(running: Running, tmp_path: Path) -> str:
     return review_id
 
 
-def test_rewrite_without_replies_is_sending_closed(launcher: Launcher, tmp_path: Path) -> None:
+def test_rewrite_without_replies_is_no_key(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path)
     try:
         review_id = _draft(running, tmp_path)
@@ -57,7 +57,7 @@ def test_rewrite_without_replies_is_sending_closed(launcher: Launcher, tmp_path:
             "rewrite_clause",
             {"review_id": review_id, "clause_id": "1", "instruction": "Make it shorter."},
         )
-        assert response["error"]["code"] == "sending_closed"  # type: ignore[index]
+        assert response["error"]["code"] == "no_key"  # type: ignore[index]
     finally:
         running.stop()
 

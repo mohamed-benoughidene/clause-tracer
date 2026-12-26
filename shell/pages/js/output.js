@@ -1,8 +1,6 @@
 // Output: the message, its ask list, the names and the tone.
 (function () {
   const REVIEW_ID = /^[0-9a-f]{32}$/;
-  const SENDING_CLOSED =
-    "Sending to the AI service is not open in this version. Nothing was sent.";
   const reviewId = new URLSearchParams(window.location.search).get("review");
   const state = {
     view: {},
@@ -16,6 +14,9 @@
     reviewName: "",
     // The items the user confirmed while the Rewrite dialog is open.
     confirmed: [],
+    // The rewrite that the dialog waits for, and whether it waits; a closed dialog drops its answer.
+    rewriteRun: 0,
+    rewriteWaiting: false,
   };
 
   function byId(id) {
@@ -221,14 +222,34 @@
     return null;
   }
 
+  // The words of a code that the dialog shows in place (question 7 (a) and (d)); null for other codes.
+  function dialogWords(code) {
+    const table = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+    return Object.prototype.hasOwnProperty.call(table, code) ? table[code] : null;
+  }
+
+  // Closing the dialog while the call waits sends one cancel. The run counter drops the late answer.
+  // The run counter makes the late answer stale, so the finally block does not clear the line:
+  // the line is cleared here.
+  function closeRewriteDialog() {
+    if (!state.rewriteWaiting) return;
+    state.rewriteWaiting = false;
+    state.rewriteRun += 1;
+    setState("checking", false);
+    call("cancel", { review_id: reviewId }).catch(() => {});
+  }
+
   async function rewriteWithAi(confirmed = []) {
     clearRewrite();
     setState("checking", true);
+    const run = state.rewriteRun + 1;
+    state.rewriteRun = run;
+    state.rewriteWaiting = true;
     try {
       const params = { review_id: reviewId };
       if (confirmed.length) params.confirmed = confirmed;
       const answer = await call("rewrite_message", params);
-      if (!answer) return;
+      if (run !== state.rewriteRun || !answer) return;
       if (answer.result === "rewritten") {
         byId("rewrite-before").textContent = String(answer.before == null ? "" : answer.before);
         byId("rewrite-after").textContent = String(answer.after == null ? "" : answer.after);
@@ -247,11 +268,16 @@
         byId("rewrite-new").hidden = false;
       }
     } catch (error) {
-      if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
-      else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
-      else goToError(error && error.code ? error.code : "unknown");
+      if (run !== state.rewriteRun) return;
+      const code = error && error.code ? error.code : "unknown";
+      const words = dialogWords(code);
+      if (words !== null) showRewriteError(words);
+      else goToError(code);
     } finally {
-      setState("checking", false);
+      if (run === state.rewriteRun) {
+        state.rewriteWaiting = false;
+        setState("checking", false);
+      }
     }
   }
 
@@ -422,6 +448,7 @@
     byId("rewrite-use").addEventListener("click", () => {
       void useRewrite();
     });
+    byId("rewrite-ai-dialog").addEventListener("close", closeRewriteDialog);
     for (const button of document.querySelectorAll("[data-report]")) {
       button.addEventListener("click", () => {
         setFormat(button.dataset.report);

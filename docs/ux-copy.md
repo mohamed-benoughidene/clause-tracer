@@ -724,10 +724,29 @@ The command line prints one line per error or warning: these words, then the cod
 | `key_rejected` | Exit 4, OpenRouter answered that the key is wrong | [service] turned down the key. Run `clause-tracer key set` to save a new one. |
 | `key_not_checked` | Exit 4, no answer from OpenRouter | Clause Tracer could not reach [service] to check the key. Check your connection, then run `clause-tracer key check` again. |
 | `no_key` | Exit 2, `send`, `resume` or `rerun` with no saved key | No [service] key is saved yet. Run `clause-tracer key set`, then run this command again. |
-| `sending_closed` | Exit 2, until the owner opens sending | Sending to the AI service is not open in this version. Nothing was sent. |
+| `review_outdated` | Exit 2, a rewrite or message rewrite when a saved step of the review is not saved any more | The saved results of this review can't be used for a rewrite any more. Run the review again first. Nothing was sent. |
 | `practice_no_ai` | Exit 2. The practice review has ready-made results | The practice review never uses the AI service. Nothing was sent. Start a real review to use it. |
 | `private_off_ask` | Prompt of `privacy --private-mode off` | Turn private mode off for this review? The contract goes to AI models that may keep it. Names and addresses are still replaced. Type yes to turn it off: |
 | `private_is_on` | Output of `privacy --private-mode`, no code | Private mode is on for review [id]. |
+
+**Waiting for a rewrite.** While a rewrite call waits, the rewrite dialog on the review page and the "Rewrite with AI" dialog on the output page show this line, and no other. It goes when the call ends or the dialog closes.
+
+| Where | Words |
+| --- | --- |
+| Rewrite dialog on the review page, and "Rewrite with AI" on the output page | Checking the rewrite. |
+
+**Failed AI calls, in a dialog or on a page.** The words of each code below show in the rewrite dialogs (inside the dialog, with the typed instruction kept) and, for `no_key`, on the Send, Resume and Re-run screens. Any other code of those requests opens the error page. On the key page, `network_unavailable` and `model_timeout` show their words, not the words of a wrong key.
+
+| Code | Words |
+| --- | --- |
+| `no_key` | No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent. |
+| `invalid_api_key` | OpenRouter didn't accept the key. Check it in Settings, then try again. |
+| `no_credit` | Your OpenRouter credit ran out, or your key's limit is reached. Add credit or raise the limit, then try again. |
+| `network_unavailable` | The AI service can't be reached. Check your internet connection, then try again. |
+| `model_timeout` | The AI service took too long to answer. Try again. |
+| `rate_limited` | The AI service is busy. Try again in a minute. |
+| `no_private_model` | No private-mode model is available right now. Try again later. |
+
 | `private_is_off` | Output of `privacy --private-mode`, no code | Private mode is off for review [id]. The contract goes to AI models that may keep it. Names and addresses are still replaced. |
 | `list_row` | Output of `list`, no code, standard output is a terminal | Review [id]: [name], [status], last changed [date] |
 | `list_row` `hidden` | Output of `list`, no code, standard output isn’t a terminal | Review [id]: [status], last changed [date] |

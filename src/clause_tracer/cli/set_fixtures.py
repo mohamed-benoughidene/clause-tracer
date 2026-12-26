@@ -19,7 +19,7 @@ from clause_tracer.adapters.openrouter import reply_is_cut_off
 from clause_tracer.adapters.storage.codec import decode
 from clause_tracer.checking.replies import ClausePassReply
 from clause_tracer.checking.reply_parser import ReplyRefused, parse_reply
-from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli._wiring import build_tool_env
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.set_files import call_key_of, redaction_kind
@@ -220,7 +220,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
     count_only: bool = args.count_only
     if out is None and not count_only:
         return 2
-    chosen = env or build_cli_env()
+    chosen = env or build_tool_env()
     with open_engine(chosen) as engine:
         return _run(
             engine.store,

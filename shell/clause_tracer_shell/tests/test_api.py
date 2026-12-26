@@ -6,7 +6,7 @@ from typing import cast
 import pytest
 
 from clause_tracer_shell.api import Api, Dialogs, Opener
-from clause_tracer_shell.client import EngineClient, EngineError
+from clause_tracer_shell.client import REQUEST_SECONDS, REWRITE_SECONDS, EngineClient, EngineError
 from clause_tracer_shell.wire import MAX_LINE_BYTES, encode_request
 
 
@@ -21,6 +21,9 @@ class FakeClient:
         self.result: Mapping[str, object] = result or {}
         self.error = error
         self.calls: list[tuple[str, Mapping[str, object]]] = []
+        self.timeouts: list[float] = []
+        # How long the engine takes to answer; a call that times out first raises.
+        self.delay = 0.0
         self.after: int | None = None
         self.timeout: float | None = None
         self.events: tuple[list[Mapping[str, object]], int] = ([], 0)
@@ -37,6 +40,9 @@ class FakeClient:
         timeout: float = 120.0,
     ) -> Mapping[str, object]:
         self.calls.append((method, params))
+        self.timeouts.append(timeout)
+        if self.delay > timeout:
+            raise EngineError("timeout", {})
         if self.error is not None:
             raise self.error
         return self.result
@@ -80,13 +86,41 @@ def _api(
     dialogs: FakeDialogs | None = None,
     opener: FakeOpener | None = None,
     poll_seconds: float = 25.0,
+    short_seconds: float = REQUEST_SECONDS,
+    long_seconds: float = REWRITE_SECONDS,
 ) -> Api:
     return Api(
         cast(EngineClient, client),
         cast(Dialogs, dialogs or FakeDialogs()),
         cast(Opener, opener or FakeOpener()),
         poll_seconds=poll_seconds,
+        short_seconds=short_seconds,
+        long_seconds=long_seconds,
     )
+
+
+def test_a_rewrite_waits_the_long_limit_and_the_other_requests_the_short_one() -> None:
+    client = FakeClient(result={})
+    api = _api(client)
+    api.call("rewrite_clause", {"review_id": "r", "clause_id": "5.5"})
+    api.call("rewrite_message", {"review_id": "r"})
+    api.call("edit_suggestion", {"review_id": "r", "clause_id": "5.5", "text": "x"})
+    api.call("start_review", {"review_id": "r"})
+    api.call("get_review", {"review_id": "r"})
+    assert client.timeouts == [REWRITE_SECONDS, REWRITE_SECONDS, REWRITE_SECONDS, 120.0, 120.0]
+
+
+def test_a_slow_rewrite_answer_arrives_after_the_short_limit() -> None:
+    # The limits are passed in, so the test takes under a second: 0.2 s answers beat 0.1 s
+    # for a rewrite (long limit 0.5 s), and lose for any other request (short limit 0.1 s).
+    client = FakeClient(result={"result": "rewritten"})
+    client.delay = 0.2
+    api = _api(client, short_seconds=0.1, long_seconds=0.5)
+    assert api.call("rewrite_clause", {"review_id": "r", "clause_id": "5.5"}) == {
+        "ok": True,
+        "result": {"result": "rewritten"},
+    }
+    assert api.call("get_review", {"review_id": "r"})["ok"] is False
 
 
 def test_call_forwards_and_wraps() -> None:

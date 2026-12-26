@@ -44,6 +44,43 @@ def test_cost_is_written_as_text() -> None:
     assert '"cost_usd":null' in event_json(unpriced)
 
 
+def test_the_terminal_gets_no_money_and_the_log_keeps_it() -> None:
+    priced = CallFinished(
+        review_id=ReviewId("review-1"),
+        step="echo",
+        attempt=1,
+        cost_usd=Decimal("0.0010"),
+        input_tokens=10,
+        cached_input_tokens=0,
+        output_tokens=5,
+    )
+    stream = io.StringIO()
+    stream_sink(stream)(priced)
+    line = stream.getvalue()
+    for money in ("cost_usd", "known_usd", "unpriced_calls"):
+        assert money not in line
+    assert '"input_tokens":10' in line
+    assert '"cost_usd":"0.0010"' in event_json(priced)
+
+
+def test_the_terminal_gets_no_money_on_a_failed_review() -> None:
+    failed = ReviewFailed(
+        review_id=ReviewId("review-1"),
+        code="model_timeout",
+        step="echo",
+        index=1,
+        known_usd=Decimal("0.02"),
+        unpriced_calls=1,
+    )
+    stream = io.StringIO()
+    stream_sink(stream)(failed)
+    line = stream.getvalue()
+    assert "known_usd" not in line
+    assert "unpriced_calls" not in line
+    assert '"code":"model_timeout"' in line
+    assert '"known_usd":"0.02"' in event_json(failed)
+
+
 def test_review_ready_line() -> None:
     event = ReviewReady(review_id=ReviewId("r"))
     assert event_json(event) == '{"event":"review_ready","review_id":"r"}'

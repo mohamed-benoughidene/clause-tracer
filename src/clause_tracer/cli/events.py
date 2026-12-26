@@ -71,6 +71,9 @@ class ReviewFailed:
 Event = StepStarted | CallFinished | StepFinished | ReviewReady | ReviewInterrupted | ReviewFailed
 EventSink = Callable[[Event], None]
 
+# The fields that hold money. The log keeps them; standard error does not (S12D-M2-T4).
+MONEY_FIELDS: frozenset[str] = frozenset({"cost_usd", "known_usd", "unpriced_calls"})
+
 EVENT_NAMES: Mapping[type, str] = MappingProxyType(
     {
         StepStarted: "step_started",
@@ -83,11 +86,16 @@ EVENT_NAMES: Mapping[type, str] = MappingProxyType(
 )
 
 
-def event_json(event: Event) -> str:
-    """One event as one line of sorted JSON; a Decimal keeps its exact text."""
+def event_json(event: Event, *, money: bool = True) -> str:
+    """One event as one line of sorted JSON; a Decimal keeps its exact text.
+
+    With `money=False` the money fields are left out.
+    """
 
     data: dict[str, object] = {"event": EVENT_NAMES[type(event)]}
     for field in dataclasses.fields(event):
+        if not money and field.name in MONEY_FIELDS:
+            continue
         value = getattr(event, field.name)
         data[field.name] = str(value) if isinstance(value, Decimal) else value
     return json.dumps(
@@ -96,10 +104,10 @@ def event_json(event: Event) -> str:
 
 
 def stream_sink(stream: TextIO) -> EventSink:
-    """A sink that writes each event to one stream and flushes it."""
+    """A sink that writes each event to one stream, with no money, and flushes it."""
 
     def sink(event: Event) -> None:
-        stream.write(event_json(event) + "\n")
+        stream.write(event_json(event, money=False) + "\n")
         stream.flush()
 
     return sink

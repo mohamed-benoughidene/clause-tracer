@@ -11,7 +11,7 @@ import sys
 from collections.abc import Sequence
 
 from clause_tracer.adapters.storage.codec import decode
-from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli._wiring import build_tool_env
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.labelling import label_inputs
@@ -103,7 +103,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
     parser.add_argument("--clean", required=True, metavar="ID")
     parser.add_argument("--planted", required=True, metavar="ID")
     args = parser.parse_args(argv)
-    chosen = env or build_cli_env()
+    chosen = env or build_tool_env()
     with open_engine(chosen) as engine:
         clean = stored_labels(engine.store, ReviewId(args.clean))
         planted = stored_labels(engine.store, ReviewId(args.planted))

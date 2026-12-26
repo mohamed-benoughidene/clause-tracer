@@ -1020,9 +1020,9 @@ def sent_steps_for(env: CliEnv, engine: Engine, row: ReviewRow) -> Sequence[Step
 def require_ai(env: CliEnv, engine: Engine) -> None:
     """Refuse, in words, when the AI service cannot be used."""
 
-    if engine.deps.ai_client is None:
-        raise CommandRefused("sending_closed", {})
-    if env.ai_client is None and stored_key(engine.opened) is None:
+    no_client = engine.deps.ai_client is None
+    no_saved_key = env.ai_client is None and stored_key(engine.opened) is None
+    if no_client or no_saved_key:
         raise CommandRefused("no_key", {})
 
 

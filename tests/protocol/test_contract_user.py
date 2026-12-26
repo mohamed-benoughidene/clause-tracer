@@ -156,7 +156,7 @@ def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None
         running.stop()
 
 
-def test_the_practice_review_opens_with_sending_closed(launcher: Launcher, tmp_path: Path) -> None:
+def test_the_practice_review_opens_without_a_key(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path)
     try:
         _hello(running)

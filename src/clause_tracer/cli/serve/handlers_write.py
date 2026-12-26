@@ -87,6 +87,9 @@ _MAX_SUGGESTION = 20_000
 _MAX_MESSAGE = 50_000
 TEMPLATES_FILE = Path(clause_tracer.outputs.__file__).parent / "templates" / "message.toml"
 _UNSET: object = object()
+MessageRewriteOutcome = (
+    MessageRewritten | MessageNotAllowed | MessageRewriteFailed | GateNeedsConfirmation
+)
 
 
 def _to_json(value: object) -> object:
@@ -106,18 +109,23 @@ class _Gathered:
     parties: tuple[Party, ...]
 
 
-class _ClosedClient:
-    """Stands in for the AI service while it cannot be used: the saved steps need no call."""
+class _SavedOnlyClient:
+    """Stands in for the AI service while the saved steps are read.
+
+    A saved step needs no call. A step that is not saved any more would need one,
+    so this refuses it: the review was changed since its last run, and a rewrite
+    must not send it again (Spec 8.1).
+    """
 
     def complete(self, request: AiRequest) -> AiReply:
-        raise CommandRefused("sending_closed", {})
+        raise CommandRefused("review_outdated", {})
 
 
 def _gather(context: Context, review_id: ReviewId) -> _Gathered:
     engine = context.engine
-    if engine.deps.ai_client is None:
-        deps = dataclasses.replace(engine.deps, ai_client=_ClosedClient())
-        engine = dataclasses.replace(engine, deps=deps)
+    # Always the refusing client, even when a live client is wired: a rewrite never sends a step.
+    deps = dataclasses.replace(engine.deps, ai_client=_SavedOnlyClient())
+    engine = dataclasses.replace(engine, deps=deps)
     store = engine.store
     row = store.load_review(review_id)
     if row is None:
@@ -207,8 +215,9 @@ def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[st
     _refuse_while_running(context, review_id)
     refuse_practice(review_id)
     require_ai(context.env, context.engine)
-    gathered = _gather(context, review_id)
+    # The flag is held before the saved steps are read, so a cancel that comes early is not lost.
     with _cancellable(context, review_id) as flag:
+        gathered = _gather(context, review_id)
         result = rewrite_with_ai(
             review_id=review_id,
             clause_id=clause_id,
@@ -245,6 +254,18 @@ def edit_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[s
         raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
     confirmed = _confirmed(params)
     _refuse_while_running(context, review_id)
+    with _cancellable(context, review_id) as flag:
+        return _check_typed_wording(context, review_id, clause_id, text, confirmed, flag)
+
+
+def _check_typed_wording(
+    context: Context,
+    review_id: ReviewId,
+    clause_id: ClauseId,
+    text: str,
+    confirmed: frozenset[str],
+    flag: CancelFlag,
+) -> Mapping[str, object]:
     gathered = _gather(context, review_id)
     pending = context.session.pending_suggestion
     known = [
@@ -264,25 +285,24 @@ def edit_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[s
         return {"result": "not_allowed", "reason": typed.reason.value}
     if typed.state is not SuggestionState.NOT_RECHECKED:
         return _keep_pending(context, SuggestionSaved(suggestion=typed))
-    with _cancellable(context, review_id) as flag:
-        check = partial(
-            check_wording,
-            typed,
-            outputs=gathered.outputs,
-            playbook=gathered.parts.playbook,
-            matches=gathered.matches,
-            parties=gathered.parties,
-            deps=context.engine.deps,
-            detector=_detector_for(context.env, context.engine, review_id),
-            cancel=flag,
-            confirmed=confirmed,
-        )
-        try:
-            can_ask = ai_is_ready(context.env, context.engine) and not is_practice(review_id)
-            result = check(ask=can_ask)
-        except ModelServiceError:
-            # The user typed this wording, so a failed call must not lose it.
-            result = check(ask=False)
+    check = partial(
+        check_wording,
+        typed,
+        outputs=gathered.outputs,
+        playbook=gathered.parts.playbook,
+        matches=gathered.matches,
+        parties=gathered.parties,
+        deps=context.engine.deps,
+        detector=_detector_for(context.env, context.engine, review_id),
+        cancel=flag,
+        confirmed=confirmed,
+    )
+    try:
+        can_ask = ai_is_ready(context.env, context.engine) and not is_practice(review_id)
+        result = check(ask=can_ask)
+    except ModelServiceError:
+        # The user typed this wording, so a failed call must not lose it.
+        result = check(ask=False)
     return _keep_pending(context, result)
 
 
@@ -533,10 +553,30 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
         raise ReviewRunning(review_id)
     refuse_practice(review_id)
     require_ai(context.env, context.engine)
-    gathered = _gather(context, review_id)
+    with _cancellable(context, review_id) as flag:
+        gathered = _gather(context, review_id)
+        result = _rewrite_message_once(context, review_id, gathered, _confirmed(params), flag)
+    if isinstance(result, MessageRewritten):
+        context.session.pending_message = result.state
+        return {"result": "rewritten", "before": result.before, "after": result.after}
+    context.session.pending_message = None
+    if isinstance(result, MessageNotAllowed):
+        return {"result": "not_allowed", "reason": result.reason.value}
+    if isinstance(result, MessageRewriteFailed):
+        return {"result": "failed"}
+    return {"result": "needs_confirmation", "new_items": _new_items(result)}
+
+
+def _rewrite_message_once(
+    context: Context,
+    review_id: ReviewId,
+    gathered: _Gathered,
+    confirmed: frozenset[str],
+    flag: CancelFlag,
+) -> MessageRewriteOutcome:
     label_items, _items = _checklist(context, gathered.parts)
     state, _rebuilt = _state(context, gathered.parts)
-    result = rewrite_message_with_ai(
+    return rewrite_message_with_ai(
         review_id=review_id,
         label_items=label_items,
         suggestions=context.engine.store.load_suggestions(review_id),
@@ -550,19 +590,10 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
         parties=gathered.parties,
         deps=context.engine.deps,
         detector=_detector_for(context.env, context.engine, review_id),
-        cancel=context.env.new_cancel_flag(),
+        cancel=flag,
         save=False,
-        confirmed=_confirmed(params),
+        confirmed=confirmed,
     )
-    if isinstance(result, MessageRewritten):
-        context.session.pending_message = result.state
-        return {"result": "rewritten", "before": result.before, "after": result.after}
-    context.session.pending_message = None
-    if isinstance(result, MessageNotAllowed):
-        return {"result": "not_allowed", "reason": result.reason.value}
-    if isinstance(result, MessageRewriteFailed):
-        return {"result": "failed"}
-    return {"result": "needs_confirmation", "new_items": _new_items(result)}
 
 
 def _flag(params: Mapping[str, object], key: str) -> bool:

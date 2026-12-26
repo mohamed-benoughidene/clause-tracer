@@ -12,7 +12,7 @@ import dataclasses
 import sys
 from collections.abc import Sequence
 
-from clause_tracer.cli._wiring import build_cli_env
+from clause_tracer.cli._wiring import build_tool_env
 from clause_tracer.cli.commands import sent_steps_for
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
@@ -109,7 +109,7 @@ def main(argv: Sequence[str] | None = None, *, env: CliEnv | None = None) -> int
     )
     parser.add_argument("--review", required=True, metavar="ID")
     args = parser.parse_args(argv)
-    chosen = env or build_cli_env()
+    chosen = env or build_tool_env()
     try:
         result = replay_labels(chosen, ReviewId(args.review))
     except _ReplayStopped as stopped:

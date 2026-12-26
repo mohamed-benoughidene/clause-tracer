@@ -121,13 +121,45 @@ def _confirmed_draft(context: Context, tmp_path: Path) -> str:
     return review_id
 
 
-def test_start_with_no_client_is_sending_closed(tmp_path: Path) -> None:
+def test_start_with_the_live_client_and_no_saved_key_is_no_key_and_no_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import dataclasses
+
+    import httpx2
+
+    from clause_tracer.adapters import openrouter
+    from clause_tracer.cli._wiring import live_ai_client
+
+    sent: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(200, content=b"{}")
+
+    real = openrouter.OpenRouterClient
+
+    def through_mock(**kwargs: object) -> openrouter.OpenRouterClient:
+        return real(**{**kwargs, "transport": httpx2.MockTransport(handler)})  # type: ignore[arg-type]
+
+    monkeypatch.setattr(openrouter, "OpenRouterClient", through_mock)
+    env = dataclasses.replace(make_env(tmp_path), make_ai_client=live_ai_client)
+    with _context_for(env) as context:
+        review_id = _confirmed_draft(context, tmp_path)
+        with pytest.raises(CommandRefused) as raised:
+            start_review(context, {"review_id": review_id})
+
+    assert raised.value.key == "no_key"
+    assert sent == []
+
+
+def test_start_with_no_client_is_no_key(tmp_path: Path) -> None:
     with _context(tmp_path) as context:
         review_id = _confirmed_draft(context, tmp_path)
         with pytest.raises(CommandRefused) as raised:
             start_review(context, {"review_id": review_id})
 
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
 
 
 def test_start_of_a_review_that_is_not_a_draft_is_not_a_draft(tmp_path: Path) -> None:
@@ -242,7 +274,7 @@ def test_refused_rerun_does_not_reset_the_checks(tmp_path: Path) -> None:
     with open_engine(env) as engine:
         checks = engine.store.load_position_checks(review_id)
 
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
     assert checks[0].decision is CheckDecision.CHANGED
 
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from clause_tracer.cli.settings_file import (
+    DEFAULT_MODEL,
     SETTINGS_FILE_NAME,
     config_dir,
     default_data_dir,
@@ -37,7 +38,7 @@ def _missing() -> Path:
 
 def _defaults() -> Settings:
     return Settings(
-        default_model="",
+        default_model=DEFAULT_MODEL,
         step_models=(),
         private_mode_default=True,
         send_why_notes=False,
@@ -49,6 +50,28 @@ def _defaults() -> Settings:
 
 def test_missing_file_gives_the_defaults(folders: Path) -> None:
     assert load_settings(folders / _missing()) == _defaults()
+
+
+def test_the_default_model_is_the_one_of_adr_0010() -> None:
+    assert DEFAULT_MODEL == "anthropic/claude-haiku-5.5"
+
+
+def test_an_empty_model_in_the_file_is_read_as_the_default(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"default_model": ""})
+    assert load_settings(path).default_model == DEFAULT_MODEL
+
+
+def test_a_file_without_a_model_gives_the_default(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"log_level": "info"})
+    assert load_settings(path).default_model == DEFAULT_MODEL
+
+
+def test_a_set_model_is_kept(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"default_model": "m1"})
+    assert load_settings(path).default_model == "m1"
 
 
 def test_values_are_read(folders: Path) -> None:

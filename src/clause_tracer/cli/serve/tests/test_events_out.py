@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from clause_tracer.cli.events import (
+    MONEY_FIELDS,
     CallFinished,
     ReviewFailed,
     ReviewInterrupted,
@@ -11,7 +12,7 @@ from clause_tracer.cli.events import (
     StepStarted,
     event_json,
 )
-from clause_tracer.cli.serve.events_out import MONEY_KEYS, has_money_key, serve_event
+from clause_tracer.cli.serve.events_out import has_money_key, serve_event
 from clause_tracer.core import ReviewId
 
 
@@ -109,7 +110,7 @@ def test_money_check_passes_a_clean_event() -> None:
 
 
 def test_money_keys_are_the_three_names() -> None:
-    assert frozenset({"cost_usd", "known_usd", "unpriced_calls"}) == MONEY_KEYS
+    assert frozenset({"cost_usd", "known_usd", "unpriced_calls"}) == MONEY_FIELDS
 
 
 def test_the_cli_event_line_still_has_money() -> None:
