@@ -145,13 +145,13 @@ def test_the_whole_journey(launcher: Launcher, tmp_path: Path) -> None:
 
 @pytest.mark.real_only
 @pytest.mark.launchers("real", "process")
-def test_the_journey_without_saved_replies_stops_at_sending_closed(
+def test_the_journey_without_saved_replies_stops_at_no_key(
     launcher: Launcher, tmp_path: Path
 ) -> None:
     running = launcher.start(tmp_path)
     try:
         review_id = _draft_and_confirm(running, tmp_path)
         response, _ = _send(running, "r3", "start_review", {"review_id": review_id})
-        assert response["error"]["code"] == "sending_closed"  # type: ignore[index]
+        assert response["error"]["code"] == "no_key"  # type: ignore[index]
     finally:
         running.stop()

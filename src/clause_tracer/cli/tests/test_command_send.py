@@ -141,11 +141,11 @@ def test_send_with_a_deleted_playbook_is_refused(tmp_path: Path) -> None:
     assert raised.value.key == "pick_playbook"
 
 
-def test_send_without_an_ai_client_keeps_the_status(tmp_path: Path) -> None:
+def test_send_without_an_ai_client_is_no_key_and_keeps_the_status(tmp_path: Path) -> None:
     env, review_id = _prepared(tmp_path, ai_client=None)
     with pytest.raises(CommandRefused) as raised:
         send(env, review_id=review_id)
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
     with open_engine(env) as engine:
         row = engine.store.load_review(review_id)
         assert row is not None

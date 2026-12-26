@@ -91,7 +91,7 @@ def _ready(
         yield Context(engine=engine, env=env, channel=channel, session=session), review_id, ai
 
 
-def test_rewrite_without_a_client_is_sending_closed(tmp_path: Path) -> None:
+def test_rewrite_without_a_client_is_no_key(tmp_path: Path) -> None:
     env, review_id = run_sample(tmp_path)
     env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
     with open_engine(env) as engine:
@@ -107,7 +107,7 @@ def test_rewrite_without_a_client_is_sending_closed(tmp_path: Path) -> None:
                 context, {"review_id": str(review_id), "clause_id": CLAUSE, "instruction": "Go."}
             )
 
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
 
 
 def _clause(review_id: ReviewId, **more: object) -> dict[str, object]:
@@ -545,7 +545,7 @@ def test_build_message_holds_no_ai_wording(tmp_path: Path) -> None:
     assert message["text"]
 
 
-def test_rewrite_message_without_a_client_is_sending_closed(tmp_path: Path) -> None:
+def test_rewrite_message_without_a_client_is_no_key(tmp_path: Path) -> None:
     env, review_id = run_sample(tmp_path)
     env = _with_writing_inputs(dataclasses.replace(env, ai_client=None))
     with open_engine(env) as engine:
@@ -559,7 +559,7 @@ def test_rewrite_message_without_a_client_is_sending_closed(tmp_path: Path) -> N
         with pytest.raises(CommandRefused) as raised:
             rewrite_message(context, {"review_id": str(review_id)})
 
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
 
 
 def test_rewrite_message_that_fails_a_check_changes_nothing(tmp_path: Path) -> None:

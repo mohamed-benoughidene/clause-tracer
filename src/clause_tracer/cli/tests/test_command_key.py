@@ -150,14 +150,14 @@ def _prepared(
     return env, review_id
 
 
-def test_send_with_a_stored_key_is_still_refused_in_this_milestone(tmp_path: Path) -> None:
+def test_send_with_a_stored_key_but_no_client_is_no_key(tmp_path: Path) -> None:
     """Milestone 6 opens real sending, with the spend cap. Until then it stays shut."""
 
     env, review_id = _prepared(tmp_path, ask_key=lambda prompt: CANARY_KEY)
     set_key(env)
     with pytest.raises(CommandRefused) as raised:
         send(env, review_id=review_id)
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
     with open_engine(env) as engine:
         row = engine.store.load_review(review_id)
         assert row is not None and row.status is ReviewStatus.DRAFT
@@ -194,7 +194,7 @@ def test_send_with_a_factory_and_no_key_is_refused(tmp_path: Path) -> None:
     assert raised.value.exit_code is ExitCode.USAGE
 
 
-def test_resume_without_a_client_is_refused_in_words(tmp_path: Path) -> None:
+def test_resume_without_a_client_is_no_key(tmp_path: Path) -> None:
     env, review_id = _prepared(tmp_path, ai_client=CountingClient())
     send(env, review_id=review_id)
     interrupted = dataclasses.replace(env, ai_client=None)
@@ -203,7 +203,7 @@ def test_resume_without_a_client_is_refused_in_words(tmp_path: Path) -> None:
         engine.store.set_status(review_id, ReviewStatus.INTERRUPTED, interrupted.clock.now())
     with pytest.raises(CommandRefused) as raised:
         resume(interrupted, review_id=review_id)
-    assert raised.value.key == "sending_closed"
+    assert raised.value.key == "no_key"
 
 
 def test_main_runs_key_set_and_key_check(tmp_path: Path) -> None:

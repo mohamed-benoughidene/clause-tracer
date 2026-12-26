@@ -2,6 +2,9 @@
 
 import string
 from datetime import timedelta
+from pathlib import Path
+
+import pytest
 
 from clause_tracer.cli._wiring import (
     CancelFlag,
@@ -115,11 +118,87 @@ def test_build_cli_env_registers_every_prompt_step() -> None:
     assert all(env.input_classes[name] is CallInputs for name in names)
 
 
-def test_build_cli_env_keeps_real_sending_closed_until_the_owner_opens_sending() -> None:
+def test_build_cli_env_sets_the_live_client_factory() -> None:
     from clause_tracer.adapters.openrouter import check_key
 
     env = build_cli_env()
 
     assert env.ai_client is None
-    assert env.make_ai_client is None
+    assert env.make_ai_client is not None
     assert env.check_key is check_key
+
+
+def test_the_live_client_reads_the_key_at_each_call_and_pauses_cancellably(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from clause_tracer.adapters import openrouter
+    from clause_tracer.cli.engine import cancellable_sleep
+
+    seen: dict[str, object] = {}
+
+    class Recording(openrouter.OpenRouterClient):
+        def __init__(self, **kwargs: object) -> None:
+            seen.update(kwargs)
+            super().__init__(**kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(openrouter, "OpenRouterClient", Recording)
+
+    def key() -> str:
+        return "sk-or-test-canary"
+
+    client = build_cli_env().make_ai_client(key)  # type: ignore[misc]
+
+    assert isinstance(client, Recording)
+    assert seen["key"] is key
+    assert seen["sleep"] is cancellable_sleep
+
+
+def test_the_live_client_sends_through_its_transport(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx2
+
+    from clause_tracer.adapters import openrouter
+    from clause_tracer.adapters.openrouter.tests.samples import sample_request
+    from clause_tracer.core import ModelServiceError
+
+    sent: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(401, content=b"{}")
+
+    real = openrouter.OpenRouterClient
+
+    def through_mock(**kwargs: object) -> openrouter.OpenRouterClient:
+        return real(**{**kwargs, "transport": httpx2.MockTransport(handler)})  # type: ignore[arg-type]
+
+    monkeypatch.setattr(openrouter, "OpenRouterClient", through_mock)
+    factory = build_cli_env().make_ai_client
+    assert factory is not None
+    client = factory(lambda: "sk-or-test-canary")
+
+    with pytest.raises(ModelServiceError):
+        client.complete(sample_request("plain_open"))
+
+    assert len(sent) == 1
+    assert sent[0].headers["Authorization"] == "Bearer sk-or-test-canary"
+
+
+def test_saved_replies_win_and_never_build_the_live_client(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import dataclasses
+
+    from clause_tracer.adapters import openrouter
+    from clause_tracer.cli.engine import _ai_client_for
+    from clause_tracer.cli.serve.sample_replies import sample_recordings
+    from clause_tracer.cli.serve.saved_replies import load_saved_replies, save_saved_replies
+
+    def must_not_build(**kwargs: object) -> None:
+        raise AssertionError("the live client was built while saved replies were given")
+
+    monkeypatch.setattr(openrouter, "OpenRouterClient", must_not_build)
+    path = tmp_path / "saved.json"
+    save_saved_replies(sample_recordings(), path)
+    env = dataclasses.replace(build_cli_env(), ai_client=load_saved_replies(path))
+
+    assert _ai_client_for(env, None) is env.ai_client  # type: ignore[arg-type]

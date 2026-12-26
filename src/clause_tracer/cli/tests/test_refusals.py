@@ -27,7 +27,6 @@ def test_refusal_exit_codes() -> None:
         "key_rejected": ExitCode.MODEL_SERVICE,
         "key_not_checked": ExitCode.MODEL_SERVICE,
         "no_key": ExitCode.USAGE,
-        "sending_closed": ExitCode.USAGE,
         "review_outdated": ExitCode.USAGE,
         "practice_no_ai": ExitCode.USAGE,
         "party_needs_name": ExitCode.USAGE,

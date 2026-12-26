@@ -3,8 +3,8 @@
 `writing` holds the pure parts. This module holds the call: it aims the
 rewrite at the affected positions, hides the names, asks the AI, gates the
 new wording, checks its references and re-checks every position the clause
-affects. There is no command for it yet: sending is closed, so the tests and
-the owner's paid tool call these functions (Spec 4.6).
+affects. The engine's rewrite handlers and the owner's paid tool call these
+functions (Spec 4.6).
 """
 
 import re

@@ -8,6 +8,7 @@ import io
 import sys
 import threading
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TextIO
 
@@ -90,6 +91,19 @@ def read_line(prompt: str) -> str | None:
     return line.rstrip("\r\n")
 
 
+def live_ai_client(key: Callable[[], str]) -> AiClient:
+    """The real AI client. The key is read at each call, and a cancel ends a pause (ADR 0005).
+
+    Only `build_cli_env` gives this factory. `--saved-replies` gives its own client first,
+    so this one is never built while saved replies are given.
+    """
+
+    from clause_tracer.adapters.openrouter import OpenRouterClient
+    from clause_tracer.cli.engine import cancellable_sleep
+
+    return OpenRouterClient(key=key, sleep=cancellable_sleep)
+
+
 def build_cli_env() -> CliEnv:
     """Build the command-line environment from the real system.
 
@@ -117,7 +131,7 @@ def build_cli_env() -> CliEnv:
         detector_name=IDENTITY,
         extra_steps=(),
         ai_client=None,
-        make_ai_client=None,
+        make_ai_client=live_ai_client,
         check_key=check_key,
         ask_key=terminal_passphrase,
         ask_yes_no=terminal_yes_no,

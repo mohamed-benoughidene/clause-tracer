@@ -114,7 +114,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the `cli` tests pass.
   - **Rules:** ADR 0010.
   - **Depends on:** the owner's answer to question 2
-- [ ] **S12D-M2-T3: the live client**
+- [x] **S12D-M2-T3: the live client**
   - **Build:** `build_cli_env` sets `make_ai_client` to the `OpenRouterClient`, with `cancellable_sleep` and the key read at each call. `--saved-replies` still wins and never builds the live client. With no key, every sending request refuses with `no_key`. The code `sending_closed` is removed from the code, the pages, the words and the tests. The paid tools keep their spend guard.
   - **Files:** `cli/_wiring.py`, `cli/commands.py`, `cli/refusals.py`, `cli/words.py`, `cli/paid.py`, `cli/paid_rewrite.py`, `cli/serve/`, `shell/pages/js/`, `tests/protocol/`, `shell/README.md`, the READMEs, `docs/ux-copy.md`, system design 6.4.
   - **Tests first:** the wired env sends through a fake transport; no key gives `no_key` and 0 calls; with saved replies the live client is never made; `git grep sending_closed` finds only old plans. The socket block of the test suite stays on, and no job of CI holds a key.
@@ -274,6 +274,8 @@ The words of question 7 (e) and (f):
 | 26 Dec 2026 | S12D-M1-T2 refuses with `not_a_draft`, not `not_interrupted`, for a status that is not allowed. S12D-M1-T4: `step_modes` takes the names of the run's steps as `steps`. | The words of `not_interrupted` speak of resuming, and `not_a_draft` says the review was already sent, as the command line does. The rule of T4 that leaves out the other names needs the list of the run's steps, which the signature did not have. |
 | 26 Dec 2026 | S12D-M1-T4 and T5: a stage with steps in both modes gives the banner “Private mode: On for some steps, off for others”, and a stage that is all on or all off gives the “Mixed” words. The Mixed banner can stand beside the playbook-changed banner. | The rule of the banner must show a split inside one stage, which the first build did not show. The owner's report words are the one wording for that case. The two banners are shown together, as the plan says. |
 | 26 Dec 2026 | Extra task R (S12D-M2-T6): the Resume button of `running.html` sends `resume_review` in all five stopped states, as the Resume of Home does; the note of part 9 is removed. | Part 9 asked for this before sending opens. A Resume that only opened Home did not resume the review. |
+| 26 Dec 2026 | S12D-M2-T3: `build_cli_env` sets the live client (`live_ai_client` in `_wiring.py`). The refusal `sending_closed` is removed from the code, the words, the exit codes, the ux-copy table and the pages. `require_ai` refuses with `no_key` when there is no client or no saved key. Expected values changed, each named: `test_start_with_no_client_is_sending_closed`, `test_refused_rerun_does_not_reset_the_checks`, `test_rewrite_without_a_client_is_sending_closed` and `test_rewrite_message_without_a_client_is_sending_closed` (now `..._is_no_key`, expect `no_key`); `test_send_with_a_stored_key_but_no_client_is_no_key`, `test_resume_without_a_client_is_no_key`, `test_send_without_an_ai_client_is_no_key_and_keeps_the_status`; `test_refusal_exit_codes` loses the `sending_closed` row; protocol contract tests now expect `no_key` (names changed); `test_rerun_without_a_key_shows_the_words` expects the `no_key` words; `test_rerun_other_error_goes_to_the_error_page` uses `not_ready_to_rerun` as its input, since `no_key` has words now; `test_the_plain_env_has_no_live_client` (renamed). | Owner, 26 Dec 2026: the window and the command send with the saved key. The refusal of a missing client and a missing key is one word, `no_key`. |
+| 26 Dec 2026 | S12D-M2-T3 (test): `--saved-replies` never builds the live client, tested with a factory that raises; the live client sends through a fake transport; no key means no request. | Plan T3 tests. |
 
 ## 9. Notes for the next stage
 
@@ -283,4 +285,8 @@ None.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 26 Dec 2026 | S12D-M2-T5 | Not built. The `next_events` script error needs the real window (`shell/window_tests`, job `window`). The window could not run here without the owner's display and data, so the planner must decide how to reproduce it. | Plan T5 says to stop and report when the error cannot be shown in half a day. | None: the code is unchanged for this error. |
+| 26 Dec 2026 | S12D-M2-T1 | The stale-step tests make a step stale by changing its prompt version and the model. A model change alone reuses the finished outputs, by design (section 4). | The test needs a step that is really stale. | None. |
+| 26 Dec 2026 | S12D-M2-T3 | `require_ai` gives `no_key` also when a key is saved but the engine has no client (tests with a plain env). The words say "No OpenRouter key is saved yet", which is wrong there. | The plan has one refusal word for both. No second word was in the plan. | Planner to decide a word for this case. |
+| 26 Dec 2026 | S12D-M2-T6 | No words exist in the plan or in `docs/ux-copy.md` for the waiting state of a rewrite dialog. None were invented. | Not in the plan. | The dialog keeps its disabled run button. Planner to add the words. |
+| 26 Dec 2026 | S12D-M2-T3 | `check_key` and `set_key` (OpenRouter key check, not an AI step) are not in the stale-step guard. | They are not AI steps. | None. |

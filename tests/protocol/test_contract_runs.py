@@ -91,7 +91,7 @@ def _start_to_ready(
     return _events_until(running, "review_ready", []), others
 
 
-def test_start_review_without_replies_is_sending_closed(launcher: Launcher, tmp_path: Path) -> None:
+def test_start_review_without_replies_is_no_key(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path)
     try:
         _hello(running)
@@ -113,7 +113,7 @@ def test_start_review_without_replies_is_sending_closed(launcher: Launcher, tmp_
         running.send(_request("r3", "start_review", {"review_id": review_id}))
         response, _ = running.read_until_response("r3")
 
-        assert response["error"]["code"] == "sending_closed"  # type: ignore[index]
+        assert response["error"]["code"] == "no_key"  # type: ignore[index]
     finally:
         running.stop()
 
