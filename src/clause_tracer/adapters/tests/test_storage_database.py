@@ -122,6 +122,7 @@ def test_pragmas_read_back(tmp_path: Path) -> None:
         assert database.execute("PRAGMA temp_store")[0][0] == 2
         assert database.execute("PRAGMA secure_delete")[0][0] == 1
         assert database.execute("PRAGMA journal_size_limit")[0][0] == 0
+        assert database.execute("PRAGMA busy_timeout")[0][0] == 30_000
         assert database.execute("PRAGMA cipher_memory_security")[0][0] == "0"
 
 

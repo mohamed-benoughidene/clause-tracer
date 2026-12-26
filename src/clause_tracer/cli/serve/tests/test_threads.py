@@ -76,7 +76,9 @@ def test_two_threads_write_at_once_with_no_error(tmp_path: Path) -> None:
         for thread in threads:
             thread.start()
         for thread in threads:
-            thread.join(timeout=30)
+            # Longer than a write waits for its turn, so a thread that is stuck can't look finished.
+            thread.join(timeout=60)
+        assert not any(thread.is_alive() for thread in threads)
         assert errors == []
         assert len(base.store.list_reviews()) == 200
 
