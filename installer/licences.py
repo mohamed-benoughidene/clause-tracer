@@ -14,6 +14,7 @@ import json
 import re
 import sys
 import sysconfig
+import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -378,7 +379,8 @@ def write_folder(entries: Sequence[Entry], folder: Path) -> None:
 def write_parts_list(entries: Sequence[Entry], folder: Path) -> Path:
     """Write the SBOM of this system, in the CycloneDX format, with nothing in it but the app.
 
-    It holds no date and no random number, so two equal builds give equal files.
+    It holds no date and no random number, so two equal builds give equal files. GitHub attests
+    only a list with a serial number, so that number is made from the content.
     """
     version = str(importlib.metadata.version("clause-tracer"))
     system = "windows" if sys.platform == "win32" else "linux"
@@ -402,6 +404,8 @@ def write_parts_list(entries: Sequence[Entry], folder: Path) -> Path:
         "metadata": {"component": app},
         "components": [component(entry) for entry in entries],
     }
+    content = f"{system}\n{json.dumps(document)}"
+    document["serialNumber"] = f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, content)}"
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"clause-tracer-{version}-{system}-sbom.cdx.json"
     target.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8", newline="\n")

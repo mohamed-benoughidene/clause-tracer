@@ -140,6 +140,22 @@ def test_the_parts_list_holds_every_entry_and_no_date(licences: ModuleType, tmp_
     assert licences.write_parts_list(entries, tmp_path).read_text(encoding="utf-8") == text
 
 
+def test_the_parts_list_has_a_serial_number_of_its_own(
+    licences: ModuleType, tmp_path: Path
+) -> None:
+    """GitHub's attestation refuses a list with no serial number, and it runs only on a tag."""
+    entries = licences.other_entries(())
+    numbers = []
+    for part in (entries, entries[1:]):
+        document = json.loads(licences.write_parts_list(part, tmp_path).read_text(encoding="utf-8"))
+        assert document["bomFormat"] and document["specVersion"]
+        numbers.append(document["serialNumber"])
+
+    form = r"urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
+    assert all(re.fullmatch(form, number) for number in numbers)
+    assert numbers[0] != numbers[1]
+
+
 def test_every_runtime_package_has_a_licence_text(licences: ModuleType) -> None:
     names = licences.check_licences.runtime_packages(INSTALLER.parent / "pyproject.toml")
 
