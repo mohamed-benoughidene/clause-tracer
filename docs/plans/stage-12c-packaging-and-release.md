@@ -565,3 +565,19 @@ The text of each task below says what its commit holds and how to check it. S12C
 | 25 Dec 2026 | S12C-M5-T3, T4 | A cancelled rewrite never saves and never opens the error page. Confirm after Regenerate asks the AI again. The message rewrite remembers every confirmed detail. A typed text that starts with other digits, such as "14 days", keeps the number of its clause | The code review found that Cancel during the check still saved, that Confirm dropped the new instruction, that the app asked for the same details without end, and that clause 1 lost its number | Yes |
 | 26 Dec 2026 | S12C-M7-T3 | The question of "Delete everything" stays open, with Cancel off, until the deletion ends or is refused | The code review found that Cancel closed the question while the engine still deleted everything | Yes |
 | 26 Dec 2026 | S12C-M8-T1 | The parts list has a serial number, made from its content | The code review found that GitHub's attestation refuses a list without one, so the release would have stopped after the first attestation | No |
+| 26 Dec 2026 | S12C-M8-T5 | The job checks that every change was tested by comparing the total, prints the unnoticed changes of the label picker and the quote check, and keeps the list also when it fails | The step read a number that `mutmut` does not write, so the first run on `main` lost its list | No |
+
+### The mutation report of 0.9.0 (S12C-M8-T7, step 2)
+
+Run on 26 Dec 2026, on the app code of `317d148`: 2,558 changes. The tests noticed 2,294, no test noticed 237, no test runs the code of 11, and 16 ran out of time. In `labels.py` 32 were unnoticed and in `quote_check.py` 6. The numbers below are the ones `mutmut` gives to the changes of a function.
+
+| Group | Changes | What it means |
+| --- | --- | --- |
+| Same result | `_half_up_to_whole` 2; `words_verdict` 10; `combine_rule_4` 14; `_deciding_first` 22, 25, 26, 30, 33, 34; `_percent_amount_numbers` 37; `check_quote` 12, 24, 25 | The changed code gives the same labels and quotes, so no test can notice it (13) |
+| Text of an internal error | `combine_rule_4` 3; `_check_references` 7, 9, 12, 15; `label_position` 6, 9, 12; `label_all` 6; `check_quote` 9 | Only the words of a programming error change. The user never sees them (10) |
+| Noticed by another test | `words_verdict` 20 (tried together with 11); `label_position` 43 | `mutmut` did not count the test that fails: `test_stage8_end_to_end.py` for the first, `test_contract_view.py` for the second (3) |
+| Missing test: a range in another unit | `_plain_numbers` 15 | The last number of "1 to 6 months" against a limit in days. With the change, 6 months counts as 6 days, and a walk-away is lost. Tried by hand: no label, quote, output or end-to-end test failed (1) |
+| Missing test: an amount with a percentage | `_percent_amount_numbers` 4, 16, 19, 24, 25, 26 | A total of 1, a range with no first number, and a percentage whose unit can't be converted (6) |
+| Missing test: small cases | `label_position` 10, 18; `judged_deciding_first` 1; `check_quote` 6, 14 | A yes/no position whose missing level differs from its no level, which the playbook check reports; the order of judged clauses with no confirmed match; an empty region; a quote with an X at its edge (5) |
+
+The code was correct in all of these places. The owner agreed on 26 Dec 2026 to add the missing tests before the tag. Nine new tests in `test_labels.py` and `test_quote_check.py` notice the 12 changes; each test was seen to fail on the changed code. The other 199 changes, in the other files, were not read one by one.

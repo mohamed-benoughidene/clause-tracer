@@ -20,6 +20,7 @@ from clause_tracer.core import (
     Level,
     MatchFound,
     MatchResult,
+    MatchUnconfirmed,
     NothingFound,
     NumberRule,
     OutsideDocument,
@@ -39,6 +40,7 @@ from clause_tracer.core import (
     YesNoRule,
     clauses_deciding_first,
     combine_rule_4,
+    judged_deciding_first,
     label_all,
     label_position,
     number_verdicts,
@@ -694,3 +696,111 @@ def test_clause_ids_put_the_deciding_clause_first() -> None:
     )
     assert clauses_deciding_first(ids, None) == ids
     assert clauses_deciding_first(ids, ClauseId("c9")) == ids
+
+
+def test_range_end_in_another_unit_is_converted_too() -> None:
+    # The range end uses the unit of the clause: 6 months is 180 days (Rule 6).
+    verdicts = number_verdicts(
+        PAYMENT_DAYS,
+        value(number=Decimal(1), range_high=Decimal(6), unit_as_written="months"),
+        NO_HIDDEN,
+    )
+    assert [verdict.readable_value for verdict in verdicts] == ["30", "180"]
+    assert [verdict.level for verdict in verdicts] == [Level.ACCEPTABLE, Level.WALK_AWAY]
+
+
+def test_a_total_of_one_is_a_real_total() -> None:
+    # Only a total of 0 or less counts as no total (Rule 6).
+    verdicts = number_verdicts(
+        DEPOSIT_PERCENT,
+        value(number=None, amount=Decimal(1), total=Decimal(1)),
+        NO_HIDDEN,
+    )
+    assert len(verdicts) == 1
+    assert verdicts[0].level is Level.PREFERRED
+    assert verdicts[0].readable_value == "100"
+    assert verdicts[0].reasons == ()
+
+
+def test_percentage_range_without_a_number_keeps_the_range() -> None:
+    verdicts = number_verdicts(
+        DEPOSIT_PERCENT,
+        value(number=None, range_high=Decimal(60), amount=Decimal(300), total=Decimal(1000)),
+        NO_HIDDEN,
+    )
+    assert len(verdicts) == 1
+    assert verdicts[0].level is Level.ACCEPTABLE
+    assert verdicts[0].readable_value == "30"
+    assert verdicts[0].reasons == (ReasonCode.RANGE,)
+
+
+def test_unconvertible_unit_on_a_percentage_is_unsure() -> None:
+    # A unit that does not convert makes the value unsure, even with a computed percentage (Rule 6).
+    verdicts = number_verdicts(
+        DEPOSIT_PERCENT,
+        value(number=Decimal(30), unit_as_written="days", amount=Decimal(300), total=Decimal(1000)),
+        NO_HIDDEN,
+    )
+    assert len(verdicts) == 1
+    assert verdicts[0].level is Level.UNSURE
+    assert verdicts[0].readable_value is None
+    assert verdicts[0].reasons == (ReasonCode.UNIT_UNKNOWN,)
+
+
+def test_unconvertible_unit_with_a_range_keeps_both_reasons() -> None:
+    # The clause gave a range, so the reason says so (decided 16 Nov 2026).
+    verdicts = number_verdicts(
+        DEPOSIT_PERCENT,
+        value(
+            number=Decimal(30),
+            range_high=Decimal(60),
+            unit_as_written="days",
+            amount=Decimal(300),
+            total=Decimal(1000),
+        ),
+        NO_HIDDEN,
+    )
+    assert len(verdicts) == 1
+    assert verdicts[0].level is Level.UNSURE
+    assert verdicts[0].readable_value is None
+    assert set(verdicts[0].reasons) == {ReasonCode.UNIT_UNKNOWN, ReasonCode.RANGE}
+
+
+def test_yes_no_nothing_found_takes_the_no_level() -> None:
+    # Rule 7: a yes/no position goes to its no level, not its missing level.
+    position = Position(
+        id=PositionId("3"),
+        topic="Paid if cancelled",
+        type=PositionType.YES_NO,
+        rule=PAID_IF_CANCELLED,
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+    item = _input(position, NothingFound(position_id=PositionId("3"), searches=()))
+    label = label_position(item, NO_HIDDEN)
+    assert label.level is Level.WALK_AWAY
+    assert label.reasons == ()
+
+
+def test_unconfirmed_match_keeps_the_judged_order() -> None:
+    # Only a found match reorders the judged levels; an unconfirmed one keeps the input order.
+    first = judged()
+    second = judged(
+        clause_id=ClauseId("c11"),
+        evidence=Evidence(
+            clause_id=ClauseId("c11"),
+            sentence_ids=(SentenceId("c11.s1"),),
+            quote=Span(start=20, end=30),
+            placed=True,
+        ),
+        level=Level.WALK_AWAY,
+    )
+    item = _input(
+        WORDS_POSITION,
+        MatchUnconfirmed(
+            position_id=PositionId("10"),
+            clauses_to_read=(ClauseId("c10"), ClauseId("c11")),
+        ),
+        judged=(first, second),
+    )
+    assert judged_deciding_first(item, NO_HIDDEN) == (first, second)
