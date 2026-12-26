@@ -343,7 +343,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The answer card takes the place of the panel of position 10, also after the fix | Planner, from the deck, 25 Dec 2026 | S12C-M6-T3 |
 | A stored practice review from an older version may refuse a typed wording after an update. "Start over" makes a new one | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M6-T1: the practice review and its data**
+- [x] **S12C-M6-T1: the practice review and its data**
   - **Build:** `cli/practice.py`: `open_practice` stores the review once, and `refuse_practice` gives `practice_no_ai`. `practice_review/results.json` holds the ready-made records, and `scripts/record_practice_review.py` makes that file again with the real detector and written replies. It costs nothing.
   - **Files:** `cli/practice.py`, `cli/practice_review/contract.txt`, `cli/practice_review/results.json`, `cli/refusals.py`, `cli/words.py`, `cli/README.md`, `scripts/record_practice_review.py`, `scripts/README.md`, `tests/fixtures/practice/bodies/`, `tests/fixtures/README.md`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `tests/test_practice_review.py`. Two of its tests need the real model: a new run gives the same file, and an honest reply for position 10 gives Walk-away and changes no other label.
@@ -351,7 +351,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution D1, T1; Spec 6 (code writes no judged label). The contract text is adapted from Dominic Fallows, CC BY-SA 4.0.
   - **Depends on:** S12C-M5-T6
 
-- [ ] **S12C-M6-T2: the practice review in the engine**
+- [x] **S12C-M6-T2: the practice review in the engine**
   - **Build:** the request `open_practice_review` gives its `review_id`. `get_review_view` has the field `practice` (`position_id`, `should_be`, or null) and the banner `practice`. Every path to the AI asks `refuse_practice` first: the step caller, Re-run, both rewrites and the gate of a wording. A typed wording is kept as "Not re-checked". The self-test of the installed app opens the practice review, so the check proves that the data file is in the package.
   - **Files:** `cli/runner.py`, `cli/rerun.py`, `cli/serve/handlers_user.py`, `handlers_view.py`, `handlers_run.py`, `handlers_write.py`, `handlers_draft.py`, `methods.py`, `cli/serve/README.md`, `shell/clause_tracer_shell/allowed.py`, `selftest.py`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, and their tests.
   - **Tests first:** `cli/serve/tests/test_practice_review.py`, whose AI client fails the test when it is called; the contract test in `tests/protocol/test_contract_user.py`; the new test of `test_selftest.py`.
@@ -359,7 +359,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S3, S8; Spec 8.4.
   - **Depends on:** S12C-M6-T1
 
-- [ ] **S12C-M6-T3: the practice review in the window**
+- [x] **S12C-M6-T3: the practice review in the window**
   - **Build:** `review.html?sample` opens it and puts its id in the address. The banner of the deck, the answer card of position 10, and its button "Change it to Walk-away". There is no Re-run and no "Ask AI".
   - **Files:** `shell/pages/review.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_practice_review.py`.
   - **Tests first:** `shell/page_tests/test_practice_review.py`, on the real engine.
@@ -367,7 +367,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen", "Red means walk-away").
   - **Depends on:** S12C-M6-T2
 
-- [ ] **S12C-M6-T4: the key guide and the sample from Help and Settings**
+- [x] **S12C-M6-T4: the key guide and the sample from Help and Settings**
   - **Build:** "Try a sample contract" and "Open the key guide" in Help, "Open the key guide" in Settings. `index.html?state=key#guide` opens the guide.
   - **Files:** `shell/pages/help.html`, `settings.html`, `shell/pages/js/index.js`, `shell/page_tests/test_help.py`.
   - **Tests first:** the tests of `test_help.py`. The old test that said the buttons are not offered is replaced.

@@ -17,3 +17,5 @@ Regenerate `replay.json` only with the named command, `.venv/bin/uv run python s
 
 - `packaged/bodies/`: those two replies. Every other reply comes from `stage8/bodies/`.
 - `packaged/replay.json`: written only by `.venv/bin/uv run python scripts/record_packaged_replies.py`.
+
+`practice/bodies/` holds the two replies of the practice review about position 10. One of them is wrong on purpose. Every other reply comes from the two folders above. `.venv/bin/uv run python scripts/record_practice_review.py` writes `src/clause_tracer/cli/practice_review/results.json` from them.

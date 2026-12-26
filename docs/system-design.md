@@ -451,6 +451,7 @@ The requests:
 | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
 | `rename_review` | `{"review_id", "name"}` | `{"name"}`, as saved: with no space at its ends |
 | `mark_warning_read` | `{"review_id", "warning", "name"?}`. `warning` is `hidden_text`, `unloaded_document` (with its `name`) or `unedited_starter` | `{}`. `get_review_view` lists the marks in `read_first.read` |
+| `open_practice_review` | `{}` | `{"review_id"}`. Makes the practice review from its ready-made results when it is not in the store. No AI call is ever made for it: `practice_no_ai`. Only its view has `practice`, with the label that is wrong on purpose and the level it should have |
 | `rewrite_clause` | `{"review_id", "clause_id", "instruction"?, "confirmed"?}` | `{"result": "rewritten", "suggestion", "new_items": [{"text", "kind"}]}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "new_items"}`. Saves nothing |
 | `edit_suggestion` | `{"review_id", "clause_id", "text", "confirmed"?}`. `text` is the wording that the user typed | `{"result": "rewritten", ...}` or `{"result": "not_allowed", "reason"}`, as `rewrite_clause`. Saves nothing. With no AI service, the state is `not_rechecked` and nothing is sent |
 | `use_suggestion` | `{"review_id", "clause_id"}` | `{"suggestion"}`: saves what the last `rewrite_clause` or `edit_suggestion` of this clause made. Refused with `suggestion_gone` when there is none |

@@ -35,6 +35,7 @@ from clause_tracer.cli.message_state import (
     edit_message_text,
     labels_changed,
 )
+from clause_tracer.cli.practice import is_practice, refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_command import build_report_file
 from clause_tracer.cli.review_parts import (
@@ -204,6 +205,7 @@ def rewrite_clause(context: Context, params: Mapping[str, object]) -> Mapping[st
         raise Fault(FRAMING_BAD_PARAMS, {"field": "instruction"})
     confirmed = _confirmed(params)
     _refuse_while_running(context, review_id)
+    refuse_practice(review_id)
     require_ai(context.env, context.engine)
     gathered = _gather(context, review_id)
     with _cancellable(context, review_id) as flag:
@@ -276,7 +278,8 @@ def edit_suggestion(context: Context, params: Mapping[str, object]) -> Mapping[s
             confirmed=confirmed,
         )
         try:
-            result = check(ask=ai_is_ready(context.env, context.engine))
+            can_ask = ai_is_ready(context.env, context.engine) and not is_practice(review_id)
+            result = check(ask=can_ask)
         except ModelServiceError:
             # The user typed this wording, so a failed call must not lose it.
             result = check(ask=False)
@@ -528,6 +531,7 @@ def rewrite_message(context: Context, params: Mapping[str, object]) -> Mapping[s
     row = context.engine.store.load_review(review_id)
     if row is not None and row.status is ReviewStatus.RUNNING:
         raise ReviewRunning(review_id)
+    refuse_practice(review_id)
     require_ai(context.env, context.engine)
     gathered = _gather(context, review_id)
     label_items, _items = _checklist(context, gathered.parts)

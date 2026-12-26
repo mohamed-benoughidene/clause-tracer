@@ -65,14 +65,18 @@ AI_ACT_SENTENCE = (
 )
 
 
-def test_sample_and_key_guide_buttons_are_not_offered(page: Page, fake: Any) -> None:
+def test_help_opens_the_practice_review_and_the_key_guide(page: Page, fake: Any) -> None:
     _open(page, fake)
-    text = page.evaluate("() => document.querySelector('main').innerText")
+    sample = page.locator("main a", has_text="Try a sample contract")
+    guide = page.locator("main a", has_text="Open the key guide")
 
-    assert page.locator("main a, main button", has_text="Try a sample contract").count() == 0
-    assert page.locator("main a, main button", has_text="Open the key guide").count() == 0
-    assert "sample contract" not in text
-    assert "key guide" not in text
+    assert sample.get_attribute("href") == "review.html?sample"
+    assert guide.get_attribute("href") == "index.html?state=key#guide"
+    guide.click()
+    page.wait_for_url("**/index.html?state=key#guide")
+    assert page.locator("#view-key").is_visible()
+    assert page.locator(".key-steps li").count() == 4
+    assert page.locator(".key-steps li").last.is_visible()
 
 
 def test_ai_act_paragraph_is_the_approved_text(page: Page, fake: Any) -> None:

@@ -154,3 +154,12 @@ def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None
         assert _send(running, "r5", "mark_warning_read", params)["result"] == {}
     finally:
         running.stop()
+
+
+def test_the_practice_review_opens_with_sending_closed(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        assert _send(running, "r1", "open_practice_review", {})["result"] == {"review_id": "0" * 32}
+    finally:
+        running.stop()

@@ -22,6 +22,7 @@ from clause_tracer.cli.events import (
     StepFinished,
     StepStarted,
 )
+from clause_tracer.cli.practice import refuse_practice
 from clause_tracer.cli.settings_file import SettingsGetter
 from clause_tracer.cli.steps import (
     AiCaller,
@@ -99,6 +100,7 @@ class _StepAiCaller:
         self._cancel = cancel
 
     def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply:
+        refuse_practice(self._review_id)
         deps = self._deps
         call_settings = _call_settings(deps, self._review_id, self._step)
         request = build(call_settings)

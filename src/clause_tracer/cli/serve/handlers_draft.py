@@ -21,6 +21,7 @@ from clause_tracer.cli.commands import (
 from clause_tracer.cli.engine import Engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.pipeline import draft_steps
+from clause_tracer.cli.practice import is_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.params import need_review_id, optional_str
@@ -173,6 +174,8 @@ def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
         raise Fault(FRAMING_BAD_PARAMS, {"field": "path" if path == "" else "text"})
     playbook_id = PlaybookId(optional_str(params, "playbook_id") or str(STARTER_ID))
     parties = _parties(params, review_id)
+    if is_practice(review_id):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "review_id"})
     engine = context.engine
     env = context.env
     if engine.store.load_review(review_id) is not None:

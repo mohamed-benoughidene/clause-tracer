@@ -12,6 +12,7 @@ from clause_tracer.checking.panel import TEMPLATES_PATH, law_line, load_template
 from clause_tracer.cli.ask_items import ask_items
 from clause_tracer.cli.message_items import message_items
 from clause_tracer.cli.message_state import labels_digest
+from clause_tracer.cli.practice import PLANTED_POSITION, PLANTED_SHOULD_BE, is_practice
 from clause_tracer.cli.serve.handlers_user import load_warning_reads
 from clause_tracer.cli.serve.handlers_write import _ready_parts
 from clause_tracer.cli.serve.params import need_review_id
@@ -165,6 +166,9 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
         without_why_notes(current)
     ) == canonical_json_bytes(without_why_notes(parts.playbook))
 
+    practice = is_practice(review_id)
+    banner = None if same_playbook else "playbook_changed"
+
     label_items = ask_items(inputs=parts.inputs, labels=parts.labels, clauses=parts.clauses)
     items = message_items(
         label_items=label_items,
@@ -186,18 +190,28 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
             "not_covered_read": store.load_not_covered_read(review_id) is not None,
             "missing": missing,
             "read_first": {
-                "hidden_text": bool(parts.document.hidden),
-                "hidden_count": len(parts.document.hidden),
+                "hidden_text": bool(parts.document.hidden) and not practice,
+                "hidden_count": 0 if practice else len(parts.document.hidden),
                 "unloaded_documents": (
-                    [] if link_map is None else [one.name for one in link_map.outside_documents]
+                    []
+                    if link_map is None or practice
+                    else [one.name for one in link_map.outside_documents]
                 ),
-                "unedited_starter": parts.playbook.starter,
+                "unedited_starter": parts.playbook.starter and not practice,
                 "read": [
                     {"warning": one.kind.value, "name": one.name}
                     for one in load_warning_reads(store, review_id)
                 ],
             },
-            "banner": None if same_playbook else "playbook_changed",
+            "banner": "practice" if practice else banner,
+            "practice": (
+                {
+                    "position_id": str(PLANTED_POSITION),
+                    "should_be": PLANTED_SHOULD_BE.value,
+                }
+                if practice
+                else None
+            ),
             "labels_digest": labels_digest(items),
         }
     }
