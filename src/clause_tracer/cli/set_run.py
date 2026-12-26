@@ -48,7 +48,7 @@ from clause_tracer.cli.set_files import (
     redaction_kind,
     write_record,
 )
-from clause_tracer.cli.settings_file import load_settings
+from clause_tracer.cli.settings_file import DEFAULT_MODEL, load_settings
 from clause_tracer.cli.spend_guard import SpendGuard, SpendLedger
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.words import message_line
@@ -82,7 +82,6 @@ from clause_tracer.core import (
     ToolLabel,
 )
 
-DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 DEFAULT_BATCH_SIZE = 15
 REASONING = "default"
 RUN_NAME = re.compile(r"^[a-z0-9-]{1,40}$")

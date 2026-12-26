@@ -19,6 +19,9 @@ from clause_tracer.core import ConfigError, Settings
 
 SETTINGS_FILE_NAME = "settings.json"
 MAX_SETTINGS_BYTES = 1_048_576
+# The model of a new installation (ADR 0010, amended 26 Dec 2026).
+# An empty model in the file or in a setting is read as this one.
+DEFAULT_MODEL = "anthropic/claude-haiku-5.5"
 
 SettingsGetter = Callable[[], Settings]
 
@@ -62,7 +65,7 @@ def settings_path() -> Path:
 class _SettingsFile(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
-    default_model: str = ""
+    default_model: str = DEFAULT_MODEL
     step_models: dict[str, str] = {}
     private_mode_default: bool = True
     send_why_notes: bool = False
@@ -87,7 +90,7 @@ def _settings_from_file(file: _SettingsFile) -> Settings:
     if is_bad_data_dir:
         raise ConfigError({"setting": "data_dir"})
     return Settings(
-        default_model=file.default_model,
+        default_model=file.default_model or DEFAULT_MODEL,
         step_models=tuple(sorted(file.step_models.items())),
         private_mode_default=file.private_mode_default,
         send_why_notes=file.send_why_notes,

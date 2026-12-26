@@ -107,7 +107,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** both tests pass, and each was seen to fail first.
   - **Rules:** Constitution T13; Spec 8.1.
   - **Depends on:** None
-- [ ] **S12D-M2-T2: a new installation has a model**
+- [x] **S12D-M2-T2: a new installation has a model**
   - **Build:** `DEFAULT_MODEL` in `cli/settings_file.py`, with the value of question 2. It is the default of the field, and an empty text in an existing file or in `set_settings` is read as it. `set_run.py` uses the same name.
   - **Files:** `cli/settings_file.py`, `cli/set_run.py`, `cli/README.md`, Spec 13 and 14.3, ADR 0010 (a dated amendment).
   - **Tests first:** no file, an empty value and a set value.
