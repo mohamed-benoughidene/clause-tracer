@@ -471,7 +471,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Spec 14.4.
   - **Depends on:** S12C-M8-T2
 
-- [ ] **S12C-M8-T4: the draft release**
+- [x] **S12C-M8-T4: the draft release**
   - **Build:** `package.yml` builds each download once and hands it to the jobs that check it. `release.yml` starts on a version tag: it compares the tag with the version of the app, runs `package.yml`, and `release_files.py` gathers the three downloads, the two SBOMs, the source archive of `pikepdf` and `SHA256SUMS`. The last job alone may write: it attests the files and makes the draft.
   - **Files:** `.github/workflows/package.yml`, `.github/workflows/release.yml`, `installer/release_files.py`, `installer/release-notes.md`, `tests/test_workflow_pins.py`, `installer/tests/test_release_files.py`.
   - **Tests first:** `installer/tests/test_release_files.py`.
