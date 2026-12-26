@@ -28,6 +28,11 @@ BUFFER_SIZE: Final = 2_000
 KILL_SECONDS: Final = 5.0
 # `hello` may wait for a passphrase that the user types, so it waits longer than a call.
 HELLO_SECONDS: Final = 600.0
+# A request waits this long for its answer.
+REQUEST_SECONDS: Final = 120.0
+# A rewrite waits longer: one call to the AI service may read for 120 seconds, and a try after
+# that may wait too (S12D-M2-T6).
+REWRITE_SECONDS: Final = 600.0
 
 AskHandler = Callable[[str, Mapping[str, object]], Mapping[str, object]]
 
@@ -138,7 +143,7 @@ class EngineClient:
         self,
         method: str,
         params: Mapping[str, object],
-        timeout: float = 120.0,
+        timeout: float = REQUEST_SECONDS,
     ) -> Mapping[str, object]:
         """Send one request and return its result."""
         request_id, waiter = self._send(method, params)

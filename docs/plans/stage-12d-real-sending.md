@@ -135,7 +135,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the `window` job passes and its log holds no `JavascriptException`.
   - **Rules:** Constitution T6.
   - **Depends on:** None
-- [ ] **S12D-M2-T6: a real answer is slow, and a real call can fail**
+- [x] **S12D-M2-T6: a real answer is slow, and a real call can fail**
   - **Build:** the window waits up to 600 seconds for `rewrite_clause`, `edit_suggestion`, `rewrite_message`, and later `write_new_clause` and `edit_new_clause` (`REWRITE_SECONDS` in `client.py`); the other requests keep 120. Closing a rewrite dialog while it waits sends `cancel` for that review, and a late answer is dropped. While it waits, the dialog shows its waiting state and stays usable. The codes of question 7 (d) show their words inside the dialog, and the typed instruction stays. For Send, Resume and Re-run, `no_key` shows its words on the page. Any other code opens the error page, as today. On the key page, `network_unavailable` and `model_timeout` show the words of (d), not "wrong key".
   - **Files:** `shell/clause_tracer_shell/client.py`, `api.py`, `shell/pages/js/output.js`, `review.js`, `privacy-check.js`, `running.js`, `index.js`, `words.js`, `shell/page_tests/`, `docs/ux-copy.md`.
   - **Tests first:** with a client that waits, an answer after the old limit still arrives (the limit is passed in, so the test takes under a second); closing the dialog sends one `cancel`, and no new try starts after it; each code of (d) shows its words, and the instruction is still there.

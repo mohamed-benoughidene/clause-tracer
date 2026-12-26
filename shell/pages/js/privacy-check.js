@@ -13,10 +13,6 @@
     id: "ID",
     bank: "Bank",
   };
-  // The deck's words for a refusal that the privacy table does not hold.
-  const EXTRA = {
-    sending_closed: "Sending to the AI service is not open in this version. Nothing was sent.",
-  };
   let entities = [];
   let keptRows = [];
   let source = "";
@@ -28,7 +24,8 @@
 
   function refusalText(code, context) {
     const table = (window.CT_TEXT && window.CT_TEXT.privacy_refusals) || {};
-    let text = table[code] || EXTRA[code] || String(code);
+    const aiWords = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+    let text = table[code] || aiWords[code] || String(code);
     for (const [key, value] of Object.entries(context || {})) {
       text = text.split("[" + key + "]").join(String(value));
     }
@@ -333,6 +330,14 @@
         leaving = true;
         window.location.href = "running.html?review=" + reviewId + "&after=" + position;
       } catch (error) {
+        // Only a refusal of this page is shown here; any other code opens the error page.
+        const table = (window.CT_TEXT && window.CT_TEXT.privacy_refusals) || {};
+        const isPageRefusal =
+          error.code === "no_key" || error.code in table || error.code === "confirm_stale";
+        if (!isPageRefusal) {
+          window.location.href = "error.html?code=" + encodeURIComponent(String(error.code || "unknown"));
+          return;
+        }
         showRefusal(error);
         if (error.code === "confirm_stale") await reload();
       } finally {

@@ -14,7 +14,27 @@ STUB = (
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Next</title></head>'
     "<body></body></html>"
 )
-SENDING_CLOSED = "Sending to the AI service is not open in this version. Nothing was sent."
+# The words of a failed call in the dialog (ux-copy, failed AI calls), by code.
+DIALOG_WORDS: dict[str, str] = {
+    "review_outdated": (
+        "The saved results of this review can't be used for a rewrite any more. Run the "
+        "review again first. Nothing was sent."
+    ),
+    "no_key": (
+        "No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent."
+    ),
+    "invalid_api_key": "OpenRouter didn't accept the key. Check it in Settings, then try again.",
+    "no_credit": (
+        "Your OpenRouter credit ran out, or your key's limit is reached. Add credit or "
+        "raise the limit, then try again."
+    ),
+    "network_unavailable": (
+        "The AI service can't be reached. Check your internet connection, then try again."
+    ),
+    "model_timeout": "The AI service took too long to answer. Try again.",
+    "rate_limited": "The AI service is busy. Try again in a minute.",
+    "no_private_model": "No private-mode model is available right now. Try again later.",
+}
 
 
 @pytest.fixture
@@ -144,18 +164,48 @@ def test_a_new_detail_is_named_and_confirmed(page: Page, fake: Any, pages_root: 
     assert sent[1]["confirmed"] == ["Zorblax"]
 
 
-def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+@pytest.mark.parametrize("code", sorted(DIALOG_WORDS))
+def test_a_failed_call_shows_its_words_in_the_dialog(
+    page: Page, fake: Any, pages_root: Path, code: str
+) -> None:
     _open(
         page,
         fake,
         pages_root,
-        table={"rewrite_message": {"error": {"code": "sending_closed", "context": {}}}},
+        table={"rewrite_message": {"error": {"code": code, "context": {}}}},
     )
 
     page.click("#rewrite-ai")
     page.wait_for_selector("#rewrite-error:not([hidden])")
 
-    assert page.inner_text("#rewrite-error") == SENDING_CLOSED
+    assert page.inner_text("#rewrite-error") == DIALOG_WORDS[code]
+
+
+def test_closing_a_waiting_message_rewrite_sends_one_cancel(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={
+            "rewrite_message": {"hold": True, "answer": {"result": "failed"}},
+            "cancel": {"cancelling": True},
+        },
+    )
+
+    page.click("#rewrite-ai")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'rewrite_message')"
+    )
+    page.evaluate("() => document.getElementById('rewrite-ai-dialog').close()")
+    page.evaluate("() => window.__release()")
+    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'cancel')")
+
+    cancels = [call for call in _calls(page) if call["method"] == "cancel"]
+    assert cancels == [{"method": "cancel", "params": {"review_id": REVIEW_ID}}]
+    assert page.is_hidden("#rewrite-failed")
+    assert "error.html" not in page.url
 
 
 def _answers_in_turn(page: Page, method: str, answers: list[dict[str, Any]]) -> None:

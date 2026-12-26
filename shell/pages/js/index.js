@@ -65,7 +65,16 @@
         return;
       }
       CT_LIVE.setStates(["key-error"]);
-    } catch (_) {
+    } catch (error) {
+      // A check that could not reach the service says so; it does not say the key is wrong.
+      const code = error && error.code ? String(error.code) : "";
+      const aiWords = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+      if (code === "network_unavailable" || code === "model_timeout") {
+        CT_LIVE.setStates([]);
+        keyStatus().textContent = aiWords[code];
+        field.focus();
+        return;
+      }
       CT_LIVE.setStates(["key-error"]);
     }
     field.setAttribute("aria-invalid", "true");

@@ -12,7 +12,27 @@ HERE = Path(__file__).resolve().parent
 PAGES_DIR = HERE.parent / "pages"
 FIXTURES = HERE / "fixtures"
 REVIEW_ID = "00000000000000000000000000000001"
-SENDING_CLOSED = "Sending to the AI service is not open in this version. Nothing was sent."
+# The words of a failed call in a dialog (ux-copy, failed AI calls), by code.
+DIALOG_WORDS: dict[str, str] = {
+    "review_outdated": (
+        "The saved results of this review can't be used for a rewrite any more. Run the "
+        "review again first. Nothing was sent."
+    ),
+    "no_key": (
+        "No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent."
+    ),
+    "invalid_api_key": "OpenRouter didn't accept the key. Check it in Settings, then try again.",
+    "no_credit": (
+        "Your OpenRouter credit ran out, or your key's limit is reached. Add credit or "
+        "raise the limit, then try again."
+    ),
+    "network_unavailable": (
+        "The AI service can't be reached. Check your internet connection, then try again."
+    ),
+    "model_timeout": "The AI service took too long to answer. Try again.",
+    "rate_limited": "The AI service is busy. Try again in a minute.",
+    "no_private_model": "No private-mode model is available right now. Try again later.",
+}
 
 
 @pytest.fixture
@@ -221,19 +241,53 @@ def test_cancel_saves_and_removes_nothing(page: Page, fake: Any, pages_root: Pat
     assert _last(page, "discard_suggestion") is None
 
 
-def test_sending_closed_shows_words(page: Page, fake: Any, pages_root: Path) -> None:
+@pytest.mark.parametrize("code", sorted(DIALOG_WORDS))
+def test_a_failed_call_shows_its_words_and_keeps_the_instruction(
+    page: Page, fake: Any, pages_root: Path, code: str
+) -> None:
     _open(
         page,
         fake,
         pages_root,
-        table={"rewrite_clause": {"error": {"code": "sending_closed", "context": {}}}},
+        table={"rewrite_clause": {"error": {"code": code, "context": {}}}},
     )
     _open_rewrite(page)
+    page.fill("#rw-instr", "Shorter.")
 
     page.click("#rewrite-run")
     page.wait_for_selector("#rewrite-error:not([hidden])")
 
-    assert page.inner_text("#rewrite-error") == SENDING_CLOSED
+    assert page.inner_text("#rewrite-error") == DIALOG_WORDS[code]
+    assert page.input_value("#rw-instr") == "Shorter."
+    assert page.is_visible("#rewrite")
+
+
+def test_closing_a_waiting_rewrite_sends_one_cancel_and_drops_the_answer(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(
+        page,
+        fake,
+        pages_root,
+        table={
+            "rewrite_clause": {"hold": True, "answer": _rewritten()},
+            "cancel": {"cancelling": True},
+        },
+    )
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_function("() => document.getElementById('rewrite-run').disabled")
+
+    page.click("#rewrite-cancel")
+    page.wait_for_selector("#rewrite", state="hidden")
+    page.evaluate("() => window.__release()")
+    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'cancel')")
+
+    cancels = [call for call in _calls(page) if call["method"] == "cancel"]
+    assert cancels == [{"method": "cancel", "params": {"review_id": REVIEW_ID}}]
+    assert _last(page, "use_suggestion") is None
+    assert page.inner_text("#rw-after") == ""
+    assert "error.html" not in page.url
 
 
 def _with_suggestions(review: dict[str, Any]) -> dict[str, Any]:

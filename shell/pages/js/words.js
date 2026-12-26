@@ -129,6 +129,17 @@ window.CT_TEXT = {
       rate_limited: "rate-limit-no-wait",
     },
   },
+  // The words of a code that a dialog or a page shows in place (ux-copy, sending refusals).
+  ai_codes: {
+    review_outdated: "The saved results of this review can't be used for a rewrite any more. Run the review again first. Nothing was sent.",
+    no_key: "No OpenRouter key is saved yet. Add one in Settings, then try again. Nothing was sent.",
+    invalid_api_key: "OpenRouter didn't accept the key. Check it in Settings, then try again.",
+    no_credit: "Your OpenRouter credit ran out, or your key's limit is reached. Add credit or raise the limit, then try again.",
+    network_unavailable: "The AI service can't be reached. Check your internet connection, then try again.",
+    model_timeout: "The AI service took too long to answer. Try again.",
+    rate_limited: "The AI service is busy. Try again in a minute.",
+    no_private_model: "No private-mode model is available right now. Try again later.",
+  },
   // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
   new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
   review: {

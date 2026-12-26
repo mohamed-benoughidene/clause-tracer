@@ -13,7 +13,7 @@ from typing import Final, Protocol
 from urllib.parse import urlsplit
 
 from clause_tracer_shell.allowed import BridgeRefusal, check_call
-from clause_tracer_shell.client import EngineClient, EngineError
+from clause_tracer_shell.client import REQUEST_SECONDS, REWRITE_SECONDS, EngineClient, EngineError
 from clause_tracer_shell.wire import encode_request
 
 EVENT_WAIT_SECONDS: Final = 25.0
@@ -61,6 +61,12 @@ def _is_web_url(url: str) -> bool:
     return parts.scheme in ("https", "http") and bool(parts.hostname)
 
 
+# The requests that call the AI service for a rewrite, and wait the long limit.
+LONG_METHODS: Final = frozenset(
+    {"rewrite_clause", "edit_suggestion", "rewrite_message", "write_new_clause", "edit_new_clause"}
+)
+
+
 class Api:
     """The public methods of the bridge: they are the only ones a page sees."""
 
@@ -71,11 +77,15 @@ class Api:
         opener: Opener,
         *,
         poll_seconds: float = EVENT_WAIT_SECONDS,
+        short_seconds: float = REQUEST_SECONDS,
+        long_seconds: float = REWRITE_SECONDS,
     ) -> None:
         self._client = client
         self._dialogs = dialogs
         self._opener = opener
         self._poll_seconds = poll_seconds
+        self._short_seconds = short_seconds
+        self._long_seconds = long_seconds
         # The open review tabs, in opening order. The list lives only in this object.
         self._tabs: dict[str, tuple[str, str]] = {}
         # The asks that wait for the page's answer, by ask id.
@@ -100,7 +110,8 @@ class Api:
             code = "paste_too_large" if is_paste else "request_too_large"
             return {"ok": False, "error": {"code": code, "context": {}}}
         try:
-            result = self._client.call(method, params)
+            timeout = self._long_seconds if method in LONG_METHODS else self._short_seconds
+            result = self._client.call(method, params, timeout=timeout)
         except EngineError as error:
             return {"ok": False, "error": {"code": error.code, "context": dict(error.context)}}
         return {"ok": True, "result": dict(result)}

@@ -1,5 +1,6 @@
 """Tests for the writing handlers: clause rewrite and suggestion discard (S12A-M4-T3)."""
 
+import contextlib
 import dataclasses
 import io
 import json
@@ -34,6 +35,7 @@ from clause_tracer.cli.serve.handlers_write import (
     rewrite_message,
     use_suggestion,
 )
+from clause_tracer.cli.serve.methods import METHODS
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
@@ -42,6 +44,7 @@ from clause_tracer.core import (
     AiRequest,
     CallInputs,
     FakePiiDetector,
+    ModelServiceError,
     NetworkUnavailableError,
     PiiSource,
     PiiSuggestion,
@@ -925,3 +928,35 @@ def test_build_message_after_a_rewrite_drops_the_rewritten_text(tmp_path: Path) 
 
     assert state is not None
     assert state.text.written_by is WrittenBy.USER
+
+
+class _FlagProbe:
+    """A client that records which review holds the cancel flag at its call, then fails the call."""
+
+    def __init__(self) -> None:
+        self.session: Session | None = None
+        self.seen: list[ReviewId | None] = []
+
+    def complete(self, request: AiRequest) -> AiReply:
+        assert self.session is not None
+        self.seen.append(self.session.request_review)
+        raise ModelServiceError({"step": request.step})
+
+
+@pytest.mark.parametrize("name", ["rewrite_clause", "rewrite_message"])
+def test_a_rewrite_holds_the_cancel_flag_while_it_calls(tmp_path: Path, name: str) -> None:
+    env, review_id = run_sample(tmp_path)
+    probe = _FlagProbe()
+    env = _with_writing_inputs(dataclasses.replace(env, ai_client=probe))
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        probe.session = session
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+        params: dict[str, object] = {"review_id": str(review_id)}
+        if name == "rewrite_clause":
+            params.update({"clause_id": CLAUSE, "instruction": "Go."})
+        # The failed call still ends the rewrite; the test checks only the flag.
+        with contextlib.suppress(ModelServiceError):
+            METHODS[name](context, params)
+    assert probe.seen == [review_id]

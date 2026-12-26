@@ -1,6 +1,7 @@
 // A fake window.pywebview.api for the page tests.
 // TABLE maps a method name to its result, or to {error: {code, context}}.
 // EVENTS is the queue the fake next_events serves; a reader never takes from it.
+// TABLE[method] = {hold: true, answer} keeps the answer back until window.__release() runs.
 // TABLE null installs no api, so a test can check that the bridge waits for it.
 // TABLE.next_events === "reject" makes every next_events call reject.
 // TABLE.tabs is the list the window tab methods start from; TABLE.without_tab_methods
@@ -17,9 +18,23 @@
     if (typeof window.__record === "function") window.__record(method);
   }
 
+  // A held entry, {hold: true, answer} or {hold: true, error}, answers only when the test calls window.__release().
+  const held = [];
+  window.__release = () => {
+    for (const release of held.splice(0)) release();
+  };
+
   function call(method, params) {
     log(method, params);
     const entry = TABLE[method];
+    if (entry && typeof entry === "object" && entry.hold) {
+      return new Promise(resolve => {
+        held.push(() => {
+          if ("error" in entry) resolve({ ok: false, error: entry.error });
+          else resolve({ ok: true, result: entry.answer === undefined ? null : entry.answer });
+        });
+      });
+    }
     if (entry && typeof entry === "object" && "error" in entry) {
       return Promise.resolve({ ok: false, error: entry.error });
     }

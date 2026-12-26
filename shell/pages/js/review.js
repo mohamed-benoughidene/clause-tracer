@@ -23,7 +23,6 @@
     acceptable: "i-approx",
     preferred: "i-check",
   };
-  const SENDING_CLOSED = "Sending to the AI service is not open in this version. Nothing was sent.";
   const GROUPS = [
     ["walk_away", "group-walk", "list-walk", "count-walk"],
     ["unsure", "group-unsure", "list-unsure", "count-unsure"],
@@ -1042,6 +1041,7 @@
     clearRewriteResult();
     byId("rewrite-run").disabled = true;
     byId("rewrite-use").disabled = true;
+    rewrite.waiting = true;
     try {
       const answer = await CT_BRIDGE.call(method, params);
       if (state.rewrite !== rewrite) return null;
@@ -1057,11 +1057,13 @@
       return state.rewrite === rewrite ? answer.suggestion : null;
     } catch (error) {
       if (state.rewrite !== rewrite) return null;
-      if (error && error.code === "sending_closed") showRewriteError(SENDING_CLOSED);
-      else if (error && error.code === "not_ready_to_check") goToError("not_ready_to_check");
-      else goToError(error && error.code ? error.code : "unknown");
+      const code = error && error.code ? error.code : "unknown";
+      const words = dialogWords(code);
+      if (words !== null) showRewriteError(words);
+      else goToError(code);
       return null;
     } finally {
+      rewrite.waiting = false;
       if (state.rewrite === rewrite) {
         byId("rewrite-run").disabled = false;
         byId("rewrite-use").disabled = false;
@@ -1129,8 +1131,23 @@
 
   // Closes the rewrite dialog and forgets its rewrite at once. The close event comes later.
   function closeRewrite() {
+    cancelWaitingRewrite();
     state.rewrite = null;
     byId("rewrite").close();
+  }
+
+  // Closing a dialog while its call waits sends one cancel for this review. The late answer is dropped.
+  function cancelWaitingRewrite() {
+    const rewrite = state.rewrite;
+    if (!rewrite || !rewrite.waiting) return;
+    rewrite.waiting = false;
+    CT_BRIDGE.call("cancel", { review_id: reviewId }).catch(() => {});
+  }
+
+  // The words of a code that a dialog shows in place (question 7 (a) and (d)); null for other codes.
+  function dialogWords(code) {
+    const table = (window.CT_TEXT && window.CT_TEXT.ai_codes) || {};
+    return Object.prototype.hasOwnProperty.call(table, code) ? table[code] : null;
   }
 
   // Puts a saved suggestion in the list, in place of the one with the same clause.
@@ -1296,7 +1313,7 @@
     } catch (error) {
       const code = error && error.code;
       if (code === "review_running") showRerunError(rerunWords());
-      else if (code === "sending_closed") showRerunError(SENDING_CLOSED);
+      else if (code === "no_key") showRerunError(dialogWords("no_key"));
       else window.location.href = "error.html?code=" + encodeURIComponent(String(code || "unknown"));
       return;
     }
@@ -1372,11 +1389,15 @@
   byId("rewrite-cancel").addEventListener("click", closeRewrite);
   // Escape fires the cancel event before the dialog closes, so the rewrite is forgotten at once.
   byId("rewrite").addEventListener("cancel", () => {
+    cancelWaitingRewrite();
     state.rewrite = null;
   });
   byId("rewrite").addEventListener("close", () => {
     // The close event comes after the close call. A dialog opened since then keeps its rewrite.
-    if (!byId("rewrite").open) state.rewrite = null;
+    if (!byId("rewrite").open) {
+      cancelWaitingRewrite();
+      state.rewrite = null;
+    }
   });
   byId("rewrite-use").addEventListener("click", () => void useRewrite());
   byId("rewrite-unsure").addEventListener("click", () => void useRewrite());
