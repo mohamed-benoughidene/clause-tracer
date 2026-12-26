@@ -4,10 +4,8 @@ The fake client answers from the record of the starter run, by step and call key
 no new recording is needed. Every request is kept. The starter run is the one that
 has no note; the notes playbook is the starter with a marked note on each position.
 
-Obstacle (not solved here): the recorded sample reaches no judged words label, so the
-text step never calls `words_text` (cli/pipeline.py `_needs_ai_text`, line 555). With
-the switch on, no `words_text_v2` request exists to hold a mark. The rewrite, the new
-clause and the message are not in this run either.
+The recorded sample reaches no judged words label, so the replies in `SCRIPTED` give
+position 10 one, in every run. The rewrite, the new clause and the message follow.
 """
 
 import io
