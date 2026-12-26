@@ -21,6 +21,10 @@ source = "ux-copy 4.8, Report summary"
 text = "Off"
 source = "ux-copy 4.8, Report summary"
 
+[entry."mode.mixed"]
+text = "On for some steps, off for others"
+source = "ux-copy 4.8, Report summary"
+
 [entry."footer"]
 text = "Private mode: {mode} · Not legal advice. Check every result yourself."
 source = "ux-copy 4.8, Report footer"

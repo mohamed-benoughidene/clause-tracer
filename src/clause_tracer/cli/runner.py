@@ -105,9 +105,12 @@ class _StepAiCaller:
         prompt_steps: tuple[str, ...],
         deps: RunDeps,
         cancel: CancelCheck,
+        saved_as: str | None = None,
     ) -> None:
         self._review_id = review_id
         self._step = step
+        # The name the record is saved under; a re-check's calls keep the run's names apart.
+        self._saved_as = saved_as or step
         self._prompt_steps = prompt_steps
         self._deps = deps
         self._cancel = cancel
@@ -155,7 +158,7 @@ class _StepAiCaller:
                     record_id=deps.new_record_id(),
                     schema_version=1,
                     review_id=self._review_id,
-                    step=self._step,
+                    step=self._saved_as,
                     attempt=attempt,
                     request_sha256=sha,
                     request=request,
@@ -171,7 +174,7 @@ class _StepAiCaller:
                 record_id=deps.new_record_id(),
                 schema_version=1,
                 review_id=self._review_id,
-                step=self._step,
+                step=self._saved_as,
                 attempt=attempt,
                 request_sha256=sha,
                 request=request,
@@ -433,12 +436,25 @@ def sweep_running(store: ReviewStore, lock: EngineLock) -> tuple[ReviewId, ...]:
 
 
 def step_ai_caller(
-    *, review_id: ReviewId, step: str, deps: RunDeps, cancel: CancelCheck
+    *,
+    review_id: ReviewId,
+    step: str,
+    deps: RunDeps,
+    cancel: CancelCheck,
+    saved_as: str | None = None,
 ) -> AiCaller:
-    """An AI caller for one step outside a run; every call is saved as a raw record (D8)."""
+    """An AI caller for one step outside a run; every call is saved as a raw record (D8).
+
+    `saved_as` names the saved records; the model and the mode still come from `step`.
+    """
 
     return _StepAiCaller(
-        review_id=review_id, step=step, prompt_steps=(step,), deps=deps, cancel=cancel
+        review_id=review_id,
+        step=step,
+        prompt_steps=(step,),
+        deps=deps,
+        cancel=cancel,
+        saved_as=saved_as,
     )
 
 

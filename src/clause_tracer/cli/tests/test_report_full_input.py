@@ -8,7 +8,7 @@ from clause_tracer.cli.report_full_input import build_full_report_input
 from clause_tracer.cli.report_input import build_report_input
 from clause_tracer.cli.review_parts import ReviewParts, load_review_parts
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
-from clause_tracer.core import FullReportInput, NothingFound, ReportInput
+from clause_tracer.core import FullReportInput, NothingFound, ReportInput, ReportPrivateMode
 
 
 def _parts(tmp_path: Path) -> ReviewParts:
@@ -20,7 +20,9 @@ def _parts(tmp_path: Path) -> ReviewParts:
 
 
 def _summary(parts: ReviewParts) -> ReportInput:
-    return build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    return build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
 
 
 def _full(parts: ReviewParts) -> FullReportInput:

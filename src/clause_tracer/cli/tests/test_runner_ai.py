@@ -243,6 +243,23 @@ def test_a_request_with_other_text_is_still_sent_after_the_mode_changes() -> Non
     assert [request.privacy_mode for request in second.requests] == [PrivacyMode.OFF]
 
 
+def test_a_recheck_call_is_saved_under_its_own_name() -> None:
+    store = _store()
+    client = CountingClient()
+    deps = make_deps(store, ai_client=client)
+    caller = step_ai_caller(
+        review_id=REVIEW,
+        step="echo",
+        deps=deps,
+        cancel=never_cancelled,
+        saved_as="recheck_echo",
+    )
+    caller.call(lambda settings: _echo_request("Echo part 1.", settings), attempt=1)
+    records = store.load_records(REVIEW)
+    assert [record.step for record in records] == ["recheck_echo"]
+    assert [record.request.step for record in records] == ["echo"]
+
+
 def _save_second_text(store: InMemoryReviewStore) -> None:
     store.save_raw(
         RawRecord(

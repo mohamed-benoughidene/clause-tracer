@@ -81,8 +81,8 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the `cli` tests pass.
   - **Rules:** Constitution D1; Spec 8.2.
   - **Depends on:** None
-- [ ] **S12D-M1-T4: which steps ran in private mode**
-  - **Build:** in `core`, `step_modes(records: Iterable[AiRecord]) -> Mapping[str, PrivacyMode]`. A step is `OFF` when one of its calls was sent with the mode off, else `ON`. A step with no call is left out. `get_review_view` gets `private_modes: {step: "on" | "off"}` for the steps of the sent review only, not for rewrites. A re-check of a wording saves its calls today under `extract` and `judge`, the names of the run's own steps. From now on it saves them as `recheck_extract` and `recheck_judge`: `step_ai_caller` gets `saved_as: str | None = None`, and the model setting stays the one of the real step. `step_modes` leaves out every name that is not a step of the run. `ReportInput.private_mode` changes from `bool` to a new `ReportPrivateMode` with `ON`, `OFF` and `MIXED`; the report entry `mode.mixed` holds the words of question 7.
+- [x] **S12D-M1-T4: which steps ran in private mode**
+  - **Build:** in `core`, `step_modes(records: Iterable[AiRecord], *, steps: Collection[str]) -> Mapping[str, PrivacyMode]`, where `steps` holds the names of the run's own steps (the sent steps that have an AI call, `prompt_hash` not none, taken from the sent steps of `cli/pipeline.py`). A step is `OFF` when one of its records has the mode off, whether or not that call got a reply, else `ON`. A step with no call is left out. `get_review_view` gets `private_modes: {step: "on" | "off"}` for the steps of the sent review only, not for rewrites. A re-check of a wording saves its calls today under `extract` and `judge`, the names of the run's own steps. From now on it saves them as `recheck_extract` and `recheck_judge`: `step_ai_caller` gets `saved_as: str | None = None`, and the model setting stays the one of the real step. `step_modes` leaves out every name that is not a step of the run. `ReportInput.private_mode` changes from `bool` to a new `ReportPrivateMode` with `ON`, `OFF` and `MIXED`; the report entry `mode.mixed` holds the words of question 7.
   - **Files:** `core/`, `cli/runner.py`, `cli/rewrite.py`, `cli/serve/handlers_view.py`, `cli/report_input.py`, `outputs/report_layout.py`, `outputs/templates/report.toml`, the READMEs, system design 3.4 and 6.1.
   - **Tests first:** all on, all off, mixed, one step with both, no records; a rewrite with private mode off leaves `private_modes` as it was; the report shows each of the three words. The golden reports of today do not change.
   - **Done when:** the `core`, `outputs` and `cli` tests pass with no golden file changed.
@@ -271,7 +271,7 @@ The words of question 7 (e) and (f):
 
 | Date | Change | Why |
 | --- | --- | --- |
-| None | | |
+| 26 Dec 2026 | S12D-M1-T2 refuses with `not_a_draft`, not `not_interrupted`, for a status that is not allowed. S12D-M1-T4: `step_modes` takes the names of the run's steps as `steps`. | The words of `not_interrupted` speak of resuming, and `not_a_draft` says the review was already sent, as the command line does. The rule of T4 that leaves out the other names needs the list of the run's steps, which the signature did not have. |
 
 ## 9. Notes for the next stage
 

@@ -7,6 +7,7 @@ put back, and nothing here is a placeholder to restore.
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
 from clause_tracer.core.enums import CheckDecision, Level
 from clause_tracer.core.ids import PositionId
@@ -68,6 +69,14 @@ class ReportSuggestion:
     state: SuggestionState
 
 
+class ReportPrivateMode(StrEnum):
+    """The private mode line of a report: all steps on, all off, or some of each (stage 12d)."""
+
+    ON = "on"
+    OFF = "off"
+    MIXED = "mixed"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReportInput:
     """Everything one report needs, in the order of the playbook."""
@@ -75,7 +84,7 @@ class ReportInput:
     review_name: str
     playbook_name: str
     playbook_as_of: datetime
-    private_mode: bool
+    private_mode: ReportPrivateMode
     include_notes: bool
     items: tuple[ReportItem, ...]
     missing: tuple[ReportMissing, ...]

@@ -22,6 +22,7 @@ from clause_tracer.core import (
     CheckDecision,
     PositionCheck,
     ReplayAiClient,
+    ReportPrivateMode,
     ReviewId,
     Wording,
     WrittenBy,
@@ -292,7 +293,9 @@ def test_the_full_report_has_the_marker_after_the_quote(tmp_path: Path) -> None:
     with open_engine(env) as engine:
         parts = load_review_parts(engine.store, review_id)
     assert parts is not None
-    summary = build_report_input(parts, checks=(), suggestions=(), include_notes=False)
+    summary = build_report_input(
+        parts, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
     number = next(
         index
         for index, item in enumerate(summary.items, start=1)

@@ -11,6 +11,7 @@ from clause_tracer.core import (
     PositionId,
     ReportInput,
     ReportItem,
+    ReportPrivateMode,
     Wording,
     WrittenBy,
 )
@@ -52,7 +53,7 @@ def _pencilled_pdf() -> bytes:
         review_name="Acme review",
         playbook_name="Starter",
         playbook_as_of=datetime(2026, 12, 18, tzinfo=UTC),
-        private_mode=True,
+        private_mode=ReportPrivateMode.ON,
         include_notes=False,
         items=(
             ReportItem(

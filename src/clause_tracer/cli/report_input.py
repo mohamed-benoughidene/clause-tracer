@@ -6,7 +6,7 @@ Effects: none.
 """
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from clause_tracer.cli.review_parts import ReviewParts
 from clause_tracer.core import (
@@ -22,6 +22,7 @@ from clause_tracer.core import (
     ReportItem,
     ReportMissing,
     ReportNotCovered,
+    ReportPrivateMode,
     ReportSuggestion,
     Suggestion,
     Wording,
@@ -32,12 +33,32 @@ from clause_tracer.privacy import restore_reply
 SENTENCE_ORDER: tuple[PanelPart, ...] = tuple(PanelPart)
 
 
+def report_private_mode(
+    modes: Mapping[str, PrivacyMode], row_mode: PrivacyMode
+) -> ReportPrivateMode:
+    """The private mode line: the steps' own modes, or the review's mode when no step ran a call.
+
+    Output: On when every step ran on, Off when every step ran off, and Mixed when some did
+    each (stage 12d).
+    """
+
+    if not modes:
+        return ReportPrivateMode.ON if row_mode is PrivacyMode.ON else ReportPrivateMode.OFF
+    values = set(modes.values())
+    if values == {PrivacyMode.ON}:
+        return ReportPrivateMode.ON
+    if values == {PrivacyMode.OFF}:
+        return ReportPrivateMode.OFF
+    return ReportPrivateMode.MIXED
+
+
 def build_report_input(
     parts: ReviewParts,
     *,
     checks: Sequence[PositionCheck],
     suggestions: Sequence[Suggestion],
     include_notes: bool,
+    private_mode: ReportPrivateMode,
 ) -> ReportInput:
     """The report input of one review.
 
@@ -131,7 +152,7 @@ def build_report_input(
         review_name=parts.row.name,
         playbook_name=parts.playbook.name,
         playbook_as_of=parts.as_of,
-        private_mode=parts.row.privacy_mode is PrivacyMode.ON,
+        private_mode=private_mode,
         include_notes=include_notes,
         items=tuple(items),
         missing=tuple(missing),

@@ -211,6 +211,7 @@ from clause_tracer.core.report import (
     ReportMark,
     ReportMissing,
     ReportNotCovered,
+    ReportPrivateMode,
     ReportSuggestion,
 )
 from clause_tracer.core.request_hash import (
@@ -444,6 +445,7 @@ __all__: list[str] = [
     "ReportItem",
     "ReportMark",
     "ReportMissing",
+    "ReportPrivateMode",
     "ReportNotCovered",
     "ReportSuggestion",
     "ReviewCancelled",
