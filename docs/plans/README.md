@@ -37,7 +37,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
 | [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status Done (21 Dec 2026); eight milestones, all on `main` |
-| [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Status Accepted (25 Dec 2026); the tested code of its tasks is on the branch `spike/milestones`. Eight milestones, accepted by the owner on 25 Dec 2026 |
+| [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Status Done (26 Dec 2026): the signed draft is on GitHub, private. Stage 12d comes next |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -308,25 +308,18 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 
 | Point | Full text |
 | --- | --- |
-| The built app must answer `--read-child` | [`cli` README](../../src/clause_tracer/cli/README.md#the-frozen-build) |
-| Download size of the installer with the model (stage 12) | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Show Word list levels as indents, and Word tables as tables | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
 | Words for: a paste over the limits, form fields, comments and additions, a PDF over 400,000 characters, over 50,000 hidden items | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Which reviews count as affected when auto-delete is lowered: decided 19 Dec 2026, built in 12a | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 | How page pictures reach the window, and how CI drives the Windows window | [system design 13](../system-design.md#13-decisions) |
 | What the first stage of the running screen shows, and the uninstall flow | [system design 13](../system-design.md#13-decisions) |
 | Review screen layout, and one outside tester | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| The third-party licences page, and a compact navigation for text at 150% and 200% | [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| A compact navigation for text at 150% and 200% | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | The licences page lists the MIT notice and the WordNet 3.0 notice of `en_core_web_md`, and all four of its training sources (OntoNotes 5, the ClearNLP conversion, WordNet 3.0, the Explosion vectors); the legal view stays the owner's (owner, 6 Dec 2026) | [stage 7, question 13](stage-07-presidio-adapter.md#6-open-questions) |
 | (The release page and the oldest supported Windows were decided on 25 Dec 2026: ADR 0014 and ADR 0009.) A real Ubuntu or Mint desktop session | [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Check the installer size with Lingua inside | [ADR 0017](../adr/0017-language-detection-with-lingua.md) |
+| Whether fewer languages in Lingua make the download smaller (the size is measured: 306 of 796 MB on Linux) | [ADR 0017](../adr/0017-language-detection-with-lingua.md) |
 | A network check that the packaged app sends no telemetry | [system design 9.3](../system-design.md#93-promises-the-app-can-prove-and-ones-it-cannot) |
-| Make the debugging port unreachable in release builds, with a test | [ADR 0009 action item 3](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
-| spaCy under PyInstaller, and the start-up time and memory of the built app | [ADR 0008 action item 4](../adr/0008-personal-data-detection-bundle.md#action-items), [ADR 0009 action item 4](../adr/0009-desktop-shell-protocol-and-packaging.md#action-items) |
 | Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
-| Installer tests are not built yet. The protocol tests (12a) and the page, process and real-window tests (12b) are built, and the window job passes | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
-| PyGObject is not in `uv.lock`; the window job installs it with `uv pip install`. A change to the lock file is for the owner | [stage 12b plan, part 10](stage-12b-shell.md#10-deviations-from-the-plan) |
-| The IBM Plex fonts (OFL 1.1) are in the shell's assets; the licences page of 12c must list them | [stage 12b plan, part 9](stage-12b-shell.md#9-notes-for-the-next-stage) |
 | How many reviews run at once, and what closing a tab does: decided 19 Dec 2026 (one at a time; a tab close keeps the run), built in 12a (engine) and 12b (window) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 
 ### Work moved from stage 6 to a later stage
@@ -342,7 +335,6 @@ The owner moved this work out of stage 6 (3 Dec 2026). The planner of the named 
 | Customers, their store shape and the Customers screen (no stage 6 command makes a customer) | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), system design 3.4 "Left to later stages" |
 | Done and Undo (Spec 6.3) | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 | Fixing a wrong clause split by hand | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
-| `keyring` inside the frozen app | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | The "Copy error details" button, the auto-delete warning, its confirm window and the count of affected reviews | Stage 12 | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Auto-delete on a timer while the engine runs (a command runs it at its start and after each sent run) | Stage 12, with `serve` | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope) |
 | Typed party details on the command line | Stage 9, first milestone | [stage 6, section 2](stage-06-store-secrets-runner.md#2-scope), owner, 4 Dec 2026, open question 9 |
@@ -371,7 +363,7 @@ The plan of stage 11 left this work to a later stage (18 Dec 2026). The planner 
 | Move the repo to a GitHub organisation before the landing page goes live | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Whether to register a trade mark | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Not verified: automated accessibility checks, a vulnerability scan command, screen readers, the licences of public hostile-file collections | [testing strategy 15](../testing-strategy.md#15-open-points) |
-| Promised but run by no step yet: vulnerability checks (each change and weekly), secret scanning, and 90% coverage of changed lines | [testing strategy 11](../testing-strategy.md#11-coverage-targets), [12](../testing-strategy.md#12-when-each-test-runs) |
+| Promised but run by no step yet: 90% coverage of changed lines | [testing strategy 11](../testing-strategy.md#11-coverage-targets), [12](../testing-strategy.md#12-when-each-test-runs) |
 | Other action items in the decision records are unticked, and some of them are done; the owner ticks them | [decision records](../adr/) |
 | Some code review findings of stage 4 were skipped; the one that changes output is the ZIP code limit under `privacy` below | [stage 4, section 9](stage-04-privacy.md#9-notes-for-the-next-stage) |
 | The rules of the `scripts` README (standard library only, tests in `tests/`) do not match `check_licences.py` and the two sample build scripts | [`scripts` README](../../scripts/README.md) |

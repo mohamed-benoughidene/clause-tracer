@@ -85,7 +85,7 @@ Two points stay open. The prototype keeps theme and text size in browser storage
 1. [x] Open pywebview's licence file and confirm it is BSD (stage 12c: the build of the app reads it for the licences page).
 2. [ ] Check whether pywebview 6.x on GTK opens an internal HTTP server, and document any port bound to loopback.
 3. [x] Make the CDP port unreachable in release builds and add a test for it (stage 12c).
-4. [ ] Measure start-up time and memory of a one-dir build with spaCy on Linux and the Windows VM.
+4. [x] Measure start-up time and memory of a one-dir build with spaCy on Linux and the Windows VM. (Done in stage 12c, on GitHub's machines and not in the VM: the first page shows after 0.7 to 1.2 s on Linux and 1.5 to 1.6 s on Windows, the engine is ready after 1.3 to 1.8 s and 2.2 to 2.3 s, and the highest memory is about 1,050 MB and 830 MB. A first start after switching on is slower and was not measured. [The numbers](../plans/stage-12c-packaging-and-release.md#9-notes-for-the-next-stage).)
 5. [x] Change Spec 13's shell item (done 12 Nov 2026).
 6. [ ] Update Spec 9's signing text, and add the shell folder that ADR 0004 promises.
 7. [ ] Gaps the research left, to close before the shell stage: no report was found of one developer shipping pywebview on both systems; the Qt fallback is unmeasured; orphan protection is untested; Wine, hourly cloud Windows machines and NSIS were not researched.
