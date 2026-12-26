@@ -1,9 +1,12 @@
 """The AI writes a new clause for a missing position (12d-M3-T3, on saved replies)."""
 
 import dataclasses
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+
+import pytest
 
 import clause_tracer.ingest
 from clause_tracer.checking.sent_text import build_sent_text
@@ -19,6 +22,7 @@ from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.tests.steps_for_tests import make_deps, make_row, never_cancelled
 from clause_tracer.core import (
+    CallFailed,
     ClauseId,
     Direction,
     Document,
@@ -33,6 +37,7 @@ from clause_tracer.core import (
     PiiSource,
     PiiSuggestion,
     PlaceholderKind,
+    PlaceholderText,
     Playbook,
     PlaybookId,
     Position,
@@ -53,6 +58,7 @@ from clause_tracer.core import (
 from clause_tracer.ingest import read_pasted_text, split_clauses
 from clause_tracer.links import map_links
 from clause_tracer.privacy import PrivacyInput, anonymise, find_personal_data, group_entities
+from clause_tracer.writing.new_clause import new_clause_slots
 
 SAMPLE = Path(clause_tracer.ingest.__file__).parent / "samples" / "developer-agreement.txt"
 REVIEW = "r1"
@@ -270,11 +276,10 @@ def test_a_text_that_reads_as_two_clauses_is_unsure() -> None:
     assert len([request for request in ai.requests if request.step == "new_clause"]) == 1
 
 
-def test_an_unreadable_reply_twice_is_unsure() -> None:
-    result, _ai, _store = _write({"new_clause": [BROKEN, BROKEN]})
-    assert isinstance(result, NewClauseSaved)
-    assert result.clause.state is SuggestionState.UNSURE
-    assert result.clause.flags == (SuggestionFlag.EDIT_NOT_APPLIED,)
+def test_an_unreadable_reply_twice_gives_nothing_usable_and_saves_nothing() -> None:
+    result, _ai, store = _write({"new_clause": [BROKEN, BROKEN]})
+    assert result == NotAllowed(reason=NotRewritable.NOTHING_USABLE)
+    assert store.load_new_clauses(ReviewId(REVIEW)) == ()
 
 
 def test_a_new_name_in_the_instruction_stops_before_any_call() -> None:
@@ -376,11 +381,11 @@ def test_two_typed_clauses_are_unsure_with_no_call() -> None:
     assert ai.requests == []
 
 
-def test_a_typed_number_nobody_gave_is_unsure_with_no_call() -> None:
-    result, ai, _store = _edit("Payment is due within 99 days.", can_ask=True)
+def test_a_typed_number_is_not_scanned_because_the_user_chose_it() -> None:
+    result, ai, _store = _edit("Payment is due within 60 days.", can_ask=False)
     assert isinstance(result, NewClauseSaved)
-    assert result.clause.state is SuggestionState.UNSURE
-    assert result.clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert result.clause.state is SuggestionState.NOT_RECHECKED
+    assert result.clause.flags == ()
     assert ai.requests == []
 
 
@@ -446,7 +451,10 @@ def test_a_rerun_marks_a_clause_whose_position_is_found_now() -> None:
         review_id=ReviewId(REVIEW),
         playbook=_playbook(),
         matches=_matches(W, Y, found=(P,)),
+        outputs=_outputs(),
+        parties=(),
         deps=deps,
+        detector=FakePiiDetector({}),
         cancel=never_cancelled,
     )
     assert count == 1
@@ -466,10 +474,205 @@ def test_a_rerun_rechecks_a_clause_whose_position_is_still_missing() -> None:
         review_id=ReviewId(REVIEW),
         playbook=_playbook(),
         matches=_matches(P, W, Y),
+        outputs=_outputs(),
+        parties=(),
         deps=deps,
+        detector=FakePiiDetector({}),
         cancel=never_cancelled,
     )
     (clause,) = store.load_new_clauses(ReviewId(REVIEW))
     assert clause.state is SuggestionState.CHECKED
     assert clause.level is not None
     assert ai.requests
+
+
+def _clause(
+    text: str,
+    state: SuggestionState,
+    flags: tuple[SuggestionFlag, ...] = (),
+    position: PositionId = P,
+) -> NewClause:
+    return NewClause(
+        review_id=ReviewId(REVIEW),
+        position_id=position,
+        schema_version=1,
+        instruction=None,
+        after=Wording(text=text, written_by=WrittenBy.AI),
+        level=Level.ACCEPTABLE if state is SuggestionState.CHECKED else None,
+        state=state,
+        flags=flags,
+        changed_at=datetime(2026, 12, 26, 9, 0, tzinfo=UTC),
+    )
+
+
+def _rerun(
+    store: InMemoryReviewStore,
+    ai: ScriptedAi,
+    *,
+    matches: MatchOutcome,
+    playbook: Playbook | None = None,
+) -> None:
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    recheck_new_clauses(
+        review_id=ReviewId(REVIEW),
+        playbook=playbook if playbook is not None else _playbook(),
+        matches=matches,
+        outputs=_outputs(),
+        parties=(),
+        deps=deps,
+        detector=FakePiiDetector({}),
+        cancel=never_cancelled,
+    )
+
+
+def _only(store: InMemoryReviewStore) -> NewClause:
+    (clause,) = store.load_new_clauses(ReviewId(REVIEW))
+    return clause
+
+
+def test_a_rerun_does_not_send_an_unconfirmed_name_to_the_ai() -> None:
+    text = "Ask Zorblax to pay within 30 days."
+    start = text.index("Zorblax")
+    planted = PiiSuggestion(
+        span=Span(start=start, end=start + len("Zorblax")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    store = _store()
+    store.save_new_clause(_clause(text, SuggestionState.NOT_RECHECKED))
+    ai = ScriptedAi({"extract": [EXTRACT], "judge": [JUDGE]})
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    recheck_new_clauses(
+        review_id=ReviewId(REVIEW),
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        outputs=_outputs(),
+        parties=(),
+        deps=deps,
+        cancel=never_cancelled,
+        detector=FakePiiDetector({text: (planted,)}),
+    )
+    assert ai.requests == []
+    assert _only(store).state is SuggestionState.NOT_RECHECKED
+
+
+def test_a_rerun_keeps_an_unsure_clause_unsure_with_its_reason() -> None:
+    store = _store()
+    store.save_new_clause(
+        _clause(
+            "Payment is due within 99 days.", SuggestionState.UNSURE, (SuggestionFlag.SCAN_FAILED,)
+        )
+    )
+    ai = ScriptedAi({"extract": [EXTRACT], "judge": [JUDGE]})
+    _rerun(store, ai, matches=_matches(P, W, Y))
+    clause = _only(store)
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []
+
+
+def test_a_rerun_marks_an_unsure_clause_not_missing_when_the_position_is_found() -> None:
+    store = _store()
+    store.save_new_clause(
+        _clause(
+            "Payment is due within 30 days.",
+            SuggestionState.UNSURE,
+            (SuggestionFlag.REFERENCE_UNKNOWN,),
+        )
+    )
+    _rerun(store, ScriptedAi({}), matches=_matches(W, Y, found=(P,)))
+    clause = _only(store)
+    assert clause.state is SuggestionState.UNSURE
+    assert clause.flags == (SuggestionFlag.NOT_MISSING,)
+
+
+def test_a_clause_whose_position_left_the_playbook_is_not_checked() -> None:
+    store = _store()
+    store.save_new_clause(_clause("Payment is due within 30 days.", SuggestionState.CHECKED))
+    playbook = dataclasses.replace(_playbook(), positions=_playbook().positions[1:])
+    ai = ScriptedAi({})
+    _rerun(store, ai, matches=_matches(W, Y), playbook=playbook)
+    clause = _only(store)
+    assert clause.state is SuggestionState.NOT_RECHECKED
+    assert clause.level is None
+    assert ai.requests == []
+
+
+def test_a_failed_match_is_not_missing_for_a_new_clause() -> None:
+    failed = MatchOutcome(
+        matches=(
+            PositionMatch(position_id=P, result=CallFailed(code="model_timeout")),
+            PositionMatch(position_id=W, result=NothingFound(position_id=W, searches=())),
+            PositionMatch(position_id=Y, result=NothingFound(position_id=Y, searches=())),
+        ),
+        governing_law=(),
+        dropped_ids=0,
+    )
+    result, ai, _store = _edit("Payment is due within 30 days.", can_ask=False, matches=failed)
+    assert result == NotAllowed(reason=NotRewritable.NOT_MISSING_NOW)
+    assert ai.requests == []
+
+
+def test_a_rerun_with_a_failed_match_is_not_rechecked_and_not_missing() -> None:
+    failed = MatchOutcome(
+        matches=(PositionMatch(position_id=P, result=CallFailed(code="model_timeout")),),
+        governing_law=(),
+        dropped_ids=0,
+    )
+    store = _store()
+    store.save_new_clause(_clause("Payment is due within 30 days.", SuggestionState.CHECKED))
+    ai = ScriptedAi({})
+    _rerun(store, ai, matches=failed)
+    clause = _only(store)
+    assert clause.state is SuggestionState.NOT_RECHECKED
+    assert clause.flags == ()
+    assert ai.requests == []
+
+
+def test_a_defined_term_that_is_a_known_name_goes_out_as_its_placeholder(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from clause_tracer.cli import new_clause as module
+    from clause_tracer.core import PlaceholderEntity, PlaceholderKind
+
+    outputs = _outputs()
+    placeholder = outputs["anonymise"]
+    assert isinstance(placeholder, PlaceholderText)
+    document = outputs["read"]
+    assert isinstance(document, Document)
+    start = document.text.index("Developer")
+    named = PlaceholderEntity(
+        id="person-9",
+        kind=PlaceholderKind.PERSON,
+        number=9,
+        spans=(Span(start=start, end=start + len("Developer")),),
+    )
+    outputs["anonymise"] = replace(placeholder, entities=(*placeholder.entities, named))
+    captured: dict[str, object] = {}
+    real = new_clause_slots
+
+    def spy(**kwargs: object) -> dict[str, str]:
+        captured.update(kwargs)
+        return real(**kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(module, "new_clause_slots", spy, raising=False)
+    store = _store()
+    ai = ScriptedAi({"new_clause": [NUMBER_GOOD], "extract": [EXTRACT], "judge": [JUDGE]})
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ai))
+    module.write_new_clause(
+        review_id=ReviewId(REVIEW),
+        position_id=P,
+        instruction=None,
+        outputs=outputs,
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        levels={},
+        parties=(),
+        deps=deps,
+        detector=FakePiiDetector({}),
+        cancel=never_cancelled,
+    )
+    terms = captured["defined_terms"]
+    assert isinstance(terms, tuple)
+    assert "Developer" not in terms
+    assert any(term.startswith("⟦") for term in terms)

@@ -121,7 +121,10 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
                 review_id=review_id,
                 playbook=playbook,
                 matches=matches,
+                outputs=outputs,
+                parties=parties,
                 deps=engine.deps,
+                detector=_detector_for(env, engine, review_id),
                 cancel=flag,
             )
             recheck_suggestions(

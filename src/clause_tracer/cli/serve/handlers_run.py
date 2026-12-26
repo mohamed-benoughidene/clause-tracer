@@ -102,7 +102,10 @@ def _rerun_work(context: Context, review_id: ReviewId, planned: Mapping[str, obj
                 review_id=review_id,
                 playbook=playbook,
                 matches=matches,
+                outputs=outputs,
+                parties=parties,
                 deps=engine.deps,
+                detector=_detector_for(context.env, engine, review_id),
                 cancel=flag,
             )
             recheck_suggestions(

@@ -1,5 +1,6 @@
 """A checked new clause replaces the missing line of its position (12d-M3-T4)."""
 
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -113,3 +114,15 @@ def test_a_rewrite_keeps_the_new_clause_as_it_is() -> None:
     items = _items([_new_clause(SuggestionState.CHECKED)])
     quotes = quotes_to_keep(items, frozenset(default_ticked(items)), lambda text: text)
     assert "Payment is due within 30 days." in quotes
+
+
+def test_a_new_clause_is_ticked_even_when_its_missing_level_is_preferred() -> None:
+    preferred = replace(_missing(), level=Level.PREFERRED)
+    items = message_items(
+        label_items=[preferred],
+        suggestions=[],
+        clauses=_clauses(),
+        text_of=lambda text: text,
+        new_clauses=[_new_clause(SuggestionState.CHECKED)],
+    )
+    assert "p::new_clause" in default_ticked(items)

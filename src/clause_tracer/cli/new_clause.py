@@ -12,7 +12,7 @@ import dataclasses
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final
+from typing import Final, Literal
 
 from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
 from clause_tracer.checking.prompts import load_prompt
@@ -39,14 +39,17 @@ from clause_tracer.cli.runner import RunDeps, step_ai_caller, step_call_settings
 from clause_tracer.core import (
     CallInputs,
     CancelCheck,
+    Document,
     Level,
     MatchFound,
     MatchOutcome,
     MatchUnconfirmed,
     ModelReplyInvalidError,
     NewClause,
+    NothingFound,
     Party,
     PiiDetector,
+    PlaceholderText,
     Playbook,
     PositionId,
     ReviewId,
@@ -98,27 +101,49 @@ class _Unsure:
     text: str
 
 
-def is_missing(matches: MatchOutcome, position_id: PositionId) -> bool:
-    """True when no clause was found for the position (it is on the Missing list)."""
+PositionState = Literal["found", "missing", "failed"]
 
-    return not any(
-        item.position_id == position_id and isinstance(item.result, MatchFound | MatchUnconfirmed)
-        for item in matches.matches
-    )
+
+def _position_state(matches: MatchOutcome, position_id: PositionId) -> PositionState:
+    """Whether the position was found, is missing, or could not be read (its call failed).
+
+    Missing means `NothingFound` only (the same rule as the Missing list); a failed call
+    or a position with no result is not missing, so no clause is offered for it (Spec 5).
+    """
+
+    results = [item.result for item in matches.matches if item.position_id == position_id]
+    if any(isinstance(result, MatchFound | MatchUnconfirmed) for result in results):
+        return "found"
+    if any(isinstance(result, NothingFound) for result in results):
+        return "missing"
+    return "failed"
+
+
+def is_missing(matches: MatchOutcome, position_id: PositionId) -> bool:
+    """True only when the match of the position found nothing (`NothingFound`)."""
+
+    return _position_state(matches, position_id) == "missing"
 
 
 def _reads_as_two_clauses(text: str) -> bool:
     return len(split_clauses(read_pasted_text(text))) != 1
 
 
-def _judge_text(text: str, context: ScanContext, detector: PiiDetector) -> _Written | _Unsure:
-    """The checks that code makes on any new clause text, whoever wrote it (Spec 4.6)."""
+def _judge_text(
+    text: str, context: ScanContext, detector: PiiDetector, *, scan: bool = True
+) -> _Written | _Unsure:
+    """The checks that code makes on a new clause text (Spec 4.6).
+
+    A reference and a second clause are checked for any text. The scan of numbers and
+    words runs on the AI's text only: a text the user typed is not scanned, because
+    the user chose its words (12d-M3-T4).
+    """
 
     if reference_problem(text):
         return _Unsure(flag=SuggestionFlag.REFERENCE_UNKNOWN, text=text)
     if _reads_as_two_clauses(text):
         return _Unsure(flag=SuggestionFlag.CLAUSES_CHANGED, text=text)
-    if scan_rewrite(text, context, detector):
+    if scan and scan_rewrite(text, context, detector):
         return _Unsure(flag=SuggestionFlag.SCAN_FAILED, text=text)
     return _Written(text=text)
 
@@ -420,6 +445,9 @@ def write_new_clause(
         if instruction is not None and instruction.strip() != ""
         else None
     )
+    if isinstance(judged, _Unsure) and judged.text.strip() == "":
+        # No usable text came back, and a new clause has no earlier text to keep (Spec 6.2).
+        return NotAllowed(reason=NotRewritable.NOTHING_USABLE)
     if isinstance(judged, _Unsure):
         return _finish(
             shared,
@@ -472,11 +500,6 @@ def edit_new_clause(
     refused = _position_or_refuse(playbook, matches, position_id)
     if refused is not None:
         return refused
-    context = new_clause_scan_context(
-        instruction=None,
-        positions=tuple(item for item in playbook.positions if item.id == position_id),
-        defined_roles=(),
-    )
     shared = _Shared(
         review_id=review_id,
         position_id=position_id,
@@ -499,7 +522,8 @@ def edit_new_clause(
     )
     if isinstance(gate, GateNeedsConfirmation):
         return gate
-    judged = _judge_text(gate.text, context, detector)
+    no_scan_context = new_clause_scan_context(instruction=None, positions=(), defined_roles=())
+    judged = _judge_text(gate.text, no_scan_context, detector, scan=False)
     return _finish(
         shared,
         instruction=None,
@@ -515,65 +539,127 @@ def recheck_new_clauses(
     review_id: ReviewId,
     playbook: Playbook,
     matches: MatchOutcome,
+    outputs: Mapping[str, object],
+    parties: tuple[Party, ...],
     deps: RunDeps,
+    detector: PiiDetector,
     cancel: CancelCheck,
 ) -> int:
     """Re-check every saved new clause of one review after a Re-run (12d-M3-T4).
 
     Input:   the review id; the new playbook; the match outcome of the new run; the
-             run dependencies; the cancel check.
+             outputs and the parties of the review (for the name gate); the run
+             dependencies; the detector; the cancel check.
     Output:  how many new clauses were saved again.
     Raises:  the errors of the steps and of the AI call.
-    Effects: AI calls for a clause whose position is still missing, and a saved new
-             clause for each one that is read.
+    Effects: AI calls for a clause that is read, and a saved new clause for each one.
 
-    A clause whose position is found now is unsure with `not_missing`, and no call
-    is made. A clause whose position is still missing is re-checked against it.
+    A clause whose position is no longer in the playbook is not checked. A position
+    that is found now makes the clause unsure with `not_missing`. A clause that is
+    already unsure for its own reason stays so, with no call. A position whose match
+    failed is not missing: the clause is not re-checked. A clause still missing goes
+    through the name gate again; an unconfirmed name keeps it not re-checked, with no
+    call.
     """
 
+    document = _document(outputs["read"])
+    placeholder = _placeholder(outputs["anonymise"])
     saved = 0
     for clause in deps.store.load_new_clauses(review_id):
-        if not any(item.id == clause.position_id for item in playbook.positions):
-            continue
-        if not is_missing(matches, clause.position_id):
-            unsure = dataclasses.replace(
-                clause,
-                state=SuggestionState.UNSURE,
-                level=None,
-                flags=(SuggestionFlag.NOT_MISSING,),
-                changed_at=deps.clock.now(),
-            )
-            deps.store.save_new_clause(unsure)
-            saved += 1
-            continue
-        recheck = recheck_wording(
+        replaced = _recheck_one(
+            clause,
             review_id=review_id,
             playbook=playbook,
-            affected=(clause.position_id,),
-            after=clause.after.text,
-            caller_for=lambda step: step_ai_caller(
-                review_id=review_id,
-                step=step,
-                deps=deps,
-                cancel=cancel,
-                saved_as=f"recheck_{step}",
-            ),
-            settings_for=lambda step: step_call_settings(deps, review_id, step),
+            matches=matches,
+            document=document,
+            placeholder=placeholder,
+            parties=parties,
+            outputs=outputs,
+            deps=deps,
+            detector=detector,
             cancel=cancel,
         )
-        level: Level | None = None
-        state = SuggestionState.NOT_RECHECKED
-        if isinstance(recheck, RecheckDone) and recheck.levels:
-            level = recheck.levels[0][1]
-            state = SuggestionState.CHECKED
-        deps.store.save_new_clause(
-            dataclasses.replace(
-                clause,
-                state=state,
-                level=level,
-                flags=(),
-                changed_at=deps.clock.now(),
-            )
-        )
+        deps.store.save_new_clause(replaced)
         saved += 1
     return saved
+
+
+def _recheck_one(
+    clause: NewClause,
+    *,
+    review_id: ReviewId,
+    playbook: Playbook,
+    matches: MatchOutcome,
+    document: Document,
+    placeholder: PlaceholderText,
+    parties: tuple[Party, ...],
+    outputs: Mapping[str, object],
+    deps: RunDeps,
+    detector: PiiDetector,
+    cancel: CancelCheck,
+) -> NewClause:
+    """The clause after one Re-run: its state, level and flags, saved by the caller."""
+
+    now = deps.clock.now()
+    if not any(item.id == clause.position_id for item in playbook.positions):
+        return dataclasses.replace(
+            clause, state=SuggestionState.NOT_RECHECKED, level=None, flags=(), changed_at=now
+        )
+    state = _position_state(matches, clause.position_id)
+    if state == "found":
+        return dataclasses.replace(
+            clause,
+            state=SuggestionState.UNSURE,
+            level=None,
+            flags=(SuggestionFlag.NOT_MISSING,),
+            changed_at=now,
+        )
+    if state == "failed":
+        return dataclasses.replace(
+            clause, state=SuggestionState.NOT_RECHECKED, level=None, flags=(), changed_at=now
+        )
+    keeps_its_reason = clause.state is SuggestionState.UNSURE and (
+        SuggestionFlag.NOT_MISSING not in clause.flags
+    )
+    if keeps_its_reason:
+        return dataclasses.replace(clause, level=None, changed_at=now)
+    restored = restore_reply(placeholder, document, clause.after.text)
+    gate = gate_text(
+        text=restored, outputs=outputs, parties=parties, detector=detector, confirmed=frozenset()
+    )
+    if isinstance(gate, GateNeedsConfirmation):
+        return dataclasses.replace(
+            clause, state=SuggestionState.NOT_RECHECKED, level=None, flags=(), changed_at=now
+        )
+    recheck = recheck_wording(
+        review_id=review_id,
+        playbook=playbook,
+        affected=(clause.position_id,),
+        after=gate.text,
+        caller_for=lambda step: step_ai_caller(
+            review_id=review_id,
+            step=step,
+            deps=deps,
+            cancel=cancel,
+            saved_as=f"recheck_{step}",
+        ),
+        settings_for=lambda step: step_call_settings(deps, review_id, step),
+        cancel=cancel,
+    )
+    if isinstance(recheck, RecheckDone) and recheck.levels:
+        return dataclasses.replace(
+            clause,
+            state=SuggestionState.CHECKED,
+            level=recheck.levels[0][1],
+            flags=(),
+            after=Wording(text=gate.text, written_by=clause.after.written_by),
+            changed_at=now,
+        )
+    return dataclasses.replace(
+        clause,
+        state=SuggestionState.NOT_RECHECKED,
+        level=None,
+        flags=(),
+        after=Wording(text=gate.text, written_by=clause.after.written_by),
+        changed_at=now,
+    )
