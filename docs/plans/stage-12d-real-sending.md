@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | Stage | 12d, real sending in the installed app |
-| Status | Draft |
+| Status | Accepted |
 | Branch | `feat/sending-mN-short-name`, one for each milestone |
-| Accepted on | Not yet |
+| Accepted on | 26 Dec 2026 |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 
 ## 1. Goal
