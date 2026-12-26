@@ -176,7 +176,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the tests pass with no golden file changed.
   - **Rules:** ADR 0011, ADR 0016; Constitution T11.
   - **Depends on:** S12D-M3-T3
-- [ ] **S12D-M3-T5: the screens**
+- [x] **S12D-M3-T5: the screens**
   - **Build:** "Add this clause" on each point of the Missing list whose missing level is not preferred. It opens the rewrite dialog with "Write it yourself" and "Ask AI", without a "before" side. The words are in question 7 (e). The Settings switch keeps its words, with the changed line of (f).
   - **Files:** `shell/pages/review.html`, `settings.html`, `js/review.js`, `js/words.js`, `shell/page_tests/`, the prototype, `docs/ux-copy.md`.
   - **Tests first:** the button shows only for those points; writing by hand with no AI key saves a clause that is not re-checked; a saved clause shows after a reload and can be removed; a failed call shows the words of (d).

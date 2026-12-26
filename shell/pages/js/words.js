@@ -165,7 +165,14 @@ window.CT_TEXT = {
       clause_not_found: "This clause isn't in the contract any more. Open the review again.",
       hidden_text: "This clause has hidden text, so the rewrite can't be checked. Read it yourself.",
       nothing_to_aim_at: "No position in your playbook covers this clause, so there is nothing to aim the rewrite at.",
+      not_missing_now: "The contract mentions this, so there is nothing to add. Rewrite the clause instead.",
+      nothing_usable: "The AI service sent a reply that the app couldn't read. Try again.",
     },
+    // The Missing list and the dialog of a new clause (ux-copy 4.7, question 7 (e)).
+    add_clause: "Add this clause",
+    add_clause_title: "Add a clause: [topic]",
+    add_clause_aim: "The contract doesn't mention this. The AI aims for the preferred level of your playbook.",
+    clause_not_missing: "The contract mentions this now, so the clause may not be needed.",
   },
   output: {
     unchecked: "[n] positions aren't checked yet.",

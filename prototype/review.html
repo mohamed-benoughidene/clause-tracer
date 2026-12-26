@@ -271,9 +271,9 @@
           <section class="group" aria-labelledby="g-missing">
             <div class="group-head"><h3 id="g-missing"><span class="stamp acceptable"><span class="mark"><svg><use href="#i-approx"/></svg></span><span class="word">Acceptable</span></span><span class="count">3</span></h3><button class="q" type="button" aria-label="What Acceptable means" data-open="def-acceptable">?</button></div>
             <ul class="label-list">
-              <li data-pid="3"><a href="#detail-3" data-detail="detail-3"><span class="what"><span class="visually-hidden">Position 3 · </span>Late payment fee exists</span></a><span class="tick"></span></li>
-              <li data-pid="7b"><a href="#detail-7b" data-detail="detail-7b"><span class="what"><span class="visually-hidden">Position 7b · </span>If unpaid, I can reuse or resell the work</span></a><span class="tick"></span></li>
-              <li data-pid="8"><a href="#detail-8" data-detail="detail-8"><span class="what"><span class="visually-hidden">Position 8 · </span>I can show the work in my portfolio</span></a><span class="tick"></span></li>
+              <li data-pid="3"><a href="#detail-3" data-detail="detail-3"><span class="what"><span class="visually-hidden">Position 3 · </span>Late payment fee exists</span></a><span class="tick"></span><button class="btn btn-sm add-clause" type="button" data-open="rewrite" data-clause="new-3">Add this clause</button></li>
+              <li data-pid="7b"><a href="#detail-7b" data-detail="detail-7b"><span class="what"><span class="visually-hidden">Position 7b · </span>If unpaid, I can reuse or resell the work</span></a><span class="tick"></span><button class="btn btn-sm add-clause" type="button" data-open="rewrite" data-clause="new-7b">Add this clause</button></li>
+              <li data-pid="8"><a href="#detail-8" data-detail="detail-8"><span class="what"><span class="visually-hidden">Position 8 · </span>I can show the work in my portfolio</span></a><span class="tick"></span><button class="btn btn-sm add-clause" type="button" data-open="rewrite" data-clause="new-8">Add this clause</button></li>
             </ul>
           </section>
           <details class="more" data-state="nothing-found nothing-found-no-words"><summary>Searched, nothing found · 1</summary>
@@ -708,10 +708,10 @@
     <div class="dialog-body">
       <h2 class="h2" id="rewrite-t">Rewrite § 5.4</h2>
       <div class="row"><div class="segmented"><button type="button" aria-pressed="false">Write it yourself</button><button type="button" aria-pressed="true">Ask AI</button></div>
-        <span class="small muted">The AI aims for the preferred level of every position this clause affects: <span id="rw-positions">1 Days until paid</span>.</span></div>
+        <span class="small muted" id="rw-aim">The AI aims for the preferred level of every position this clause affects: <span id="rw-positions">1 Days until paid</span>.</span></div>
       <div class="field"><label for="rw-instr">Instruction (optional)</label><input class="input" id="rw-instr" value="Ask for 15 days, and keep it polite"></div>
       <div class="grid-2">
-        <div class="card stack"><div class="row"><span class="h3">Before</span><span class="spacer"></span><span id="rw-before-stamp"><span class="stamp walk"><span class="mark"><svg><use href="#i-x"/></svg></span><span class="word">Walk-away</span></span></span></div>
+        <div class="card stack" id="rw-before-card"><div class="row"><span class="h3">Before</span><span class="spacer"></span><span id="rw-before-stamp"><span class="stamp walk"><span class="mark"><svg><use href="#i-x"/></svg></span><span class="word">Walk-away</span></span></span></div>
           <p class="quote diff" id="rw-before" data-blank>Invoices will be paid within <del>60</del> days of the invoice date.</p>
           <p class="small faint">Removed words are struck through. Added words are highlighted.</p></div>
         <div class="card stack"><div class="row"><span class="h3">After</span><span class="spacer"></span><span id="rw-after-stamp"><span class="stamp preferred"><span class="mark"><svg><use href="#i-check"/></svg></span><span class="word">Preferred</span></span></span></div>
@@ -1107,8 +1107,16 @@
     const CLAUSE_POS = { '5.4': '1 Days until paid', '3.2': '5 Revision rounds', '7.1': '7a Ownership after payment', '9.1': '9 Non-compete', '11.1': '10 Liability cap', '12.2': '4 Paid if cancelled', '5.2': '2 Upfront deposit', '4.1': '6 Extra work paid', 'new-3': '3 Late payment fee exists', 'new-7b': '7b If unpaid, I can reuse or resell the work', 'new-8': '8 I can show the work in my portfolio' };
     function fillRewrite(c) {
       const isNew = c.indexOf('new-') === 0;
-      $('#rewrite-t').textContent = isNew ? (c === 'new-3' ? 'New clause · after § 5.4' : 'New clause') : 'Rewrite § ' + c;
-      $('#rw-positions').textContent = CLAUSE_POS[c] || '';
+      const ADD = { 'new-3': 'Late payment fee exists', 'new-7b': 'If unpaid, I can reuse or resell the work', 'new-8': 'I can show the work in my portfolio' };
+      const adding = isNew && ADD[c] !== undefined;
+      $('#rewrite-t').textContent = adding ? 'Add a clause: ' + ADD[c] : isNew ? (c === 'new-3' ? 'New clause · after § 5.4' : 'New clause') : 'Rewrite § ' + c;
+      if (adding) {
+        $('#rw-aim').textContent = "The contract doesn't mention this. The AI aims for the preferred level of your playbook.";
+      } else {
+        $('#rw-aim').innerHTML = 'The AI aims for the preferred level of every position this clause affects: <span id="rw-positions"></span>.';
+        $('#rw-positions').textContent = CLAUSE_POS[c] || '';
+      }
+      $('#rw-before-card').hidden = adding;
       $$('#rewrite .quote').forEach(q => { q.contentEditable = 'false'; });
       if (c === '5.4') {
         $('#rw-before').innerHTML = RW54.before; $('#rw-after').innerHTML = RW54.after;

@@ -52,6 +52,8 @@
     // The saved suggestions and the one to remove.
     suggestions: [],
     removeClause: null,
+    // The missing point whose new clause the user removes; null for a suggestion.
+    removePosition: null,
   };
 
   function byId(id) {
@@ -429,6 +431,9 @@
         selectPosition(item.position_id);
       });
       row.append(link);
+      if (newClauseFor(item.position_id) !== null || levelOf(item.position_id) !== "preferred") {
+        row.append(newClauseSlot(item));
+      }
       list.append(row);
       const searches = make("details", "more");
       const summary = make("summary");
@@ -445,6 +450,97 @@
     }
     section.append(list);
     box.append(section);
+  }
+
+  function levelOf(positionId) {
+    const position = positionOf(positionId);
+    return position ? position.level : null;
+  }
+
+  function newClauseFor(positionId) {
+    return (state.view.new_clauses || []).find(one => one.position_id === positionId) || null;
+  }
+
+  // The clause saved for a missing point, or the button that writes one. A point whose missing
+  // level is preferred gets no button: the contract may leave it out.
+  function newClauseSlot(item) {
+    const slot = make("div", "new-clause-slot");
+    const saved = newClauseFor(item.position_id);
+    if (saved !== null) {
+      slot.append(savedClauseCard(item, saved));
+      return slot;
+    }
+    const add = make("button", "btn btn-sm add-clause");
+    add.type = "button";
+    add.textContent = words("add_clause");
+    add.addEventListener("click", () => openNewClause(item.position_id, item.topic || "", undefined));
+    slot.append(add);
+    return slot;
+  }
+
+  // A saved new clause: its text, its state and its level. Edit opens the dialog with the text.
+  function savedClauseCard(item, saved) {
+    const card = make("div", "card stack sug-card new-clause");
+    const quote = make("p", "quote");
+    quote.textContent = saved.text;
+    restoreTexts([saved.text]).then(([whole]) => {
+      if (quote.isConnected) quote.textContent = whole;
+    });
+    card.append(quote);
+    if (saved.level) {
+      const levelLine = make("p", "small faint");
+      levelLine.textContent = "Position " + item.position_id + ": " + (LEVEL_WORD[saved.level] || saved.level);
+      card.append(levelLine);
+    }
+    if ((saved.flags || []).includes("not_missing")) {
+      const note = make("p", "small faint");
+      note.textContent = words("clause_not_missing");
+      card.append(note);
+    }
+    const row = make("div", "row");
+    const written = make("span", "small faint");
+    written.textContent =
+      (saved.written_by === "ai" ? "Written with AI" : "Written by you") +
+      " · label is information only" +
+      (SUGGESTION_WORD[saved.state] || "");
+    const edit = make("button", "btn btn-sm edit");
+    edit.type = "button";
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => openNewClause(item.position_id, item.topic || "", quote.textContent));
+    const remove = make("button", "btn btn-sm remove");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", () => {
+      state.removeClause = null;
+      state.removePosition = item.position_id;
+      byId("remove-sug").showModal();
+    });
+    row.append(written, make("span", "spacer"), edit, remove);
+    card.append(row);
+    return card;
+  }
+
+  // Keeps the clause that the engine saved or checked for a missing point, in place of the old one.
+  function keepNewClause(positionId, clause) {
+    const entry = {
+      position_id: positionId,
+      state: clause.state,
+      level: clause.level,
+      text: clause.after.text,
+      written_by: clause.after.written_by,
+      flags: clause.flags || [],
+    };
+    const list = (state.view.new_clauses || []).filter(one => one.position_id !== positionId);
+    list.push(entry);
+    state.view.new_clauses = list;
+    drawMissing();
+  }
+
+  async function removeNewClause(positionId) {
+    await CT_BRIDGE.call("discard_new_clause", { review_id: reviewId, position_id: positionId });
+    state.view.new_clauses = (state.view.new_clauses || []).filter(one => one.position_id !== positionId);
+    drawMissing();
+    CT_LIVE.toast("Suggestion removed");
   }
 
   function readFirstSection() {
@@ -945,22 +1041,67 @@
     }
   }
 
+  // The requests and answer fields of a rewrite: a clause's suggestion, or a missing point's new clause.
+  const CALLS = {
+    clause: { write: "rewrite_clause", edit: "edit_suggestion", use: "use_suggestion", result: "suggestion" },
+    new: { write: "write_new_clause", edit: "edit_new_clause", use: "use_new_clause", result: "new_clause" },
+  };
+  const AIM_CLAUSE = "The AI aims for the preferred level of every position this clause affects: ";
+
+  function callsOf(rewrite) {
+    return CALLS[rewrite.kind];
+  }
+
+  // The ids that a request of this rewrite names.
+  function idsOf(rewrite) {
+    if (rewrite.kind === "new") return { review_id: reviewId, position_id: rewrite.positionId };
+    return { review_id: reviewId, clause_id: rewrite.clauseId };
+  }
+
+  // The wording that the user started from: a clause's text, or nothing for a new clause.
+  function originalText(rewrite) {
+    return rewrite.kind === "new" ? "" : clauseText(rewrite.clauseId);
+  }
+
   // The dialog starts empty for the AI, or with a text that the user can type in.
   function openRewrite(clauseId, text) {
-    state.rewrite = { clauseId: clauseId, checked: null, newItems: [], confirmed: [] };
     const clause = clauseOf(clauseId);
-    byId("rewrite-t").textContent =
-      clause && clause.number ? "Rewrite § " + clause.number : "Rewrite";
-    byId("rw-instr").value = "";
-    byId("rw-before").textContent = clauseText(clauseId);
-    byId("rw-after").textContent = "";
-    byId("rewrite-run").textContent = "Rewrite";
+    const title = clause && clause.number ? "Rewrite § " + clause.number : "Rewrite";
+    startRewrite({ kind: "clause", clauseId: clauseId, checked: null, newItems: [], confirmed: [] }, title, clauseText(clauseId), text);
+  }
+
+  // Opens the dialog for a missing point: a new clause, with no "before" side.
+  function openNewClause(positionId, topic, text) {
+    const title = words("add_clause_title", { topic: topic });
+    startRewrite({ kind: "new", positionId: positionId, clauseId: null, checked: null, newItems: [], confirmed: [] }, title, null, text);
+  }
+
+  function setAim(rewrite) {
+    if (rewrite.kind === "new") {
+      byId("rw-aim-words").textContent = words("add_clause_aim");
+      byId("rw-positions").textContent = "";
+      return;
+    }
     const affected = state.positions.filter(position =>
-      (position.clause_ids || []).includes(clauseId)
+      (position.clause_ids || []).includes(rewrite.clauseId)
     );
+    byId("rw-aim-words").textContent = AIM_CLAUSE;
     byId("rw-positions").textContent = affected
       .map(position => position.position_id + " " + (position.topic || ""))
       .join(", ");
+  }
+
+  // Shows the dialog for a rewrite. `before` is null when there is no "before" side; `text` is
+  // a wording the user starts from, or undefined to start with the AI.
+  function startRewrite(rewrite, title, before, text) {
+    state.rewrite = rewrite;
+    byId("rewrite-t").textContent = title;
+    byId("rw-instr").value = "";
+    byId("rw-before-card").hidden = before === null;
+    byId("rw-before").textContent = before || "";
+    byId("rw-after").textContent = "";
+    byId("rewrite-run").textContent = "Rewrite";
+    setAim(rewrite);
     clearRewriteResult();
     // A rewrite that was cancelled while it ran left these two off.
     byId("rewrite-run").disabled = false;
@@ -969,7 +1110,7 @@
     const byAi = !state.view.practice;
     byId("rw-by-ai").hidden = !byAi;
     if (text === undefined && byAi) writeWithAi();
-    else if (text === undefined) writeByHand(clauseText(clauseId));
+    else if (text === undefined) writeByHand(originalText(rewrite));
     else writeByHand(text);
     byId("rewrite").showModal();
   }
@@ -1013,25 +1154,25 @@
     clearRewriteResult();
     state.rewrite.checked = null;
     byId("rewrite-use").hidden = false;
-    byId("rewrite-use").disabled = text.trim() === "" || text === clauseText(state.rewrite.clauseId);
+    byId("rewrite-use").disabled = text.trim() === "" || text === originalText(state.rewrite);
   }
 
   async function runRewrite() {
     const rewrite = state.rewrite;
     const instruction = byId("rw-instr").value.trim();
-    const params = { review_id: reviewId, clause_id: rewrite.clauseId };
+    const params = idsOf(rewrite);
     if (instruction) params.instruction = instruction;
     // A new AI wording replaces the one shown, so Confirm must not send that one as typed.
     rewrite.checked = null;
-    if (await askRewrite("rewrite_clause", params)) {
+    if (await askRewrite(callsOf(rewrite).write, params)) {
       if (byId("rewrite-run").textContent === "Regenerate") CT_LIVE.toast("Regenerated");
       byId("rewrite-run").textContent = "Regenerate";
     }
   }
 
   function checkText(text) {
-    const params = { review_id: reviewId, clause_id: state.rewrite.clauseId, text: text };
-    return askRewrite("edit_suggestion", params);
+    const rewrite = state.rewrite;
+    return askRewrite(callsOf(rewrite).edit, { ...idsOf(rewrite), text: text });
   }
 
   // Sends one rewrite or typed wording, and shows its result. Returns the suggestion or null.
@@ -1054,8 +1195,9 @@
       }
       showNewItems(answer.new_items || []);
       if (answer.result !== "rewritten") return null;
-      await showSuggestion(rewrite, answer.suggestion);
-      return state.rewrite === rewrite ? answer.suggestion : null;
+      const saved = answer[callsOf(rewrite).result];
+      await showSuggestion(rewrite, saved);
+      return state.rewrite === rewrite ? saved : null;
     } catch (error) {
       if (state.rewrite !== rewrite) return null;
       const code = error && error.code ? error.code : "unknown";
@@ -1115,17 +1257,18 @@
       if (mustDecide) return;
     }
     try {
-      const params = { review_id: reviewId, clause_id: rewrite.clauseId };
-      const answer = await CT_BRIDGE.call("use_suggestion", params);
+      const answer = await CT_BRIDGE.call(callsOf(rewrite).use, idsOf(rewrite));
       // The engine may have saved it after the dialog closed, so the list follows the engine.
-      keepSuggestion(rewrite.clauseId, answer.suggestion);
+      const saved = answer[callsOf(rewrite).result];
+      if (rewrite.kind === "new") keepNewClause(rewrite.positionId, saved);
+      else keepSuggestion(rewrite.clauseId, saved);
       if (state.rewrite !== rewrite) return;
       closeRewrite();
-      const unsure = answer.suggestion.state === "unsure";
+      const unsure = saved.state === "unsure";
       CT_LIVE.toast(unsure ? "Saved as an unsure suggestion" : "Saved as a suggestion");
     } catch (error) {
       if (state.rewrite !== rewrite) return;
-      if (error && error.code === "suggestion_gone") {
+      if (error && (error.code === "suggestion_gone" || error.code === "new_clause_gone")) {
         showRewriteError(window.CT_TEXT.review.suggestion_gone);
       } else goToError(error && error.code ? error.code : "unknown");
     }
@@ -1192,6 +1335,7 @@
       remove.textContent = "Remove";
       remove.addEventListener("click", () => {
         state.removeClause = suggestion.clause_id;
+        state.removePosition = null;
         byId("remove-sug").showModal();
       });
       row.append(written, make("span", "spacer"), edit, remove);
@@ -1202,7 +1346,13 @@
 
   async function removeSuggestion() {
     const clauseId = state.removeClause;
+    const positionId = state.removePosition;
     byId("remove-sug").close();
+    if (positionId) {
+      state.removePosition = null;
+      await removeNewClause(positionId);
+      return;
+    }
     if (!clauseId) return;
     await CT_BRIDGE.call("discard_suggestion", { review_id: reviewId, clause_id: clauseId });
     state.suggestions = state.suggestions.filter(one => one.clause_id !== clauseId);
@@ -1408,7 +1558,7 @@
   byId("rw-text").addEventListener("input", typedChanged);
   byId("rw-by-ai").addEventListener("click", writeWithAi);
   byId("rw-by-hand").addEventListener("click", () => {
-    writeByHand(byId("rw-after").textContent || clauseText(state.rewrite.clauseId));
+    writeByHand(byId("rw-after").textContent || originalText(state.rewrite));
   });
   byId("rw-edit").addEventListener("click", () => {
     writeByHand(state.rewrite.checked);
