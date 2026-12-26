@@ -359,7 +359,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S3, S8; Spec 8.4.
   - **Depends on:** S12C-M6-T1
 
-- [ ] **S12C-M6-T3: the practice review in the window**
+- [x] **S12C-M6-T3: the practice review in the window**
   - **Build:** `review.html?sample` opens it and puts its id in the address. The banner of the deck, the answer card of position 10, and its button "Change it to Walk-away". There is no Re-run and no "Ask AI".
   - **Files:** `shell/pages/review.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_practice_review.py`.
   - **Tests first:** `shell/page_tests/test_practice_review.py`, on the real engine.

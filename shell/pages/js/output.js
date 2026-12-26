@@ -364,6 +364,8 @@
   async function load() {
     const view = await call("get_review_view", { review_id: reviewId });
     state.view = (view && view.view) || {};
+    // The practice review never uses the AI.
+    byId("rewrite-ai").hidden = Boolean(state.view.practice);
     const review = await call("get_review", { review_id: reviewId });
     state.reviewName = (((review || {}).review || {}).row || {}).name || "";
     byId("report-name").textContent = state.reviewName;

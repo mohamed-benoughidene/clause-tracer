@@ -32,7 +32,8 @@
   ];
   const ZOOMS = [100, 125, 150];
   const PIE_CIRCUIT = 21.99;
-  const reviewId = new URLSearchParams(window.location.search).get("review");
+  const query = new URLSearchParams(window.location.search);
+  let reviewId = query.get("review");
   const state = {
     review: null,
     view: null,
@@ -571,7 +572,86 @@
     return paragraph;
   }
 
+  // The practice review: the one label that is wrong on purpose, or null (Spec 14.1, screen 1).
+  function plantedFor(positionId) {
+    const practice = state.view.practice;
+    return practice && practice.position_id === positionId ? practice : null;
+  }
+
+  function stampElement(level, pencilled) {
+    const stamp = make("span", "stamp " + (SHORT[level] || ""));
+    if (pencilled) stamp.classList.add("pencilled");
+    const mark = make("span", "mark");
+    if (ICONS[level]) mark.append(svgIcon(ICONS[level], null));
+    const word = make("span", "word");
+    word.textContent = LEVEL_WORD[level] || level;
+    stamp.append(mark, word);
+    return stamp;
+  }
+
+  // The answer takes the place of the panel, so the made-up reason is never shown as a real one.
+  function drawAnswer(position, planted) {
+    const text = CT_TEXT.review.practice;
+    byId("detail-title").textContent = text.title
+      .replace("[id]", position.position_id)
+      .replace("[topic]", position.topic || "");
+    const card = make("div", "detail-card");
+    const found = make("p", "note");
+    found.textContent = text.found;
+    const always = make("p", "small muted");
+    always.textContent = text.always_read;
+    const evidence = (position.evidence || [])[0];
+    const line = make("p", "small faint");
+    const quote = make("blockquote", "quote walk");
+    if (evidence) {
+      const readText = state.review.derived.read.text || "";
+      line.textContent = clauseTitle(clauseOf(evidence.clause_id));
+      quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
+    }
+    const yours = make("p", "small muted");
+    yours.textContent = text.your_position;
+    card.append(found, always, line, quote, yours);
+
+    const labels = make("div", "row answer-labels");
+    for (const [name, stamp] of [
+      [text.tool_label, stampElement(position.level, position.pencilled)],
+      [text.should_be, stampElement(planted.should_be, false)],
+    ]) {
+      const part = make("div", "stack");
+      const title = make("span", "small faint");
+      title.textContent = name;
+      part.append(title, stamp);
+      labels.append(part);
+    }
+
+    const actions = make("div", "stack");
+    const isFixed = Boolean(position.check && position.check.your_label === planted.should_be);
+    if (!isFixed) {
+      const fix = make("button", "btn btn-primary btn-block");
+      fix.type = "button";
+      fix.id = "fix-planted";
+      fix.textContent = text.fix;
+      fix.addEventListener("click", async () => {
+        await decideLabel("changed", planted.should_be);
+        CT_LIVE.toast(text.fixed);
+      });
+      actions.append(fix);
+    }
+    const back = make("button", "btn btn-block");
+    back.type = "button";
+    back.textContent = text.back;
+    back.addEventListener("click", closePanel);
+    actions.append(back);
+    byId("detail-body").replaceChildren(card, labels, actions);
+  }
+
   async function drawPanel(position) {
+    const planted = plantedFor(position.position_id);
+    if (planted) {
+      state.draws += 1;
+      drawAnswer(position, planted);
+      return;
+    }
     state.draws += 1;
     const draw = state.draws;
     const positionId = position.position_id;
@@ -614,14 +694,7 @@
     for (const part of unknown) card.append(partElement(part.part, part.text));
 
     const stampRow = make("div", "row");
-    const stamp = make("span", "stamp " + (SHORT[position.level] || ""));
-    if (position.pencilled) stamp.classList.add("pencilled");
-    const mark = make("span", "mark");
-    if (ICONS[position.level]) mark.append(svgIcon(ICONS[position.level], null));
-    const word = make("span", "word");
-    word.textContent = LEVEL_WORD[position.level] || position.level;
-    stamp.append(mark, word);
-    stampRow.append(stamp);
+    stampRow.append(stampElement(position.level, position.pencilled));
     if (position.pencilled) {
       const pencil = make("p", "small muted");
       pencil.textContent = "AI judgment";
@@ -893,7 +966,11 @@
     // A rewrite that was cancelled while it ran left these two off.
     byId("rewrite-run").disabled = false;
     byId("rewrite-use").disabled = false;
-    if (text === undefined) writeWithAi();
+    // The practice review never uses the AI, so there is only one way to write.
+    const byAi = !state.view.practice;
+    byId("rw-by-ai").hidden = !byAi;
+    if (text === undefined && byAi) writeWithAi();
+    else if (text === undefined) writeByHand(clauseText(clauseId));
     else writeByHand(text);
     byId("rewrite").showModal();
   }
@@ -1129,7 +1206,9 @@
     const output = byId("output-button");
     output.hidden = !done;
     if (done) output.setAttribute("href", "output.html?review=" + reviewId);
-    setState("playbook-changed", Boolean(state.view.banner === "playbook_changed"));
+    setState("playbook-changed", state.view.banner === "playbook_changed");
+    setState("sample", state.view.banner === "practice");
+    byId("menu-rerun").hidden = state.view.banner === "practice";
   }
 
   function buildMenu() {
@@ -1215,6 +1294,11 @@
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
     try {
+      if (reviewId === null) {
+        const answer = await CT_BRIDGE.call("open_practice_review");
+        reviewId = String(answer.review_id);
+        history.replaceState(null, "", "review.html?review=" + reviewId);
+      }
       await load();
     } catch (error) {
       window.location.href =
@@ -1277,7 +1361,9 @@
   });
   buildMenu();
 
-  if (reviewId === null || !REVIEW_ID.test(reviewId)) {
+  const isPracticeLink = reviewId === null && query.has("sample");
+  const isReviewLink = reviewId !== null && REVIEW_ID.test(reviewId);
+  if (!isPracticeLink && !isReviewLink) {
     window.location.href = "error.html?code=unknown";
   } else {
     void main();

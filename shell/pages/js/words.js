@@ -132,6 +132,18 @@ window.CT_TEXT = {
   // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
   new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
   review: {
+    // The answer card of the practice review (ux-copy 4.7, "Practice answer").
+    practice: {
+      title: "Practice review \u00b7 Position [id] \u00b7 [topic]",
+      found: "You found it. This label was wrong: \u00a7 11.1 says your liability is unlimited, so it should be Walk-away, not Preferred. With no cap you could owe far more than the whole fee.",
+      always_read: "Real reviews can be wrong too, so always read the clause.",
+      your_position: "Your position: your liability is capped at the fees paid",
+      tool_label: "Tool label",
+      should_be: "It should be",
+      fix: "Change it to Walk-away",
+      back: "Back to the practice review",
+      fixed: "Changed to Walk-away.",
+    },
     suggestion_gone: "This new wording was lost. Rewrite the clause again.",
     checked: "[n] of [total] positions checked",
     rewrite_reasons: {
