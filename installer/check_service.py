@@ -28,8 +28,9 @@ CHECK_VERSION: Final = "installer-check"
 INVENTED_KEY: Final = "sk-or-v1-invented-key-for-a-test"
 TEST_PASSPHRASE: Final = "invented-passphrase-for-a-test"
 REFUSED: Final = "key_rejected"
-# `hello` may wait for a passphrase, so the check waits as long as the shell does.
-HELLO_SECONDS: Final = 600.0
+# The check answers a passphrase question itself, so no person waits on it. An engine that
+# takes longer than this to answer `hello` has failed. The shell waits 600 s (client.py).
+HELLO_SECONDS: Final = 120.0
 SERVE_WORDS: Final = ("serve", "--stdio", "--separate-keys")
 NAME: Final = "the packaged app reaches OpenRouter"
 
