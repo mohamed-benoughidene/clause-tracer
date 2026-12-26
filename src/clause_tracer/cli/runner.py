@@ -45,6 +45,7 @@ from clause_tracer.core import (
     CostTotal,
     DerivedRecord,
     ModelServiceError,
+    PrivacyMode,
     RawKind,
     RecordId,
     ReviewCancelled,
@@ -81,17 +82,16 @@ def _call_settings(deps: RunDeps, review_id: ReviewId, step: str) -> CallSetting
     return CallSettings(model=model_for(settings, step), privacy_mode=row.privacy_mode)
 
 
-def _is_same_call(record: AiRecord, request: AiRequest, sha: str) -> bool:
-    """True when a saved call is this request, or this request in the other privacy mode.
+def _same_call_hashes(request: AiRequest) -> frozenset[str]:
+    """The hashes this request has in each privacy mode.
 
-    A finished call is not sent again when the private mode changes (Spec 8.2). The saved
-    record keeps the mode it was sent in.
+    A finished call is not sent again when the private mode changes (Spec 8.2). A saved
+    record keeps the mode it was sent in, so a saved call with either hash is this call.
     """
 
-    if record.request_sha256 == sha:
-        return True
-    same_but_mode = dataclasses.replace(request, privacy_mode=record.request.privacy_mode)
-    return request_sha256(same_but_mode) == record.request_sha256
+    return frozenset(
+        request_sha256(dataclasses.replace(request, privacy_mode=mode)) for mode in PrivacyMode
+    )
 
 
 class _StepAiCaller:
@@ -136,8 +136,9 @@ class _StepAiCaller:
     def _call_once(self, request: AiRequest, *, attempt: int) -> AiReply:
         deps = self._deps
         sha = request_sha256(request)
+        same_hashes = _same_call_hashes(request)
         for record in deps.store.load_records(self._review_id):
-            if not _is_same_call(record, request, sha):
+            if record.request_sha256 not in same_hashes:
                 continue
             if record.reply is None:
                 continue
