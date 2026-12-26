@@ -38,7 +38,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
 | [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status Done (21 Dec 2026); eight milestones, all on `main` |
 | [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Status Done (26 Dec 2026): the signed draft is on GitHub, private. Stage 12d comes next |
-| [stage-12d-real-sending.md](stage-12d-real-sending.md) | The plan for build stage 12d: real sending in the installed app, and the private draft `0.10.0`. Status Draft (26 Dec 2026): it waits for the owner's answers |
+| [stage-12d-real-sending.md](stage-12d-real-sending.md) | The plan for build stage 12d: real sending in the installed app, and the private draft `0.10.0`. Status Draft (26 Dec 2026): every question is answered, and it waits for the owner to accept it |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -320,7 +320,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | (The release page and the oldest supported Windows were decided on 25 Dec 2026: ADR 0014 and ADR 0009.) A real Ubuntu or Mint desktop session | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | Whether fewer languages in Lingua make the download smaller (the size is measured: 306 of 796 MB on Linux) | [ADR 0017](../adr/0017-language-detection-with-lingua.md) |
 | A network check that the packaged app sends no telemetry | [system design 9.3](../system-design.md#93-promises-the-app-can-prove-and-ones-it-cannot) |
-| Before the first public release: read the EU AI Act Service Desk's reply about Article 50 | [Spec 10](../spec.md#10-legal-wording), [Spec 13](../spec.md#13-open-decisions-before-coding) |
+| Before the first public release: read the Commission's guidelines on Article 50 again (the reply of the Service Desk was read; owner, 26 Dec 2026) | [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md), [Spec 10](../spec.md#10-legal-wording) |
 | How many reviews run at once, and what closing a tab does: decided 19 Dec 2026 (one at a time; a tab close keeps the run), built in 12a (engine) and 12b (window) | [system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging), [Spec 13](../spec.md#13-open-decisions-before-coding) |
 
 ### Work moved from stage 6 to a later stage
@@ -347,7 +347,7 @@ The plan of stage 11 left this work to a later stage (18 Dec 2026). The planner 
 
 | Work | Moved to | Full text |
 | --- | --- | --- |
-| "Add a clause from a Missing list item" (Spec 4.6): not built in 12a, the stage 11 rewrite cannot write a clause that is not in the contract ([12a plan, question 8](stage-12a-engine-protocol.md#6-open-questions)). The `rewrite` and `message` requests are built in 12a; the command-line commands wait for the owner (question 11). The screens are 12b, except this item: on 19 Dec 2026 the owner decided it is not built in 12b and lands in a stage 12d, after 12c and before the first public release (12b hides the control) | A short stage after 12c | [stage 11 plan, part 1](stage-11-writing-and-report.md) |
+| "Add a clause from a Missing list item" (Spec 4.6): not built in 12a, the stage 11 rewrite cannot write a clause that is not in the contract ([12a plan, question 8](stage-12a-engine-protocol.md#6-open-questions)). The `rewrite` and `message` requests are built in 12a; the command-line commands wait for the owner (question 11). The screens are 12b, except this item: on 19 Dec 2026 the owner decided it is not built in 12b and lands in a stage 12d, after 12c and before the first public release (12b hides the control) | Stage 12d, milestone 3 (owner, 26 Dec 2026) | [12d plan](stage-12d-real-sending.md), [stage 11 plan, part 1](stage-11-writing-and-report.md) |
 
 ### No stage set
 

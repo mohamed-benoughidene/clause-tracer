@@ -130,7 +130,7 @@ What this record cannot do: it cannot tell whether a regulator would agree. Fine
 2. [x] On acceptance: rewrite the "parked" entry in Spec section 10 as a working position, replace "check the wording with a lawyer" there, and update Spec 13, `system-design.md` and ADRs 0007, 0011 and 0014 with dated amendments. Done, 13 Nov 2026.
 3. [x] Add to the spec: the "written by" field, and the metadata mark on PDF reports that contain AI wording (Spec 4.7 and 6.2). Done, 13 Nov 2026: the spec wording and the planned test rows ([testing strategy](../testing-strategy.md) section 1). **Still to do at build time:** write the two tests (Constitution T13).
 4. [x] Add the build test that `pikepdf` is unchanged, and the third-party licences page with the sentences above. Done, 13 Nov 2026: the docs describe both (Spec 8.4, Spec 14.1 row 21, [ux-copy](../ux-copy.md) section 4.18, and the build test in [testing strategy](../testing-strategy.md) section 8). **Still to do at build time:** write the test, build the page, and attach the `pikepdf` source archive to each release.
-5. [x] Owner: send the provider question to the AI Act Service Desk before the first public release. Sent on 13 Nov 2026. A general reply came on 20 Nov 2026. The working position stands until the owner decides what the reply changes (build stage 12d). A draft is in section 9 of [the edit record](../../reports/Edits%20to%20source%20documents%202026-11-11.md).
+5. [x] Owner: send the provider question to the AI Act Service Desk before the first public release. Sent on 13 Nov 2026. A general reply came on 20 Nov 2026. The owner decided on 26 Dec 2026 that it changes nothing now (last amendment). A draft is in section 9 of [the edit record](../../reports/Edits%20to%20source%20documents%202026-11-11.md).
 
 ## Amendment (18 Dec 2026): the mark on a PDF report
 
@@ -140,3 +140,11 @@ Decided in the [stage 11 plan](../plans/stage-11-writing-and-report.md) (open qu
 - **When.** Only when the report holds AI text: a pencilled label, an AI-written sentence of a reason, or an AI-written suggestion. A report with no AI text carries no mark.
 - **What else.** The title and the author are copied to XMP. No other key is added. The fixed AI line is on every page of the report, above the footer.
 - **Limit.** The mark does not survive a copy of the text out of the PDF. The position about Article 50 does not change, and nothing may say that Article 50 does not apply.
+
+## Amendment (26 Dec 2026): the reply of the AI Act Service Desk
+
+The general reply came on 20 Nov 2026. The owner decided, on a summary of it, that it changes nothing now. This is not legal advice.
+
+- **What it supports.** The maker of such an app is likely the "provider", also when the app is free, and a free public download counts as placing it on the market. The working position already acts as if that is so.
+- **What it leaves open.** It does not say whether a short reason, or a rewrite copied as plain text, needs a mark, or whether the mark in a PDF is enough. The known gap stays.
+- **Before the first public release:** read the Commission's guidelines and the Code of Practice again, and look at this position once more.

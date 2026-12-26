@@ -8,8 +8,6 @@
 | Accepted on | Not yet |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
 
-This plan is written for the split that question 1 recommends. If the owner answers it another way, milestones 1 to 4 stay as they are, and the public release becomes milestone 5.
-
 ## 1. Goal
 
 A person installs Clause Tracer, enters an OpenRouter key and gets a real review. The version is a signed private draft, `0.10.0`. It is not public yet.
@@ -25,7 +23,7 @@ A person installs Clause Tracer, enters an OpenRouter key and gets a real review
 
 ### Leaves to later stages
 
-If the owner accepts question 1, these move, in this order:
+These come later, in this order (owner, 26 Dec 2026):
 
 - **Stage 10, reopened with a plan of its own:** the [open label problems](../stage-10-open-problems.md).
 - **The public release, a short plan after that:** the legal checks of Spec 10, the blind self-test, the click-through by a person on Windows, a real desktop session on Linux, and `1.0.0`.
@@ -55,7 +53,6 @@ Read in the code and the docs on 26 Dec 2026:
 - [x] **A rejected key answers `key_rejected`,** and is not saved (`set_key` in `handlers_data.py`).
 - [x] **A new installation has no model.** `default_model` is empty, and nothing refuses it.
 - [x] **OpenRouter can limit one key.** A key with a credit limit answers 403 "Key limit exceeded" when it is used up ([OpenRouter, capping shared keys](https://openrouter.ai/docs/guides/best-practices/capping-shared-agent-keys), read through Context7). `failures.py` already turns that into `no_credit`.
-- [ ] The last run of `check` on `main` is green before the first branch is cut.
 
 ## 5. Milestones and tasks
 
@@ -192,10 +189,10 @@ Read in the code and the docs on 26 Dec 2026:
 *The owner sees a real review in the installed app, and a signed private draft is built from the same commit.*
 
 - [ ] **S12D-M4-T1: version `0.10.0`**
-  - **Build:** the version in its three places, and the docs that S12D changes. Read the last run on `main` before the merge.
+  - **Build:** the version in its three places, and the docs that S12D changes.
   - **Files:** `pyproject.toml`, `src/clause_tracer/__init__.py`, `shell/clause_tracer_shell/lifecycle.py`.
   - **Tests first:** the test that compares the three places passes.
-  - **Done when:** `check`, `package` and `window` pass, and `main` is green after the merge.
+  - **Done when:** `check`, `package` and `window` pass on the pull request.
   - **Rules:** ADR 0014.
   - **Depends on:** M1, M2, M3
 - [ ] **S12D-M4-T2: the paid test (Owner)**
@@ -216,7 +213,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".
   - **Tests first:** `scripts/copy_lint.py` shows 0 FAIL, and every link resolves.
-  - **Done when:** the pull request is merged and `main` is green.
+  - **Done when:** the pull request is merged.
   - **Rules:** WRITING_DOCS section 9.
   - **Depends on:** S12D-M4-T3
 
@@ -224,14 +221,14 @@ Read in the code and the docs on 26 Dec 2026:
 
 | # | Question | Needed by task | Recommendation | Answer | Decided by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Do the label problems of stage 10 come before the public release? In the last full test (`base-3`), 60 of 110 labels matched the answer key, 44 were unsure (a few of them rightly) and 8 were wrong with confidence ([baseline](../stage-10-baseline.md)). The gate for planted walk-aways failed too. Spec 11 says that version 1 is done only when its gates pass | All | Yes. 12d ends with a private draft that sends. Then the label work, then the public `1.0.0`. The alternative is to publish sooner and print the measured accuracy; Spec 11 must then change | | Owner |
-| 2 | Which model is the default? Spec 13 and ADR 0010 name Claude Sonnet 5.5; the ADR's note of 17 Dec 2026 names Claude Haiku 5.5 | S12D-M2-T2 | `anthropic/claude-haiku-5.5`. It is the only one tested on the ten contracts in private mode. One test pass of Sonnet costs more than the whole budget | | Owner |
-| 3 | The "why this matters" switch has no effect today. Build the sending, or take the switch away? Spec 11 says that no note is ever sent; Spec 6.2 allows these notes when the switch is on | S12D-M3-T1 | First recommendation: take it away. Now: build it, for the reason texts only, and send no note that holds an unconfirmed personal item. Spec 11 then says "no note on a label, and no "why this matters" note while the switch is off" | Build it in 12d (26 Dec 2026) | Owner; the limits are the planner's, from Spec 8.1 |
+| 1 | Do the label problems of stage 10 come before the public release? In the last full test (`base-3`), 60 of 110 labels matched the answer key, 44 were unsure (a few of them rightly) and 8 were wrong with confidence ([baseline](../stage-10-baseline.md)). The gate for planted walk-aways failed too. Spec 11 says that version 1 is done only when its gates pass | All | Yes. 12d ends with a private draft that sends. Then the label work, then the public `1.0.0`. The alternative is to publish sooner and print the measured accuracy; Spec 11 must then change | Yes: private sending, then the labels, then the public release ([system design 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging)) (26 Dec 2026) | Owner |
+| 2 | Which model is the default? Spec 13 and ADR 0010 name Claude Sonnet 5.5; the ADR's note of 17 Dec 2026 names Claude Haiku 5.5 | S12D-M2-T2 | `anthropic/claude-haiku-5.5`. It is the only one tested on the ten contracts in private mode. One test pass of Sonnet costs more than the whole budget | `anthropic/claude-haiku-5.5` ([ADR 0010](../adr/0010-starting-models.md)) (26 Dec 2026) | Owner |
+| 3 | The "why this matters" switch has no effect today. Build the sending, or take the switch away? Spec 11 says that no note is ever sent; Spec 6.2 allows these notes when the switch is on | S12D-M3-T1 | First recommendation: take it away. Now: build it, for the reason texts only, and send no note that holds an unconfirmed personal item. Spec 11 then says "no note on a label, and no "why this matters" note while the switch is off" | Build it in 12d, with that change to Spec 11 (26 Dec 2026) | Owner; the limits are the planner's, from Spec 8.1 |
 | 4 | "Add a clause from a Missing list item": in this stage? | S12D-M3-T2 to T5 | First recommendation: later. Now: build it as its own kind of AI writing, with the checks of a rewrite | Build it in 12d (26 Dec 2026) | Owner |
-| 5 | What is the spend cap of the paid test? The installed app has no spend guard of its own | S12D-M4-T2 | A new key with a credit limit of $0.25 at OpenRouter. The sample review cost about $0.02 before, and $1.90 of the $4.75 is spent | | Owner |
-| 6 | What does the reply of the AI Act Service Desk change? It says that the maker of such an app is likely the provider, also when it is free. It does not say whether a rewrite that is copied as plain text needs a mark | None | Nothing now. The app already acts as if the project is the provider ([ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md)). Read the guidelines again before the public release. This is not legal advice | | Owner |
-| 7 | The new texts: (a) the refusal `review_outdated`; (b) the report's private mode line when it is mixed; (c) the banner for one step; (d) the words for a failed call in the window; (e) the new clause; (f) the line under the notes switch | S12D-M1-T4, S12D-M1-T5, S12D-M2-T1, S12D-M2-T6, S12D-M3-T4, S12D-M3-T5 | (a) "The saved results of this review can't be used for a rewrite any more. Run the review again first. Nothing was sent." (b) "On for some steps, off for others" (c) "Mixed: step 2 ran in private mode, steps 3 and 4 didn't." (d), (e) and (f) the tables below | | Owner |
-| 8 | The rule proposed at the end of 12c: look at the last run on `main` before the next merge. Is it in force? | All merges | Yes. It costs one look, and it would have shown a failure of 26 Dec 2026 before the next merge | | Owner |
+| 5 | What is the spend cap of the paid test? The installed app has no spend guard of its own | S12D-M4-T2 | A new key with a credit limit of $0.25 at OpenRouter. The sample review cost about $0.02 before, and $1.90 of the $4.75 is spent | $0.25, on a new key with that credit limit (this plan, S12D-M4-T2). Each paid run still needs its own yes (26 Dec 2026) | Owner |
+| 6 | What does the reply of the AI Act Service Desk change? It says that the maker of such an app is likely the provider, also when it is free. It does not say whether a rewrite that is copied as plain text needs a mark | None | Nothing now. The app already acts as if the project is the provider ([ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md)). Read the guidelines again before the public release. This is not legal advice | Nothing now ([ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md)) (26 Dec 2026) | Owner |
+| 7 | The new texts: (a) the refusal `review_outdated`; (b) the report's private mode line when it is mixed; (c) the banner for one step; (d) the words for a failed call in the window; (e) the new clause; (f) the line under the notes switch | S12D-M1-T4, S12D-M1-T5, S12D-M2-T1, S12D-M2-T6, S12D-M3-T4, S12D-M3-T5 | (a) "The saved results of this review can't be used for a rewrite any more. Run the review again first. Nothing was sent." (b) "On for some steps, off for others" (c) "Mixed: step 2 ran in private mode, steps 3 and 4 didn't." (d), (e) and (f) the tables below | Yes, all of them. They go into the UX copy with the task that builds each one (26 Dec 2026) | Owner |
+| 8 | The rule proposed at the end of 12c: look at the last run on `main` before the next merge. Is it in force? | All merges | Yes. It costs one look, and it would have shown a failure of 26 Dec 2026 before the next merge | No. When the checks of the pull request pass, that is enough (26 Dec 2026) | Owner |
 | 9 | Does turning private mode off also resume the review? | S12D-M1-T5 | No. Two clicks: the user sees the change before anything is sent | No | Planner: Spec 8.2, privacy |
 | 10 | Is a call that finished in private mode sent again after the change? | S12D-M1-T3 | No. Its reply is saved, and sending it again would show the text to a model that may keep it | No | Planner: Spec 8.2, privacy |
 
@@ -262,7 +259,7 @@ The words of question 7 (e) and (f):
 ## 7. Done when
 
 - [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors in CI, and `main` is green.
+- [ ] `scripts/check.sh` passes with no errors in CI.
 - [ ] Each touched module's README records its shapes (Constitution S3).
 - [ ] Every promise the stage touches has its test (Constitution T13).
 - [ ] The lines that state the project's status are updated.
