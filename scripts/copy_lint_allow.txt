@@ -27,6 +27,7 @@ not-column | prototype/help.html | re:^A rule that the other side owns | Help's 
 
 # ---- Spelling
 us-spelling | * | re:Remix Icon License | The licence's own name keeps its US spelling, as the Functional Source License does.
+us-spelling | prototype/licences.html | re:Mozilla Public License | The licence's own name keeps its US spelling.
 
 # ---- "I", "my" and "me" belong to the user's own words (ux-copy section 1, "I and my only in the user's own words").
 first-person | * | re:Days until I'm paid|If unpaid, I can reuse or resell|I can show the work in my portfolio|My liability is capped|NDA I receive | Position names and a playbook name: the user writes these.

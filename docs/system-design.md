@@ -38,7 +38,7 @@ There is no load or scaling target. The app serves one user on one computer, and
 
 - **One developer, who reviews Python.** AI agents write most code. Any Rust or TypeScript would ship unreviewed, so the design avoids both.
 - **No Windows machine.** The developer works on Debian. Windows builds must be built and tested by CI.
-- **Licence rule.** The project is source available under FSL-1.1-ALv2. Runtime dependencies must be MIT, BSD or Apache. No GPL or AGPL. Two named exceptions, both allowed on 12 Nov 2026: `pikepdf` (MPL-2.0) for reading hidden PDF layers ([ADR 0007](adr/0007-document-reading-stack.md)), and PyGObject (LGPL) on Linux, the bridge that lets Python open the window ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)). The app shows a third-party licences page.
+- **Licence rule.** The project is source available under FSL-1.1-ALv2. Runtime dependencies must be MIT, BSD or Apache. No GPL or AGPL. Two named exceptions, both allowed on 12 Nov 2026: `pikepdf` (MPL-2.0) for reading hidden PDF layers ([ADR 0007](adr/0007-document-reading-stack.md)), and PyGObject (LGPL) on Linux, the bridge that lets Python open the window ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)). The installed app holds two more by name (stage 12c, question 9 of [its plan](plans/stage-12c-packaging-and-release.md#6-open-questions)): `pycairo` (LGPL-2.1 or MPL-1.1), which PyGObject needs, and the start program of PyInstaller (GPL with an exception for built apps). The app shows a third-party licences page.
 - **Tie-break.** When two good options conflict, the better experience for non-technical freelancers wins: a small download, a quick start and a smooth install.
 - **Later, not now.** A future version may let the project itself become the AI provider, with optional accounts. Version 1 must not block that (section 11).
 
@@ -698,7 +698,7 @@ The owner accepted ADRs 0005 to 0015 on 12 Nov 2026, ADR 0016 on 13 Nov 2026, an
 - The oldest supported Windows version. **Closed** (owner, 25 Dec 2026): Windows 11. The oldest supported Linux is Ubuntu 24.04 (13 Nov 2026). Both are in ADR 0009.
 - The playbook file format, and which module reads it (section 15.6).
 - The uninstall flow. **Closed** (owner, 25 Dec 2026): Spec 8.3 describes it. "Delete everything" is one engine action. The Windows uninstaller runs it before it removes the program.
-- The third-party licences page is not in the prototype yet ([ux-copy 4.18](ux-copy.md#418-third-party-licences-licenceshtml-not-built-yet)).
+- The third-party licences page. **Closed** (stage 12c): the build of the app makes the list from the files in it ([ux-copy 4.18](ux-copy.md#418-third-party-licences-licenceshtml)).
 - A compact navigation for large text sizes. At 150% and 200% the sidebar stacks above the content and fills the first screen on Home, so a compact navigation is still to design (found 14 Nov 2026, [design-system](design-system.md) 3.10).
 - The smaller build questions marked "Not yet decided" in section 15, for the stages after stage 1. The stage 1 label and scan edge cases were answered on 14 Nov 2026 (the stage 1 plan, section 6).
 

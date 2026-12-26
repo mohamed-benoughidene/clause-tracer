@@ -42,3 +42,4 @@ research_notes/
 # Coverage data (regenerated on every check run)
 .coverage
 test-parts/
+mutants/

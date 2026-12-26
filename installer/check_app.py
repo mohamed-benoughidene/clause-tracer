@@ -10,9 +10,11 @@ import argparse
 import base64
 import csv
 import hashlib
+import html
 import importlib.metadata
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -199,8 +201,24 @@ def check_whole(internal: Path, package: str) -> list[str]:
 
 
 def check_not_shipped(internal: Path) -> list[str]:
-    """No GNU Readline (GPL-3.0) in the folder; give the problems."""
-    return [f"shipped: {path.name}" for path in internal.rglob("*readline*")]
+    """No GNU Readline (GPL-3.0) and no font of ReportLab, one of them GPL; give the problems."""
+    found = [*internal.rglob("*readline*"), *internal.rglob("*DarkGarden*")]
+    return [f"shipped: {path.name}" for path in found]
+
+
+def check_licences(internal: Path) -> list[str]:
+    """The licences page and folder name what is in the folder; give the problems."""
+    page = (internal / "pages" / "licences.html").read_text(encoding="utf-8")
+    listed = {html.unescape(title) for title in re.findall(r"<summary>([^<]+)</summary>", page)}
+    names = {title.split(" · ")[0].lower().replace("_", "-") for title in listed}
+    shipped = {
+        re.sub(r"-[^-]+\.dist-info$", "", path.name).lower().replace("_", "-")
+        for path in internal.glob("*.dist-info")
+    }
+    wanted = shipped | {"python", "openssl", "pyinstaller", "ibm plex", "remix icon"}
+    problems = [f"not on the page: {name}" for name in sorted(wanted - names)]
+    texts = [path for path in (internal / "licences").rglob("*") if path.is_file()]
+    return problems if len(texts) > len(listed) else [*problems, "the licences folder is short"]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -224,6 +242,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for package in WHOLE_PACKAGES:
             report(f"{package} is whole", check_whole(internal, package))
         report("nothing under the GPL", check_not_shipped(internal))
+        report("every licence is on the page", check_licences(internal))
         for kind in ("txt", "docx", "pdf"):
             report(f"the reader reads {kind}", check_read_child(exe, kind))
     replies = args.replies.resolve()

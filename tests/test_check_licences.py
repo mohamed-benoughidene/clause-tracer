@@ -43,6 +43,8 @@ _spec.loader.exec_module(licences)
         ("pillow", "MIT-CMU", True),
         ("pillow", "MIT", False),
         ("typing-extensions", "PSF-2.0", True),
+        ("pygobject", "GNU Lesser General Public License v2.1 (LGPLv2.1)", True),
+        ("pycairo", "GPL-3.0-only", False),
     ],
 )
 def test_is_allowed(name: str, text: str, expected: bool) -> None:

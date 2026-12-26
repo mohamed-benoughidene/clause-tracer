@@ -266,7 +266,7 @@ There are 49 icons in the sprite, 45 from Remix and the 4 above. Three Remix ico
 
 `approx arrow-left arrow-right book check chev-down chev-left chev-right clock cloud-off copy doc dots download drag eye-off filter gear help home info key link list lock mail merge minus paste pause pencil play plus refresh ring-dashed scissors search shield sidebar-fold sidebar-unfold textsize thread trash undo unlock upload users warn x`
 
-**Licence.** The Remix icons are under the Remix Icon License v1.0 (January 2026), not the repository's licence. The text is in `prototype/LICENSE-remixicon.txt`. A plain reading, not legal advice: it allows the icons inside a product that is sold, as functional parts, and forbids selling or redistributing them as an icon pack, or using one as a logo. [ADR 0007](adr/0007-document-reading-stack.md) records it, and the third-party licences page lists it ([ux-copy 4.18](ux-copy.md#418-third-party-licences-licenceshtml-not-built-yet)).
+**Licence.** The Remix icons are under the Remix Icon License v1.0 (January 2026), not the repository's licence. The text is in `prototype/LICENSE-remixicon.txt`. A plain reading, not legal advice: it allows the icons inside a product that is sold, as functional parts, and forbids selling or redistributing them as an icon pack, or using one as a logo. [ADR 0007](adr/0007-document-reading-stack.md) records it, and the third-party licences page lists it ([ux-copy 4.18](ux-copy.md#418-third-party-licences-licenceshtml)).
 
 **Rules.**
 

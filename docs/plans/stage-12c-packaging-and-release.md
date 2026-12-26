@@ -447,7 +447,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The workflow makes only a draft. The owner signs `SHA256SUMS` on their own computer, so no signing key is on GitHub | Planner, 25 Dec 2026 | S12C-M8-T4, T7 |
 | The compact navigation for big text stays open. This stage only proves that no page is too wide | Owner, 14 Nov 2026 (the rule); planner (the limit of the task) | `docs/spec.md` 13 |
 
-- [ ] **S12C-M8-T1: the licences**
+- [x] **S12C-M8-T1: the licences**
   - **Build:** `installer/licences.py` finds the package of every file in the app, checks its licence, and writes the list into `licences.html` and each text into the folder `licences/` of the app. The page is reached from Help; a link to a source opens after the usual warning. It also writes the SBOM of the system into `dist/`. `clause-tracer.spec` calls it, drops ReportLab's fonts, and looks for Microsoft's files only in Windows. `check_app.py` checks the result in the built app.
   - **Files:** `installer/licences.py`, `installer/licences/`, `clause-tracer.spec`, `check_app.py`, `scripts/check_licences.py`, `scripts/copy_lint_allow.txt`, `shell/pages/licences.html`, `shell/pages/js/licences.js`, `help.html`, the same two pages and `states.html` of `prototype/`, `docs/spec.md`, `docs/ux-copy.md` 4.18, and their tests.
   - **Tests first:** `installer/tests/test_licences.py`; `shell/page_tests/test_licences_page.py`; two rows in `tests/test_check_licences.py`; `licences.html` in `test_inert.py`.
@@ -455,7 +455,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md); [ADR 0007](../adr/0007-document-reading-stack.md). The owner must have said yes to the words (question 6) and to the two licences (question 9).
   - **Depends on:** S12C-M7-T4
 
-- [ ] **S12C-M8-T2: the vulnerability check**
+- [x] **S12C-M8-T2: the vulnerability check**
   - **Build:** `.github/workflows/vulnerabilities.yml` runs `pip-audit` on the exported lock file, on Linux and Windows, on every change and each Monday.
   - **Files:** `.github/workflows/vulnerabilities.yml`.
   - **Tests first:** none. The workflow is the check, and `tests/test_workflow_pins.py` covers its pins.
@@ -463,7 +463,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** `docs/testing-strategy.md` sections 8 and 12.
   - **Depends on:** S12C-M8-T1
 
-- [ ] **S12C-M8-T3: text at 200%**
+- [x] **S12C-M8-T3: text at 200%**
   - **Build:** a test that opens every page on the real engine at 200% in a window of 1366 px. The two check pages and the running page get a draft, the others the practice review. The test fails when a page moves to another one, so it always measures the page that it names.
   - **Files:** `shell/page_tests/test_big_text.py`.
   - **Tests first:** this task is the test. It passes at once, because the pages already fit.
@@ -471,7 +471,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Spec 14.4.
   - **Depends on:** S12C-M8-T2
 
-- [ ] **S12C-M8-T4: the draft release**
+- [x] **S12C-M8-T4: the draft release**
   - **Build:** `package.yml` builds each download once and hands it to the jobs that check it. `release.yml` starts on a version tag: it compares the tag with the version of the app, runs `package.yml`, and `release_files.py` gathers the three downloads, the two SBOMs, the source archive of `pikepdf` and `SHA256SUMS`. The last job alone may write: it attests the files and makes the draft.
   - **Files:** `.github/workflows/package.yml`, `.github/workflows/release.yml`, `installer/release_files.py`, `installer/release-notes.md`, `tests/test_workflow_pins.py`, `installer/tests/test_release_files.py`.
   - **Tests first:** `installer/tests/test_release_files.py`.
@@ -479,7 +479,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0014; ADR 0016. The words of `release-notes.md` must have the owner's yes first (question 6).
   - **Depends on:** S12C-M8-T3
 
-- [ ] **S12C-M8-T5: the mutation report**
+- [x] **S12C-M8-T5: the mutation report**
   - **Build:** the settings of `mutmut` in `pyproject.toml`, and `.github/workflows/mutation.yml`, which somebody starts by hand. It changes `core` and the pure rules of `checking`, and keeps the list of the changes that no test noticed. In the trial it took 7 minutes and listed 264. The job fails when it tested nothing.
   - **Files:** `pyproject.toml`, `.gitignore`, `.github/workflows/mutation.yml`.
   - **Tests first:** none. It is a report, not a gate.
@@ -487,7 +487,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** `docs/testing-strategy.md` section 8. Do not install `mutmut` in the project.
   - **Depends on:** S12C-M8-T4
 
-- [ ] **S12C-M8-T6: the documents of the release**
+- [x] **S12C-M8-T6: the documents of the release**
   - **Build:** ADR 0009 and ADR 0014 say what is built; the Spec, the system design and the testing strategy close their open points; `installer/README.md` says how to make a release.
   - **Files:** `docs/`, `installer/README.md`, `scripts/README.md`.
   - **Tests first:** none.
@@ -564,3 +564,4 @@ The text of each task below says what its commit holds and how to check it. S12C
 | 25 Dec 2026 | S12C-M4-T5 | The Privacy check saves one change at a time and ignores a click while it saves | The code review found that two quick clicks could show the wrong personal text to the AI, because the rows moved between them | Yes |
 | 25 Dec 2026 | S12C-M5-T3, T4 | A cancelled rewrite never saves and never opens the error page. Confirm after Regenerate asks the AI again. The message rewrite remembers every confirmed detail. A typed text that starts with other digits, such as "14 days", keeps the number of its clause | The code review found that Cancel during the check still saved, that Confirm dropped the new instruction, that the app asked for the same details without end, and that clause 1 lost its number | Yes |
 | 26 Dec 2026 | S12C-M7-T3 | The question of "Delete everything" stays open, with Cancel off, until the deletion ends or is refused | The code review found that Cancel closed the question while the engine still deleted everything | Yes |
+| 26 Dec 2026 | S12C-M8-T1 | The parts list has a serial number, made from its content | The code review found that GitHub's attestation refuses a list without one, so the release would have stopped after the first attestation | No |

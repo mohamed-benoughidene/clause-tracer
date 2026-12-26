@@ -13,7 +13,12 @@ Turns the repo into the installed app and checks the result (ADR 0009, ADR 0014)
 | `clause-tracer.iss` | `dist/clause-tracer/` and the version | the Inno Setup recipe of the Windows installer |
 | `check_setup.py` | the Windows installer and the replies | one PASS or FAIL line for each check. It installs, runs and removes the app, and deletes its data, so it runs only on a test computer |
 
-The unit tests are in `tests/`. The builds and their checks run in `.github/workflows/package.yml`, with saved replies: no AI call and no key.
+| `licences.py` | the paths of every file in the app | the licences page and the `licences/` folder of the app, and the SBOM of this system in `dist/`. A file that belongs to nobody, a package with no licence text, or a licence that isn't allowed stops the build |
+| `licences/` | none | licence texts that their packages leave out (`proxy-tools`, `presidio-analyzer`, PyGObject, `pycairo` and Microsoft's WebView2 SDK), copied from their own source archives on 25 Dec 2026 |
+| `release_files.py` | the version, the three downloads, the two SBOMs and `uv.lock` | one folder with every file of a release and `SHA256SUMS` |
+| `release-notes.md` | the version | the words of a release on GitHub |
+
+The unit tests are in `tests/`. The builds and their checks run in `.github/workflows/package.yml`, with saved replies: no AI call and no key. A version tag starts `.github/workflows/release.yml`, which runs the same workflow and makes a draft release from the files that it checked.
 
 ## Build it on Linux
 
@@ -25,3 +30,10 @@ The unit tests are in `tests/`. The builds and their checks run in `.github/work
 ```
 
 PyGObject builds from source: it needs `libgirepository1.0-dev`, `libcairo2-dev` and `pkg-config` from the system.
+
+## Make a release
+
+1. Set the same version in `pyproject.toml`, `src/clause_tracer/__init__.py` and `shell/clause_tracer_shell/lifecycle.py`, run `uv lock`, and merge that change. A test checks that the three are equal.
+2. Put the tag `v` and the version on that commit of `main`, and push the tag. The workflow makes a private draft.
+3. Download `SHA256SUMS` from the draft and sign it on your own computer: `gpg --armor --detach-sign SHA256SUMS`. Add `SHA256SUMS.asc` to the draft.
+4. Test the files of the draft. Then publish the draft, or delete it.

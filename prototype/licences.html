@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Third-party licences · Clause Tracer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Serif:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+  #licences details { border-top: 1px solid var(--line); padding: 10px 0; }
+  #licences details > p { margin: 8px 0; }
+  .licence-text { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 12px/1.5 var(--mono); color: var(--text-2);
+    background: var(--bg-sunken); border-radius: var(--r-lg); padding: 12px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<script>/* ct-snapshot: a static preview (data: URL) runs no shared scripts and keeps no settings */ if (location.protocol === "data:") document.write("<p style=\"margin:0;padding:10px 16px;background:#FFF8DB;border-bottom:1px solid #E8CF6B;font:13px system-ui\">This is a static preview, so buttons, settings and dark mode won't work. Open <b>http://localhost:8767/index.html</b> instead.</p>");</script>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="home.html"><img class="on-light" src="logo.svg" alt="Clause Tracer"><img class="on-dark" src="logo-dark.svg" alt="Clause Tracer"></a>
+    <a class="logo-symbol" href="home.html"><img class="on-light" src="symbol.svg" alt="Clause Tracer"><img class="on-dark" src="symbol-dark.svg" alt="Clause Tracer"></a>
+    <a class="btn btn-primary btn-block" href="new-review.html"><svg class="icon"><use href="#i-plus"/></svg>New review</a>
+    <button class="search-commands" type="button"><svg class="icon"><use href="#i-search"/></svg><span>Search commands</span><kbd>Ctrl+K</kbd></button>
+    <nav class="nav" aria-label="Main">
+      <a href="home.html"><svg class="icon"><use href="#i-list"/></svg>Reviews</a>
+      <a href="playbooks.html"><svg class="icon"><use href="#i-book"/></svg>Playbooks</a>
+      <a href="customers.html"><svg class="icon"><use href="#i-users"/></svg>Customers</a>
+      <a href="settings.html"><svg class="icon"><use href="#i-gear"/></svg>Settings</a>
+      <a href="help.html" aria-current="page"><svg class="icon"><use href="#i-help"/></svg>Help</a>
+    </nav>
+    <div class="sidebar-foot">
+      <p><svg class="icon"><use href="#i-key"/></svg>OpenRouter key saved</p>
+      <p><svg class="icon"><use href="#i-shield"/></svg>Private mode: On</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="page-head"><div>
+      <p class="small"><a class="link" href="help.html#legal">Back to Help</a></p>
+      <h1 class="h1">Third-party licences</h1>
+      <p class="muted">Clause Tracer is built on other people's libraries. Each one is listed here with its version and licence.</p>
+    </div></header>
+    <section class="card"><div id="licences">
+      <details open><summary>pikepdf · 10.18.3 · MPL-2.0</summary>
+        <p class="small">Clause Tracer's licence does not limit your rights to pikepdf's source code under the MPL-2.0.</p>
+        <p class="small"><a class="link" href="https://pypi.org/project/pikepdf/" target="_blank" rel="noopener">Source for this exact version<span class="visually-hidden"> (opens in your browser)</span></a></p>
+        <pre class="licence-text">Mozilla Public License Version 2.0
+(the full text is in the app)</pre>
+      </details>
+      <details><summary>Remix Icon · 4.9.1 · Remix Icon License v1.0</summary>
+        <p class="small">This app uses icons from Remix Icon (https://remixicon.com), licensed under the Remix Icon License v1.0.</p>
+        <p class="small"><a class="link" href="https://remixicon.com" target="_blank" rel="noopener">Where it comes from<span class="visually-hidden"> (opens in your browser)</span></a></p>
+        <pre class="licence-text">Remix Icon License v1.0
+(the full text is in the app)</pre>
+      </details>
+    </div></section>
+  </main>
+</div>
+
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -598,9 +598,9 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Back | Back to reviews |
 | Legal line on every message and report page | Not legal advice. Check every result yourself. |
 
-### 4.18 Third-party licences (`licences.html`, not built yet)
+### 4.18 Third-party licences (`licences.html`)
 
-The prototype has no page for this yet. It is reached from Help, and Spec 14.1 row 21 says what it holds.
+It is reached from Help, and Spec 14.1 row 21 says what it holds. The prototype shows two entries; the build of the app makes the full list.
 
 | Element | Copy |
 | --- | --- |
@@ -608,6 +608,12 @@ The prototype has no page for this yet. It is reached from Help, and Spec 14.1 r
 | Intro | Clause Tracer is built on other people's libraries. Each one is listed here with its version and licence. |
 | Fixed sentence (ADR 0016) | Clause Tracer's licence does not limit your rights to pikepdf's source code under the MPL-2.0. · [Source for this exact version (opens in your browser)] |
 | Icons (added 14 Nov 2026) | Remix Icon 4.9.1 · This app uses icons from Remix Icon (https://remixicon.com), licensed under the Remix Icon License v1.0. · The full licence text, from `prototype/LICENSE-remixicon.txt`. The licence asks for no notice when icons sit inside an app. The line and the text are given anyway, as the other entries do. |
+| Each entry | [name] · [version] · [licence]. Open it to read the full text |
+| Source of an MPL or LGPL library | Source for this exact version (opens in your browser) |
+| Source of any other entry | Where it comes from (opens in your browser) |
+| Note, sample contract | By Dominic Fallows. The sample and the practice review use changed copies of it, under the same licence. |
+| Run from the source code | The list is made when the app is built, from the files in it. This copy runs from the source code, so it has none. |
+| Way in, from Help | Third-party licences |
 | Way out | Back to Help |
 
 ### 4.19 Command line (`clause-tracer`, build stage 6)

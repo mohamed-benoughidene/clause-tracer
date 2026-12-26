@@ -48,6 +48,16 @@ NAMED_EXCEPTIONS: Final[Mapping[str, str]] = {
     "clr-loader": "MIT",
     "certifi": "MPL-2.0",
     "tqdm": "MPL-2.0 AND MIT",
+    # Only in the installed app (`installer/licences.py` checks them): the Linux window, and
+    # PyInstaller, whose exception allows its start program in an app under any licence.
+    "pygobject": "GNU Lesser General Public License v2.1 (LGPLv2.1)",
+    "pycairo": "LGPL-2.1-only OR MPL-1.1",
+    "pyinstaller": (
+        "GPLv2-or-later with a special exception which allows to use PyInstaller to build and "
+        "distribute non-free programs (including commercial ones)"
+    ),
+    # Its small start scripts, which can be in the app, are Apache-2.0. The rest stays outside.
+    "pyinstaller-hooks-contrib": ("Apache Software License, GNU General Public License v2 (GPLv2)"),
     "reportlab": (
         "BSD license (see license.txt for details), Copyright (c) 2000-2025, ReportLab Inc."
     ),
