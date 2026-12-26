@@ -18,7 +18,7 @@ Wires the modules together and is the only place that reads files, prints and st
 | `key` | `set` or `check` | `set` asks for the OpenRouter key and saves it in the system password store. `check` asks OpenRouter whether it accepts the saved key, and reads the HTTP status only: no account detail is shown. |
 | `serve` | `--stdio`, `--saved-replies <file>` | Runs the engine of the desktop app over standard input and output, one JSON message per line (`serve/`). It takes over standard output, so only protocol lines reach the window. `--stdio` is required. `--saved-replies` gives a client that only replays saved AI replies, for tests. Without it, the engine sends with the key saved in the password store. |
 
-The commands print no cost. In the `clause-tracer` command, `send` and `resume` use the saved key and refuse with `no_key` when none is saved; the owner's paid tool, below, sends behind the spend guard.
+The commands print no cost. In the `clause-tracer` command, with a saved key, `send`, `resume` and `rerun` make real paid AI calls with no spend cap; with no saved key they refuse with `no_key` and make no call. Only the owner's paid tool, below, adds the spend guard.
 
 Every command takes the engine lock for its whole life. While the app is open, a CLI command answers `engine_busy`. `serve` holds the lock while it runs.
 

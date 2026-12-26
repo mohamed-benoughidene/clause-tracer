@@ -3,8 +3,9 @@
 `python -m clause_tracer.cli.paid --run-limit 0.25 send --review <id>` runs a
 normal command with the real OpenRouter client behind the spend guard. The
 `clause-tracer` command uses the same live client, with the key read from the
-password store. Its `send` refuses with `no_key` when no key is saved. This
-tool adds the spend guard, and only the owner starts it (owner, 12 Dec 2026).
+password store. With a saved key, its `send`, `resume` and `rerun` make real paid
+calls with no spend cap; with no saved key they refuse with `no_key`. This tool
+adds the spend guard, and only the owner starts it (owner, 12 Dec 2026).
 The run limit is required and is typed by the person who starts the run. The
 total of all paid runs is read from a file outside the repo and stops at
 $4.75. The tool prints no money figure.
