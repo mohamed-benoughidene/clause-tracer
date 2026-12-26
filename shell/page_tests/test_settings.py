@@ -275,6 +275,36 @@ def test_delete_everything_asks_and_the_last_words_stay(page: Page, fake: Any) -
     assert page.url == SETTINGS_PAGE
 
 
+def test_the_question_stays_while_everything_is_deleted(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.evaluate(
+        """() => {
+          const api = window.pywebview.api;
+          const original = api.call;
+          api.call = (name, params) => {
+            if (name !== "delete_everything") return original(name, params);
+            return new Promise(resolve => { window.__release = resolve; });
+          };
+        }"""
+    )
+    page.click("#delete-everything")
+    page.click("#everything-yes")
+    page.wait_for_function("() => window.__release !== undefined")
+
+    # The deletion can't be stopped any more, so nothing may look as if it was.
+    assert page.is_disabled("#everything-cancel")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    assert page.evaluate("() => document.getElementById('everything-dialog').open")
+
+    refusal = {"code": "secret_store_unavailable", "context": {"reason": "locked"}}
+    page.evaluate("(error) => window.__release({ ok: false, error })", refusal)
+    page.wait_for_function("() => document.getElementById('everything-error').innerText !== ''")
+    page.click("#everything-cancel")
+    assert not page.evaluate("() => document.getElementById('everything-dialog').open")
+
+
 def test_delete_everything_says_why_it_cannot_start(page: Page, fake: Any) -> None:
     error = {"code": "secret_store_unavailable", "context": {"reason": "locked"}}
     _open(page, fake, delete_everything={"error": error})
