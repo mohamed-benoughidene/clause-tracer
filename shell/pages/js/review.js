@@ -1208,21 +1208,32 @@
     return "steps " + head + " and " + numbers[numbers.length - 1];
   }
 
+  // The banner words for the modes of the AI steps. Null when every step ran in one mode.
+  // One stage with steps in both modes gives the owner's words; otherwise the stages are
+  // all on or all off, and the words name them.
   function mixedBanner(modes) {
     const steps = CT_TEXT.running.steps;
-    const on = new Set();
-    const off = new Set();
+    const stageModes = new Map();
     for (const [step, mode] of Object.entries(modes || {})) {
       const info = steps[step];
       if (!info) continue;
-      (mode === "off" ? off : on).add(info[0] + 1);
+      const stage = info[0] + 1;
+      if (!stageModes.has(stage)) stageModes.set(stage, new Set());
+      stageModes.get(stage).add(mode);
     }
-    const onOnly = [...on].filter((stage) => !off.has(stage)).sort((a, b) => a - b);
-    const offList = [...off].sort((a, b) => a - b);
-    if (onOnly.length === 0 || offList.length === 0) return null;
+    const seen = new Set();
+    for (const set of stageModes.values()) for (const mode of set) seen.add(mode);
+    if (seen.size < 2) return null;
+    const inside = [...stageModes.values()].some((set) => set.size === 2);
+    if (inside) return CT_TEXT.review.mixed_inside;
+    const numbers = (mode) =>
+      [...stageModes.entries()]
+        .filter(([, set]) => set.has(mode))
+        .map(([stage]) => stage)
+        .sort((a, b) => a - b);
     return CT_TEXT.review.mixed_mode
-      .replace("[on]", stagesPhrase(onOnly))
-      .replace("[off]", stagesPhrase(offList));
+      .replace("[on]", stagesPhrase(numbers("on")))
+      .replace("[off]", stagesPhrase(numbers("off")));
   }
 
   function setDone(done) {

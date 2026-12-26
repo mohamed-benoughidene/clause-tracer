@@ -132,7 +132,7 @@
             <p>No private-mode model is available right now. Wait and resume, or turn private mode off for this review.</p>
             <div class="actions">
               <a class="btn btn-primary btn-sm" href="home.html">Resume</a>
-              <button class="btn btn-sm" type="button" id="private-off-open" data-act="private-off">Turn private mode off…</button>
+              <button class="btn btn-sm" type="button" id="private-off-open" data-act="private-off" hidden>Turn private mode off…</button>
             </div>
           </div>
         </div>
@@ -162,7 +162,7 @@
   <footer class="flow-foot">
     <span class="small muted" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait">Paused</span>
     <span class="spacer"></span>
-    <span class="small muted" id="footer-private-on">Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span>
+    <span class="small muted" id="footer-private-on" hidden>Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span>
     <span class="small muted" id="footer-private-off" hidden>Private mode is off. The contract goes to AI models that may keep it.</span>
   </footer>
 

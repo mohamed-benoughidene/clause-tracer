@@ -58,19 +58,23 @@
   }
 
   // The private mode comes from the engine, so a reload or a second visit shows the same state.
+  // `on` is true, false, or null when the mode is not known. Null shows neither line and no button.
   function showPrivacy(on) {
-    document.getElementById("footer-private-on").hidden = !on;
-    document.getElementById("footer-private-off").hidden = on;
-    document.getElementById("private-off-open").hidden = !on;
+    const known = on !== null;
+    document.getElementById("footer-private-on").hidden = !(known && on);
+    document.getElementById("footer-private-off").hidden = !(known && !on);
+    document.getElementById("private-off-open").hidden = !(known && on);
   }
 
   async function refreshPrivacy() {
     try {
       const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
       const row = (answer && answer.review && answer.review.row) || {};
-      showPrivacy(row.privacy_mode !== "off");
+      if (row.privacy_mode === "on") showPrivacy(true);
+      else if (row.privacy_mode === "off") showPrivacy(false);
+      else showPrivacy(null);
     } catch (_) {
-      // The footer keeps its default line; the page still runs.
+      showPrivacy(null);
     }
   }
 
