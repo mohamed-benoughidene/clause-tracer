@@ -155,6 +155,15 @@ def test_the_loader_refuses_a_missing_entry(tmp_path: Path) -> None:
         load_report_templates(path)
 
 
+def test_the_loader_refuses_a_missing_mixed_mode_entry(tmp_path: Path) -> None:
+    entries = _templates()
+    del entries["mode.mixed"]
+    path = _write_templates(tmp_path / "report.toml", entries)
+
+    with pytest.raises(ValueError, match="missing entry: mode.mixed"):
+        load_report_templates(path)
+
+
 def test_the_loader_refuses_an_unknown_slot(tmp_path: Path) -> None:
     entries = _templates()
     entries["title"] = "T {nope}"

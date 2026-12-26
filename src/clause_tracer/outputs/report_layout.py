@@ -45,6 +45,7 @@ REQUIRED_ENTRIES: Final[frozenset[str]] = frozenset(
         "count",
         "mode.on",
         "mode.off",
+        "mode.mixed",
         "footer",
         "ai_line",
         "unchecked_notice",
