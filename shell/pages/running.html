@@ -130,7 +130,10 @@
           <svg class="icon"><use href="#i-shield"/></svg>
           <div>
             <p>No private-mode model is available right now. Wait and resume, or turn private mode off for this review.</p>
-            <div class="actions"><a class="btn btn-primary btn-sm" href="home.html">Resume</a></div>
+            <div class="actions">
+              <a class="btn btn-primary btn-sm" href="home.html">Resume</a>
+              <button class="btn btn-sm" type="button" id="private-off-open" data-act="private-off">Turn private mode off…</button>
+            </div>
           </div>
         </div>
       </div>
@@ -159,7 +162,8 @@
   <footer class="flow-foot">
     <span class="small muted" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait">Paused</span>
     <span class="spacer"></span>
-    <span class="small muted">Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span>
+    <span class="small muted" id="footer-private-on">Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span>
+    <span class="small muted" id="footer-private-off" hidden>Private mode is off. The contract goes to AI models that may keep it.</span>
   </footer>
 
 </div>
@@ -173,6 +177,19 @@
     <div class="dialog-foot">
       <button class="btn" value="cancel">Keep running</button>
       <button class="btn btn-primary" value="ok" data-act="cancel-ok">Cancel review</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="private-off" aria-labelledby="private-off-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="private-off-title">Turn private mode off for this review?</h2>
+      <p class="muted">The contract goes to AI models that may keep it. Names and addresses are still replaced.</p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn btn-primary" value="ok" data-act="private-off-ok">Turn off</button>
     </div>
   </form>
 </dialog>

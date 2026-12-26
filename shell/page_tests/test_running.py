@@ -200,3 +200,43 @@ def test_running_page_opens_its_tab_on_every_load(page: Page, fake: Any, pages_r
     )
 
     assert opened == [{"review_id": REVIEW_ID, "title": "contract.txt", "page": "running.html"}]
+
+
+def _private_table(privacy_mode: str) -> dict[str, Any]:
+    return {
+        "get_review": {"review": {"row": {"name": "contract.txt", "privacy_mode": privacy_mode}}},
+        "set_private_mode": {"private_mode": "off"},
+    }
+
+
+def test_private_off_button_shows_only_when_private_mode_is_on(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [_event(1, "review_failed", code="no_private_model", step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("off"))
+    _state_on(page, "no-private-model")
+
+    assert page.is_hidden("#private-off-open")
+    assert page.is_visible("#footer-private-off")
+    assert page.is_hidden("#footer-private-on")
+
+
+def test_turn_private_mode_off_calls_the_engine_and_keeps_resume(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    events = [_event(1, "review_failed", code="no_private_model", step="judge", index=3)]
+    _open(page, fake, events, pages_root, table=_private_table("on"))
+    _state_on(page, "no-private-model")
+    page.click("#private-off-open")
+    page.click('[data-act="private-off-ok"]')
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'set_private_mode')")
+
+    sent = [
+        call
+        for call in page.evaluate("() => window.__fake.calls")
+        if call["method"] == "set_private_mode"
+    ]
+    assert sent[0]["params"] == {"review_id": REVIEW_ID, "private_mode": "off"}
+    assert page.is_hidden("#private-off-open")
+    assert page.is_visible("#footer-private-off")
+    assert page.is_visible('[data-state~="no-private-model"].on a[href="home.html"]')

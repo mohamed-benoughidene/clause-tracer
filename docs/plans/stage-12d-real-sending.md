@@ -88,7 +88,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the `core`, `outputs` and `cli` tests pass with no golden file changed.
   - **Rules:** Constitution S3, T11.
   - **Depends on:** None
-- [ ] **S12D-M1-T5: the button, the dialog and the banner**
+- [x] **S12D-M1-T5: the button, the dialog and the banner**
   - **Build:** on `running.html`, the state `no-private-model` gets the button "Turn private mode off…" and the dialog `private-off`, with the words of [ux-copy 4.6](../ux-copy.md). "Turn off" calls `set_private_mode`, shows the toast and changes the footer line. The user then presses Resume: turning the mode off sends nothing by itself. On `review.html`, the banner shows when `private_modes` holds both values. A stage counts as "didn't" when one of its steps is off. Only stages with an AI call are named, with the stage numbers of the running screen.
   - **Files:** `shell/pages/running.html`, `review.html`, `js/running.js`, `js/review.js`, `js/words.js`, `shell/page_tests/`.
   - **Tests first:** the button shows only in that state; Cancel changes nothing; "Turn off" makes exactly one request and does not resume; the banner for one step and for several on each side; no banner when all are equal.

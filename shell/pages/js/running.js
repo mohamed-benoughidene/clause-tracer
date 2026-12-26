@@ -57,10 +57,28 @@
     if (done) item.classList.add("done");
   }
 
+  // The private mode comes from the engine, so a reload or a second visit shows the same state.
+  function showPrivacy(on) {
+    document.getElementById("footer-private-on").hidden = !on;
+    document.getElementById("footer-private-off").hidden = on;
+    document.getElementById("private-off-open").hidden = !on;
+  }
+
+  async function refreshPrivacy() {
+    try {
+      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+      const row = (answer && answer.review && answer.review.row) || {};
+      showPrivacy(row.privacy_mode !== "off");
+    } catch (_) {
+      // The footer keeps its default line; the page still runs.
+    }
+  }
+
   function stop(code) {
     const state = FAILURE_STATES[code];
     if (state) {
       CT_LIVE.setStates([state]);
+      if (code === "no_private_model") void refreshPrivacy();
       return;
     }
     window.location.href = "error.html?code=" + encodeURIComponent(String(code));
@@ -101,6 +119,26 @@
     })();
   });
 
+  CT_LIVE.on("private-off", function () {
+    const dialog = document.getElementById("private-off");
+    if (dialog) dialog.showModal();
+  });
+
+  // One request. It does not resume the review: Resume stays the user's own next step.
+  CT_LIVE.on("private-off-ok", function () {
+    void (async function () {
+      try {
+        await CT_BRIDGE.call("set_private_mode", { review_id: reviewId, private_mode: "off" });
+      } catch (error) {
+        window.location.href =
+          "error.html?code=" + encodeURIComponent(String((error && error.code) || "unknown"));
+        return;
+      }
+      showPrivacy(false);
+      CT_LIVE.toast("Private mode off");
+    })();
+  });
+
   CT_LIVE.on("open-credit", function () {
     void CT_BRIDGE.openLink("https://openrouter.ai");
   });
@@ -129,6 +167,7 @@
   async function main() {
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
+    void refreshPrivacy();
     if (position !== null) {
       void openOwnTab();
     } else {

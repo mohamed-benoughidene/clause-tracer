@@ -1201,6 +1201,30 @@
     if (next) selectPosition(next.position_id);
   }
 
+  // The stages of the sent review by private mode. A stage is "didn't" when one of its steps is off.
+  function stagesPhrase(numbers) {
+    if (numbers.length === 1) return "step " + numbers[0];
+    const head = numbers.slice(0, -1).join(", ");
+    return "steps " + head + " and " + numbers[numbers.length - 1];
+  }
+
+  function mixedBanner(modes) {
+    const steps = CT_TEXT.running.steps;
+    const on = new Set();
+    const off = new Set();
+    for (const [step, mode] of Object.entries(modes || {})) {
+      const info = steps[step];
+      if (!info) continue;
+      (mode === "off" ? off : on).add(info[0] + 1);
+    }
+    const onOnly = [...on].filter((stage) => !off.has(stage)).sort((a, b) => a - b);
+    const offList = [...off].sort((a, b) => a - b);
+    if (onOnly.length === 0 || offList.length === 0) return null;
+    return CT_TEXT.review.mixed_mode
+      .replace("[on]", stagesPhrase(onOnly))
+      .replace("[off]", stagesPhrase(offList));
+  }
+
   function setDone(done) {
     byId("review-done").hidden = !done;
     const output = byId("output-button");
@@ -1208,6 +1232,9 @@
     if (done) output.setAttribute("href", "output.html?review=" + reviewId);
     setState("playbook-changed", state.view.banner === "playbook_changed");
     setState("sample", state.view.banner === "practice");
+    const mixed = mixedBanner(state.view.private_modes);
+    setState("mixed-mode", mixed !== null);
+    byId("banner-mixed-text").textContent = mixed || "";
     byId("menu-rerun").hidden = state.view.banner === "practice";
   }
 
