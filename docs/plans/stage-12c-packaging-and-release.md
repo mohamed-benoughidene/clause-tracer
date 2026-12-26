@@ -367,7 +367,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen", "Red means walk-away").
   - **Depends on:** S12C-M6-T2
 
-- [ ] **S12C-M6-T4: the key guide and the sample from Help and Settings**
+- [x] **S12C-M6-T4: the key guide and the sample from Help and Settings**
   - **Build:** "Try a sample contract" and "Open the key guide" in Help, "Open the key guide" in Settings. `index.html?state=key#guide` opens the guide.
   - **Files:** `shell/pages/help.html`, `settings.html`, `shell/pages/js/index.js`, `shell/page_tests/test_help.py`.
   - **Tests first:** the tests of `test_help.py`. The old test that said the buttons are not offered is replaced.

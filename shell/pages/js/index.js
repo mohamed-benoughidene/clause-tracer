@@ -108,4 +108,8 @@
     document.getElementById("key-error").classList.remove("on");
     field.removeAttribute("aria-invalid");
   });
+
+  // The links of Settings and Help open the key view, with the four steps unfolded.
+  if (new URLSearchParams(window.location.search).get("state") === "key") view("key", false);
+  if (window.location.hash === "#guide") document.querySelector(".key-how").open = true;
 })();
