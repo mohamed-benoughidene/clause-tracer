@@ -55,6 +55,17 @@ def test_found_span_counts_code_points() -> None:
     assert result.span == Span(start=6, end=13)
 
 
+def test_empty_region_finds_nothing() -> None:
+    result = check_quote("hello world", Span(start=3, end=3), "hello")
+    assert result == QuoteRefused(failure=QuoteFailure.NOT_FOUND)
+
+
+def test_quote_that_starts_and_ends_with_capital_x_keeps_both_letters() -> None:
+    text = "Pay XYZ plus X now."
+    result = check_quote(text, Span(start=0, end=len(text)), "XYZ plus X")
+    assert result == QuoteFound(span=Span(start=4, end=14))
+
+
 def test_agrees_with_the_last_check_before_drawing() -> None:
     table = load_table(
         TABLE,
