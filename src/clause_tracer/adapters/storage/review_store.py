@@ -30,10 +30,12 @@ from clause_tracer.core import (
     DerivedRecord,
     DuplicateRecordError,
     MessageState,
+    NewClause,
     NotCoveredRead,
     Playbook,
     PlaybookId,
     PositionCheck,
+    PositionId,
     PrivacyMode,
     RawKind,
     RawRecord,
@@ -68,6 +70,7 @@ class SqlCipherReviewStore:
                 "records",
                 "position_checks",
                 "suggestions",
+                "new_clauses",
                 "message_states",
                 "not_covered_reads",
                 "reviews",
@@ -422,6 +425,65 @@ class SqlCipherReviewStore:
         ]
         return tuple(sorted(suggestions, key=lambda suggestion: suggestion.clause_id))
 
+    def save_new_clause(self, clause: NewClause) -> None:
+        """Store the AI's new clause for one position, replacing any stored one."""
+
+        self._check_aware(clause.changed_at)
+        with self._database.transaction():
+            review_key = self._require_key(clause.review_id)
+            row = self._require_row(clause.review_id)
+            new_row = dataclasses.replace(row, last_change=max(row.last_change, clause.changed_at))
+            blob = self._seal(
+                review_key,
+                "new_clauses",
+                clause.review_id,
+                clause.position_id,
+                clause.schema_version,
+                clause,
+            )
+            self._database.execute(
+                "INSERT INTO new_clauses "
+                "(review_id, position_id, schema_version, blob) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (review_id, position_id) DO UPDATE SET "
+                "schema_version = excluded.schema_version, blob = excluded.blob",
+                (clause.review_id, clause.position_id, clause.schema_version, blob),
+            )
+            self._write_row(review_key, new_row)
+
+    def load_new_clauses(self, review_id: ReviewId) -> tuple[NewClause, ...]:
+        """Return the review's new clauses, sorted by position id, or ()."""
+
+        review_key = self._key(review_id)
+        if review_key is None:
+            return ()
+        rows = self._database.execute(
+            "SELECT position_id, schema_version, blob FROM new_clauses WHERE review_id = ?",
+            (review_id,),
+        )
+        clauses = [
+            decode(
+                open_sealed(
+                    review_key,
+                    associated_data("new_clauses", review_id, str(row[0]), int(row[1])),
+                    bytes(row[2]),
+                ),
+                NewClause,
+                part="new_clause",
+            )
+            for row in rows
+        ]
+        return tuple(sorted(clauses, key=lambda clause: clause.position_id))
+
+    def delete_new_clause(self, review_id: ReviewId, position_id: PositionId) -> None:
+        """Remove that new clause; a missing one or review does nothing (I8)."""
+
+        if not self._has_key(review_id):
+            return
+        self._database.execute(
+            "DELETE FROM new_clauses WHERE review_id = ? AND position_id = ?",
+            (review_id, position_id),
+        )
+
     def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:
         """Remove that suggestion; a missing one or review does nothing (I8)."""
 
@@ -701,6 +763,7 @@ class SqlCipherReviewStore:
             "records",
             "position_checks",
             "suggestions",
+            "new_clauses",
             "message_states",
             "not_covered_reads",
             "reviews",

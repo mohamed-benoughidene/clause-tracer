@@ -286,7 +286,7 @@ The values column gives the exact member names.
 | Explanation parts: the lead, the source line, "why it could be the other level", "What to check", Missing text, readings and the question | 8 | Their form follows the code templates and, for the two AI cases of Spec 6.1 step 10, the fenced slots built there. Every text field is a `Wording`, so each part carries its own written-by value; the readings and question of a vague value can be AI text on a label written by code |
 | Keywords on `Position`, for the keyword search | 8 | Needed only by the match searches |
 | The outbound message and its items | 8, then 11 | Templates in stage 8, "Rewrite with AI" in stage 11 (ADR 0011) |
-| `Suggestion`, `SuggestionState`, `SuggestionFlag`, `SuggestionLevel`, `MessageState`, `Tone`; the report shapes (`ReportInput`, `ReportItem`, `ReportMissing`, `ReportNotCovered`, `ReportSuggestion`, `ReportMark`, `FullReportInput`) | 11 | Built in stage 11, milestones 1, 4, 5 and 7. The names and fields are in the [stage 11 plan](plans/stage-11-writing-and-report.md) |
+| `Suggestion`, `NewClause`, `SuggestionState`, `SuggestionFlag`, `SuggestionLevel`, `MessageState`, `Tone`; the report shapes (`ReportInput`, `ReportItem`, `ReportMissing`, `ReportNotCovered`, `ReportSuggestion`, `ReportMark`, `FullReportInput`) | 11 | Built in stage 11, milestones 1, 4, 5 and 7. The names and fields are in the [stage 11 plan](plans/stage-11-writing-and-report.md) |
 | AI reply schemas | 8, 9, 11 | Pydantic models in the owning module, never in `core` (ADR 0005) |
 | Engine protocol requests and events; theme and text size | 12 | `cli` and the shell ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)) |
 
@@ -375,7 +375,7 @@ The AI answers with pointers: clause and sentence ids from a closed list, then a
 | --- | --- | --- |
 | **Raw** | Original file bytes, pasted text, typed party details, the confirmed placeholder map, the playbook snapshot, the notes of one run (`WHY_NOTES`, saved only when they change), Presidio's findings, every AI request with its exact reply (failed ones too) | Append-only, never edited (D1, D8) |
 | **Derived** | Canonical text, clauses, links, values, labels, explanations, the report | Rebuildable from raw; stored with `derived_by = step@version` and its cache key (D2) |
-| **User state** | Checks, notes, ticks, tone, suggestions | Kept apart, keyed by stable position ids, so Re-run keeps it (Spec 6.3) |
+| **User state** | Checks, notes, ticks, tone, suggestions, new clauses (one for each missing position) | Kept apart, keyed by stable position ids, so Re-run keeps it (Spec 6.3) |
 
 Record ids are one space across AI, raw and derived records (stage 6). Every stored record carries a schema version. Numbered migrations move derived data forward, after the encrypted file is copied to a numbered backup (D5, D6, D7). Ids are opaque strings made at the edge. Clause and sentence ids come from the clause number and the order, never from offsets, so they stay the same when the same file is read again: `5.1`, `7.1(a)(i)`, `S1.2` inside Schedule 1, `p3` for the third clause with no number, a `~2` ending when a number appears twice, and `5.1.s3` for a sentence (decided 17 Nov 2026).
 

@@ -14,11 +14,13 @@ from clause_tracer.core import (
     CustomerId,
     DerivedRecord,
     MessageState,
+    NewClause,
     NotCoveredRead,
     PiiDetector,
     PiiSuggestion,
     Playbook,
     PositionCheck,
+    PositionId,
     RawRecord,
     ReviewRow,
     ReviewStatus,
@@ -53,6 +55,9 @@ PORT_METHODS: dict[type, frozenset[str]] = {
             "save_suggestion",
             "load_suggestions",
             "delete_suggestion",
+            "save_new_clause",
+            "load_new_clauses",
+            "delete_new_clause",
             "save_message_state",
             "load_message_state",
             "save_playbook",
@@ -148,6 +153,15 @@ class _StubReviewStore:
         raise NotImplementedError
 
     def load_suggestions(self, review_id: ReviewId) -> tuple[Suggestion, ...]:
+        raise NotImplementedError
+
+    def save_new_clause(self, clause: NewClause) -> None:
+        raise NotImplementedError
+
+    def load_new_clauses(self, review_id: ReviewId) -> tuple[NewClause, ...]:
+        raise NotImplementedError
+
+    def delete_new_clause(self, review_id: ReviewId, position_id: PositionId) -> None:
         raise NotImplementedError
 
     def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:

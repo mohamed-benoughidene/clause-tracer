@@ -25,4 +25,7 @@ MIGRATIONS: Final[tuple[str, ...]] = (
         "CREATE TABLE customers (customer_id TEXT PRIMARY KEY, json BLOB NOT NULL) STRICT;\n"
         "CREATE TABLE not_covered_reads (review_id TEXT PRIMARY KEY, schema_version INTEGER NOT NULL, blob BLOB NOT NULL) STRICT;\n"  # noqa: E501
     ),
+    (
+        "CREATE TABLE new_clauses (review_id TEXT NOT NULL, position_id TEXT NOT NULL, schema_version INTEGER NOT NULL, blob BLOB NOT NULL, PRIMARY KEY (review_id, position_id)) STRICT;\n"  # noqa: E501
+    ),
 )

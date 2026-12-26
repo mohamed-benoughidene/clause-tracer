@@ -22,6 +22,7 @@ from clause_tracer.core import (
     KeySourceRecord,
     Level,
     PlaybookId,
+    PositionId,
     PrivacyMode,
     RawKind,
     ReviewId,
@@ -39,6 +40,7 @@ from clause_tracer.core.tests.shapes_for_tests import (
     make_customer,
     make_derived_record,
     make_message_state,
+    make_new_clause,
     make_not_covered_read,
     make_playbook,
     make_position_check,
@@ -1083,3 +1085,60 @@ def test_delete_review_removes_the_not_covered_read(review_store: ReviewStore) -
     review_store.save_not_covered_read(make_not_covered_read("review-1", NOW))
     review_store.delete_review(ReviewId("review-1"))
     assert review_store.load_not_covered_read(ReviewId("review-1")) is None
+
+
+def test_new_clause_loads_back_equal(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    clause = make_new_clause("review-1", "p1", NOW)
+    review_store.save_new_clause(clause)
+    assert review_store.load_new_clauses(ReviewId("review-1")) == (clause,)
+
+
+def test_saving_a_new_clause_again_replaces_it(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_new_clause(make_new_clause("review-1", "p1", NOW))
+    changed = dataclasses.replace(
+        make_new_clause("review-1", "p1", NOW + timedelta(minutes=1)),
+        state=SuggestionState.UNSURE,
+        flags=(SuggestionFlag.NOT_MISSING,),
+        level=None,
+    )
+    review_store.save_new_clause(changed)
+    assert review_store.load_new_clauses(ReviewId("review-1")) == (changed,)
+
+
+def test_new_clauses_load_sorted_by_position_id(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    for position_id in ("p3", "p1", "p2"):
+        review_store.save_new_clause(make_new_clause("review-1", position_id, NOW))
+    loaded = review_store.load_new_clauses(ReviewId("review-1"))
+    assert [clause.position_id for clause in loaded] == ["p1", "p2", "p3"]
+
+
+def test_delete_new_clause_removes_only_that_one(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    first = make_new_clause("review-1", "p1", NOW)
+    second = make_new_clause("review-1", "p2", NOW)
+    review_store.save_new_clause(first)
+    review_store.save_new_clause(second)
+    review_store.delete_new_clause(ReviewId("review-1"), PositionId("p1"))
+    assert review_store.load_new_clauses(ReviewId("review-1")) == (second,)
+
+
+def test_delete_missing_new_clause_does_nothing(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.delete_new_clause(ReviewId("review-1"), PositionId("p1"))
+    review_store.delete_new_clause(ReviewId("no-such-review"), PositionId("p1"))
+    assert review_store.load_new_clauses(ReviewId("review-1")) == ()
+
+
+def test_new_clause_for_a_missing_review_raises(review_store: ReviewStore) -> None:
+    with pytest.raises(ReviewNotFoundError):
+        review_store.save_new_clause(make_new_clause("review-1", "p1", NOW))
+
+
+def test_delete_review_removes_new_clauses(review_store: ReviewStore) -> None:
+    _add_review(review_store, "review-1")
+    review_store.save_new_clause(make_new_clause("review-1", "p1", NOW))
+    review_store.delete_review(ReviewId("review-1"))
+    assert review_store.load_new_clauses(ReviewId("review-1")) == ()

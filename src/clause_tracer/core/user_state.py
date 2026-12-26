@@ -34,6 +34,7 @@ class SuggestionFlag(StrEnum):
     TERM_DROPPED = "term_dropped"
     SCAN_FAILED = "scan_failed"
     CLAUSES_CHANGED = "clauses_changed"
+    NOT_MISSING = "not_missing"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -74,6 +75,37 @@ class Suggestion:
             raise ValueError("levels must name the affected positions in order")
         if self.state is SuggestionState.NOT_RECHECKED and self.levels:
             raise ValueError("a suggestion not re-checked has no levels")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NewClause:
+    """One clause the AI wrote for a position the contract does not mention (12d-M3-T2).
+
+    It follows the rules of `Suggestion` for who wrote the text, the flags and
+    the state. `level` is the label that the re-check gave the position.
+    """
+
+    review_id: ReviewId
+    position_id: PositionId
+    schema_version: int
+    instruction: Wording | None
+    after: Wording
+    level: Level | None
+    state: SuggestionState
+    flags: tuple[SuggestionFlag, ...]
+    changed_at: datetime
+
+    def __post_init__(self) -> None:
+        if self.instruction is not None and self.instruction.written_by is not WrittenBy.USER:
+            raise ValueError("an instruction is written by the user")
+        if self.after.written_by is WrittenBy.CODE:
+            raise ValueError("a new clause is written by the AI or the user")
+        if self.state is SuggestionState.UNSURE and not self.flags:
+            raise ValueError("an unsure new clause names at least one flag")
+        if self.flags and self.state is not SuggestionState.UNSURE:
+            raise ValueError("only an unsure new clause has flags")
+        if self.state is SuggestionState.NOT_RECHECKED and self.level is not None:
+            raise ValueError("a new clause not re-checked has no level")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

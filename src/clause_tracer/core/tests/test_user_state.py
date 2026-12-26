@@ -8,6 +8,7 @@ import pytest
 from clause_tracer.core import (
     Level,
     MessageState,
+    NewClause,
     NotCoveredRead,
     PositionId,
     Suggestion,
@@ -19,6 +20,7 @@ from clause_tracer.core import (
 )
 from clause_tracer.core.tests.shapes_for_tests import (
     make_message_state,
+    make_new_clause,
     make_not_covered_read,
     make_suggestion,
 )
@@ -165,3 +167,42 @@ def test_negative_count_raises() -> None:
 def test_not_covered_read_is_frozen() -> None:
     with pytest.raises(dataclasses.FrozenInstanceError):
         _not_covered().count = 1  # type: ignore[misc]
+
+
+def _new_clause(**changes: object) -> NewClause:
+    return dataclasses.replace(make_new_clause("r1", "p1", CHANGED_AT), **changes)  # type: ignore[arg-type]
+
+
+def test_new_clause_builds() -> None:
+    assert _new_clause().position_id == PositionId("p1")
+
+
+def test_new_clause_instruction_must_be_written_by_the_user() -> None:
+    with pytest.raises(ValueError):
+        _new_clause(instruction=Wording(text="Add a term.", written_by=WrittenBy.AI))
+
+
+def test_new_clause_is_not_written_by_code() -> None:
+    with pytest.raises(ValueError):
+        _new_clause(after=Wording(text="Payment is due.", written_by=WrittenBy.CODE))
+
+
+def test_unsure_new_clause_names_a_flag() -> None:
+    with pytest.raises(ValueError):
+        _new_clause(state=SuggestionState.UNSURE, flags=())
+
+
+def test_flag_on_a_checked_new_clause_raises() -> None:
+    with pytest.raises(ValueError):
+        _new_clause(flags=(SuggestionFlag.NOT_MISSING,))
+
+
+def test_not_missing_is_a_flag_of_an_unsure_new_clause() -> None:
+    clause = _new_clause(state=SuggestionState.UNSURE, flags=(SuggestionFlag.NOT_MISSING,))
+    assert clause.flags == (SuggestionFlag.NOT_MISSING,)
+    assert SuggestionFlag.NOT_MISSING.value == "not_missing"
+
+
+def test_a_new_clause_not_rechecked_has_no_level() -> None:
+    with pytest.raises(ValueError):
+        _new_clause(state=SuggestionState.NOT_RECHECKED, level=Level.PREFERRED)

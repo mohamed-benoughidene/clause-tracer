@@ -28,6 +28,7 @@ from clause_tracer.core import (
 from clause_tracer.core.tests.shapes_for_tests import (
     EchoInputs,
     make_message_state,
+    make_new_clause,
     make_playbook,
     make_position_check,
     make_review_row,
@@ -166,21 +167,21 @@ def test_migration_makes_a_numbered_backup_first(tmp_path: Path) -> None:
     with open_database(
         tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, _EXTRA_MIGRATION)
     ) as database:
-        assert database.execute("PRAGMA user_version")[0][0] == 4
+        assert database.execute("PRAGMA user_version")[0][0] == 5
         tables = {
             row[0]
             for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
         assert "extra" in tables
 
-    backup = tmp_path / f"{DATABASE_FILE}.backup-v3"
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v4"
     assert backup.exists()
     page_key = derive_keys(SAMPLE_KEY)[0]
     connection = sqlcipher3.connect(str(backup), isolation_level=None)
     try:
         connection.execute("PRAGMA cipher_log_level = NONE")
         connection.execute(f"PRAGMA key = \"x'{page_key.hex()}'\"")
-        assert connection.execute("PRAGMA user_version").fetchall()[0][0] == 3
+        assert connection.execute("PRAGMA user_version").fetchall()[0][0] == 4
         assert connection.execute("SELECT secret FROM secrets").fetchall() == [("sk-test",)]
         tables = {
             row[0]
@@ -194,7 +195,7 @@ def test_migration_makes_a_numbered_backup_first(tmp_path: Path) -> None:
 def test_existing_backup_is_kept(tmp_path: Path) -> None:
     with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
         pass
-    backup = tmp_path / f"{DATABASE_FILE}.backup-v3"
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v4"
     backup.write_bytes(b"older")
     with open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, _EXTRA_MIGRATION)):
         pass
@@ -207,7 +208,7 @@ def test_newer_schema_is_refused(tmp_path: Path) -> None:
     before = (tmp_path / DATABASE_FILE).read_bytes()
     with pytest.raises(SchemaTooNewError) as raised:
         open_database(tmp_path, SAMPLE_KEY)
-    assert dict(raised.value.context) == {"found": 99, "known": 3}
+    assert dict(raised.value.context) == {"found": 99, "known": 4}
     assert (tmp_path / DATABASE_FILE).read_bytes() == before
     assert not (tmp_path / f"{DATABASE_FILE}.backup-v3").exists()
 
@@ -219,7 +220,7 @@ def test_failed_migration_changes_nothing(tmp_path: Path) -> None:
     with pytest.raises(sqlcipher3.OperationalError):
         open_database(tmp_path, SAMPLE_KEY, migrations=(*MIGRATIONS, broken))
     with open_database(tmp_path, SAMPLE_KEY) as database:
-        assert database.execute("PRAGMA user_version")[0][0] == 3
+        assert database.execute("PRAGMA user_version")[0][0] == 4
         tables = {
             row[0]
             for row in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -230,7 +231,7 @@ def test_failed_migration_changes_nothing(tmp_path: Path) -> None:
 def test_failed_backup_leaves_no_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE):
         pass
-    backup = tmp_path / f"{DATABASE_FILE}.backup-v3"
+    backup = tmp_path / f"{DATABASE_FILE}.backup-v4"
     temporary = tmp_path / f"{DATABASE_FILE}.backup-v3.tmp"
 
     def copy_then_fail(source: object, target: Path, *_args: object) -> None:
@@ -358,7 +359,7 @@ def test_old_database_upgrades_and_keeps_its_reviews(tmp_path: Path) -> None:
         store.save_position_check(make_position_check("review-1", "p1", NOW))
 
     with open_database(tmp_path, SAMPLE_KEY) as reopened:
-        assert reopened.execute("PRAGMA user_version")[0][0] == 3
+        assert reopened.execute("PRAGMA user_version")[0][0] == 4
         assert (tmp_path / f"{DATABASE_FILE}.backup-v1").exists()
         store = SqlCipherReviewStore(reopened, input_classes={"echo": EchoInputs})
         assert store.load_review(ReviewId("review-1")) == make_review_row("review-1", NOW)
@@ -379,7 +380,7 @@ def test_version_2_database_upgrades_and_keeps_its_data(tmp_path: Path) -> None:
         store.save_playbook(make_playbook("pb-1"))
 
     with open_database(tmp_path, SAMPLE_KEY) as reopened:
-        assert reopened.execute("PRAGMA user_version")[0][0] == 3
+        assert reopened.execute("PRAGMA user_version")[0][0] == 4
         assert (tmp_path / f"{DATABASE_FILE}.backup-v2").exists()
         store = SqlCipherReviewStore(reopened, input_classes={"echo": EchoInputs})
         assert store.load_review(ReviewId("review-1")) == make_review_row("review-1", NOW)
@@ -393,3 +394,26 @@ def test_version_2_database_upgrades_and_keeps_its_data(tmp_path: Path) -> None:
         assert store.load_playbook(PlaybookId("pb-1")) == make_playbook("pb-1")
         assert store.list_customers() == ()
         assert store.load_not_covered_read(ReviewId("review-1")) is None
+
+
+def test_version_3_database_upgrades_and_keeps_its_data(tmp_path: Path) -> None:
+    with create_database(tmp_path, SAMPLE_KEY, KEY_SOURCE, migrations=MIGRATIONS[:3]) as database:
+        store = SqlCipherReviewStore(database, input_classes={"echo": EchoInputs})
+        store.create_review(make_review_row("review-1", NOW))
+        store.save_suggestion(make_suggestion("review-1", "c1", NOW))
+        store.save_message_state(make_message_state("review-1", NOW))
+
+    with open_database(tmp_path, SAMPLE_KEY) as reopened:
+        assert reopened.execute("PRAGMA user_version")[0][0] == 4
+        assert (tmp_path / f"{DATABASE_FILE}.backup-v3").exists()
+        store = SqlCipherReviewStore(reopened, input_classes={"echo": EchoInputs})
+        assert store.load_review(ReviewId("review-1")) == make_review_row("review-1", NOW)
+        assert store.load_suggestions(ReviewId("review-1")) == (
+            make_suggestion("review-1", "c1", NOW),
+        )
+        assert store.load_message_state(ReviewId("review-1")) == make_message_state("review-1", NOW)
+        assert store.load_new_clauses(ReviewId("review-1")) == ()
+        store.save_new_clause(make_new_clause("review-1", "p1", NOW))
+        assert store.load_new_clauses(ReviewId("review-1")) == (
+            make_new_clause("review-1", "p1", NOW),
+        )
