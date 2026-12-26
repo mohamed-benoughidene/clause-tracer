@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from clause_tracer.cli.events import CallFinished, StepFinished
-from clause_tracer.cli.runner import run_steps
+from clause_tracer.cli.runner import run_steps, step_ai_caller
 from clause_tracer.cli.steps import CallSettings, StepCall, StepSpec
 from clause_tracer.cli.tests.steps_for_tests import (
     ECHO_PROMPT_HASH,
@@ -26,6 +26,7 @@ from clause_tracer.core import (
     ClauseId,
     InMemoryReviewStore,
     NetworkUnavailableError,
+    NoPrivateModelError,
     PrivacyMode,
     PromptMessage,
     RawKind,
@@ -188,6 +189,58 @@ def test_finished_ai_step_is_kept_after_a_model_change() -> None:
     assert second.requests == []
     finished = [event for event in sink.events if isinstance(event, StepFinished)]
     assert [event.from_store for event in finished] == [True]
+
+
+def _echo_request(text: str, settings: CallSettings) -> AiRequest:
+    return AiRequest(
+        step="echo",
+        prompt_id="echo",
+        prompt_version=1,
+        inputs=EchoInputs(clause_id=ClauseId("1"), text=text),
+        messages=(PromptMessage(role="user", text=text),),
+        schema_id="echo-reply",
+        json_schema={"type": "object"},
+        model=settings.model,
+        privacy_mode=settings.privacy_mode,
+        max_tokens=64,
+    )
+
+
+def test_a_finished_call_is_not_sent_again_after_the_mode_changes() -> None:
+    store = _store()
+    client = CountingClient()
+    client.fail_at = {3: NoPrivateModelError()}
+    deps = make_deps(store, ai_client=client)
+    with pytest.raises(NoPrivateModelError):
+        run_steps(REVIEW, [echo_step()], deps, never_cancelled)
+    store.set_privacy_mode(REVIEW, PrivacyMode.OFF, NOW)
+    second = CountingClient()
+    run_steps(REVIEW, [echo_step()], dataclasses.replace(deps, ai_client=second), never_cancelled)
+    assert [request.messages[-1].text for request in second.requests] == ["Echo part 3."]
+    assert {request.privacy_mode for request in second.requests} == {PrivacyMode.OFF}
+    kept = store.load_records(REVIEW)[:2]
+    assert [record.request.privacy_mode for record in kept] == [PrivacyMode.ON, PrivacyMode.ON]
+
+
+def test_a_request_with_other_text_is_still_sent_after_the_mode_changes() -> None:
+    store = _store()
+    client = CountingClient()
+    deps = make_deps(store, ai_client=client)
+    first = step_ai_caller(review_id=REVIEW, step="echo", deps=deps, cancel=never_cancelled)
+    first.call(lambda settings: _echo_request("Echo part 1.", settings), attempt=1)
+    store.set_privacy_mode(REVIEW, PrivacyMode.OFF, NOW)
+    second = CountingClient()
+    later = step_ai_caller(
+        review_id=REVIEW,
+        step="echo",
+        deps=dataclasses.replace(deps, ai_client=second),
+        cancel=never_cancelled,
+    )
+    later.call(lambda settings: _echo_request("Echo part 1.", settings), attempt=1)
+    assert second.requests == []
+    later.call(lambda settings: _echo_request("Another text.", settings), attempt=1)
+    assert [request.messages[-1].text for request in second.requests] == ["Another text."]
+    assert [request.privacy_mode for request in second.requests] == [PrivacyMode.OFF]
 
 
 def _save_second_text(store: InMemoryReviewStore) -> None:

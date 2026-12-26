@@ -81,6 +81,19 @@ def _call_settings(deps: RunDeps, review_id: ReviewId, step: str) -> CallSetting
     return CallSettings(model=model_for(settings, step), privacy_mode=row.privacy_mode)
 
 
+def _is_same_call(record: AiRecord, request: AiRequest, sha: str) -> bool:
+    """True when a saved call is this request, or this request in the other privacy mode.
+
+    A finished call is not sent again when the private mode changes (Spec 8.2). The saved
+    record keeps the mode it was sent in.
+    """
+
+    if record.request_sha256 == sha:
+        return True
+    same_but_mode = dataclasses.replace(request, privacy_mode=record.request.privacy_mode)
+    return request_sha256(same_but_mode) == record.request_sha256
+
+
 class _StepAiCaller:
     """The AI call of one step (S6-M4-T12)."""
 
@@ -121,7 +134,7 @@ class _StepAiCaller:
         deps = self._deps
         sha = request_sha256(request)
         for record in deps.store.load_records(self._review_id):
-            if record.request_sha256 != sha:
+            if not _is_same_call(record, request, sha):
                 continue
             if record.reply is None:
                 continue

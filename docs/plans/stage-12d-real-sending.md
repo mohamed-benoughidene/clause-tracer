@@ -74,7 +74,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** the store contract tests and `tests/protocol` pass.
   - **Rules:** Constitution S3, T1; Spec 8.2.
   - **Depends on:** None
-- [ ] **S12D-M1-T3: a finished call is not sent again**
+- [x] **S12D-M1-T3: a finished call is not sent again**
   - **Build:** when the runner looks for the saved reply of a request, it also accepts a saved reply whose request differs only in `privacy_mode`. The saved record keeps its own mode.
   - **Files:** `cli/runner.py`, `cli/tests/test_runner_ai.py`, `cli/README.md`.
   - **Tests first:** a step of three calls stops at the third with `NoPrivateModelError`; the mode goes to off; after resume the client gets one call, with the mode off. A request with another text is still sent.
