@@ -343,7 +343,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | The answer card takes the place of the panel of position 10, also after the fix | Planner, from the deck, 25 Dec 2026 | S12C-M6-T3 |
 | A stored practice review from an older version may refuse a typed wording after an update. "Start over" makes a new one | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M6-T1: the practice review and its data**
+- [x] **S12C-M6-T1: the practice review and its data**
   - **Build:** `cli/practice.py`: `open_practice` stores the review once, and `refuse_practice` gives `practice_no_ai`. `practice_review/results.json` holds the ready-made records, and `scripts/record_practice_review.py` makes that file again with the real detector and written replies. It costs nothing.
   - **Files:** `cli/practice.py`, `cli/practice_review/contract.txt`, `cli/practice_review/results.json`, `cli/refusals.py`, `cli/words.py`, `cli/README.md`, `scripts/record_practice_review.py`, `scripts/README.md`, `tests/fixtures/practice/bodies/`, `tests/fixtures/README.md`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `tests/test_practice_review.py`. Two of its tests need the real model: a new run gives the same file, and an honest reply for position 10 gives Walk-away and changes no other label.

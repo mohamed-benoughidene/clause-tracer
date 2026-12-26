@@ -419,6 +419,10 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ("sending_closed", None): (
         "Sending to the AI service is not open in this version. Nothing was sent."
     ),
+    ("practice_no_ai", None): (
+        "The practice review never uses the AI service. Nothing was sent. "
+        "Start a real review to use it."
+    ),
     ("private_off_ask", None): (
         "Turn private mode off for this review? The contract goes to AI models that may keep "
         "it. Names and addresses are still replaced. Type yes to turn it off:"
