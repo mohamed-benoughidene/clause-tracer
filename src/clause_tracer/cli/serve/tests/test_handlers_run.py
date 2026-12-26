@@ -10,6 +10,7 @@ import uuid
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -20,7 +21,12 @@ from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ReviewRunning
 from clause_tracer.cli.serve.events_out import has_money_key
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
-from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
+from clause_tracer.cli.serve.handlers_run import (
+    rerun_review,
+    resume_review,
+    set_private_mode,
+    start_review,
+)
 from clause_tracer.cli.serve.sample_replies import sample_recordings
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.steps import StepSpec
@@ -40,6 +46,7 @@ from clause_tracer.core import (
     Level,
     NetworkUnavailableError,
     PositionCheck,
+    PrivacyMode,
     PositionId,
     ReplayAiClient,
     ReviewId,
@@ -344,3 +351,33 @@ def test_events_of_a_run_hold_no_money_key(tmp_path: Path) -> None:
     events = _events(out)
     assert events
     assert not any(has_money_key(event) for event in events)
+
+
+def test_set_private_mode_off_on_an_interrupted_review_is_saved(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    client = cast(ReplayAiClient, env.ai_client)
+    unused_before = client.unused_keys()
+    with _context_for(env) as context:
+        store = context.engine.store
+        store.set_status(ReviewId(review_id), ReviewStatus.RUNNING, env.clock.now())
+        store.set_status(ReviewId(review_id), ReviewStatus.INTERRUPTED, env.clock.now())
+        answer = set_private_mode(context, {"review_id": str(review_id), "private_mode": "off"})
+        row = context.engine.store.load_review(ReviewId(review_id))
+
+    assert answer == {"private_mode": "off"}
+    assert row is not None
+    assert row.privacy_mode is PrivacyMode.OFF
+    assert client.unused_keys() == unused_before
+
+
+def test_set_private_mode_while_running_is_review_running(tmp_path: Path) -> None:
+    client = _BlockingClient(ReplayAiClient(sample_recordings()))
+    env = make_env(tmp_path, ai_client=client)
+    with _context_for(env) as context:
+        review_id = _confirmed_draft(context, tmp_path)
+        start_review(context, {"review_id": review_id})
+        assert client.reached.wait(10)
+        with pytest.raises(ReviewRunning):
+            set_private_mode(context, {"review_id": review_id, "private_mode": "off"})
+        client.release.set()
+        _wait_for_the_run(context.session)
