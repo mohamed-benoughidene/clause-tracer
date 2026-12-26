@@ -18,7 +18,12 @@ from clause_tracer.cli.message_call import request_message_rewrite
 from clause_tracer.cli.message_items import message_items, quotes_to_keep
 from clause_tracer.cli.message_state import labels_digest, with_names
 from clause_tracer.cli.names import hide_names
-from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation, gate_text
+from clause_tracer.cli.rewrite_gate import (
+    GateNeedsConfirmation,
+    gate_text,
+    with_items,
+    with_placeholders,
+)
 from clause_tracer.cli.runner import RunDeps, step_ai_caller, step_call_settings
 from clause_tracer.core import (
     CancelCheck,
@@ -111,13 +116,15 @@ def rewrite_message_with_ai(
     detector: PiiDetector,
     cancel: CancelCheck,
     save: bool = True,
+    confirmed: frozenset[str] = frozenset(),
 ) -> MessageRewritten | MessageNotAllowed | MessageRewriteFailed | GateNeedsConfirmation:
     """Reword the message with the AI, check it, and save it when it passes.
 
     Steps, in order: build the message by code, with each suggestion in its
     placeholder form; stop with `NOTHING_TO_ASK` when it lists no item; gate
-    its text (known names replaced, new personal items stop the rewrite, as in
-    the rewrite of a clause); ask the AI, twice at most; check the reply (T4);
+    its text (known names replaced; a new personal item stops the rewrite until
+    it is in `confirmed`, as in the rewrite of a clause); ask the AI, twice at
+    most; check the reply (T4);
     put the real names into the placeholders and into `[TO]` and `[FROM]`; build
     a state whose text is written by the AI and whose original is the message
     that code built, with the same names. The state is saved only when `save`
@@ -149,10 +156,20 @@ def rewrite_message_with_ai(
     )
     if not template.lines:
         return MessageNotAllowed(reason=MessageNotRewritten.NOTHING_TO_ASK)
-    gated = gate_text(text=template.text, outputs=outputs, parties=parties, detector=detector)
+    gated = gate_text(
+        text=template.text,
+        outputs=outputs,
+        parties=parties,
+        detector=detector,
+        confirmed=confirmed,
+    )
     if isinstance(gated, GateNeedsConfirmation):
         return gated
-    hide = hide_names(outputs)
+    hide_known = hide_names(outputs)
+
+    def hide(text: str) -> str:
+        return with_placeholders(hide_known(text), gated.added)
+
     quotes = quotes_to_keep(hidden_items, chosen, hide)
     slots = message_rewrite_slots(
         placeholder_rule=PLACEHOLDER_RULE, tone=tone, message_text=gated.text
@@ -176,7 +193,9 @@ def rewrite_message_with_ai(
         templates,
     )
     before = with_names(real_template, to_name=to_name, from_name=from_name, tone=tone)
-    restored = Message(text=restore(verdict.text), lines=(), written_by=WrittenBy.AI)
+    restored = Message(
+        text=restore(with_items(verdict.text, gated.added)), lines=(), written_by=WrittenBy.AI
+    )
     after = with_names(restored, to_name=to_name, from_name=from_name, tone=tone)
     now = deps.clock.now()
     state = MessageState(

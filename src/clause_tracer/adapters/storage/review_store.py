@@ -212,6 +212,15 @@ class SqlCipherReviewStore:
             )
             self._write_row(self._require_key(review_id), new_row)
 
+    def set_name(self, review_id: ReviewId, name: str, at: datetime) -> None:
+        """Change the name of a review, and restart the clock."""
+
+        self._check_aware(at)
+        with self._database.transaction():
+            row = self._require_row(review_id)
+            new_row = dataclasses.replace(row, name=name, last_change=max(row.last_change, at))
+            self._write_row(self._require_key(review_id), new_row)
+
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart the auto-delete clock, never moving it backwards."""
 

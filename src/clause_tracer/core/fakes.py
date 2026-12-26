@@ -215,6 +215,15 @@ class InMemoryReviewStore:
             row, playbook_id=playbook_id, last_change=max(row.last_change, at)
         )
 
+    def set_name(self, review_id: ReviewId, name: str, at: datetime) -> None:
+        """Change the name of a review, and restart the clock."""
+
+        self._check_aware(at)
+        row = self._require_review(review_id)
+        self._rows[review_id] = dataclasses.replace(
+            row, name=name, last_change=max(row.last_change, at)
+        )
+
     def mark_changed(self, review_id: ReviewId, at: datetime) -> None:
         """Restart the auto-delete clock, never moving it backwards."""
 

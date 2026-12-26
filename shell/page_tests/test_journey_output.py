@@ -172,7 +172,7 @@ def test_journey_output_real_engine(page: Page, fake: Any, tmp_path: Path) -> No
             "get_review_view": _view(review),
             "restore_text": {"texts": ["New wording"]},
             "rewrite_clause": {
-                "result": "saved",
+                "result": "rewritten",
                 "suggestion": {
                     "clause_id": review["review"]["derived"]["split"][0]["id"],
                     "after": {"text": "New wording", "written_by": "ai"},

@@ -1,7 +1,8 @@
-"""The user-choice handlers: label, note and tick (S12A-M4-T2).
+"""The user-choice handlers: label, note, tick, name and Read mark (S12A-M4-T2).
 
 Input:   the context of the request and its params.
-Output:  `{"status", "checked", "total"}` for each handler.
+Output:  `{"status", "checked", "total"}` for a label, a note or the tick;
+         `{"name"}` for a rename; `{}` for a Read mark.
 Effects: saves a position check or the not-covered record, and can move a
          review between Ready to check and Done.
 """
@@ -9,11 +10,13 @@ Effects: saves a position check or the not-covered record, and can move a
 from collections.abc import Mapping
 from datetime import datetime
 
-from clause_tracer.adapters.storage.codec import decode
+from clause_tracer.adapters.storage.codec import decode, encode
+from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import Engine
 from clause_tracer.cli.env import CliEnv
+from clause_tracer.cli.playbook_file import MAX_NAME_CHARS
 from clause_tracer.cli.serve.errors import ServeRefusal
-from clause_tracer.cli.serve.params import need_review_id, need_str
+from clause_tracer.cli.serve.params import need_review_id, need_str, optional_str
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.core import (
@@ -25,10 +28,13 @@ from clause_tracer.core import (
     PositionCheck,
     PositionId,
     RawKind,
+    RawRecord,
     ReviewId,
     ReviewNotFoundError,
     ReviewStatus,
     ReviewStore,
+    WarningKind,
+    WarningRead,
     Wording,
     WrittenBy,
     checked_count,
@@ -255,3 +261,52 @@ def mark_read(context: Context, params: Mapping[str, object]) -> Mapping[str, ob
         store.delete_not_covered_read(review_id)
         store.mark_changed(review_id, now)
     return _finish(context, review_id, positions)
+
+
+def rename_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Give one review a new name, in any status."""
+
+    review_id = need_review_id(params)
+    name = " ".join(need_str(params, "name").split())
+    if name == "" or len(name) > MAX_NAME_CHARS:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "name"})
+    context.engine.store.set_name(review_id, name, context.env.clock.now())
+    return {"name": name}
+
+
+def load_warning_reads(store: ReviewStore, review_id: ReviewId) -> tuple[WarningRead, ...]:
+    """Every warning that the user marked as read, in order."""
+
+    return tuple(
+        decode(record.payload, WarningRead, part="warning_read")
+        for record in store.load_raw(review_id, RawKind.WARNING_READ)
+    )
+
+
+def mark_warning_read(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Keep the "Read" mark of one warning. A second mark saves nothing."""
+
+    review_id = need_review_id(params)
+    store = context.engine.store
+    _refuse_unless_ready(store, review_id)
+    try:
+        read = WarningRead(
+            kind=WarningKind(need_str(params, "warning")), name=optional_str(params, "name")
+        )
+    except ValueError:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "warning"}) from None
+    if read in load_warning_reads(store, review_id):
+        return {}
+    now: datetime = context.env.clock.now()
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.WARNING_READ,
+            payload=encode(read),
+            saved_at=now,
+        )
+    )
+    store.mark_changed(review_id, now)
+    return {}

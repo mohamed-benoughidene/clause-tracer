@@ -319,3 +319,25 @@ def test_not_covered_row_shows_the_number_once(page: Page, fake: Any, pages_root
     row = str(page.locator("#tab-grey li a").text_content())
     assert row.count("1.1") == 1
     assert "In this Agreement" in row
+
+
+def test_a_read_mark_comes_from_the_engine_and_goes_to_it(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    view = _view(_ready())
+    first = view["view"]["read_first"]
+    first.update({"hidden_text": True, "hidden_count": 3, "unloaded_documents": ["Master"]})
+    first["read"] = [{"warning": "unloaded_document", "name": "Master"}]
+    _open(page, fake, pages_root, view)
+
+    rows = page.locator("#read-first li")
+    assert rows.filter(has_text="Master not loaded").evaluate("li => li.matches('.is-read')")
+    hidden = rows.filter(has_text="3 pieces of hidden text")
+    assert not hidden.evaluate("li => li.matches('.is-read')")
+    hidden.locator("button.btn-ghost").click()
+    page.wait_for_selector("#read-first .is-read >> nth=1")
+
+    sent = [
+        c for c in page.evaluate("() => window.__fake.calls") if c["method"] == "mark_warning_read"
+    ]
+    assert sent[0]["params"] == {"review_id": REVIEW_ID, "warning": "hidden_text"}

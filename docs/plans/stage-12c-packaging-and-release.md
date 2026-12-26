@@ -279,7 +279,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 | A limit starts empty, not at 0. A 0 that nobody typed would be a real limit | Planner, 25 Dec 2026 | S12C-M5-T6 |
 | Drag to reorder positions is not in 12c | Planner, 25 Dec 2026 | This table |
 
-- [ ] **S12C-M5-T1: rename and delete on Home**
+- [x] **S12C-M5-T1: rename and delete on Home**
   - **Build:** `ReviewStore.set_name` (port, fake, encrypted store), which works in any status. The request `rename_review` joins white space, and refuses a blank name and one of more than 200 characters. On Home, each row has the menu Open, Rename and Delete…, and both dialogs of the deck. An open tab of a renamed review gets the new title; a closed one is not opened.
   - **Files:** `core/ports.py`, `core/fakes.py`, `core/README.md`, `adapters/storage/review_store.py`, `cli/serve/handlers_user.py`, `cli/serve/methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/home.html`, `shell/pages/js/home.js`, `docs/system-design.md`, and their tests.
   - **Tests first:** three `test_set_name_*` tests in `tests/contracts/test_review_store_contract.py`; `test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one`; `test_a_review_gets_a_new_name` (contract); five tests in `shell/page_tests/test_home.py`. Two old tests are replaced: `test_delete_calls_the_engine` held a delete with no question, and `test_delete_running_asks_first` the old dialog. `test_delete_review_drops_the_tab` in `test_tabs.py` now goes through the menu and the question.
@@ -287,7 +287,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S3; AGENTS.md ("Words on screen").
   - **Depends on:** S12C-M4-T5
 
-- [ ] **S12C-M5-T2: the Read marks**
+- [x] **S12C-M5-T2: the Read marks**
   - **Build:** `core/warning_read.py` with `WarningKind` and `WarningRead`, and the raw kind `WARNING_READ`. The request `mark_warning_read` saves a mark once. `get_review_view` lists the marks in `read_first.read`, and the review shows them after a reload.
   - **Files:** `core/warning_read.py`, `core/enums.py`, `core/__init__.py`, `core/README.md`, `cli/serve/handlers_user.py`, `handlers_view.py`, `methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/js/review.js`, `docs/system-design.md`, and their tests.
   - **Tests first:** `core/tests/test_warning_read.py`; `test_a_read_mark_is_kept_once_and_changes_no_status`; `test_a_warning_that_does_not_fit_is_32602`; `test_a_warning_is_marked_as_read` (contract); `test_a_read_mark_comes_from_the_engine_and_goes_to_it`. The lists in `test_enums.py` and `test_written_by.py` get the new names.
@@ -295,7 +295,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution D1, S1.
   - **Depends on:** S12C-M5-T1
 
-- [ ] **S12C-M5-T3: suggestions in the engine**
+- [x] **S12C-M5-T3: suggestions in the engine**
   - **Build:** `check_wording` gates and re-checks one wording, and is the one place that does so, for a rewrite, a typed wording and Re-run. `gate_text` takes the confirmed items and gives each a new placeholder. `rewrite_clause` and the new `edit_suggestion` save nothing; the new `use_suggestion` saves. `new_items` in an answer names each new personal detail. `rewrite_message` takes `confirmed` too. A typed wording gets the number and the ending of its clause back, because the window shows neither, and the contract would split into other clauses without them. The engine of `--saved-replies` fails a request with no saved reply as "no network", so it takes the same path as the real app.
   - **Files:** `cli/rewrite.py`, `cli/rewrite_gate.py`, `cli/message_rewrite.py`, `cli/commands.py`, `cli/serve/handlers_write.py`, `methods.py`, `session.py`, `saved_replies.py`, `cli/serve/README.md`, `privacy/__init__.py`, `privacy/README.md`, `shell/clause_tracer_shell/allowed.py`, `docs/spec.md`, `docs/system-design.md`, and their tests.
   - **Tests first:** the new tests of `cli/serve/tests/test_handlers_write.py`, among them `test_a_rewrite_is_saved_only_once_it_is_used`, `test_a_second_rewrite_leaves_the_saved_suggestion_as_it_was`, `test_a_confirmed_item_goes_out_as_a_placeholder_and_comes_back`, `test_a_failed_call_keeps_the_typed_wording` and `test_a_typed_wording_without_the_ai_is_not_rechecked`; `test_a_request_with_no_saved_reply_fails_as_with_no_network`; `test_a_typed_wording_is_saved_only_once_it_is_used` (contract).
@@ -303,7 +303,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Spec 4.2, 4.6, 8.4. No request may hold a name as typed. A log line never holds an item of `new_items`.
   - **Depends on:** S12C-M5-T2
 
-- [ ] **S12C-M5-T4: suggestions in the window**
+- [x] **S12C-M5-T4: suggestions in the window**
   - **Build:** the Rewrite dialog has "Write it yourself" and "Ask AI", Edit, Copy, Regenerate, and Confirm for new personal details. Cancel changes nothing. The list of suggestions has a working Edit, and says "Unsure" or "Not re-checked". The Output screen has the same Confirm for its message.
   - **Files:** `shell/pages/review.html`, `shell/pages/output.html`, `shell/pages/js/review.js`, `output.js`, `words.js`, `shell/page_tests/test_review_suggestions.py`, `test_output_rewrite.py`, `test_review_real_engine.py`, `prototype/review.html`, `prototype/states.html`, `docs/ux-copy.md`.
   - **Tests first:** `test_review_real_engine.py` (the real engine: a name, a Read mark and a typed suggestion stay after a reload), and the new tests of the two other files. Three old tests are replaced: they held that Cancel deletes the suggestion. `test_journey_output.py` gets the new result word of the engine, `rewritten`.
@@ -311,7 +311,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen"). The new words must have the owner's yes first (question 8).
   - **Depends on:** S12C-M5-T3
 
-- [ ] **S12C-M5-T5: why notes in the engine**
+- [x] **S12C-M5-T5: why notes in the engine**
   - **Build:** `save_playbook`, `check_playbook` and `get_playbook` carry the note of a position. `export_playbook` never writes one. An import is compared with the stored playbooks without their notes, so an exported playbook that comes back is found again. `without_why_notes` in `core` is the one rule for that, and for the banner.
   - **Files:** `core/playbook_checks.py`, `core/__init__.py`, `core/README.md`, `cli/playbook_file.py`, `cli/commands.py`, `cli/rerun.py`, `cli/README.md`, `cli/words.py`, `cli/serve/handlers_data.py`, `handlers_view.py`, `shell/pages/js/words.js`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `test_a_why_note_is_saved_and_never_exported`, `test_an_import_with_a_why_note_is_refused`, `test_a_changed_why_note_gives_no_banner`.
@@ -319,7 +319,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution T1; Spec 4.1.
   - **Depends on:** S12C-M5-T4
 
-- [ ] **S12C-M5-T6: the playbook editor**
+- [x] **S12C-M5-T6: the playbook editor**
   - **Build:** the field "Why this matters to me", the Type of a position, a list for the unit, and "Create blank" on the Playbooks page. Another type keeps the id, the topic and the note, and starts the levels again. The page says in words what is missing, and asks the engine only when every field holds something. The first save makes the playbook, links the customer and puts its id in the address.
   - **Files:** `shell/pages/playbook-editor.html`, `playbooks.html`, `shell/pages/js/playbook-editor.js`, `starter-preview.js`, `live.js`, `words.js`, `shell/page_tests/test_playbook_editor.py`, `test_playbook_real_engine.py`, `docs/ux-copy.md`.
   - **Tests first:** `test_playbook_real_engine.py`, and the new tests of `test_playbook_editor.py`. `test_why_note_field_is_hidden` and `test_create_blank_is_not_offered` are replaced: they said that these parts are not built.
@@ -562,3 +562,4 @@ The text of each task below says what its commit holds and how to check it. S12C
 | 25 Dec 2026 | S12C-M2-T1 | The builder also sets the permissions of the top folder of the package | The code review found that the SHA-256 of the `.deb` followed the umask of the computer, so a user could not check a download | No |
 | 25 Dec 2026 | S12C-M4-T2 | Merge and Split also work on the text before clause 1 | The code review found that the page shows that text as a box, but the fixes refused it and the error page came | Yes |
 | 25 Dec 2026 | S12C-M4-T5 | The Privacy check saves one change at a time and ignores a click while it saves | The code review found that two quick clicks could show the wrong personal text to the AI, because the rows moved between them | Yes |
+| 25 Dec 2026 | S12C-M5-T3, T4 | A cancelled rewrite never saves and never opens the error page. Confirm after Regenerate asks the AI again. The message rewrite remembers every confirmed detail. A typed text that starts with other digits, such as "14 days", keeps the number of its clause | The code review found that Cancel during the check still saved, that Confirm dropped the new instruction, that the app asked for the same details without end, and that clause 1 lost its number | Yes |

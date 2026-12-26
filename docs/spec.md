@@ -151,7 +151,7 @@ This is the feature the product is named after.
 - Each suggestion is re-checked against every position its clause affects and shown before and after. Its label is for information only and doesn't change the counter or status.
 - One suggestion per clause. A new one replaces the old after confirmation. Suggestions can be edited or removed.
 - A suggestion that fails its quote check can still be saved, labelled unsure.
-- The same name check runs on the user's instruction and on the new wording. A new personal item in the instruction stops the rewrite before any call. A new item in the new wording saves the suggestion as not re-checked. A cross-reference that the new wording drops, changes or adds makes the suggestion unsure, with the reason named.
+- The same name check runs on the user's instruction and on the new wording. A new personal item in the instruction stops the rewrite before any call, until the user confirms it. A new item in the new wording leaves the suggestion not re-checked, until the user confirms it. A confirmed item goes to the AI as a placeholder, never as typed. When the AI service can't be used, a wording that the user typed is saved as not re-checked. A cross-reference that the new wording drops, changes or adds makes the suggestion unsure, with the reason named.
 - The original contract file is never changed.
 
 ### 4.7 Outputs

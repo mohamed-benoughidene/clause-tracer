@@ -10,6 +10,8 @@
   .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .field-grid label { display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
   .field-grid label[hidden] { display: none; }
+  #problems { white-space: pre-line; }
+  .why { display: grid; gap: 4px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
   [data-problem] { outline: 2px solid var(--walk-away); outline-offset: 2px; }
   #problems { display: grid; gap: 4px; margin-top: 16px; color: var(--walk-away); }
 </style>
@@ -42,6 +44,7 @@
         <h1 class="h1" id="editor-title"></h1>
         <p data-state="copied">Copied to your playbooks. These are example positions, so make the limits yours. Until you do, reviews say “by the example playbook”.</p>
         <p data-state="saved">Saved</p>
+        <p data-state="blank">Not saved yet</p>
       </div>
       <div class="row">
         <button class="btn" type="button" id="export-playbook" data-act="export-playbook" disabled><svg class="icon"><use href="#i-download"/></svg>Export</button>
@@ -61,8 +64,8 @@
 
     <section class="card">
       <div class="editor-grid">
-        <label>Name <input class="input" id="pb-name"></label>
-        <label>Side <input class="input" id="pb-side"></label>
+        <label>Name <input class="input" id="pb-name" maxlength="200" placeholder="For example, Design retainer"></label>
+        <label>Side <input class="input" id="pb-side" maxlength="200" placeholder="For example, service provider"></label>
         <label>Customer <select class="input" id="pb-customer"><option value="">None</option></select></label>
       </div>
     </section>
@@ -87,17 +90,31 @@
     <section class="card" id="position-form" hidden>
       <h2 class="h2" id="form-title">Position</h2>
       <div class="field-grid">
-        <label>Topic <input class="input" id="pos-topic"></label>
-        <label>Unit <input class="input" id="pos-unit"></label>
+        <label>Topic <input class="input" id="pos-topic" maxlength="300" placeholder="For example, Days until I'm paid, from invoice date"></label>
+        <label>Type
+          <select class="input" id="pos-type">
+            <option value="number">Number</option>
+            <option value="yes_no">Yes/no</option>
+            <option value="words">Words</option>
+          </select>
+        </label>
+        <label>Unit
+          <select class="input" id="pos-unit">
+            <option value="days">days</option>
+            <option value="percent">%</option>
+            <option value="months">months</option>
+            <option value="rounds">rounds</option>
+          </select>
+        </label>
         <label>Direction
           <select class="input" id="dir-label">
             <option value="lower_is_better">Lower is better</option>
             <option value="higher_is_better">Higher is better</option>
           </select>
         </label>
-        <label>Preferred limit <input class="input" id="n-pref"></label>
-        <label>Acceptable limit <input class="input" id="n-accept"></label>
-        <label>Walk-away <input class="input" id="n-walk"></label>
+        <label><span id="n-pref-name">Preferred limit</span> <input class="input" id="n-pref"></label>
+        <label><span id="n-accept-name">Acceptable limit</span> <input class="input" id="n-accept"></label>
+        <label>Walk-away reads as <input class="input" id="n-walk" placeholder="Describe this level in a sentence"></label>
         <label>Missing level
           <select class="input" id="n-missing">
             <option value="preferred">Preferred</option>
@@ -123,7 +140,8 @@
           </select>
         </label>
       </div>
-      <label id="pos-why-label" hidden>Why this matters to me <textarea class="input" id="pos-why" hidden></textarea></label>
+      <label class="why">Why this matters to me (optional) <textarea class="input" id="pos-why" maxlength="1000" placeholder="Optional. A line to remind you why you set this limit."></textarea></label>
+      <p class="small muted">Never exported. Only sent to the AI if you turn that on in Settings.</p>
     </section>
 
     <div id="problems" role="status"></div>

@@ -13,10 +13,38 @@ from clause_tracer.cli.serve.sample_replies import sample_recordings
 from clause_tracer.cli.serve.saved_replies import load_saved_replies, save_saved_replies
 from clause_tracer.cli.serve.streams import Protocol
 from clause_tracer.cli.tests.env_for_tests import make_env
-from clause_tracer.core import ConfigError, ReplayAiClient
+from clause_tracer.core import (
+    AiRequest,
+    CallInputs,
+    ConfigError,
+    NetworkUnavailableError,
+    PrivacyMode,
+    PromptMessage,
+    ReplayAiClient,
+)
 
 ROOT = Path(__file__).resolve().parents[5]
 SCRIPT = ROOT / "scripts" / "make_saved_replies.py"
+
+
+def test_a_request_with_no_saved_reply_fails_as_with_no_network(tmp_path: Path) -> None:
+    path = tmp_path / "replies.json"
+    save_saved_replies({}, path)
+    request = AiRequest(
+        step="judge",
+        prompt_id="judge",
+        prompt_version=1,
+        inputs=CallInputs(call_key="1"),
+        schema_id="judge",
+        model="m1",
+        messages=(PromptMessage(role="user", text="Hi"),),
+        json_schema={},
+        privacy_mode=PrivacyMode.ON,
+        max_tokens=10,
+    )
+
+    with pytest.raises(NetworkUnavailableError):
+        load_saved_replies(path).complete(request)
 
 
 def test_round_trip_keeps_every_recording(tmp_path: Path) -> None:

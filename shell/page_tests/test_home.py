@@ -79,23 +79,64 @@ def test_each_status_in_its_group(page: Page, fake: Any) -> None:
         assert page.locator(f'tr[data-group="{group}"]').count() == 1
 
 
-def test_delete_calls_the_engine(page: Page, fake: Any) -> None:
-    _open(page, fake, [_entry(1, "draft")])
-    page.click('tr[data-group="draft"] [data-act="delete"]')
+def _menu(page: Page, group: str, action: str) -> None:
+    page.click(f'tr[data-group="{group}"] [data-menu="row-menu"]')
+    page.click(f'#row-menu [data-act="{action}"]')
+
+
+def test_delete_asks_first_and_then_calls_the_engine(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "draft", "Atlas retainer")])
+    _menu(page, "draft", "delete")
+
+    assert page.inner_text("#delete-title") == "Delete “Atlas retainer”?"
+    assert not page.locator("#delete-running").is_visible()
+    assert _calls(page, "delete_review") == []
+
+    page.click('[data-act="confirm-delete"]')
     page.wait_for_function(
         "() => window.__fake.calls.some(call => call.method === 'delete_review')"
     )
-
-    calls = _calls(page, "delete_review")
-    assert calls[0]["params"] == {"review_id": f"{1:032x}"}
+    assert _calls(page, "delete_review")[0]["params"] == {"review_id": f"{1:032x}"}
 
 
-def test_delete_running_asks_first(page: Page, fake: Any) -> None:
+def test_delete_says_that_a_running_review_stops(page: Page, fake: Any) -> None:
     _open(page, fake, [_entry(1, "running")])
-    page.click('tr[data-group="running"] [data-act="delete"]')
+    _menu(page, "running", "delete")
 
-    assert page.evaluate("() => document.getElementById('delete-running').open")
+    assert page.locator("#delete-running").is_visible()
+    page.click('#delete-review button[value="cancel"]')
     assert _calls(page, "delete_review") == []
+
+
+def test_delete_now_asks_first_too(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "done", auto_delete_at="2020-01-01T09:00:00+00:00")])
+    page.click('[data-act="delete-now"]')
+
+    assert page.locator("#delete-review").is_visible()
+    assert _calls(page, "delete_review") == []
+
+
+def test_rename_sends_the_name_and_opens_no_tab(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "done", "Atlas retainer")])
+    _menu(page, "done", "rename")
+    assert page.input_value("#rename-input") == "Atlas retainer"
+
+    page.fill("#rename-input", "  ")
+    assert page.locator("#rename-save").is_disabled()
+    page.fill("#rename-input", "Osprey retainer")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#toast:visible")
+
+    params = {"review_id": f"{1:032x}", "name": "Osprey retainer"}
+    assert _calls(page, "rename_review")[0]["params"] == params
+    assert _calls(page, "open_tab") == []
+
+
+def test_the_menu_opens_the_review_itself(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "done")])
+    page.click('[data-menu="row-menu"]')
+
+    assert page.get_attribute("#row-open", "href") == f"review.html?review={1:032x}"
 
 
 def test_resume_goes_to_running_with_the_saved_position(

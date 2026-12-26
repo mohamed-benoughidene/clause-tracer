@@ -129,7 +129,10 @@ window.CT_TEXT = {
       rate_limited: "rate-limit-no-wait",
     },
   },
+  // The words of both rewrite dialogs for a personal detail that is not on the privacy list.
+  new_details: "New personal details: [items]. If you confirm, the AI gets a placeholder for each one, never the words themselves.",
   review: {
+    suggestion_gone: "This new wording was lost. Rewrite the clause again.",
     checked: "[n] of [total] positions checked",
     rewrite_reasons: {
       clause_not_found: "This clause isn't in the contract any more. Open the review again.",
@@ -140,7 +143,6 @@ window.CT_TEXT = {
   output: {
     unchecked: "[n] positions aren't checked yet.",
     rewrite_failed: "The rewrite didn't pass the check. The message stays as it is.",
-    rewrite_count: "[n] new personal details. Check them on the Review screen first.",
     report_notice: "This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.",
     report_unchecked: "Not checked yet: [count].",
     report_glyphs: "The report font can't draw some of the characters in this report. They show as a replacement mark.",
@@ -155,6 +157,29 @@ window.CT_TEXT = {
     import_failed: "That file isn't a Clause Tracer playbook, so it can't be imported. Playbook files end in .ctplaybook.",
     starter_line: "Starter \u00b7 side: [side] \u00b7 example positions, edit them for your situation.",
     file_exists: "[file] already exists. Choose another name, or add `--force` to replace it.",
+    untitled_position: "Untitled position",
+    blank_title: "New playbook",
+    leave_changed: "If you leave now, you\u2019ll lose your changes to \u201c[name]\u201d.",
+    leave_blank: "If you leave now, you'll lose this new playbook.",
+    // What is still missing before the engine can check the playbook.
+    need_name: "Enter a name.",
+    need_side: "Enter a side.",
+    need_position: "Add a position.",
+    // One line for each problem of a position. The engine's codes name the last seven.
+    problem_line: "Position [n]: [text]",
+    problem_words: {
+      need_topic: "Give the position a topic.",
+      need_number: "Enter a number of 0 or more.",
+      need_percent: "Enter a number from 0 to 100.",
+      need_text: "Describe this level in a sentence.",
+      limits_not_stricter: "Acceptable has to be [than] [value], the preferred limit.",
+      limit_negative: "Enter a number of 0 or more.",
+      limit_not_finite: "Enter a number of 0 or more.",
+      percent_over_100: "Enter a number from 0 to 100.",
+      level_text_empty: "Describe this level in a sentence.",
+      yes_not_better: "The yes level must be better than the no level.",
+      yes_no_level_unsure: "The yes level must be better than the no level.",
+    },
     import_words: {
       too_large: "That file isn't a Clause Tracer playbook, so it can't be used. It is larger than 256 KB, the limit for a playbook file.",
       not_json: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
@@ -163,7 +188,7 @@ window.CT_TEXT = {
       newer_version: "That file isn't a Clause Tracer playbook, so it can't be used. It was saved by a newer version of Clause Tracer. Install that version to use it.",
       bad_content: "That file isn't a Clause Tracer playbook, so it can't be used. A field is missing, too long, or holds a value Clause Tracer doesn't accept.",
       hidden_characters: "That file isn't a Clause Tracer playbook, so it can't be used. It holds hidden characters, which can change what its text says.",
-      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, and only the starter playbook may have them.",
+      why_notes: "That file isn't a Clause Tracer playbook, so it can't be used. It holds \u201cwhy this matters\u201d notes, which a playbook file never has.",
       playbook_problem: "That file isn't a Clause Tracer playbook, so it can't be used. One of its positions can't be checked, such as two positions with the same id or limits in the wrong order.",
       unreadable: "That file isn't a Clause Tracer playbook, so it can't be used. Playbook files end in .ctplaybook.",
     },

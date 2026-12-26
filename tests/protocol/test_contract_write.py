@@ -215,3 +215,20 @@ def test_build_report_works_with_no_client(launcher: Launcher, tmp_path: Path) -
         assert set(result) == {"path", "notices"}
     finally:
         running.stop()
+
+
+def test_a_typed_wording_is_saved_only_once_it_is_used(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        clause = {"review_id": review_id, "clause_id": "5.5"}
+        early = _send(running, "r20", "use_suggestion", clause)
+        edited = _send(running, "r21", "edit_suggestion", {**clause, "text": "No costs are due."})
+        used = _send(running, "r22", "use_suggestion", clause)
+        again = _send(running, "r23", "use_suggestion", clause)
+        assert early["error"]["code"] == "suggestion_gone"  # type: ignore[index]
+        assert edited["result"]["result"] == "rewritten"  # type: ignore[index]
+        assert "suggestion" in used["result"]  # type: ignore[operator]
+        assert again["error"]["code"] == "suggestion_gone"  # type: ignore[index]
+    finally:
+        running.stop()

@@ -449,12 +449,16 @@ The requests:
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
 | `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
 | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
-| `rewrite_clause` | `{"review_id", "clause_id", "instruction"?}` | `{"result": "saved", "suggestion"}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "count"}` |
+| `rename_review` | `{"review_id", "name"}` | `{"name"}`, as saved: with no space at its ends |
+| `mark_warning_read` | `{"review_id", "warning", "name"?}`. `warning` is `hidden_text`, `unloaded_document` (with its `name`) or `unedited_starter` | `{}`. `get_review_view` lists the marks in `read_first.read` |
+| `rewrite_clause` | `{"review_id", "clause_id", "instruction"?, "confirmed"?}` | `{"result": "rewritten", "suggestion", "new_items": [{"text", "kind"}]}`, `{"result": "not_allowed", "reason"}`, `{"result": "needs_confirmation", "new_items"}`. Saves nothing |
+| `edit_suggestion` | `{"review_id", "clause_id", "text", "confirmed"?}`. `text` is the wording that the user typed | `{"result": "rewritten", ...}` or `{"result": "not_allowed", "reason"}`, as `rewrite_clause`. Saves nothing. With no AI service, the state is `not_rechecked` and nothing is sent |
+| `use_suggestion` | `{"review_id", "clause_id"}` | `{"suggestion"}`: saves what the last `rewrite_clause` or `edit_suggestion` of this clause made. Refused with `suggestion_gone` when there is none |
 | `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
 | `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}, "rebuilt": bool, "items": [...]}` |
 | `edit_message` | `{"review_id", "text"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
 | `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
-| `rewrite_message` | `{"review_id"}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "count"}` |
+| `rewrite_message` | `{"review_id", "confirmed"?}` | `{"result": "rewritten", "before", "after"}`, `{"result": "not_allowed", "reason"}`, `{"result": "failed"}`, `{"result": "needs_confirmation", "new_items"}` |
 | `build_report` | `{"review_id", "output", "force", "include_notes", "format"}` | `{"path", "notices"}` |
 | `delete_review` | `{"review_id"}` | `{"deleted": 0 or 1}`; a run of that review is cancelled first |
 | `delete_all` | `{}` | `{"deleted": count}`; a run is cancelled first, and the log is opened again |
@@ -475,7 +479,7 @@ The requests:
 | `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
 | `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key, with no check, or when OpenRouter can't be reached |
 
-`needs_confirmation` means that a new personal item is in the instruction or the new wording. The engine saves nothing and cannot confirm the item yet: no item text is returned, because it may be a real name.
+`needs_confirmation` means that a new personal item is in the instruction or in the message, so nothing was sent. `new_items` in a `rewritten` answer means that one is in the new wording, so that wording was not re-checked. The window shows the items, and sends the call again with those the user agreed to in `confirmed`. A confirmed item goes to the AI as a new placeholder, never as typed. The stored suggestion keeps the item itself.
 
 The engine sends **events** on the same channel. Every event carries `review_id` (owner, 3 Dec 2026, N16). The events carry no money field of any kind:
 

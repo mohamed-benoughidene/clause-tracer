@@ -75,7 +75,7 @@
             <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-draft"/></svg><span data-bind="status_word"></span></span></td>
             <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
             <td data-bind="auto_delete_text"></td>
-            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+            <td><button class="icon-btn" type="button" data-bind-attr="aria-label:more_text" data-menu="row-menu" data-act="row-menu"><svg class="icon"><use href="#i-dots"/></svg></button></td>
           </tr>
         </template>
         <template data-each="groups.running">
@@ -85,7 +85,7 @@
             <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-running"/></svg><span data-bind="status_word"></span></span></td>
             <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
             <td data-bind="auto_delete_text"></td>
-            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+            <td><button class="icon-btn" type="button" data-bind-attr="aria-label:more_text" data-menu="row-menu" data-act="row-menu"><svg class="icon"><use href="#i-dots"/></svg></button></td>
           </tr>
         </template>
         <template data-each="groups.interrupted">
@@ -95,7 +95,7 @@
             <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-interrupted"/></svg><span data-bind="status_word"></span></span></td>
             <td><button class="link" type="button" data-act="resume" data-bind="next_text"></button></td>
             <td data-bind="auto_delete_text"></td>
-            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+            <td><button class="icon-btn" type="button" data-bind-attr="aria-label:more_text" data-menu="row-menu" data-act="row-menu"><svg class="icon"><use href="#i-dots"/></svg></button></td>
           </tr>
         </template>
         <template data-each="groups.failed">
@@ -105,7 +105,7 @@
             <td><span class="status"><svg class="gauge" aria-hidden="true"><use href="#g-failed"/></svg><span data-bind="status_word"></span></span></td>
             <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
             <td data-bind="auto_delete_text"></td>
-            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+            <td><button class="icon-btn" type="button" data-bind-attr="aria-label:more_text" data-menu="row-menu" data-act="row-menu"><svg class="icon"><use href="#i-dots"/></svg></button></td>
           </tr>
         </template>
         <template data-each="groups.done">
@@ -121,7 +121,7 @@
                 <button class="link" type="button" data-act="delete-now" data-show="delete_soon">Delete now</button>
               </div>
             </td>
-            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+            <td><button class="icon-btn" type="button" data-bind-attr="aria-label:more_text" data-menu="row-menu" data-act="row-menu"><svg class="icon"><use href="#i-dots"/></svg></button></td>
           </tr>
         </template>
         <template data-each="groups.ready">
@@ -131,7 +131,7 @@
             <td><span class="status"><svg class="gauge gauge-ready" aria-hidden="true"><use href="#g-ready"/></svg><span data-bind="status_word"></span></span></td>
             <td><a class="link" data-bind-attr="href:next_href" data-bind="next_text"></a></td>
             <td data-bind="auto_delete_text"></td>
-            <td><button class="icon-btn" type="button" aria-label="Delete" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg></button></td>
+            <td><button class="icon-btn" type="button" data-bind-attr="aria-label:more_text" data-menu="row-menu" data-act="row-menu"><svg class="icon"><use href="#i-dots"/></svg></button></td>
           </tr>
         </template>
       </tbody>
@@ -148,11 +148,28 @@
   </main>
 </div>
 
-<dialog id="delete-running" aria-labelledby="delete-running-title">
+<div class="menu" id="row-menu" hidden>
+  <a id="row-open"><svg class="icon"><use href="#i-doc"/></svg>Open</a>
+  <button type="button" data-act="rename"><svg class="icon"><use href="#i-pencil"/></svg>Rename</button>
+  <button type="button" data-act="delete"><svg class="icon"><use href="#i-trash"/></svg>Delete…</button>
+</div>
+
+<dialog id="rename-review" aria-labelledby="rename-title">
+  <form method="dialog" id="rename-form">
+    <div class="dialog-body">
+      <h2 class="h2" id="rename-title">Rename review</h2>
+      <div class="field"><label for="rename-input">Name</label><input class="input" id="rename-input" maxlength="200"></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn-primary" id="rename-save">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="delete-review" aria-labelledby="delete-title">
   <form method="dialog">
     <div class="dialog-body">
-      <h2 class="h2" id="delete-running-title">Delete this review?</h2>
-      <p class="muted">This review is running. It will be stopped first. This removes the review, its labels and your notes from this computer. This can't be undone.</p>
+      <h2 class="h2" id="delete-title"></h2>
+      <p class="muted">This removes the review, its labels and your notes from this computer. This can't be undone.</p>
+      <p class="muted" id="delete-running" hidden>This review is running. It will be stopped first.</p>
     </div>
     <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-act="confirm-delete">Delete review</button></div>
   </form>

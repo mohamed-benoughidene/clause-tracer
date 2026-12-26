@@ -308,6 +308,29 @@ def test_banner_is_playbook_changed_when_the_stored_playbook_differs(tmp_path: P
     assert view["banner"] == "playbook_changed"
 
 
+def test_a_changed_why_note_gives_no_banner(tmp_path: Path) -> None:
+    with _view(tmp_path) as (context, review_id):
+        row = context.engine.store.load_review(review_id)
+        assert row is not None
+        playbook = context.engine.store.load_playbook(row.playbook_id)
+        assert playbook is not None
+        first = dataclasses.replace(playbook.positions[0], why_note="Another reason")
+        noted = dataclasses.replace(playbook, positions=(first, *playbook.positions[1:]))
+        context.engine.store.save_raw(
+            RawRecord(
+                record_id=new_record_id(),
+                schema_version=1,
+                review_id=review_id,
+                kind=RawKind.PLAYBOOK_SNAPSHOT,
+                payload=encode(noted),
+                saved_at=context.env.clock.now(),
+            )
+        )
+        view = _get(context, review_id)
+
+    assert view["banner"] is None
+
+
 def test_banner_is_null_when_they_match(tmp_path: Path) -> None:
     with _view(tmp_path) as (context, review_id):
         view = _get(context, review_id)

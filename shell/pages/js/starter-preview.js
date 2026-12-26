@@ -60,11 +60,6 @@
     };
   }
 
-  function newPlaybookId() {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
-  }
-
   async function load() {
     const list = await CT_BRIDGE.call("list_playbooks");
     const starter = ((list && list.playbooks) || []).find(entry => entry.starter);
@@ -85,7 +80,7 @@
 
   document.getElementById("copy-starter").addEventListener("click", async function () {
     if (!fileText) return;
-    const playbookId = newPlaybookId();
+    const playbookId = CT_LIVE.newId();
     await CT_BRIDGE.call("save_playbook", { playbook_id: playbookId, file: fileText });
     window.location.href = "playbook-editor.html?id=" + playbookId;
   });

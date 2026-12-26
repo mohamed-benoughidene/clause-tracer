@@ -136,11 +136,98 @@ def test_format_refusal_stays_on_the_form(page: Page, fake: Any, pages_root: Pat
     assert not page.locator("#save").is_enabled()
 
 
-def test_why_note_field_is_hidden(page: Page, fake: Any, pages_root: Path) -> None:
+def test_a_why_note_is_sent_as_one_line(page: Page, fake: Any, pages_root: Path) -> None:
     _open(page, fake, _table(), pages_root)
     page.click("#position-list [data-id='p1']")
+    page.fill("#pos-why", "Rent is due\non the 1st. ")
+    page.wait_for_timeout(200)
+    assert _last_sent_positions(page)[0]["why_note"] == "Rent is due on the 1st."
 
-    assert page.locator("#pos-why").is_hidden()
+    page.fill("#pos-why", "")
+    page.wait_for_timeout(200)
+    assert "why_note" not in _last_sent_positions(page)[0]
+
+
+def test_another_type_keeps_the_topic_and_the_note(page: Page, fake: Any, pages_root: Path) -> None:
+    first = dict(PLAYBOOK["positions"][0], why_note="Rent is due.")
+    playbook = dict(PLAYBOOK, positions=[first])
+    _open(page, fake, _table(get_playbook={"file": _text(playbook)}), pages_root)
+    page.click("#position-list [data-id='p1']")
+
+    page.select_option("#pos-type", "yes_no")
+    page.select_option("#yn-no", "walk_away")
+    page.wait_for_timeout(200)
+
+    assert _last_sent_positions(page) == [
+        {
+            "type": "yes_no",
+            "id": "p1",
+            "topic": "Days to pay",
+            "question": "Days to pay",
+            "yes_level": "preferred",
+            "no_level": "walk_away",
+            "missing_level": "walk_away",
+            "why_note": "Rent is due.",
+        }
+    ]
+
+
+def _open_blank(page: Page, fake: Any, table: dict[str, Any], pages_root: Path) -> None:
+    fake(page, table, [])
+    page.goto((pages_root / "playbook-editor.html").as_uri() + "?state=blank")
+    page.wait_for_selector("#position-list [data-act='select-position']")
+
+
+def test_a_blank_playbook_asks_nothing_and_checks_nothing(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open_blank(page, fake, _table(), pages_root)
+
+    assert page.inner_text("#editor-title") == "New playbook"
+    assert page.locator('[data-state="blank"]').is_visible()
+    assert "Untitled position" in page.inner_text("#position-list")
+    assert page.locator("#save").is_disabled()
+    assert page.inner_text("#problems") == ""
+    assert _calls(page, "check_playbook") == []
+
+    page.click("#back-link")
+    page.wait_for_url("**/playbooks.html")
+
+
+def test_a_blank_playbook_says_what_is_missing(page: Page, fake: Any, pages_root: Path) -> None:
+    _open_blank(page, fake, _table(), pages_root)
+    page.fill("#pb-name", "Design retainer")
+
+    assert page.inner_text("#problems").split("\n") == [
+        "Enter a side.",
+        "Position 1: Give the position a topic.",
+        "Position 1: Enter a number of 0 or more.",
+    ]
+    page.click("#back-link")
+    assert page.inner_text("#leave-text") == "If you leave now, you'll lose this new playbook."
+
+
+def test_the_first_save_makes_the_playbook_and_links_the_customer(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = _table(list_customers={"customers": [{"id": "c1", "name": "Atlas Media"}]})
+    _open_blank(page, fake, table, pages_root)
+    page.select_option("#pb-customer", "c1")
+    page.fill("#pb-name", "Design retainer")
+    page.fill("#pb-side", "service provider")
+    page.fill("#pos-topic", "Days to pay")
+    page.fill("#n-pref", "15")
+    page.fill("#n-accept", "30")
+    page.wait_for_selector("#save:enabled")
+    assert _calls(page, "link_playbook") == []
+    page.click("#save")
+    page.wait_for_url("**/playbook-editor.html?id=*")
+
+    playbook_id = page.url.split("?id=")[1]
+    assert len(playbook_id) == 32
+    assert _calls(page, "save_playbook")[0]["params"]["playbook_id"] == playbook_id
+    linked = _calls(page, "link_playbook")[0]["params"]
+    assert linked == {"playbook_id": playbook_id, "customer_id": "c1"}
 
 
 def test_save_disabled_with_problems(page: Page, fake: Any, pages_root: Path) -> None:
@@ -287,7 +374,7 @@ def test_yes_no_position_shows_only_its_fields(page: Page, fake: Any, pages_root
     _open(page, fake, _table(), pages_root)
     _select(page, "p2")
 
-    assert sorted(_visible_fields(page)) == sorted(["pos-topic", "yn-yes", "yn-no", "n-missing"])
+    assert sorted(_visible_fields(page)) == sorted(["pos-topic", "yn-yes", "yn-no"])
 
 
 def test_words_position_shows_only_its_fields(page: Page, fake: Any, pages_root: Path) -> None:
@@ -337,13 +424,16 @@ def test_hidden_yes_field_cannot_add_a_key_to_a_number_position(
 
 
 def test_problem_line_shows_for_a_hidden_field(page: Page, fake: Any, pages_root: Path) -> None:
-    table = _table(check_playbook={"problems": [{"position_id": "p2", "code": "limit_negative"}]})
+    problem = {"position_id": "p1", "code": "limits_not_stricter"}
+    table = _table(check_playbook={"problems": [problem]})
     _open(page, fake, table, pages_root)
     _select(page, "p2")
     page.fill("#pb-name", "A new name")
     page.wait_for_function("() => document.getElementById('problems').textContent !== ''")
 
-    assert "limit_negative" in (page.locator("#problems").text_content() or "")
+    assert page.inner_text("#problems") == (
+        "Position 1: Acceptable has to be more than 15, the preferred limit."
+    )
     assert page.locator("label:has(#n-accept)").is_hidden()
 
 

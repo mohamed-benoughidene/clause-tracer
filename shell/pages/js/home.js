@@ -10,6 +10,10 @@
   };
   const UNKNOWN = { group: "draft", word: "Draft", next: ["Continue", "new-review.html?review="] };
   const SOON_MS = 3 * 24 * 60 * 60 * 1000;
+  // The page that Open shows; every other status opens the page of its next step.
+  const OPEN_PAGE = { interrupted: "running.html?review=", done: "review.html?review=" };
+  // The reviews on the page by id, and the one whose menu or dialog is open.
+  let rows = new Map();
   let current = null;
 
   function editedText(value) {
@@ -37,6 +41,8 @@
       status_word: meta.word,
       next_text: meta.next[0],
       next_href: meta.next[1] + reviewId,
+      open_href: (OPEN_PAGE[entry.status] || meta.next[1]) + reviewId,
+      more_text: "More for " + entry.name,
       edited_text: editedText(entry.last_change),
       auto_delete_text: deleteText(entry),
       delete_soon: deleteSoon(entry),
@@ -59,8 +65,10 @@
     const hasList = Boolean(answer) && Array.isArray(answer.reviews);
     const entries = hasList ? answer.reviews : [];
     const groups = emptyGroups();
+    rows = new Map();
     for (const entry of entries) {
       const one = shape(entry);
+      rows.set(String(entry.review_id), one);
       groups[(STATUS[entry.status] || UNKNOWN).group].push(one);
     }
     const empty = entries.length === 0;
@@ -93,26 +101,60 @@
     }
   }
 
-  CT_LIVE.on("delete", function (element, id) {
-    const row = element.closest("tr");
-    if (row && row.getAttribute("data-group") === "running") {
-      current = id;
-      const dialog = document.getElementById("delete-running");
-      if (dialog) dialog.showModal();
-      return;
-    }
-    void remove(id);
+  // The menu and the dialogs are shared by every row.
+  CT_LIVE.on("row-menu", function (element, id) {
+    current = rows.get(id) || null;
+    if (current) document.getElementById("row-open").setAttribute("href", current.open_href);
+  });
+
+  CT_LIVE.on("rename", function () {
+    if (!current) return;
+    document.getElementById("row-menu").hidden = true;
+    const input = document.getElementById("rename-input");
+    input.value = current.name;
+    document.getElementById("rename-save").disabled = false;
+    document.getElementById("rename-review").showModal();
+    input.select();
+  });
+
+  document.getElementById("rename-input").addEventListener("input", function (event) {
+    document.getElementById("rename-save").disabled = event.target.value.trim() === "";
+  });
+
+  document.getElementById("rename-form").addEventListener("submit", function () {
+    const reviewId = String(current.review_id);
+    const typed = document.getElementById("rename-input").value;
+    void (async function () {
+      const params = { review_id: reviewId, name: typed };
+      const answer = await CT_BRIDGE.call("rename_review", params);
+      const open = ((await CT_BRIDGE.listTabs()) || {}).tabs || [];
+      const tab = open.find(one => one.id === reviewId);
+      if (tab) await CT_TABS.open(reviewId, answer.name, tab.page);
+      await load();
+      CT_LIVE.toast("Saved");
+    })();
+  });
+
+  // Deleting cannot be undone, so every way to it asks first.
+  function askDelete() {
+    if (!current) return;
+    document.getElementById("row-menu").hidden = true;
+    document.getElementById("delete-title").textContent = "Delete \u201c" + current.name + "\u201d?";
+    document.getElementById("delete-running").hidden = current.status !== "running";
+    document.getElementById("delete-review").showModal();
+  }
+
+  CT_LIVE.on("delete", askDelete);
+  CT_LIVE.on("delete-now", function (element, id) {
+    current = rows.get(id) || null;
+    askDelete();
   });
 
   CT_LIVE.on("confirm-delete", function () {
-    if (current) {
-      void remove(current);
-      current = null;
-    }
-  });
-
-  CT_LIVE.on("delete-now", function (element, id) {
-    void remove(id);
+    if (!current) return;
+    const reviewId = String(current.review_id);
+    current = null;
+    void remove(reviewId).then(() => CT_LIVE.toast("Review deleted"));
   });
 
   CT_LIVE.on("resume", function (element, id) {

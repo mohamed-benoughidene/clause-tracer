@@ -334,7 +334,7 @@ _WORDS: dict[tuple[str, str | None], str] = {
     ),
     ("playbook_format", "why_notes"): (
         "That file isn’t a Clause Tracer playbook, so it can’t be used. It holds “why this "
-        "matters” notes, and only the starter playbook may have them."
+        "matters” notes, which a playbook file never has."
     ),
     ("playbook_format", "playbook_problem"): (
         "That file isn’t a Clause Tracer playbook, so it can’t be used. One of its positions "

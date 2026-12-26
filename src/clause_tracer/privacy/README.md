@@ -103,6 +103,8 @@ nothing.
   `dump_privacy_fixture`. Output: the `PrivacyInput`. Raises: `ValueError` with
   the prefix `privacy sample: ` when the text is not a well-formed text fixture
   (for example `privacy sample: not JSON`). Effects: none.
+- `placeholder_token(kind, number)`: Input: a placeholder kind and its
+  number, from 1. Output: the token that stands for that name.
 - `map_to_original(placeholder, span)`: Input: the placeholder text and a
   non-empty span of its sent text. Output: the matching span of the contract,
   with an edge inside a placeholder snapped out to the whole name. Raises:

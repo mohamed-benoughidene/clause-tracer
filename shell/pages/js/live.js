@@ -143,5 +143,11 @@
     };
   }
 
-  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes };
+  // A new id for a review or a playbook: 32 hexadecimal characters.
+  function newId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes, newId };
 })();

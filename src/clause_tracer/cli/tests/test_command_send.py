@@ -44,6 +44,7 @@ from clause_tracer.core import (
     UnreadableFileError,
     Wording,
     WrittenBy,
+    without_why_notes,
 )
 from clause_tracer.ingest import read_file
 
@@ -111,7 +112,7 @@ def test_send_runs_to_ready_to_check(tmp_path: Path) -> None:
         assert row.status is ReviewStatus.READY_TO_CHECK
         snapshot = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
         assert len(snapshot) == 1
-        assert snapshot[0].payload == encode(load_starter())
+        assert snapshot[0].payload == encode(without_why_notes(load_starter()))
         assert engine.store.load_latest_derived(review_id, "anonymise") is not None
     assert "Review" in _stdout(env) and "is ready to check." in _stdout(env)
 

@@ -295,7 +295,7 @@ def test_a_new_personal_item_in_the_message_stops_the_rewrite() -> None:
     result, ai, store = _rewrite(
         detector=FakePiiDetector({template_text: (item,)}), tone=Tone.FRIENDLY
     )
-    assert result == GateNeedsConfirmation(items=(item,))
+    assert result == GateNeedsConfirmation(items=(item,), texts=(template_text[4:6],))
     assert ai.requests == []
     assert store.load_message_state(REVIEW) is None
 

@@ -71,6 +71,7 @@ from clause_tracer.core import (
     StorageCorruptError,
     UnreadableFileError,
     fold_for_matching,
+    without_why_notes,
 )
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
 from clause_tracer.privacy import find_doubts, find_typed, kept_rows
@@ -625,7 +626,8 @@ def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
                 schema_version=1,
                 review_id=review_id,
                 kind=RawKind.PLAYBOOK_SNAPSHOT,
-                payload=encode(playbook),
+                # No step reads a note, so the review keeps none.
+                payload=encode(without_why_notes(playbook)),
                 saved_at=env.clock.now(),
             )
         )
@@ -1018,6 +1020,16 @@ def require_ai(env: CliEnv, engine: Engine) -> None:
         raise CommandRefused("sending_closed", {})
     if env.ai_client is None and stored_key(engine.opened) is None:
         raise CommandRefused("no_key", {})
+
+
+def ai_is_ready(env: CliEnv, engine: Engine) -> bool:
+    """True when `require_ai` would let a call through."""
+
+    try:
+        require_ai(env, engine)
+    except CommandRefused:
+        return False
+    return True
 
 
 def _require_ai_client(env: CliEnv, engine: Engine, steps: Sequence[StepSpec]) -> None:

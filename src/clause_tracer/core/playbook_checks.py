@@ -5,6 +5,8 @@ in playbook order, and within one position in PlaybookProblemCode
 member order. Stages 6 and 12 share these checks.
 """
 
+from dataclasses import replace
+
 from clause_tracer.core.checks import PlaybookProblem
 from clause_tracer.core.enums import (
     Direction,
@@ -118,6 +120,13 @@ def check_playbook(playbook: Playbook) -> tuple[PlaybookProblem, ...]:
                 continue
             problems.extend(_words_problems(position, position.rule))
     return tuple(problems)
+
+
+def without_why_notes(playbook: Playbook) -> Playbook:
+    """The same playbook with no "why this matters" note, which changes no result."""
+
+    positions = tuple(replace(position, why_note=None) for position in playbook.positions)
+    return replace(playbook, positions=positions)
 
 
 def positions_same_levels(old: Position, new: Position) -> bool:

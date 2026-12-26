@@ -60,6 +60,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "Clause.heading",
         "DefinedTerm.term",
         "OutsideDocument.name",
+        "WarningRead.name",  # the name of an outside document
         "SideText.text",
         "SideText.author",
         "TrackedChange.earlier",

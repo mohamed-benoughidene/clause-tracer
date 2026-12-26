@@ -529,6 +529,27 @@ def test_rerun_keeps_a_scan_failed_flag(tmp_path: Path) -> None:
     assert saved[0].flags == (SuggestionFlag.SCAN_FAILED,)
 
 
+def test_a_changed_why_note_makes_no_call_and_is_in_no_snapshot(tmp_path: Path) -> None:
+    client = RerunClient()
+    env, review_id = _reviewed(tmp_path, client)
+    calls = len(client.requests)
+    with open_engine(env) as engine:
+        row = engine.store.load_review(review_id)
+        assert row is not None
+        playbook = engine.store.load_playbook(row.playbook_id)
+        assert playbook is not None
+        noted = dataclasses.replace(playbook.positions[0], why_note="Rent is due monthly.")
+        engine.store.save_playbook(dataclasses.replace(playbook, positions=(noted,)))
+
+    assert rerun(env, review_id=review_id) is ExitCode.OK
+
+    assert len(client.requests) == calls
+    with open_engine(env) as engine:
+        snapshots = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+    assert len(snapshots) == 2
+    assert all(b"Rent is due monthly." not in one.payload for one in snapshots)
+
+
 def test_rerun_without_suggestions_makes_no_extra_call(tmp_path: Path) -> None:
     client = RerunClient()
     env, review_id = _reviewed(tmp_path, client)

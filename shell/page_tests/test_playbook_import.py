@@ -136,7 +136,7 @@ def test_starter_edit_opens_the_preview(page: Page, fake: Any) -> None:
     assert edit.get_attribute("href") == "starter-preview.html"
 
 
-def test_create_blank_is_not_offered(page: Page, fake: Any) -> None:
+def test_create_blank_is_offered_with_no_playbook(page: Page, fake: Any) -> None:
     _open(
         page,
         fake,
@@ -144,7 +144,7 @@ def test_create_blank_is_not_offered(page: Page, fake: Any) -> None:
         (PAGES_DIR / "playbooks.html").as_uri(),
     )
 
-    assert page.locator("a", has_text="Create blank").count() == 0
+    assert page.locator("a", has_text="Create blank").count() == 1
 
 
 def test_playbook_format_error_state(page: Page, fake: Any) -> None:

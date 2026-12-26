@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -14,11 +15,14 @@ from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.handlers_user import (
     mark_read,
+    mark_warning_read,
+    rename_review,
     set_label,
     set_note,
     settle_status,
     undo_label,
 )
+from clause_tracer.cli.serve.handlers_view import get_review_view
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
@@ -398,3 +402,45 @@ def test_a_changed_label_saves_your_label(tmp_path: Path) -> None:
         check = _check(context, review_id, position_id)
 
     assert check.your_label is Level.WALK_AWAY
+
+
+def test_a_rename_trims_the_name_and_refuses_a_blank_or_long_one(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id):
+        answer = rename_review(
+            context, {"review_id": str(review_id), "name": " Atlas \n retainer "}
+        )
+        for bad in ("  ", "x" * 201):
+            with pytest.raises(Fault) as raised:
+                rename_review(context, {"review_id": str(review_id), "name": bad})
+            assert raised.value.code == FRAMING_BAD_PARAMS
+        row = context.engine.store.load_review(review_id)
+
+    assert answer == {"name": "Atlas retainer"}
+    assert row is not None and row.name == "Atlas retainer"
+
+
+def test_a_read_mark_is_kept_once_and_changes_no_status(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id):
+        document = {"warning": "unloaded_document", "name": "Master Agreement"}
+        for params in (document, document, {"warning": "unedited_starter"}):
+            assert mark_warning_read(context, {"review_id": str(review_id), **params}) == {}
+        view: Any = get_review_view(context, {"review_id": str(review_id)})["view"]
+        row = context.engine.store.load_review(review_id)
+
+    assert view["read_first"]["read"] == [document, {"warning": "unedited_starter", "name": None}]
+    assert row is not None and row.status is ReviewStatus.READY_TO_CHECK
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"warning": "other"},
+        {"warning": "unloaded_document"},
+        {"warning": "hidden_text", "name": "x"},
+    ],
+)
+def test_a_warning_that_does_not_fit_is_32602(tmp_path: Path, params: dict[str, object]) -> None:
+    with _ready(tmp_path) as (context, review_id), pytest.raises(Fault) as raised:
+        mark_warning_read(context, {"review_id": str(review_id), **params})
+
+    assert raised.value.code == FRAMING_BAD_PARAMS

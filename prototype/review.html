@@ -721,7 +721,8 @@
           <div class="row"><button class="btn btn-sm" type="button" onclick="var q=this.closest('.card').querySelector('.quote');q.contentEditable=true;q.focus();"><svg class="icon"><use href="#i-pencil"/></svg>Edit</button><button class="btn btn-sm" type="button" data-toast="Copied"><svg class="icon"><use href="#i-copy"/></svg>Copy</button></div></div>
       </div>
       <p class="notice" data-state="rewrite-failed"><svg class="icon"><use href="#i-warn"/></svg>The new wording didn't pass the quote check, so it can't be labelled. You can still save it, as unsure.</p>
-      <p class="notice"><svg class="icon"><use href="#i-shield"/></svg>Before the re-check, known names and addresses are swapped for placeholders. No new personal details found.</p>
+      <p class="notice" data-state="new-details"><svg class="icon"><use href="#i-shield"/></svg>New personal details: Nadia Haddad. If you confirm, the AI gets a placeholder for each one, never the words themselves. <button class="btn btn-sm" type="button">Confirm</button></p>
+      <p class="notice" data-state-hide="new-details"><svg class="icon"><use href="#i-shield"/></svg>Before the re-check, known names and addresses are swapped for placeholders. No new personal details found.</p>
     </div>
     <div class="dialog-foot"><button class="btn btn-ghost" type="button" data-toast="Regenerated"><svg class="icon"><use href="#i-refresh"/></svg>Regenerate</button><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" value="ok" data-toast="Saved as a suggestion" data-state-hide="rewrite-failed">Use as suggestion</button><button class="btn btn-primary" value="ok" data-toast="Saved as an unsure suggestion" data-state="rewrite-failed">Save as unsure</button></div>
   </form>

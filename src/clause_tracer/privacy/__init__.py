@@ -3,6 +3,7 @@
 Implements Spec section 6.1 steps 3-4; 8.
 """
 
+from clause_tracer.privacy._tokens import placeholder_token
 from clause_tracer.privacy.corrections import (
     apply_corrections,
     find_typed,
@@ -46,6 +47,7 @@ __all__: list[str] = [
     "kept_rows",
     "load_privacy_fixture",
     "map_to_original",
+    "placeholder_token",
     "regroup_entities",
     "render_privacy_report",
     "replace_known_names",
