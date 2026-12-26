@@ -134,9 +134,11 @@ def record_thread_errors() -> list[str]:
     while the answer was on its way, that thread raised, and nothing else showed it.
     """
     errors: list[str] = []
+    report = threading.excepthook
 
     def record(args: threading.ExceptHookArgs) -> None:
         errors.append(f"{args.exc_type.__name__}: {args.exc_value}")
+        report(args)
 
     threading.excepthook = record
     return errors

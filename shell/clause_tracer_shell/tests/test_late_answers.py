@@ -13,7 +13,7 @@ import pytest
 from webview.errors import JavascriptException
 from webview.util import js_bridge_call
 
-from clause_tracer_shell import late_answers
+from clause_tracer_shell import late_answers, selftest
 
 CALLBACK = late_answers.ANSWER_CALLBACK_PREFIX
 
@@ -93,3 +93,19 @@ def test_another_error_on_a_late_answer_still_raises(
     _answer(window)
 
     assert thread_errors == [RuntimeError]
+
+
+def test_the_self_test_recorder_still_reports_the_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    reported: list[type[BaseException]] = []
+    monkeypatch.setattr(threading, "excepthook", lambda args: reported.append(args.exc_type))
+    errors = selftest.record_thread_errors()
+
+    def fail() -> None:
+        raise RuntimeError("broken")
+
+    thread = threading.Thread(target=fail)
+    thread.start()
+    thread.join()
+
+    assert errors == ["RuntimeError: broken"]
+    assert reported == [RuntimeError]

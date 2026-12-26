@@ -79,14 +79,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     port.drop_late_answers()
     dialogs.use(port)
     shell = Shell(port, client, api, PAGES_ROOT)
-    thread_errors = selftest.record_thread_errors()
+    # Only the self test records them; in a normal run the errors go to standard error as usual.
+    is_selftest = selftest.enabled(args.saved_replies)
+    thread_errors = selftest.record_thread_errors() if is_selftest else []
     code = 0
     finished = threading.Event()
 
     def run() -> None:
         nonlocal code
         try:
-            if selftest.enabled(args.saved_replies):
+            if is_selftest:
                 threading.Thread(
                     target=_selftest_when_ready, args=(api, port, thread_errors), daemon=True
                 ).start()
