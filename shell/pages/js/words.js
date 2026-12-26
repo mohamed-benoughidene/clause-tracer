@@ -211,6 +211,10 @@ window.CT_TEXT = {
     name_too_long: "Enter a name of 100 characters or fewer.",
   },
   settings: {
+    key_saved: "saved in your password store",
+    key_none: "No key saved",
+    key_works: "Key works. Saved.",
+    key_removed: "Key removed",
     key_empty: "Paste your key first. It starts with sk-or-.",
     key_rejected: "OpenRouter didn't accept this key. Check you copied all of it, starting with sk-or-.",
   },

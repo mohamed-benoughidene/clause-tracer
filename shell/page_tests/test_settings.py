@@ -227,3 +227,33 @@ def test_lower_autodelete_one_review_uses_the_singular(page: Page, fake: Any) ->
     assert page.locator("#lower-count").text_content() == (
         "1 review hasn't changed in 7 days. It'll be deleted, unless you change it first."
     )
+
+
+def test_remove_key_asks_first_and_the_page_then_says_no_key(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        get_settings={"settings": SETTINGS, "has_key": True},
+        remove_key={"removed": True},
+    )
+    assert "OpenRouter key saved" in page.inner_text(".sidebar-foot")
+
+    page.click("#remove-key")
+    assert _calls(page, "remove_key") == []
+    page.click("#remove-key-yes")
+    _wait_call(page, "remove_key")
+    page.wait_for_function("() => document.getElementById('remove-key').hidden")
+
+    assert page.inner_text("#key-place") == "No key saved"
+    assert "No key saved" in page.inner_text(".sidebar-foot")
+
+
+def test_with_no_key_there_is_nothing_to_remove(page: Page, fake: Any) -> None:
+    settings = {**SETTINGS, "private_mode_default": False}
+    _open(page, fake, get_settings={"settings": settings, "has_key": False})
+
+    assert page.is_hidden("#remove-key")
+    page.wait_for_function(
+        "() => document.querySelector('.sidebar-foot').innerText.includes('No key saved')"
+    )
+    assert "Private mode: Off" in page.inner_text(".sidebar-foot")

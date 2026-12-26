@@ -801,3 +801,34 @@ def test_check_key_without_a_connection_still_says_there_is_a_key(tmp_path: Path
     with _key_context(tmp_path, offline) as context:
         save_key(context.env, context.engine, CANARY_KEY)
         assert check_key(context, {}) == {"has_key": True, "accepted": None}
+
+
+def test_a_removed_key_is_gone_and_a_second_remove_does_nothing(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import get_settings, remove_key
+
+    with _context(tmp_path) as context:
+        context.engine.opened.secrets.put_secret("openrouter", "sk-test")
+        assert get_settings(context, {})["has_key"] is True
+
+        assert remove_key(context, {}) == {"removed": True}
+        assert remove_key(context, {}) == {"removed": True}
+
+        assert context.engine.opened.secrets.get_secret("openrouter") is None
+        assert get_settings(context, {})["has_key"] is False
+
+
+def test_settings_are_given_while_the_password_store_is_locked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clause_tracer.cli.serve import handlers_data
+    from clause_tracer.core import SecretStoreUnavailableError
+
+    def locked(opened: object) -> None:
+        raise SecretStoreUnavailableError({"provider_id": "openrouter", "reason": "locked"})
+
+    with _context(tmp_path) as context:
+        monkeypatch.setattr(handlers_data, "stored_key", locked)
+        answer = handlers_data.get_settings(context, {})
+
+    assert answer["has_key"] is None
+    assert answer["settings"]

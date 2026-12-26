@@ -46,8 +46,14 @@
     return models;
   }
 
+  function showKey(hasKey) {
+    document.getElementById("key-place").textContent = hasKey ? TEXT.key_saved : TEXT.key_none;
+    document.getElementById("remove-key").hidden = !hasKey;
+  }
+
   async function load() {
     const answer = await CT_BRIDGE.call("get_settings");
+    if (answer && typeof answer.has_key === "boolean") showKey(answer.has_key);
     settings = (answer && answer.settings) || {};
     document.getElementById("theme").value = settings.theme || "system";
     document.getElementById("text-size").value = String(settings.text_size || 100);
@@ -154,6 +160,23 @@
       return;
     }
     document.getElementById("key-dialog").close();
+    keyChanged(true, TEXT.key_works);
+  });
+
+  function keyChanged(hasKey, words) {
+    showKey(hasKey);
+    CT_BRIDGE.showSidebarFoot({ has_key: hasKey, settings: settings });
+    CT_LIVE.toast(words);
+  }
+
+  CT_LIVE.on("remove-key", function () {
+    document.getElementById("remove-key-dialog").showModal();
+  });
+
+  CT_LIVE.on("remove-key-yes", async function () {
+    document.getElementById("remove-key-dialog").close();
+    await CT_BRIDGE.call("remove_key");
+    keyChanged(false, TEXT.key_removed);
   });
 
   CT_LIVE.on("delete-all", function () {

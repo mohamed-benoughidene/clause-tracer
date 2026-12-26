@@ -74,12 +74,12 @@
         <div class="srow">
           <div class="text">
             <p class="h3">OpenRouter key</p>
-            <p class="mono-path">saved in your password store</p>
+            <p class="mono-path" id="key-place">saved in your password store</p>
             <p class="small"><a class="link" href="index.html?state=key#guide">Open the key guide</a></p>
           </div>
           <div class="ctl">
             <button class="btn btn-sm" type="button" id="change-key" data-act="change-key">Change</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="remove-key" hidden>Remove</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="remove-key" data-act="remove-key" hidden>Remove</button>
           </div>
         </div>
         <div class="srow">
@@ -151,6 +151,16 @@
       <p class="muted">This removes every review on this computer, with its labels and notes. Your playbooks, customers and key stay. This can't be undone.</p>
     </div>
     <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="delete-all-yes" data-act="delete-all-yes">Delete all reviews</button></div>
+  </form>
+</dialog>
+
+<dialog id="remove-key-dialog" aria-labelledby="remove-key-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="remove-key-title">Remove the OpenRouter key?</h2>
+      <p class="muted">This removes the key from your password store. Reviews won't run until you paste a key again.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="remove-key-yes" data-act="remove-key-yes">Remove key</button></div>
   </form>
 </dialog>
 

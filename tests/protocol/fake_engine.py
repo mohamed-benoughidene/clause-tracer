@@ -569,6 +569,10 @@ class FakeEngine:
                 self._key = key.strip()
                 self._write({"type": "response", "id": message.id, "result": {"saved": True}})
                 continue
+            if message.method == "remove_key":
+                self._key = None
+                self._write({"type": "response", "id": message.id, "result": {"removed": True}})
+                continue
             if message.method == "check_key":
                 self._write(
                     {
@@ -596,7 +600,10 @@ class FakeEngine:
                     {
                         "type": "response",
                         "id": message.id,
-                        "result": {"settings": dict(self._settings)},
+                        "result": {
+                            "settings": dict(self._settings),
+                            "has_key": self._key is not None,
+                        },
                     }
                 )
                 continue

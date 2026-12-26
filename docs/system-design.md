@@ -474,11 +474,12 @@ The requests:
 | `save_customer` | `{"name", "customer_id"?}` | the customer entry; no id makes one |
 | `delete_customer` | `{"customer_id"}` | `{"unlinked": count}` |
 | `link_playbook` | `{"playbook_id", "customer_id"}` | the playbook entry; `customer_id` may be null |
-| `get_settings` | `{}` | `{"settings": {...}}`, every field of `Settings` |
+| `get_settings` | `{}` | `{"settings": {...}, "has_key"}`, every field of `Settings`, and whether a key is saved. `has_key` is null while the password store is locked |
 | `set_settings` | any of the settings | `{"settings", "applies_now", "applies_at_restart"}`, and `deleted` when `auto_delete_days` is set |
 | `auto_delete_preview` | `{"days"}` | `{"days", "would_delete"}`, counted with the grace |
 | `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
 | `check_key` | `{}` | `{"has_key", "accepted"}`; `accepted` is null with no key, with no check, or when OpenRouter can't be reached |
+| `remove_key` | `{}` | `{"removed": true}`; with no key saved it does nothing. A review that runs stops at its next call and can be resumed |
 
 `needs_confirmation` means that a new personal item is in the instruction or in the message, so nothing was sent. `new_items` in a `rewritten` answer means that one is in the new wording, so that wording was not re-checked. The window shows the items, and sends the call again with those the user agreed to in `confirmed`. A confirmed item goes to the AI as a new placeholder, never as typed. The stored suggestion keeps the item itself.
 

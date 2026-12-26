@@ -403,7 +403,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S8; ADR 0006.
   - **Depends on:** S12C-M6-T4
 
-- [ ] **S12C-M7-T2: remove the key**
+- [x] **S12C-M7-T2: remove the key**
   - **Build:** the request `remove_key`. `get_settings` also gives `has_key`. Settings shows Remove only when a key is saved, and asks first. `bridge.js` writes the two lines at the foot of the sidebar on every page.
   - **Files:** `cli/serve/handlers_data.py`, `methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/settings.html`, `shell/pages/js/bridge.js`, `settings.js`, `words.js`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `test_a_removed_key_is_gone_and_a_second_remove_does_nothing`; `test_a_key_is_saved_then_removed` (contract); two tests in `shell/page_tests/test_settings.py`.

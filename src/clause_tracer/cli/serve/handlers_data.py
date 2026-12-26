@@ -10,7 +10,8 @@ import uuid
 from collections.abc import Mapping
 from pathlib import Path
 
-from clause_tracer.cli.engine import delete_all_reviews
+from clause_tracer.cli.engine import delete_all_reviews, stored_key
+from clause_tracer.cli.keys import OPENROUTER_KEY_ID
 from clause_tracer.cli.logs import open_log
 from clause_tracer.cli.playbook_file import (
     MAX_PLAYBOOK_BYTES,
@@ -28,6 +29,7 @@ from clause_tracer.core import (
     Playbook,
     PlaybookFormatError,
     PlaybookId,
+    SecretStoreUnavailableError,
     StarterPlaybookError,
     apply_auto_delete_setting,
     days_in_force,
@@ -290,11 +292,20 @@ def _settings_json(settings: object) -> Mapping[str, object]:
 
 
 def get_settings(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
-    """The settings in force, as JSON."""
+    """The settings in force, as JSON, and whether a key is saved: every page shows both."""
 
     from clause_tracer.cli.settings_file import load_settings
 
-    return {"settings": _settings_json(load_settings(context.env.settings_path))}
+    has_key: bool | None
+    try:
+        has_key = stored_key(context.engine.opened) is not None
+    except SecretStoreUnavailableError:
+        # The password store can lock after the start. The page then keeps its own words.
+        has_key = None
+    return {
+        "settings": _settings_json(load_settings(context.env.settings_path)),
+        "has_key": has_key,
+    }
 
 
 def set_settings(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
@@ -374,11 +385,17 @@ def set_key(context: Context, params: Mapping[str, object]) -> Mapping[str, obje
     return {"saved": True}
 
 
+def remove_key(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Delete the saved key; with none saved it does nothing (I8)."""
+
+    context.engine.opened.secrets.delete_secret(OPENROUTER_KEY_ID)
+    return {"removed": stored_key(context.engine.opened) is None}
+
+
 def check_key(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
     """Say whether a key is saved and whether OpenRouter accepts it; null if it is unreachable."""
 
     from clause_tracer.cli.commands import saved_key_accepted
-    from clause_tracer.cli.engine import stored_key
 
     has_key = stored_key(context.engine.opened) is not None
     try:

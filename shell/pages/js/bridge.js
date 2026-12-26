@@ -79,11 +79,25 @@
     return number <= 2000000000 ? number : null;
   }
 
+  // The foot of the sidebar: the words of the page stay when the engine does not say.
+  function showSidebarFoot(answer) {
+    const lines = document.querySelectorAll(".sidebar-foot p");
+    if (lines.length < 2) return;
+    if (typeof answer.has_key === "boolean") {
+      lines[0].lastChild.textContent = answer.has_key ? "OpenRouter key saved" : "No key saved";
+    }
+    if (typeof answer.settings.private_mode_default === "boolean") {
+      lines[1].lastChild.textContent =
+        "Private mode: " + (answer.settings.private_mode_default ? "On" : "Off");
+    }
+  }
+
   async function applySettings() {
     try {
       await ready();
       const answer = await call("get_settings");
       const settings = answer.settings;
+      showSidebarFoot(answer);
       window.CT.applyTheme(settings.theme);
       document.documentElement.dataset.text = String(settings.text_size);
       document.body.style.zoom = settings.text_size === 100 ? "" : String(settings.text_size / 100);
@@ -121,5 +135,5 @@
     return api().close_tab(reviewId);
   }
 
-  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
+  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
 })();

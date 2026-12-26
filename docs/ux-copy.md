@@ -538,6 +538,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Key | [service] key · sk-or-v1-8f2c…a91e · saved in your password store · [Change] [Remove] [Open the key guide] |
 | Change key | Change the [service] key · New key · It's checked with [service], then replaces the old one in your password store. · Cancel / Check and save · toast: Key works. Saved. |
 | Remove key | Remove the [service] key? · This removes the key from your password store. Reviews won't run until you paste a key again. · Cancel / Remove key · toast: Key removed |
+| No key | In the key row and at the foot of the sidebar: No key saved. Remove is hidden |
 | Privacy | Private mode for new reviews · Only providers that don't keep your contract. Reviews you've already started keep their own setting. |
 | Notes toggle | Send “why this matters” notes to the AI · Gives better explanations. Known names are replaced, but the privacy check doesn't cover notes. · [What gets sent] |
 | Notifications | Notify when a review finishes · Shows a notification when a review is done, even if you're in another window. |

@@ -22,6 +22,7 @@ from clause_tracer.cli.serve.handlers_data import (
     link_playbook,
     list_customers,
     list_playbooks,
+    remove_key,
     save_customer,
     save_playbook,
     set_key,
@@ -103,4 +104,5 @@ METHODS: Mapping[str, Handler] = {
     "auto_delete_preview": auto_delete_preview,
     "set_key": set_key,
     "check_key": check_key,
+    "remove_key": remove_key,
 }
