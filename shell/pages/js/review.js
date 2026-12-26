@@ -449,6 +449,12 @@
       list.append(searches);
     }
     section.append(list);
+    // A clause whose point is no longer in the list (found now, or left the playbook) stays visible,
+    // so the user can still remove it. The report still prints it.
+    const listed = new Set(missing.map(item => item.position_id));
+    for (const saved of state.view.new_clauses || []) {
+      if (!listed.has(saved.position_id)) section.append(savedClauseCard(saved, false));
+    }
     box.append(section);
   }
 
@@ -467,7 +473,7 @@
     const slot = make("div", "new-clause-slot");
     const saved = newClauseFor(item.position_id);
     if (saved !== null) {
-      slot.append(savedClauseCard(item, saved));
+      slot.append(savedClauseCard(saved, true));
       return slot;
     }
     const add = make("button", "btn btn-sm add-clause");
@@ -478,18 +484,26 @@
     return slot;
   }
 
-  // A saved new clause: its text, its state and its level. Edit opens the dialog with the text.
-  function savedClauseCard(item, saved) {
+  // A saved new clause: its text, its state and its level. Only a clause whose point is still
+  // missing has Edit; a clause outside the list shows its topic, because no row names it.
+  function savedClauseCard(saved, editable) {
     const card = make("div", "card stack sug-card new-clause");
+    if (!editable && saved.topic) {
+      const topic = make("p", "small");
+      topic.textContent = saved.topic;
+      card.append(topic);
+    }
     const quote = make("p", "quote");
     quote.textContent = saved.text;
-    restoreTexts([saved.text]).then(([whole]) => {
+    // The text has placeholders until the names are restored; Edit waits for them.
+    const restored = restoreTexts([saved.text]).then(([whole]) => {
       if (quote.isConnected) quote.textContent = whole;
+      return whole;
     });
     card.append(quote);
     if (saved.level) {
       const levelLine = make("p", "small faint");
-      levelLine.textContent = "Position " + item.position_id + ": " + (LEVEL_WORD[saved.level] || saved.level);
+      levelLine.textContent = "Position " + saved.position_id + ": " + (LEVEL_WORD[saved.level] || saved.level);
       card.append(levelLine);
     }
     if ((saved.flags || []).includes("not_missing")) {
@@ -503,19 +517,28 @@
       (saved.written_by === "ai" ? "Written with AI" : "Written by you") +
       " · label is information only" +
       (SUGGESTION_WORD[saved.state] || "");
-    const edit = make("button", "btn btn-sm edit");
-    edit.type = "button";
-    edit.textContent = "Edit";
-    edit.addEventListener("click", () => openNewClause(item.position_id, item.topic || "", quote.textContent));
+    row.append(written, make("span", "spacer"));
+    if (editable) {
+      const edit = make("button", "btn btn-sm edit");
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", () => {
+        void restored.then(text => {
+          const position = positionOf(saved.position_id);
+          openNewClause(saved.position_id, position ? position.topic : saved.topic || "", text);
+        });
+      });
+      row.append(edit);
+    }
     const remove = make("button", "btn btn-sm remove");
     remove.type = "button";
     remove.textContent = "Remove";
     remove.addEventListener("click", () => {
       state.removeClause = null;
-      state.removePosition = item.position_id;
+      state.removePosition = saved.position_id;
       byId("remove-sug").showModal();
     });
-    row.append(written, make("span", "spacer"), edit, remove);
+    row.append(remove);
     card.append(row);
     return card;
   }

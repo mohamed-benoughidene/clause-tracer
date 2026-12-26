@@ -204,7 +204,7 @@ def _open_missing(
     whole.update(table or {})
     _open(page, fake, pages_root, whole)
     page.click("#tab-button-missing")
-    page.wait_for_selector("#tab-missing li[data-pid]")
+    page.wait_for_selector("#tab-missing .group-head")
 
 
 def _row(page: Page, position_id: str) -> Any:
@@ -303,7 +303,7 @@ def test_a_saved_clause_shows_after_a_reload_and_can_be_removed(
     page.reload()
     page.wait_for_selector("#list-walk li")
     page.click("#tab-button-missing")
-    page.wait_for_selector("#tab-missing li[data-pid]")
+    page.wait_for_selector("#tab-missing .group-head")
     assert "Kept clause" in _row(page, "1").inner_text()
 
     _row(page, "1").locator("button.remove").click()
@@ -429,12 +429,84 @@ def test_a_saved_clause_shows_its_restored_names(page: Page, fake: Any, pages_ro
 def test_a_clause_the_contract_now_mentions_says_so(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
+    # The engine's real case: the point is found now, so it is not in the Missing list any more.
     saved = _saved("1", "Old clause", state="unsure", level=None, flags=["not_missing"])
-    _open_missing(page, fake, pages_root, new_clauses=[saved])
+    _open_missing(page, fake, pages_root, missing=[], new_clauses=[saved])
 
-    text = _row(page, "1").inner_text()
-    assert NOT_MISSING_LINE in text
-    assert "Unsure" in text
+    card = page.locator("#tab-missing .sug-card")
+    assert NOT_MISSING_LINE in card.inner_text()
+    assert "Unsure" in card.inner_text()
+
+
+def test_a_saved_clause_outside_the_missing_list_shows_under_it_with_its_topic(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    saved = _saved("1", "Kept clause", state="checked", level="acceptable")
+    _open_missing(page, fake, pages_root, missing=[_missing("2", "Topic 2")], new_clauses=[saved])
+
+    card = page.locator("#tab-missing .sug-card")
+    assert card.count() == 1
+    assert card.locator("p").first.inner_text() == "Topic 1"
+    assert "Kept clause" in card.inner_text()
+    assert "Position 1: Acceptable" in card.inner_text()
+    assert card.locator("button.edit").count() == 0
+
+
+def test_a_clause_outside_the_missing_list_is_shown_and_removed_when_the_list_is_empty(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    saved = _saved("1", "Kept clause", state="checked", level="acceptable")
+    _open_missing(page, fake, pages_root, missing=[], new_clauses=[saved])
+
+    page.locator("#tab-missing .sug-card button.remove").click()
+    page.wait_for_selector("#remove-sug[open]")
+    page.click("#remove-sug-yes")
+    page.wait_for_selector("#tab-missing .sug-card", state="detached")
+
+    calls = [call for call in _calls(page) if call["method"] == "discard_new_clause"]
+    assert calls == [
+        {"method": "discard_new_clause", "params": {"review_id": REVIEW_ID, "position_id": "1"}}
+    ]
+
+
+def test_a_saved_clause_with_no_topic_shows_no_topic_line(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    saved = {**_saved("1", "Clause without topic", state="not_rechecked", level=None), "topic": ""}
+    _open_missing(page, fake, pages_root, missing=[], new_clauses=[saved])
+
+    card = page.locator("#tab-missing .sug-card")
+    assert card.locator("p").first.inner_text() == "Clause without topic"
+    assert "Not re-checked" in card.inner_text()
+
+
+def test_a_hostile_topic_and_text_outside_the_list_stay_text(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    hostile = "<img src=x onerror=window.hit=1><script>window.hit=1</script>"
+    saved = {**_saved("1", hostile, state="checked", level=None), "topic": hostile}
+    table = {"restore_text": {"texts": [hostile]}}
+    _open_missing(page, fake, pages_root, missing=[], new_clauses=[saved], table=table)
+
+    assert page.evaluate("() => window.hit") is None
+    assert page.locator("#tab-missing img").count() == 0
+    assert page.locator("#tab-missing .sug-card").inner_text().count(hostile) == 2
+
+
+def test_edit_waits_for_the_restored_names(page: Page, fake: Any, pages_root: Path) -> None:
+    table = {
+        "restore_text": {"hold": True, "answer": {"texts": ["Zebulon Quillfeather clause"]}},
+    }
+    _open_missing(page, fake, pages_root, new_clauses=[_saved("1", "Party 1 clause")], table=table)
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'restore_text')")
+
+    _row(page, "1").locator("button.edit").click()
+    page.wait_for_timeout(200)
+    assert page.locator("#rewrite").is_hidden()
+
+    page.evaluate("() => window.__release()")
+    page.wait_for_selector("#rewrite[open]")
+    assert page.input_value("#rw-text") == "Zebulon Quillfeather clause"
 
 
 def test_a_clause_that_was_not_rechecked_says_so(page: Page, fake: Any, pages_root: Path) -> None:
