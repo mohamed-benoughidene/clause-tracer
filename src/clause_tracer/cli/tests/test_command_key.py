@@ -220,3 +220,37 @@ def test_main_turns_a_refusal_into_words_and_an_exit_code(tmp_path: Path) -> Non
     rejected, _ = _with_saved_key(tmp_path / "second", False)
     assert main(["key", "check"], env=rejected) == int(ExitCode.MODEL_SERVICE)
     assert "OpenRouter turned down the key." in _stderr(rejected)
+
+
+def test_a_saved_key_reaches_the_live_client_through_the_engine(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The engine reads the saved key at the call and sends it; the transport is a fake."""
+
+    import httpx2
+
+    from clause_tracer.adapters import openrouter
+    from clause_tracer.cli._wiring import live_ai_client
+
+    sent: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        return httpx2.Response(401, content=b"{}")
+
+    real = openrouter.OpenRouterClient
+
+    def through_mock(**kwargs: object) -> openrouter.OpenRouterClient:
+        return real(**{**kwargs, "transport": httpx2.MockTransport(handler)})  # type: ignore[arg-type]
+
+    monkeypatch.setattr(openrouter, "OpenRouterClient", through_mock)
+    env, review_id = _prepared(
+        tmp_path, ask_key=lambda prompt: CANARY_KEY, make_ai_client=live_ai_client
+    )
+    set_key(env)
+
+    code = send(env, review_id=review_id)
+
+    assert code is ExitCode.MODEL_SERVICE
+    assert len(sent) == 1
+    assert sent[0].headers["Authorization"] == f"Bearer {CANARY_KEY}"

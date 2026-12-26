@@ -39,8 +39,9 @@ def serve(
 ) -> int:
     """Run the engine over standard input and output.
 
-    Only `--saved-replies` builds a client, and that client only replays. `--separate-keys` is
-    for a data folder of its own: its keys never touch the ones of the person's real reviews.
+    `--saved-replies` gives a client that only replays, and the engine never sends with it. Without
+    it, the engine sends with the key saved in the password store. `--separate-keys` is for a data
+    folder of its own: its keys never touch the ones of the person's real reviews.
     """
 
     protocol = take_over_streams()
