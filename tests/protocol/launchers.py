@@ -14,7 +14,7 @@ import sys
 import threading
 from collections.abc import Mapping
 from pathlib import Path
-from typing import BinaryIO, Protocol
+from typing import BinaryIO, Final, Protocol
 
 from clause_tracer.adapters.keyring import InMemoryPasswordBackend, PasswordBackend
 from clause_tracer.cli.serve.channel import Channel
@@ -28,6 +28,9 @@ from clause_tracer.core import AiClient, AiReply, AiRequest, ReplayAiClient
 from tests.protocol.fake_engine import FakeEngine
 
 PASSPHRASE_MARKER = "fake-passphrase"
+
+# A child process starts Python first, which took more than 5 seconds on a slow Windows computer.
+ANSWER_SECONDS: Final = 30.0
 
 
 class RunGate:
@@ -65,7 +68,7 @@ class Running(Protocol):
 
     def send(self, message: Mapping[str, object]) -> None: ...
 
-    def read(self, timeout: float = 5.0) -> dict[str, object]: ...
+    def read(self, timeout: float = ANSWER_SECONDS) -> dict[str, object]: ...
 
     def read_until_response(
         self, request_id: str
@@ -129,7 +132,7 @@ class _Running:
             raise ValueError("the input is closed")
         os.write(self._in_w, line)
 
-    def read(self, timeout: float = 5.0) -> dict[str, object]:
+    def read(self, timeout: float = ANSWER_SECONDS) -> dict[str, object]:
         try:
             line = self._lines.get(timeout=timeout)
         except queue.Empty:
@@ -294,7 +297,7 @@ class _ProcessRunning:
             stdin.write(line)
             stdin.flush()
 
-    def read(self, timeout: float = 5.0) -> dict[str, object]:
+    def read(self, timeout: float = ANSWER_SECONDS) -> dict[str, object]:
         try:
             line = self._lines.get(timeout=timeout)
         except queue.Empty:
