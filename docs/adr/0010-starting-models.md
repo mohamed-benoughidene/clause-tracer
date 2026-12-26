@@ -146,3 +146,7 @@ This replaces the known limit of 12 Nov 2026 that the Sonnet default gets one pa
 ## Amendment, 17 Dec 2026: one comparison run with another model
 
 The owner chose `z-ai/glm-5.3-flashx-legal` for one comparison run on the ten test contracts. It has no zero-retention route, so Private mode is off for that run. The default model stays `anthropic/claude-haiku-5.5`.
+
+## Amendment, 26 Dec 2026: the default model
+
+The default model of the app is `anthropic/claude-haiku-5.5` (owner). It replaces Claude Sonnet 5.5 as the default of 12 Nov 2026. It is the only model tested on the ten contracts in private mode ([baseline](../stage-10-baseline.md)), and one pass of Sonnet costs more than the test budget. The labels are not good enough yet for a public release; the work on them can change this choice.

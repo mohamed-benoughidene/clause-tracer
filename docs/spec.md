@@ -146,7 +146,7 @@ This is the feature the product is named after.
 ### 4.6 Writing
 
 - The user highlights a clause and rewrites it by hand, or asks the AI with an optional instruction. The AI aims for the preferred level of every position the clause affects.
-- The user can add a clause from a Missing list item. (Not in the first window build. It lands in stage 12d, before the first public release; owner, 19 and 25 Dec 2026.)
+- The user can add a clause from a Missing list item. (Not in the first window build. It is built in stage 12d; owner, 19, 25 and 26 Dec 2026.)
 - Before a rewrite is sent, code replaces every known name and address with its placeholder, in the clause and in the user's instruction. Before the re-check, Presidio checks the new wording for new personal data, which the user confirms. Placeholders are put back in what comes back.
 - Each suggestion is re-checked against every position its clause affects and shown before and after. Its label is for information only and doesn't change the counter or status.
 - One suggestion per clause. A new one replaces the old after confirmation. Suggestions can be edited or removed.
@@ -397,7 +397,7 @@ Version 1 is done when all of these pass.
 
 **Privacy**
 
-- [ ] No item confirmed in the privacy check, no note, and no To or From name appears in any request sent to the AI. This includes position text and rewrite instructions. Checked from request logs written only by a test build, kept locally, encrypted, and deleted after the test run.
+- [ ] No item confirmed in the privacy check, no note on a label, and no To or From name appears in any request sent to the AI. No "why this matters" note appears in one while its switch is off (owner, 26 Dec 2026). This includes position text and rewrite instructions. Checked from request logs written only by a test build, kept locally, encrypted, and deleted after the test run.
 - [ ] Every request in private mode asks for zero retention.
 - [ ] No acceptable limit appears in any request to the message step, and a manual read of every test message finds none.
 - [ ] No AI text states what a law allows.
@@ -433,12 +433,12 @@ Each item has a decision record (ADR). Ticked items were decided on 12 Nov 2026.
 - [x] Desktop shell: neither Tauri nor Electron. pywebview, so all shell code is Python (decided 12 Nov 2026, [ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)).
 - [x] How Presidio and its language model are bundled: the medium spaCy model, bundled in the installer (decided 12 Nov 2026, [ADR 0008](adr/0008-personal-data-detection-bundle.md)). The download of version 0.9.0 is 235 MB on Windows, and 278 MB (`.deb`) or 354 MB (`tar.gz`) on Linux (26 Dec 2026).
 - [x] Licence: Functional Source License, FSL-1.1-ALv2 (decided 7 Nov 2026).
-- [x] Which 2 or 3 models to start testing with, from OpenRouter's zero-retention list: Claude Sonnet 5.5 as the default, with GPT-6.1 Terra and DeepSeek V4.1 Flash as comparisons (decided 12 Nov 2026, [ADR 0010](adr/0010-starting-models.md)).
+- [x] Which 2 or 3 models to start testing with, from OpenRouter's zero-retention list: Claude Sonnet 5.5 as the default, with GPT-6.1 Terra and DeepSeek V4.1 Flash as comparisons (decided 12 Nov 2026, [ADR 0010](adr/0010-starting-models.md)). The default model of the app is Claude Haiku 5.5, the only one tested on the ten contracts in private mode (owner, 26 Dec 2026).
 - [ ] Whether Jev beats an AI model on steps 6a and 9, and whether it can run under the same privacy rules. Version 1 isn't built on it; it stays an experiment ([ADR 0010](adr/0010-starting-models.md)).
 - [ ] Final input limits and the cost per review, from testing. The first paid run also sets the length caps of AI text ([`system-design.md`](system-design.md) sections 7 and 13). **Stage 10 (17 Dec 2026, owner):** the cost per review is measured ($0.23 for the ten test contracts on Haiku 5.5; [baseline](stage-10-baseline.md)). The input limits, the length cap of a reason, the batch size of 15, the reply limit of 2,000 tokens, the word `legal` and the pair retry wording stay as they are, not measured; they come back with [the open problems](stage-10-open-problems.md).
 - [ ] A real Ubuntu or Mint desktop session. The trial app has run only in containers, in CI and under a headless Wayland compositor ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)).
 - [x] The oldest supported Windows version: Windows 11 (decided 25 Dec 2026, [ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)).
-- [ ] The reply from the EU's AI Act Service Desk, to the provider question sent on 13 Nov 2026. The working position of [ADR 0016](adr/0016-legal-positions-without-a-lawyer.md) stands until it arrives (section 10).
+- [x] The reply from the EU's AI Act Service Desk, to the provider question sent on 13 Nov 2026. It came on 20 Nov 2026 and changes nothing now: the working position of [ADR 0016](adr/0016-legal-positions-without-a-lawyer.md) stays (owner, 26 Dec 2026). The guidelines are read again before the first public release (section 10).
 - [x] Presidio's speed on a 60,000-character text, measured on a Linux CI runner with the sample text repeated, and labelled so (decided 6 Dec 2026, [stage 7 plan](plans/stage-07-presidio-adapter.md) question 11). Measured 7 Dec 2026 on `ubuntu-latest`: `load_and_first_find_seconds=5.643 second_find_seconds=1.811 characters=60000 windows=4`. The first call loads the model. This was not measured on a laptop or on a real contract, and Windows was not measured. A real contract on a laptop can replace it later. The download size of the installer with the model stays open for stage 12.
 - [x] The words the user sees when a Word file is refused because it holds imported content (`w:altChunk`, reason `word_alt_chunk`; owner, 26 Nov 2026). Chosen before the screen that shows it is built (build stage 6 for the command line, stage 12 for the app). Decided 3 Dec 2026: ux-copy 4.19.
 - [x] The words the user sees when a Word file holds a symbol the app may have missed or read wrongly (warning `word_symbol_unread`; owner, 26 Nov 2026). Choose them before the screen is built (stage 6 or 12). Decided 3 Dec 2026: ux-copy 4.19.
