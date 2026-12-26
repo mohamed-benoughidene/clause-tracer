@@ -72,6 +72,18 @@ def test_the_window_runs_a_review_on_saved_replies(tmp_path: Path) -> None:
     assert child.returncode == 0
 
 
+def test_leaving_the_boot_page_raises_no_error_in_any_thread(tmp_path: Path) -> None:
+    """The boot page leaves while its own answer is on its way; that must not raise.
+
+    The page changes while the bridge's answer to `next_events` is pending. The new page
+    has no callback for it, and pywebview then raises in the thread that answers.
+    """
+    _child, result = _run(tmp_path)
+
+    assert result.get("ok") is True, result
+    assert result.get("thread_errors") == [], result
+
+
 def test_the_first_page_is_the_boot_page(tmp_path: Path) -> None:
     _child, result = _run(tmp_path)
 

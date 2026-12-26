@@ -39,7 +39,7 @@ def _constant(value: str) -> Callable[[], str]:
     return lambda: value
 
 
-def _selftest_when_ready(api: Api, port: PywebviewWindow) -> None:
+def _selftest_when_ready(api: Api, port: PywebviewWindow, thread_errors: list[str]) -> None:
     """Run the self test once the boot page is the page in the window (a test hook)."""
     # The engine may ask for a passphrase before it answers hello; nobody types in this test.
     stop = threading.Event()
@@ -53,7 +53,9 @@ def _selftest_when_ready(api: Api, port: PywebviewWindow) -> None:
                 selftest.write_failure(f"the window gave no address: {error}", port.destroy)
                 return
             if url.endswith("boot.html"):
-                selftest.run(api, url=_constant(url), close=port.destroy)
+                selftest.run(
+                    api, url=_constant(url), close=port.destroy, thread_errors=thread_errors
+                )
                 return
             time.sleep(0.1)
     finally:
@@ -76,6 +78,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     port = PywebviewWindow(api, PAGES_ROOT)
     dialogs.use(port)
     shell = Shell(port, client, api, PAGES_ROOT)
+    thread_errors = selftest.record_thread_errors()
     code = 0
     finished = threading.Event()
 
@@ -83,7 +86,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         nonlocal code
         try:
             if selftest.enabled(args.saved_replies):
-                threading.Thread(target=_selftest_when_ready, args=(api, port), daemon=True).start()
+                threading.Thread(
+                    target=_selftest_when_ready, args=(api, port, thread_errors), daemon=True
+                ).start()
             code = shell.run()
         finally:
             finished.set()
