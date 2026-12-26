@@ -455,7 +455,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** [ADR 0016](../adr/0016-legal-positions-without-a-lawyer.md); [ADR 0007](../adr/0007-document-reading-stack.md). The owner must have said yes to the words (question 6) and to the two licences (question 9).
   - **Depends on:** S12C-M7-T4
 
-- [ ] **S12C-M8-T2: the vulnerability check**
+- [x] **S12C-M8-T2: the vulnerability check**
   - **Build:** `.github/workflows/vulnerabilities.yml` runs `pip-audit` on the exported lock file, on Linux and Windows, on every change and each Monday.
   - **Files:** `.github/workflows/vulnerabilities.yml`.
   - **Tests first:** none. The workflow is the check, and `tests/test_workflow_pins.py` covers its pins.
