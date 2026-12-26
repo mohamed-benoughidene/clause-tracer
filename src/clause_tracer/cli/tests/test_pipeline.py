@@ -444,4 +444,5 @@ def test_old_stored_records_still_decode() -> None:
 def test_ai_step_names_are_the_steps_with_a_call() -> None:
     steps = sent_steps(source_name="", reader=read_file, detector=NoDetector())
 
-    assert AI_STEP_NAMES == frozenset(step.name for step in steps if step.prompt_hash is not None)
+    with_call = frozenset(step.name for step in steps if step.prompt_hash is not None)
+    assert with_call == AI_STEP_NAMES

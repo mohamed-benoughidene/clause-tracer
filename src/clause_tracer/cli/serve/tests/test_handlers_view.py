@@ -20,8 +20,8 @@ from clause_tracer.cli.serve.handlers_user import set_label, set_note
 from clause_tracer.cli.serve.handlers_view import get_review_view
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
-from clause_tracer.cli.tests.test_rerun import _ready_review
 from clause_tracer.cli.tests.steps_for_tests import make_row
+from clause_tracer.cli.tests.test_rerun import _ready_review
 from clause_tracer.core import (
     Clause,
     ClauseId,
