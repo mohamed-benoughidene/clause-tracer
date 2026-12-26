@@ -67,8 +67,9 @@ def test_command_with_saved_replies(tmp_path: Path) -> None:
 def test_data_dir_writes_the_settings_file_and_the_environment(tmp_path: Path) -> None:
     replies = tmp_path / "saved-replies.json"
 
-    _command, env = engine_command(replies, tmp_path)
+    command, env = engine_command(replies, tmp_path)
 
+    assert command[-1] == "--separate-keys"
     assert env is not None
     assert env["XDG_CONFIG_HOME"] == str(tmp_path / "config")
     assert env["XDG_DATA_HOME"] == str(tmp_path)

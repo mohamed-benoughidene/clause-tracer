@@ -4,6 +4,7 @@ import os
 import sys
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -13,6 +14,7 @@ from clause_tracer.adapters.keyring import (
     decode_master_key,
     encode_master_key,
 )
+from clause_tracer.cli.erase import erase_everything
 from clause_tracer.core import KeyStoreState
 
 pytestmark = pytest.mark.real_keyring
@@ -109,3 +111,22 @@ def test_real_windows_credential_stays_on_this_computer(
         assert credential["Persist"] == win32cred.CRED_PERSIST_LOCAL_MACHINE
     else:
         assert sys.platform == "linux"
+
+
+def test_delete_everything_removes_both_keys(
+    real_store: tuple[KeyringSecretStore, str], tmp_path: Path
+) -> None:
+    store, _prefix = real_store
+    store.put_secret(PROVIDER_ID, "sk-test")
+    store.put_secret(MASTER_KEY_ID, encode_master_key(SAMPLE_KEY))
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "reviews.db").write_bytes(b"reviews")
+
+    erase_everything(
+        settings_path=tmp_path / "config" / "settings.json", default_dir=data, secrets=store
+    )
+
+    assert not data.exists()
+    assert store.get_secret(PROVIDER_ID) is None
+    assert store.get_secret(MASTER_KEY_ID) is None

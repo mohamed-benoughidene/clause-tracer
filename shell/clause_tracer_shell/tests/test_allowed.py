@@ -13,10 +13,10 @@ def _error(method: str, params: object) -> BridgeRefusal:
 
 
 def test_unknown_method_refused() -> None:
-    error = _error("delete_everything", {})
+    error = _error("format_the_disk", {})
 
     assert error.code == "unknown_method"
-    assert error.context == {"method": "delete_everything"}
+    assert error.context == {"method": "format_the_disk"}
 
 
 def test_hello_is_not_allowed() -> None:

@@ -46,8 +46,14 @@
     return models;
   }
 
+  function showKey(hasKey) {
+    document.getElementById("key-place").textContent = hasKey ? TEXT.key_saved : TEXT.key_none;
+    document.getElementById("remove-key").hidden = !hasKey;
+  }
+
   async function load() {
     const answer = await CT_BRIDGE.call("get_settings");
+    if (answer && typeof answer.has_key === "boolean") showKey(answer.has_key);
     settings = (answer && answer.settings) || {};
     document.getElementById("theme").value = settings.theme || "system";
     document.getElementById("text-size").value = String(settings.text_size || 100);
@@ -154,6 +160,23 @@
       return;
     }
     document.getElementById("key-dialog").close();
+    keyChanged(true, TEXT.key_works);
+  });
+
+  function keyChanged(hasKey, words) {
+    showKey(hasKey);
+    CT_BRIDGE.showSidebarFoot({ has_key: hasKey, settings: settings });
+    CT_LIVE.toast(words);
+  }
+
+  CT_LIVE.on("remove-key", function () {
+    document.getElementById("remove-key-dialog").showModal();
+  });
+
+  CT_LIVE.on("remove-key-yes", async function () {
+    document.getElementById("remove-key-dialog").close();
+    await CT_BRIDGE.call("remove_key");
+    keyChanged(false, TEXT.key_removed);
   });
 
   CT_LIVE.on("delete-all", function () {
@@ -166,6 +189,63 @@
       Number((answer && answer.deleted) || 0)
     );
     document.getElementById("delete-all-dialog").close();
+  });
+
+  CT_LIVE.on("delete-everything", function () {
+    document.getElementById("everything-error").textContent = "";
+    document.getElementById("everything-dialog").showModal();
+  });
+
+  // Once the user said yes, the deletion can't be stopped: the question stays until it ends.
+  let deleting = false;
+
+  function setDeleting(on) {
+    deleting = on;
+    document.getElementById("everything-yes").disabled = on;
+    document.getElementById("everything-cancel").disabled = on;
+  }
+
+  const question = document.getElementById("everything-dialog");
+  question.addEventListener("cancel", event => {
+    if (deleting) event.preventDefault();
+  });
+  // A browser may close a dialog at the second Esc without asking.
+  question.addEventListener("close", () => {
+    if (deleting) question.showModal();
+  });
+
+  // The engine ends after this, so the last words stay until the user closes the window.
+  function showEnd(title, text) {
+    setDeleting(false);
+    document.getElementById("everything-dialog").close();
+    document.getElementById("everything-end-title").textContent = title;
+    document.getElementById("everything-end-text").textContent = text;
+    const end = document.getElementById("everything-end");
+    end.addEventListener("cancel", event => event.preventDefault());
+    end.addEventListener("close", () => end.showModal());
+    end.showModal();
+  }
+
+  CT_LIVE.on("everything-yes", async function () {
+    setDeleting(true);
+    // The page says itself how it ended: no error page when the engine goes.
+    document.body.setAttribute("data-start-page", "");
+    try {
+      await CT_BRIDGE.call("delete_everything");
+      showEnd(TEXT.erased_title, TEXT.erased);
+    } catch (error) {
+      const context = error.context || {};
+      const start = CT_TEXT.start;
+      const refused = start[error.code + "_" + context.reason] || start[error.code];
+      if (refused) {
+        // Nothing is deleted yet, and the engine goes on.
+        document.body.removeAttribute("data-start-page");
+        document.getElementById("everything-error").textContent = refused;
+        setDeleting(false);
+        return;
+      }
+      showEnd(TEXT.erase_failed_title, context.part === "keys" ? TEXT.erase_keys : TEXT.erase_files);
+    }
   });
 
   CT_LIVE.on("check-updates", function () {

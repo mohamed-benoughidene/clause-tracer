@@ -395,7 +395,7 @@ The text of each task below says what its commit holds and how to check it. S12C
 
 > **WARNING.** "Delete everything" and "Remove key" delete real data. Run the tests of this milestone only with pytest. Never start the installed app, `erase_command.py` or `installer/check_setup.py` on a computer that holds real reviews: those reviews can't be read again without their key.
 
-- [ ] **S12C-M7-T1: keep tests and separate folders away from the real keys**
+- [x] **S12C-M7-T1: keep tests and separate folders away from the real keys**
   - **Build:** `KeyringSecretStore` refuses `put_secret` and `delete_secret` on the real entries while `PYTEST_CURRENT_TEST` is set; a child process inherits it. `SEPARATE_SERVICE_PREFIX` names the entries of a separate folder. `serve --separate-keys` uses it, and the window passes it with `--data-dir`. `CliEnv` gets `password_prefix` and `default_data_dir`; only the real start of the program fills the second one.
   - **Files:** `adapters/keyring/store.py`, `adapters/keyring/__init__.py`, `cli/env.py`, `cli/engine.py`, `cli/_wiring.py`, `cli/__main__.py`, `cli/serve/command.py`, `cli/serve/threads.py`, `shell/clause_tracer_shell/lifecycle.py`, and their tests.
   - **Tests first:** `test_a_test_can_never_change_the_real_entries` and `test_a_separate_store_has_its_own_entries`, both on a stand-in store.
@@ -403,7 +403,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution S8; ADR 0006.
   - **Depends on:** S12C-M6-T4
 
-- [ ] **S12C-M7-T2: remove the key**
+- [x] **S12C-M7-T2: remove the key**
   - **Build:** the request `remove_key`. `get_settings` also gives `has_key`. Settings shows Remove only when a key is saved, and asks first. `bridge.js` writes the two lines at the foot of the sidebar on every page.
   - **Files:** `cli/serve/handlers_data.py`, `methods.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/settings.html`, `shell/pages/js/bridge.js`, `settings.js`, `words.js`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `test_a_removed_key_is_gone_and_a_second_remove_does_nothing`; `test_a_key_is_saved_then_removed` (contract); two tests in `shell/page_tests/test_settings.py`.
@@ -411,7 +411,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** AGENTS.md ("Words on screen").
   - **Depends on:** S12C-M7-T1
 
-- [ ] **S12C-M7-T3: delete everything**
+- [x] **S12C-M7-T3: delete everything**
   - **Build:** `cli/erase.py`: `erase_everything` takes every engine lock and asks the password store for its state, and only then deletes: the reviews, the logs, both keys, the settings. It reads each key back. `EraseFailed` names what is left. The request `delete_everything` answers, then the engine ends. Settings asks first, and its last words stay on the page.
   - **Files:** `cli/erase.py`, `cli/erase_command.py`, `cli/engine_lock.py`, `cli/serve/handlers_data.py`, `methods.py`, `session.py`, `shell/clause_tracer_shell/allowed.py`, `shell/pages/settings.html`, `shell/pages/js/settings.js`, `words.js`, `prototype/settings.html`, `prototype/states.html`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, `docs/ux-copy.md`, and their tests.
   - **Tests first:** `cli/tests/test_erase.py`, in temporary folders and with a password store in memory; two tests in `test_handlers_data.py`; `test_delete_everything_answers_then_the_engine_ends` (contract); three tests in `shell/page_tests/test_settings.py`.
@@ -419,7 +419,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Spec 8.3; the warning above.
   - **Depends on:** S12C-M7-T2
 
-- [ ] **S12C-M7-T4: the uninstaller's question**
+- [x] **S12C-M7-T4: the uninstaller's question**
   - **Build:** `entry.py` runs `delete-everything --yes`. `CurUninstallStepChanged` in `clause-tracer.iss` asks after the check for an open app and before the first file goes. `check_setup.py` uses the app, uninstalls it silently and expects the data to stay; then it installs again, answers the question with "Delete everything" and expects no folder, no data and no key. `check_in_container.sh` runs the deletion on Linux. Help says what an uninstall keeps.
   - **Files:** `installer/entry.py`, `clause-tracer.iss`, `check_setup.py`, `check_in_container.sh`, `README.md`, `installer/tests/`, `shell/pages/help.html`, `prototype/help.html`, `docs/spec.md`, `docs/ux-copy.md`.
   - **Tests first:** the new row of `test_the_first_word_picks_the_part`; `test_a_silent_uninstall_asks_nothing_and_keeping_is_the_default`; `test_the_words_are_those_of_the_deck` counts nine texts.
@@ -563,3 +563,4 @@ The text of each task below says what its commit holds and how to check it. S12C
 | 25 Dec 2026 | S12C-M4-T2 | Merge and Split also work on the text before clause 1 | The code review found that the page shows that text as a box, but the fixes refused it and the error page came | Yes |
 | 25 Dec 2026 | S12C-M4-T5 | The Privacy check saves one change at a time and ignores a click while it saves | The code review found that two quick clicks could show the wrong personal text to the AI, because the rows moved between them | Yes |
 | 25 Dec 2026 | S12C-M5-T3, T4 | A cancelled rewrite never saves and never opens the error page. Confirm after Regenerate asks the AI again. The message rewrite remembers every confirmed detail. A typed text that starts with other digits, such as "14 days", keeps the number of its clause | The code review found that Cancel during the check still saved, that Confirm dropped the new instruction, that the app asked for the same details without end, and that clause 1 lost its number | Yes |
+| 26 Dec 2026 | S12C-M7-T3 | The question of "Delete everything" stays open, with Cancel off, until the deletion ends or is refused | The code review found that Cancel closed the question while the engine still deleted everything | Yes |

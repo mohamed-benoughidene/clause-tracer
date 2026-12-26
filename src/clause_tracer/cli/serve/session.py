@@ -19,6 +19,7 @@ from clause_tracer import __version__
 from clause_tracer.adapters.storage import DATABASE_FILE
 from clause_tracer.cli.engine import Engine, open_engine, run_auto_delete
 from clause_tracer.cli.env import CancelSwitch, CliEnv
+from clause_tracer.cli.erase import tidy
 from clause_tracer.cli.events import ReviewReady
 from clause_tracer.cli.exit_codes import ExitCode, exit_code_for
 from clause_tracer.cli.serve.channel import Channel
@@ -78,6 +79,8 @@ class Session:
         self.pending_message: MessageState | None = None
         self.pending_suggestion: Suggestion | None = None
         self.engine: Engine | None = None
+        # True once everything is deleted: the store is closed, so no request can follow.
+        self.erased = False
         self._run_lock = threading.Lock()
         self.exit_code = ExitCode.OK
         self._queue: queue.Queue[Request | None] = queue.Queue()
@@ -110,6 +113,8 @@ class Session:
                     },
                 )
                 self._serve_requests()
+            if self.erased:
+                tidy(data_dir)
         except Exception as error:
             self.channel.fail(first.id, error_body(error))
             return int(exit_code_for(error))
@@ -121,7 +126,7 @@ class Session:
         return int(self.exit_code)
 
     def _serve_requests(self) -> None:
-        while True:
+        while not self.erased:
             try:
                 request = self._queue.get(timeout=self.auto_delete_seconds)
             except queue.Empty:

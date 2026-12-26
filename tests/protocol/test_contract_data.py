@@ -219,3 +219,26 @@ def test_key_never_comes_back_in_any_line(launcher: Launcher, tmp_path: Path) ->
     finally:
         running.stop()
     assert all(canary not in line for line in seen)
+
+
+def test_a_key_is_saved_then_removed(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        _send(running, "r1", "set_key", {"key": "sk-or-v1-invented"})
+        assert _send(running, "r2", "get_settings")["result"]["has_key"] is True
+        assert _send(running, "r3", "remove_key")["result"] == {"removed": True}
+        assert _send(running, "r4", "get_settings")["result"]["has_key"] is False
+    finally:
+        running.stop()
+
+
+def test_delete_everything_answers_then_the_engine_ends(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        assert _send(running, "r1", "delete_everything")["result"] == {"deleted": True}
+        assert running.wait() == 0
+    finally:
+        running.stop()
+    assert not (tmp_path / "data").exists()

@@ -1,7 +1,8 @@
 """The one program of the installed app (S12C-M1-T7).
 
 Input:   the command line. `--read-child ...` reads one contract file, `serve ...` runs the
-         engine, and anything else opens the window.
+         engine, `delete-everything --yes` deletes the data for the uninstaller, and
+         anything else opens the window.
 Output:  the exit code of that part.
 Effects: cleans the environment first, then runs the part.
 
@@ -15,6 +16,7 @@ from collections.abc import MutableMapping, Sequence
 from typing import Final
 
 ENGINE_WORDS: Final = ("--read-child", "serve")
+ERASE_WORD: Final = "delete-everything"
 # The installer looks for this name, to ask the user to close the app first.
 MUTEX_NAME: Final = "ClauseTracerIsRunning"
 WEBVIEW2_PREFIX: Final = "WEBVIEW2_"
@@ -80,6 +82,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return engine_main(given)
     fill_missing_streams()
+    if given and given[0] == ERASE_WORD:
+        from clause_tracer.cli.erase_command import main as erase_main
+
+        return erase_main(given)
     from clause_tracer_shell.app import main as window_main
 
     return window_main(given)

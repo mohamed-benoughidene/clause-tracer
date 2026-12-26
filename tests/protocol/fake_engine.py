@@ -569,6 +569,10 @@ class FakeEngine:
                 self._key = key.strip()
                 self._write({"type": "response", "id": message.id, "result": {"saved": True}})
                 continue
+            if message.method == "remove_key":
+                self._key = None
+                self._write({"type": "response", "id": message.id, "result": {"removed": True}})
+                continue
             if message.method == "check_key":
                 self._write(
                     {
@@ -596,7 +600,10 @@ class FakeEngine:
                     {
                         "type": "response",
                         "id": message.id,
-                        "result": {"settings": dict(self._settings)},
+                        "result": {
+                            "settings": dict(self._settings),
+                            "has_key": self._key is not None,
+                        },
                     }
                 )
                 continue
@@ -776,6 +783,9 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "delete_everything":
+                self._write({"type": "response", "id": message.id, "result": {"deleted": True}})
+                return 0
             if message.method == "delete_all":
                 count = len(set(self._drafts) | set(self._statuses))
                 self._drafts.clear()

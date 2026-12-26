@@ -801,3 +801,68 @@ def test_check_key_without_a_connection_still_says_there_is_a_key(tmp_path: Path
     with _key_context(tmp_path, offline) as context:
         save_key(context.env, context.engine, CANARY_KEY)
         assert check_key(context, {}) == {"has_key": True, "accepted": None}
+
+
+def test_a_removed_key_is_gone_and_a_second_remove_does_nothing(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import get_settings, remove_key
+
+    with _context(tmp_path) as context:
+        context.engine.opened.secrets.put_secret("openrouter", "sk-test")
+        assert get_settings(context, {})["has_key"] is True
+
+        assert remove_key(context, {}) == {"removed": True}
+        assert remove_key(context, {}) == {"removed": True}
+
+        assert context.engine.opened.secrets.get_secret("openrouter") is None
+        assert get_settings(context, {})["has_key"] is False
+
+
+def test_settings_are_given_while_the_password_store_is_locked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clause_tracer.cli.serve import handlers_data
+    from clause_tracer.core import SecretStoreUnavailableError
+
+    def locked(opened: object) -> None:
+        raise SecretStoreUnavailableError({"provider_id": "openrouter", "reason": "locked"})
+
+    with _context(tmp_path) as context:
+        monkeypatch.setattr(handlers_data, "stored_key", locked)
+        answer = handlers_data.get_settings(context, {})
+
+    assert answer["has_key"] is None
+    assert answer["settings"]
+
+
+def test_delete_everything_leaves_nothing_and_ends_the_session(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import delete_everything
+
+    folder = tmp_path / "app"
+    folder.mkdir()
+    env = make_env(folder)
+    with _context_of(env, io.BytesIO()) as context:
+        _draft(context, tmp_path)
+        context.engine.opened.secrets.put_secret("openrouter", "sk-test")
+
+        assert delete_everything(context, {}) == {"deleted": True}
+
+        assert context.session.erased
+        assert [path.name for path in (folder / "data").iterdir()] == ["engine.lock"]
+
+
+def test_delete_everything_refuses_while_the_password_store_is_locked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from clause_tracer.adapters.keyring import KeyringSecretStore
+    from clause_tracer.cli.serve.handlers_data import delete_everything
+    from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
+
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        monkeypatch.setattr(KeyringSecretStore, "state", lambda self: KeyStoreState.LOCKED)
+
+        with pytest.raises(SecretStoreUnavailableError):
+            delete_everything(context, {})
+
+        assert not context.session.erased
+        assert context.engine.store.load_review(review_id) is not None

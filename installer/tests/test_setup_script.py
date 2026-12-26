@@ -24,5 +24,14 @@ def test_the_words_are_those_of_the_deck() -> None:
     deck = DECK.read_text(encoding="utf-8")
 
     words = [one.split("=", 1)[1].replace("%n%n", " ") for one in messages]
-    assert len(words) == 4
+    assert len(words) == 9
     assert [one for one in words if f"| {one} |" not in deck] == []
+
+
+def test_a_silent_uninstall_asks_nothing_and_keeping_is_the_default() -> None:
+    step = SCRIPT.split("procedure CurUninstallStepChanged")[1]
+
+    assert "or UninstallSilent then\n    Exit;" in step
+    assert (
+        "[CustomMessage('KeepData'), CustomMessage('DeleteData')], 0,\n    IDYES) <> IDNO" in step
+    )

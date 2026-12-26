@@ -227,3 +227,101 @@ def test_lower_autodelete_one_review_uses_the_singular(page: Page, fake: Any) ->
     assert page.locator("#lower-count").text_content() == (
         "1 review hasn't changed in 7 days. It'll be deleted, unless you change it first."
     )
+
+
+def test_remove_key_asks_first_and_the_page_then_says_no_key(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        get_settings={"settings": SETTINGS, "has_key": True},
+        remove_key={"removed": True},
+    )
+    assert "OpenRouter key saved" in page.inner_text(".sidebar-foot")
+
+    page.click("#remove-key")
+    assert _calls(page, "remove_key") == []
+    page.click("#remove-key-yes")
+    _wait_call(page, "remove_key")
+    page.wait_for_function("() => document.getElementById('remove-key').hidden")
+
+    assert page.inner_text("#key-place") == "No key saved"
+    assert "No key saved" in page.inner_text(".sidebar-foot")
+
+
+def test_with_no_key_there_is_nothing_to_remove(page: Page, fake: Any) -> None:
+    settings = {**SETTINGS, "private_mode_default": False}
+    _open(page, fake, get_settings={"settings": settings, "has_key": False})
+
+    assert page.is_hidden("#remove-key")
+    page.wait_for_function(
+        "() => document.querySelector('.sidebar-foot').innerText.includes('No key saved')"
+    )
+    assert "Private mode: Off" in page.inner_text(".sidebar-foot")
+
+
+def test_delete_everything_asks_and_the_last_words_stay(page: Page, fake: Any) -> None:
+    _open(page, fake, delete_everything={"deleted": True})
+    page.click("#delete-everything")
+    assert _calls(page, "delete_everything") == []
+
+    page.click("#everything-yes")
+    page.wait_for_function("() => document.getElementById('everything-end').open")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+
+    # A browser may close a dialog at the second Esc without asking; the page opens it again.
+    page.wait_for_function("() => document.getElementById('everything-end').open")
+    assert page.inner_text("#everything-end-title") == "Everything deleted"
+    assert page.url == SETTINGS_PAGE
+
+
+def test_the_question_stays_while_everything_is_deleted(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    page.evaluate(
+        """() => {
+          const api = window.pywebview.api;
+          const original = api.call;
+          api.call = (name, params) => {
+            if (name !== "delete_everything") return original(name, params);
+            return new Promise(resolve => { window.__release = resolve; });
+          };
+        }"""
+    )
+    page.click("#delete-everything")
+    page.click("#everything-yes")
+    page.wait_for_function("() => window.__release !== undefined")
+
+    # The deletion can't be stopped any more, so nothing may look as if it was.
+    assert page.is_disabled("#everything-cancel")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    assert page.evaluate("() => document.getElementById('everything-dialog').open")
+
+    refusal = {"code": "secret_store_unavailable", "context": {"reason": "locked"}}
+    page.evaluate("(error) => window.__release({ ok: false, error })", refusal)
+    page.wait_for_function("() => document.getElementById('everything-error').innerText !== ''")
+    page.click("#everything-cancel")
+    assert not page.evaluate("() => document.getElementById('everything-dialog').open")
+
+
+def test_delete_everything_says_why_it_cannot_start(page: Page, fake: Any) -> None:
+    error = {"code": "secret_store_unavailable", "context": {"reason": "locked"}}
+    _open(page, fake, delete_everything={"error": error})
+    page.click("#delete-everything")
+    page.click("#everything-yes")
+    page.wait_for_function("() => document.getElementById('everything-error').innerText !== ''")
+
+    assert "Unlock it" in page.inner_text("#everything-error")
+    assert page.is_enabled("#everything-yes")
+
+
+def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
+    error = {"code": "delete_failed", "context": {"part": "keys"}}
+    _open(page, fake, delete_everything={"error": error})
+    page.click("#delete-everything")
+    page.click("#everything-yes")
+    page.wait_for_function("() => document.getElementById('everything-end').open")
+
+    assert page.inner_text("#everything-end-title") == "Not everything was deleted"
+    assert "still holds a key" in page.inner_text("#everything-end-text")

@@ -1,5 +1,6 @@
 """Fit the system password store to the SecretStore port (S6-M2-T4)."""
 
+import os
 import sys
 from typing import NoReturn, Protocol
 
@@ -15,6 +16,7 @@ from clause_tracer.core import KeyStoreState, SecretStoreUnavailableError
 
 WINDOWS_CREDENTIAL_LIMIT_BYTES = 2560
 DEFAULT_SERVICE_PREFIX = "clause-tracer"
+SEPARATE_SERVICE_PREFIX = "clause-tracer-separate"
 STATE_PROBE_ID = "state-probe"
 _SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"
 
@@ -103,6 +105,7 @@ class KeyringSecretStore:
     ) -> None:
         self._service_prefix = service_prefix
         self._backend = pinned_backend() if backend is None else backend
+        self._holds_the_real_entries = backend is None and service_prefix == DEFAULT_SERVICE_PREFIX
 
     @property
     def backend(self) -> PasswordBackend:
@@ -120,6 +123,7 @@ class KeyringSecretStore:
         """Store one secret, deleting the old copy first."""
         if len(secret.encode("utf-16-le")) > WINDOWS_CREDENTIAL_LIMIT_BYTES:
             raise ValueError("the secret is longer than a Windows credential allows (2,560 bytes)")
+        self._refuse_in_a_test()
         service = self._service(provider_id)
         try:
             self._backend.delete_password(service, provider_id)
@@ -134,6 +138,7 @@ class KeyringSecretStore:
 
     def delete_secret(self, provider_id: str) -> None:
         """Remove one secret; a missing id does nothing (I8)."""
+        self._refuse_in_a_test()
         try:
             self._backend.delete_password(self._service(provider_id), provider_id)
         except PasswordDeleteError:
@@ -157,6 +162,15 @@ class KeyringSecretStore:
                 ) from error
             raise
         return KeyStoreState.READY
+
+    def _refuse_in_a_test(self) -> None:
+        """Stop a test that would change the real entries of the person who runs it.
+
+        Without the master key, no saved review of that person can be read again. pytest sets
+        this variable, and a program that a test starts inherits it.
+        """
+        if self._holds_the_real_entries and "PYTEST_CURRENT_TEST" in os.environ:
+            raise RuntimeError("a test must not change the real password store")
 
     def _service(self, provider_id: str) -> str:
         return f"{self._service_prefix}:{provider_id}"

@@ -74,12 +74,12 @@
         <div class="srow">
           <div class="text">
             <p class="h3">OpenRouter key</p>
-            <p class="mono-path">saved in your password store</p>
+            <p class="mono-path" id="key-place">saved in your password store</p>
             <p class="small"><a class="link" href="index.html?state=key#guide">Open the key guide</a></p>
           </div>
           <div class="ctl">
             <button class="btn btn-sm" type="button" id="change-key" data-act="change-key">Change</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="remove-key" hidden>Remove</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="remove-key" data-act="remove-key" hidden>Remove</button>
           </div>
         </div>
         <div class="srow">
@@ -123,6 +123,10 @@
           <div class="ctl"><button class="btn btn-sm" type="button" id="delete-all" data-act="delete-all">Delete all reviews</button></div>
         </div>
         <p id="delete-count"></p>
+        <div class="srow">
+          <div class="text"><p class="h3">Everything</p><p class="small muted">Reviews, playbooks, customers, settings and the key, all from this computer.</p></div>
+          <div class="ctl"><button class="btn btn-sm" type="button" id="delete-everything" data-act="delete-everything">Delete everything</button></div>
+        </div>
       </section>
 
       <section class="card" id="about">
@@ -151,6 +155,34 @@
       <p class="muted">This removes every review on this computer, with its labels and notes. Your playbooks, customers and key stay. This can't be undone.</p>
     </div>
     <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="delete-all-yes" data-act="delete-all-yes">Delete all reviews</button></div>
+  </form>
+</dialog>
+
+<dialog id="everything-dialog" aria-labelledby="everything-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="everything-title">Delete everything?</h2>
+      <p class="muted">Reviews, playbooks, customers, settings and the key are all removed from this computer. This can't be undone.</p>
+      <p id="everything-error" role="alert"></p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel" id="everything-cancel">Cancel</button><button class="btn btn-primary" type="button" id="everything-yes" data-act="everything-yes">Delete everything</button></div>
+  </form>
+</dialog>
+
+<dialog id="everything-end" aria-labelledby="everything-end-title">
+  <div class="dialog-body" role="status">
+    <h2 class="h2" id="everything-end-title"></h2>
+    <p class="muted" id="everything-end-text"></p>
+  </div>
+</dialog>
+
+<dialog id="remove-key-dialog" aria-labelledby="remove-key-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="remove-key-title">Remove the OpenRouter key?</h2>
+      <p class="muted">This removes the key from your password store. Reviews won't run until you paste a key again.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn" value="cancel">Cancel</button><button class="btn btn-primary" type="button" id="remove-key-yes" data-act="remove-key-yes">Remove key</button></div>
   </form>
 </dialog>
 
