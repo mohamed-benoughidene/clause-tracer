@@ -90,6 +90,7 @@ def test_view_has_every_key(tmp_path: Path) -> None:
         "missing",
         "read_first",
         "banner",
+        "practice",
         "labels_digest",
     }
 

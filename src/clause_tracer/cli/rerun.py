@@ -27,6 +27,7 @@ from clause_tracer.cli.commands import (
 from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.practice import refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rewrite import recheck_suggestions
 from clause_tracer.cli.runner import check_steps, run_steps
@@ -142,6 +143,7 @@ def rerun_in(
     Effects: saves the party choice and the snapshot, resets checks, prints.
     """
 
+    refuse_practice(review_id)
     row = engine.store.load_review(review_id)
     if row is None:
         raise ReviewNotFoundError({"review_id": review_id})

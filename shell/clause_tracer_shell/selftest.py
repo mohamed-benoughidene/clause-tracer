@@ -4,8 +4,8 @@ Input:   the bridge facade, and the environment: CT_SHELL_SELFTEST_OUT (the resu
          file) and CT_SHELL_SELFTEST_CONTRACT (the contract to read).
 Output:  `{"ok": true, "counts": {...}}` in the result file, or `{"ok": false, "error": ...}`.
 Raises:  nothing: a failed step is written to the result file.
-Effects: runs a whole review on saved replies, makes two reports beside the result file
-         and writes that file.
+Effects: opens the practice review, runs a whole review on saved replies, makes two
+         reports beside the result file and writes that file.
 """
 
 import contextlib
@@ -81,8 +81,17 @@ def _wait_for_the_end(api: Api, after: int) -> None:
     raise RuntimeError("the review did not end in time")
 
 
+def _open_practice(api: Api) -> None:
+    """Open the practice review: its ready-made results must be in the package."""
+    practice_id = _call(api, "open_practice_review", {}).get("review_id")
+    view = _call(api, "get_review_view", {"review_id": practice_id}).get("view")
+    if not isinstance(view, Mapping) or view.get("banner") != "practice":
+        raise RuntimeError("the practice review does not open")
+
+
 def _journey(api: Api) -> dict[str, object]:
-    """Run a whole review and make both reports; give the label counts."""
+    """Open the practice review, run a whole review and make both reports; give the label counts."""
+    _open_practice(api)
     contract = os.environ.get("CT_SHELL_SELFTEST_CONTRACT")
     if contract is None:
         raise RuntimeError("CT_SHELL_SELFTEST_CONTRACT is not set")

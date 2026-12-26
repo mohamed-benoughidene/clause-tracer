@@ -743,6 +743,10 @@ class FakeEngine:
                 self._playbooks.pop(str(message.params.get("playbook_id")), None)
                 self._write({"type": "response", "id": message.id, "result": {}})
                 continue
+            if message.method == "open_practice_review":
+                result = {"review_id": "0" * 32}
+                self._write({"type": "response", "id": message.id, "result": result})
+                continue
             if message.method in ("rename_review", "mark_warning_read"):
                 review_id = message.params.get("review_id")
                 known = str(review_id) in {**self._drafts, **self._statuses}

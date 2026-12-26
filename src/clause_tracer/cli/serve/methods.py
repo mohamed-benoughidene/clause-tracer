@@ -33,6 +33,7 @@ from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, st
 from clause_tracer.cli.serve.handlers_user import (
     mark_read,
     mark_warning_read,
+    open_practice_review,
     rename_review,
     set_label,
     set_note,
@@ -64,6 +65,7 @@ METHODS: Mapping[str, Handler] = {
     "get_review_view": get_review_view,
     "restore_text": restore_text,
     "create_draft": create_draft,
+    "open_practice_review": open_practice_review,
     "update_draft": update_draft,
     "start_review": start_review,
     "resume_review": resume_review,

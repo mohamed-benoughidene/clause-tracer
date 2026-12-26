@@ -13,7 +13,10 @@ from clause_tracer_shell.api import Api
 class FakeApi:
     """A stand-in for the bridge facade: it keeps the same shapes as the engine's answers."""
 
+    PRACTICE = "0" * 32
+
     def __init__(self) -> None:
+        self.practice_banner: str | None = "practice"
         self.calls: list[tuple[str, dict[str, object]]] = []
         self.started = False
         self.positions_asked: list[int] = []
@@ -21,6 +24,10 @@ class FakeApi:
 
     def call(self, method: str, params: dict[str, object]) -> dict[str, Any]:
         self.calls.append((method, params))
+        if method == "open_practice_review":
+            return {"ok": True, "result": {"review_id": self.PRACTICE}}
+        if method == "get_review_view" and params["review_id"] == self.PRACTICE:
+            return {"ok": True, "result": {"view": {"banner": self.practice_banner}}}
         if method == "create_draft":
             path = Path(str(params["path"]))
             if not path.is_file():
@@ -75,6 +82,8 @@ def test_selftest_runs_a_whole_review_on_the_fake_engine(tmp_path: Path, monkeyp
     assert _result(tmp_path) == {"ok": True, "counts": {"acceptable": 2}}
     methods = [method for method, _params in api.calls]
     assert methods == [
+        "open_practice_review",
+        "get_review_view",
         "create_draft",
         "update_draft",
         "start_review",
@@ -82,6 +91,19 @@ def test_selftest_runs_a_whole_review_on_the_fake_engine(tmp_path: Path, monkeyp
         "build_report",
         "build_report",
     ]
+
+
+def test_selftest_fails_when_the_practice_review_does_not_open(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    monkeypatch.setenv("CT_SHELL_SELFTEST_OUT", str(tmp_path / "result.json"))
+    monkeypatch.setenv("CT_SHELL_SELFTEST_CONTRACT", str(_contract(tmp_path)))
+    api = FakeApi()
+    api.practice_banner = None
+
+    selftest.run(cast(Api, api))
+
+    assert _result(tmp_path) == {"ok": False, "error": "the practice review does not open"}
 
 
 def test_selftest_fails_when_the_review_fails(tmp_path: Path, monkeypatch: Any) -> None:

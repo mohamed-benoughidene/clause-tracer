@@ -15,6 +15,7 @@ from clause_tracer.cli.commands import (
 )
 from clause_tracer.cli.engine import Engine, run_auto_delete
 from clause_tracer.cli.env import CancelSwitch
+from clause_tracer.cli.practice import refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rerun import rerun_in
 from clause_tracer.cli.rewrite import recheck_suggestions
@@ -44,6 +45,7 @@ def _row(engine: Engine, review_id: ReviewId) -> ReviewRow:
 
 
 def _gate(context: Context, engine: Engine, row: ReviewRow) -> None:
+    refuse_practice(row.review_id)
     steps = sent_steps_for(context.env, engine, row)
     _require_ai_client(context.env, engine, steps)
 

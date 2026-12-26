@@ -15,6 +15,7 @@ from clause_tracer.cli._wiring import new_record_id
 from clause_tracer.cli.engine import Engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.playbook_file import MAX_NAME_CHARS
+from clause_tracer.cli.practice import open_practice
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.params import need_review_id, need_str, optional_str
 from clause_tracer.cli.serve.session import Context
@@ -310,3 +311,10 @@ def mark_warning_read(context: Context, params: Mapping[str, object]) -> Mapping
     )
     store.mark_changed(review_id, now)
     return {}
+
+
+def open_practice_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """The practice review, made from its ready-made results the first time."""
+
+    now = context.env.clock.now()
+    return {"review_id": str(open_practice(context.engine.store, now, new_record_id))}

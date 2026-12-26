@@ -351,7 +351,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** Constitution D1, T1; Spec 6 (code writes no judged label). The contract text is adapted from Dominic Fallows, CC BY-SA 4.0.
   - **Depends on:** S12C-M5-T6
 
-- [ ] **S12C-M6-T2: the practice review in the engine**
+- [x] **S12C-M6-T2: the practice review in the engine**
   - **Build:** the request `open_practice_review` gives its `review_id`. `get_review_view` has the field `practice` (`position_id`, `should_be`, or null) and the banner `practice`. Every path to the AI asks `refuse_practice` first: the step caller, Re-run, both rewrites and the gate of a wording. A typed wording is kept as "Not re-checked". The self-test of the installed app opens the practice review, so the check proves that the data file is in the package.
   - **Files:** `cli/runner.py`, `cli/rerun.py`, `cli/serve/handlers_user.py`, `handlers_view.py`, `handlers_run.py`, `handlers_write.py`, `handlers_draft.py`, `methods.py`, `cli/serve/README.md`, `shell/clause_tracer_shell/allowed.py`, `selftest.py`, `tests/protocol/fake_engine.py`, `docs/system-design.md`, and their tests.
   - **Tests first:** `cli/serve/tests/test_practice_review.py`, whose AI client fails the test when it is called; the contract test in `tests/protocol/test_contract_user.py`; the new test of `test_selftest.py`.
