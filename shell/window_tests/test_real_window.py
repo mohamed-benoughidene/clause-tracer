@@ -67,21 +67,32 @@ def test_the_window_runs_a_review_on_saved_replies(tmp_path: Path) -> None:
     child, result = _run(tmp_path)
 
     assert result["ok"] is True, result
+    assert result["thread_errors"] == [], result
     # The labels of Spec 14.5.
     assert result["counts"] == {"acceptable": 4, "preferred": 1, "unsure": 3, "walk_away": 3}
     assert child.returncode == 0
 
 
-def test_leaving_the_boot_page_raises_no_error_in_any_thread(tmp_path: Path) -> None:
-    """The boot page leaves while its own answer is on its way; that must not raise.
+def _late_answer(folder: Path, *options: str) -> dict[str, object]:
+    folder.mkdir()
+    out = folder / "result.json"
+    probe = Path(__file__).with_name("late_answer_probe.py")
+    subprocess.run(
+        [sys.executable, str(probe), str(folder), str(out), *options],
+        timeout=WAIT_SECONDS,
+        check=True,
+    )
+    found: dict[str, object] = json.loads(out.read_text(encoding="utf-8"))
+    return found
 
-    The page changes while the bridge's answer to `next_events` is pending. The new page
-    has no callback for it, and pywebview then raises in the thread that answers.
-    """
-    _child, result = _run(tmp_path)
 
-    assert result.get("ok") is True, result
-    assert result.get("thread_errors") == [], result
+def test_a_late_answer_to_a_page_that_has_gone_raises_nothing(tmp_path: Path) -> None:
+    """The first run has no fix and must show the error, so the second run proves something."""
+    without_fix = _late_answer(tmp_path / "without")
+    with_fix = _late_answer(tmp_path / "with", "--drop-late-answers")
+
+    assert without_fix == {"errors": ["JavascriptException"], "title": "second"}
+    assert with_fix == {"errors": [], "title": "second"}
 
 
 def test_the_first_page_is_the_boot_page(tmp_path: Path) -> None:
