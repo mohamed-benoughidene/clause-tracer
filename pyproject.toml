@@ -214,3 +214,25 @@ source = ["clause_tracer", "clause_tracer_shell"]
 [tool.coverage.report]
 exclude_also = ["if __name__ == .__main__.:"]
 show_missing = true
+
+# The mutation report (docs/testing-strategy.md section 8): .github/workflows/mutation.yml runs it.
+[tool.mutmut]
+source_paths = ["src/"]
+only_mutate = [
+    "src/clause_tracer/core/*.py",
+    "src/clause_tracer/checking/quote_check.py",
+    "src/clause_tracer/checking/number_text.py",
+    "src/clause_tracer/checking/match_logic.py",
+]
+do_not_mutate = [
+    "*/tests/*",
+    "*/__main__.py",
+    "*/fakes.py",
+    "*/sample_input.py",
+    "*/_lookalike_data.py",
+]
+also_copy = ["tests", "scripts", "docs", "prototype", "pyproject.toml"]
+pytest_add_cli_args_test_selection = [
+    "src/clause_tracer/core/tests",
+    "src/clause_tracer/checking/tests",
+]

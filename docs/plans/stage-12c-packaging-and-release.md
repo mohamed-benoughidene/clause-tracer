@@ -479,7 +479,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** ADR 0014; ADR 0016. The words of `release-notes.md` must have the owner's yes first (question 6).
   - **Depends on:** S12C-M8-T3
 
-- [ ] **S12C-M8-T5: the mutation report**
+- [x] **S12C-M8-T5: the mutation report**
   - **Build:** the settings of `mutmut` in `pyproject.toml`, and `.github/workflows/mutation.yml`, which somebody starts by hand. It changes `core` and the pure rules of `checking`, and keeps the list of the changes that no test noticed. In the trial it took 7 minutes and listed 264. The job fails when it tested nothing.
   - **Files:** `pyproject.toml`, `.gitignore`, `.github/workflows/mutation.yml`.
   - **Tests first:** none. It is a report, not a gate.
