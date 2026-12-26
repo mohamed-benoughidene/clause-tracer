@@ -487,7 +487,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** `docs/testing-strategy.md` section 8. Do not install `mutmut` in the project.
   - **Depends on:** S12C-M8-T4
 
-- [ ] **S12C-M8-T6: the documents of the release**
+- [x] **S12C-M8-T6: the documents of the release**
   - **Build:** ADR 0009 and ADR 0014 say what is built; the Spec, the system design and the testing strategy close their open points; `installer/README.md` says how to make a release.
   - **Files:** `docs/`, `installer/README.md`, `scripts/README.md`.
   - **Tests first:** none.

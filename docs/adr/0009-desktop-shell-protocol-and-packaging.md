@@ -82,9 +82,9 @@ Two points stay open. The prototype keeps theme and text size in browser storage
 - Revisit if antivirus flags the PyInstaller build (try Nuitka), or if start-up on the evaluation VM feels slow to a first-time user.
 
 ## Action Items
-1. [ ] Open pywebview's licence file and confirm it is BSD.
+1. [x] Open pywebview's licence file and confirm it is BSD (stage 12c: the build of the app reads it for the licences page).
 2. [ ] Check whether pywebview 6.x on GTK opens an internal HTTP server, and document any port bound to loopback.
-3. [ ] Make the CDP port unreachable in release builds and add a test for it.
+3. [x] Make the CDP port unreachable in release builds and add a test for it (stage 12c).
 4. [ ] Measure start-up time and memory of a one-dir build with spaCy on Linux and the Windows VM.
 5. [x] Change Spec 13's shell item (done 12 Nov 2026).
 6. [ ] Update Spec 9's signing text, and add the shell folder that ADR 0004 promises.

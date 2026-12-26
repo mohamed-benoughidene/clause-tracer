@@ -81,8 +81,8 @@ Gaps carried over: UK and Madrid fees and app-store takedown routes were not ver
 
 ## Action Items
 1. [ ] When money allows, take legal advice on: whether to register a trade mark, and its classes and market; FSL with any proprietary part, and its effect on the Apache 2.0 conversion; EU AI Act Article 50 (applies since 2 Aug 2026; do not state in the docs that it does not apply). What is known about Article 50 is thin: the Commission's final guidelines were not opened and are known only through search summaries and law-firm alerts; how they treat tools that use the user's own key, and AI rewrites of the user's own wording, was not found; later amendments were not checked; and a date of 2 Dec 2026 is reported for machine-readable marking by systems already on the market. The private message a user sends probably falls outside the deployer duty, but whether this app has a provider's marking duty is unresolved.
-2. [ ] Add signed `SHA256SUMS`, `actions/attest` and a CycloneDX SBOM to the release workflow.
-3. [ ] Make the Linux build reproducible and test it by building twice.
+2. [x] Add signed `SHA256SUMS`, `actions/attest` and a CycloneDX SBOM to the release workflow (stage 12c: `.github/workflows/release.yml`; the owner signs on their own computer, so no key is on GitHub).
+3. [x] Make the Linux build reproducible and test it by building twice (stage 12c: `package.yml` builds on two computers and compares the bytes).
 4. [ ] Create the private golden-set repository and give CI read access only.
 5. [x] Update Spec 8.3 and 8.4 with the honest wording and the release chain, and `docs/ux-copy.md` with matching lines (done 12 Nov 2026).
 
