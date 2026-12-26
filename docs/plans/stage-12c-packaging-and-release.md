@@ -463,7 +463,7 @@ The text of each task below says what its commit holds and how to check it. S12C
   - **Rules:** `docs/testing-strategy.md` sections 8 and 12.
   - **Depends on:** S12C-M8-T1
 
-- [ ] **S12C-M8-T3: text at 200%**
+- [x] **S12C-M8-T3: text at 200%**
   - **Build:** a test that opens every page on the real engine at 200% in a window of 1366 px. The two check pages and the running page get a draft, the others the practice review. The test fails when a page moves to another one, so it always measures the page that it names.
   - **Files:** `shell/page_tests/test_big_text.py`.
   - **Tests first:** this task is the test. It passes at once, because the pages already fit.
