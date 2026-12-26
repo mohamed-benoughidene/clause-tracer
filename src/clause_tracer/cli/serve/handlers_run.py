@@ -24,15 +24,18 @@ from clause_tracer.cli.serve.errors import ReviewRunning
 from clause_tracer.cli.serve.handlers_draft import _parties
 from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
+from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.words import plain_words
 from clause_tracer.core import (
     MatchOutcome,
     Playbook,
+    PrivacyMode,
     ReviewId,
     ReviewNotFoundError,
     ReviewRow,
     ReviewStatus,
 )
+from clause_tracer.core.status_moves import PRIVATE_MODE_STATUSES
 
 _RESUME_STATUSES = (ReviewStatus.INTERRUPTED, ReviewStatus.FAILED)
 
@@ -138,6 +141,26 @@ def resume_review(context: Context, params: Mapping[str, object]) -> Mapping[str
     _gate(context, engine, row)
     context.session.start_run(review_id, _work(context, review_id))  # type: ignore[arg-type]
     return {"started": True}
+
+
+def set_private_mode(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Set the private mode of a Draft or an interrupted review. Nothing is sent or started."""
+
+    review_id = need_review_id(params)
+    _refuse_while_running(context, review_id)
+    private_mode = params.get("private_mode")
+    if private_mode not in ("on", "off"):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "private_mode"})
+    refuse_practice(review_id)
+    engine = context.engine
+    row = _row(engine, review_id)
+    if row.status not in PRIVATE_MODE_STATUSES:
+        raise CommandRefused(
+            "not_interrupted",
+            {"id": review_id, "status": plain_words("status", row.status.value, {})},
+        )
+    engine.store.set_privacy_mode(review_id, PrivacyMode(private_mode), context.env.clock.now())
+    return {"private_mode": private_mode}
 
 
 def rerun_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:

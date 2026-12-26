@@ -6,6 +6,11 @@ Deleting is not a status and is not in the table.
 
 from clause_tracer.core.enums import ReviewStatus
 
+# The statuses in which a review's private mode may change (Spec 8.2, stage 12d).
+PRIVATE_MODE_STATUSES: frozenset[ReviewStatus] = frozenset(
+    {ReviewStatus.DRAFT, ReviewStatus.INTERRUPTED}
+)
+
 ALLOWED_MOVES: frozenset[tuple[ReviewStatus | None, ReviewStatus]] = frozenset(
     {
         (None, ReviewStatus.DRAFT),

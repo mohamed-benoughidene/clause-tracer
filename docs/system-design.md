@@ -447,6 +447,7 @@ The requests:
 | `create_draft` | `{"review_id", "path" or "text", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
 | `update_draft` | `{"review_id", ...}`. `clause_fixes` is a list of `{"kind", "offset"}` with the kind `join`, `split`, `move` or `undo`. `privacy_changes` is a list of `{"action", ...}`; an `add` carries its `kind` and its `text`, up to 300 characters | the same result as `create_draft` |
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
+| `set_private_mode` | `{"review_id", "private_mode": "on" \| "off"}`. It sends nothing and asks nothing: the window asks before "off" | `{"private_mode"}`. It refuses with `review_running` while the review runs, `practice_no_ai` for the practice review, and `not_interrupted` for a status other than Draft or Interrupted |
 | `cancel` | `{"review_id"}` | `{"cancelling": true}` or `{"cancelling": false}` |
 | `set_label`, `undo_label`, `set_note`, `mark_read` | `{"review_id", "position_id", ...}` | `{"status", "checked", "total"}` |
 | `rename_review` | `{"review_id", "name"}` | `{"name"}`, as saved: with no space at its ends |

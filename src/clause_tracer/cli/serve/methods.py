@@ -31,7 +31,12 @@ from clause_tracer.cli.serve.handlers_data import (
 )
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
-from clause_tracer.cli.serve.handlers_run import rerun_review, resume_review, start_review
+from clause_tracer.cli.serve.handlers_run import (
+    rerun_review,
+    resume_review,
+    set_private_mode,
+    start_review,
+)
 from clause_tracer.cli.serve.handlers_user import (
     mark_read,
     mark_warning_read,
@@ -71,6 +76,7 @@ METHODS: Mapping[str, Handler] = {
     "update_draft": update_draft,
     "start_review": start_review,
     "resume_review": resume_review,
+    "set_private_mode": set_private_mode,
     "rerun_review": rerun_review,
     "set_label": set_label,
     "undo_label": undo_label,

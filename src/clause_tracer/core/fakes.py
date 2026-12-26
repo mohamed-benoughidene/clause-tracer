@@ -24,7 +24,7 @@ from clause_tracer.core.ids import ClauseId, CustomerId, PlaybookId, PositionId,
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.request_hash import request_sha256
-from clause_tracer.core.status_moves import can_move
+from clause_tracer.core.status_moves import PRIVATE_MODE_STATUSES, can_move
 from clause_tracer.core.store_records import (
     AutoDeletePolicy,
     DerivedRecord,
@@ -194,12 +194,12 @@ class InMemoryReviewStore:
         self._rows[review_id] = dataclasses.replace(row, status=status, last_change=last_change)
 
     def set_privacy_mode(self, review_id: ReviewId, mode: PrivacyMode, at: datetime) -> None:
-        """Change the private mode of a Draft, and restart the clock."""
+        """Change the private mode of a Draft or an interrupted review, and restart the clock."""
 
         self._check_aware(at)
         row = self._require_review(review_id)
-        if row.status is not ReviewStatus.DRAFT:
-            raise ValueError("only a Draft can change its private mode")
+        if row.status not in PRIVATE_MODE_STATUSES:
+            raise ValueError("only a Draft or an interrupted review can change its private mode")
         self._rows[review_id] = dataclasses.replace(
             row, privacy_mode=mode, last_change=max(row.last_change, at)
         )

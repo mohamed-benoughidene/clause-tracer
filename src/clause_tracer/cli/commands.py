@@ -73,6 +73,7 @@ from clause_tracer.core import (
     fold_for_matching,
     without_why_notes,
 )
+from clause_tracer.core.status_moves import PRIVATE_MODE_STATUSES
 from clause_tracer.ingest.limits import MAX_FILE_BYTES
 from clause_tracer.privacy import find_doubts, find_typed, kept_rows
 
@@ -424,7 +425,10 @@ def privacy(
         row = engine.store.load_review(review_id)
         if row is None:
             raise ReviewNotFoundError({"review_id": review_id})
-        if row.status is not ReviewStatus.DRAFT:
+        allowed_statuses = (
+            PRIVATE_MODE_STATUSES if private_mode is not None else frozenset({ReviewStatus.DRAFT})
+        )
+        if row.status not in allowed_statuses:
             raise CommandRefused(
                 "not_a_draft",
                 {
