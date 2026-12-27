@@ -160,10 +160,6 @@ def test_each_switch_is_saved_shown_and_kept(page: Page, tmp_path: Path, hold_ms
         client.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="after a refused save the switch keeps the new value, while the store keeps the old one",
-)
 @pytest.mark.parametrize("hold_ms", [0, 250], ids=["normal", "held"])
 def test_a_failed_save_shows_the_old_value(page: Page, tmp_path: Path, hold_ms: int) -> None:
     pages = tmp_path / "pages"
@@ -178,7 +174,9 @@ def test_a_failed_save_shows_the_old_value(page: Page, tmp_path: Path, hold_ms: 
     config = folder / "config" / "clause-tracer"
     try:
         _open_settings(page, pages)
-        old = _shown(page)
+        # The page reads the settings when the engine answers: wait for them before the old value.
+        old = _expected_shown(_store(client))
+        assert _wait_shown(page, old) == old, "the page does not show the stored values"
         # The settings folder refuses the write, so the engine cannot save the new value.
         os.chmod(config, 0o555)
         page.locator("#notify-done").set_checked(not old["notify"])
@@ -191,10 +189,6 @@ def test_a_failed_save_shows_the_old_value(page: Page, tmp_path: Path, hold_ms: 
         client.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the restart note shows the raw key send_why_notes, not the name of the setting",
-)
 def test_the_restart_note_names_the_setting(page: Page, tmp_path: Path) -> None:
     pages = tmp_path / "pages"
     shutil.copytree(PAGES, pages)

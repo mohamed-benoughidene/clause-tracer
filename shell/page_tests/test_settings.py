@@ -145,7 +145,9 @@ def test_restart_note(page: Page, fake: Any) -> None:
     page.press("#default-model", "Tab")
     _wait_call(page, "set_settings")
 
-    assert "default_model" in (page.locator("#restart-text").text_content() or "")
+    # ux-copy 4.14 (restart note): the name the page shows for the setting, never the key.
+    text = page.locator("#restart-text").text_content() or ""
+    assert text == "This applies after a restart: Model.", text
 
 
 def test_change_key_is_not_in_the_url_or_toast(page: Page, fake: Any) -> None:

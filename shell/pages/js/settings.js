@@ -14,16 +14,50 @@
     return count === 1 ? "1 review was deleted." : String(count) + " reviews were deleted.";
   }
 
+  // The page's own name for a setting, as the label of its row shows it. Never the key.
+  function settingName(key) {
+    const anchor = {
+      send_why_notes: "send-notes",
+      default_model: "default-model",
+      step_models: "default-model",
+      data_dir: "data-dir",
+      log_level: "log-level",
+    }[key];
+    if (!anchor) return "";
+    const label = document.querySelector('label[for="' + anchor + '"]');
+    if (label) return label.textContent.trim();
+    const heading = document.getElementById(anchor).previousElementSibling;
+    return heading ? heading.textContent.trim() : "";
+  }
+
+  // The controls show the engine's values again: after a save that the engine refused, or after
+  // a load. Each control is set from the same source, so the page never shows a value it lacks.
+  function showSettings(source) {
+    applyTextSize(Number(source.text_size || 100));
+    window.CT.applyTheme(source.theme || "system");
+    document.getElementById("theme").value = source.theme || "system";
+    document.getElementById("text-size").value = String(source.text_size || 100);
+    document.getElementById("notify-done").checked = Boolean(source.notify_when_done);
+    document.getElementById("private-default").checked = Boolean(source.private_mode_default);
+    document.getElementById("send-notes").checked = Boolean(source.send_why_notes);
+    document.getElementById("auto-delete-days").value = String(source.auto_delete_days);
+    document.getElementById("default-model").value = source.default_model || "";
+    document.querySelectorAll("#step-models [data-step]").forEach(input => {
+      const step = input.getAttribute("data-step");
+      input.value = String((source.step_models || {})[step] || "");
+    });
+  }
+
+  // Returns true when the engine saved the value. A refused save puts the controls back to the
+  // engine's value, and nothing else changes.
   async function save(key, value) {
     try {
       const answer = await CT_BRIDGE.call("set_settings", { [key]: value });
-      if (
-        answer &&
-        Array.isArray(answer.applies_at_restart) &&
-        answer.applies_at_restart.length > 0
-      ) {
+      const names = (answer && answer.applies_at_restart) || [];
+      if (names.length > 0) {
+        const shown = [...new Set(names.map(settingName).filter(Boolean))];
         document.getElementById("restart-text").textContent =
-          "This applies after a restart: " + answer.applies_at_restart.join(", ") + ".";
+          "This applies after a restart: " + shown.join(", ") + ".";
         CT_LIVE.setStates(["restart"]);
       } else {
         CT_LIVE.setStates(["saved"]);
@@ -32,9 +66,13 @@
         document.getElementById("delete-count").textContent = deletedText(Number(answer.deleted));
       }
       if (answer && answer.settings) settings = Object.assign(settings, answer.settings);
+      return true;
     } catch (error) {
-      if (error.code !== "config") throw error;
-      CT_LIVE.setStates(["model-cant"]);
+      if (error.code === "config") {
+        CT_LIVE.setStates(["model-cant"]);
+      }
+      showSettings(settings);
+      return false;
     }
   }
 
@@ -55,16 +93,11 @@
     const answer = await CT_BRIDGE.call("get_settings");
     if (answer && typeof answer.has_key === "boolean") showKey(answer.has_key);
     settings = (answer && answer.settings) || {};
-    document.getElementById("theme").value = settings.theme || "system";
-    document.getElementById("text-size").value = String(settings.text_size || 100);
-    document.getElementById("notify-done").checked = Boolean(settings.notify_when_done);
-    document.getElementById("private-default").checked = Boolean(settings.private_mode_default);
-    document.getElementById("send-notes").checked = Boolean(settings.send_why_notes);
-    document.getElementById("auto-delete-days").value = String(settings.auto_delete_days);
-    document.getElementById("default-model").value = settings.default_model || "";
+    showSettings(settings);
     document.getElementById("data-dir").textContent = settings.data_dir || "";
     document.getElementById("log-level").textContent = settings.log_level || "";
     const holder = document.getElementById("step-models");
+    holder.replaceChildren();
     for (const [step, model] of Object.entries(settings.step_models || {})) {
       const label = document.createElement("label");
       label.textContent = step;
@@ -129,16 +162,14 @@
       document.getElementById("lower-autodelete").showModal();
       return;
     }
-    await save("auto_delete_days", days);
-    settings.auto_delete_days = days;
+    if (await save("auto_delete_days", days)) settings.auto_delete_days = days;
   });
 
   CT_LIVE.on("lower-yes", async function () {
     if (pendingDays === null) return;
     const days = pendingDays;
     pendingDays = null;
-    await save("auto_delete_days", days);
-    settings.auto_delete_days = days;
+    if (await save("auto_delete_days", days)) settings.auto_delete_days = days;
   });
 
   CT_LIVE.on("change-key", function () {
