@@ -201,14 +201,16 @@ Read in the code and the docs on 26 Dec 2026:
   - **Tests first:** passes when the review reaches ready to check, the resumed review does not send a finished step again (the log shows it), both rewrites and the new clause give a wording or a named reason, a saved request shows that a note was sent (it uses `words_text_v2` and holds the note), and no page shows a cost.
   - **Done when:** the owner says that it passed.
   - **Rules:** testing strategy 7.5. **It never starts without the owner's yes for this run.**
-  - **Depends on:** S12D-M4-T1
+  - **First run (27 Dec 2026): not passed.** Two reviews on the installed package, 94 calls, $0.0284 in the saved replies; OpenRouter showed about $0.028. Good: a whole review, Cancel and Resume with no finished call sent twice, both rewrites and the new clause, Private mode on in every call. Not good: no note was sent, because the model was unsure about position 10 in both reviews, and the owner found the faults of T5 and T6.
+  - **Second run:** on a package with T5 to T8, with the same key, one command that the owner starts, and a contract whose clause 11.1 is a clear walk-away, so that a note can be sent.
+  - **Depends on:** S12D-M4-T1; the second run also on S12D-M4-T7
 - [ ] **S12D-M4-T3: the draft release (Owner)**
   - **Build:** the tag `v0.10.0`, after the owner's yes; the checks of the files; the owner's signature, as in [S12C-M8](stage-12c-packaging-and-release.md). The draft stays private.
   - **Files:** None in the repo.
   - **Tests first:** the jobs of `release` are the final test.
   - **Done when:** all jobs passed and the signature is checked.
   - **Rules:** ADR 0014.
-  - **Depends on:** S12D-M4-T2
+  - **Depends on:** S12D-M4-T2, and tests of the app on Windows, which the owner plans on another computer (decided 27 Dec 2026)
 - [x] **S12D-M4-T5: the faults that the paid test found, in the engine**
   - **Build:** the first run of T2 (27 Dec 2026) sent, stopped, resumed and wrote well, but it did not pass: no note was sent, and these faults showed. They are corrected before the second run.
     1. **One rule for words that the contract already sends.** A company name or a company finding is left as typed when the same words, in the same case and as whole words, still stand in the placeholder text of the contract: the AI has them already. It holds in `hide_names` (the short form "Agreement" of a title that was found as a company turned "this Agreement" into "this Development Services Agreement") and in `gate_text` (the role "Agency" was asked about as a new personal detail). People, addresses, ids and e-mails keep today's rule. The contract's own `find` step does not change.
@@ -230,6 +232,7 @@ Read in the code and the docs on 26 Dec 2026:
 - [ ] **S12D-M4-T7: automatic tests of the whole app, on Linux**
   - **Build:** the owner asked for it on 27 Dec 2026, because the page tests with a fake engine did not find the faults of T5 and T6.
     1. **Inventory.** Every control and every status of every page, with the test that uses it: real engine, fake only, or none. Each control that changes or shows the user's data gets a test with the real engine.
+       The first gap is known: Help and `ux-copy.md` 4.15 promise the keys `]`, `[`, `1`, `2`, `3` and Ctrl+F in the review, and the window has no code for them. They are built here.
     2. **Answers scripted by step.** A test engine that takes a list of answers for each step and gives the saved replies for the rest. The real replies of the first paid run are used where they fit. This brings the first saved real replies into the repo, which stage 10 held; they hold sample data only, and a check looks for keys and account ids.
     3. **Journeys**, each at normal speed and with every answer held for a moment: from a file to the report; an AI clause for a missing point whose wording has a finding, through Confirm, Use, reload, Output, Rewrite with AI and the report; cancel and resume; Re-run; the faults of point 6; a Word file, a PDF, a long contract, and names with accents.
     4. **After each step of a journey:** no `⟦` outside the views that show placeholders on purpose, no console error, no money amount, the expected buttons in view, nothing cut off or squeezed in a normal and in a small window. In every request: no name that the user confirmed as hidden. In the log: no contract text and no key.
