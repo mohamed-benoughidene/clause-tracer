@@ -244,7 +244,7 @@ A fixed sequence run by the app's code. The AI never decides what runs next and 
 
 ### 6.2 Rules for every AI step
 
-- **What the AI receives:** placeholder text, position topics, the side word of the playbook, types and level text, and the rewrite instruction. Never playbook names, customers, the user's notes, or To and From names. "Why this matters" notes only if the user turns that on in Settings. **Known names replaced:** in all of this text, including position text and rewrite instructions, code replaces the confirmed personal items of this review and the typed party details with their placeholders before anything is sent, and puts them back in what comes back (decided 13 Nov 2026, ADR 0008).
+- **What the AI receives:** placeholder text, position topics, the side word of the playbook, types and level text, and the rewrite instruction. Never playbook names, customers, the user's notes, or To and From names. "Why this matters" notes only if the user turns that on in Settings, and only in the reason of a words label: the step `text` sends them with `words_text_v2`, after the known names are replaced. A note with a personal item that the user has not confirmed is not sent. No other step, and no rewrite, sees a note (12d-M3-T1). **Known names replaced:** in all of this text, including position text and rewrite instructions, code replaces the confirmed personal items of this review and the typed party details with their placeholders before anything is sent, and puts them back in what comes back (decided 13 Nov 2026, ADR 0008).
 - **Acceptable levels:** steps 10 and 13 never receive acceptable limits. Code scans every kind of AI text for an acceptable limit and regenerates once if found. A number that is both an acceptable limit and an allowed number counts as an acceptable limit, so the template text is used (decided 14 Nov 2026).
 - **Law words:** AI text must never state what a law allows. Code scans for words like "legal," "illegal," "enforceable," "unenforceable" and "the law," and regenerates once if found.
 - **How the scans match** (decided 14 Nov 2026): a listed word or phrase matches as a whole word or phrase, in any letter case, with curly apostrophes made straight. A label word used as ordinary English ("an acceptable rate") fails the scan: any label word other than the code's own label is flagged. A web address is `http://`, `https://`, `www.`, or a bare name ending in a listed domain. Numbers are checked as digits only. Numbers written in words ("thirty") are not checked in build stage 1, so the number scan has that limit.
@@ -308,7 +308,7 @@ A fixed sequence run by the app's code. The AI never decides what runs next and 
 
 ### 8.1 What leaves the computer
 
-- Only placeholder text and position text, plus "why this matters" notes if that setting is on, sent to OpenRouter during AI steps (see 6.2).
+- Only placeholder text and position text, plus "why this matters" notes if that setting is on, sent to OpenRouter during AI steps (see 6.2). A note goes only into the reason of a words label, and never with an unconfirmed personal item.
 - Other OpenRouter requests: key check and model list.
 - GitHub, only when "Check for updates" is pressed. It opens the release page.
 - No telemetry. The app sends nothing about the user.

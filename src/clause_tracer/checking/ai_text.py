@@ -46,6 +46,9 @@ TEXT_PROMPT_HASH: Final[str] = hashlib.sha256(
     "".join(prompt.sha256 for prompt in TEXT_PROMPTS).encode("ascii")
 ).hexdigest()
 
+# The words prompt with the user's note, used only when a note is really sent (12d-M3-T1).
+WORDS_NOTE_PROMPT: Final[Prompt] = load_prompt("words_text", 2)
+
 _PROMPT_FOR: Mapping[str, Prompt] = MappingProxyType(
     {"words": TEXT_PROMPTS[0], "vague": TEXT_PROMPTS[1]}
 )
@@ -159,6 +162,7 @@ def write_ai_text(
     ai: AiClient,
     settings: CallSettings,
     hide_names: Callable[[str], str],
+    why_note: str | None = None,
 ) -> Mapping[PanelPart, str] | None:
     """Write the AI parts of one panel, or None when the scans refuse twice.
 
@@ -166,7 +170,9 @@ def write_ai_text(
              vague value); the position; the code's level, or None for a vague
              value; the quote that decides the label; the printed clause
              number; the scan context; the personal-data detector; the AI
-             client; the call settings; the known-name callable.
+             client; the call settings; the known-name callable; the user's
+             note, already through the gate, or None when no note is sent.
+             A note is used only for a words label, and it shapes the reason.
     Output:  the AI-written parts by `PanelPart`, or None when the second reply
              fails a scan or the call fails twice.
     Raises:  a ModelServiceError other than ModelReplyInvalidError, which stops
@@ -174,7 +180,8 @@ def write_ai_text(
     Effects: AI calls through `ai` (T2).
     """
 
-    prompt = _PROMPT_FOR[kind]
+    use_note = kind == "words" and why_note is not None
+    prompt = WORDS_NOTE_PROMPT if use_note else _PROMPT_FOR[kind]
     model = _MODEL_FOR[kind]
     slots = {
         "placeholder_rule": PLACEHOLDER_RULE,
@@ -187,6 +194,8 @@ def write_ai_text(
     if kind == "words":
         level = label_level if label_level is not None else Level.UNSURE
         slots["level"] = level.value
+    if use_note:
+        slots["why_note"] = why_note or ""
 
     def build(note: str | None) -> AiRequest:
         return build_request(

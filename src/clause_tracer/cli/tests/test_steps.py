@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from clause_tracer.checking.ai_text import WORDS_NOTE_PROMPT
 from clause_tracer.cli.pipeline import NoDetector, sent_steps
 from clause_tracer.cli.steps import (
     StepSpec,
@@ -170,3 +171,87 @@ def test_model_for_uses_the_step_model() -> None:
     )
     assert model_for(settings, "echo") == "m2"
     assert model_for(settings, "count") == "m1"
+
+
+def test_an_optional_raw_input_adds_no_hash_when_it_has_no_record() -> None:
+    plain = _spec(step_inputs=("count",))
+    optional = _spec(step_inputs=("count",), optional_raw_inputs=(RawKind.WHY_NOTES,))
+    assert input_hashes(
+        optional, {RawKind.PASTED_TEXT: (b"one",), RawKind.WHY_NOTES: ()}, {"count": b"x"}
+    ) == input_hashes(plain, {RawKind.PASTED_TEXT: (b"one",)}, {"count": b"x"})
+
+
+def test_an_optional_raw_input_is_hashed_when_it_has_a_record() -> None:
+    optional = _spec(step_inputs=("count",), optional_raw_inputs=(RawKind.WHY_NOTES,))
+    hashes = input_hashes(
+        optional,
+        {RawKind.PASTED_TEXT: (b"one",), RawKind.WHY_NOTES: (b"note",)},
+        {"count": b"x"},
+    )
+    assert hashes["raw:why_notes"] == (hashlib.sha256(b"note").hexdigest(),)
+
+
+def test_context_raw_inputs_are_hashed_only_with_a_notes_record() -> None:
+    plain = _spec(step_inputs=("count",))
+    context = _spec(
+        step_inputs=("count",),
+        optional_raw_inputs=(RawKind.WHY_NOTES,),
+        context_raw_inputs=(RawKind.PARTY_DETAILS,),
+    )
+    without_notes = input_hashes(
+        context, {RawKind.PASTED_TEXT: (b"one",), RawKind.PARTY_DETAILS: (b"p",)}, {"count": b"x"}
+    )
+    assert without_notes == input_hashes(plain, {RawKind.PASTED_TEXT: (b"one",)}, {"count": b"x"})
+    with_notes = input_hashes(
+        context,
+        {
+            RawKind.PASTED_TEXT: (b"one",),
+            RawKind.WHY_NOTES: (b"n",),
+            RawKind.PARTY_DETAILS: (b"p",),
+        },
+        {"count": b"x"},
+    )
+    assert with_notes["raw:party_details"] == (hashlib.sha256(b"p").hexdigest(),)
+    changed_party = input_hashes(
+        context,
+        {
+            RawKind.PASTED_TEXT: (b"one",),
+            RawKind.WHY_NOTES: (b"n",),
+            RawKind.PARTY_DETAILS: (b"q",),
+        },
+        {"count": b"x"},
+    )
+    assert with_notes != changed_party
+
+
+def test_the_optional_prompt_hash_joins_the_key_only_with_a_notes_record() -> None:
+    spec = _spec(
+        step_inputs=("count",),
+        optional_raw_inputs=(RawKind.WHY_NOTES,),
+        optional_prompt_hash="a" * 64,
+    )
+    absent = input_hashes(spec, {RawKind.PASTED_TEXT: (b"one",)}, {"count": b"x"})
+    assert "prompt:optional" not in absent
+    present = input_hashes(
+        spec, {RawKind.PASTED_TEXT: (b"one",), RawKind.WHY_NOTES: (b"n",)}, {"count": b"x"}
+    )
+    assert present["prompt:optional"] == "a" * 64
+
+
+def test_only_the_text_step_reads_the_notes() -> None:
+    sent = sent_steps(
+        source_name="developer-agreement.txt",
+        reader=read_file,
+        detector=NoDetector(),
+    )
+    readers = {
+        spec.name
+        for spec in sent
+        if RawKind.WHY_NOTES in (*spec.raw_inputs, *spec.optional_raw_inputs)
+        or RawKind.WHY_NOTES in spec.context_raw_inputs
+    }
+    assert readers == {"text"}
+    text = next(spec for spec in sent if spec.name == "text")
+    assert text.optional_raw_inputs == (RawKind.WHY_NOTES,)
+    assert text.context_raw_inputs == (RawKind.PARTY_DETAILS,)
+    assert text.optional_prompt_hash == WORDS_NOTE_PROMPT.sha256

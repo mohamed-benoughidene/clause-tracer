@@ -64,6 +64,11 @@ class StepSpec:
     `data_files` names the owner files that the step reads (word lists, panel
     sentences). The key holds the hash of each file, so an edit of one makes
     the step run again (S9-M3-T7).
+    `optional_raw_inputs` are hashed only when they hold a record, so a step
+    that gains one keeps its key while the record is absent (12d-M3-T1). When
+    one of them holds a record, `context_raw_inputs` and `optional_prompt_hash`
+    join the key too; with no record they are kept out, so today's keys do not
+    move. The party details are the context: the note gate reads them.
     """
 
     name: str
@@ -76,6 +81,9 @@ class StepSpec:
     run: Callable[[StepCall], object]
     prompt_steps: tuple[str, ...] = ()
     data_files: tuple[Path, ...] = ()
+    optional_raw_inputs: tuple[RawKind, ...] = ()
+    context_raw_inputs: tuple[RawKind, ...] = ()
+    optional_prompt_hash: str | None = None
 
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]*", self.name):
@@ -90,6 +98,11 @@ class StepSpec:
         is_prompt_hash = self.prompt_hash is None or re.fullmatch(r"[0-9a-f]{64}", self.prompt_hash)
         if not is_prompt_hash:
             raise ValueError("a prompt hash is 64 lower-case hex digits")
+        is_optional_hash = self.optional_prompt_hash is None or re.fullmatch(
+            r"[0-9a-f]{64}", self.optional_prompt_hash
+        )
+        if not is_optional_hash:
+            raise ValueError("an optional prompt hash is 64 lower-case hex digits")
 
 
 def model_for(settings: Settings, step: str) -> str:
@@ -110,6 +123,13 @@ def input_hashes(
         hashes[f"raw:{kind.value}"] = tuple(
             hashlib.sha256(payload).hexdigest() for payload in raw[kind]
         )
+    if any(raw.get(kind) for kind in spec.optional_raw_inputs):
+        for kind in (*spec.optional_raw_inputs, *spec.context_raw_inputs):
+            hashes[f"raw:{kind.value}"] = tuple(
+                hashlib.sha256(payload).hexdigest() for payload in raw.get(kind, ())
+            )
+        if spec.optional_prompt_hash is not None:
+            hashes["prompt:optional"] = spec.optional_prompt_hash
     for name in spec.step_inputs:
         hashes[f"step:{name}"] = hashlib.sha256(output_bytes[name]).hexdigest()
     return hashes

@@ -3,7 +3,14 @@
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
-from clause_tracer.core import Clause, ClauseId, PositionType, Suggestion, SuggestionState
+from clause_tracer.core import (
+    Clause,
+    ClauseId,
+    NewClause,
+    PositionType,
+    Suggestion,
+    SuggestionState,
+)
 from clause_tracer.outputs import AskItem, AskKind, listed_items
 
 
@@ -16,12 +23,26 @@ def suggestion_wording(after_text: str, clause_number: str | None) -> str:
     return one_line
 
 
+def _new_clause_line(missing: AskItem, wording: str) -> AskItem:
+    """The line of a checked new clause, in the place of the missing line of its position."""
+
+    return replace(
+        missing,
+        clause_number=None,
+        document=None,
+        suggestion=suggestion_wording(wording, None),
+        clause_id=None,
+        kind=AskKind.NEW_CLAUSE,
+    )
+
+
 def message_items(
     *,
     label_items: Sequence[AskItem],
     suggestions: Sequence[Suggestion],
     clauses: Sequence[Clause],
     text_of: Callable[[str], str],
+    new_clauses: Sequence[NewClause] = (),
 ) -> tuple[AskItem, ...]:
     """The label items, then one line for each suggestion that can be asked for.
 
@@ -38,6 +59,17 @@ def message_items(
     """
 
     clause_by_id: dict[ClauseId, Clause] = {clause.id: clause for clause in clauses}
+    checked_new: dict[str, NewClause] = {
+        str(clause.position_id): clause
+        for clause in new_clauses
+        if clause.state is SuggestionState.CHECKED
+    }
+    label_items = tuple(
+        _new_clause_line(item, text_of(checked_new[str(item.position_id)].after.text))
+        if item.kind is AskKind.MISSING and str(item.position_id) in checked_new
+        else item
+        for item in label_items
+    )
     item_of: dict[str, AskItem] = {}
     for item in label_items:
         if item.kind is not AskKind.UNLOADED_DOCUMENT:
@@ -81,7 +113,7 @@ def quotes_to_keep(
 
     quotes: list[str] = []
     for item in listed_items(items, ticked):
-        if item.kind is AskKind.SUGGESTION and item.suggestion is not None:
+        if item.kind in (AskKind.SUGGESTION, AskKind.NEW_CLAUSE) and item.suggestion is not None:
             quotes.append(hide(item.suggestion))
             continue
         is_words_line = item.position_type is PositionType.WORDS and item.preferred_text is not None

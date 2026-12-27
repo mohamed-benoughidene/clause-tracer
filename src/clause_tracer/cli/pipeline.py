@@ -18,7 +18,12 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from clause_tracer.adapters.storage.codec import decode
-from clause_tracer.checking.ai_text import SAMPLE_LINES_PATH, TEXT_PROMPT_HASH, write_ai_text
+from clause_tracer.checking.ai_text import (
+    SAMPLE_LINES_PATH,
+    TEXT_PROMPT_HASH,
+    WORDS_NOTE_PROMPT,
+    write_ai_text,
+)
 from clause_tracer.checking.clause_types import CLAUSE_TYPE_PROMPT_HASH, sort_not_covered
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH, extract_values
 from clause_tracer.checking.judging import JUDGE_PROMPT_HASH, judge_positions
@@ -35,6 +40,7 @@ from clause_tracer.checking.word_search import WordList
 from clause_tracer.cli.ai_adapter import CallerAiClient
 from clause_tracer.cli.labelling import label_inputs
 from clause_tracer.cli.names import hide_names
+from clause_tracer.cli.rewrite_gate import GateClear, gate_text
 from clause_tracer.cli.starter import load_starter
 from clause_tracer.cli.steps import StepCall, StepSpec
 from clause_tracer.core import (
@@ -613,6 +619,44 @@ def _text_scan_context(
     )
 
 
+def _why_notes(raw: Mapping[RawKind, tuple[bytes, ...]]) -> Mapping[str, str]:
+    """The notes of the run, by position id; none when no record is saved."""
+
+    payloads = raw.get(RawKind.WHY_NOTES, ())
+    if not payloads:
+        return {}
+    return decode(payloads[-1], dict[str, str], part="why_notes")
+
+
+def _parties(raw: Mapping[RawKind, tuple[bytes, ...]]) -> tuple[Party, ...]:
+    """The parties of the review, which the note gate reads; none when not saved."""
+
+    payloads = raw.get(RawKind.PARTY_DETAILS, ())
+    if not payloads:
+        return ()
+    return decode(payloads[-1], tuple[Party, ...], part="party_details")
+
+
+def _sendable_note(
+    note: str | None,
+    *,
+    kind: str,
+    outputs: Mapping[str, object],
+    parties: tuple[Party, ...],
+    detector: PiiDetector,
+) -> str | None:
+    """The note as it may go to the AI, or None: only a words label gets a note.
+
+    The known names are replaced first. A note with a personal item that the
+    user has not confirmed is not sent (12d-M3-T1, Spec 8.1).
+    """
+
+    if note is None or kind != "words":
+        return None
+    cleared = gate_text(text=note, outputs=outputs, parties=parties, detector=detector)
+    return cleared.text if isinstance(cleared, GateClear) else None
+
+
 def text_step(*, detector: PiiDetector) -> StepSpec:
     """Write every panel of the review: code words, and the AI text it needs."""
 
@@ -626,6 +670,8 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         if not payloads:
             raise ValueError("the text step needs the playbook snapshot")
         playbook = decode(payloads[-1], Playbook, part="playbook_snapshot")
+        notes = _why_notes(call.raw)
+        parties = _parties(call.raw)
         document = _document(call.outputs["read"])
         clauses = _clauses(call.outputs["split"])
         matches = _match_outcome(call.outputs["match"])
@@ -665,6 +711,13 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                 evidence = _quote_evidence(label, values)
                 if raw_quote and evidence is not None:
                     quote = hide(raw_quote)
+                    why_note = _sendable_note(
+                        notes.get(str(position.id)),
+                        kind=kind,
+                        outputs=call.outputs,
+                        parties=parties,
+                        detector=detector,
+                    )
                     # The AI names the clause that the quote comes from.
                     clause_ids = clauses_deciding_first(
                         _match_clause_ids(item.match), evidence.clause_id
@@ -690,6 +743,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                         ai=ai,
                         settings=checking_settings,
                         hide_names=hide,
+                        why_note=why_note,
                     )
             panels.append(
                 build_panel(
@@ -727,6 +781,9 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         run=run,
         prompt_steps=("words_text", "vague_text"),
         data_files=(TEMPLATES_PATH, SAMPLE_LINES_PATH),
+        optional_raw_inputs=(RawKind.WHY_NOTES,),
+        context_raw_inputs=(RawKind.PARTY_DETAILS,),
+        optional_prompt_hash=WORDS_NOTE_PROMPT.sha256,
     )
 
 
@@ -862,7 +919,7 @@ def _findings(value: object) -> tuple[PiiSuggestion, ...]:
 
 
 # The writing steps, which save their own AI records outside `sent_steps` (S12D-M2-T3).
-WRITING_STEPS: Final = ("rewrite", "message_rewrite")
+WRITING_STEPS: Final = ("rewrite", "message_rewrite", "new_clause")
 
 
 def production_input_classes() -> dict[str, type[StepInputs]]:

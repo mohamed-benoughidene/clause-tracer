@@ -34,6 +34,7 @@ from clause_tracer.core.store_records import (
 )
 from clause_tracer.core.user_state import (
     MessageState,
+    NewClause,
     NotCoveredRead,
     Suggestion,
     SuggestionLevel,
@@ -190,6 +191,22 @@ def make_suggestion(review_id: str, clause_id: str, changed_at: datetime) -> Sug
         after=Wording(text="Payment is due in 30 days.", written_by=WrittenBy.AI),
         affected=(PositionId("p1"),),
         levels=(SuggestionLevel(position_id=PositionId("p1"), level=Level.PREFERRED),),
+        state=SuggestionState.CHECKED,
+        flags=(),
+        changed_at=changed_at,
+    )
+
+
+def make_new_clause(review_id: str, position_id: str, changed_at: datetime) -> NewClause:
+    """One fixed checked NewClause for one missing position."""
+
+    return NewClause(
+        review_id=ReviewId(review_id),
+        position_id=PositionId(position_id),
+        schema_version=1,
+        instruction=Wording(text="Add a 30 day term.", written_by=WrittenBy.USER),
+        after=Wording(text="Payment is due in 30 days.", written_by=WrittenBy.AI),
+        level=Level.PREFERRED,
         state=SuggestionState.CHECKED,
         flags=(),
         changed_at=changed_at,

@@ -21,12 +21,14 @@ from clause_tracer.cli.commands import (
     _latest_parties,
     run_sent,
     save_parties,
+    save_why_notes,
     screen_text,
     sent_steps_for,
 )
 from clause_tracer.cli.engine import Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.exit_codes import ExitCode
+from clause_tracer.cli.new_clause import recheck_new_clauses
 from clause_tracer.cli.practice import refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rewrite import recheck_suggestions
@@ -115,6 +117,16 @@ def rerun(env: CliEnv, *, review_id: ReviewId) -> ExitCode:
             matches = outputs["match"]
             if not isinstance(matches, MatchOutcome):
                 raise TypeError("the match step did not return its outcome")
+            recheck_new_clauses(
+                review_id=review_id,
+                playbook=playbook,
+                matches=matches,
+                outputs=outputs,
+                parties=parties,
+                deps=engine.deps,
+                detector=_detector_for(env, engine, review_id),
+                cancel=flag,
+            )
             recheck_suggestions(
                 review_id=review_id,
                 outputs=outputs,
@@ -170,6 +182,13 @@ def rerun_in(
         party_changed = True
     previous = _latest_snapshot(engine.store, review_id)
     _save_snapshot(engine.store, review_id, current, now)
+    save_why_notes(
+        engine.store,
+        review_id,
+        current,
+        send_why_notes=engine.settings.send_why_notes,
+        now=now,
+    )
     carried = carry_checks(previous, current, engine.store.load_position_checks(review_id), now)
     for check in carried.reset:
         engine.store.save_position_check(check)

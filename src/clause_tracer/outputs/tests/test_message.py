@@ -398,6 +398,8 @@ def test_every_template_entry_is_used_by_some_case() -> None:
             used.add("intro.points")
         for item in listed:
             used.add(line_entry_key(item, templates))
+    # line.new_clause has no row in message_cases.toml; test_message_new_clause.py covers it.
+    used.add("line.new_clause")
     assert set(templates) <= used
 
 

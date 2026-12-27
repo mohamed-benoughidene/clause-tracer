@@ -35,6 +35,7 @@ from clause_tracer.cli.message_state import (
     edit_message_text,
     labels_changed,
 )
+from clause_tracer.cli.new_clause import NewClauseSaved, edit_new_clause, write_new_clause
 from clause_tracer.cli.practice import is_practice, refuse_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.report_command import build_report_file
@@ -336,6 +337,135 @@ def discard_suggestion(context: Context, params: Mapping[str, object]) -> Mappin
     return {}
 
 
+def _keep_new_clause_pending(context: Context, result: NewClauseSaved) -> Mapping[str, object]:
+    """Hold the checked new clause until the user takes it, and answer with it."""
+
+    context.session.pending_new_clause = result.clause
+    return {
+        "result": "rewritten",
+        "new_clause": _to_json(result.clause),
+        "new_items": _new_items(result.new_items),
+    }
+
+
+def write_new_clause_request(
+    context: Context, params: Mapping[str, object]
+) -> Mapping[str, object]:
+    """Write a new clause for a missing position with the AI. Nothing is saved until it is used."""
+
+    review_id = need_review_id(params)
+    position_id = PositionId(need_str(params, "position_id"))
+    instruction = optional_str(params, "instruction")
+    if instruction is not None and len(instruction) > _MAX_INSTRUCTION:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "instruction"})
+    confirmed = _confirmed(params)
+    _refuse_while_running(context, review_id)
+    refuse_practice(review_id)
+    require_ai(context.env, context.engine)
+    with _cancellable(context, review_id) as flag:
+        gathered = _gather(context, review_id)
+        result = write_new_clause(
+            review_id=review_id,
+            position_id=position_id,
+            instruction=instruction,
+            outputs=gathered.outputs,
+            playbook=gathered.parts.playbook,
+            matches=gathered.matches,
+            levels=gathered.levels,
+            parties=gathered.parties,
+            deps=context.engine.deps,
+            detector=_detector_for(context.env, context.engine, review_id),
+            cancel=flag,
+            confirmed=confirmed,
+            save=False,
+        )
+    if isinstance(result, NewClauseSaved):
+        return _keep_new_clause_pending(context, result)
+    context.session.pending_new_clause = None
+    if isinstance(result, NotAllowed):
+        return {"result": "not_allowed", "reason": result.reason.value}
+    return {"result": "needs_confirmation", "new_items": _new_items(result)}
+
+
+def edit_new_clause_request(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Check a new clause that the user typed. Nothing is saved until `use_new_clause`.
+
+    When the AI cannot be used, or its call fails, the clause is kept as not re-checked.
+    """
+
+    review_id = need_review_id(params)
+    position_id = PositionId(need_str(params, "position_id"))
+    text = need_str(params, "text")
+    if text.strip() == "" or len(text) > _MAX_SUGGESTION:
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "text"})
+    confirmed = _confirmed(params)
+    _refuse_while_running(context, review_id)
+    with _cancellable(context, review_id) as flag:
+        gathered = _gather(context, review_id)
+        detector = _detector_for(context.env, context.engine, review_id)
+        can_ask = ai_is_ready(context.env, context.engine) and not is_practice(review_id)
+
+        def check(*, ask: bool) -> NewClauseSaved | NotAllowed | GateNeedsConfirmation:
+            return edit_new_clause(
+                review_id=review_id,
+                position_id=position_id,
+                text=text,
+                outputs=gathered.outputs,
+                playbook=gathered.parts.playbook,
+                matches=gathered.matches,
+                parties=gathered.parties,
+                deps=context.engine.deps,
+                detector=detector,
+                cancel=flag,
+                can_ask=ask,
+                confirmed=confirmed,
+                save=False,
+            )
+
+        try:
+            result = check(ask=can_ask)
+        except ModelServiceError:
+            # The user typed this clause, so a failed call must not lose it.
+            result = check(ask=False)
+    if isinstance(result, NewClauseSaved):
+        return _keep_new_clause_pending(context, result)
+    context.session.pending_new_clause = None
+    if isinstance(result, NotAllowed):
+        return {"result": "not_allowed", "reason": result.reason.value}
+    return {"result": "needs_confirmation", "new_items": _new_items(result)}
+
+
+def use_new_clause(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Save the new clause that the last write or edit of this position made."""
+
+    review_id = need_review_id(params)
+    position_id = PositionId(need_str(params, "position_id"))
+    _refuse_while_running(context, review_id)
+    pending = context.session.pending_new_clause
+    is_this_one = (
+        pending is not None
+        and pending.review_id == review_id
+        and pending.position_id == position_id
+    )
+    if pending is None or not is_this_one:
+        raise ServeRefusal("new_clause_gone", {"review_id": str(review_id)})
+    context.session.pending_new_clause = None
+    taken = dataclasses.replace(pending, changed_at=context.env.clock.now())
+    context.engine.store.save_new_clause(taken)
+    return {"new_clause": _to_json(taken)}
+
+
+def discard_new_clause(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Remove the saved new clause of one position; a missing one is not an error."""
+
+    review_id = need_review_id(params)
+    position_id = PositionId(need_str(params, "position_id"))
+    if context.engine.store.load_review(review_id) is None:
+        raise ReviewNotFoundError({"review_id": review_id})
+    context.engine.store.delete_new_clause(review_id, position_id)
+    return {}
+
+
 def _templates() -> MessageTemplates:
     return load_message_templates(TEMPLATES_FILE)
 
@@ -367,6 +497,7 @@ def _checklist(
         suggestions=store.load_suggestions(parts.row.review_id),
         clauses=parts.clauses,
         text_of=lambda text: text,
+        new_clauses=store.load_new_clauses(parts.row.review_id),
     )
     return label_items, items
 

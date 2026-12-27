@@ -13,6 +13,7 @@ from clause_tracer.core import (
     CheckDecision,
     Clause,
     ClauseId,
+    NewClause,
     NothingFound,
     PanelPart,
     PositionCheck,
@@ -52,6 +53,15 @@ def report_private_mode(
     return ReportPrivateMode.MIXED
 
 
+def _topic_of(parts: ReviewParts, position_id: PositionId) -> str:
+    """The topic of a playbook position, or an empty text when the playbook has no such position."""
+
+    for position in parts.playbook.positions:
+        if position.id == position_id:
+            return position.topic
+    return ""
+
+
 def build_report_input(
     parts: ReviewParts,
     *,
@@ -59,6 +69,7 @@ def build_report_input(
     suggestions: Sequence[Suggestion],
     include_notes: bool,
     private_mode: ReportPrivateMode,
+    new_clauses: Sequence[NewClause] = (),
 ) -> ReportInput:
     """The report input of one review.
 
@@ -147,6 +158,14 @@ def build_report_input(
             state=saved.state,
         )
         for saved in sorted(suggestions, key=lambda saved: saved.clause_id)
+    ) + tuple(
+        ReportSuggestion(
+            clause_number=None,
+            after=Wording(text=real(clause.after.text), written_by=clause.after.written_by),
+            state=clause.state,
+            topic=real(_topic_of(parts, clause.position_id)),
+        )
+        for clause in sorted(new_clauses, key=lambda clause: str(clause.position_id))
     )
     return ReportInput(
         review_name=parts.row.name,

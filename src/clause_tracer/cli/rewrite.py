@@ -72,6 +72,8 @@ class NotRewritable(StrEnum):
     CLAUSE_NOT_FOUND = "clause_not_found"
     HIDDEN_TEXT = "hidden_text"
     NOTHING_TO_AIM_AT = "nothing_to_aim_at"
+    NOT_MISSING_NOW = "not_missing_now"
+    NOTHING_USABLE = "nothing_usable"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

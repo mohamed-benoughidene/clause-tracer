@@ -117,3 +117,7 @@ source = "Spec 4.7, suggestion line"
 [entry."line.suggestion.no_clause"]
 text = "{topic}: could we use this wording instead? ‘{suggestion}’"
 source = "Spec 4.7, suggestion line, clause with no number"
+
+[entry."line.new_clause"]
+text = "{topic}: the contract doesn't say. Could we add this clause? ‘{suggestion}’"
+source = "Spec 4.6, new clause line, replaces the missing line of its position"

@@ -288,6 +288,7 @@ from clause_tracer.core.store_records import (
 from clause_tracer.core.units import convert_to_unit
 from clause_tracer.core.user_state import (
     MessageState,
+    NewClause,
     NotCoveredRead,
     Suggestion,
     SuggestionFlag,
@@ -477,6 +478,7 @@ __all__: list[str] = [
     "StarterPlaybookError",
     "StepInputs",
     "StorageCorruptError",
+    "NewClause",
     "Suggestion",
     "SuggestionFlag",
     "SuggestionLevel",

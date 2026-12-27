@@ -17,10 +17,13 @@ SHA-256 in its manifest), the slots, the reply model and the checks. It is pure;
   is no preferred answer), `document` (set only for an unloaded document),
   `suggestion` (the new wording as one line, for a suggestion) and `clause_id`
   (the clause a suggestion is for), `kind` (`label`, `missing`,
-  `unloaded_document` or `suggestion`).
+  `unloaded_document`, `suggestion` or `new_clause` (a checked new clause for a
+  missing position, which takes the place of that position's missing line; its
+  item key is `<position id>::new_clause`, its wording is in `suggestion`).
 - `MessageInput`: `items`, `ticked` (item keys: a position id,
   `<position id>::<document>` for an unloaded document, or
-  `<clause id>::suggestion` for a suggestion), `tone` (`friendly` or
+  `<clause id>::suggestion` for a suggestion, `<position id>::new_clause` for a
+  new clause), `tone` (`friendly` or
   `formal`), and optional `to_name`, `from_name` and `contract_name`.
 - Templates: `templates/message.toml`, read by `load_message_templates`. The
   slots are `topic`, `clause`, `preferred`, `document`, `contract` and

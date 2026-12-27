@@ -157,7 +157,7 @@ The values column gives the exact member names.
 | `WrittenBy` | `CODE`, `AI`, `USER` | ADR 0016 |
 | `ReviewStatus` | `DRAFT`, `RUNNING`, `INTERRUPTED`, `FAILED`, `READY_TO_CHECK`, `DONE` | Spec 6.3 |
 | `PrivacyMode` | `ON`, `OFF` | Neutral. The adapter maps it to the provider's settings (ADR 0015) |
-| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION` | The raw data other than AI records (Spec 6.3, section 5.1) |
+| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX`, `WARNING_READ`, `WHY_NOTES` | The raw data other than AI records (Spec 6.3, section 5.1). `WHY_NOTES` holds the notes of one run by position id, empty while the notes switch is off (12d-M3-T1) |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` | The user's decision on one position (Spec 4.4) |
 | `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` | Where the master key comes from (Q-A4) |
 | `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` | What the system password store said when asked (N13a) |
@@ -286,7 +286,7 @@ The values column gives the exact member names.
 | Explanation parts: the lead, the source line, "why it could be the other level", "What to check", Missing text, readings and the question | 8 | Their form follows the code templates and, for the two AI cases of Spec 6.1 step 10, the fenced slots built there. Every text field is a `Wording`, so each part carries its own written-by value; the readings and question of a vague value can be AI text on a label written by code |
 | Keywords on `Position`, for the keyword search | 8 | Needed only by the match searches |
 | The outbound message and its items | 8, then 11 | Templates in stage 8, "Rewrite with AI" in stage 11 (ADR 0011) |
-| `Suggestion`, `SuggestionState`, `SuggestionFlag`, `SuggestionLevel`, `MessageState`, `Tone`; the report shapes (`ReportInput`, `ReportItem`, `ReportMissing`, `ReportNotCovered`, `ReportSuggestion`, `ReportMark`, `FullReportInput`) | 11 | Built in stage 11, milestones 1, 4, 5 and 7. The names and fields are in the [stage 11 plan](plans/stage-11-writing-and-report.md) |
+| `Suggestion`, `NewClause`, `SuggestionState`, `SuggestionFlag`, `SuggestionLevel`, `MessageState`, `Tone`; the report shapes (`ReportInput`, `ReportItem`, `ReportMissing`, `ReportNotCovered`, `ReportSuggestion`, `ReportMark`, `FullReportInput`) | 11 | Built in stage 11, milestones 1, 4, 5 and 7. The names and fields are in the [stage 11 plan](plans/stage-11-writing-and-report.md) |
 | AI reply schemas | 8, 9, 11 | Pydantic models in the owning module, never in `core` (ADR 0005) |
 | Engine protocol requests and events; theme and text size | 12 | `cli` and the shell ([ADR 0009](adr/0009-desktop-shell-protocol-and-packaging.md)) |
 
@@ -373,9 +373,9 @@ The AI answers with pointers: clause and sentence ids from a closed list, then a
 
 | Kind | Examples | Rule |
 | --- | --- | --- |
-| **Raw** | Original file bytes, pasted text, typed party details, the confirmed placeholder map, the playbook snapshot, Presidio's findings, every AI request with its exact reply (failed ones too) | Append-only, never edited (D1, D8) |
+| **Raw** | Original file bytes, pasted text, typed party details, the confirmed placeholder map, the playbook snapshot, the notes of one run (`WHY_NOTES`, saved only when they change), Presidio's findings, every AI request with its exact reply (failed ones too) | Append-only, never edited (D1, D8) |
 | **Derived** | Canonical text, clauses, links, values, labels, explanations, the report | Rebuildable from raw; stored with `derived_by = step@version` and its cache key (D2) |
-| **User state** | Checks, notes, ticks, tone, suggestions | Kept apart, keyed by stable position ids, so Re-run keeps it (Spec 6.3) |
+| **User state** | Checks, notes, ticks, tone, suggestions, new clauses (one for each missing position) | Kept apart, keyed by stable position ids, so Re-run keeps it (Spec 6.3) |
 
 Record ids are one space across AI, raw and derived records (stage 6). Every stored record carries a schema version. Numbered migrations move derived data forward, after the encrypted file is copied to a numbered backup (D5, D6, D7). Ids are opaque strings made at the edge. Clause and sentence ids come from the clause number and the order, never from offsets, so they stay the same when the same file is read again: `5.1`, `7.1(a)(i)`, `S1.2` inside Schedule 1, `p3` for the third clause with no number, a `~2` ending when a number appears twice, and `5.1.s3` for a sentence (decided 17 Nov 2026).
 
@@ -457,6 +457,10 @@ The requests:
 | `edit_suggestion` | `{"review_id", "clause_id", "text", "confirmed"?}`. `text` is the wording that the user typed | `{"result": "rewritten", ...}` or `{"result": "not_allowed", "reason"}`, as `rewrite_clause`. Saves nothing. With no AI service, the state is `not_rechecked` and nothing is sent |
 | `use_suggestion` | `{"review_id", "clause_id"}` | `{"suggestion"}`: saves what the last `rewrite_clause` or `edit_suggestion` of this clause made. Refused with `suggestion_gone` when there is none |
 | `discard_suggestion` | `{"review_id", "clause_id"}` | `{}` |
+| `write_new_clause` | `{"review_id", "position_id", "instruction"?, "confirmed"?}` | `{"result": "rewritten", "new_clause", "new_items"}`, `{"result": "not_allowed", "reason"}` (`not_missing_now`, `nothing_to_aim_at`), `{"result": "needs_confirmation", "new_items"}`. Saves nothing. Refused with `no_key` when no AI service is set |
+| `edit_new_clause` | `{"review_id", "position_id", "text", "confirmed"?}`. `text` is the clause the user typed | As `write_new_clause`. Makes no call to write the clause; it is re-checked only when the AI can be used. Saves nothing |
+| `use_new_clause` | `{"review_id", "position_id"}` | `{"new_clause"}`: saves what the last `write_new_clause` or `edit_new_clause` of this position made. Refused with `new_clause_gone` when there is none |
+| `discard_new_clause` | `{"review_id", "position_id"}` | `{}` |
 | `get_message` | `{"review_id", "tone"?}` | `{"message": {"text", "tone", "ticks", ...}, "rebuilt": bool, "items": [...]}` |
 | `edit_message` | `{"review_id", "text"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |
 | `build_message` | `{"review_id", "to_name", "from_name", "tone", "ticks"}` | `{"message": {...}, "rebuilt": bool, "items": [...]}` |

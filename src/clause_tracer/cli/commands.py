@@ -594,6 +594,53 @@ def confirm_draft(env: CliEnv, engine: Engine, review_id: ReviewId) -> None:
     _confirm_privacy(engine.store, review_id, outputs["group"], env.clock.now())
 
 
+def why_notes_of(playbook: Playbook, *, send_why_notes: bool) -> dict[str, str]:
+    """The notes that the text step may read, by position id: none while the switch is off.
+
+    The playbook snapshot never holds a note (12d-M3-T1, Spec 8.1).
+    """
+
+    if not send_why_notes:
+        return {}
+    return {
+        str(position.id): position.why_note
+        for position in playbook.positions
+        if position.why_note is not None
+    }
+
+
+def save_why_notes(
+    store: ReviewStore,
+    review_id: ReviewId,
+    playbook: Playbook,
+    *,
+    send_why_notes: bool,
+    now: datetime,
+) -> None:
+    """Save the run's notes, unless the last saved ones are the same or nothing is to be saved.
+
+    With nothing saved and the switch off, nothing is saved. A change of the notes
+    alone makes only the text step run again (12d-M3-T1).
+    """
+
+    notes = why_notes_of(playbook, send_why_notes=send_why_notes)
+    saved = store.load_raw(review_id, RawKind.WHY_NOTES)
+    if not saved and not notes:
+        return
+    if saved and decode(saved[-1].payload, dict[str, str], part="why_notes") == notes:
+        return
+    store.save_raw(
+        RawRecord(
+            record_id=new_record_id(),
+            schema_version=1,
+            review_id=review_id,
+            kind=RawKind.WHY_NOTES,
+            payload=encode(notes),
+            saved_at=now,
+        )
+    )
+
+
 def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
     """Check a Draft before sending, run its steps, and save the playbook snapshot."""
 
@@ -635,6 +682,13 @@ def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
                 saved_at=env.clock.now(),
             )
         )
+    save_why_notes(
+        engine.store,
+        review_id,
+        playbook,
+        send_why_notes=engine.settings.send_why_notes,
+        now=env.clock.now(),
+    )
 
 
 def _ask_line(env: CliEnv, key: str, values: dict[str, str | int]) -> str:

@@ -91,6 +91,7 @@ def test_view_has_every_key(tmp_path: Path) -> None:
         "not_covered",
         "not_covered_read",
         "missing",
+        "new_clauses",
         "read_first",
         "banner",
         "practice",

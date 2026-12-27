@@ -371,3 +371,14 @@ def test_an_unexpected_code_on_settings_opens_the_error_page(page: Page, fake: A
     page.click("#key-save")
 
     page.wait_for_url("**/error.html?code=weird")
+
+
+def test_notes_switch_says_what_is_sent(page: Page, fake: Any) -> None:
+    _open(page, fake)
+
+    words = page.locator("label[for='send-notes'] ~ p").inner_text()
+
+    assert words == (
+        "Gives better explanations. Known names are replaced. A note with another name or address "
+        "in it isn't sent, but the check can miss things."
+    )

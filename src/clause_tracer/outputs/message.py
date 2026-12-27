@@ -50,6 +50,7 @@ class AskKind(StrEnum):
     MISSING = "missing"
     UNLOADED_DOCUMENT = "unloaded_document"
     SUGGESTION = "suggestion"
+    NEW_CLAUSE = "new_clause"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -90,15 +91,16 @@ class Message:
 
 
 def _is_listed(item: AskItem) -> bool:
-    """Preferred labels are never listed (Spec 4.7); a suggestion always is."""
+    """Preferred labels are never listed (Spec 4.7); a suggestion or a new clause always is."""
 
-    return item.kind is AskKind.SUGGESTION or item.level is not Level.PREFERRED
+    is_always_listed = item.kind in (AskKind.SUGGESTION, AskKind.NEW_CLAUSE)
+    return is_always_listed or item.level is not Level.PREFERRED
 
 
 def _is_ticked_by_default(item: AskItem) -> bool:
     """Walk-away and unsure labels and unloaded documents are ticked (Spec 4.7)."""
 
-    if item.kind in (AskKind.UNLOADED_DOCUMENT, AskKind.SUGGESTION):
+    if item.kind in (AskKind.UNLOADED_DOCUMENT, AskKind.SUGGESTION, AskKind.NEW_CLAUSE):
         return True
     return item.level in (Level.WALK_AWAY, Level.UNSURE)
 
@@ -114,6 +116,8 @@ def item_key(item: AskItem) -> str:
 
     if item.kind is AskKind.SUGGESTION:
         return f"{item.clause_id}::suggestion"
+    if item.kind is AskKind.NEW_CLAUSE:
+        return f"{item.position_id}::new_clause"
     if item.kind is AskKind.UNLOADED_DOCUMENT:
         return f"{item.position_id}::{item.document}"
     return str(item.position_id)
@@ -187,6 +191,10 @@ def _base_key(item: AskItem, templates: MessageTemplates) -> str:
         if "line.suggestion" not in templates:
             raise ValueError("no line for line.suggestion")
         return "line.suggestion"
+    if item.kind is AskKind.NEW_CLAUSE:
+        if "line.new_clause" not in templates:
+            raise ValueError("no line for line.new_clause")
+        return "line.new_clause"
     if item.kind is AskKind.MISSING and item.preferred_text is not None:
         key = f"line.missing.{item.position_type.value}"
         if key not in templates:

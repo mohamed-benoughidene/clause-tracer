@@ -32,7 +32,7 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
-from clause_tracer.core.user_state import MessageState, NotCoveredRead, Suggestion
+from clause_tracer.core.user_state import MessageState, NewClause, NotCoveredRead, Suggestion
 
 
 class UnrecordedRequest(AssertionError):
@@ -140,6 +140,7 @@ class InMemoryReviewStore:
         self._derived: dict[ReviewId, list[DerivedRecord]] = {}
         self._checks: dict[ReviewId, dict[PositionId, PositionCheck]] = {}
         self._suggestions: dict[ReviewId, dict[ClauseId, Suggestion]] = {}
+        self._new_clauses: dict[ReviewId, dict[PositionId, NewClause]] = {}
         self._messages: dict[ReviewId, MessageState] = {}
         self._record_ids: set[RecordId] = set()
         self._playbooks: dict[PlaybookId, Playbook] = {}
@@ -310,6 +311,29 @@ class InMemoryReviewStore:
         suggestions = self._suggestions.get(review_id, {})
         return tuple(suggestions[clause_id] for clause_id in sorted(suggestions))
 
+    def save_new_clause(self, clause: NewClause) -> None:
+        """Store a new clause, replacing the one for the same review and position."""
+
+        self._check_aware(clause.changed_at)
+        row = self._require_review(clause.review_id)
+        self._new_clauses.setdefault(clause.review_id, {})[clause.position_id] = clause
+        self._rows[clause.review_id] = dataclasses.replace(
+            row, last_change=max(row.last_change, clause.changed_at)
+        )
+
+    def load_new_clauses(self, review_id: ReviewId) -> tuple[NewClause, ...]:
+        """Return the review's new clauses, sorted by position id, or ()."""
+
+        clauses = self._new_clauses.get(review_id, {})
+        return tuple(clauses[position_id] for position_id in sorted(clauses))
+
+    def delete_new_clause(self, review_id: ReviewId, position_id: PositionId) -> None:
+        """Remove that new clause; a missing one or review does nothing (I8)."""
+
+        clauses = self._new_clauses.get(review_id)
+        if clauses is not None:
+            clauses.pop(position_id, None)
+
     def delete_suggestion(self, review_id: ReviewId, clause_id: ClauseId) -> None:
         """Remove that suggestion; a missing one or review does nothing (I8)."""
 
@@ -434,6 +458,7 @@ class InMemoryReviewStore:
             self._record_ids.discard(derived.record_id)
         self._checks.pop(review_id, None)
         self._suggestions.pop(review_id, None)
+        self._new_clauses.pop(review_id, None)
         self._messages.pop(review_id, None)
         self._not_covered.pop(review_id, None)
 

@@ -176,10 +176,25 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
     items = message_items(
         label_items=label_items,
         suggestions=store.load_suggestions(review_id),
+        new_clauses=store.load_new_clauses(review_id),
         clauses=parts.clauses,
         text_of=lambda text: text,
     )
 
+    topics = {str(position.id): position.topic for position in parts.playbook.positions}
+    new_clauses = [
+        {
+            "position_id": str(clause.position_id),
+            "topic": topics.get(str(clause.position_id), ""),
+            "state": clause.state.value,
+            "level": None if clause.level is None else clause.level.value,
+            "text": clause.after.text,
+            "written_by": clause.after.written_by.value,
+            "instruction": None if clause.instruction is None else clause.instruction.text,
+            "flags": [flag.value for flag in clause.flags],
+        }
+        for clause in store.load_new_clauses(review_id)
+    ]
     return {
         "view": {
             "positions": positions,
@@ -192,6 +207,7 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
             "not_covered": not_covered,
             "not_covered_read": store.load_not_covered_read(review_id) is not None,
             "missing": missing,
+            "new_clauses": new_clauses,
             "read_first": {
                 "hidden_text": bool(parts.document.hidden) and not practice,
                 "hidden_count": 0 if practice else len(parts.document.hidden),

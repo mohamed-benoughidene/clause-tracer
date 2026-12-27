@@ -26,7 +26,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `WrittenBy` | `CODE`, `AI`, `USER` |
 | `ReviewStatus` | `DRAFT`, `RUNNING`, `INTERRUPTED`, `FAILED`, `READY_TO_CHECK`, `DONE` |
 | `PrivacyMode` | `ON`, `OFF` |
-| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX`, `WARNING_READ` |
+| `RawKind` | `SOURCE_FILE`, `PASTED_TEXT`, `PARTY_DETAILS`, `CONFIRMED_PLACEHOLDERS`, `PLAYBOOK_SNAPSHOT`, `DETECTOR_FINDINGS`, `PRIVACY_CORRECTION`, `CLAUSE_FIX`, `WARNING_READ`, `WHY_NOTES` (the notes of one run, by position id; empty while the switch is off) |
 | `CheckDecision` | `LOOKS_RIGHT`, `ASK_ABOUT_IT`, `CHANGED`, `DOES_NOT_MATTER` |
 | `KeySource` | `SYSTEM_KEY_STORE`, `PASSPHRASE` |
 | `KeyStoreState` | `READY`, `ABSENT`, `LOCKED` |
@@ -45,7 +45,7 @@ Imported from `clause_tracer.core`, never from a file inside the package (B2).
 | `DrawFailure` | `CLAUSE_MISMATCH`, `SENTENCE_UNKNOWN`, `EMPTY_QUOTE`, `SPAN_OUTSIDE_SENTENCES`, `QUOTE_NOT_FOUND`, `QUOTE_NOT_UNIQUE`, `SPAN_MISMATCH`, `CHAR_MAP_LENGTH`, `GLYPH_MISSING`, `PAGE_UNKNOWN`, `PAGE_MISMATCH`, `BOX_OUTSIDE_PAGE` |
 | `PlaybookProblemCode` | `DUPLICATE_POSITION_ID`, `RULE_TYPE_MISMATCH`, `LIMIT_NEGATIVE`, `PERCENT_OVER_100`, `LIMITS_NOT_STRICTER`, `YES_NO_LEVEL_UNSURE`, `YES_NOT_BETTER`, `MISSING_LEVEL_NOT_NO_LEVEL`, `LEVEL_TEXT_EMPTY`, `LIMIT_NOT_FINITE` |
 | `SuggestionState` | `NOT_RECHECKED`, `CHECKED`, `UNSURE` |
-| `SuggestionFlag` | `EDIT_NOT_APPLIED`, `REFERENCE_DROPPED`, `REFERENCE_UNKNOWN`, `TERM_DROPPED`, `SCAN_FAILED`, `CLAUSES_CHANGED` |
+| `SuggestionFlag` | `EDIT_NOT_APPLIED`, `REFERENCE_DROPPED`, `REFERENCE_UNKNOWN`, `TERM_DROPPED`, `SCAN_FAILED`, `CLAUSES_CHANGED`, `NOT_MISSING` (a new clause whose position the contract now mentions, 12d-M3-T2) |
 | `WarningKind` | `HIDDEN_TEXT`, `UNLOADED_DOCUMENT`, `UNEDITED_STARTER` |
 | `ClauseFixKind` | `JOIN`, `SPLIT`, `MOVE`, `UNDO` |
 
@@ -188,13 +188,14 @@ arguments, with exactly the fields of system design 3.4 in that order (ADR 0005)
 | `PositionCheck` | `review_id: ReviewId, position_id: PositionId, schema_version: int, decision: CheckDecision \| None, your_label: Level \| None, note: Wording \| None, changed_at: datetime` | The user's decision, label and note for one position, kept apart from derived data (section 5.1, Spec 4.4) |
 | `AutoDeletePolicy` | `schema_version: int, days: int, previous_days: int \| None, lowered_at: datetime \| None` | The auto-delete value last applied, and the higher value held for 3 days after a lowering (Spec 9) |
 | `SuggestionLevel` | `position_id: PositionId, level: Level` | The label that a re-check gave one position; information only (Spec 4.6) |
+| `NewClause` | `review_id: ReviewId, position_id: PositionId, schema_version: int, instruction: Wording \| None, after: Wording, level: Level \| None, state: SuggestionState, flags: tuple[SuggestionFlag, ...], changed_at: datetime` | The AI's new clause for one missing position (Spec 4.6, 12d-M3-T2). One for each position. It follows the rules of `Suggestion`: the instruction is the user's, `after` is not code's, an unsure clause has a flag, and a clause not re-checked has no level. `level` is the label that the re-check gave |
 | `Suggestion` | `review_id: ReviewId, clause_id: ClauseId, schema_version: int, instruction: Wording \| None, after: Wording, affected: tuple[PositionId, ...], levels: tuple[SuggestionLevel, ...], state: SuggestionState, flags: tuple[SuggestionFlag, ...], changed_at: datetime` | One AI rewrite of a clause, with the positions it touches. `instruction` is the text as the user typed it; `after` is placeholder text. The text before the rewrite is the clause in the stored document |
 | `MessageState` | `review_id: ReviewId, schema_version: int, ticked: tuple[str, ...], tone: Tone, to_name: str \| None, from_name: str \| None, text: Wording, original: Wording \| None, labels_digest: str, changed_at: datetime` | The message the user keeps: item keys, tone, names and text. `original` is the message built by code before an AI rewrite; `labels_digest` is the SHA-256 of the labels it was built from |
 | `NotCoveredRead` | `review_id: ReviewId, schema_version: int, count: int, changed_at: datetime` | The tick "I've read the N not-covered parts", when the review showed `count` parts. A review with no record has no tick. `count` is 0 or more |
 | `ReportItem` | `position_id: PositionId, topic: str, clause_number: str \| None, level: Level, pencilled: bool, why_by_ai: bool, quote: str \| None, why: str, decision: CheckDecision \| None, your_label: Level \| None, note: Wording \| None` | One labelled position in a report. `decision` is `None` while the position is not checked; `your_label` is set only for a changed decision |
 | `ReportMissing` | `topic: str, why: str, level: Level, decision: CheckDecision \| None` | One position that the contract does not mention; `level` is the label the user sees |
 | `ReportNotCovered` | `clause_type: str, count: int` | The number of clauses of one type that the playbook does not cover |
-| `ReportSuggestion` | `clause_number: str \| None, after: Wording, state: SuggestionState` | One saved suggestion, as the report shows it |
+| `ReportSuggestion` | `clause_number: str \| None, after: Wording, state: SuggestionState, topic: str \| None` | One saved suggestion, as the report shows it; a new clause has `topic` set and no clause number (12d-M3-T4) |
 | `ReportInput` | `review_name: str, playbook_name: str, playbook_as_of: datetime, private_mode: ReportPrivateMode, include_notes: bool, items: tuple[ReportItem, ...], missing: tuple[ReportMissing, ...], not_covered: tuple[ReportNotCovered, ...], suggestions: tuple[ReportSuggestion, ...]` | Everything one report needs, in the order of the playbook. `playbook_as_of` must be timezone-aware |
 | `ReportMark` | `position_id: PositionId, start: int, end: int` | One highlighted quote of the full report: a span of `contract_text`. Needs `0 <= start < end` |
 | `FullReportInput` | `summary: ReportInput, contract_text: str, marks: tuple[ReportMark, ...]` | The summary and the whole contract with its highlights (Spec 4.7, Full contract) |

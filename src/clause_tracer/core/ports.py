@@ -11,7 +11,7 @@ from typing import Protocol
 from clause_tracer.core.ai import AiRecord, AiReply, AiRequest
 from clause_tracer.core.customer import Customer
 from clause_tracer.core.enums import PrivacyMode, RawKind, ReviewStatus
-from clause_tracer.core.ids import ClauseId, CustomerId, PlaybookId, ReviewId
+from clause_tracer.core.ids import ClauseId, CustomerId, PlaybookId, PositionId, ReviewId
 from clause_tracer.core.placeholders import PiiSuggestion
 from clause_tracer.core.playbook import Playbook
 from clause_tracer.core.store_records import (
@@ -21,7 +21,7 @@ from clause_tracer.core.store_records import (
     RawRecord,
     ReviewRow,
 )
-from clause_tracer.core.user_state import MessageState, NotCoveredRead, Suggestion
+from clause_tracer.core.user_state import MessageState, NewClause, NotCoveredRead, Suggestion
 
 # Returns True once the user has cancelled.
 CancelCheck = Callable[[], bool]
@@ -270,6 +270,40 @@ class ReviewStore(Protocol):
         Output: the suggestions, sorted by clause id, or ().
         Raises: None.
         Side effects: None.
+        """
+        ...
+
+    def save_new_clause(self, clause: NewClause) -> None:
+        """Store the AI's new clause for one missing position.
+
+        Input: the new clause.
+        Output: None.
+        Raises: ValueError("datetime must be timezone-aware") for a naive
+            changed_at, checked first, and nothing is stored;
+            ReviewNotFoundError when the review has no row.
+        Side effects: replaces the stored clause of the same review and position,
+            and sets last_change to the later of its old value and changed_at.
+        """
+        ...
+
+    def load_new_clauses(self, review_id: ReviewId) -> tuple[NewClause, ...]:
+        """Load one review's new clauses.
+
+        Input: the review id.
+        Output: the new clauses, sorted by position id, or ().
+        Raises: None.
+        Side effects: None.
+        """
+        ...
+
+    def delete_new_clause(self, review_id: ReviewId, position_id: PositionId) -> None:
+        """Remove one new clause.
+
+        Input: the review id and the position id.
+        Output: None.
+        Raises: None.
+        Side effects: the clause is removed; a missing clause or review does
+            nothing (I8). last_change does not change.
         """
         ...
 

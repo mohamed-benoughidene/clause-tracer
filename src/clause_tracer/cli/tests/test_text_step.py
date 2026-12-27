@@ -30,6 +30,8 @@ from clause_tracer.core import (
     NothingFound,
     NumberRule,
     PanelPart,
+    PiiSource,
+    PiiSuggestion,
     PlaceholderEntity,
     PlaceholderKind,
     PlaceholderText,
@@ -538,3 +540,172 @@ def test_text_step_writes_this_clause_for_an_unnumbered_clause_without_heading()
     ]
     assert any("this clause" in text for text in texts)
     assert all("headed" not in text for text in texts)
+
+
+NOTE = "The thirty day term protects our cash flow."
+
+
+def _run_noted(
+    outputs: Mapping[str, object],
+    replies: Mapping[str, Sequence[str]],
+    playbook: Playbook,
+    *,
+    notes: Mapping[str, str] | None,
+    detector: FakePiiDetector | None = None,
+) -> tuple[tuple[PositionPanel, ...], RecordingCaller]:
+    """Run the text step with the notes of one run, as Send and Re-run save them."""
+
+    caller = RecordingCaller(replies)
+    raw: dict[RawKind, tuple[bytes, ...]] = {RawKind.PLAYBOOK_SNAPSHOT: (encode(playbook),)}
+    if notes is not None:
+        raw[RawKind.WHY_NOTES] = (encode(dict(notes)),)
+    result = text_step(detector=detector or FakePiiDetector({})).run(
+        StepCall(
+            review_id=REVIEW,
+            raw=raw,
+            outputs=outputs,
+            ai=caller,
+            cancel=never_cancelled,
+            settings=CallSettings(model="m1", privacy_mode=PrivacyMode.ON),
+        )
+    )
+    assert isinstance(result, tuple)
+    return result, caller
+
+
+def _sent_text(caller: RecordingCaller) -> str:
+    return "\n".join(message.text for request in caller.requests for message in request.messages)
+
+
+def _words_case(words: Position, number: Position) -> dict[str, object]:
+    return _common(
+        _document(),
+        _matches(
+            {
+                "p1": MatchFound(position_id=words.id, clause_ids=(ClauseId("c1"),)),
+                "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
+            }
+        ),
+        _extraction(_vague_value(number)),
+        _judged(words),
+    )
+
+
+def test_no_notes_sends_words_text_v1_with_no_note() -> None:
+    words, number = _words_position(), _number_position()
+    replies = {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]}
+    _, caller = _run_noted(
+        _words_case(words, number), replies, _playbook(words, number), notes=None
+    )
+    assert [request.prompt_id for request in caller.requests] == ["words_text_v1"]
+    assert NOTE not in _sent_text(caller)
+
+
+def test_a_switch_off_run_with_an_empty_map_sends_what_v1_sends() -> None:
+    words, number = _words_position(), _number_position()
+    replies = {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]}
+    _, without = _run_noted(
+        _words_case(words, number), replies, _playbook(words, number), notes=None
+    )
+    _, empty = _run_noted(_words_case(words, number), replies, _playbook(words, number), notes={})
+    assert [request.messages for request in empty.requests] == [
+        request.messages for request in without.requests
+    ]
+
+
+def test_a_note_goes_only_to_the_reason_request_as_words_text_v2() -> None:
+    words, number = _words_position(), _number_position()
+    replies = {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]}
+    _, caller = _run_noted(
+        _words_case(words, number),
+        replies,
+        _playbook(words, number),
+        notes={"p1": NOTE, "p2": NOTE},
+    )
+    prompts = {request.prompt_id: request for request in caller.requests}
+    assert set(prompts) == {"words_text_v2"}
+    assert NOTE in "\n".join(message.text for message in prompts["words_text_v2"].messages)
+
+
+def test_a_known_name_in_a_note_goes_as_its_placeholder() -> None:
+    words = _words_position()
+    playbook = _playbook(words, _number_position())
+    note = "Jane Smith wants the thirty day term."
+    _, caller = _run_noted(
+        _name_case(words),
+        {"words_text": [WORDS_REPLY]},
+        playbook,
+        notes={"p1": note},
+    )
+    sent = _sent_text(caller)
+    token = replace_known_names("Jane Smith", (_name_entity(),), NAME_TEXT).text
+    assert "Jane Smith" not in sent
+    assert "wants the thirty day term" in sent
+    assert token in sent
+    assert [request.prompt_id for request in caller.requests if "words" in request.step] == [
+        "words_text_v2"
+    ]
+
+
+def test_a_note_with_a_new_personal_item_is_not_sent() -> None:
+    words, number = _words_position(), _number_position()
+    item = PiiSuggestion(
+        span=Span(start=0, end=len("Mr Brown")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    note = "Mr Brown wants the thirty day term."
+    _, caller = _run_noted(
+        _words_case(words, number),
+        {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]},
+        _playbook(words, number),
+        notes={"p1": note},
+        detector=FakePiiDetector({note: (item,)}),
+    )
+    assert "Mr Brown" not in _sent_text(caller)
+    assert note not in _sent_text(caller)
+    assert [request.prompt_id for request in caller.requests] == ["words_text_v1"]
+
+
+def test_a_vague_value_gets_no_note() -> None:
+    words, number = _words_position(), _number_position()
+    vague = _common(
+        _document(),
+        _matches(
+            {
+                "p1": NothingFound(position_id=words.id, searches=("position_pass",)),
+                "p2": MatchFound(position_id=number.id, clause_ids=(ClauseId("c1"),)),
+            }
+        ),
+        _extraction(
+            dataclasses.replace(
+                _vague_value(number),
+                evidence=Evidence(
+                    clause_id=ClauseId("c1"),
+                    sentence_ids=(SentenceId("c1.s1"),),
+                    quote=WHOLE,
+                    placed=True,
+                ),
+            )
+        ),
+        JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
+    )
+    _, caller = _run_noted(
+        vague,
+        {"vague_text": [VAGUE_REPLY]},
+        _playbook(words, number),
+        notes={"p2": NOTE},
+    )
+    assert [request.prompt_id for request in caller.requests] == ["vague_text_v1"]
+    assert NOTE not in _sent_text(caller)
+
+
+def test_labels_are_equal_with_and_without_notes() -> None:
+    words, number = _words_position(), _number_position()
+    replies = {"words_text": [WORDS_REPLY], "vague_text": [VAGUE_REPLY]}
+    playbook = _playbook(words, number)
+    without, _ = _run_noted(_words_case(words, number), replies, playbook, notes=None)
+    with_notes, _ = _run_noted(
+        _words_case(words, number), replies, playbook, notes={"p1": NOTE, "p2": NOTE}
+    )
+    assert with_notes == without
