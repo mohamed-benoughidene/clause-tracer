@@ -129,6 +129,8 @@
     byId("message-text").value = shown;
     byId("both-message").textContent = shown;
     state.shownText = shown;
+    // The line says there are no placeholders, so it shows only when code finds none.
+    byId("no-placeholders").hidden = shown.includes("\u27e6");
     for (const button of document.querySelectorAll("[data-tone]")) {
       button.setAttribute("aria-pressed", String(button.dataset.tone === state.tone));
     }

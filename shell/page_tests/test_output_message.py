@@ -269,3 +269,25 @@ def test_text_blur_without_a_change_sends_nothing(page: Page, fake: Any, pages_r
     page.wait_for_timeout(200)
 
     assert _count(page, "edit_message") == before
+
+
+NO_PLACEHOLDERS = "#no-placeholders"
+
+
+def test_the_no_placeholders_line_shows_when_the_text_has_none(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open(page, fake, pages_root)
+
+    assert page.locator(NO_PLACEHOLDERS).is_visible()
+
+
+def test_the_no_placeholders_line_hides_when_a_placeholder_is_left(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """The line promises no placeholders, so code hides it when one is in the text (S12D-M4-T6)."""
+    table = {"restore_text": {"texts": ["Hi \u27e6P1\u27e7,\n\nPlease check these points."]}}
+    _open(page, fake, pages_root, table)
+
+    assert page.input_value("#message-text") == "Hi \u27e6P1\u27e7,\n\nPlease check these points."
+    assert page.locator(NO_PLACEHOLDERS).is_hidden()
