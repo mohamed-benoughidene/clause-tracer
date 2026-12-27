@@ -209,6 +209,24 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** all jobs passed and the signature is checked.
   - **Rules:** ADR 0014.
   - **Depends on:** S12D-M4-T2
+- [ ] **S12D-M4-T5: the faults that the paid test found, in the engine**
+  - **Build:** the first run of T2 (27 Dec 2026) sent, stopped, resumed and wrote well, but it did not pass: no note was sent, and these faults showed. They are corrected before the second run.
+    1. **One rule for words that the contract already sends.** A company name or a company finding is left as typed when the same words, in the same case and as whole words, still stand in the placeholder text of the contract: the AI has them already. It holds in `hide_names` (the short form "Agreement" of a title that was found as a company turned "this Agreement" into "this Development Services Agreement") and in `gate_text` (the role "Agency" was asked about as a new personal detail). People, addresses, ids and e-mails keep today's rule. The contract's own `find` step does not change.
+    2. **A new clause is stored in the words that the user reads.** A confirmed item is put back before the save, as for a suggestion. Only the request holds the placeholder. The same in a Re-run.
+    3. **Who wrote it.** `edit_new_clause` with the text of the pending AI clause keeps `WrittenBy.AI`, as `edit_suggestion` does.
+    4. **Regenerate asks again.** The writing call of `rewrite`, `new_clause` and `message_rewrite` does not reuse a finished call when the user asks. The calls of a re-check, a Resume and a Re-run still reuse them. Confirm on a wording that is already there asks for no new wording.
+    5. **The message rewrite knows the new clauses.** Today it drops the line of a new clause without a word, and "Use it" then loses it.
+    6. **The rewritten message keeps its lines.** A new prompt version asks for it. A reply with fewer than half of the lines gets the one retry, and is accepted on the last try.
+  - **Files:** `cli/names.py`, `cli/rewrite_gate.py`, `cli/new_clause.py`, `cli/runner.py`, `cli/rewrite.py`, `cli/message_rewrite.py`, `cli/serve/handlers_write.py`, `writing/`, `privacy/known_names.py`, their READMEs.
+  - **Tests first:** one for each point, and one journey through the real engine and the real pages: AI clause with a finding, Confirm, Use, reload, Output, Rewrite with AI, report. No `⟦` anywhere that the user reads, the AI mark is kept, the level shows, and the clause line is in the request of the message.
+  - **Rules:** ADR 0011, ADR 0016; Constitution D8, T11.
+  - **Depends on:** S12D-M4-T2 (first run)
+- [ ] **S12D-M4-T6: the faults that the paid test found, in the window**
+  - **Build:** text can be selected in the real window (`text_select`), so dragging across words works on the privacy page. "Output" shows for every review that is ready to check or done, because its page has the warning for unchecked labels. The dialog of a new clause shows its level. "Next unchecked" goes to the next label also when the answers are slow. Home shows Interrupted after a cancel. The line "Contains your wording only, no placeholders." shows only when code finds none in the text. Look: "Before" starts at the top of its card and keeps its lines, "After" takes the full width when there is no "Before", and the title of a point stays above its saved clause.
+  - **Files:** `shell/clause_tracer_shell/window.py`, `shell/pages/`, `shell/page_tests/`, `shell/window_tests/`, the prototype, `docs/ux-copy.md`.
+  - **Tests first:** one for each point; "Next unchecked" with held answers, seen red before the fix; the selection in the real window on GitHub.
+  - **Rules:** Constitution T5, T6.
+  - **Depends on:** S12D-M4-T2 (first run)
 - [ ] **S12D-M4-T4: close the stage**
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".
