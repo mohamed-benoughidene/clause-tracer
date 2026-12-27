@@ -1,4 +1,4 @@
-"""The engine in a child process with scripted AI answers, for the journey tests (Part C).
+"""The engine in a child process with scripted AI answers, for the journey tests (S12D-M4-T7).
 
 Input:   a temporary folder, and a JSON file of scripted answers: {step: [reply text, ...]}.
 Output:  the exit code of the session.
@@ -6,12 +6,13 @@ Effects: runs the real `serve` over the standard streams. Every AI request is ap
          `ai-requests.jsonl` in the folder before it is answered.
 
 This is a test helper. Nothing in the app imports it, and the app gains no way to script
-or to send. A step with a scripted list gets its next answer; every other step gets the
-saved reply with the same request hash, as with `--saved-replies`.
+or to send. A saved reply with the same request hash comes first. Only when there is none,
+a scripted step gets its next answer; when none is left, the call fails with the step name.
 """
 
 import dataclasses
 import json
+import re
 import sys
 import threading
 from pathlib import Path
@@ -61,6 +62,30 @@ class NamesDetector:
         return tuple(found)
 
 
+INSTRUCTION_PLACEHOLDER = "{{instruction_placeholder}}"
+PLACEHOLDER_IN_TEXT = re.compile(r"\u27e6[^\u27e7]*\u27e7")
+
+
+def _with_placeholder(reply: AiReply, request: AiRequest) -> AiReply:
+    """Put the placeholder of the user's instruction where a scripted reply names it.
+
+    A scripted reply may hold `{{instruction_placeholder}}`. It is replaced by the first
+    placeholder of the instruction line of this request, so the reply copies what the
+    request holds, and never a name.
+    """
+
+    if INSTRUCTION_PLACEHOLDER not in reply.text:
+        return reply
+    body = json.loads(canonical_json_bytes(request))
+    texts = [message["text"] for message in body["messages"]]
+    instruction = "\n".join(texts).split("Instruction from the user: ", 1)[-1]
+    found = PLACEHOLDER_IN_TEXT.search(instruction)
+    if found is None:
+        raise AssertionError("the instruction holds no placeholder to copy")
+    text = reply.text.replace(INSTRUCTION_PLACEHOLDER, found.group(0))
+    return dataclasses.replace(reply, text=text, raw_body=text.encode("utf-8"))
+
+
 class ScriptingClient:
     """An AI client: scripted steps get their next answer, the rest replay the saved replies."""
 
@@ -74,12 +99,17 @@ class ScriptingClient:
     def complete(self, request: AiRequest) -> AiReply:
         with self._lock:
             self._record(request)
+            return self._answer(request)
+
+    def _answer(self, request: AiRequest) -> AiReply:
+        # A saved reply with the same request hash comes first. Only when there is none,
+        # a scripted step gets its next scripted answer. Otherwise the request fails.
+        try:
+            return self._replay.complete(request)
+        except UnrecordedRequest:
             if request.step in self._scripted_steps:
-                return self._scripted.complete(request)
-            try:
-                return self._replay.complete(request)
-            except UnrecordedRequest:
-                raise NetworkUnavailableError({"step": request.step}) from None
+                return _with_placeholder(self._scripted.complete(request), request)
+            raise NetworkUnavailableError({"step": request.step}) from None
 
     def _record(self, request: AiRequest) -> None:
         line = {
