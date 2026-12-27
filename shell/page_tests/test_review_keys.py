@@ -192,6 +192,7 @@ def test_digit_one_says_looks_right_on_a_walk_away(page: Page, fake: Any, pages_
     page.keyboard.press("1")
 
     page.wait_for_timeout(200)
+    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "looks_right"
@@ -218,6 +219,7 @@ def test_digit_three_says_does_not_matter_on_an_unsure(
     page.keyboard.press("3")
 
     page.wait_for_timeout(200)
+    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "does_not_matter"
