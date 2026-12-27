@@ -69,6 +69,23 @@ DELAY_KEY = "__delay_ms"
 PLACEHOLDER_IN_TEXT = re.compile(r"\u27e6[^\u27e7]*\u27e7")
 
 
+REWORDED_MESSAGE = "{{reworded_message}}"
+
+
+def _reworded_message(request: AiRequest) -> str:
+    """The message of the request, reworded in one place and with every line kept.
+
+    The message is the text between `<<<MESSAGE` and `MESSAGE>>>` in the user's note. The
+    reply changes one sentence and keeps each line, each placeholder and each marker.
+    """
+
+    body = json.loads(canonical_json_bytes(request))
+    text = "\n".join(message["text"] for message in body["messages"])
+    message = text.split("<<<MESSAGE\n", 1)[1].split("\nMESSAGE>>>", 1)[0]
+    reworded = message.replace("Before I sign,", "Before I sign the contract,")
+    return json.dumps({"message": reworded}, ensure_ascii=False)
+
+
 def _with_placeholder(reply: AiReply, request: AiRequest) -> AiReply:
     """Put the placeholder of the user's instruction where a scripted reply names it.
 
@@ -77,6 +94,9 @@ def _with_placeholder(reply: AiReply, request: AiRequest) -> AiReply:
     request holds, and never a name.
     """
 
+    if reply.text == REWORDED_MESSAGE:
+        text = _reworded_message(request)
+        return dataclasses.replace(reply, text=text, raw_body=text.encode("utf-8"))
     if INSTRUCTION_PLACEHOLDER not in reply.text:
         return reply
     body = json.loads(canonical_json_bytes(request))

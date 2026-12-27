@@ -116,7 +116,7 @@ def _cancel_and_resume(
         review_id = _create_review(client, contract)
         page.goto((pages / "running.html").as_uri() + "?review=" + review_id + "&after=0")
         page.wait_for_selector("#stage-list li.done")
-        check_step(page, errors, "running, a step is done", corpus)
+        check_step(page, errors, "running, a step is done", corpus, folder)
         page.click('[data-act="cancel"]')
         page.wait_for_selector("#cancel-review[open]")
         page.click('#cancel-review [data-act="cancel-ok"]')
@@ -130,13 +130,13 @@ def _cancel_and_resume(
             "?.textContent.trim() === 'Interrupted'",
             arg=review_id,
         )
-        check_step(page, errors, "Home says Interrupted", corpus)
+        check_step(page, errors, "Home says Interrupted", corpus, folder)
 
         row.locator('[data-act="resume"]').click()
         page.wait_for_url("**/review.html?review=*", timeout=JOURNEY_MS)
         page.wait_for_selector("#list-walk li")
         everything = _progress(page)
-        check_step(page, errors, "after Resume, ready", corpus)
+        check_step(page, errors, "after Resume, ready", corpus, folder)
         _no_repeat(folder)
         return folder, review_id, first, everything[len(first) :]
     finally:

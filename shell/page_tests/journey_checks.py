@@ -11,6 +11,7 @@ title inside the window (or in a box that scrolls), with no text cut by its box.
 """
 
 import re
+from pathlib import Path
 from typing import Any
 
 from playwright.sync_api import Page
@@ -74,9 +75,35 @@ def _layout_problems(page: Page) -> list[str]:
     return [str(item) for item in found]
 
 
-def check_step(page: Page, errors: list[str], step: str, corpus: str) -> None:
+# The names that the journeys confirm. A confirmed name is never in the engine's log.
+CONFIRMED_NAMES: tuple[str, ...] = ("Ada Byron",)
+# The contract sentences that the log must not hold are at least this long.
+MIN_SENTENCE = 30
+
+
+def _engine_log(folder: Path) -> str:
+    """The text of every log file that the engine wrote in the test folder."""
+    logs = sorted((folder / "data" / "logs").glob("*.log")) if (folder / "data").exists() else []
+    return "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in logs)
+
+
+def _log_problems(folder: Path) -> list[str]:
+    """What the log of the engine holds that it must not: a sentence of the contract, a confirmed
+    name or a key. The contract is the file that the test wrote beside the engine folder."""
+    log = _engine_log(folder)
+    contract = (folder.parent / "contract.txt").read_text(encoding="utf-8")
+    sentences = [part.strip() for part in re.split(r"[.\n]", contract)]
+    found = [part for part in sentences if len(part) >= MIN_SENTENCE and part in log]
+    found += [name for name in CONFIRMED_NAMES if name in log]
+    if "sk-or-v1-" in log:
+        found.append("a key")
+    return [item[:60] for item in found]
+
+
+def check_step(page: Page, errors: list[str], step: str, corpus: str, folder: Path) -> None:
     """Run the common check of one step, at each test size, and leave the page at the first."""
 
+    assert not _log_problems(folder), f"{step}: the engine log holds private text"
     text = _shown_text(page)
     assert MARK not in text, f"{step}: a placeholder mark shows to the user"
     assert not errors, f"{step}: a console or page error: {errors}"

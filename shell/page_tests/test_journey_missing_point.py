@@ -16,6 +16,7 @@ Effects: starts the real engine in a child process, with no network and no key.
 import json
 import shutil
 import sys
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ sys.path.insert(0, str(HERE))
 
 from journey_checks import check_step  # noqa: E402
 from real_api import install_scripted  # noqa: E402
+from scripted_child import REWORDED_MESSAGE  # noqa: E402
 
 PAGES = HERE.parent / "pages"
 JOURNEY_MS = 60_000
@@ -63,6 +65,35 @@ def _run_review(client: Any, contract: Path) -> str:
     raise AssertionError("the review did not become ready")
 
 
+TITLE_ABOVE = """() => {
+  const card = document.querySelector('#tab-missing .new-clause');
+  if (!card) return null;
+  const root = card.closest('li') || card.parentElement;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (card.contains(node) || !node.textContent.includes('Late payment fee exists')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return { titleBottom: range.getBoundingClientRect().bottom,
+             cardTop: card.getBoundingClientRect().top };
+  }
+  return null;
+}"""
+
+
+def _title_above_card(page: Page) -> dict[str, float] | None:
+    found: Any = page.evaluate(TITLE_ABOVE)
+    return None if found is None else {key: float(value) for key, value in found.items()}
+
+
+def _wait_for_pdf(path: Path) -> None:
+    for _ in range(100):
+        if path.exists() and path.read_bytes().startswith(b"%PDF"):
+            return
+        time.sleep(0.2)
+    raise AssertionError("the report PDF was not written")
+
+
 def _requests(folder: Path) -> list[dict[str, Any]]:
     log = folder / "ai-requests.jsonl"
     if not log.exists():
@@ -87,6 +118,7 @@ def test_missing_point_to_use_and_reload(page: Page, tmp_path: Path, hold_ms: in
         "new_clause": [NEW_CLAUSE, NEW_CLAUSE],
         "extract": [NO_VALUES, NO_VALUES],
         "judge": [NO_ITEMS, NO_ITEMS],
+        "message_rewrite": [REWORDED_MESSAGE, REWORDED_MESSAGE],
     }
     client = install_scripted(
         page, folder, contract, tmp_path / "report.pdf", script, hold_ms=hold_ms, names=(NAME,)
@@ -103,7 +135,7 @@ def test_missing_point_to_use_and_reload(page: Page, tmp_path: Path, hold_ms: in
         corpus = _corpus(client, review_id, contract)
         page.goto((pages / "review.html").as_uri() + "?review=" + review_id)
         page.wait_for_selector("#list-walk li")
-        check_step(page, errors, "open the review", corpus)
+        check_step(page, errors, "open the review", corpus, folder)
 
         page.click("#tab-button-missing")
         page.click("#tab-missing .add-clause >> nth=0")
@@ -113,11 +145,11 @@ def test_missing_point_to_use_and_reload(page: Page, tmp_path: Path, hold_ms: in
         page.wait_for_selector("#rewrite-new:not([hidden])")
         sent = [one for one in _requests(folder) if one["step"] == "new_clause"]
         assert sent == [], "a new-clause request was sent before the name was confirmed"
-        check_step(page, errors, "name asks to be confirmed", corpus)
+        check_step(page, errors, "name asks to be confirmed", corpus, folder)
 
         page.click("#rewrite-confirm")
         page.wait_for_selector("#rewrite-use:not([hidden])")
-        check_step(page, errors, "after Confirm", corpus)
+        check_step(page, errors, "after Confirm", corpus, folder)
 
         page.click("#rewrite-use")
         page.wait_for_selector("#rewrite[open]", state="detached")
@@ -126,7 +158,56 @@ def test_missing_point_to_use_and_reload(page: Page, tmp_path: Path, hold_ms: in
         page.click("#tab-button-missing")
         page.wait_for_selector("#tab-missing .new-clause")
         assert NAME in page.inner_text("#tab-missing .new-clause"), "the confirmed name is lost"
-        check_step(page, errors, "after Use and reload", corpus)
+        check_step(page, errors, "after Use and reload", corpus, folder)
+
+        title = _title_above_card(page)
+        assert title is not None, "the point's title is not found above its clause"
+        assert title["titleBottom"] <= title["cardTop"] + 1, "the title is under its clause card"
+        check_step(page, errors, "title above the clause card", corpus, folder)
+
+        page.click("#output-button")
+        page.wait_for_url("**/output.html?review=*", timeout=JOURNEY_MS)
+        page.wait_for_function(
+            "() => document.getElementById('message-text').value.includes('Ada Byron')"
+        )
+        before = page.input_value("#message-text")
+        check_step(page, errors, "Output: message with the clause line", corpus, folder)
+
+        page.click("#rewrite-ai")
+        page.wait_for_selector("#rewrite-new:not([hidden])")
+        check_step(page, errors, "Output: rewrite asks to confirm the name", corpus, folder)
+        page.click("#rewrite-confirm")
+        page.wait_for_selector("#rewrite-use:not([hidden])")
+        after_text = page.inner_text("#rewrite-after")
+        assert NAME in after_text, "the confirmed name is not restored in the result"
+        assert "Before I sign the contract," in after_text, "the AI wording is not shown"
+        assert len(after_text.split("\n")) == len(before.split("\n")), "lines were joined"
+        check_step(page, errors, "Output: rewrite result", corpus, folder)
+
+        page.click("#rewrite-use")
+        page.wait_for_selector("#rewrite-ai-dialog", state="hidden")
+        page.reload()
+        page.wait_for_function(
+            "() => document.getElementById('message-text').value"
+            ".includes('Before I sign the contract,')"
+        )
+        shown = page.inner_text("body")
+        assert "Labels changed" not in shown, "the page says the labels changed"
+        assert "Regenerate to use the new labels" not in shown
+        check_step(page, errors, "Output: after Use and reload", corpus, folder)
+
+        page.click("#tab-report")
+        page.click("#save-pdf")
+        # Some labels are not checked yet, so the page asks once. The answer is "Continue anyway".
+        for _ in range(100):
+            if page.locator("#unchecked-dialog[open]").count():
+                page.click("#unchecked-continue")
+                break
+            if (tmp_path / "report.pdf").exists():
+                break
+            page.wait_for_timeout(200)
+        _wait_for_pdf(tmp_path / "report.pdf")
+        check_step(page, errors, "report made", corpus, folder)
 
         for request in _requests(folder):
             assert NAME not in json.dumps(request["request"], ensure_ascii=False), (

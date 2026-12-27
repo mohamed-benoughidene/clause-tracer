@@ -102,44 +102,44 @@ def test_rewrite_regenerate_use_and_typed(page: Page, tmp_path: Path, hold_ms: i
         )
         page.goto((pages / "review.html").as_uri() + "?review=" + review_id)
         page.wait_for_selector("#list-walk li")
-        check_step(page, errors, "open the review", corpus)
+        check_step(page, errors, "open the review", corpus, folder)
 
         _open_rewrite(page)
-        check_step(page, errors, "rewrite dialog open", corpus)
+        check_step(page, errors, "rewrite dialog open", corpus, folder)
 
         page.click("#rewrite-run")
         page.wait_for_selector("#rewrite-use:not([hidden])")
         assert "Invoices will be paid in full" in page.inner_text("#rw-after")
         assert page.is_visible("#rw-ai-line"), "the AI wording line is not shown"
         assert page.inner_text("#rewrite-run") == "Regenerate", "the button does not say Regenerate"
-        check_step(page, errors, "first AI wording", corpus)
+        check_step(page, errors, "first AI wording", corpus, folder)
 
         page.click("#rewrite-run")
         page.wait_for_function(
             "() => document.getElementById('rw-after').textContent.includes('promptly')"
         )
         assert _rewrite_calls(folder) == 2, "Regenerate did not ask the AI again"
-        check_step(page, errors, "regenerated wording", corpus)
+        check_step(page, errors, "regenerated wording", corpus, folder)
 
         page.click("#rewrite-use")
         page.wait_for_selector("#rewrite[open]", state="detached")
         _open_suggestions(page)
         _wait_listed(page, "promptly")
         assert "Written with AI" in page.inner_text("#sug-list")
-        check_step(page, errors, "suggestion listed after Use", corpus)
+        check_step(page, errors, "suggestion listed after Use", corpus, folder)
         _close_suggestions(page)
 
         page.reload()
         page.wait_for_selector("#list-walk li")
         _open_suggestions(page)
         _wait_listed(page, "promptly")
-        check_step(page, errors, "after reload", corpus)
+        check_step(page, errors, "after reload", corpus, folder)
 
         page.click("#sug-list .sug-card button.remove")
         page.wait_for_selector("#remove-sug[open]")
         page.click("#remove-sug-yes")
         page.wait_for_selector("#sug-list .sug-card", state="detached")
-        check_step(page, errors, "suggestion removed", corpus)
+        check_step(page, errors, "suggestion removed", corpus, folder)
         _close_suggestions(page)
 
         _open_rewrite(page)
@@ -150,7 +150,7 @@ def test_rewrite_regenerate_use_and_typed(page: Page, tmp_path: Path, hold_ms: i
         _open_suggestions(page)
         _wait_listed(page, TYPED)
         assert "Written by you" in page.inner_text("#sug-list")
-        check_step(page, errors, "typed wording kept", corpus)
+        check_step(page, errors, "typed wording kept", corpus, folder)
         _close_suggestions(page)
 
         assert _rewrite_calls(folder) == 2, "a typed wording asked the AI"
