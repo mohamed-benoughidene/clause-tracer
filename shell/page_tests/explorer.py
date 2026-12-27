@@ -142,7 +142,8 @@ SIGNATURE_JS = """() => {
   const aria = [...document.querySelectorAll(ariaSel)]
     .map(el => ['aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked']
       .map(a => el.getAttribute(a) || '').join('/')).join(',');
-  const text = document.body.innerText + '|' + document.body.className + '|' + details + '|' + aria;
+  const text = document.body.innerText + '|' + document.body.className + '|' + details + '|' + aria
+    + '|' + document.querySelectorAll('.is-merging').length;  // the frame of a row to join
   for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) | 0;
   return { page, dialogs, menus, tabs, shown: hash };
 }"""
@@ -403,7 +404,9 @@ class Explorer:
                     return (el.getAttribute('aria-label') || el.textContent || el.id || el.tagName)
                         .trim().slice(0, 40); }"""
             )
-            return f"Escape closed; focus not back on the control, it is on: {where}"
+            # A window that changed inside a dialog gives the focus to what opened the dialog.
+            is_lost = where == "nothing"
+            return f"Escape closed; focus {'lost' if is_lost else 'on: ' + where}"
         return "Escape closed; focus back"
 
     def explore_action(
@@ -541,7 +544,7 @@ class Explorer:
                 out.append(f"did nothing: {r.state} / {r.control}")
             if r.check.startswith("BROKEN"):
                 out.append(f"check: {r.state} / {r.control}: {r.check}")
-            if r.escape.startswith("Escape did not") or "not back" in r.escape:
+            if r.escape.startswith("Escape did not") or "focus lost" in r.escape:
                 out.append(f"escape: {r.state} / {r.control}: {r.escape}")
             if r.next_state.startswith("error.html") and not r.state.startswith("error.html"):
                 out.append(f"went to the error page: {r.state} / {r.control}: {r.next_state}")

@@ -1,10 +1,8 @@
 # Clicks every control of the app, one job per start page (S12D-M4-T7). Long, so it is not a pull
-# request check: start it by hand, or push to the branch below while the explorer is being built.
+# request check: start it by hand.
 name: explore
 on:
   workflow_dispatch:
-  push:
-    branches: [test/explore-every-screen]
 permissions:
   contents: read
 jobs:
