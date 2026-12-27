@@ -41,12 +41,14 @@ LAYOUT_SCRIPT = """() => {
   const problems = [];
   for (const el of document.querySelectorAll('button, .btn, h1, h2, h3, label, .title')) {
     if (!shown(el)) continue;
-    const name = el.textContent.trim().slice(0, 48);
+    const name = el.textContent.trim().slice(0, 48) || el.outerHTML.slice(0, 80);
     const r = el.getBoundingClientRect();
     const across = r.left >= -1 && r.right <= vw + 1;
     const down = r.top >= -1 && r.bottom <= vh + 1;
     const pageScrolls = document.scrollingElement.scrollHeight > vh + 1;
-    if (!across && !scrolls(el)) problems.push('outside the window: ' + name);
+    if (!across && !scrolls(el)) {
+      problems.push('outside the window: ' + name);
+    }
     if (!down && !pageScrolls && !scrolls(el)) problems.push('below the window: ' + name);
     const s = getComputedStyle(el);
     const cut = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
@@ -100,7 +102,14 @@ def _log_problems(folder: Path) -> list[str]:
     return [item[:60] for item in found]
 
 
-def check_step(page: Page, errors: list[str], step: str, corpus: str, folder: Path) -> None:
+def check_step(
+    page: Page,
+    errors: list[str],
+    step: str,
+    corpus: str,
+    folder: Path,
+    sizes: tuple[tuple[int, int], ...] = SIZES,
+) -> None:
     """Run the common check of one step, at each test size, and leave the page at the first."""
 
     assert not _log_problems(folder), f"{step}: the engine log holds private text"
@@ -112,7 +121,7 @@ def check_step(page: Page, errors: list[str], step: str, corpus: str, folder: Pa
         assert shown in corpus, (
             f"{step}: a money amount {number} is not in the contract or playbook"
         )
-    for width, height in SIZES:
+    for width, height in sizes:
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_timeout(50)
         problems = [item for item in _layout_problems(page) if item not in ALLOWED_ELLIPSIS]
