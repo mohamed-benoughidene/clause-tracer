@@ -552,3 +552,39 @@ def test_the_dialog_of_a_new_clause_shows_its_level(
     page.wait_for_selector("#rewrite-use:not([hidden])")
 
     assert page.inner_text("#rw-levels") == "Position 1: Preferred"
+
+
+def test_without_a_before_side_the_after_card_takes_the_full_width(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open_missing(page, fake, pages_root)
+    _add(page)
+
+    widths = page.evaluate(
+        """() => {
+            const after = document.getElementById('rw-after').parentElement;
+            const grid = after.parentElement;
+            return [after.getBoundingClientRect().width, grid.getBoundingClientRect().width];
+        }"""
+    )
+    assert widths[0] >= widths[1] - 1, widths
+
+
+def test_a_missing_point_keeps_its_title_above_its_saved_clause(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    table = {"restore_text": {"texts": ["Party 1 clause"]}}
+    _open_missing(page, fake, pages_root, new_clauses=[_saved("1", "Party 1 clause")], table=table)
+
+    title = _row(page, "1").locator(".what")
+    card = _row(page, "1").locator(".sug-card")
+    row = _row(page, "1")
+    title_box = title.bounding_box()
+    card_box = card.bounding_box()
+    row_box = row.bounding_box()
+    assert title_box is not None and card_box is not None and row_box is not None
+    assert title_box["height"] > 0
+    assert title_box["y"] + title_box["height"] <= card_box["y"] + 1
+    assert title_box["width"] >= row_box["width"] * 0.8

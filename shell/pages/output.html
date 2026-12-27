@@ -11,6 +11,9 @@
   .output-body { display: grid; gap: 16px; }
   .output-body textarea { min-height: 240px; background: var(--bg-paper); font: 14.5px/1.65 var(--contract); }
   .report-sheet { padding: 32px 40px; }
+  /* The message's Before and After start at the top of their cards and keep their line breaks. */
+  #rewrite-ai-dialog .grid-2 > .card { align-content: start; }
+  #rewrite-before, #rewrite-after { white-space: pre-line; }
 </style></head>
 <body data-no-tabs>
 <div>
