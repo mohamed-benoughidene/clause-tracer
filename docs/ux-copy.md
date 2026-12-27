@@ -292,7 +292,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | --- | --- |
 | Stages | 1 Reading the pages · 2 Matching clauses · 3 Judging the labels · 4 Writing the notes. A status pie beside the title fills as the review runs. Under the title, the small step that is running: Reading the pages: Linking references and defined terms · Matching clauses: Matching clauses to positions, Pulling out the quotes and values · Judging the labels: Judging the wording · Writing the notes: Writing the explanations, Sorting the not-covered parts. (The stepper in the bar shows Contract, Contract check and Privacy check done, and Review current.) |
 | Steps to stages (owner, 19 Dec 2026) | The page maps each engine step to one stage: `read`, `split`, `links`, `find`, `group`, `anonymise` and `sent_text` to Reading the pages (`links` shows Linking references and defined terms) · `match` to Matching clauses (small line: Matching clauses to positions) · `extract` to Matching clauses (small line: Pulling out the quotes and values) · `judge` to Judging the labels (small line: Judging the wording) · `text` and `types` to Writing the notes. |
-| Failure codes to states (owner, 19 Dec 2026) | `invalid_api_key` to Wrong key · `no_credit` to No credit · `network_unavailable` to No internet · `no_private_model` to No private model · `rate_limited` to Rate limit, no wait time (the event does not carry the wait; the wait-time words wait for a later stage) · `review_cancelled` goes to Home · any other code opens the error page with that code. |
+| Failure codes to states (owner, 19 Dec 2026) | `invalid_api_key` to Wrong key · `no_credit` to No credit · `network_unavailable` to No internet · `service_failed` to Service failed (owner, 27 Dec 2026) · `no_private_model` to No private model · `rate_limited` to Rate limit, no wait time (the event does not carry the wait; the wait-time words wait for a later stage) · `review_cancelled` goes to Home · any other code opens the error page with that code. |
 | Progress | Step 1 of 4 · Reading the pages · About 4 min left |
 | Progress, later steps | Step [n] of 4 · [stage] · About [n] min left · last minute: Under a minute left. The prototype plays one review through the four steps and then shows Done; `?state=step-1` holds it still. |
 | Log lines | Read 5 pages. · Found 65 clauses. · Matched all 65 clauses to 11 positions. · Judged the labels for 11 positions. · Wrote the explanations and sorted the not-covered parts. · Finished. |
@@ -302,6 +302,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Wrong key | Interrupted at step 2 of 4 · Matching clauses · [service] turned down your key. Check it in Settings, then resume. · [Open key settings] [Resume] · log: Stopped at step 2. OpenRouter turned down the key. |
 | Interrupted progress | Interrupted at step [n] of 4 · [stage] · Paused · footer: Paused |
 | No internet | The internet dropped at step 2. Resume picks up from the first unfinished step. · log: Stopped at step 2. The internet dropped. |
+| Service failed (owner, 27 Dec 2026) | The AI service has a problem at step [n]. Nothing done so far is lost. Try again in a few minutes. Resume picks up from the first unfinished step. · [Resume] · log: Stopped at step [n]. The AI service has a problem. |
 | No credit | Your [service] credit ran out at step 3. Add credit, then resume. Nothing done so far is lost. · [Add credit (opens in your browser)] |
 | Rate limit, with a wait time | Interrupted at step 2 of 4 · Matching clauses · The AI service is busy, or your key's limit is reached. It asked for a wait of 30 seconds. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service asked for a wait of 30 seconds. |
 | Rate limit, no wait time | The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again. · [Resume] · log: Stopped at step 2. The AI service is busy. |
@@ -642,6 +643,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `engine_busy` | Exit 5 | Another Clause Tracer command is using your reviews. Wait for it to finish, then run this command again. |
 | `review_not_found` | Exit 2 | No review has the id [id]. Run `clause-tracer list` to see your reviews. |
 | `network_unavailable` | Exit 4 | The internet dropped at step [n]. Nothing done so far is lost. Check your connection, then run `clause-tracer resume --review [id]` to carry on. |
+| `service_failed` | Exit 4 | The AI service has a problem at step [n]. Nothing done so far is lost. Try again in a few minutes with `clause-tracer resume --review [id]`. |
 | `invalid_api_key` | Exit 4 | [service] turned down your key at step [n]. Nothing done so far is lost. Check your key, then run `clause-tracer resume --review [id]` to carry on. |
 | `no_credit` | Exit 4 | Your [service] credit ran out at step [n]. Add credit, then run `clause-tracer resume --review [id]`. Nothing done so far is lost. |
 | `rate_limited` `wait` | Exit 4, the service gave a wait time | The AI service is busy, or your key’s limit is reached. It asked for a wait of [retry_after_seconds] seconds. Run `clause-tracer resume --review [id]` after that wait. Finished steps aren’t paid for again. |
@@ -739,7 +741,7 @@ The command line prints one line per error or warning: these words, then the cod
 | --- | --- |
 | Rewrite dialog on the review page, and "Rewrite with AI" on the output page | Checking the rewrite. |
 
-**Failed AI calls, in a dialog or on a page.** The words of each code below show in the rewrite dialogs (inside the dialog, with the typed instruction kept) and, for `no_key`, on the Send, Resume and Re-run screens. Any other code of those requests opens the error page. On the key page, `network_unavailable` and `model_timeout` show their words, not the words of a wrong key.
+**Failed AI calls, in a dialog or on a page.** The words of each code below show in the rewrite dialogs (inside the dialog, with the typed instruction kept) and, for `no_key`, on the Send, Resume and Re-run screens. Any other code of those requests opens the error page. On the key page, `network_unavailable`, `service_failed` and `model_timeout` show their words, not the words of a wrong key.
 
 | Code | Words |
 | --- | --- |
@@ -747,6 +749,7 @@ The command line prints one line per error or warning: these words, then the cod
 | `invalid_api_key` | OpenRouter didn't accept the key. Check it in Settings, then try again. |
 | `no_credit` | Your OpenRouter credit ran out, or your key's limit is reached. Add credit or raise the limit, then try again. |
 | `network_unavailable` | The AI service can't be reached. Check your internet connection, then try again. |
+| `service_failed` | The AI service has a problem. Try again in a few minutes. |
 | `model_timeout` | The AI service took too long to answer. Try again. |
 | `rate_limited` | The AI service is busy. Try again in a minute. |
 | `no_private_model` | No private-mode model is available right now. Try again later. |

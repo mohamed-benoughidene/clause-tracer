@@ -29,6 +29,7 @@ from clause_tracer.core import (
     ScannedPdfError,
     SchemaTooNewError,
     SecretStoreUnavailableError,
+    ServiceFailedError,
     StarterPlaybookError,
     StorageCorruptError,
     UnreadableFileError,
@@ -46,6 +47,7 @@ LEAVES: tuple[type[Exception], ...] = (
     EncryptedPdfError,
     PlaybookFormatError,
     NetworkUnavailableError,
+    ServiceFailedError,
     InvalidApiKeyError,
     NoCreditError,
     RateLimitedError,
@@ -83,6 +85,7 @@ EXPECTED_CODES: dict[type[Exception], str] = {
     EncryptedPdfError: "encrypted_pdf",
     PlaybookFormatError: "playbook_format",
     NetworkUnavailableError: "network_unavailable",
+    ServiceFailedError: "service_failed",
     InvalidApiKeyError: "invalid_api_key",
     NoCreditError: "no_credit",
     RateLimitedError: "rate_limited",
@@ -114,7 +117,7 @@ def test_codes_are_unique_lower_snake_case() -> None:
     codes = [leaf.code for leaf in LEAVES]  # type: ignore[attr-defined]
     for code in codes:
         assert pattern.match(code), f"{code} is not lower snake case"
-    assert len(set(codes)) == 27
+    assert len(set(codes)) == 28
 
 
 def test_codes_match_system_design() -> None:

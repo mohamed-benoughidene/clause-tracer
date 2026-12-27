@@ -60,8 +60,8 @@
   <header class="appbar">
     <a class="btn btn-ghost btn-sm" href="home.html"><svg class="icon"><use href="#i-arrow-left"/></svg>Home</a>
     <span class="h3">Brightline web build</span>
-    <span class="status small" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit rate-limit-no-wait"><svg class="icon"><use href="#i-clock"/></svg>Running</span>
-    <span class="status small warn-text" data-state="wrong-key no-credit no-internet no-private-model rate-limit rate-limit-no-wait"><svg class="icon"><use href="#i-pause"/></svg>Interrupted</span>
+    <span class="status small" data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit rate-limit-no-wait"><svg class="icon"><use href="#i-clock"/></svg>Running</span>
+    <span class="status small warn-text" data-state="wrong-key no-credit no-internet service-failed no-private-model rate-limit rate-limit-no-wait"><svg class="icon"><use href="#i-pause"/></svg>Interrupted</span>
     <span class="status small" data-state="done"><svg class="icon" style="color:var(--pref)"><use href="#i-check"/></svg>Done</span>
     <span class="spacer"></span>
     <ol class="steps" aria-label="Review steps" data-step="4">
@@ -88,7 +88,7 @@
     <aside class="margin" aria-label="Review progress">
 
       <!-- Running (default view) -->
-      <div class="stage" id="live-stage"data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit rate-limit-no-wait">
+      <div class="stage" id="live-stage"data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit rate-limit-no-wait">
         <div class="stage-head"><svg class="pie pie-stage" id="live-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:20.62"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3" id="live-step" aria-live="polite">Step 1 of 4 · Reading the pages</h2><p class="small muted" id="live-sub">Linking references and defined terms</p></div></div>
         <p class="small muted" id="live-cost" style="margin-top:10px">About 4 min left</p>
       </div>
@@ -117,6 +117,21 @@
           <svg class="icon"><use href="#i-cloud-off"/></svg>
           <div>
             <p>The internet dropped at step 2. Resume picks up from the first unfinished step.</p>
+            <div class="actions">
+              <a class="btn btn-primary btn-sm" href="running.html">Resume</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interrupted: the AI service failed, at step 2 -->
+      <div class="stage" data-state="service-failed">
+        <div class="stage-head"><svg class="pie pie-stage is-stop" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:19.24"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg><div><h2 class="h3">Interrupted at step 2 of 4 · Matching clauses</h2><p class="small muted">Matching clauses to positions</p></div></div>
+        <p class="small muted" style="margin-top:10px">Paused</p>
+        <div class="notice warn" role="note" style="margin-top:12px">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div>
+            <p>The AI service has a problem at step 2. Nothing done so far is lost. Try again in a few minutes. Resume picks up from the first unfinished step.</p>
             <div class="actions">
               <a class="btn btn-primary btn-sm" href="running.html">Resume</a>
             </div>
@@ -198,7 +213,7 @@
           <button class="link" type="button" id="toggle-done" aria-controls="log" aria-expanded="true" data-state-hide="done">Hide finished lines</button>
         </div>
         <div id="log">
-          <ol class="log" id="live-log" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit rate-limit-no-wait">
+          <ol class="log" id="live-log" data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit rate-limit-no-wait">
             <li><time>0:04</time><span>Read 5 pages.</span></li>
             <li class="running" aria-current="step"><time>0:09</time><span>Found 65 clauses.</span></li>
           </ol>
@@ -212,6 +227,12 @@
             <li><time>0:09</time><span>Found 65 clauses.</span></li>
             <li><time>0:21</time><span>Matched 12 of 65 clauses to positions.</span></li>
             <li class="stop"><time>0:24</time><span>Stopped at step 2. The internet dropped.</span></li>
+          </ol>
+          <ol class="log" data-state="service-failed">
+            <li><time>0:04</time><span>Read 5 pages.</span></li>
+            <li><time>0:09</time><span>Found 65 clauses.</span></li>
+            <li><time>0:21</time><span>Matched 12 of 65 clauses to positions.</span></li>
+            <li class="stop"><time>0:24</time><span>Stopped at step 2. The AI service has a problem.</span></li>
           </ol>
           <ol class="log" data-state="rate-limit">
             <li><time>0:04</time><span>Read 5 pages.</span></li>
@@ -254,13 +275,13 @@
           <button class="btn" type="button" data-open="cancel-review">Cancel</button>
         </div>
         <p data-state="done"><a class="btn btn-primary" href="review.html">Open the review<svg class="icon"><use href="#i-arrow-right"/></svg></a></p>
-        <p class="small muted" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit rate-limit-no-wait">You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step.</p>
+        <p class="small muted" data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit rate-limit-no-wait">You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step.</p>
       </div>
     </aside>
   </div>
 
   <footer class="flow-foot">
-    <span class="small muted" data-state="wrong-key no-credit no-internet no-private-model rate-limit rate-limit-no-wait">Paused</span>
+    <span class="small muted" data-state="wrong-key no-credit no-internet service-failed no-private-model rate-limit rate-limit-no-wait">Paused</span>
     <span class="spacer"></span>
     <span class="small muted" id="private-note" aria-live="polite"><span data-private-on>Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span><span data-private-off hidden>Private mode is off. The contract goes to AI models that may keep it.</span></span>
     <a class="link" href="settings.html#advanced">Change models in Settings</a>

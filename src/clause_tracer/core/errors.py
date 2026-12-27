@@ -84,6 +84,12 @@ class NetworkUnavailableError(ModelServiceError):
     code: ClassVar[str] = "network_unavailable"
 
 
+class ServiceFailedError(ModelServiceError):
+    """The AI service answered that it failed itself (HTTP 5xx). The connection works."""
+
+    code: ClassVar[str] = "service_failed"
+
+
 class InvalidApiKeyError(ModelServiceError):
     code: ClassVar[str] = "invalid_api_key"
 
