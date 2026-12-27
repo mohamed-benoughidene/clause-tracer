@@ -169,6 +169,8 @@ def test_the_window_lets_the_user_select_text(
 
     fake_webview = SimpleNamespace(settings={}, create_window=create_window)
     monkeypatch.setitem(sys.modules, "webview", fake_webview)
+    # On Windows the window also prepares the real WebView2 controls, which the fake has not.
+    monkeypatch.setattr(window, "_use_closed_controls", lambda: None)
     (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
 
     window.PywebviewWindow(object(), tmp_path)
