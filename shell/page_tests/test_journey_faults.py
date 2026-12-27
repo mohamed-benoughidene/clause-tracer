@@ -14,6 +14,7 @@ Output:  the asserts of the journey; a failed assert names the step.
 Effects: starts the real engine in a child process, with no network and an invented key.
 """
 
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +29,7 @@ sys.path.insert(0, str(HERE))
 from provider_api import (  # noqa: E402
     KEY,
     NEW_KEY,
+    PARTIES,
     App,
     check_private,
     draft,
@@ -295,6 +297,58 @@ def test_the_list_can_change_after_a_start_with_no_key(page: Page, tmp_path: Pat
         sent = "\n".join(one["body"].casefold() for one in app.provider.sent())
         assert sent != "" and words not in sent, "the list of the first Start was used"
         check_private(app)
+    finally:
+        app.client.close()
+
+
+def _my_playbook(app: App, playbook_id: str, days: str) -> None:
+    """A copy of the starter that accepts payment within `days` days (the starter: 30)."""
+    starter: Any = app.client.call("list_playbooks", {})["playbooks"]
+    file: Any = app.client.call("get_playbook", {"playbook_id": starter[0]["id"]})["file"]
+    playbook = json.loads(file)
+    playbook["name"] = "My playbook"
+    payment = next(one for one in playbook["positions"] if one["id"] == "1")
+    assert payment["acceptable_limit"] == "30", "the starter changed"
+    payment["acceptable_limit"] = days
+    params = {"playbook_id": playbook_id, "file": json.dumps(playbook)}
+    app.client.call("save_playbook", params)
+
+
+@pytest.mark.parametrize("change", ["another playbook", "a new limit"])
+def test_the_playbook_can_change_after_a_start_with_no_key(
+    page: Page, tmp_path: Path, change: str
+) -> None:
+    """Spec 6.3: the snapshot of the playbook is taken at the Start that runs the review.
+
+    The sample pays in 45 days. That is a walk-away at a limit of 30 days, and acceptable at 60.
+    """
+    mine = "b" * 32
+    app = start_app(page, tmp_path)
+    try:
+        review_id = draft(app)
+        if change == "a new limit":
+            _my_playbook(app, mine, "30")
+            app.client.call("update_draft", {"review_id": review_id, "playbook_id": mine})
+        page.goto(app.url("privacy-check.html") + f"?review={review_id}")
+        page.wait_for_selector("#repl-list li.repl")
+        page.click('[data-act="start"]')
+        page.wait_for_selector("#refusals .notice:has-text('No OpenRouter key is saved yet')")
+
+        app.client.call("set_key", {"key": KEY})
+        _my_playbook(app, mine, "60")
+        if change == "another playbook":
+            page.goto(app.url("new-review.html") + f"?review={review_id}")
+            page.select_option("#playbook", label="My playbook")
+            page.fill("#party-name-0", str(PARTIES[0]["name"]))
+            page.fill("#party-name-1", str(PARTIES[1]["name"]))
+            page.click('[data-act="continue"]:visible')
+            page.wait_for_url("**/contract-check.html?review=*")
+            page.goto(app.url("privacy-check.html") + f"?review={review_id}")
+        page.wait_for_selector("#repl-list li.repl")
+        page.click('[data-act="start"]')
+        page.wait_for_url("**/review.html?review=*")
+        page.wait_for_selector("#list-walk li")
+        assert shown_labels(page) == {**spec_labels(), "1": "acceptable"}
     finally:
         app.client.close()
 

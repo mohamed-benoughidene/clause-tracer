@@ -670,15 +670,19 @@ def prepare_send(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
     latest = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)[-1]
     if encode(outputs["group"]) != latest.payload:
         raise CommandRefused("confirm_stale", {"id": review_id})
-    if not engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT):
+    # The snapshot is taken at the Start that runs the review (Spec 6.3). A Start that was refused
+    # later, for example with no key saved, may have left one of a playbook that changed since.
+    # No step reads a note, so the review keeps none.
+    snapshot = encode(without_why_notes(playbook))
+    snapshots = engine.store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)
+    if not snapshots or snapshots[-1].payload != snapshot:
         engine.store.save_raw(
             RawRecord(
                 record_id=new_record_id(),
                 schema_version=1,
                 review_id=review_id,
                 kind=RawKind.PLAYBOOK_SNAPSHOT,
-                # No step reads a note, so the review keeps none.
-                payload=encode(without_why_notes(playbook)),
+                payload=snapshot,
                 saved_at=env.clock.now(),
             )
         )

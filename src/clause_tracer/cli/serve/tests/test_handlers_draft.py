@@ -600,11 +600,8 @@ def test_a_list_that_was_not_shown_is_not_confirmed(
     assert len(second) == 1
 
 
-@pytest.mark.xfail(
-    strict=True, reason="a refused Start keeps the first playbook for the review (S12D-M4-T7)"
-)
 def test_a_playbook_chosen_after_a_refused_start_is_used(tmp_path: Path) -> None:
-    """Spec 7: the review checks the contract against the playbook that the user chose."""
+    """Spec 6.3: the snapshot is taken at the Start that runs the review."""
     with _context(tmp_path) as context:
         review_id = _draft(context, tmp_path)
         update_draft(context, {"review_id": review_id, "parties": _parties(), "confirm": True})
@@ -613,10 +610,12 @@ def test_a_playbook_chosen_after_a_refused_start_is_used(tmp_path: Path) -> None
         prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
         store.save_playbook(make_playbook("playbook-2", name="Second"))
         update_draft(context, {"review_id": review_id, "playbook_id": "playbook-2"})
-        prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
-        used = store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT)[-1]
+        for _ in range(2):
+            prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
+        snapshots = store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT)
 
-    assert json.loads(used.payload)["id"] == "playbook-2"
+    # The first one stays (Constitution D1), and an unchanged playbook adds none.
+    assert [json.loads(one.payload)["id"] for one in snapshots] == [STARTER_ID, "playbook-2"]
 
 
 def test_a_draft_with_a_missing_playbook_still_opens(
