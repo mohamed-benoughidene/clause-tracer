@@ -1,13 +1,35 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clause Tracer</title><link rel="stylesheet" href="assets/styles.css">
 <style>
-  .set-layout { display: grid; gap: 18px; max-width: 760px; }
-  .srow { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .srow:last-child { border-bottom: 0; }
-  .srow .text { flex: 1; min-width: 0; }
+  .set-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; }
+  .set-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r);
+    color: var(--text-2); text-decoration: none; font-weight: 500; transition: background .15s, color .15s; }
+  .set-nav a:hover { background: var(--bg-sunken); color: var(--text); }
+  .set-nav a[aria-current="page"] { background: var(--bg-sunken); color: var(--text); }
+  .set-panel { max-width: 640px; }
+  .set-panel[hidden] { display: none; }
+  .set-panel > .h2 { margin-bottom: 4px; }
+  .set-panel > .lede { margin-bottom: 16px; }
+  .set-group { background: var(--bg-tone); border-radius: var(--r-lg); padding: 0 20px; }
+  .set-group + .set-group { margin-top: 16px; }
+  .srow { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0;
+    border-top: 1px solid var(--line); }
+  .srow:first-child { border-top: 0; }
+  .srow .text { min-width: 0; }
+  .srow .small { margin-top: 2px; }
   .srow .ctl { flex: none; display: flex; align-items: center; gap: 6px; }
   .mono-path { font: 500 12px/1.4 var(--mono); color: var(--text-2); }
   .set-note { margin-top: 12px; }
   #restart-text, #delete-count { color: var(--text-2); }
+  @media (max-width: 720px) {
+    .set-layout { grid-template-columns: 1fr; gap: 16px; }
+    .set-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+    .srow { flex-wrap: wrap; }
+  }
+  html:is([data-text="150"], [data-text="200"]) .set-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  html:is([data-text="150"], [data-text="200"]) .set-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  html:is([data-text="150"], [data-text="200"]) .srow { flex-wrap: wrap; }
+  html:is([data-text="150"], [data-text="200"]) .segmented { flex-wrap: wrap; }
 </style>
 </head>
 <body data-no-tabs>
@@ -39,102 +61,120 @@
     <div class="notice warn" role="alert" data-state="model-cant"><svg class="icon"><use href="#i-warn"/></svg><span>This model can't do this step. Pick another model.</span></div>
 
     <div class="set-layout">
-      <section class="card" id="general">
-        <h2 class="h2">General</h2>
+      <nav class="set-nav" aria-label="Settings">
+        <a href="#general" aria-current="page"><svg class="icon"><use href="#i-gear"/></svg>General</a>
+        <a href="#ai"><svg class="icon"><use href="#i-key"/></svg>AI and key</a>
+        <a href="#privacy"><svg class="icon"><use href="#i-shield"/></svg>Privacy</a>
+        <a href="#storage"><svg class="icon"><use href="#i-trash"/></svg>Storage and data</a>
+        <a href="#about"><svg class="icon"><use href="#i-info"/></svg>About</a>
+      </nav>
+
+      <div class="set-main">
+      <section class="set-panel" id="general" aria-labelledby="general-title">
+        <h2 class="h2" id="general-title">General</h2>
         <p class="small muted lede">How the app looks and when it speaks up.</p>
-        <div class="srow">
-          <div class="text"><p class="h3">Colours</p><p class="small muted">Follows your computer's setting.</p></div>
-          <div class="ctl">
-            <select class="input" id="theme" aria-label="Colours">
-              <option value="system">Match system</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
+        <div class="set-group">
+          <div class="srow">
+            <div class="text"><p class="h3" id="colours-label">Colours</p><p class="small muted">Follows your computer's setting.</p></div>
+            <div class="ctl">
+              <div class="segmented" role="group" aria-labelledby="colours-label">
+            <button type="button" data-theme-set="system" aria-pressed="true">Match system</button>
+            <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+            <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="srow">
-          <div class="text"><p class="h3">Text size</p></div>
-          <div class="ctl">
-            <select class="input" id="text-size" aria-label="Text size">
-              <option value="100">100%</option>
-              <option value="125">125%</option>
-              <option value="150">150%</option>
-              <option value="200">200%</option>
-            </select>
+          <div class="srow">
+            <div class="text"><p class="h3" id="text-size-label">Text size</p></div>
+            <div class="ctl">
+              <div class="segmented" role="group" aria-labelledby="text-size-label">
+            <button type="button" data-text-set="100" aria-pressed="true">100%</button>
+            <button type="button" data-text-set="125" aria-pressed="false">125%</button>
+            <button type="button" data-text-set="150" aria-pressed="false">150%</button>
+            <button type="button" data-text-set="200" aria-pressed="false">200%</button>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="srow">
-          <div class="text"><label class="h3" for="notify-done">Notify when a review finishes</label><p class="small muted">Shows a notification when a review is done, even if you're in another window.</p></div>
-          <div class="ctl"><input class="toggle" type="checkbox" id="notify-done"></div>
+          <div class="srow">
+            <div class="text"><label class="h3" for="notify-done">Notify when a review finishes</label><p class="small muted">Shows a notification when a review is done, even if you're in another window.</p></div>
+            <div class="ctl"><input class="toggle" type="checkbox" id="notify-done"></div>
+          </div>
         </div>
       </section>
 
-      <section class="card" id="ai">
-        <h2 class="h2">AI and key</h2>
+      <section class="set-panel" id="ai" aria-labelledby="ai-title" hidden>
+        <h2 class="h2" id="ai-title">AI and key</h2>
         <p class="small muted lede">The OpenRouter key, and which model does each step.</p>
-        <div class="srow">
-          <div class="text">
-            <p class="h3">OpenRouter key</p>
-            <p class="mono-path" id="key-place">saved in your password store</p>
-            <p class="small"><a class="link" href="index.html?state=key#guide">Open the key guide</a></p>
+        <div class="set-group">
+          <div class="srow" id="ai-key">
+            <div class="text">
+              <p class="h3">OpenRouter key</p>
+              <p class="mono-path" id="key-place">saved in your password store</p>
+              <p class="small"><a class="link" href="index.html?state=key#guide">Open the key guide</a></p>
+            </div>
+            <div class="ctl">
+              <button class="btn btn-sm" type="button" id="change-key" data-act="change-key">Change</button>
+              <button class="btn btn-ghost btn-sm" type="button" id="remove-key" data-act="remove-key" hidden>Remove</button>
+            </div>
           </div>
-          <div class="ctl">
-            <button class="btn btn-sm" type="button" id="change-key" data-act="change-key">Change</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="remove-key" data-act="remove-key" hidden>Remove</button>
+          <div class="srow">
+            <div class="text"><label class="h3" for="default-model">Model</label><p class="small muted">Which AI model does each step. The recommended one is already picked.</p></div>
+            <div class="ctl"><input class="input" id="default-model"></div>
           </div>
+          <details id="advanced" class="set-note">
+            <summary>One model for each step</summary>
+            <div id="step-models"></div>
+          </details>
         </div>
-        <div class="srow">
-          <div class="text"><label class="h3" for="default-model">Model</label><p class="small muted">Which AI model does each step. The recommended one is already picked.</p></div>
-          <div class="ctl"><input class="input" id="default-model"></div>
-        </div>
-        <details id="models-details" class="set-note">
-          <summary>One model for each step</summary>
-          <div id="step-models"></div>
-        </details>
       </section>
 
-      <section class="card" id="privacy">
-        <h2 class="h2">Privacy</h2>
+      <section class="set-panel" id="privacy" aria-labelledby="privacy-title" hidden>
+        <h2 class="h2" id="privacy-title">Privacy</h2>
         <p class="small muted lede">What may leave this computer.</p>
-        <div class="srow">
-          <div class="text"><label class="h3" for="private-default">Private mode for new reviews</label><p class="small muted">Only providers that don't keep your contract. Reviews you've already started keep their own setting.</p></div>
-          <div class="ctl"><input class="toggle" type="checkbox" id="private-default"></div>
-        </div>
-        <div class="srow">
-          <div class="text"><label class="h3" for="send-notes">Send “why this matters” notes to the AI</label><p class="small muted">Gives better explanations. Known names are replaced. A note with another name or address in it isn't sent, but the check can miss things.</p></div>
-          <div class="ctl"><input class="toggle" type="checkbox" id="send-notes"></div>
+        <div class="set-group">
+          <div class="srow">
+            <div class="text"><label class="h3" for="private-default">Private mode for new reviews</label><p class="small muted">Only providers that don't keep your contract. Reviews you've already started keep their own setting.</p></div>
+            <div class="ctl"><input class="toggle" type="checkbox" id="private-default"></div>
+          </div>
+          <div class="srow">
+            <div class="text"><label class="h3" for="send-notes">Send “why this matters” notes to the AI</label><p class="small muted">Gives better explanations. Known names are replaced. A note with another name or address in it isn't sent, but the check can miss things.</p></div>
+            <div class="ctl"><input class="toggle" type="checkbox" id="send-notes"></div>
+          </div>
         </div>
       </section>
 
-      <section class="card" id="storage">
-        <h2 class="h2">Storage and data</h2>
+      <section class="set-panel" id="storage" aria-labelledby="storage-title" hidden>
+        <h2 class="h2" id="storage-title">Storage and data</h2>
         <p class="small muted lede">Nothing is removed without asking first.</p>
-        <div class="srow">
-          <div class="text"><label class="h3" for="auto-delete-days">Delete reviews after no changes for</label></div>
-          <div class="ctl"><input class="input" type="number" min="1" id="auto-delete-days"> days</div>
-        </div>
-        <div class="srow">
-          <div class="text"><p class="h3">Where files are kept</p><p class="mono-path" id="data-dir"></p></div>
-        </div>
-        <div class="srow">
-          <div class="text"><p class="h3">Log level</p><p class="mono-path" id="log-level"></p></div>
-        </div>
-        <div class="srow">
-          <div class="text"><p class="h3">All reviews</p><p class="small muted">Playbooks, customers and the key stay.</p></div>
-          <div class="ctl"><button class="btn btn-sm" type="button" id="delete-all" data-act="delete-all">Delete all reviews</button></div>
+        <div class="set-group">
+          <div class="srow">
+            <div class="text"><label class="h3" for="auto-delete-days">Delete reviews after no changes for</label></div>
+            <div class="ctl"><input class="input" type="number" min="1" id="auto-delete-days"> days</div>
+          </div>
+          <div class="srow">
+            <div class="text"><p class="h3">Where files are kept</p><p class="mono-path" id="data-dir"></p></div>
+          </div>
+          <div class="srow">
+            <div class="text"><p class="h3">Log level</p><p class="mono-path" id="log-level"></p></div>
+          </div>
+          <div class="srow">
+            <div class="text"><p class="h3">All reviews</p><p class="small muted">Playbooks, customers and the key stay.</p></div>
+            <div class="ctl"><button class="btn btn-sm" type="button" id="delete-all" data-act="delete-all">Delete all reviews</button></div>
+          </div>
+          <div class="srow">
+            <div class="text"><p class="h3">Everything</p><p class="small muted">Reviews, playbooks, customers, settings and the key, all from this computer.</p></div>
+            <div class="ctl"><button class="btn btn-sm" type="button" id="delete-everything" data-act="delete-everything">Delete everything</button></div>
+          </div>
         </div>
         <p id="delete-count"></p>
-        <div class="srow">
-          <div class="text"><p class="h3">Everything</p><p class="small muted">Reviews, playbooks, customers, settings and the key, all from this computer.</p></div>
-          <div class="ctl"><button class="btn btn-sm" type="button" id="delete-everything" data-act="delete-everything">Delete everything</button></div>
-        </div>
       </section>
 
-      <section class="card" id="about">
-        <h2 class="h2">About</h2>
-        <p>Clause Tracer <span id="about-version"></span> · Functional Source License · Not legal advice.</p>
-        <button class="link" type="button" id="check-updates" data-act="check-updates">Check for updates (opens the release page in your browser)</button>
+      <section class="set-panel" id="about" aria-labelledby="about-title" hidden>
+        <h2 class="h2" id="about-title">About</h2>
+        <p class="small muted lede">Clause Tracer <span id="about-version"></span> · Functional Source License · Not legal advice.</p>
+        <p><button class="link" type="button" id="check-updates" data-act="check-updates">Check for updates (opens the release page in your browser)</button></p>
       </section>
+      </div>
     </div>
   </main>
 </div>

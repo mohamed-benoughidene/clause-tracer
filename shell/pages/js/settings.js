@@ -30,13 +30,35 @@
     return heading ? heading.textContent.trim() : "";
   }
 
+  // The Colours and Text size buttons show the saved value as pressed.
+  function pressSegment(attribute, value) {
+    document.querySelectorAll("[" + attribute + "]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.getAttribute(attribute) === value));
+    });
+  }
+
+  // One group at a time: the list link or the address bar names the group; a link to a setting opens its group.
+  function showGroup() {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    const panel = target ? target.closest(".set-panel") : null;
+    const name = panel ? panel.id : "general";
+    document.querySelectorAll(".set-panel").forEach(one => {
+      one.hidden = one.id !== name;
+    });
+    document.querySelectorAll(".set-nav a").forEach(link => {
+      if (link.getAttribute("href") === "#" + name) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+  }
+
   // The controls show the engine's values again: after a save that the engine refused, or after
   // a load. Each control is set from the same source, so the page never shows a value it lacks.
   function showSettings(source) {
     applyTextSize(Number(source.text_size || 100));
     window.CT.applyTheme(source.theme || "system");
-    document.getElementById("theme").value = source.theme || "system";
-    document.getElementById("text-size").value = String(source.text_size || 100);
+    pressSegment("data-theme-set", source.theme || "system");
+    pressSegment("data-text-set", String(source.text_size || 100));
     document.getElementById("notify-done").checked = Boolean(source.notify_when_done);
     document.getElementById("private-default").checked = Boolean(source.private_mode_default);
     document.getElementById("send-notes").checked = Boolean(source.send_why_notes);
@@ -119,16 +141,24 @@
     );
   }
 
-  document.getElementById("theme").addEventListener("change", event => {
-    window.CT.applyTheme(event.target.value);
-    void save("theme", event.target.value);
+  document.querySelectorAll("[data-theme-set]").forEach(button => {
+    button.addEventListener("click", () => {
+      const theme = button.getAttribute("data-theme-set");
+      window.CT.applyTheme(theme);
+      void save("theme", theme);
+    });
   });
 
-  document.getElementById("text-size").addEventListener("change", event => {
-    const size = Number(event.target.value);
-    applyTextSize(size);
-    void save("text_size", size);
+  document.querySelectorAll("[data-text-set]").forEach(button => {
+    button.addEventListener("click", () => {
+      const size = Number(button.getAttribute("data-text-set"));
+      applyTextSize(size);
+      void save("text_size", size);
+    });
   });
+
+  window.addEventListener("hashchange", showGroup);
+  showGroup();
 
   for (const id of ["notify-done", "private-default", "send-notes"]) {
     document.getElementById(id).addEventListener("change", event => {

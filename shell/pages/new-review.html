@@ -224,6 +224,8 @@
       <section class="card" aria-labelledby="step-playbook">
         <div class="row card-head">
           <h2 class="h3" id="step-playbook"><span class="step-no">2</span>Pick a playbook</h2>
+          <span class="spacer"></span>
+          <a class="btn btn-ghost btn-sm" id="copy-starter-link" href="starter-preview.html?from=new-review"><svg class="icon"><use href="#i-copy"/></svg>Copy a starter</a>
         </div>
         <div class="notice warn" role="note" data-state="playbook-deleted">
           <svg class="icon"><use href="#i-warn"/></svg>
@@ -256,8 +258,8 @@
 <footer class="flow-foot">
   <span class="row small muted"><svg class="icon"><use href="#i-check"/></svg>Saved as a draft</span>
   <span class="spacer"></span>
-  <button class="btn btn-primary" type="button" data-act="continue" data-state-hide="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
-  <button class="btn btn-primary" type="button" disabled data-state="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+  <button class="btn btn-primary" type="button" data-act="continue" hidden data-state-hide="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file paste-empty">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+  <button class="btn btn-primary on" type="button" disabled data-state="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file paste-empty">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
 </footer>
 
 <dialog id="add-party" aria-labelledby="add-title">

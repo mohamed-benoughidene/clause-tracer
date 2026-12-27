@@ -7,6 +7,7 @@
   let customer = "all";
   let starter = null;
   let pendingDelete = null;
+  let uses = {};
 
   function fill(text, values) {
     return String(text || "").replace(/\[([a-z_]+)\]/g, (whole, key) =>
@@ -20,10 +21,18 @@
     return found ? found.name : "None";
   }
 
+  // The count of reviews that use a playbook. One review is left out until the owner names its words.
+  function usageText(count) {
+    if (count === 0) return TEXT.not_used;
+    if (count === 1) return "";
+    return fill(TEXT.used_by, { n: count });
+  }
+
   function shape(entry) {
     const positions = Number(entry.positions) || 0;
     return Object.assign({}, entry, {
       can_delete: !entry.starter,
+      usage_text: usageText(uses[entry.id] || 0),
       customer_text: customerName(entry.customer_id),
       positions_text: positions + (positions === 1 ? " position" : " positions"),
       edit_href: entry.starter
@@ -64,6 +73,11 @@
 
   async function load() {
     const answer = await CT_BRIDGE.call("list_playbooks");
+    const reviews = await CT_BRIDGE.call("list_reviews");
+    uses = {};
+    for (const review of (reviews && reviews.reviews) || []) {
+      uses[review.playbook_id] = (uses[review.playbook_id] || 0) + 1;
+    }
     entries = ((answer && answer.playbooks) || []).map(shape);
     starter = entries.find(entry => entry.starter) || null;
     show();
@@ -75,11 +89,11 @@
     show();
   }
 
-  CT_LIVE.on("customer-menu", function () {
+  // The button toggles the menu through app.js (data-menu); this keeps its aria-expanded in step.
+  new MutationObserver(function () {
     const menu = document.getElementById("customer-menu");
-    menu.hidden = !menu.hidden;
     document.getElementById("customer-btn").setAttribute("aria-expanded", String(!menu.hidden));
-  });
+  }).observe(document.getElementById("customer-menu"), { attributes: true, attributeFilter: ["hidden"] });
 
   CT_LIVE.on("filter", function (element) {
     customer = element.getAttribute("data-filter") || element.getAttribute("data-id") || "all";
@@ -135,6 +149,20 @@
       CT_LIVE.render(document.body, { export_text: fill(TEXT.file_exists, { file: file }) });
       CT_LIVE.setStates(["export-failed"]);
     }
+  });
+
+  // A copy keeps the file's name and its customer. A failed save shows no toast.
+  CT_LIVE.on("duplicate", async function (element, id) {
+    const entry = entries.find(one => one.id === id);
+    if (!entry) return;
+    const answer = await CT_BRIDGE.call("get_playbook", { playbook_id: id });
+    const copyId = CT_LIVE.newId();
+    await CT_BRIDGE.call("save_playbook", { playbook_id: copyId, file: answer.file });
+    if (entry.customer_id) {
+      await CT_BRIDGE.call("link_playbook", { playbook_id: copyId, customer_id: entry.customer_id });
+    }
+    CT_LIVE.toast(TEXT.copy_made);
+    await load();
   });
 
   CT_LIVE.on("delete", function (element, id) {

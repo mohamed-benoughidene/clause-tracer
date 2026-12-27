@@ -8,6 +8,15 @@
     unsure: "Unsure",
   };
   let fileText = "";
+  // Opened by New review: the copy goes back there, with the draft's id when there is one.
+  const query = new URLSearchParams(window.location.search);
+  const fromNewReview = query.get("from") === "new-review";
+  const reviewId = /^[0-9a-f]{32}$/.test(query.get("review") || "") ? query.get("review") : null;
+
+  function newReviewHref(playbookId) {
+    const review = reviewId ? "review=" + reviewId + "&" : "";
+    return "new-review.html?" + review + "playbook=" + playbookId;
+  }
 
   function level(name) {
     return LEVEL[name] || String(name == null ? "" : name);
@@ -82,8 +91,16 @@
     if (!fileText) return;
     const playbookId = CT_LIVE.newId();
     await CT_BRIDGE.call("save_playbook", { playbook_id: playbookId, file: fileText });
-    window.location.href = "playbook-editor.html?id=" + playbookId;
+    window.location.href = fromNewReview
+      ? newReviewHref(playbookId)
+      : "playbook-editor.html?id=" + playbookId;
   });
+
+  if (fromNewReview) {
+    const back = document.querySelector(".back-link");
+    back.setAttribute("href", reviewId ? "new-review.html?review=" + reviewId : "new-review.html");
+    back.querySelector("span").textContent = "New review";
+  }
 
   void (async function () {
     await CT_BRIDGE.ready();
