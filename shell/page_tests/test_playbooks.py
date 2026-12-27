@@ -349,7 +349,8 @@ def test_card_shows_how_many_reviews_use_it(page: Page, fake: Any) -> None:
     assert "Used by 2 reviews" in _card_text(page, "Two uses")
     assert "Not used by any review" in _card_text(page, "Unused")
     assert "Not used by any review" in _card_text(page, "Starter")
-    assert "Used by" not in _card_text(page, "One use")
+    assert "Used by 1 review" in _card_text(page, "One use")
+    assert "Used by 1 reviews" not in _card_text(page, "One use")
     assert "edited" not in _card_text(page, "Two uses")
 
 

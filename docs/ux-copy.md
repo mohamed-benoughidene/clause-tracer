@@ -465,7 +465,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Intro | The positions you want in a contract. Each review keeps its own copy, so editing a playbook never changes past reviews. |
 | Actions | Create blank · Copy a starter · Import · Search positions |
 | Filter | All customers · None · [customer] · toasts: Showing playbooks for every customer · Showing playbooks with no customer · Showing playbooks for [customer] |
-| Card | Side · Customer · Positions · Used by 4 reviews · edited 2 Nov · Not used by any review |
+| Card | Side · Customer · Positions · Used by 4 reviews · Used by 1 review · edited 2 Nov · Not used by any review |
 | No match (owner 15 Nov 2026) | No playbooks match “[search text]”. |
 | Card actions | Edit · Duplicate · Export · Delete · toasts: Copy made · Exported as [file].ctplaybook |
 | Starter card | Want a place to start? The freelancer starter has 11 example positions. Copy it, then make the limits yours. · Starter · Freelancer receiving a service agreement · read-only · [Preview starter] |
