@@ -1,4 +1,6 @@
-"""Page tests for Escape in the review (ux-copy 4.7 and design-system "The review column", S12D-M4-T7, point 2).
+"""Page tests for Escape in the review (ux-copy 4.7; design-system "The review column").
+
+S12D-M4-T7, point 2.
 
 Escape in an open label goes back to the list and puts the focus on the row the label came from.
 An open dialog or menu closes first, and the label stays open. Escape in the find box only leaves

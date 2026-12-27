@@ -1,4 +1,6 @@
-"""Page tests for the command palette (Ctrl+K) and the review's "Search commands" (S12D-M4-T7, point 3 and 4).
+"""Page tests for the command palette (Ctrl+K) and the review's "Search commands".
+
+S12D-M4-T7, points 3 and 4.
 
 The palette lists only commands the shell has. On a review page the group "Review" acts on that
 review; on other pages it is not shown. Every link in the palette opens a page of shell/pages.
@@ -102,7 +104,9 @@ def _palette_links(page: Page) -> list[dict[str, str]]:
 def _group_names(page: Page) -> list[str]:
     return cast(
         list[str],
-        page.evaluate("() => [...document.querySelectorAll('#palette h4')].map(h => h.textContent)"),
+        page.evaluate(
+            "() => [...document.querySelectorAll('#palette h4')].map(h => h.textContent)"
+        ),
     )
 
 
@@ -196,9 +200,7 @@ def test_next_unchecked_in_the_palette_opens_a_label(
     assert page.evaluate("() => document.getElementById('palette').open") is False
 
 
-def test_find_in_the_palette_focuses_the_find_box(
-    page: Page, fake: Any, pages_root: Path
-) -> None:
+def test_find_in_the_palette_focuses_the_find_box(page: Page, fake: Any, pages_root: Path) -> None:
     _open_review(page, fake, pages_root)
     _open_palette(page)
 
