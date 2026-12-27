@@ -1,9 +1,12 @@
 """The AI rewrite of the message, checked and saved (S11-M4-T6)."""
 
 import json
+import sys
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+
+import pytest
 
 import clause_tracer.ingest
 import clause_tracer.outputs
@@ -16,6 +19,7 @@ from clause_tracer.cli.message_rewrite import (
     MessageRewritten,
     rewrite_message_with_ai,
 )
+from clause_tracer.cli.message_state import labels_changed
 from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
 from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.tests.steps_for_tests import make_deps, make_row, never_cancelled
@@ -29,6 +33,7 @@ from clause_tracer.core import (
     PiiDetector,
     PiiSource,
     PiiSuggestion,
+    PlaceholderEntity,
     PlaceholderKind,
     PositionId,
     PositionType,
@@ -455,3 +460,29 @@ def test_a_joined_reply_that_passed_is_kept_when_the_second_try_fails() -> None:
     result, ai, _store = _rewrite(ai=ScriptedAi(replies))
     assert isinstance(result, MessageRewritten)
     assert len(ai.requests) == 2
+
+
+def test_the_saved_message_is_not_stale_when_a_line_holds_a_known_name(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The window compares the digest with the stored wording, which keeps its placeholders."""
+
+    document = read_pasted_text(SAMPLE.read_text(encoding="utf-8"))
+    start = document.text.index("Brightline Studio Ltd")
+    name = PlaceholderEntity(
+        id="company-1",
+        kind=PlaceholderKind.COMPANY,
+        number=1,
+        spans=(Span(start=start, end=start + len("Brightline Studio Ltd")),),
+    )
+    outputs = {**_outputs(), "anonymise": anonymise(document, (name,))}
+    monkeypatch.setattr(sys.modules[__name__], "_outputs", lambda: outputs)
+    wording = Wording(text="2.1 ⟦Company 1⟧ pays within 30 days.\n", written_by=WrittenBy.AI)
+    suggestions = [replace(_suggestion(), after=wording)]
+    reply = _reply(_reworded(_template(suggestions=suggestions)))
+    result, _ai, _store = _rewrite(
+        ai=ScriptedAi({"message_rewrite": [reply]}), suggestions=suggestions
+    )
+    assert isinstance(result, MessageRewritten)
+    assert "Brightline Studio Ltd pays within 30 days." in result.state.text.text
+    assert not labels_changed(result.state, _items([_number_item(), _words_item()], suggestions))

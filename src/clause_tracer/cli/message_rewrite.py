@@ -219,7 +219,7 @@ def rewrite_message_with_ai(
         from_name=from_name,
         text=Wording(text=after, written_by=WrittenBy.AI),
         original=Wording(text=before, written_by=WrittenBy.CODE),
-        labels_digest=labels_digest(real_items),
+        labels_digest=labels_digest(hidden_items),  # as the window computes it
         changed_at=now,
     )
     if save:

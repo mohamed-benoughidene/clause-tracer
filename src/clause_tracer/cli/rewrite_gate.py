@@ -143,9 +143,7 @@ def _contract_text(outputs: Mapping[str, object]) -> str:
     return placeholder.text
 
 
-def _is_known_company_word(
-    item: PiiSuggestion, text: str, contract: str
-) -> bool:
+def _is_known_company_word(item: PiiSuggestion, text: str, contract: str) -> bool:
     """A company finding whose words the contract already sends is not new (S12D-M4-T5)."""
 
     return item.kind is PlaceholderKind.COMPANY and contract_still_has(

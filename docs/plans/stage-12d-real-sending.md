@@ -209,7 +209,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** all jobs passed and the signature is checked.
   - **Rules:** ADR 0014.
   - **Depends on:** S12D-M4-T2
-- [ ] **S12D-M4-T5: the faults that the paid test found, in the engine**
+- [x] **S12D-M4-T5: the faults that the paid test found, in the engine**
   - **Build:** the first run of T2 (27 Dec 2026) sent, stopped, resumed and wrote well, but it did not pass: no note was sent, and these faults showed. They are corrected before the second run.
     1. **One rule for words that the contract already sends.** A company name or a company finding is left as typed when the same words, in the same case and as whole words, still stand in the placeholder text of the contract: the AI has them already. It holds in `hide_names` (the short form "Agreement" of a title that was found as a company turned "this Agreement" into "this Development Services Agreement") and in `gate_text` (the role "Agency" was asked about as a new personal detail). People, addresses, ids and e-mails keep today's rule. The contract's own `find` step does not change.
     2. **A new clause is stored in the words that the user reads.** A confirmed item is put back before the save, as for a suggestion. Only the request holds the placeholder. The same in a Re-run.
@@ -218,7 +218,7 @@ Read in the code and the docs on 26 Dec 2026:
     5. **The message rewrite knows the new clauses.** Today it drops the line of a new clause without a word, and "Use it" then loses it.
     6. **The rewritten message keeps its lines.** A new prompt version asks for it. A reply with fewer than half of the lines gets the one retry, and is accepted on the last try.
   - **Files:** `cli/names.py`, `cli/rewrite_gate.py`, `cli/new_clause.py`, `cli/runner.py`, `cli/rewrite.py`, `cli/message_rewrite.py`, `cli/serve/handlers_write.py`, `writing/`, `privacy/known_names.py`, their READMEs.
-  - **Tests first:** one for each point, and one journey through the real engine and the real pages: AI clause with a finding, Confirm, Use, reload, Output, Rewrite with AI, report. No `⟦` anywhere that the user reads, the AI mark is kept, the level shows, and the clause line is in the request of the message.
+  - **Tests first:** one for each point. The journey through the real engine and the real pages is part of T7, because it needs answers that are scripted by step and a contract with a missing point.
   - **Rules:** ADR 0011, ADR 0016; Constitution D8, T11.
   - **Depends on:** S12D-M4-T2 (first run)
 - [ ] **S12D-M4-T6: the faults that the paid test found, in the window**
@@ -227,6 +227,25 @@ Read in the code and the docs on 26 Dec 2026:
   - **Tests first:** one for each point; "Next unchecked" with held answers, seen red before the fix; the selection in the real window on GitHub.
   - **Rules:** Constitution T5, T6.
   - **Depends on:** S12D-M4-T2 (first run)
+- [ ] **S12D-M4-T7: automatic tests of the whole app, on Linux**
+  - **Build:** the owner asked for it on 27 Dec 2026, because the page tests with a fake engine did not find the faults of T5 and T6.
+    1. **Inventory.** Every control and every status of every page, with the test that uses it: real engine, fake only, or none. Each control that changes or shows the user's data gets a test with the real engine.
+    2. **Answers scripted by step.** A test engine that takes a list of answers for each step and gives the saved replies for the rest. The real replies of the first paid run are used where they fit. This brings the first saved real replies into the repo, which stage 10 held; they hold sample data only, and a check looks for keys and account ids.
+    3. **Journeys**, each at normal speed and with every answer held for a moment: from a file to the report; an AI clause for a missing point whose wording has a finding, through Confirm, Use, reload, Output, Rewrite with AI and the report; cancel and resume; Re-run; the faults of point 6; a Word file, a PDF, a long contract, and names with accents.
+    4. **After each step of a journey:** no `⟦` outside the views that show placeholders on purpose, no console error, no money amount, the expected buttons in view, nothing cut off or squeezed in a normal and in a small window. In every request: no name that the user confirmed as hidden. In the log: no contract text and no key.
+    5. **The screen tells the truth.** Each switch: shown, saved, and followed by the engine, also after a reload and a restart; a failed save shows the old value. Each action: the status on its page, on Home, in the tab and in the store agree, during the action and after it. Progress follows the events of the engine: never backwards, never done too early, correct after a resume. Buttons work again after a failure or a cancel. A double click acts once.
+    6. **Faults on the real pages:** no internet, refused key, no credit, provider error, the app killed in a review and in a save. The work is still there, the message is true, and no finished call is sent twice.
+    7. **The installed app** on a hidden screen, on GitHub: real mouse and keyboard, a picture of each step, and a review made in 0.9.0 that opens after the new package is installed over it.
+  - **Rules:** Constitution T5, T6, T11. An expected result comes from the spec, `ux-copy.md` or the prototype, never from the code. The planner checks the expected results before the builder writes the tests.
+  - **Done when:** all of it passes, and the same tests on commit `5c4e8e5` fail for each fault of T5 and T6 that they can reach. No known fault loses work, shows private data, shows a false status or blocks a step. Smaller faults are listed here.
+  - **Not in it:** clicks on Windows (their own step, before the tag), and the quality of the AI's words (stage 10).
+  - **Depends on:** S12D-M4-T5, S12D-M4-T6, S12D-M4-T8
+- [ ] **S12D-M4-T8: private data that continues on the next line**
+  - **Build:** a name, a company, an address or an e-mail that a line break cuts is found as one item, as S9-M6-T6 did for numbers. A blank line, a heading and the start of a clause still end an item. The names that the user types as parties are found across a break too. Nothing that is found today is lost.
+  - **Tests first:** each kind cut at each of its spaces, in text and in the sample PDF; two different names on two lines stay two; a heading above a name is not joined to it; the golden files of the sample contracts do not change.
+  - **Rules:** Spec 4.2; Constitution D1, T11.
+  - **Depends on:** none
+
 - [ ] **S12D-M4-T4: close the stage**
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".
