@@ -14,6 +14,7 @@ import shutil
 import sys
 import time
 import tomllib
+import unicodedata
 import uuid
 from collections import Counter
 from dataclasses import dataclass, field
@@ -100,7 +101,7 @@ class Provider:
 
     def recover(self) -> None:
         """The fault is over: every request gets its answer."""
-        self.set(fault=None, answer=None, good_key=None, stop=None, delay_ms=0)
+        self.set(fault=None, answer=None, good_key=None, stop=None, delay_ms=0, hold_step=None)
 
     def sent(self) -> list[dict[str, Any]]:
         """Every request that the app sent, with its step and if it was answered."""
@@ -179,8 +180,13 @@ def start_app(
     tmp_path: Path,
     contract: Path | None = None,
     names: tuple[str, ...] = FOUND_NAMES,
+    max_line: int | None = None,
 ) -> App:
-    """Start the app on a new folder. With no contract, it is the text sample of Spec 14.5."""
+    """Start the app on a new folder. With no contract, it is the text sample of Spec 14.5.
+
+    `max_line` lifts the app's limit for one engine answer, to look past the fault of a PDF
+    whose answer is too large. The window side of it is lifted by the test.
+    """
     shutil.copytree(PAGES, tmp_path / "pages")
     if contract is None:
         contract = tmp_path / "contract.txt"
@@ -190,6 +196,7 @@ def start_app(
     _write_settings(folder, saved_replies=True)
     (folder / PLANTED_NAMES).write_text(json.dumps(list(names)), encoding="utf-8")
     provider = Provider(folder)
+    provider.set(max_line=max_line)
     provider.recover()
     return _run_app(page, tmp_path, contract, provider)
 
@@ -256,22 +263,34 @@ def home_row(app: App, review_id: str) -> str:
     return " ".join(row.inner_text().split())
 
 
+def _plain(text: str) -> str:
+    """The text with its JSON escapes read and each accent in one form, in small letters."""
+    read = re.sub(r"\\u([0-9a-fA-F]{4})", lambda found: chr(int(found.group(1), 16)), text)
+    return unicodedata.normalize("NFC", read).casefold()
+
+
+def sent_words(app: App) -> str:
+    """The words of every request that the app sent."""
+    return "\n".join(_plain(one["body"]) for one in app.provider.sent())
+
+
 def check_private(app: App, private_words: tuple[str, ...] = PRIVATE_WORDS) -> None:
     """No request and no log line holds a name, an address or a key (Spec 8.1 and 8.3)."""
     sent = app.provider.sent()
     assert sent, "nothing was sent, so this check proves nothing"
     for one in sent:
-        found = [word for word in private_words if word.casefold() in one["body"].casefold()]
+        body = _plain(one["body"])
+        found = [word for word in private_words if _plain(word) in body]
         assert not found, f"a request of the step {one['step']} holds {found}"
         assert "sk-or-v1-" not in one["body"], f"a request of the step {one['step']} holds a key"
     logs = [path.read_text(encoding="utf-8") for path in (app.folder / "data").rglob("*.log*")]
     assert logs, "the engine wrote no log, so this check proves nothing"
-    log = "\n".join(logs)
+    log = _plain("\n".join(logs))
     sentences = [
         part.strip()
         for part in re.split(r"[.\n]", app.contract_text())
         if len(part.strip()) >= MIN_SENTENCE
     ]
-    assert not [part for part in sentences if part in log], "the log holds contract text"
-    assert not [word for word in private_words if word in log], "the log holds a name"
+    assert not [part for part in sentences if _plain(part) in log], "the log holds contract text"
+    assert not [word for word in private_words if _plain(word) in log], "the log holds a name"
     assert "sk-or-v1-" not in log, "the log holds a key"

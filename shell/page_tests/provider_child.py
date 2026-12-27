@@ -15,6 +15,8 @@ The control file holds:
   answer     how many requests are answered before the fault starts (null: no fault)
   fault      `offline`, or an HTTP status with its body: {"status": 402, "error": {...}}
   good_key   the only key that is accepted, once `answer` requests are answered (null: every key)
+  hold_step  the step whose requests wait until the test clears this value
+  max_line   the size limit of one engine message, read once at the start (null: the app's own)
   stop       ends the engine at once, as a killed app: {"sql", "holds", "skip", "when"}
 """
 
@@ -34,6 +36,7 @@ import httpx2
 from clause_tracer.adapters.openrouter import OpenRouterClient, check_key
 from clause_tracer.adapters.storage.database import Database
 from clause_tracer.cli.pipeline import NoDetector
+from clause_tracer.cli.serve import wire
 from clause_tracer.cli.serve.command import serve
 from clause_tracer.cli.serve.sample_replies import ROOT
 from clause_tracer.cli.settings_file import settings_path
@@ -121,6 +124,9 @@ class _Provider(httpx2.BaseTransport):
             if control.get("fault") == "offline" and control.get("answer") == 0:
                 raise httpx2.ConnectError("no connection")
             return httpx2.Response(401 if is_refused else 200, json={})
+        while self.request is not None and control.get("hold_step") == self.request.step:
+            time.sleep(0.02)
+            control = _control(self._folder)
         fault = control.get("fault") if self._is_over(control) else None
         answer = self._fault(fault) if fault is not None else None
         if is_refused:
@@ -219,6 +225,9 @@ def main(argv: list[str] | None = None) -> int:
     folder = Path(args[0])
     provider = _Provider(folder)
     _end_at_save(folder)
+    max_line = _control(folder).get("max_line")
+    if max_line is not None:
+        wire.MAX_LINE_BYTES = int(max_line)
     names = json.loads((folder / PLANTED_NAMES).read_text(encoding="utf-8"))
 
     def make_client(key: Callable[[], str]) -> AiClient:
