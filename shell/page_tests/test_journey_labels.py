@@ -85,7 +85,7 @@ def _decision_for(level: str, index: int) -> str:
 
 
 def _level_of(view: dict[str, Any], position_id: str) -> str:
-    return next(p["level"] for p in view["positions"] if str(p["position_id"]) == position_id)
+    return next(str(p["level"]) for p in view["positions"] if str(p["position_id"]) == position_id)
 
 
 def _next(page: Page) -> None:
@@ -224,7 +224,7 @@ def test_home_row_menu_is_reachable_at_the_small_window(page: Page, tmp_path: Pa
     try:
         review_id = _run_review(client, contract)
         # A done review has the longest row ("Open message" beside the menu), so it is the one used.
-        review = client.call("get_review", {"review_id": review_id})
+        review: Any = client.call("get_review", {"review_id": review_id})
         for entry in review["review"]["playbook_snapshot"]["positions"]:
             client.call(
                 "set_label",

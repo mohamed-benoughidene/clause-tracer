@@ -133,10 +133,10 @@ def test_each_switch_is_saved_shown_and_kept(page: Page, tmp_path: Path, hold_ms
             page.locator(selector).set_checked(value)
             _wait_store(client, key, value)
             _home_check(page, errors, f"switch {key} on", folder)
-        for selector, key, value in CHOICES:
-            _set(page, selector, value)
+        for selector, key, choice in CHOICES:
+            _set(page, selector, choice)
             _wait_store(
-                client, key, type(_store(client)[key])(value) if key == "text_size" else value
+                client, key, type(_store(client)[key])(choice) if key == "text_size" else choice
             )
             _home_check(page, errors, f"choice {key}", folder)
         expected = _expected_shown(_store(client))
@@ -148,7 +148,9 @@ def test_each_switch_is_saved_shown_and_kept(page: Page, tmp_path: Path, hold_ms
 
         client.close()
         # A new page, because the bridge of the old engine is still on this one.
-        page2 = page.context.browser.new_context().new_page()
+        browser = page.context.browser
+        assert browser is not None
+        page2 = browser.new_context().new_page()
         client = install_scripted(
             page2, folder, contract, tmp_path / "report.pdf", {}, hold_ms=hold_ms
         )

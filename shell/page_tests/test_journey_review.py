@@ -4,6 +4,7 @@ import shutil
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 from playwright.sync_api import Page
 
@@ -62,11 +63,10 @@ def test_journey_review_real_engine(page: Page, tmp_path: Path) -> None:
 
         # ux-copy 4.7, Decision: an unsure label is answered with "Ask about it", every other
         # label with "Looks right". Each decision opens the next unchecked label.
+        answer: Any = client.call("get_review_view", {"review_id": review_id})
         levels = {
             str(position["position_id"]): position["level"]
-            for position in client.call("get_review_view", {"review_id": review_id})["view"][
-                "positions"
-            ]
+            for position in answer["view"]["positions"]
         }
         for position_id in positions:
             decision = "ask_about_it" if levels[position_id] == "unsure" else "looks_right"
