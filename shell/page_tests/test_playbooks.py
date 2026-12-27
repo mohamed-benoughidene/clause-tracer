@@ -352,3 +352,24 @@ def test_card_shows_how_many_reviews_use_it(page: Page, fake: Any) -> None:
     assert "Not used by any review" in _card_text(page, "Starter")
     assert "Used by" not in _card_text(page, "One use")
     assert "edited" not in _card_text(page, "Two uses")
+
+
+def test_second_click_on_customer_closes_the_menu(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {
+            "list_playbooks": {"playbooks": [_entry(1, "Mine")]},
+            "list_customers": {"customers": []},
+            "list_reviews": {"reviews": []},
+        },
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+    page.wait_for_selector(".playbook-grid article")
+
+    page.click("#customer-btn")
+    assert page.locator("#customer-menu").is_visible()
+    page.click("#customer-btn")
+
+    assert page.locator("#customer-menu").is_hidden()
+    assert page.get_attribute("#customer-btn", "aria-expanded") == "false"

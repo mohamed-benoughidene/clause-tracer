@@ -89,11 +89,11 @@
     show();
   }
 
-  CT_LIVE.on("customer-menu", function () {
+  // The button toggles the menu through app.js (data-menu); this keeps its aria-expanded in step.
+  new MutationObserver(function () {
     const menu = document.getElementById("customer-menu");
-    menu.hidden = !menu.hidden;
     document.getElementById("customer-btn").setAttribute("aria-expanded", String(!menu.hidden));
-  });
+  }).observe(document.getElementById("customer-menu"), { attributes: true, attributeFilter: ["hidden"] });
 
   CT_LIVE.on("filter", function (element) {
     customer = element.getAttribute("data-filter") || element.getAttribute("data-id") || "all";
