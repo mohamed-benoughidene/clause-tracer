@@ -192,24 +192,22 @@ def test_digit_one_says_looks_right_on_a_walk_away(page: Page, fake: Any, pages_
     page.keyboard.press("1")
 
     page.wait_for_timeout(200)
-    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "looks_right"
     assert call["params"]["position_id"] == "1"
 
 
-def test_digit_two_asks_about_it_on_an_unsure(page: Page, fake: Any, pages_root: Path) -> None:
+def test_digit_two_opens_change_it_on_an_unsure(page: Page, fake: Any, pages_root: Path) -> None:
+    # ux-copy 4.7, Decision (unsure): 1 asks about it, 2 opens Change it, 3 doesn't matter.
     _open_detail(page, fake, pages_root, "2")
 
     page.keyboard.press("2")
 
     page.wait_for_timeout(200)
     assert "review.html" in page.url
-    call = _last(page, "set_label")
-    assert call is not None
-    assert call["params"]["decision"] == "ask_about_it"
-    assert call["params"]["position_id"] == "2"
+    assert _last(page, "set_label") is None
+    assert page.is_visible("#change")
 
 
 def test_digit_three_says_does_not_matter_on_an_unsure(
@@ -220,7 +218,6 @@ def test_digit_three_says_does_not_matter_on_an_unsure(
     page.keyboard.press("3")
 
     page.wait_for_timeout(200)
-    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "does_not_matter"

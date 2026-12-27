@@ -60,13 +60,25 @@ def test_journey_review_real_engine(page: Page, tmp_path: Path) -> None:
         for group in ("walk", "unsure", "acceptable", "preferred"):
             assert page.locator(f"#list-{group} li").count() >= 1
 
+        # ux-copy 4.7, Decision: an unsure label is answered with "Ask about it", every other
+        # label with "Looks right". Each decision opens the next unchecked label.
+        levels = {
+            str(position["position_id"]): position["level"]
+            for position in client.call("get_review_view", {"review_id": review_id})["view"][
+                "positions"
+            ]
+        }
         for position_id in positions:
+            decision = "ask_about_it" if levels[position_id] == "unsure" else "looks_right"
+            if page.locator("#detail-back:visible").count():
+                page.click("#detail-back")
             page.click(f'#tab-labels li[data-pid="{position_id}"] a')
-            page.wait_for_selector('#detail-body button[data-decision="looks_right"]')
-            page.click('#detail-body button[data-decision="looks_right"]')
-            page.wait_for_selector("#change-undo")
-            page.click("#detail-back")
-            page.wait_for_selector(f'#tab-labels li[data-pid="{position_id}"].checked')
+            page.wait_for_selector(f'#detail-body button[data-decision="{decision}"]')
+            page.click(f'#detail-body button[data-decision="{decision}"]')
+            # The list is hidden while a label is open, so the check is read without waiting for it.
+            page.wait_for_selector(
+                f'#tab-labels li[data-pid="{position_id}"].checked', state="attached"
+            )
 
         page.click("#tab-button-grey")
         page.check("#grey-read")

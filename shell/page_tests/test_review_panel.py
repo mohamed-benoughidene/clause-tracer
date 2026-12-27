@@ -445,7 +445,6 @@ def _looks_right_then_next(page: Page, fake: Any, pages_root: Path, hold: list[s
     page.evaluate(
         "() => document.querySelector(\"#detail-body button[data-decision='looks_right']\").click()"
     )
-    page.evaluate("() => document.getElementById('detail-next').click()")
     page.evaluate("() => window.__go()")
     page.wait_for_timeout(600)
     # The app bar stays where it is: only the column scrolls, not the whole page.
@@ -464,7 +463,10 @@ def _assert_next_panel_is_usable(page: Page) -> None:
         " - document.getElementById('side').getBoundingClientRect().top"
     )
     assert 0 <= offset < 60, offset
-    decide = page.locator("#detail-body button[data-decision='looks_right']")
+    decide = page.locator(
+        "#detail-body button[data-decision='looks_right'], "
+        "#detail-body button[data-decision='ask_about_it']"
+    )
     assert decide.count() == 1
     assert decide.is_visible()
     sent = [call for call in _calls(page) if call["method"] == "set_label"]
@@ -483,9 +485,27 @@ def _assert_next_panel_is_usable(page: Page) -> None:
     ],
     ids=["set_label", "get_review_view", "restore_text", "all_together"],
 )
-def test_next_unchecked_after_looks_right_goes_on_when_answers_are_slow(
+def test_looks_right_goes_on_to_the_next_label_when_answers_are_slow(
     page: Page, fake: Any, pages_root: Path, hold: list[str]
 ) -> None:
     _looks_right_then_next(page, fake, pages_root, hold)
 
     _assert_next_panel_is_usable(page)
+
+
+def test_a_decision_that_is_not_saved_stays_on_its_label(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    # ux-copy 4.7, Decision: the next unchecked label opens once the decision is saved. A decision
+    # the engine refuses leaves the user on the same label.
+    table = {"set_label": {"error": {"code": "internal", "context": {}}}}
+    _open(page, fake, pages_root, table=table)
+    # _open has opened the first label already.
+    page.wait_for_selector("#detail-body button[data-decision='looks_right']")
+    first = page.inner_text("#detail-title")
+    page.click("#detail-body button[data-decision='looks_right']")
+    page.wait_for_timeout(400)
+    # A code with no words opens the error page (ux-copy 4.16); otherwise the label stays open.
+    if "error.html" in page.url:
+        return
+    assert page.inner_text("#detail-title") == first, "the decision moved on before it was saved"

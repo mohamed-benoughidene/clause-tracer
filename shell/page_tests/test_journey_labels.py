@@ -37,14 +37,11 @@ from test_journey_missing_point import _run_review  # noqa: E402
 
 PAGES = HERE.parent / "pages"
 JOURNEY_MS = 60_000
-# The decision of each label, in the order that "Next unchecked" gives them (the first four
-# are the ones the journey varies; the rest are "Looks right").
-PLAN = ["looks_right", "ask_about_it", "does_not_matter", "changed"]
-BUTTONS = {
-    "looks_right": "Looks right",
-    "ask_about_it": "Ask about it",
-    "does_not_matter": "Doesn't matter",
-}
+# The decision of each label, in the order that the labels come (ux-copy 4.7, Decision). The
+# third label is "Doesn't matter" when it is walk-away or unsure, and the fourth is changed and
+# undone. The first answer is "Looks right" for a walk-away or any other label, and "Ask about it"
+# for an unsure label.
+FIRST_ANSWER = {"walk_away": "looks_right", "unsure": "ask_about_it"}
 
 
 def _view(client: Any, review_id: str) -> dict[str, Any]:
@@ -77,6 +74,18 @@ def _selected(page: Page) -> str:
     return str(
         page.evaluate("() => document.querySelector('.label-list li.selected')?.dataset.pid || ''")
     )
+
+
+def _decision_for(level: str, index: int) -> str:
+    if index == 3:
+        return "changed"
+    if index == 2 and level in FIRST_ANSWER:
+        return "does_not_matter"
+    return FIRST_ANSWER.get(level, "looks_right")
+
+
+def _level_of(view: dict[str, Any], position_id: str) -> str:
+    return next(p["level"] for p in view["positions"] if str(p["position_id"]) == position_id)
 
 
 def _next(page: Page) -> None:
@@ -130,7 +139,8 @@ def test_every_label_then_done_and_kept(page: Page, tmp_path: Path, hold_ms: int
         for count_before, index in enumerate(range(total)):
             pid = _selected(page)
             assert pid != "", "no label is open"
-            decision = PLAN[index] if index < len(PLAN) else "looks_right"
+            level = _level_of(_view(client, review_id), pid)
+            decision = _decision_for(level, index)
             if decision == "changed":
                 page.click("#change-it")
                 page.check('#change-levels input[value="preferred"]')
@@ -143,6 +153,10 @@ def test_every_label_then_done_and_kept(page: Page, tmp_path: Path, hold_ms: int
                 changed = _view(client, review_id)
                 assert _decisions(changed)[pid] == "changed", "the change did not reach the store"
                 assert _your_labels(changed)[pid] == "preferred", "the new label is not stored"
+                # The change moved on to the next label, so the changed one is opened again.
+                page.click("#detail-back")
+                page.click(f'#tab-labels li[data-pid="{pid}"] a')
+                page.wait_for_selector("#change-undo")
                 page.click("#change-undo")
                 page.wait_for_function(
                     '(id) => !document.querySelector(`.label-list li[data-pid="${id}"]`)'
@@ -155,11 +169,15 @@ def test_every_label_then_done_and_kept(page: Page, tmp_path: Path, hold_ms: int
                 count_now = sum(1 for one in _decisions(undone).values() if one)
                 _agree(page, client, review_id, count_now, total)
                 check_step(page, errors, f"label {pid} changed and undone", corpus, folder)
-                decision = "looks_right"
-            page.click(f'[data-decision="{decision}"]')
+                decision = FIRST_ANSWER.get(level, "looks_right")
+            page.click(f'#detail-body [data-decision="{decision}"]')
             count = count_before + 1
             if count < total:
-                _next(page)
+                # A decision opens the next unchecked label by itself; no Next unchecked here.
+                page.wait_for_function(
+                    "(id) => document.querySelector('.label-list li.selected')?.dataset.pid !== id",
+                    arg=pid,
+                )
             _agree(page, client, review_id, count, total)
             stored = _decisions(_view(client, review_id))
             assert stored[pid] == decision, f"label {pid}: the store holds {stored[pid]}"
@@ -196,10 +214,6 @@ def test_every_label_then_done_and_kept(page: Page, tmp_path: Path, hold_ms: int
         client.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="at 1000x650 the row menu of a done review on Home is cut by its table",
-)
 def test_home_row_menu_is_reachable_at_the_small_window(page: Page, tmp_path: Path) -> None:
     pages = tmp_path / "pages"
     shutil.copytree(PAGES, pages)
@@ -225,11 +239,6 @@ def test_home_row_menu_is_reachable_at_the_small_window(page: Page, tmp_path: Pa
         client.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="every label shows Looks right, Ask about it and Doesn't matter; ux-copy 4.6 gives "
-    "Looks right and Change it for a label that is not walk-away or unsure",
-)
 def test_decision_buttons_follow_the_level(page: Page, tmp_path: Path) -> None:
     pages = tmp_path / "pages"
     shutil.copytree(PAGES, pages)
@@ -244,8 +253,8 @@ def test_decision_buttons_follow_the_level(page: Page, tmp_path: Path) -> None:
         page.goto((pages / "review.html").as_uri() + "?review=" + review_id)
         page.wait_for_selector("#list-walk li")
         page.click(f'[data-detail="{acceptable["position_id"]}"]')
-        page.wait_for_selector("#detail:not([hidden]) .decide button")
-        shown = page.locator("#detail .decide button").all_inner_texts()
+        page.wait_for_selector("#detail:not([hidden]) #detail-body .row > button.btn")
+        shown = page.locator("#detail-body .row > button.btn").all_inner_texts()
         assert shown == ["Looks right", "Change it"], f"the buttons are {shown}"
     finally:
         client.close()
