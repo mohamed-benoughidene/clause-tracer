@@ -221,7 +221,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Tests first:** one for each point, and one journey through the real engine and the real pages: AI clause with a finding, Confirm, Use, reload, Output, Rewrite with AI, report. No `⟦` anywhere that the user reads, the AI mark is kept, the level shows, and the clause line is in the request of the message.
   - **Rules:** ADR 0011, ADR 0016; Constitution D8, T11.
   - **Depends on:** S12D-M4-T2 (first run)
-- [ ] **S12D-M4-T6: the faults that the paid test found, in the window**
+- [x] **S12D-M4-T6: the faults that the paid test found, in the window**
   - **Build:** text can be selected in the real window (`text_select`), so dragging across words works on the privacy page. "Output" shows for every review that is ready to check or done, because its page has the warning for unchecked labels. The dialog of a new clause shows its level. "Next unchecked" goes to the next label also when the answers are slow. Home shows Interrupted after a cancel. The line "Contains your wording only, no placeholders." shows only when code finds none in the text. Look: "Before" starts at the top of its card and keeps its lines, "After" takes the full width when there is no "Before", and the title of a point stays above its saved clause.
   - **Files:** `shell/clause_tracer_shell/window.py`, `shell/pages/`, `shell/page_tests/`, `shell/window_tests/`, the prototype, `docs/ux-copy.md`.
   - **Tests first:** one for each point; "Next unchecked" with held answers, seen red before the fix; the selection in the real window on GitHub.
