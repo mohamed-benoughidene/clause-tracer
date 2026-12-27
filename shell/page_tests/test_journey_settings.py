@@ -39,7 +39,7 @@ TOGGLES = [
     ("#private-default", "private_mode_default"),
     ("#send-notes", "send_why_notes"),
 ]
-CHOICES = [("#theme", "theme", "dark"), ("#text-size", "text_size", "125")]
+CHOICES = [("theme", "theme", "dark"), ("text", "text_size", "125")]
 
 
 def _store(client: Any) -> dict[str, Any]:
@@ -56,19 +56,23 @@ def _wait_store(client: Any, key: str, value: Any) -> None:
 
 def _open_settings(page: Page, pages: Path) -> None:
     page.goto((pages / "settings.html").as_uri())
-    page.wait_for_selector("#theme")
+    page.wait_for_selector("[data-theme-set]")
 
 
 def _shown(page: Page) -> dict[str, Any]:
     return dict(
         page.evaluate(
-            """() => ({
-              notify: document.getElementById('notify-done').checked,
-              privateDefault: document.getElementById('private-default').checked,
-              sendNotes: document.getElementById('send-notes').checked,
-              theme: document.getElementById('theme').value,
-              textSize: document.getElementById('text-size').value,
-            })"""
+            """() => {
+              const pressed = name => document.querySelector('[' + name + '][aria-pressed=true]')
+                .getAttribute(name);
+              return {
+                notify: document.getElementById('notify-done').checked,
+                privateDefault: document.getElementById('private-default').checked,
+                sendNotes: document.getElementById('send-notes').checked,
+                theme: pressed('data-theme-set'),
+                textSize: pressed('data-text-set'),
+              };
+            }"""
         )
     )
 
@@ -77,7 +81,8 @@ def _set(page: Page, selector: str, value: Any) -> None:
     if isinstance(value, bool):
         page.locator(selector).set_checked(value)
     else:
-        page.select_option(selector, str(value))
+        attribute = "data-theme-set" if selector == "theme" else "data-text-set"
+        page.click(f'[{attribute}="{value}"]')
 
 
 def _wait_shown(page: Page, expected: dict[str, Any]) -> dict[str, Any]:
@@ -129,10 +134,13 @@ def test_each_switch_is_saved_shown_and_kept(page: Page, tmp_path: Path, hold_ms
         _home_check(page, errors, "settings open", folder)
 
         for selector, key in TOGGLES:
+            group = "privacy" if selector in ("#private-default", "#send-notes") else "general"
+            page.click(f'.set-nav a[href="#{group}"]')
             value = not bool(_store(client)[key])
             page.locator(selector).set_checked(value)
             _wait_store(client, key, value)
             _home_check(page, errors, f"switch {key} on", folder)
+        page.click('.set-nav a[href="#general"]')
         for selector, key, choice in CHOICES:
             _set(page, selector, choice)
             _wait_store(
@@ -142,7 +150,7 @@ def test_each_switch_is_saved_shown_and_kept(page: Page, tmp_path: Path, hold_ms
         expected = _expected_shown(_store(client))
 
         page.reload()
-        page.wait_for_selector("#theme")
+        page.wait_for_selector("[data-theme-set]")
         shown = _wait_shown(page, expected)
         assert shown == expected, "the page does not show the saved values after a reload"
 
@@ -200,6 +208,7 @@ def test_the_restart_note_names_the_setting(page: Page, tmp_path: Path) -> None:
     page.set_default_timeout(JOURNEY_MS)
     try:
         _open_settings(page, pages)
+        page.click('.set-nav a[href="#privacy"]')
         page.locator("#send-notes").set_checked(not bool(_store(client)["send_why_notes"]))
         page.wait_for_selector('[data-state~="restart"].on', timeout=JOURNEY_MS)
         shown = page.inner_text("#restart-text")

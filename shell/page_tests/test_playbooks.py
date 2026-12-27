@@ -228,3 +228,147 @@ def test_hostile_names_stay_text(page: Page, fake: Any) -> None:
     assert page.evaluate("() => window.hit") is None
     assert page.locator(".playbook-grid h2").text_content() == HOSTILE
     assert page.locator(".playbook-grid article img").count() == 0
+
+
+def test_copy_from_new_review_returns_with_the_copy(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    file_text = json.dumps(STARTER_FILE)
+    review_id = f"{1:032x}"
+    table = {
+        "list_playbooks": {"playbooks": [_entry(1, "Starter", starter=True)]},
+        "get_playbook": {"file": file_text},
+        "save_playbook": {"hold": True, "answer": {"id": "new"}},
+    }
+    _open(
+        page,
+        fake,
+        table,
+        (pages_root / "starter-preview.html").as_uri() + "?from=new-review&review=" + review_id,
+    )
+    page.wait_for_selector("tbody tr")
+    page.click("#copy-starter")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'save_playbook')"
+    )
+
+    new_id = _calls(page, "save_playbook")[0]["params"]["playbook_id"]
+    page.evaluate("() => window.__release()")
+    page.wait_for_url("**/new-review.html?review=" + review_id + "&playbook=" + new_id)
+
+
+def _review_of(number: int, playbook_id: str) -> dict[str, Any]:
+    return {
+        "review_id": f"{number:032x}",
+        "name": "Review",
+        "status": "draft",
+        "playbook_id": playbook_id,
+        "privacy_mode": "on",
+        "created_at": "2026-11-02T09:00:00+00:00",
+        "last_change": "2026-11-02T09:00:00+00:00",
+        "auto_delete_at": "2026-12-02T09:00:00+00:00",
+    }
+
+
+def _card_text(page: Page, name: str) -> str:
+    return page.locator(".playbook-grid article", has_text=name).inner_text()
+
+
+def test_each_card_has_a_duplicate_button(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, "Starter", starter=True), _entry(2, "Mine")]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+
+    buttons = page.locator('.playbook-grid article button[data-act="duplicate"]')
+    assert buttons.count() == 2
+    assert (buttons.first.text_content() or "").strip() == "Duplicate"
+
+
+def test_duplicate_saves_a_copy_with_its_name_and_customer(page: Page, fake: Any) -> None:
+    customer = f"{9:032x}"
+    file_text = json.dumps(STARTER_FILE)
+    table = {
+        "list_playbooks": {
+            "playbooks": [
+                _entry(1, "Starter", starter=True),
+                _entry(2, "Mine", customer_id=customer),
+            ]
+        },
+        "list_customers": {"customers": [{"id": customer, "name": "Acme", "playbooks": 1}]},
+        "list_reviews": {"reviews": []},
+        "get_playbook": {"file": file_text},
+        "save_playbook": {"hold": True, "answer": {"id": "new"}},
+        "link_playbook": {},
+    }
+    _open(page, fake, table, (PAGES_DIR / "playbooks.html").as_uri())
+    page.wait_for_selector(".playbook-grid article")
+
+    page.locator(".playbook-grid article", has_text="Mine").locator(
+        '[data-act="duplicate"]'
+    ).click()
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'save_playbook')"
+    )
+
+    saved = _calls(page, "save_playbook")[0]["params"]
+    assert saved["file"] == file_text
+    new_id = saved["playbook_id"]
+    assert len(new_id) == 32 and new_id != f"{2:032x}"
+    page.evaluate("() => window.__release()")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'link_playbook')"
+    )
+
+    link = _calls(page, "link_playbook")[0]["params"]
+    assert link == {"playbook_id": new_id, "customer_id": customer}
+    page.wait_for_selector("#toast:not([hidden])")
+    assert page.locator("#toast").text_content() == "Copy made"
+
+
+def test_card_shows_how_many_reviews_use_it(page: Page, fake: Any) -> None:
+    two, one = f"{2:032x}", f"{4:032x}"
+    table = {
+        "list_playbooks": {
+            "playbooks": [
+                _entry(1, "Starter", starter=True),
+                _entry(2, "Two uses"),
+                _entry(3, "Unused"),
+                _entry(4, "One use"),
+            ]
+        },
+        "list_reviews": {
+            "reviews": [_review_of(10, two), _review_of(11, two), _review_of(12, one)]
+        },
+    }
+    _open(page, fake, table, (PAGES_DIR / "playbooks.html").as_uri())
+    page.wait_for_selector(".playbook-grid article")
+
+    assert "Used by 2 reviews" in _card_text(page, "Two uses")
+    assert "Not used by any review" in _card_text(page, "Unused")
+    assert "Not used by any review" in _card_text(page, "Starter")
+    assert "Used by" not in _card_text(page, "One use")
+    assert "edited" not in _card_text(page, "Two uses")
+
+
+def test_second_click_on_customer_closes_the_menu(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {
+            "list_playbooks": {"playbooks": [_entry(1, "Mine")]},
+            "list_customers": {"customers": []},
+            "list_reviews": {"reviews": []},
+        },
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+    page.wait_for_selector(".playbook-grid article")
+
+    page.click("#customer-btn")
+    assert page.locator("#customer-menu").is_visible()
+    page.click("#customer-btn")
+
+    assert page.locator("#customer-menu").is_hidden()
+    assert page.get_attribute("#customer-btn", "aria-expanded") == "false"

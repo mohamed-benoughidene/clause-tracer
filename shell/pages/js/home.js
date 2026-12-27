@@ -15,6 +15,9 @@
   // The reviews on the page by id, and the one whose menu or dialog is open.
   let rows = new Map();
   let current = null;
+  // The last list the engine gave, and the words in the search box. The search filters it in the page.
+  let listed = [];
+  let searchText = "";
 
   function editedText(value) {
     const time = Date.parse(value);
@@ -60,26 +63,38 @@
     CT_LIVE.setStates(states);
   }
 
-  async function load() {
-    const answer = await CT_BRIDGE.call("list_reviews");
-    const hasList = Boolean(answer) && Array.isArray(answer.reviews);
-    const entries = hasList ? answer.reviews : [];
+  // A review shows when its name holds the search words. A search with no hit shows no rows,
+  // and the empty state is for a list with no reviews at all.
+  function show(entries) {
+    const wanted = searchText.trim().toLowerCase();
     const groups = emptyGroups();
     rows = new Map();
     for (const entry of entries) {
+      if (wanted && !String(entry.name).toLowerCase().includes(wanted)) continue;
       const one = shape(entry);
       rows.set(String(entry.review_id), one);
       groups[(STATUS[entry.status] || UNKNOWN).group].push(one);
     }
-    const empty = entries.length === 0;
     CT_LIVE.render(document.body, {
       groups: groups,
       count_text: entries.length + (entries.length === 1 ? " review" : " reviews"),
     });
-    showListState(empty);
-    // null: the list did not come, so no tab may be judged gone from it.
-    return hasList ? entries : null;
+    showListState(entries.length === 0);
   }
+
+  async function load() {
+    const answer = await CT_BRIDGE.call("list_reviews");
+    const hasList = Boolean(answer) && Array.isArray(answer.reviews);
+    listed = hasList ? answer.reviews : [];
+    show(listed);
+    // null: the list did not come, so no tab may be judged gone from it.
+    return hasList ? listed : null;
+  }
+
+  document.getElementById("review-search").addEventListener("input", function (event) {
+    searchText = event.target.value;
+    show(listed);
+  });
 
   async function remove(reviewId) {
     await CT_BRIDGE.call("delete_review", { review_id: reviewId });

@@ -210,3 +210,42 @@ def test_a_review_that_stops_shows_interrupted_on_home_without_a_reload(
 
     page.wait_for_selector('tr[data-group="interrupted"]')
     assert page.locator('tr[data-group="running"]').count() == 0
+
+
+SEARCH = 'input[aria-label="Search reviews"]'
+
+
+def test_search_shows_only_the_reviews_named_so(page: Page, fake: Any) -> None:
+    _open(
+        page, fake, [_entry(1, "draft", "Atlas retainer"), _entry(2, "draft", "Brightline build")]
+    )
+    page.fill(SEARCH, "ATL")
+
+    page.wait_for_function("() => document.querySelectorAll('tr[data-group]').length === 1")
+    assert page.locator("tr[data-group] td.name").text_content() == "Atlas retainer"
+
+
+def test_search_stays_applied_when_the_list_is_read_again(page: Page, fake: Any) -> None:
+    _open(
+        page, fake, [_entry(1, "draft", "Atlas retainer"), _entry(2, "draft", "Brightline build")]
+    )
+    page.fill(SEARCH, "atl")
+    page.wait_for_function("() => document.querySelectorAll('tr[data-group]').length === 1")
+
+    page.evaluate("() => window.dispatchEvent(new Event('online'))")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(call => call.method === 'list_reviews').length >= 2"
+    )
+    page.wait_for_timeout(100)
+    assert page.locator("tr[data-group]").count() == 1
+
+
+def test_a_search_with_no_hit_does_not_show_no_reviews_yet(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "draft", "Atlas retainer")])
+    page.fill(SEARCH, "zzz")
+
+    page.wait_for_function("() => document.querySelectorAll('tr[data-group]').length === 0")
+    assert page.locator("table.reviews").is_visible()
+    assert not page.evaluate(
+        """() => document.querySelector('[data-state="empty"]').classList.contains("on")"""
+    )

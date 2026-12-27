@@ -10,17 +10,36 @@
     row: null,
     playbooks: [],
     chosen: null,
+    saved: null,
   };
   const partyRows = [];
   let pasteMode = false;
 
+  // Copy a starter returns here with the draft's id, so a loaded file is kept.
+  function starterLink() {
+    const link = document.getElementById("copy-starter-link");
+    const review = state.saved ? "&review=" + state.saved : "";
+    link.setAttribute("href", "starter-preview.html?from=new-review" + review);
+  }
+
+  // The one place that decides which notices and Continue buttons show.
   function sync() {
+    starterLink();
     const names = [];
     if (state.noKey) names.push("no-key");
     if (state.offline) names.push("offline");
     if (state.file) names.push(state.file);
-    names.push(...state.warnings, ...state.playbook);
+    if (!pasteMode) names.push(...state.warnings);
+    if (pasteMode && !pasteBox().value.trim()) names.push("paste-empty");
+    names.push(...state.playbook);
     CT_LIVE.setStates(names);
+    document.getElementById("paste-panel").hidden = !pasteMode;
+    document.querySelector(".dropzone").hidden = pasteMode;
+    document.getElementById("file-panel").hidden = pasteMode || names.includes("no-file");
+  }
+
+  function pasteBox() {
+    return document.getElementById("paste-inline");
   }
 
   function makeReviewId() {
@@ -61,6 +80,7 @@
     if (codes.includes("not_english")) warnings.push("not-english");
     if (tracked.length) warnings.push("tracked-changes");
     state.row = one.row || null;
+    state.saved = state.reviewId;
     state.file = null;
     state.warnings = warnings;
     state.playbook = playbookStates(state.row);
@@ -116,22 +136,14 @@
   // After a pasted draft is made, the page shows the file, as after a picked file.
   function leavePasteAfterDraft() {
     pasteMode = false;
-    document.getElementById("paste-panel").hidden = true;
-    document.querySelector(".dropzone").hidden = true;
-    document.getElementById("file-panel").hidden = false;
     sync();
   }
 
   function showPaste(on) {
     pasteMode = on;
-    document.getElementById("paste-panel").hidden = !on;
-    document.querySelector(".dropzone").hidden = on;
-    if (on) {
-      document.getElementById("file-panel").hidden = true;
-      CT_LIVE.setStates([]);
-    } else {
-      sync();
-    }
+    if (on && state.file === "no-file") state.file = null;
+    if (!on && !state.row && !state.file) state.file = "no-file";
+    sync();
   }
 
   function fillPlaybooks() {
@@ -282,7 +294,7 @@
   CT_LIVE.on("continue", function () {
     void (async function () {
       if (pasteMode) {
-        const text = document.getElementById("paste-inline").value;
+        const text = pasteBox().value;
         if (!text.trim()) return;
         const made = await makeDraft({ text: text });
         if (made) leavePasteAfterDraft();
@@ -307,6 +319,8 @@
     })();
   });
 
+  pasteBox().addEventListener("input", sync);
+
   document.getElementById("playbook").addEventListener("change", function (event) {
     state.chosen = event.target.value;
     state.playbook = playbookStates(state.row);
@@ -321,6 +335,13 @@
     state.offline = false;
     sync();
   });
+
+  // The playbook that a copy of the starter returned with, when the list holds it.
+  function requestedPlaybook(playbooks) {
+    const id = new URLSearchParams(window.location.search).get("playbook");
+    if (!id || !/^[0-9a-f]{32}$/.test(id)) return null;
+    return playbooks.some(playbook => playbook.id === id) ? id : null;
+  }
 
   function startParties() {
     partyRows.length = 0;
@@ -337,6 +358,12 @@
     const list = await CT_BRIDGE.call("list_playbooks");
     state.playbooks = (list && list.playbooks) || [];
     fillPlaybooks();
+    const picked = requestedPlaybook(state.playbooks);
+    if (picked) {
+      state.chosen = picked;
+      document.getElementById("playbook").value = picked;
+    }
+    state.playbook = playbookStates(state.row);
     if (state.reviewId) {
       try {
         const review = await CT_BRIDGE.call("get_review", { review_id: state.reviewId });
