@@ -34,6 +34,8 @@ def test_the_wrong_label_is_found_and_fixed(page: Page) -> None:
     expect(page.locator("#banner-practice")).to_be_visible()
     expect(page.locator("#banner-playbook-changed")).to_be_hidden()
     expect(page.locator("#list-preferred")).to_contain_text("My liability is capped")
+    # Output works in the practice review too, so its button shows (S12D-M4-T6).
+    expect(page.locator("#output-button")).to_be_visible()
 
     page.click('.label-list li[data-pid="10"]')
     title = "Practice review · Position 10 · My liability is capped"

@@ -403,7 +403,7 @@
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
-    setDone(answer.status === "done");
+    setDone(answer.status);
   }
 
   function drawMissing() {
@@ -987,7 +987,7 @@
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
-    setDone(answer.status === "done");
+    setDone(answer.status);
     await refreshView();
   }
 
@@ -1429,11 +1429,13 @@
       .replace("[off]", stagesPhrase(numbers("off")));
   }
 
-  function setDone(done) {
-    byId("review-done").hidden = !done;
+  // Output shows for a review that is ready to check or done: its page warns about unchecked labels.
+  function setDone(status) {
+    byId("review-done").hidden = status !== "done";
     const output = byId("output-button");
-    output.hidden = !done;
-    if (done) output.setAttribute("href", "output.html?review=" + reviewId);
+    const readyOrDone = status === "ready_to_check" || status === "done";
+    output.hidden = !readyOrDone;
+    if (readyOrDone) output.setAttribute("href", "output.html?review=" + reviewId);
     setState("playbook-changed", state.view.banner === "playbook_changed");
     setState("sample", state.view.banner === "practice");
     const mixed = mixedBanner(state.view.private_modes);
@@ -1518,7 +1520,7 @@
     byId("file-name").textContent = row.name || "";
     drawSheets();
     drawColumn();
-    setDone(row.status === "done");
+    setDone(row.status);
   }
 
   async function main() {
