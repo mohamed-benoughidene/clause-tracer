@@ -415,10 +415,10 @@ class Explorer:
         else:
             outcome = "nothing"
         check = self._check(f"{state_before} / {control.label or control.kind}")
+        state_after = self.state_name(self.controls_here())
         escape = ""
         if outcome == "changed" and self.page.url == after_url:
             escape = self._escape(control.sel)
-        state_after = self.state_name(self.controls_here())
         return Result(
             state=state_before,
             control=f"{control.tag} {control.label or control.act or control.open or control.kind}",
