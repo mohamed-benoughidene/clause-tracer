@@ -2,12 +2,15 @@
 
 import dataclasses
 import io
+import itertools
 import json
 import shutil
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -25,6 +28,7 @@ from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
 from clause_tracer.cli.starter import STARTER_ID
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
+from clause_tracer.cli.tests.steps_for_tests import NOW
 from clause_tracer.core import (
     InputTooLargeError,
     PlaybookId,
@@ -575,6 +579,48 @@ def test_a_draft_that_is_opened_after_a_crash_shows_the_saved_untick(
     assert [one["kind"] for one in review["draft"]["kept_rows"]] == ["company"]
     assert len(shown) == len(before) - 1
     assert json.loads(confirmed.payload) == shown
+
+
+def test_a_party_that_is_changed_back_shows_the_list_that_is_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec 4.2. The steps find the stored list of the first party, which is not the last saved."""
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        shown = []
+        for name in ("Milestone", "Services", "Milestone"):
+            update_draft(context, {"review_id": review_id, "parties": _parties(name)})
+            review: Any = get_review(context, {"review_id": review_id})["review"]
+            shown.append(review["derived"]["group"])
+        update_draft(context, {"review_id": review_id, "confirm": True})
+        (confirmed,) = context.engine.store.load_raw(
+            ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS
+        )
+
+    assert shown[0] != shown[1]
+    assert shown[2] == shown[0]
+    assert json.loads(confirmed.payload) == shown[2]
+
+
+def test_a_draft_that_is_up_to_date_opens_without_its_steps(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ticks = itertools.count()
+    clock = SimpleNamespace(now=lambda: NOW + timedelta(seconds=next(ticks)))
+    env = make_env(tmp_path, clock=clock)  # type: ignore[arg-type]
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        context = Context(engine=engine, env=env, channel=channel, session=session)
+        review_id = _draft(context, tmp_path)
+        # A name that is not in the contract: the list is the same as before.
+        update_draft(context, {"review_id": review_id, "parties": _parties()})
+
+        def never(*args: object) -> None:
+            raise AssertionError("the steps ran again")
+
+        monkeypatch.setattr(handlers_draft, "_run_draft", never)
+        get_review(context, {"review_id": review_id})
 
 
 def test_a_list_that_was_not_shown_is_not_confirmed(
