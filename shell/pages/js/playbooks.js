@@ -199,7 +199,7 @@
     return new URLSearchParams(window.location.search).get("imported") || "";
   }
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     await Promise.all([load(), loadCustomers()]);
@@ -208,5 +208,5 @@
     if (!entry) return;
     CT_LIVE.render(document.body, { imported_text: "Imported " + String(entry.name) });
     CT_LIVE.setStates(["imported"]);
-  })();
+  });
 })();

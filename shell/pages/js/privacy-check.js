@@ -47,7 +47,7 @@
   async function reload() {
     const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
     render(answer);
-    void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "privacy-check.html");
+    CT_LIVE.run(CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "privacy-check.html"));
   }
 
   // The place of a row is only right for the list that was drawn, so one change runs at a time.
@@ -75,7 +75,7 @@
       element.checked = !element.checked;
       return;
     }
-    void sendPrivacy(change);
+    CT_LIVE.run(sendPrivacy(change));
   }
 
   function placeholderOf(entity) {
@@ -260,14 +260,14 @@
   document.getElementById("find-form").addEventListener("submit", function (event) {
     event.preventDefault();
     if (document.getElementById("replace-text").disabled) return;
-    void (async function () {
+    CT_LIVE.run(async function () {
       const change = { action: "add", kind: kind.value, text: words.value };
       if (!(await sendPrivacy(change))) return;
       words.value = "";
       kind.value = "";
       updateReplace();
       CT_LIVE.toast("Replaced. Check the marked words.");
-    })();
+    });
   });
 
   // The words the user dragged across, made whole, from the contract and not from the page.
@@ -309,18 +309,18 @@
     }
     const rows = [pendingMerge, place];
     pendingMerge = null;
-    void sendPrivacy({ action: "merge", rows: rows });
+    CT_LIVE.run(sendPrivacy({ action: "merge", rows: rows }));
   });
 
   CT_LIVE.on("split", function (element, id) {
     const select = element.closest(".repl").querySelector("select");
-    void sendPrivacy({ action: "split", rows: [Number(id)], name: Number(select.value) });
+    CT_LIVE.run(sendPrivacy({ action: "split", rows: [Number(id)], name: Number(select.value) }));
   });
 
   CT_LIVE.on("start", function () {
     if (busy) return;
     busy = true;
-    void (async function () {
+    CT_LIVE.run(async function () {
       // A started review leaves this page, so the guard stays on until then.
       let leaving = false;
       try {
@@ -343,7 +343,7 @@
       } finally {
         if (!leaving) busy = false;
       }
-    })();
+    });
   });
 
   CT_LIVE.on("view-real", function () {
@@ -356,14 +356,14 @@
   document.getElementById("private-switch").addEventListener("click", function () {
     if (busy) return;
     if (privateOn) document.getElementById("private-off").showModal();
-    else void setPrivateMode("on");
+    else CT_LIVE.run(setPrivateMode("on"));
   });
 
   CT_LIVE.on("private-ok", function () {
     // Checked before the yes is set, so an ignored click cannot leave a yes for a later question.
     if (busy) return;
     CT_BRIDGE.expectYes = true;
-    void setPrivateMode("off");
+    CT_LIVE.run(setPrivateMode("off"));
   });
 
   // The engine asks yes_no when private mode goes off. Only the dialog's yes is a yes.
@@ -377,16 +377,16 @@
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";
   } else if (reviewId !== null) {
-    void (async function () {
+    CT_LIVE.run(async function () {
       await CT_BRIDGE.applySettings();
       await CT_BRIDGE.ready();
-      void CT_BRIDGE.startEvents(await window.pywebview.api.event_position());
+      CT_LIVE.run(CT_BRIDGE.startEvents(await window.pywebview.api.event_position()));
       try {
         await reload();
       } catch (error) {
         window.location.href =
           "error.html?code=" + encodeURIComponent(String(error.code || "unknown"));
       }
-    })();
+    });
   }
 })();

@@ -267,11 +267,11 @@
   }
 
   CT_LIVE.on("pick-file", function () {
-    void (async function () {
+    CT_LIVE.run(async function () {
       const path = await CT_BRIDGE.pickFile();
       if (!path) return;
       await makeDraft({ path: path });
-    })();
+    });
   });
 
   CT_LIVE.on("mode-file", function () {
@@ -292,7 +292,7 @@
   });
 
   CT_LIVE.on("continue", function () {
-    void (async function () {
+    CT_LIVE.run(async function () {
       if (pasteMode) {
         const text = pasteBox().value;
         if (!text.trim()) return;
@@ -316,7 +316,7 @@
         }
         applyError(error.code, error.context || {});
       }
-    })();
+    });
   });
 
   pasteBox().addEventListener("input", sync);
@@ -383,6 +383,6 @@
     window.location.href = "error.html?code=unknown";
   } else {
     if (reviewQuery !== null) state.reviewId = reviewQuery;
-    void main();
+    CT_LIVE.run(main());
   }
 })();

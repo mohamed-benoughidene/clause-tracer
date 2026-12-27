@@ -369,7 +369,7 @@
     box.id = "grey-read";
     box.checked = Boolean(state.view.not_covered_read);
     box.addEventListener("change", () => {
-      void markNotCovered(box.checked);
+      CT_LIVE.run(markNotCovered(box.checked));
     });
     const text = make("span");
     text.textContent = "I've read the " + items.length + " not-covered parts";
@@ -502,6 +502,7 @@
       if (quote.isConnected) quote.textContent = whole;
       return whole;
     });
+    CT_LIVE.run(restored);
     card.append(quote);
     if (saved.level) {
       const levelLine = make("p", "small faint");
@@ -525,10 +526,10 @@
       edit.type = "button";
       edit.textContent = "Edit";
       edit.addEventListener("click", () => {
-        void restored.then(text => {
+        CT_LIVE.run(restored.then(text => {
           const position = positionOf(saved.position_id);
           openNewClause(saved.position_id, position ? position.topic : saved.topic || "", text);
-        });
+        }));
       });
       row.append(edit);
     }
@@ -623,11 +624,11 @@
       read.type = "button";
       read.textContent = "Read";
       if ((readFirst.read || []).some(one => isSame(one, warning))) markRead(row, read);
-      read.addEventListener("click", async () => {
+      read.addEventListener("click", CT_LIVE.caught(async () => {
         await CT_BRIDGE.call("mark_warning_read", { review_id: reviewId, ...warning });
         readFirst.read = [...(readFirst.read || []), warning];
         markRead(row, read);
-      });
+      }));
       button.append(svgIcon(icon, "icon"), what, mark);
       row.append(button, read);
       list.append(row);
@@ -655,7 +656,7 @@
     byId("detail").hidden = false;
     byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
     byId("side-list").hidden = true;
-    void drawPanel(position);
+    CT_LIVE.run(drawPanel(position));
   }
 
   // The parts of a panel by place (ux-copy 4.7, Order): the card with the label, the blocks of the
@@ -751,10 +752,10 @@
       fix.type = "button";
       fix.id = "fix-planted";
       fix.textContent = text.fix;
-      fix.addEventListener("click", async () => {
+      fix.addEventListener("click", CT_LIVE.caught(async () => {
         await decideLabel("changed", planted.should_be, false);
         CT_LIVE.toast(text.fixed);
-      });
+      }));
       actions.append(fix);
     }
     const back = make("button", "btn btn-block");
@@ -852,7 +853,7 @@
     undo.id = "change-undo";
     undo.textContent = "Undo";
     undo.addEventListener("click", () => {
-      void decideUndo();
+      CT_LIVE.run(decideUndo());
     });
     body.append(undo);
 
@@ -871,7 +872,7 @@
     noteBox.maxLength = 2000;
     noteBox.value = restoredNote;
     noteBox.addEventListener("blur", () => {
-      void saveNote(noteBox.value);
+      CT_LIVE.run(saveNote(noteBox.value));
     });
     noteLink.addEventListener("click", () => {
       noteLink.hidden = true;
@@ -952,7 +953,7 @@
         button.addEventListener("click", () => openChange());
       } else {
         button.addEventListener("click", () => {
-          void decideLabel(decision, null);
+          CT_LIVE.run(decideLabel(decision, null));
         });
       }
       box.append(button);
@@ -967,11 +968,11 @@
     looks.type = "button";
     looks.dataset.decision = "looks_right";
     looks.append(svgIcon("i-check", "icon"), document.createTextNode("Looks right"));
-    looks.addEventListener("click", async () => {
+    looks.addEventListener("click", CT_LIVE.caught(async () => {
       await decideLabel("looks_right", null);
       // After the last label the page already says that every position is checked.
       if (uncheckedInOrder()) CT_LIVE.toast("Checked");
-    });
+    }));
     const change = make("button", "btn");
     change.type = "button";
     change.id = "change-it";
@@ -1128,7 +1129,7 @@
       return;
     }
     const position = positionOf(positionId);
-    if (position) void drawPanel(position);
+    if (position) CT_LIVE.run(drawPanel(position));
   }
 
   // The next unchecked label opens after a decision. When none is left, the list comes back and the
@@ -1608,7 +1609,7 @@
   }
 
   function openSuggestions() {
-    void drawSuggestions();
+    CT_LIVE.run(drawSuggestions());
     byId("suggestions").showModal();
   }
 
@@ -1617,7 +1618,7 @@
     if (!window.CT_PALETTE) return;
     const output = byId("output-button");
     CT_PALETTE.setReview({
-      next: () => void nextUnchecked(),
+      next: () => CT_LIVE.run(nextUnchecked()),
       find: focusFind,
       suggestions: openSuggestions,
       outputHref: output.hidden ? null : output.getAttribute("href"),
@@ -1699,7 +1700,7 @@
       button.textContent = text;
       button.addEventListener("click", () => {
         menu.hidden = true;
-        if (dialog === "suggestions") void drawSuggestions();
+        if (dialog === "suggestions") CT_LIVE.run(drawSuggestions());
         byId(dialog).showModal();
       });
       menu.append(button);
@@ -1749,7 +1750,7 @@
     const review = await CT_BRIDGE.call("get_review", { review_id: reviewId });
     const view = await CT_BRIDGE.call("get_review_view", { review_id: reviewId });
     state.review = review.review || {};
-    void CT_TABS.open(reviewId, (state.review.row || {}).name || "", "review.html");
+    CT_LIVE.run(CT_TABS.open(reviewId, (state.review.row || {}).name || "", "review.html"));
     state.suggestions = state.review.suggestions || [];
     state.view = view.view || {};
     state.positions = state.view.positions || [];
@@ -1781,9 +1782,9 @@
 
   byId("pages-toggle").addEventListener("click", toggleThumbs);
   byId("zoom-btn").addEventListener("click", cycleZoom);
-  byId("next-unchecked").addEventListener("click", nextUnchecked);
+  byId("next-unchecked").addEventListener("click", CT_LIVE.caught(nextUnchecked));
   byId("detail-back").addEventListener("click", closePanel);
-  byId("detail-next").addEventListener("click", nextUnchecked);
+  byId("detail-next").addEventListener("click", CT_LIVE.caught(nextUnchecked));
   // ux-copy 4.15: ] and [ go to the next and the previous label, in the order of the list as it
   // stands; 1, 2 and 3 press the three answers of an open walk-away or unsure label, in the order
   // they stand. With no label open, the keys do nothing. Typing in a field, an open dialog or a
@@ -1834,7 +1835,7 @@
     const action = keyActions[event.key];
     if (!action) return;
     event.preventDefault();
-    void action();
+    CT_LIVE.run(action());
   });
   byId("tab-button-labels").addEventListener("click", () => showTab("labels"));
   byId("tab-button-grey").addEventListener("click", () => showTab("grey"));
@@ -1843,19 +1844,19 @@
     if (chosenLevel === null) return;
     byId("change").close();
     const word = LEVEL_WORD[chosenLevel] || chosenLevel;
-    void decideLabel("changed", chosenLevel).then(() => CT_LIVE.toast("Saved. Your label: " + word));
+    CT_LIVE.run(decideLabel("changed", chosenLevel).then(() => CT_LIVE.toast("Saved. Your label: " + word)));
   });
   byId("rerun-yes").addEventListener("click", () => {
-    void rerun();
+    CT_LIVE.run(rerun());
   });
   byId("start-over-yes").addEventListener("click", () => {
-    void startOver();
+    CT_LIVE.run(startOver());
   });
   byId("banner-rerun").addEventListener("click", () => {
     byId("rerun").showModal();
   });
   byId("rewrite-run").addEventListener("click", () => {
-    void runRewrite();
+    CT_LIVE.run(runRewrite());
   });
   byId("rewrite-cancel").addEventListener("click", closeRewrite);
   // Escape fires the cancel event before the dialog closes, so the rewrite is forgotten at once.
@@ -1870,9 +1871,9 @@
       state.rewrite = null;
     }
   });
-  byId("rewrite-use").addEventListener("click", () => void useRewrite());
-  byId("rewrite-unsure").addEventListener("click", () => void useRewrite());
-  byId("rewrite-confirm").addEventListener("click", () => void confirmNewItems());
+  byId("rewrite-use").addEventListener("click", () => CT_LIVE.run(useRewrite()));
+  byId("rewrite-unsure").addEventListener("click", () => CT_LIVE.run(useRewrite()));
+  byId("rewrite-confirm").addEventListener("click", () => CT_LIVE.run(confirmNewItems()));
   byId("rw-text").addEventListener("input", typedChanged);
   byId("rw-by-ai").addEventListener("click", writeWithAi);
   byId("rw-by-hand").addEventListener("click", () => {
@@ -1882,12 +1883,12 @@
     writeByHand(state.rewrite.checked);
     byId("rw-text").focus();
   });
-  byId("rw-copy").addEventListener("click", async () => {
+  byId("rw-copy").addEventListener("click", CT_LIVE.caught(async () => {
     await navigator.clipboard.writeText(state.rewrite.checked);
     CT_LIVE.toast("Copied");
-  });
+  }));
   byId("remove-sug-yes").addEventListener("click", () => {
-    void removeSuggestion();
+    CT_LIVE.run(removeSuggestion());
   });
   buildMenu();
 
@@ -1896,6 +1897,6 @@
   if (!isPracticeLink && !isReviewLink) {
     window.location.href = "error.html?code=unknown";
   } else {
-    void main();
+    CT_LIVE.run(main());
   }
 })();

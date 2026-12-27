@@ -77,6 +77,28 @@
     root.querySelectorAll("template[data-each]").forEach(template => renderEach(template, data));
   }
 
+  function goToError(code) {
+    window.location.href = "error.html?code=" + encodeURIComponent(code);
+  }
+
+  function showError(reason) {
+    goToError(reason && reason.code ? String(reason.code) : "unknown");
+  }
+
+  // Every promise that no one waits for goes through here, so its error ends on the error page.
+  // The window can't be relied on for it: the pages are files, and Chromium (the window of
+  // Windows) sends no "unhandledrejection" to the script of a file.
+  // `work` is a promise, or a function that is called now. An error the work catches stays its own.
+  function run(work) {
+    const result = typeof work === "function" ? work() : work;
+    return Promise.resolve(result).catch(showError);
+  }
+
+  // The same for a listener: gives a function that runs `listener` and shows its error.
+  function caught(listener) {
+    return event => run(listener(event));
+  }
+
   function on(name, handler) {
     if (!handlers.has(name)) handlers.set(name, []);
     handlers.get(name).push(handler);
@@ -88,7 +110,9 @@
     if (!element) return;
     const holder = element.closest("[data-id]");
     const id = holder ? holder.getAttribute("data-id") : undefined;
-    (handlers.get(element.getAttribute("data-act")) || []).forEach(handler => handler(element, id));
+    (handlers.get(element.getAttribute("data-act")) || []).forEach(handler => {
+      run(handler(element, id));
+    });
   });
 
   function setStates(names) {
@@ -107,15 +131,8 @@
     if (window.CT && window.CT.toast) window.CT.toast(text);
   }
 
-  function goToError(code) {
-    window.location.href = "error.html?code=" + encodeURIComponent(code);
-  }
-
-  // A rejection that no page handled still ends on the error page, with its code.
-  window.addEventListener("unhandledrejection", event => {
-    const reason = event.reason;
-    goToError(reason && reason.code ? String(reason.code) : "unknown");
-  });
+  // A rejection that still got past `run` ends there too, where the window reports it.
+  window.addEventListener("unhandledrejection", event => showError(event.reason));
 
   // A clause span often starts with the printed number, which the pages show in their own column.
   // Give the index where the words start, or `start` when the span does not begin with the number.
@@ -149,5 +166,5 @@
     return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
-  window.CT_LIVE = { render, on, setStates, toast, bodyStart, indexes, newId };
+  window.CT_LIVE = { render, on, run, caught, setStates, toast, bodyStart, indexes, newId };
 })();

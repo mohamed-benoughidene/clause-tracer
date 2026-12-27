@@ -1,8 +1,8 @@
 // The first-launch page: the welcome, the key field and its states.
 (function () {
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.applySettings();
-  })();
+  });
 
   function keyField() {
     return document.getElementById("key");
@@ -41,7 +41,7 @@
     window.setTimeout(function () {
       show();
       to.classList.add("v-pre");
-      void to.offsetWidth;
+      CT_LIVE.run(to.offsetWidth);
       to.classList.remove("v-pre");
     }, 150);
   }
@@ -93,13 +93,13 @@
     view("welcome", true);
   });
   CT_LIVE.on("save-key", function () {
-    void saveKey();
+    CT_LIVE.run(saveKey());
   });
   CT_LIVE.on("open-openrouter", function () {
-    void CT_BRIDGE.openLink("https://openrouter.ai");
+    CT_LIVE.run(CT_BRIDGE.openLink("https://openrouter.ai"));
   });
   CT_LIVE.on("open-privacy", function () {
-    void CT_BRIDGE.openLink("https://openrouter.ai/settings/privacy");
+    CT_LIVE.run(CT_BRIDGE.openLink("https://openrouter.ai/settings/privacy"));
   });
   CT_LIVE.on("show-key", function () {
     const field = keyField();

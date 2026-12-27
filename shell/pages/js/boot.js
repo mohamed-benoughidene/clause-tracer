@@ -43,7 +43,7 @@
     ask = null;
     showProblem("");
     document.getElementById("passphrase").close();
-    window.pywebview.api.answer_ask(pending.id, result);
+    CT_LIVE.run(window.pywebview.api.answer_ask(pending.id, result));
   }
 
   function onOk(event) {
@@ -123,7 +123,7 @@
   async function main() {
     await CT_BRIDGE.ready();
     // The engine may ask for a passphrase before it is ready, so listen from the first event.
-    void CT_BRIDGE.startEvents(0);
+    CT_LIVE.run(CT_BRIDGE.startEvents(0));
     if (!(await watchStart())) return;
     await CT_BRIDGE.applySettings();
     try {
@@ -140,5 +140,5 @@
   CT_BRIDGE.onEvent("ask_yes_no", event =>
     open(event.ask_id, "yes_no", (event.context || {}).text || "")
   );
-  void main();
+  CT_LIVE.run(main());
 })();

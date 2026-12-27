@@ -1,8 +1,10 @@
 """Page tests for the binding layer (S12B-M2-T4)."""
 
+import re
 from pathlib import Path
 from typing import Any
 
+import pytest
 from playwright.sync_api import Page
 
 HERE = Path(__file__).resolve().parent
@@ -136,3 +138,49 @@ def test_source_has_no_html_sinks(browser_name: str) -> None:
 
     for name in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval"):
         assert name not in source, name
+
+
+REJECT = "Promise.reject(Object.assign(new Error('x'), { code: 'engine_gone' }))"
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        f"() => {{ CT_LIVE.on('go', () => {REJECT}); document.querySelector('#go').click(); }}",
+        f"() => {{ CT_LIVE.run({REJECT}); }}",
+        f"() => {{ CT_LIVE.run(async () => {{ await {REJECT}; }}); }}",
+        f"() => {{ CT_LIVE.caught(() => {REJECT})(new Event('change')); }}",
+    ],
+    ids=["a click", "a promise", "a function", "a listener"],
+)
+def test_an_error_that_no_one_caught_opens_the_error_page(page: Page, script: str) -> None:
+    page.goto(BLANK)
+    page.evaluate("() => { document.body.innerHTML = '<button id=go data-act=go></button>'; }")
+    page.evaluate(script)
+
+    page.wait_for_url("**/error.html?code=engine_gone")
+
+
+def test_an_error_that_the_page_caught_stays_on_the_page(page: Page) -> None:
+    page.goto(BLANK)
+    page.evaluate(
+        f"""() => CT_LIVE.run(async () => {{
+            try {{ await {REJECT}; }} catch (_) {{ document.body.dataset.mine = "yes"; }}
+        }})"""
+    )
+
+    assert page.get_attribute("body", "data-mine") == "yes"
+    assert page.url == BLANK
+
+
+def test_no_page_script_drops_a_promise() -> None:
+    """Chromium does not report a dropped error to a page that is opened as a file (fault 4)."""
+    dropped = re.compile(r"(?<![\w.\"'])void [A-Za-z_(]|addEventListener\([^,]+, async\b")
+    found = [
+        f"{path.name}:{number}"
+        for path in sorted(LIVE_JS.parent.glob("*.js"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if dropped.search(line.split("//")[0])
+    ]
+
+    assert found == [], "use CT_LIVE.run or CT_LIVE.caught"

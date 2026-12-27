@@ -127,7 +127,7 @@
     const state = FAILURE_STATES[code];
     if (state) {
       CT_LIVE.setStates([state]);
-      if (code === "no_private_model") void refreshPrivacy();
+      if (code === "no_private_model") CT_LIVE.run(refreshPrivacy());
       return;
     }
     window.location.href = "error.html?code=" + encodeURIComponent(String(code));
@@ -169,7 +169,7 @@
   function resume() {
     if (resuming) return;
     resuming = true;
-    void (async function () {
+    CT_LIVE.run(async function () {
       try {
         const after = await window.pywebview.api.event_position();
         await CT_BRIDGE.call("resume_review", { review_id: reviewId });
@@ -181,7 +181,7 @@
         if (code === "no_key") showResumeError(aiWords.no_key);
         else window.location.href = "error.html?code=" + encodeURIComponent(code);
       }
-    })();
+    });
   }
 
   for (const button of document.querySelectorAll("[data-resume]")) {
@@ -194,13 +194,13 @@
   });
 
   CT_LIVE.on("cancel-ok", function () {
-    void (async function () {
+    CT_LIVE.run(async function () {
       try {
         await CT_BRIDGE.call("cancel", { review_id: reviewId });
       } finally {
         window.location.href = "home.html";
       }
-    })();
+    });
   });
 
   CT_LIVE.on("private-off", function () {
@@ -210,7 +210,7 @@
 
   // One request. It does not resume the review: Resume stays the user's own next step.
   CT_LIVE.on("private-off-ok", function () {
-    void (async function () {
+    CT_LIVE.run(async function () {
       try {
         await CT_BRIDGE.call("set_private_mode", { review_id: reviewId, private_mode: "off" });
       } catch (error) {
@@ -220,11 +220,11 @@
       }
       showPrivacy(false);
       CT_LIVE.toast("Private mode off");
-    })();
+    });
   });
 
   CT_LIVE.on("open-credit", function () {
-    void CT_BRIDGE.openLink("https://openrouter.ai");
+    CT_LIVE.run(CT_BRIDGE.openLink("https://openrouter.ai"));
   });
 
   for (const name of [
@@ -240,7 +240,7 @@
   // The window tab of this review, from the answer of this load. No tab when the answer failed.
   function openOwnTab(answer) {
     const row = (answer && answer.review && answer.review.row) || {};
-    if (answer) void CT_TABS.open(reviewId, row.name || "", "running.html");
+    if (answer) CT_LIVE.run(CT_TABS.open(reviewId, row.name || "", "running.html"));
   }
 
   async function main() {
@@ -266,7 +266,7 @@
       openOwnTab(answer);
     }
     applyStart(answer);
-    void CT_BRIDGE.startEvents(position);
+    CT_LIVE.run(CT_BRIDGE.startEvents(position));
   }
 
   // Until the answer is there, no step is drawn as running or done.
@@ -275,6 +275,6 @@
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";
   } else if (reviewId !== null) {
-    void main();
+    CT_LIVE.run(main());
   }
 })();

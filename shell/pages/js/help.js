@@ -20,8 +20,8 @@
     document.getElementById("link-warning").close();
   });
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
-  })();
+  });
 })();

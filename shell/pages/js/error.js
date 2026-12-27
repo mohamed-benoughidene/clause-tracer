@@ -32,5 +32,5 @@
     CT_LIVE.on("try-again", () => window.history.back());
   }
 
-  void main();
+  CT_LIVE.run(main());
 })();

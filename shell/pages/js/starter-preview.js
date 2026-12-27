@@ -87,14 +87,14 @@
     });
   }
 
-  document.getElementById("copy-starter").addEventListener("click", async function () {
+  document.getElementById("copy-starter").addEventListener("click", CT_LIVE.caught(async function () {
     if (!fileText) return;
     const playbookId = CT_LIVE.newId();
     await CT_BRIDGE.call("save_playbook", { playbook_id: playbookId, file: fileText });
     window.location.href = fromNewReview
       ? newReviewHref(playbookId)
       : "playbook-editor.html?id=" + playbookId;
-  });
+  }));
 
   if (fromNewReview) {
     const back = document.querySelector(".back-link");
@@ -102,9 +102,9 @@
     back.querySelector("span").textContent = "New review";
   }
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     await load();
-  })();
+  });
 })();
