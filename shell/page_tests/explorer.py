@@ -66,6 +66,11 @@ ALLOW_NOTHING: dict[str, str] = {
     "same-place": "the link goes to a place that the page already shows",
 }
 
+# A dialog that Escape must leave open. Each entry names the document that says so.
+STAYS_OPEN: dict[str, str] = {
+    "everything-end": 'ux-copy 4.14: "Everything deleted (stays until the window closes)"',
+}
+
 # The controls found on each page, in the order the explorer records them.
 CONTROL_JS = """() => {
   const SEL = 'button, a[href], input:not([type=hidden]), textarea, select, summary, [role=tab], '
@@ -387,9 +392,18 @@ class Explorer:
             opener_sel,
         )
         if still:
+            left = self._eval("() => [...document.querySelectorAll('dialog[open]')].map(d => d.id)")
+            if left and all(name in STAYS_OPEN for name in left):
+                return "Escape left it open: " + "; ".join(STAYS_OPEN[name] for name in left)
             return "Escape did not close"
         if not focus_back:
-            return "Escape closed; focus not back on the control"
+            where = self._eval(
+                """() => { const el = document.activeElement;
+                    if (!el || el === document.body) return 'nothing';
+                    return (el.getAttribute('aria-label') || el.textContent || el.id || el.tagName)
+                        .trim().slice(0, 40); }"""
+            )
+            return f"Escape closed; focus not back on the control, it is on: {where}"
         return "Escape closed; focus back"
 
     def explore_action(
@@ -529,6 +543,8 @@ class Explorer:
                 out.append(f"check: {r.state} / {r.control}: {r.check}")
             if r.escape.startswith("Escape did not") or "not back" in r.escape:
                 out.append(f"escape: {r.state} / {r.control}: {r.escape}")
+            if r.next_state.startswith("error.html") and not r.state.startswith("error.html"):
+                out.append(f"went to the error page: {r.state} / {r.control}: {r.next_state}")
             if r.note.startswith("not clickable"):
                 out.append(f"not clickable: {r.state} / {r.control}: {r.note}")
         return out

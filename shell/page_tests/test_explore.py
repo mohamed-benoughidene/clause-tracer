@@ -14,7 +14,7 @@ import copy
 import json
 import os
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +48,14 @@ def _review_table(fixture: str) -> dict[str, Any]:
 
 
 STARTER_FILE = HERE.parent.parent / "src/clause_tracer/cli/starters/freelancer-v1.ctplaybook"
+
+
+# The sample contract opens from every page (the palette, Help, the first launch).
+SAMPLE_TABLE: dict[str, Any] = {
+    "open_practice_review": {"review_id": REVIEW_ID},
+    "get_review": _fixture("get_review_ready.json"),
+    "get_review_view": _view(),
+}
 
 
 def _playbook_table() -> dict[str, Any]:
@@ -167,6 +175,7 @@ RUN_WALKS = os.environ.get("EXPLORE_RUN") == "1"
 def test_every_control_of_each_state(page: Page, tmp_path: Path, name: str) -> None:
     start = STARTS_BY_NAME[name]
     others = frozenset(other.page for other in STARTS) - {start.page}
+    start = replace(start, table={**SAMPLE_TABLE, **start.table})
     explorer = Explorer(start, tmp_path / "work", other_starts=others)
     page.set_default_timeout(5000)
     out = os.environ.get("EXPLORE_OUT")
