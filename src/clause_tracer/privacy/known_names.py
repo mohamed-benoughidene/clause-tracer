@@ -176,7 +176,9 @@ def contract_still_has(name: str, placeholder_text: str) -> bool:
         start, end = found.span()
         starts_a_word = start == 0 or not placeholder_text[start - 1].isalnum()
         ends_a_word = end == len(placeholder_text) or not placeholder_text[end].isalnum()
-        inside_a_token = any(start < token_end and token_start < end for token_start, token_end in tokens)
+        inside_a_token = any(
+            start < token_end and token_start < end for token_start, token_end in tokens
+        )
         if starts_a_word and ends_a_word and not inside_a_token:
             return True
     return False

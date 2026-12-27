@@ -26,6 +26,19 @@ from clause_tracer.outputs import (
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: the message cap is 3000 characters
 BROKEN_NOTE: Final[str] = "The reply was not readable JSON. Write it again."
 MAX_CALLS: Final[int] = 2
+PROMPT_VERSION: Final[int] = 2  # version 2 asks to keep every line (S12D-M4-T5)
+LINES_NOTE: Final[str] = (
+    "Your last reply joined the lines of the message. "
+    "Keep every line of the message on its own line."
+)
+
+
+def _keeps_lines(template_text: str, reply_text: str) -> bool:
+    """True when the reply has at least half of the non-empty lines of the message sent."""
+
+    sent = sum(1 for line in template_text.splitlines() if line.strip())
+    kept = sum(1 for line in reply_text.splitlines() if line.strip())
+    return 2 * kept >= sent
 
 
 def request_message_rewrite(
@@ -51,11 +64,14 @@ def request_message_rewrite(
     Effects: at most `MAX_CALLS` AI calls through `ai`, with the same call key.
     """
 
-    prompt = load_prompt("message_rewrite", 1, folder=PROMPT_FILES)
+    prompt = load_prompt("message_rewrite", PROMPT_VERSION, folder=PROMPT_FILES)
     note: str | None = None
     unreadable = MessageRewriteRefused(problems=(MessageProblem.UNREADABLE,), findings=(), lost=())
     last = unreadable
-    for _ in range(MAX_CALLS):
+    # A reply that passed every check but joined the lines is asked again once. When that
+    # second try fails, the first passing reply is the result (S12D-M4-T5).
+    passed: MessageRewriteChecked | None = None
+    for attempt in range(MAX_CALLS):
         request = build_request(
             prompt=prompt,
             slots=slots,
@@ -88,7 +104,12 @@ def request_message_rewrite(
             detector=detector,
         )
         if isinstance(verdict, MessageRewriteChecked):
-            return verdict
+            is_last_try = attempt == MAX_CALLS - 1
+            if _keeps_lines(template_text, parsed.value.message) or is_last_try:
+                return verdict
+            passed = verdict
+            note = LINES_NOTE
+            continue
         note = message_note(verdict)
         last = verdict
-    return last
+    return passed if passed is not None else last

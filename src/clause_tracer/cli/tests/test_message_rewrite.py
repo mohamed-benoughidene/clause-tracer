@@ -17,6 +17,7 @@ from clause_tracer.cli.message_rewrite import (
     rewrite_message_with_ai,
 )
 from clause_tracer.cli.rewrite_gate import GateNeedsConfirmation
+from clause_tracer.cli.runner import RunDeps
 from clause_tracer.cli.tests.steps_for_tests import make_deps, make_row, never_cancelled
 from clause_tracer.core import (
     Clause,
@@ -24,6 +25,7 @@ from clause_tracer.core import (
     FakePiiDetector,
     InMemoryReviewStore,
     Level,
+    NewClause,
     PiiDetector,
     PiiSource,
     PiiSuggestion,
@@ -120,9 +122,17 @@ def _suggestion(state: SuggestionState = SuggestionState.CHECKED) -> Suggestion:
     )
 
 
-def _items(label_items: list[AskItem], suggestions: list[Suggestion]) -> tuple[AskItem, ...]:
+def _items(
+    label_items: list[AskItem],
+    suggestions: list[Suggestion],
+    new_clauses: list[NewClause] | None = None,
+) -> tuple[AskItem, ...]:
     return message_items(
-        label_items=label_items, suggestions=suggestions, clauses=_clauses(), text_of=lambda t: t
+        label_items=label_items,
+        suggestions=suggestions,
+        clauses=_clauses(),
+        text_of=lambda t: t,
+        new_clauses=new_clauses or (),
     )
 
 
@@ -131,10 +141,12 @@ def _template(
     suggestions: list[Suggestion] | None = None,
     ticked: frozenset[str] | None = None,
     tone: Tone = Tone.FORMAL,
+    new_clauses: list[NewClause] | None = None,
 ) -> str:
     items = _items(
         label_items if label_items is not None else [_number_item(), _words_item()],
         suggestions if suggestions is not None else [_suggestion()],
+        new_clauses,
     )
     chosen = default_ticked(items) if ticked is None else ticked
     return build_message(
@@ -181,6 +193,8 @@ def _rewrite(
     suggestions: list[Suggestion] | None = None,
     ticked: frozenset[str] | None = None,
     tone: Tone = Tone.FORMAL,
+    new_clauses: list[NewClause] | None = None,
+    deps: RunDeps | None = None,
 ) -> tuple[
     MessageRewritten | MessageNotAllowed | MessageRewriteFailed | GateNeedsConfirmation,
     ScriptedAi,
@@ -192,6 +206,7 @@ def _rewrite(
         review_id=REVIEW,
         label_items=label_items if label_items is not None else [_number_item(), _words_item()],
         suggestions=suggestions if suggestions is not None else [_suggestion()],
+        new_clauses=new_clauses or (),
         ticked=ticked,
         tone=tone,
         to_name=TO,
@@ -200,7 +215,7 @@ def _rewrite(
         templates=_templates(),
         outputs=_outputs(),
         parties=(),
-        deps=make_deps(store, ai_client=ai),
+        deps=deps or make_deps(store, ai_client=ai),
         detector=detector or FakePiiDetector({}),
         cancel=never_cancelled,
     )
@@ -239,29 +254,32 @@ def test_the_suggestion_wording_is_in_the_saved_text() -> None:
     assert SUGGESTION in result.state.text.text
 
 
-def test_asking_again_after_a_failure_fails_again_with_no_new_call() -> None:
-    ai = ScriptedAi({"message_rewrite": [_changed_number(), _changed_number()]})
+def test_asking_again_after_a_failure_asks_the_ai_again() -> None:
+    # A regenerate is a new request of the user, so the AI is asked again (S12D-M4-T5).
+    ai = ScriptedAi({"message_rewrite": [_changed_number()] * 4})
     store = _store()
-    first, first_ai, first_store = _rewrite(ai=ai, store=store)
-    second, second_ai, second_store = _rewrite(ai=ai, store=store)
+    deps = make_deps(store, ai_client=ai)
+    first, first_ai, first_store = _rewrite(ai=ai, store=store, deps=deps)
+    second, second_ai, second_store = _rewrite(ai=ai, store=store, deps=deps)
     assert isinstance(first, MessageRewriteFailed)
     assert isinstance(second, MessageRewriteFailed)
     assert first_ai is second_ai is ai
     assert first_store is second_store is store
-    assert len(ai.requests) == 2
+    assert len(ai.requests) == 4
 
 
-def test_asking_again_after_a_success_returns_the_same_wording() -> None:
-    ai = ScriptedAi({"message_rewrite": [_good()]})
+def test_asking_again_after_a_success_asks_the_ai_again() -> None:
+    ai = ScriptedAi({"message_rewrite": [_good(), _good()]})
     store = _store()
-    first, first_ai, first_store = _rewrite(ai=ai, store=store)
-    second, second_ai, second_store = _rewrite(ai=ai, store=store)
+    deps = make_deps(store, ai_client=ai)
+    first, first_ai, first_store = _rewrite(ai=ai, store=store, deps=deps)
+    second, second_ai, second_store = _rewrite(ai=ai, store=store, deps=deps)
     assert isinstance(first, MessageRewritten)
     assert isinstance(second, MessageRewritten)
     assert first.after == second.after
     assert first_ai is second_ai is ai
     assert first_store is second_store is store
-    assert len(ai.requests) == 1
+    assert len(ai.requests) == 2
 
 
 def test_a_failed_rewrite_saves_nothing() -> None:
@@ -353,3 +371,87 @@ def test_a_rewrite_with_save_off_returns_the_state_and_saves_nothing() -> None:
     assert isinstance(result, MessageRewritten)
     assert result.state.text.written_by is WrittenBy.AI
     assert store.load_message_state(REVIEW) is None
+
+
+NEW_WORDING = "Payment is due within 45 days."
+
+
+def _missing_item() -> AskItem:
+    return replace(_number_item(), kind=AskKind.MISSING, level=Level.UNSURE)
+
+
+def _checked_new_clause() -> NewClause:
+    return NewClause(
+        review_id=REVIEW,
+        position_id=P,
+        schema_version=1,
+        instruction=None,
+        after=Wording(text=NEW_WORDING, written_by=WrittenBy.AI),
+        level=Level.ACCEPTABLE,
+        state=SuggestionState.CHECKED,
+        flags=(),
+        changed_at=NOW,
+    )
+
+
+def test_a_checked_new_clause_is_a_line_of_the_request_and_the_result() -> None:
+    # The line of a checked new clause is not lost (S12D-M4-T5, point 5).
+    clause = _checked_new_clause()
+    labels = [_missing_item(), _words_item()]
+    reply = _reply(_reworded(_template(label_items=labels, suggestions=[], new_clauses=[clause])))
+    result, ai, _store = _rewrite(
+        ai=ScriptedAi({"message_rewrite": [reply]}),
+        label_items=labels,
+        suggestions=[],
+        new_clauses=[clause],
+    )
+    assert isinstance(result, MessageRewritten)
+    assert any(NEW_WORDING in text for text in _request_texts(ai))
+    assert NEW_WORDING in result.state.text.text
+
+
+def test_a_checked_new_clause_wording_must_survive_the_check() -> None:
+    clause = _checked_new_clause()
+    labels = [_missing_item(), _words_item()]
+    reply = _reply(_reworded(_template(label_items=labels, suggestions=[])))
+    result, _ai, _store = _rewrite(
+        ai=ScriptedAi({"message_rewrite": [reply, reply]}),
+        label_items=labels,
+        suggestions=[],
+        new_clauses=[clause],
+    )
+    assert isinstance(result, MessageRewriteFailed)
+
+
+LINES_NOTE = "Keep every line of the message on its own line."
+
+
+def _joined() -> str:
+    return _reply(" ".join(_reworded(_template()).split()))
+
+
+def test_a_reply_that_joins_the_lines_is_asked_again_with_a_note() -> None:
+    result, ai, _store = _rewrite(ai=ScriptedAi({"message_rewrite": [_joined(), _good()]}))
+    assert isinstance(result, MessageRewritten)
+    assert len(ai.requests) == 2
+    assert LINES_NOTE in _request_texts(ai)[-1]
+
+
+def test_a_reply_that_still_joins_the_lines_is_accepted_on_the_last_try() -> None:
+    result, ai, _store = _rewrite(ai=ScriptedAi({"message_rewrite": [_joined(), _joined()]}))
+    assert isinstance(result, MessageRewritten)
+    assert len(ai.requests) == 2
+
+
+def test_the_message_prompt_asks_for_the_lines() -> None:
+    result, ai, _store = _rewrite(ai=ScriptedAi({"message_rewrite": [_good()]}))
+    assert isinstance(result, MessageRewritten)
+    assert {request.prompt_id for request in ai.requests} == {"message_rewrite_v2"}
+
+
+def test_a_joined_reply_that_passed_is_kept_when_the_second_try_fails() -> None:
+    # The first reply passed every check; the second one fails, so the first is the result.
+    replies = {"message_rewrite": [_joined(), _changed_number()]}
+    result, ai, _store = _rewrite(ai=ScriptedAi(replies))
+    assert isinstance(result, MessageRewritten)
+    assert len(ai.requests) == 2

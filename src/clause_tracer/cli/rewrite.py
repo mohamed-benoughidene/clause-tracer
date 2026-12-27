@@ -419,6 +419,7 @@ def rewrite_with_ai(
                 step="rewrite",
                 deps=deps,
                 cancel=cancel,
+                reuse=False,
             )
         ),
         settings=CheckingCallSettings(

@@ -406,3 +406,29 @@ def test_the_printed_number_is_added_unless_the_typed_text_has_it(
     clause = dataclasses.replace(split_clauses(document)[0], number=printed)
 
     assert _as_in_contract(clause, document, typed) == expected
+
+
+def test_a_regenerate_asks_the_writing_call_again() -> None:
+    # The same request twice: the second one is a new wording, so the AI is asked (S12D-M4-T5).
+    shared = _store()
+    deps = make_deps(shared, ai_client=ScriptedAi({}))
+    first, _ai, _saved = _rewrite(
+        {"rewrite": [GOOD], "extract": [EXTRACT], "judge": [JUDGE]}, store=shared, deps=deps
+    )
+    second, ai, _saved = _rewrite(
+        {"rewrite": [GOOD], "extract": [EXTRACT], "judge": [JUDGE]}, store=shared, deps=deps
+    )
+    assert isinstance(first, SuggestionSaved)
+    assert isinstance(second, SuggestionSaved)
+    assert [request.step for request in ai.requests].count("rewrite") == 1
+
+
+def test_a_recheck_of_the_same_wording_asks_no_call_again() -> None:
+    # The check calls of a re-check still reuse a finished call (S12D-M4-T5).
+    shared = _store()
+    deps = make_deps(shared, ai_client=ScriptedAi({}))
+    _rewrite({"rewrite": [GOOD], "extract": [EXTRACT], "judge": [JUDGE]}, store=shared, deps=deps)
+    _second, ai, _saved = _rewrite(
+        {"rewrite": [GOOD], "extract": [EXTRACT], "judge": [JUDGE]}, store=shared, deps=deps
+    )
+    assert [request.step for request in ai.requests if request.step != "rewrite"] == []

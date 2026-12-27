@@ -405,6 +405,14 @@ def edit_new_clause_request(context: Context, params: Mapping[str, object]) -> M
         detector = _detector_for(context.env, context.engine, review_id)
         can_ask = ai_is_ready(context.env, context.engine) and not is_practice(review_id)
 
+        # The pending and the saved clauses of this position: unchanged AI wording stays AI's.
+        pending = context.session.pending_new_clause
+        known = tuple(
+            one
+            for one in (pending, *context.engine.store.load_new_clauses(review_id))
+            if one is not None and one.position_id == position_id
+        )
+
         def check(*, ask: bool) -> NewClauseSaved | NotAllowed | GateNeedsConfirmation:
             return edit_new_clause(
                 review_id=review_id,
@@ -420,6 +428,7 @@ def edit_new_clause_request(context: Context, params: Mapping[str, object]) -> M
                 can_ask=ask,
                 confirmed=confirmed,
                 save=False,
+                known=known,
             )
 
         try:
@@ -711,6 +720,7 @@ def _rewrite_message_once(
         review_id=review_id,
         label_items=label_items,
         suggestions=context.engine.store.load_suggestions(review_id),
+        new_clauses=context.engine.store.load_new_clauses(review_id),
         ticked=frozenset(state.ticked),
         tone=state.tone,
         to_name=state.to_name,
