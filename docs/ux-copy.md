@@ -352,7 +352,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Searched, nothing found (Missing tab) | Searched, nothing found · [n] · Your playbook is happy when these aren't in the contract, so they need no action. Open one to check the search. |
 | Pin names | Read aloud as “Label 4: Walk-away, not checked” and, once decided, “Label 4: Walk-away, checked”. The list row says “, not checked” or “, checked” in hidden text. The pin on the page and the pin in the list fill in once the label is decided. |
 | Pages | Pages (the button at the left of the viewer bar, which shows or hides the thumbnails; also the label of the list of thumbnails) |
-| Find | Find · Ctrl+F |
+| Find | Find · Ctrl+F (the box at the right of the viewer bar) · Enter goes to the next clause with the words, and starts again after the last · No match in this contract (toast, nothing moves) |
 
 **Detail** (one per position, shown in the right column in place of the list; the sample's wording shown)
 

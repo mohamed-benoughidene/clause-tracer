@@ -1425,6 +1425,90 @@
     byId("side-list").hidden = false;
   }
 
+  // The find box (ux-copy 4.7). Ctrl+F or Cmd+F puts the focus in it. Enter goes to the next clause
+  // that holds the words, and starts again after the last one. Case does not matter.
+  const found = { words: "", clause: null };
+
+  function focusFind() {
+    byId("find").focus();
+  }
+
+  function findNext() {
+    const words = byId("find").value.trim().toLowerCase();
+    if (words === "") return;
+    const hits = [...document.querySelectorAll("#sheets .clause")].filter(block =>
+      block.textContent.toLowerCase().includes(words)
+    );
+    if (hits.length === 0) {
+      found.words = "";
+      found.clause = null;
+      CT_LIVE.toast("No match in this contract");
+      return;
+    }
+    const sameWords = words === found.words;
+    const at = sameWords && found.clause ? hits.indexOf(found.clause) : -1;
+    const hit = hits[(at + 1) % hits.length];
+    for (const block of document.querySelectorAll("#sheets .clause.focus")) {
+      block.classList.remove("focus");
+    }
+    hit.classList.add("focus");
+    hit.scrollIntoView({ block: "center" });
+    found.words = words;
+    found.clause = hit;
+  }
+
+  // Keys that act before the page's own keys: Ctrl+F for the find box, and Escape for the label.
+  // An open dialog or menu is left alone, so it closes first and the label stays open.
+  function dialogOpen() {
+    return Boolean(document.querySelector("dialog[open]"));
+  }
+
+  function menuOpen() {
+    return Boolean(document.querySelector(".menu:not([hidden])"));
+  }
+
+  function onCaptureKey(event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+      if (dialogOpen()) return;
+      event.preventDefault();
+      focusFind();
+      return;
+    }
+    if (event.key !== "Escape") return;
+    if (document.activeElement === byId("find")) {
+      event.preventDefault();
+      byId("find").blur();
+      return;
+    }
+    if (dialogOpen() || menuOpen()) return;
+    if (state.open === null || byId("detail").hidden) return;
+    event.preventDefault();
+    // Leaving the note saves it, as it does on a click away; the save is sent before the panel closes.
+    const note = byId("note");
+    if (note && document.activeElement === note) note.blur();
+    const positionId = state.open;
+    closePanel();
+    const row = document.querySelector('#side-list a[data-detail="' + positionId + '"]');
+    if (row) row.focus();
+  }
+
+  function openSuggestions() {
+    void drawSuggestions();
+    byId("suggestions").showModal();
+  }
+
+  // The review's own actions for the command palette: the group "Review" acts on this review.
+  function publishPaletteActions() {
+    if (!window.CT_PALETTE) return;
+    const output = byId("output-button");
+    CT_PALETTE.setReview({
+      next: () => void nextUnchecked(),
+      find: focusFind,
+      suggestions: openSuggestions,
+      outputHref: output.hidden ? null : output.getAttribute("href"),
+    });
+  }
+
   // The labels are read after the changes in flight, so that a click right after a decision
   // goes on to the next unchecked label, not to the one just decided.
   async function nextUnchecked() {
@@ -1481,6 +1565,7 @@
     setState("mixed-mode", mixed !== null);
     byId("banner-mixed-text").textContent = mixed || "";
     byId("menu-rerun").hidden = state.view.banner === "practice";
+    publishPaletteActions();
   }
 
   function buildMenu() {
@@ -1488,6 +1573,7 @@
     menu.id = "review-more";
     menu.hidden = true;
     for (const [id, text, dialog] of [
+      ["menu-search-commands", "Search commands", "palette"],
       ["menu-suggestions", "Suggestions", "suggestions"],
       ["menu-rerun", "Re-run…", "rerun"],
       ["menu-start-over", "Start over…", "start-over"],
@@ -1615,6 +1701,12 @@
     const button = byId("detail-body").querySelectorAll(".decide > button[data-decision]")[index];
     if (button) button.click();
   }
+  document.addEventListener("keydown", onCaptureKey, true);
+  byId("find").addEventListener("keydown", event => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    findNext();
+  });
   document.addEventListener("keydown", event => {
     if (!keysMayAct(event)) return;
     const keyActions = {
