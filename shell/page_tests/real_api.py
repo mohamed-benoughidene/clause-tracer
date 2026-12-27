@@ -15,7 +15,7 @@ from playwright.sync_api import Page
 
 from clause_tracer_shell.api import Api
 from clause_tracer_shell.client import EngineClient
-from clause_tracer_shell.lifecycle import _process_env
+from clause_tracer_shell.lifecycle import _process_env, _write_settings
 from clause_tracer_shell.tests.real_engine import REPO_ROOT, real_engine_command
 
 HERE = Path(__file__).resolve().parent
@@ -89,14 +89,18 @@ def install_scripted(
     script: dict[str, list[str]],
     *,
     hold_ms: int = 0,
+    names: tuple[str, ...] = (),
 ) -> EngineClient:
     """As `install`, but the AI answers come from `script` for each step it names.
 
     Every AI request goes to `folder / "ai-requests.jsonl"`. The script file goes beside it.
+    `names` are the personal names the detector finds (a name the user must confirm).
     """
     folder.mkdir(parents=True, exist_ok=True)
+    _write_settings(folder, saved_replies=True)
     script_path = folder / "scripts.json"
     script_path.write_text(json.dumps(script, ensure_ascii=False), encoding="utf-8")
+    (folder / "planted.json").write_text(json.dumps(list(names)), encoding="utf-8")
     env = _process_env(folder)
     env["PYTHONPATH"] = os.pathsep.join([str(REPO_ROOT / "src"), str(REPO_ROOT)])
     command = [sys.executable, str(SCRIPTED_CHILD), str(folder), str(script_path)]

@@ -17,6 +17,7 @@ import threading
 from pathlib import Path
 
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
+from clause_tracer.cli.pipeline import NoDetector
 from clause_tracer.cli.serve.command import serve
 from clause_tracer.cli.serve.sample_replies import sample_recordings
 from clause_tracer.cli.settings_file import settings_path
@@ -25,12 +26,39 @@ from clause_tracer.core import (
     AiReply,
     AiRequest,
     NetworkUnavailableError,
+    PiiSource,
+    PiiSuggestion,
+    PlaceholderKind,
     ReplayAiClient,
+    Span,
     UnrecordedRequest,
     canonical_json_bytes,
 )
 
 REQUEST_LOG = "ai-requests.jsonl"
+PLANTED_NAMES = "planted.json"
+
+
+class NamesDetector:
+    """A detector that finds the planted names in a text, as a person (the detector port)."""
+
+    def __init__(self, names: list[str]) -> None:
+        self._names = names
+
+    def find(self, text: str) -> tuple[PiiSuggestion, ...]:
+        found: list[PiiSuggestion] = []
+        for name in self._names:
+            start = text.find(name)
+            while start != -1:
+                found.append(
+                    PiiSuggestion(
+                        span=Span(start=start, end=start + len(name)),
+                        kind=PlaceholderKind.PERSON,
+                        source=PiiSource.NER,
+                    )
+                )
+                start = text.find(name, start + len(name))
+        return tuple(found)
 
 
 class ScriptingClient:
@@ -68,7 +96,10 @@ def main(argv: list[str] | None = None) -> int:
     folder = Path(args[0])
     script = json.loads(Path(args[1]).read_text(encoding="utf-8"))
     client = ScriptingClient(script, folder / REQUEST_LOG)
-    env = make_env(folder, ai_client=client)
+    planted = folder / PLANTED_NAMES
+    names = json.loads(planted.read_text(encoding="utf-8")) if planted.exists() else []
+    detector = NamesDetector(names) if names else NoDetector()
+    env = make_env(folder, ai_client=client, detector=detector)
     env = dataclasses.replace(env, settings_path=settings_path())
     return serve(env)
 
