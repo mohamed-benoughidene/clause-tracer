@@ -242,3 +242,47 @@ def test_cancelled_dialog_changes_nothing(page: Page, fake: Any) -> None:
 
     assert _calls(page, "create_draft") == []
     assert _state_on(page, "no-file")
+
+
+OTHER_PLAYBOOK = {
+    "id": "mine-1",
+    "name": "My service playbook",
+    "starter": False,
+    "customer_id": None,
+    "side": "service provider",
+    "positions": 3,
+}
+
+
+def test_paste_with_empty_box_keeps_continue_off(page: Page, fake: Any) -> None:
+    _open(page, fake, _table())
+    page.click('.segmented [data-act="mode-paste"]')
+
+    assert page.locator('[data-act="continue"]').is_hidden()
+    assert page.locator("footer button[disabled]").is_visible()
+
+
+def test_paste_mode_hides_the_file_card(page: Page, fake: Any) -> None:
+    _open(page, fake, _table())
+    page.click('.segmented [data-act="mode-paste"]')
+
+    assert page.locator("#file-panel").is_hidden()
+    assert page.locator("#paste-panel").is_visible()
+
+
+def test_first_run_and_no_file_together_on_load(page: Page, fake: Any) -> None:
+    _open(page, fake, _table())
+
+    assert _state_on(page, "first-run")
+    assert _state_on(page, "no-file")
+    assert page.locator('[data-act="continue"]').is_hidden()
+    assert page.locator("footer button[disabled]").is_visible()
+
+
+def test_playbook_change_in_paste_mode_keeps_continue_on(page: Page, fake: Any) -> None:
+    _open(page, fake, _table(playbooks=[STARTER, OTHER_PLAYBOOK]))
+    page.click('.segmented [data-act="mode-paste"]')
+    page.fill("#paste-inline", "A contract, pasted.")
+    page.select_option("#playbook", "mine-1")
+
+    assert page.locator('[data-act="continue"]').is_visible()

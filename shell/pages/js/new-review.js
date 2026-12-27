@@ -14,13 +14,23 @@
   const partyRows = [];
   let pasteMode = false;
 
+  // The one place that decides which notices and Continue buttons show.
   function sync() {
     const names = [];
     if (state.noKey) names.push("no-key");
     if (state.offline) names.push("offline");
     if (state.file) names.push(state.file);
-    names.push(...state.warnings, ...state.playbook);
+    if (!pasteMode) names.push(...state.warnings);
+    if (pasteMode && !pasteBox().value.trim()) names.push("paste-empty");
+    names.push(...state.playbook);
     CT_LIVE.setStates(names);
+    document.getElementById("paste-panel").hidden = !pasteMode;
+    document.querySelector(".dropzone").hidden = pasteMode;
+    document.getElementById("file-panel").hidden = pasteMode || names.includes("no-file");
+  }
+
+  function pasteBox() {
+    return document.getElementById("paste-inline");
   }
 
   function makeReviewId() {
@@ -116,22 +126,14 @@
   // After a pasted draft is made, the page shows the file, as after a picked file.
   function leavePasteAfterDraft() {
     pasteMode = false;
-    document.getElementById("paste-panel").hidden = true;
-    document.querySelector(".dropzone").hidden = true;
-    document.getElementById("file-panel").hidden = false;
     sync();
   }
 
   function showPaste(on) {
     pasteMode = on;
-    document.getElementById("paste-panel").hidden = !on;
-    document.querySelector(".dropzone").hidden = on;
-    if (on) {
-      document.getElementById("file-panel").hidden = true;
-      CT_LIVE.setStates([]);
-    } else {
-      sync();
-    }
+    if (on && state.file === "no-file") state.file = null;
+    if (!on && !state.row && !state.file) state.file = "no-file";
+    sync();
   }
 
   function fillPlaybooks() {
@@ -282,7 +284,7 @@
   CT_LIVE.on("continue", function () {
     void (async function () {
       if (pasteMode) {
-        const text = document.getElementById("paste-inline").value;
+        const text = pasteBox().value;
         if (!text.trim()) return;
         const made = await makeDraft({ text: text });
         if (made) leavePasteAfterDraft();
@@ -306,6 +308,8 @@
       }
     })();
   });
+
+  pasteBox().addEventListener("input", sync);
 
   document.getElementById("playbook").addEventListener("change", function (event) {
     state.chosen = event.target.value;
@@ -337,6 +341,7 @@
     const list = await CT_BRIDGE.call("list_playbooks");
     state.playbooks = (list && list.playbooks) || [];
     fillPlaybooks();
+    state.playbook = playbookStates(state.row);
     if (state.reviewId) {
       try {
         const review = await CT_BRIDGE.call("get_review", { review_id: state.reviewId });
