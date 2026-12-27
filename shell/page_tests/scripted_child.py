@@ -18,6 +18,8 @@ import threading
 import time
 from pathlib import Path
 
+from keyring.errors import PasswordDeleteError
+
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
 from clause_tracer.cli.pipeline import NoDetector
 from clause_tracer.cli.serve.command import serve
@@ -39,6 +41,7 @@ from clause_tracer.core import (
 
 REQUEST_LOG = "ai-requests.jsonl"
 PLANTED_NAMES = "planted.json"
+PASSWORDS = "passwords.json"
 
 
 class NamesDetector:
@@ -148,6 +151,37 @@ class ScriptingClient:
             file.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
+class FilePasswords:
+    """A password backend that keeps its passwords in a file of the test folder.
+
+    The in-memory backend of the tests is lost when the engine ends, so a new engine on the
+    same folder could not read its key. This file keeps them for the next engine (test only).
+    """
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def _load(self) -> dict[str, str]:
+        return json.loads(self._path.read_text(encoding="utf-8")) if self._path.exists() else {}
+
+    def _save(self, data: dict[str, str]) -> None:
+        self._path.write_text(json.dumps(data), encoding="utf-8")
+
+    def get_password(self, service: str, username: str) -> str | None:
+        return self._load().get(f"{service}\n{username}")
+
+    def set_password(self, service: str, username: str, password: str) -> None:
+        data = self._load()
+        data[f"{service}\n{username}"] = password
+        self._save(data)
+
+    def delete_password(self, service: str, username: str) -> None:
+        data = self._load()
+        if data.pop(f"{service}\n{username}", None) is None:
+            raise PasswordDeleteError("No such password!")
+        self._save(data)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     folder = Path(args[0])
@@ -156,7 +190,12 @@ def main(argv: list[str] | None = None) -> int:
     planted = folder / PLANTED_NAMES
     names = json.loads(planted.read_text(encoding="utf-8")) if planted.exists() else []
     detector = NamesDetector(names) if names else NoDetector()
-    env = make_env(folder, ai_client=client, detector=detector)
+    env = make_env(
+        folder,
+        ai_client=client,
+        detector=detector,
+        backend=FilePasswords(folder / PASSWORDS),
+    )
     env = dataclasses.replace(env, settings_path=settings_path())
     return serve(env)
 
