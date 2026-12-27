@@ -228,3 +228,30 @@ def test_hostile_names_stay_text(page: Page, fake: Any) -> None:
     assert page.evaluate("() => window.hit") is None
     assert page.locator(".playbook-grid h2").text_content() == HOSTILE
     assert page.locator(".playbook-grid article img").count() == 0
+
+
+def test_copy_from_new_review_returns_with_the_copy(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    file_text = json.dumps(STARTER_FILE)
+    review_id = f"{1:032x}"
+    table = {
+        "list_playbooks": {"playbooks": [_entry(1, "Starter", starter=True)]},
+        "get_playbook": {"file": file_text},
+        "save_playbook": {"hold": True, "answer": {"id": "new"}},
+    }
+    _open(
+        page,
+        fake,
+        table,
+        (pages_root / "starter-preview.html").as_uri() + "?from=new-review&review=" + review_id,
+    )
+    page.wait_for_selector("tbody tr")
+    page.click("#copy-starter")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'save_playbook')"
+    )
+
+    new_id = _calls(page, "save_playbook")[0]["params"]["playbook_id"]
+    page.evaluate("() => window.__release()")
+    page.wait_for_url("**/new-review.html?review=" + review_id + "&playbook=" + new_id)

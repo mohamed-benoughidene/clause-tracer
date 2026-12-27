@@ -286,3 +286,66 @@ def test_playbook_change_in_paste_mode_keeps_continue_on(page: Page, fake: Any) 
     page.select_option("#playbook", "mine-1")
 
     assert page.locator('[data-act="continue"]').is_visible()
+
+
+COPY_OF_STARTER = {
+    "id": f"{5:032x}",
+    "name": "Freelancer receiving a service agreement",
+    "starter": False,
+    "customer_id": None,
+    "side": "service provider",
+    "positions": 11,
+}
+
+
+def test_copy_a_starter_link_opens_the_starter_preview(page: Page, fake: Any) -> None:
+    _open(page, fake, _table())
+    link = page.locator('a[href^="starter-preview.html?from=new-review"]')
+
+    assert link.text_content() is not None and link.text_content().strip() == "Copy a starter"
+    assert link.get_attribute("href") == "starter-preview.html?from=new-review"
+
+
+def test_copy_a_starter_link_keeps_the_draft_once_a_file_is_loaded(page: Page, fake: Any) -> None:
+    _open(page, fake, _table())
+    _load_file(page)
+    page.wait_for_selector('[data-act="continue"]:visible')
+
+    review_id = _calls(page, "create_draft")[0]["params"]["review_id"]
+    href = page.locator('a[href^="starter-preview.html?from=new-review"]').get_attribute("href")
+    assert href == "starter-preview.html?from=new-review&review=" + review_id
+
+
+def test_returned_copy_is_picked_and_sent_on_continue(
+    tmp_path: Path, page: Page, fake: Any
+) -> None:
+    root = tmp_path / "pages"
+    shutil.copytree(PAGES_DIR, root)
+    (root / "contract-check.html").write_text(CHECK_STUB, encoding="utf-8")
+    table = _table(playbooks=[STARTER, COPY_OF_STARTER])
+    table["update_draft"] = {"hold": True, "answer": None}
+    fake(page, table, [])
+    page.goto(
+        (root / "new-review.html").as_uri()
+        + "?review="
+        + ROW["review_id"]
+        + "&playbook="
+        + COPY_OF_STARTER["id"]
+    )
+    page.wait_for_selector('[data-act="continue"]:visible')
+
+    assert page.locator("#playbook").input_value() == COPY_OF_STARTER["id"]
+    page.click('[data-act="continue"]')
+    page.wait_for_function("() => window.__fake.calls.some(call => call.method === 'update_draft')")
+    sent = _calls(page, "update_draft")[0]["params"]
+    assert sent["playbook_id"] == COPY_OF_STARTER["id"]
+    page.evaluate("() => window.__release()")
+    page.wait_for_url("**/contract-check.html?review=" + ROW["review_id"])
+
+
+def test_returned_copy_is_picked_without_a_draft(page: Page, fake: Any) -> None:
+    _open(page, fake, _table(playbooks=[STARTER, COPY_OF_STARTER]))
+    page.goto(PAGE + "?playbook=" + COPY_OF_STARTER["id"])
+    page.wait_for_selector('[data-state~="no-file"].on')
+
+    assert page.locator("#playbook").input_value() == COPY_OF_STARTER["id"]
