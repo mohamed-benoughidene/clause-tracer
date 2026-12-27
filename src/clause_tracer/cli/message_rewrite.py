@@ -30,6 +30,7 @@ from clause_tracer.core import (
     Clause,
     Document,
     MessageState,
+    NewClause,
     Party,
     PiiDetector,
     PlaceholderText,
@@ -104,6 +105,7 @@ def rewrite_message_with_ai(
     review_id: ReviewId,
     label_items: Sequence[AskItem],
     suggestions: Sequence[Suggestion],
+    new_clauses: Sequence[NewClause] = (),
     ticked: frozenset[str] | None,
     tone: Tone,
     to_name: str | None,
@@ -140,10 +142,18 @@ def rewrite_message_with_ai(
         return restore_reply(placeholder, document, text)
 
     hidden_items = message_items(
-        label_items=label_items, suggestions=suggestions, clauses=clauses, text_of=keep
+        label_items=label_items,
+        suggestions=suggestions,
+        clauses=clauses,
+        text_of=keep,
+        new_clauses=new_clauses,
     )
     real_items = message_items(
-        label_items=label_items, suggestions=suggestions, clauses=clauses, text_of=restore
+        label_items=label_items,
+        suggestions=suggestions,
+        clauses=clauses,
+        text_of=restore,
+        new_clauses=new_clauses,
     )
     chosen = (
         default_ticked(hidden_items)
@@ -176,7 +186,9 @@ def rewrite_message_with_ai(
     )
     own = step_call_settings(deps, review_id, STEP)
     verdict = request_message_rewrite(
-        ai=CallerAiClient(step_ai_caller(review_id=review_id, step=STEP, deps=deps, cancel=cancel)),
+        ai=CallerAiClient(
+            step_ai_caller(review_id=review_id, step=STEP, deps=deps, cancel=cancel, reuse=False)
+        ),
         settings=CheckingCallSettings(model=own.model, privacy_mode=own.privacy_mode),
         call_key=STEP,
         slots=slots,
@@ -207,7 +219,7 @@ def rewrite_message_with_ai(
         from_name=from_name,
         text=Wording(text=after, written_by=WrittenBy.AI),
         original=Wording(text=before, written_by=WrittenBy.CODE),
-        labels_digest=labels_digest(real_items),
+        labels_digest=labels_digest(hidden_items),  # as the window computes it
         changed_at=now,
     )
     if save:

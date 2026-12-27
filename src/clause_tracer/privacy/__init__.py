@@ -16,7 +16,9 @@ from clause_tracer.privacy.finding import find_personal_data
 from clause_tracer.privacy.known_names import (
     NameReplacement,
     NamesReplaced,
+    contract_still_has,
     replace_known_names,
+    without_words_the_contract_sends,
 )
 from clause_tracer.privacy.placeholder import (
     anonymise,
@@ -37,6 +39,7 @@ __all__: list[str] = [
     "NamesReplaced",
     "PrivacyInput",
     "anonymise",
+    "contract_still_has",
     "apply_corrections",
     "dump_privacy_fixture",
     "find_doubts",
@@ -51,6 +54,7 @@ __all__: list[str] = [
     "regroup_entities",
     "render_privacy_report",
     "replace_known_names",
+    "without_words_the_contract_sends",
     "restore_reply",
     "restore_text",
 ]

@@ -106,6 +106,7 @@ class _StepAiCaller:
         deps: RunDeps,
         cancel: CancelCheck,
         saved_as: str | None = None,
+        reuse: bool = True,
     ) -> None:
         self._review_id = review_id
         self._step = step
@@ -114,6 +115,8 @@ class _StepAiCaller:
         self._prompt_steps = prompt_steps
         self._deps = deps
         self._cancel = cancel
+        # False asks the AI again even when a finished call of the same request is saved.
+        self._reuse = reuse
 
     def call(self, build: Callable[[CallSettings], AiRequest], *, attempt: int) -> AiReply:
         refuse_practice(self._review_id)
@@ -137,7 +140,7 @@ class _StepAiCaller:
         deps = self._deps
         sha = request_sha256(request)
         same_hashes = _same_call_hashes(request)
-        for record in deps.store.load_records(self._review_id):
+        for record in deps.store.load_records(self._review_id) if self._reuse else ():
             if record.request_sha256 not in same_hashes:
                 continue
             if record.reply is None:
@@ -448,11 +451,14 @@ def step_ai_caller(
     cancel: CancelCheck,
     saved_as: str | None = None,
     prompt_steps: tuple[str, ...] | None = None,
+    reuse: bool = True,
 ) -> AiCaller:
     """An AI caller for one step outside a run; every call is saved as a raw record (D8).
 
     `saved_as` names the saved records and `prompt_steps` the prompt steps that the
     requests may hold (12d-M3-T3); the model and the mode still come from `step`.
+    `reuse` false makes every call ask the AI again, as a user's regenerate does
+    (S12D-M4-T5); a re-check, a Resume and a Re-run keep the default.
     """
 
     return _StepAiCaller(
@@ -462,6 +468,7 @@ def step_ai_caller(
         deps=deps,
         cancel=cancel,
         saved_as=saved_as,
+        reuse=reuse,
     )
 
 

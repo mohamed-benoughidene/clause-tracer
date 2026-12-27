@@ -1,13 +1,14 @@
 """`find_personal_data`, the step 3 call (S4-M3-T6).
 
 A fixed series of steps (P3): the code finders (with the short names of found
-companies) and the detector, the check,
-the allow-list, the governing-law place, the overlap resolve, the join of a
-left-over company ending and the sentence split. The detector is passed in
-(T2) and its error is never caught.
+companies) on the text and on its soft-break copy, the detector on the text,
+the check, the allow-list, the governing-law place, the overlap resolve, the
+join of a left-over company ending and the sentence split. The detector is
+passed in (T2) and its error is never caught.
 """
 
 import re
+from collections.abc import Sequence
 
 from clause_tracer.core import (
     PiiDetector,
@@ -35,6 +36,34 @@ from clause_tracer.privacy.resolve import (
 from clause_tracer.privacy.role_words import release_role_words
 from clause_tracer.privacy.sample_input import PrivacyInput
 from clause_tracer.privacy.short_names import find_short_names
+from clause_tracer.privacy.soft_breaks import soft_break_copy
+
+
+def _code_finds(
+    view: str, case: PrivacyInput
+) -> tuple[tuple[PiiSuggestion, ...], tuple[PiiSuggestion, ...]]:
+    """The party-details finds and the other code finds of one view of the text."""
+
+    key = match_key(view)
+    companies = find_companies(view)
+    party_found = find_party_details(view, case.parties, case.terms, key=key)
+    others = (
+        *find_patterns(view),
+        *companies,
+        *find_short_names(view, companies, case.parties, case.terms, key=key),
+        *find_addresses(view),
+        *find_people(view, key=key),
+    )
+    return party_found, others
+
+
+def _added(
+    found: Sequence[PiiSuggestion], existing: Sequence[PiiSuggestion]
+) -> list[PiiSuggestion]:
+    """The finds that `existing` does not hold yet, in their order."""
+
+    held = set(existing)
+    return [item for item in found if item not in held]
 
 
 def find_personal_data(
@@ -52,20 +81,17 @@ def find_personal_data(
     """
 
     text = case.document.text
-    key = match_key(text)
     # Same length as `text`, so every span is a span of `text` too.
     seen = plain_letters(text)
-    companies = find_companies(seen)
-    party_found = find_party_details(seen, case.parties, case.terms, key=key)
-    raw = (
-        *party_found,
-        *find_patterns(seen),
-        *companies,
-        *find_short_names(seen, companies, case.parties, case.terms, key=key),
-        *find_addresses(seen),
-        *find_people(seen, key=key),
-        *detector.find(text),
-    )
+    starts = frozenset(clause.span.start for clause in case.clauses)
+    copy = soft_break_copy(seen, starts)
+    views = (seen,) if copy == seen else (seen, copy)
+    per_view = [_code_finds(view, case) for view in views]
+    party_found, other_found = per_view[0]
+    for extra_party, extra_other in per_view[1:]:
+        party_found = (*party_found, *_added(extra_party, party_found))
+        other_found = (*other_found, *_added(extra_other, other_found))
+    raw = (*party_found, *other_found, *detector.find(text))
     party_words = frozenset(
         word for party in case.parties for word in re.findall(r"[^\W\d_]+", fold_text(party.name))
     )

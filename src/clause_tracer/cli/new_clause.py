@@ -9,7 +9,7 @@ model is the one of the rewrite step (Spec 4.6, ADR 0011).
 """
 
 import dataclasses
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Final, Literal
@@ -32,6 +32,7 @@ from clause_tracer.cli.rewrite import (
 from clause_tracer.cli.rewrite_gate import (
     GateNeedsConfirmation,
     gate_text,
+    with_items,
 )
 from clause_tracer.cli.rewrite_points import points_for
 from clause_tracer.cli.rewrite_recheck import RecheckDone, recheck_wording
@@ -317,7 +318,7 @@ def _finish(
         review_id=shared.review_id,
         position_id=shared.position_id,
         instruction=instruction,
-        after=Wording(text=gate.text, written_by=writer),
+        after=Wording(text=with_items(gate.text, gate.added), written_by=writer),
         level=level,
         state=state,
         flags=(),
@@ -372,6 +373,7 @@ def write_new_clause(
         return refused
     position = next(item for item in playbook.positions if item.id == position_id)
     instruction_gate: str | None = None
+    instruction_added: Mapping[str, str] = {}
     if instruction is not None:
         gate = gate_text(
             text=instruction,
@@ -383,6 +385,7 @@ def write_new_clause(
         if isinstance(gate, GateNeedsConfirmation):
             return gate
         instruction_gate = gate.text
+        instruction_added = gate.added
     hide = hide_names(outputs)
     points = tuple(
         RewritePoint(topic=hide(point.topic), preferred=hide(point.preferred))
@@ -418,6 +421,7 @@ def write_new_clause(
                 cancel=cancel,
                 saved_as=RECORD_STEP,
                 prompt_steps=(RECORD_STEP,),
+                reuse=False,
             )
         ),
         settings=CheckingCallSettings(
@@ -428,6 +432,8 @@ def write_new_clause(
         context=context,
         detector=detector,
     )
+    # The AI copies the placeholder of a confirmed instruction item; put the item back first.
+    judged = dataclasses.replace(judged, text=with_items(judged.text, instruction_added))
     shared = _Shared(
         review_id=review_id,
         position_id=position_id,
@@ -467,6 +473,35 @@ def write_new_clause(
     )
 
 
+def _same_words(text: str) -> str:
+    """The text as the user sees it: its white space joined."""
+
+    return " ".join(text.split())
+
+
+def _pending_ai_clause(
+    text: str,
+    known: Sequence[NewClause],
+    *,
+    review_id: ReviewId,
+    position_id: PositionId,
+    outputs: Mapping[str, object],
+) -> NewClause | None:
+    """The saved or pending AI clause of this position whose words are the typed text, if any."""
+
+    document = _document(outputs["read"])
+    placeholder = _placeholder(outputs["anonymise"])
+    whole = _same_words(text)
+    for clause in known:
+        if clause.review_id != review_id or clause.position_id != position_id:
+            continue
+        if clause.after.written_by is not WrittenBy.AI:
+            continue
+        if _same_words(restore_reply(placeholder, document, clause.after.text)) == whole:
+            return clause
+    return None
+
+
 def edit_new_clause(
     *,
     review_id: ReviewId,
@@ -482,6 +517,7 @@ def edit_new_clause(
     can_ask: bool,
     confirmed: frozenset[str] = frozenset(),
     save: bool = True,
+    known: Sequence[NewClause] = (),
 ) -> NewClauseSaved | NotAllowed | GateNeedsConfirmation:
     """Check a new clause the user typed. No AI call is made to write it.
 
@@ -512,6 +548,16 @@ def edit_new_clause(
         confirmed=confirmed,
         save=save,
     )
+    matched = _pending_ai_clause(
+        text,
+        known,
+        review_id=review_id,
+        position_id=position_id,
+        outputs=outputs,
+    )
+    if matched is not None and matched.state is SuggestionState.UNSURE:
+        # The AI wording is unsure with its own reason: it is kept as it is (S12D-M4-T5).
+        return _store(deps, matched, save=save)
     # The name gate runs first, so that a new name is asked about and not read as a scan failure.
     gate = gate_text(
         text=text,
@@ -520,16 +566,20 @@ def edit_new_clause(
         detector=detector,
         confirmed=confirmed,
     )
-    if isinstance(gate, GateNeedsConfirmation):
+    if isinstance(gate, GateNeedsConfirmation) and matched is None:
         return gate
+    # Unchanged AI wording stays the AI's, also while a new name waits for the user.
+    writer = WrittenBy.USER if matched is None else WrittenBy.AI
+    instruction = None if matched is None else matched.instruction
+    typed = text if isinstance(gate, GateNeedsConfirmation) else with_items(gate.text, gate.added)
     no_scan_context = new_clause_scan_context(instruction=None, positions=(), defined_roles=())
-    judged = _judge_text(gate.text, no_scan_context, detector, scan=False)
+    judged = _judge_text(typed, no_scan_context, detector, scan=False)
     return _finish(
         shared,
-        instruction=None,
+        instruction=instruction,
         judged=judged,
-        writer=WrittenBy.USER,
-        gate_input=gate.text,
+        writer=writer,
+        gate_input=typed,
         can_ask=can_ask,
     )
 
@@ -663,7 +713,9 @@ def _recheck_one(
             state=SuggestionState.CHECKED,
             level=recheck.levels[0][1],
             flags=(),
-            after=Wording(text=gate.text, written_by=clause.after.written_by),
+            after=Wording(
+                text=with_items(gate.text, gate.added), written_by=clause.after.written_by
+            ),
             changed_at=now,
         )
     return dataclasses.replace(
@@ -671,6 +723,6 @@ def _recheck_one(
         state=SuggestionState.NOT_RECHECKED,
         level=None,
         flags=(),
-        after=Wording(text=gate.text, written_by=clause.after.written_by),
+        after=Wording(text=with_items(gate.text, gate.added), written_by=clause.after.written_by),
         changed_at=now,
     )

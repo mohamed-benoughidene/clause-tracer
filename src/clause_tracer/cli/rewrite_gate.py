@@ -21,7 +21,12 @@ from clause_tracer.core import (
 )
 from clause_tracer.core.scans import PLACEHOLDER_PATTERN
 from clause_tracer.ingest import read_pasted_text, split_clauses
-from clause_tracer.privacy import PrivacyInput, find_personal_data, placeholder_token
+from clause_tracer.privacy import (
+    PrivacyInput,
+    contract_still_has,
+    find_personal_data,
+    placeholder_token,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -116,11 +121,12 @@ def gate_text(
     hidden = hide_names(outputs)(text)
     if text.strip() == "":
         return GateClear(text=hidden)
-    new = _new_items(hidden, parties, detector)
+    contract = _contract_text(outputs)
+    new = _new_items(hidden, parties, detector, contract)
     agreed = {item: found.kind for item, found in new if item in confirmed}
     added = _new_tokens(agreed, outputs)
     text_out = with_placeholders(hidden, added)
-    left = _new_items(text_out, parties, detector) if added else new
+    left = _new_items(text_out, parties, detector, contract) if added else new
     if not left:
         return GateClear(text=text_out, added=added)
     return GateNeedsConfirmation(
@@ -128,10 +134,27 @@ def gate_text(
     )
 
 
+def _contract_text(outputs: Mapping[str, object]) -> str:
+    """The placeholder text of the review: the words that the AI already has."""
+
+    placeholder = outputs["anonymise"]
+    if not isinstance(placeholder, PlaceholderText):
+        raise TypeError("the anonymise step did not return placeholder text")
+    return placeholder.text
+
+
+def _is_known_company_word(item: PiiSuggestion, text: str, contract: str) -> bool:
+    """A company finding whose words the contract already sends is not new (S12D-M4-T5)."""
+
+    return item.kind is PlaceholderKind.COMPANY and contract_still_has(
+        text[item.span.start : item.span.end], contract
+    )
+
+
 def _new_items(
-    hidden: str, parties: tuple[Party, ...], detector: PiiDetector
+    hidden: str, parties: tuple[Party, ...], detector: PiiDetector, contract: str
 ) -> tuple[tuple[str, PiiSuggestion], ...]:
-    """Each finding outside a placeholder, with its text."""
+    """Each finding outside a placeholder, with its text, that the contract does not send."""
 
     document = read_pasted_text(hidden)
     clauses = split_clauses(document)
@@ -144,4 +167,5 @@ def _new_items(
         (document.text[item.span.start : item.span.end], item)
         for item in findings
         if not _inside_a_placeholder(document.text, item)
+        and not _is_known_company_word(item, document.text, contract)
     )

@@ -1,6 +1,7 @@
 """The AI writes a new clause for a missing position (12d-M3-T3, on saved replies)."""
 
 import dataclasses
+import re
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -326,6 +327,8 @@ def _edit(
     can_ask: bool,
     matches: MatchOutcome | None = None,
     store: InMemoryReviewStore | None = None,
+    known: tuple[NewClause, ...] = (),
+    detector: FakePiiDetector | None = None,
 ) -> tuple[NewClauseSaved | NotAllowed | GateNeedsConfirmation, ScriptedAi, InMemoryReviewStore]:
     store = store or _store()
     ai = ScriptedAi({"extract": [EXTRACT], "judge": [JUDGE]})
@@ -339,9 +342,10 @@ def _edit(
         matches=matches if matches is not None else _matches(P, W, Y),
         parties=(),
         deps=deps,
-        detector=FakePiiDetector({}),
+        detector=detector or FakePiiDetector({}),
         cancel=never_cancelled,
         can_ask=can_ask,
+        known=known,
     )
     return result, ai, store
 
@@ -750,4 +754,163 @@ def test_a_position_that_leaves_and_comes_back_keeps_the_scan_flag_with_no_call(
     clause = _only(store)
     assert clause.state is SuggestionState.UNSURE
     assert clause.flags == (SuggestionFlag.SCAN_FAILED,)
+    assert ai.requests == []
+
+
+def _write_once(deps: RunDeps, *, instruction: str | None = None, detector=None):  # type: ignore[no-untyped-def]
+    return write_new_clause(
+        review_id=ReviewId(REVIEW),
+        position_id=P,
+        instruction=instruction,
+        outputs=_outputs(),
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        levels={},
+        parties=(),
+        deps=deps,
+        detector=detector or FakePiiDetector({}),
+        cancel=never_cancelled,
+        confirmed=frozenset(),
+        save=False,
+    )
+
+
+def test_a_regenerate_asks_the_writing_call_again() -> None:
+    # Two writes of the same request each ask the AI for the new clause (S12D-M4-T5).
+    ai = ScriptedAi(
+        {"new_clause": [NUMBER_GOOD, NUMBER_GOOD], "extract": [EXTRACT], "judge": [JUDGE]}
+    )
+    deps: RunDeps = dataclasses.replace(make_deps(_store(), ai_client=ai))
+    _write_once(deps)
+    _write_once(deps)
+    assert [request.step for request in ai.requests].count("new_clause") == 2
+
+
+def test_a_recheck_of_the_same_new_wording_asks_no_call_again() -> None:
+    # The re-check of a clause still reuses its finished call (S12D-M4-T5).
+    ai = ScriptedAi(
+        {"new_clause": [NUMBER_GOOD, NUMBER_GOOD], "extract": [EXTRACT], "judge": [JUDGE]}
+    )
+    deps: RunDeps = dataclasses.replace(make_deps(_store(), ai_client=ai))
+    _write_once(deps)
+    _write_once(deps)
+    assert [request.step for request in ai.requests].count("extract") == 1
+
+
+def test_a_confirmed_typed_item_is_stored_as_typed() -> None:
+    # A confirmed item is stored in the words the user reads, not as a new placeholder (S12D-M4-T5).
+    text = "Ask Zorblax to pay within 30 days."
+    start = text.index("Zorblax")
+    planted = PiiSuggestion(
+        span=Span(start=start, end=start + len("Zorblax")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    store = _store()
+    deps: RunDeps = dataclasses.replace(make_deps(store, ai_client=ScriptedAi({})))
+    result = edit_new_clause(
+        review_id=ReviewId(REVIEW),
+        position_id=P,
+        text=text,
+        outputs=_outputs(),
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        parties=(),
+        deps=deps,
+        detector=FakePiiDetector({text: (planted,)}),
+        cancel=never_cancelled,
+        can_ask=False,
+        confirmed=frozenset({"Zorblax"}),
+    )
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.after.text == text
+    assert "⟦" not in result.clause.after.text
+
+
+class _EchoAi(ScriptedAi):
+    """Writes the token of the instruction back, as an AI copies a placeholder."""
+
+    def complete(self, request):  # type: ignore[no-untyped-def]
+        if request.step == "new_clause":
+            token = re.search(r"Ask (⟦[^⟧]+⟧)", repr(request))
+            assert token is not None
+            reply = f'{{"text":"Ask {token.group(1)} to pay within 30 days."}}'
+            return dataclasses.replace(super().complete(request), text=reply)
+        return super().complete(request)
+
+
+def test_a_confirmed_instruction_item_is_stored_as_typed() -> None:
+    instruction = "Ask Zorblax."
+    start = instruction.index("Zorblax")
+    planted = PiiSuggestion(
+        span=Span(start=start, end=start + len("Zorblax")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    ai = _EchoAi({"new_clause": ["{}"], "extract": [EXTRACT], "judge": [JUDGE]})
+    deps: RunDeps = dataclasses.replace(make_deps(_store(), ai_client=ai))
+    result = write_new_clause(
+        review_id=ReviewId(REVIEW),
+        position_id=P,
+        instruction=instruction,
+        outputs=_outputs(),
+        playbook=_playbook(),
+        matches=_matches(P, W, Y),
+        levels={},
+        parties=(),
+        deps=deps,
+        detector=FakePiiDetector({instruction: (planted,)}),
+        cancel=never_cancelled,
+        confirmed=frozenset({"Zorblax"}),
+        save=False,
+    )
+    assert isinstance(result, NewClauseSaved)
+    assert "Zorblax" in result.clause.after.text
+    assert "⟦" not in result.clause.after.text
+
+
+def test_a_typed_clause_equal_to_the_pending_ai_clause_stays_ai_written() -> None:
+    text = "Payment is due within 30 days of the invoice."
+    pending = _clause(text, SuggestionState.CHECKED)
+    result, _ai, _store = _edit(text, can_ask=False, known=(pending,))
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.after.written_by is WrittenBy.AI
+    assert result.clause.instruction == pending.instruction
+
+
+def test_a_changed_typed_clause_is_user_written() -> None:
+    pending = _clause("Payment is due within 30 days of the invoice.", SuggestionState.CHECKED)
+    result, _ai, _store = _edit(
+        "Payment is due within 60 days of the invoice.", can_ask=False, known=(pending,)
+    )
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause.after.written_by is WrittenBy.USER
+
+
+def test_an_unchanged_ai_clause_with_a_new_name_keeps_its_question() -> None:
+    text = "Ask Zorblax to pay within 30 days."
+    start = text.index("Zorblax")
+    planted = PiiSuggestion(
+        span=Span(start=start, end=start + len("Zorblax")),
+        kind=PlaceholderKind.PERSON,
+        source=PiiSource.NER,
+    )
+    pending = _clause(text, SuggestionState.NOT_RECHECKED)
+    result, _ai, _store = _edit(
+        text,
+        can_ask=False,
+        known=(pending,),
+        detector=FakePiiDetector({text: (planted,)}),
+    )
+    assert isinstance(result, NewClauseSaved)
+    assert result.new_items is not None
+    assert result.clause.after.written_by is WrittenBy.AI
+
+
+def test_an_unsure_pending_ai_clause_is_returned_unchanged() -> None:
+    text = "Payment is due within 30 days of the invoice."
+    pending = _clause(text, SuggestionState.UNSURE, (SuggestionFlag.SCAN_FAILED,))
+    result, ai, _store = _edit(text, can_ask=True, known=(pending,))
+    assert isinstance(result, NewClauseSaved)
+    assert result.clause == pending
     assert ai.requests == []

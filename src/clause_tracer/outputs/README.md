@@ -4,8 +4,8 @@
 Write the message to the other side and build the PDF report. The message
 (`message.py`) is built by code from the owner's templates, with no AI text
 (ADR 0011, Spec 4.7). `message_rewrite.py` holds the "Rewrite with AI" step of
-the message: the prompt file `prompt_files/message_rewrite_v1.txt` (locked by
-SHA-256 in its manifest), the slots, the reply model and the checks. It is pure;
+the message: the prompt file `prompt_files/message_rewrite_v2.txt` (version 2 asks to keep every
+line; v1 stays in place; each is locked by SHA-256 in the manifest), the slots, the reply model and the checks. It is pure;
 `cli` makes the call.
 
 ## Spec
