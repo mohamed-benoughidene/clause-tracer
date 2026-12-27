@@ -9,6 +9,12 @@
   const PIE_C = 21.99;
   const lines = new Map();
   let position = CT_BRIDGE.afterFromUrl();
+  // The start of the page, from the one get_review answer: the stage and the count of finished steps
+  // it begins at. Null when every step is present (a Re-run), or while the answer is not there.
+  let floor = null;
+  // True once the answer is there. Events that come before it wait here, and are drawn after it.
+  let started = false;
+  const waiting = [];
 
   function stageOf(step) {
     return STEPS[step] || [0, String(step)];
@@ -27,13 +33,8 @@
     });
   }
 
-  function showStep(event, done) {
-    const [stage, line] = stageOf(event.step);
-    showStages(stage);
-    document.getElementById("live-step").textContent = STAGES[stage] || String(event.step);
-    document.getElementById("live-sub").textContent = line;
-    const total = Number(event.total) || 0;
-    const index = Number(event.index) || 0;
+  // Draws the pie at a count of steps. The count is never lower than the start.
+  function showPie(index, total) {
     const pie = document.getElementById("live-pie");
     pie.setAttribute("data-index", String(index));
     pie.setAttribute("data-total", String(total));
@@ -41,6 +42,42 @@
     if (fill && total > 0) {
       fill.style.strokeDashoffset = (PIE_C * (1 - index / total)).toFixed(2);
     }
+  }
+
+  // The start from review.derived: each step with a saved result is finished, and the first step
+  // without one is the current one. When every step has one, the run does them all again: null.
+  function startFrom(derived) {
+    const order = Object.keys(STEPS);
+    const first = order.findIndex(step => !Object.prototype.hasOwnProperty.call(derived, step));
+    if (first === -1) return null;
+    const [stage, line] = stageOf(order[first]);
+    return { stage: stage, index: first, total: order.length, line: line };
+  }
+
+  function applyStart(answer) {
+    const derived = (answer && answer.review && answer.review.derived) || {};
+    floor = startFrom(derived);
+    if (floor === null) {
+      showStages(0);
+    } else {
+      showStages(floor.stage);
+      document.getElementById("live-step").textContent = STAGES[floor.stage] || "";
+      document.getElementById("live-sub").textContent = floor.line;
+      showPie(floor.index, floor.total);
+    }
+    started = true;
+    for (const event of waiting.splice(0)) handle(event);
+  }
+
+  function showStep(event, done) {
+    const [eventStage, line] = stageOf(event.step);
+    const stage = floor ? Math.max(eventStage, floor.stage) : eventStage;
+    showStages(stage);
+    document.getElementById("live-step").textContent = STAGES[stage] || String(event.step);
+    document.getElementById("live-sub").textContent = stage === eventStage || !floor ? line : floor.line;
+    const total = Number(event.total) || 0;
+    const index = Number(event.index) || 0;
+    showPie(floor ? Math.max(index, floor.index) : index, total);
     let item = lines.get(event.step);
     if (!item || !done) {
       item = document.createElement("li");
@@ -66,16 +103,24 @@
     document.getElementById("private-off-open").hidden = !(known && on);
   }
 
-  async function refreshPrivacy() {
+  function showPrivacyFrom(answer) {
+    const row = (answer && answer.review && answer.review.row) || {};
+    if (row.privacy_mode === "on") showPrivacy(true);
+    else if (row.privacy_mode === "off") showPrivacy(false);
+    else showPrivacy(null);
+  }
+
+  // The one get_review of a load. Null when the call fails.
+  async function loadReview() {
     try {
-      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
-      const row = (answer && answer.review && answer.review.row) || {};
-      if (row.privacy_mode === "on") showPrivacy(true);
-      else if (row.privacy_mode === "off") showPrivacy(false);
-      else showPrivacy(null);
+      return await CT_BRIDGE.call("get_review", { review_id: reviewId });
     } catch (_) {
-      showPrivacy(null);
+      return null;
     }
+  }
+
+  async function refreshPrivacy() {
+    showPrivacyFrom(await loadReview());
   }
 
   function stop(code) {
@@ -90,6 +135,10 @@
 
   function handle(event) {
     if (event.review_id !== reviewId) return;
+    if (!started) {
+      waiting.push(event);
+      return;
+    }
     if (event.event === "step_started") {
       showStep(event, false);
       return;
@@ -188,25 +237,23 @@
     CT_BRIDGE.onEvent(name, handle);
   }
 
-  // The window tab of this review, opened on every load once its row is known. A failure leaves no tab.
-  async function openOwnTab() {
-    try {
-      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
-      const row = (answer && answer.review && answer.review.row) || {};
-      void CT_TABS.open(reviewId, row.name || "", "running.html");
-    } catch (_) {
-      // No tab for this load: the review page still runs.
-    }
+  // The window tab of this review, from the answer of this load. No tab when the answer failed.
+  function openOwnTab(answer) {
+    const row = (answer && answer.review && answer.review.row) || {};
+    if (answer) void CT_TABS.open(reviewId, row.name || "", "running.html");
   }
 
   async function main() {
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
-    void refreshPrivacy();
-    if (position !== null) {
-      void openOwnTab();
+    // The place in the events is taken before the review is read, so no event between the two is lost.
+    const opened = position !== null;
+    if (!opened) position = await window.pywebview.api.event_position();
+    const answer = await loadReview();
+    showPrivacyFrom(answer);
+    if (opened) {
+      openOwnTab(answer);
     } else {
-      const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
       const status = answer && answer.review && answer.review.row ? answer.review.row.status : "";
       if (status === "ready_to_check" || status === "done") {
         window.location.href = "review.html?review=" + reviewId;
@@ -216,13 +263,14 @@
         window.location.href = "home.html";
         return;
       }
-      void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "running.html");
-      position = await window.pywebview.api.event_position();
+      openOwnTab(answer);
     }
+    applyStart(answer);
     void CT_BRIDGE.startEvents(position);
   }
 
-  showStages(0);
+  // Until the answer is there, no step is drawn as running or done.
+  showStages(-1);
 
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";

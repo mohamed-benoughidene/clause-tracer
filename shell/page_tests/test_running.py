@@ -402,3 +402,137 @@ def test_resume_with_another_code_opens_the_error_page(
     page.click('.stage[data-state~="wrong-key"] [data-resume]')
 
     page.wait_for_url("**/error.html?code=not_interrupted")
+
+
+# S12D-M4-T7, point 5: the finished steps of the store show at once, after a Resume and when a
+# running review is opened again. The start comes from one get_review answer (review.derived).
+STEP_ORDER = [
+    "read",
+    "split",
+    "links",
+    "find",
+    "group",
+    "anonymise",
+    "sent_text",
+    "match",
+    "extract",
+    "judge",
+    "text",
+    "types",
+]
+STAGE_ONE_DONE = STEP_ORDER[:7]
+
+
+def _review_with(derived_steps: list[str]) -> dict[str, Any]:
+    derived: dict[str, Any] = {step: {} for step in derived_steps}
+    return {"review": {"row": {"name": "contract.txt", "status": "running"}, "derived": derived}}
+
+
+def test_resume_after_two_finished_steps_shows_the_start(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"get_review": _review_with(STEP_ORDER[:2])}
+    _open(page, fake, [], pages_root, after="0", table=table)
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.get_attribute("#live-pie", "data-index") == "2"
+    assert page.get_attribute("#live-pie", "data-total") == "12"
+    assert page.locator("#stage-list li.running").inner_text() == "Reading the pages"
+    assert page.locator("#stage-list li.done").count() == 0
+
+
+def test_a_finished_stage_shows_as_done_at_once(page: Page, fake: Any, pages_root: Path) -> None:
+    table = {"get_review": _review_with(STAGE_ONE_DONE)}
+    _open(page, fake, [], pages_root, after="0", table=table)
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.locator("#stage-list li.done").inner_text() == "Reading the pages"
+    assert page.locator("#stage-list li.running").inner_text() == "Matching clauses"
+    assert page.get_attribute("#live-pie", "data-index") == "7"
+
+
+def test_nothing_is_drawn_until_the_answer_is_there(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {
+        "get_review": {"hold": True, "answer": _review_with(STAGE_ONE_DONE)},
+    }
+    events = [
+        _event(1, "step_finished", step="read", index=1, total=12, from_store=True),
+        _event(2, "step_started", step="match", index=8, total=12),
+    ]
+    _open(page, fake, events, pages_root, after="0", table=table)
+    page.wait_for_timeout(400)
+
+    assert page.locator("#stage-list li.running, #stage-list li.done").count() == 0
+    assert page.locator("#live-log li").count() == 0
+
+    page.evaluate("() => window.__release()")
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.locator("#stage-list li.done").inner_text() == "Reading the pages"
+    assert page.locator("#stage-list li.running").inner_text() == "Matching clauses"
+
+
+def test_a_finished_step_from_the_store_does_not_lower_the_start(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"get_review": _review_with(STAGE_ONE_DONE)}
+    events = [
+        _event(1, "step_finished", step="read", index=1, total=12, from_store=True),
+        _event(2, "step_finished", step="split", index=2, total=12, from_store=True),
+    ]
+    _open(page, fake, events, pages_root, after="0", table=table)
+    page.wait_for_function("() => document.querySelectorAll('#live-log li').length === 2")
+
+    assert page.locator("#stage-list li.running").inner_text() == "Matching clauses"
+    assert page.get_attribute("#live-pie", "data-index") == "7"
+
+
+def test_opening_a_running_review_again_shows_its_finished_steps(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"get_review": _review_with(STEP_ORDER[:2])}
+    _open(page, fake, [], pages_root, after=None, table=table)
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.get_attribute("#live-pie", "data-index") == "2"
+    assert page.locator("#stage-list li.running").inner_text() == "Reading the pages"
+
+
+def test_a_rerun_with_every_step_present_starts_at_the_first_step(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"get_review": _review_with(STEP_ORDER)}
+    _open(page, fake, [], pages_root, after="0", table=table)
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.locator("#stage-list li.running").inner_text() == "Reading the pages"
+    assert page.locator("#stage-list li.done").count() == 0
+
+
+def test_a_new_review_with_no_steps_starts_at_the_first_step(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {"get_review": _review_with([])}
+    _open(page, fake, [], pages_root, after="0", table=table)
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.get_attribute("#live-pie", "data-index") == "0"
+    assert page.locator("#stage-list li.done").count() == 0
+
+
+def test_a_review_opened_again_takes_its_place_in_the_events_first(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """An event that comes while the review is read must not be lost."""
+    table = {"get_review": {"hold": True, "answer": _review_with(STEP_ORDER[:2])}}
+    _open(page, fake, [], pages_root, after=None, table=table)
+    page.wait_for_function("() => typeof window.__release === 'function'")
+    page.evaluate(
+        "() => { window.pywebview.api.event_position = () => { window.__late = true; return 0; }; }"
+    )
+    page.evaluate("() => window.__release()")
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.evaluate("() => window.__late === true") is False

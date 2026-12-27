@@ -5,7 +5,7 @@ The desktop shell of Clause Tracer: the Python package `clause_tracer_shell`, th
 | Folder | What it holds |
 | --- | --- |
 | `clause_tracer_shell/` | The engine client, the bridge facade, the navigation guard, the window and the life cycle. [Its README](clause_tracer_shell/README.md) lists the shapes. |
-| `pages/` | The live pages of the prototype that a review needs. `js/tabs.js` builds the window tab strip (Home, one tab for each open review, and "+") on every shell page except `boot.html` and `index.html`; the open reviews are kept in memory by the shell, so a restart clears them. |
+| `pages/` | The live pages of the prototype that a review needs. `js/tabs.js` builds the window tab strip (Home, one tab for each open review, and "+") on every shell page except `boot.html` and `index.html`; the open reviews are kept in memory by the shell, so a restart clears them. `js/palette.js` fills the command list (Ctrl+K) with the commands of the app, in place of the list of the prototype. |
 | `page_tests/` | The page tests (Playwright for Python), marked `pages`. |
 | `window_tests/` | The real-window test, marked `window`. It opens the real window under a virtual display and runs a whole review on the real engine and the real detector, with the replies of `tests/fixtures/packaged/`. It runs only when asked with `-m window`. |
 
