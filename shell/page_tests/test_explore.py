@@ -208,12 +208,15 @@ RUN_WALKS = os.environ.get("EXPLORE_RUN") == "1"
 @pytest.mark.parametrize("name", [start.name for start in STARTS])
 def test_every_control_of_each_state(page: Page, tmp_path: Path, name: str) -> None:
     start = STARTS_BY_NAME[name]
-    explorer = Explorer(start, tmp_path / "work")
+    others = frozenset(other.page for other in STARTS) - {start.page}
+    explorer = Explorer(start, tmp_path / "work", other_starts=others)
     page.set_default_timeout(5000)
-    explorer.walk(page)
     out = os.environ.get("EXPLORE_OUT")
     folder = Path(out) if out else tmp_path / "map"
-    write_map(explorer, folder)
+    try:
+        explorer.walk(page)
+    finally:
+        write_map(explorer, folder)  # a walk that crashes still leaves its map
     extra, gone = _unexplained(name, explorer.findings())
     assert not extra, "\n".join(extra[:40])
     assert not gone, f"known faults are no longer found, remove them from KNOWN: {gone}"

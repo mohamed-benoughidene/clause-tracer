@@ -191,8 +191,15 @@ class Result:
 class Explorer:
     """Breadth-first walk over the controls of one start state."""
 
-    def __init__(self, start: Start, workdir: Path, fill_text: str = "Test text") -> None:
+    def __init__(
+        self,
+        start: Start,
+        workdir: Path,
+        fill_text: str = "Test text",
+        other_starts: frozenset[str] = frozenset(),
+    ) -> None:
         self.start = start
+        self.other_starts = other_starts  # page files that have a walk of their own
         self.workdir = workdir
         self.fill_text = fill_text
         self.states: dict[str, dict[str, Any]] = {}
@@ -475,7 +482,9 @@ class Explorer:
                         self.limits.append(f"states: stopped at {MAX_STATES} states")
                         continue
                     self.states[nxt] = {"path": path + [action], "depth": info["depth"] + 1}
-                    queue.append(nxt)
+                    # A page with a walk of its own is recorded here and walked there.
+                    if nxt.split(" ")[0].split("?")[0] not in self.other_starts:
+                        queue.append(nxt)
             seen_kinds_total += len(seen)
         if self.states and len(self.states) > MAX_STATES:
             self.limits.append(f"states: stopped at {MAX_STATES} states")
