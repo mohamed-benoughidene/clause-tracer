@@ -326,3 +326,30 @@ def test_closing_a_waiting_message_rewrite_clears_the_line_and_reopening_works(
     cancels = [call for call in _calls(page) if call["method"] == "cancel"]
     assert cancels == [{"method": "cancel", "params": {"review_id": REVIEW_ID}}]
     assert not _checking_on(page)
+
+
+def test_the_message_keeps_its_line_breaks_in_before_and_after(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    table = {
+        "rewrite_message": {
+            "result": "rewritten",
+            "before": "Old line one\n\nOld line two",
+            "after": "New line one\n\nNew line two",
+        }
+    }
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open(page, fake, pages_root, table=table)
+
+    page.click("#rewrite-ai")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    assert page.inner_text("#rewrite-before") == "Old line one\n\nOld line two"
+    assert page.inner_text("#rewrite-after") == "New line one\n\nNew line two"
+    tops = page.evaluate(
+        """() => [
+            document.getElementById('rewrite-before').getBoundingClientRect().top,
+            document.getElementById('rewrite-after').getBoundingClientRect().top,
+        ]"""
+    )
+    assert abs(tops[0] - tops[1]) <= 1, tops

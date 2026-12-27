@@ -38,6 +38,7 @@
     view: null,
     positions: [],
     selected: null,
+    arrived: null,
     unticked: [],
     zoom: 0,
     open: null,
@@ -292,6 +293,7 @@
   function labelRow(position) {
     const item = make("li");
     item.dataset.pid = position.position_id;
+    if (position.position_id === state.selected) item.classList.add("selected");
     if (position.pencilled) item.classList.add("pencilled");
     if (isChecked(position)) item.classList.add("checked", "is-checked");
     const link = make("a");
@@ -403,7 +405,7 @@
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
-    setDone(answer.status === "done");
+    setDone(answer.status);
   }
 
   function drawMissing() {
@@ -645,7 +647,10 @@
   function openPanel(positionId) {
     const position = positionOf(positionId);
     if (!position) return;
-    if (state.open !== positionId) byId("detail-body").replaceChildren();
+    if (state.open !== positionId) {
+      byId("detail-body").replaceChildren();
+      state.arrived = positionId;
+    }
     state.open = positionId;
     byId("detail").hidden = false;
     byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
@@ -768,6 +773,7 @@
     if (planted) {
       state.draws += 1;
       drawAnswer(position, planted);
+      showArrival(position.position_id);
       return;
     }
     state.draws += 1;
@@ -891,6 +897,15 @@
     more.append(summary);
     for (const part of source) more.append(partElement(part.part, part.text));
     body.append(more);
+    showArrival(positionId);
+  }
+
+  // A label that was just opened starts at its top in the window, once its panel is drawn.
+  // A redraw of the same label (after a decision) keeps the place the reader is at.
+  function showArrival(positionId) {
+    if (state.arrived !== positionId) return;
+    state.arrived = null;
+    byId("detail").scrollIntoView({ block: "start" });
   }
 
   function markEvidence(clauseId, start, end) {
@@ -951,21 +966,35 @@
     byId("change").showModal();
   }
 
+  // The changes in flight: a decision, an undo or a note, with the refresh that follows it.
+  // "Next unchecked" waits for them, so that it reads the labels after them.
+  const inFlight = new Set();
+  async function track(work) {
+    const settled = work.then(() => {}, () => {});
+    inFlight.add(settled);
+    try {
+      return await work;
+    } finally {
+      await settled;
+      inFlight.delete(settled);
+    }
+  }
+
+  async function untilSettled() {
+    while (inFlight.size > 0) await Promise.all([...inFlight]);
+  }
+
   async function decideLabel(decision, yourLabel) {
     const positionId = state.open;
     const params = { review_id: reviewId, position_id: positionId, decision };
     if (yourLabel !== null) params.your_label = yourLabel;
-    const answer = await CT_BRIDGE.call("set_label", params);
-    await afterDecision(answer, positionId);
+    await track(CT_BRIDGE.call("set_label", params).then(answer => afterDecision(answer, positionId)));
   }
 
   async function decideUndo() {
     const positionId = state.open;
-    const answer = await CT_BRIDGE.call("undo_label", {
-      review_id: reviewId,
-      position_id: positionId,
-    });
-    await afterDecision(answer, positionId);
+    const work = CT_BRIDGE.call("undo_label", { review_id: reviewId, position_id: positionId });
+    await track(work.then(answer => afterDecision(answer, positionId)));
   }
 
   async function saveNote(value) {
@@ -975,19 +1004,19 @@
     const stored = (position.check && position.check.note) || "";
     const note = value.slice(0, 2000);
     if (note === stored) return;
-    const answer = await CT_BRIDGE.call("set_note", {
+    const work = CT_BRIDGE.call("set_note", {
       review_id: reviewId,
       position_id: positionId,
       note: note === "" ? null : note,
     });
-    await applyAnswer(answer);
+    await track(work.then(answer => applyAnswer(answer)));
   }
 
   async function applyAnswer(answer) {
     state.view.checked = answer.checked;
     state.view.total = answer.total;
     drawProgress();
-    setDone(answer.status === "done");
+    setDone(answer.status);
     await refreshView();
   }
 
@@ -1245,6 +1274,13 @@
     byId("rewrite-new").hidden = items.length === 0;
   }
 
+  // A clause has a list of levels, one for each position it affects. A new clause has one level.
+  function levelsOf(rewrite, suggestion) {
+    if (rewrite.kind !== "new") return suggestion.levels || [];
+    if (!suggestion.level) return [];
+    return [{ position_id: suggestion.position_id, level: suggestion.level }];
+  }
+
   async function showSuggestion(rewrite, suggestion) {
     const whole = (await restoreTexts([suggestion.after.text]))[0];
     if (state.rewrite !== rewrite) return;
@@ -1254,7 +1290,7 @@
     byId("rw-text").value = shown;
     byId("rw-ai-line").hidden = suggestion.after.written_by !== "ai";
     byId("rw-actions").hidden = !byId("rw-text").hidden;
-    drawRewriteLevels(suggestion.levels || []);
+    drawRewriteLevels(levelsOf(rewrite, suggestion));
     const unsure = suggestion.state === "unsure";
     setState("rewrite-failed", unsure);
     byId("rewrite-use").hidden = unsure;
@@ -1389,7 +1425,10 @@
     byId("side-list").hidden = false;
   }
 
-  function nextUnchecked() {
+  // The labels are read after the changes in flight, so that a click right after a decision
+  // goes on to the next unchecked label, not to the one just decided.
+  async function nextUnchecked() {
+    await untilSettled();
     const next = uncheckedInOrder();
     if (next) selectPosition(next.position_id);
   }
@@ -1429,11 +1468,13 @@
       .replace("[off]", stagesPhrase(numbers("off")));
   }
 
-  function setDone(done) {
-    byId("review-done").hidden = !done;
+  // Output shows for a review that is ready to check or done: its page warns about unchecked labels.
+  function setDone(status) {
+    byId("review-done").hidden = status !== "done";
     const output = byId("output-button");
-    output.hidden = !done;
-    if (done) output.setAttribute("href", "output.html?review=" + reviewId);
+    const readyOrDone = status === "ready_to_check" || status === "done";
+    output.hidden = !readyOrDone;
+    if (readyOrDone) output.setAttribute("href", "output.html?review=" + reviewId);
     setState("playbook-changed", state.view.banner === "playbook_changed");
     setState("sample", state.view.banner === "practice");
     const mixed = mixedBanner(state.view.private_modes);
@@ -1518,7 +1559,7 @@
     byId("file-name").textContent = row.name || "";
     drawSheets();
     drawColumn();
-    setDone(row.status === "done");
+    setDone(row.status);
   }
 
   async function main() {

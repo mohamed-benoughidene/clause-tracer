@@ -22,12 +22,16 @@ NAME = "Brightline Studio"
 def _outputs() -> dict[str, object]:
     text = SAMPLE.read_text(encoding="utf-8")
     document = read_pasted_text(text)
-    start = text.index(NAME)
+    # Every occurrence is a span, as the finder gives them in a review (S12D-M4-T5).
+    spans = tuple(
+        Span(start=start, end=start + len(NAME))
+        for start in (index for index in range(len(text)) if text.startswith(NAME, index))
+    )
     entity = PlaceholderEntity(
         id="e1",
         kind=PlaceholderKind.COMPANY,
         number=1,
-        spans=(Span(start=start, end=start + len(NAME)),),
+        spans=spans,
     )
     return {"read": document, "anonymise": anonymise(document, (entity,))}
 

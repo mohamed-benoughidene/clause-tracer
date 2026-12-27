@@ -34,6 +34,8 @@ def test_the_wrong_label_is_found_and_fixed(page: Page) -> None:
     expect(page.locator("#banner-practice")).to_be_visible()
     expect(page.locator("#banner-playbook-changed")).to_be_hidden()
     expect(page.locator("#list-preferred")).to_contain_text("My liability is capped")
+    # Output works in the practice review too, so its button shows (S12D-M4-T6).
+    expect(page.locator("#output-button")).to_be_visible()
 
     page.click('.label-list li[data-pid="10"]')
     title = "Practice review · Position 10 · My liability is capped"
@@ -70,3 +72,11 @@ def test_home_lists_it_like_any_review(page: Page) -> None:
     page.goto((PAGES / "home.html").as_uri())
 
     expect(page.locator("tbody td.name")).to_have_text("Practice review")
+
+
+def test_output_opens_a_message_in_the_practice_review(page: Page) -> None:
+    _open(page)
+
+    page.click("#output-button")
+    page.wait_for_url("**/output.html?review=" + "0" * 32)
+    expect(page.locator("#message-text")).not_to_have_value("")

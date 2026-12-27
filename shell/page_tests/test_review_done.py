@@ -137,7 +137,21 @@ def test_done_status_shows_output_button(page: Page, fake: Any, pages_root: Path
     assert page.get_attribute("#output-button", "href") == "output.html?review=" + REVIEW_ID
 
 
-def test_undo_hides_output_button(page: Page, fake: Any, pages_root: Path) -> None:
+def test_ready_to_check_shows_output_button(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, status="ready_to_check")
+
+    assert page.locator("#output-button").is_visible()
+    assert page.get_attribute("#output-button", "href") == "output.html?review=" + REVIEW_ID
+
+
+def test_running_review_hides_output_button(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root, status="running")
+
+    assert page.locator("#output-button").is_hidden()
+
+
+def test_undo_keeps_output_button(page: Page, fake: Any, pages_root: Path) -> None:
+    """Output is shown for a review that is ready to check, so an undo keeps it (S12D-M4-T6)."""
     _open(
         page,
         fake,
@@ -150,7 +164,7 @@ def test_undo_hides_output_button(page: Page, fake: Any, pages_root: Path) -> No
 
     page.click("#change-undo")
     page.wait_for_timeout(300)
-    assert page.locator("#output-button").is_hidden()
+    assert page.locator("#output-button").is_visible()
 
 
 def test_rerun_asks_then_calls(page: Page, fake: Any, pages_root: Path) -> None:

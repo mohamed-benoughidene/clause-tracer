@@ -201,14 +201,57 @@ Read in the code and the docs on 26 Dec 2026:
   - **Tests first:** passes when the review reaches ready to check, the resumed review does not send a finished step again (the log shows it), both rewrites and the new clause give a wording or a named reason, a saved request shows that a note was sent (it uses `words_text_v2` and holds the note), and no page shows a cost.
   - **Done when:** the owner says that it passed.
   - **Rules:** testing strategy 7.5. **It never starts without the owner's yes for this run.**
-  - **Depends on:** S12D-M4-T1
+  - **First run (27 Dec 2026): not passed.** Two reviews on the installed package, 94 calls, $0.0284 in the saved replies; OpenRouter showed about $0.028. Good: a whole review, Cancel and Resume with no finished call sent twice, both rewrites and the new clause, Private mode on in every call. Not good: no note was sent, because the model was unsure about position 10 in both reviews, and the owner found the faults of T5 and T6.
+  - **Second run:** on a package with T5 to T8, with the same key, one command that the owner starts, and a contract whose clause 11.1 is a clear walk-away, so that a note can be sent.
+  - **Depends on:** S12D-M4-T1; the second run also on S12D-M4-T7
 - [ ] **S12D-M4-T3: the draft release (Owner)**
   - **Build:** the tag `v0.10.0`, after the owner's yes; the checks of the files; the owner's signature, as in [S12C-M8](stage-12c-packaging-and-release.md). The draft stays private.
   - **Files:** None in the repo.
   - **Tests first:** the jobs of `release` are the final test.
   - **Done when:** all jobs passed and the signature is checked.
   - **Rules:** ADR 0014.
-  - **Depends on:** S12D-M4-T2
+  - **Depends on:** S12D-M4-T2, and tests of the app on Windows, which the owner plans on another computer (decided 27 Dec 2026)
+- [x] **S12D-M4-T5: the faults that the paid test found, in the engine**
+  - **Build:** the first run of T2 (27 Dec 2026) sent, stopped, resumed and wrote well, but it did not pass: no note was sent, and these faults showed. They are corrected before the second run.
+    1. **One rule for words that the contract already sends.** A company name or a company finding is left as typed when the same words, in the same case and as whole words, still stand in the placeholder text of the contract: the AI has them already. It holds in `hide_names` (the short form "Agreement" of a title that was found as a company turned "this Agreement" into "this Development Services Agreement") and in `gate_text` (the role "Agency" was asked about as a new personal detail). People, addresses, ids and e-mails keep today's rule. The contract's own `find` step does not change.
+    2. **A new clause is stored in the words that the user reads.** A confirmed item is put back before the save, as for a suggestion. Only the request holds the placeholder. The same in a Re-run.
+    3. **Who wrote it.** `edit_new_clause` with the text of the pending AI clause keeps `WrittenBy.AI`, as `edit_suggestion` does.
+    4. **Regenerate asks again.** The writing call of `rewrite`, `new_clause` and `message_rewrite` does not reuse a finished call when the user asks. The calls of a re-check, a Resume and a Re-run still reuse them. Confirm on a wording that is already there asks for no new wording.
+    5. **The message rewrite knows the new clauses.** Today it drops the line of a new clause without a word, and "Use it" then loses it.
+    6. **The rewritten message keeps its lines.** A new prompt version asks for it. A reply with fewer than half of the lines gets the one retry, and is accepted on the last try.
+  - **Files:** `cli/names.py`, `cli/rewrite_gate.py`, `cli/new_clause.py`, `cli/runner.py`, `cli/rewrite.py`, `cli/message_rewrite.py`, `cli/serve/handlers_write.py`, `writing/`, `privacy/known_names.py`, their READMEs.
+  - **Tests first:** one for each point. The journey through the real engine and the real pages is part of T7, because it needs answers that are scripted by step and a contract with a missing point.
+  - **Rules:** ADR 0011, ADR 0016; Constitution D8, T11.
+  - **Depends on:** S12D-M4-T2 (first run)
+- [x] **S12D-M4-T6: the faults that the paid test found, in the window**
+  - **Build:** text can be selected in the real window (`text_select`), so dragging across words works on the privacy page. "Output" shows for every review that is ready to check or done, because its page has the warning for unchecked labels. The dialog of a new clause shows its level. "Next unchecked" goes to the next label also when the answers are slow. Home shows Interrupted after a cancel. The line "Contains your wording only, no placeholders." shows only when code finds none in the text. Look: "Before" starts at the top of its card and keeps its lines, "After" takes the full width when there is no "Before", and the title of a point stays above its saved clause.
+  - **Files:** `shell/clause_tracer_shell/window.py`, `shell/pages/`, `shell/page_tests/`, `shell/window_tests/`, the prototype, `docs/ux-copy.md`.
+  - **Tests first:** one for each point; "Next unchecked" with held answers, seen red before the fix; the selection in the real window on GitHub.
+  - **Rules:** Constitution T5, T6.
+  - **Depends on:** S12D-M4-T2 (first run)
+- [ ] **S12D-M4-T7: automatic tests of the whole app, on Linux**
+  - **Build:** the owner asked for it on 27 Dec 2026, because the page tests with a fake engine did not find the faults of T5 and T6.
+    1. **Inventory.** Every control and every status of every page, with the test that uses it: real engine, fake only, or none. Each control that changes or shows the user's data gets a test with the real engine.
+       The first gap is known: Help and `ux-copy.md` 4.15 promise the keys `]`, `[`, `1`, `2`, `3` and Ctrl+F in the review, and the window has no code for them. They are built here.
+    2. **Answers scripted by step.** A test engine that takes a list of answers for each step and gives the saved replies for the rest. The real replies of the first paid run are used where they fit. This brings the first saved real replies into the repo, which stage 10 held; they hold sample data only, and a check looks for keys and account ids.
+    3. **Journeys**, each at normal speed and with every answer held for a moment: from a file to the report; an AI clause for a missing point whose wording has a finding, through Confirm, Use, reload, Output, Rewrite with AI and the report; cancel and resume; Re-run; the faults of point 6; a Word file, a PDF, a long contract, and names with accents.
+    4. **After each step of a journey:** no `⟦` outside the views that show placeholders on purpose, no console error, no money amount, the expected buttons in view, nothing cut off or squeezed in a normal and in a small window. In every request: no name that the user confirmed as hidden. In the log: no contract text and no key.
+    5. **The screen tells the truth.** Each switch: shown, saved, and followed by the engine, also after a reload and a restart; a failed save shows the old value. Each action: the status on its page, on Home, in the tab and in the store agree, during the action and after it. Progress follows the events of the engine: never backwards, never done too early, correct after a resume. Buttons work again after a failure or a cancel. A double click acts once.
+    6. **Faults on the real pages:** no internet, refused key, no credit, provider error, the app killed in a review and in a save. The work is still there, the message is true, and no finished call is sent twice.
+    7. **The installed app** on a hidden screen, on GitHub: real mouse and keyboard, a picture of each step, and a review made in 0.9.0 that opens after the new package is installed over it.
+  - **Rules:** Constitution T5, T6, T11. An expected result comes from the spec, `ux-copy.md` or the prototype, never from the code. The planner checks the expected results before the builder writes the tests.
+  - **Done when:** all of it passes, and the same tests on commit `5c4e8e5` fail for each fault of T5 and T6 that they can reach. No known fault loses work, shows private data, shows a false status or blocks a step. Smaller faults are listed here.
+  - **Not in it:** clicks on Windows (their own step, before the tag), and the quality of the AI's words (stage 10).
+  - **Depends on:** S12D-M4-T5, S12D-M4-T6, S12D-M4-T8
+- [x] **S12D-M4-T8: private data that continues on the next line**
+  - **Build:** a name, a company, an address or an e-mail that a line break cuts is found as one item, as S9-M6-T6 did for numbers. A blank line, a heading and the start of a clause still end an item. The names that the user types as parties are found across a break too. Nothing that is found today is lost.
+  - **How:** the code finders run a second time on a copy of the text of the same length, in which each soft line break is a space, and both results are joined before the overlaps are resolved. A break is soft when both lines hold words, the next line does not start a clause, the first line does not end in `.`, `:` or `;`, and the first line has at least 60 percent of the length of a full line (the 90th percentile of the lines that are not blank). An e-mail that is cut beside its `@` or before a dot of its domain is read across the break.
+  - **Trial (27 Dec 2026):** 12 contracts of the CUAD set, first 25,000 characters each, wrapped at 80 characters, code finders only. Of 5,144 characters that are hidden without the wrapping, 168 were missed before the rule and none after it, and the rule hid no extra text.
+  - **Known limit:** a name that is cut in a narrow column or in a short line is not joined.
+  - **Tests first:** each kind cut at each of its spaces, in text and in the sample PDF; two different names on two lines stay two; a heading above a name is not joined to it; the golden files of the sample contracts do not change.
+  - **Rules:** Spec 4.2; Constitution D1, T11.
+  - **Depends on:** none
+
 - [ ] **S12D-M4-T4: close the stage**
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".

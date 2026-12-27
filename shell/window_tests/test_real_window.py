@@ -102,3 +102,19 @@ def test_the_first_page_is_the_boot_page(tmp_path: Path) -> None:
     url = str(result["url"])
     assert url.startswith("file://")
     assert url.endswith("/shell/pages/boot.html") or url.endswith("/pages/boot.html")
+
+
+def test_the_privacy_page_lets_the_user_select_text(tmp_path: Path) -> None:
+    """pywebview's default `user-select: none` made dragging across words do nothing."""
+    result_file = tmp_path / "selection.json"
+    probe = Path(__file__).with_name("selection_probe.py")
+    subprocess.run(
+        [sys.executable, str(probe), str(result_file)],
+        timeout=WAIT_SECONDS,
+        check=True,
+    )
+    found: dict[str, object] = json.loads(result_file.read_text(encoding="utf-8"))
+
+    assert str(found["page"]).endswith("privacy-check.html"), found
+    assert found["user_select"] not in ("none", "", None), found
+    assert isinstance(found["selected"], str) and found["selected"] != "", found

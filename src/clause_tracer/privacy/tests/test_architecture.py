@@ -14,6 +14,7 @@ def test_public_names() -> None:
         "PrivacyInput",
         "anonymise",
         "apply_corrections",
+        "contract_still_has",
         "dump_privacy_fixture",
         "find_doubts",
         "find_personal_data",
@@ -29,6 +30,7 @@ def test_public_names() -> None:
         "replace_known_names",
         "restore_reply",
         "restore_text",
+        "without_words_the_contract_sends",
     }
 
 

@@ -44,6 +44,13 @@
   .contract-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
   .contract-table th, .contract-table td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; }
   #rewrite .quote[data-blank]:empty { min-height: 3.2em; }
+  /* The rewrite dialog: Before and After start at the top of their cards. With no Before side,
+     After takes the full width (S12D-M4-T6). */
+  #rewrite .grid-2 > .card { align-content: start; }
+  #rewrite .grid-2:has(> #rw-before-card[hidden]) > .card:last-child { grid-column: 1 / -1; }
+  /* A missing point with a saved clause: its title stays above the clause, at full width. */
+  #tab-missing .label-list li:has(.new-clause-slot) { display: grid; gap: 8px; }
+  #tab-missing .label-list li:has(.new-clause-slot) .what { white-space: normal; overflow: visible; }
 </style></head>
 <body data-no-tabs>
 <div class="review is-still">
