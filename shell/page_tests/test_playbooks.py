@@ -372,3 +372,34 @@ def test_second_click_on_customer_closes_the_menu(page: Page, fake: Any) -> None
 
     assert page.locator("#customer-menu").is_hidden()
     assert page.get_attribute("#customer-btn", "aria-expanded") == "false"
+
+
+@pytest.mark.parametrize(
+    ("count", "words"),
+    [
+        (0, "No reviews use this playbook. This can't be undone."),
+        (
+            1,
+            "1 review uses this playbook. That review keeps its own copy and won't change. "
+            "You can't re-run it. This can't be undone.",
+        ),
+        (
+            4,
+            "4 reviews use this playbook. Those reviews keep their own copy and won't change. "
+            "You can't re-run them. This can't be undone.",
+        ),
+    ],
+)
+def test_delete_says_how_many_reviews_use_it(page: Page, fake: Any, count: int, words: str) -> None:
+    """ux-copy 4.9, the three "Delete" rows."""
+    mine = f"{2:032x}"
+    other = f"{3:032x}"
+    reviews = [_review_of(number, mine) for number in range(count)] + [_review_of(9, other)]
+    table = {
+        "list_playbooks": {"playbooks": [_entry(2, "Mine"), _entry(3, "Other")]},
+        "list_reviews": {"reviews": reviews},
+    }
+    _open(page, fake, table, (PAGES_DIR / "playbooks.html").as_uri())
+    page.click(f'article[data-id="{mine}"] .playbook-delete')
+
+    assert page.inner_text("#delete-playbook .dialog-body p") == words

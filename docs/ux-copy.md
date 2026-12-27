@@ -470,6 +470,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Starter card | Want a place to start? The freelancer starter has 11 example positions. Copy it, then make the limits yours. · Starter · Freelancer receiving a service agreement · read-only · [Preview starter] |
 | Import failed | That file isn't a Clause Tracer playbook, so it can't be imported. Playbook files end in .ctplaybook. · [Choose another file] |
 | Delete, used | Delete “[name]”? · 4 reviews use this playbook. Those reviews keep their own copy and won't change. You can't re-run them. This can't be undone. · Cancel / Delete playbook · toast: Playbook deleted |
+| Delete, used by 1 review | Delete “[name]”? · 1 review uses this playbook. That review keeps its own copy and won't change. You can't re-run it. This can't be undone. · Cancel / Delete playbook · toast: Playbook deleted |
 | Delete, unused | Delete “[name]”? · No reviews use this playbook. This can't be undone. |
 
 ### 4.10 Starter preview (`starter-preview.html`)
