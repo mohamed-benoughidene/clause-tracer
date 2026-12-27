@@ -381,3 +381,100 @@ def test_clause_without_a_number_shows_only_its_heading(
 
     line = page.locator("#detail-body .evidence p").first.text_content()
     assert line == "Development Services Agreement"
+
+
+# The engine answers a decision with the review as it is after it, so the view changes.
+# HOLD_CALLS names the calls that wait until the test calls window.__go(); after that
+# no call waits. The view of get_review_view is the one from before the decision until
+# set_label has been called, then the one after it (S12D-M4-T6).
+HOLD_SCRIPT = """(args) => {
+  const api = window.pywebview.api;
+  const base = api.call;
+  const held = [];
+  let holding = true;
+  let decided = false;
+  window.__go = () => {
+    holding = false;
+    for (const release of held.splice(0)) release();
+  };
+  api.call = (method, params) => {
+    if (method === "set_label") decided = true;
+    let pending;
+    if (method === "get_review_view" && decided) {
+      pending = Promise.resolve({ ok: true, result: { view: args.after } });
+    } else {
+      pending = base(method, params);
+    }
+    if (!holding || !args.holdCalls.includes(method)) return pending;
+    return new Promise(resolve => held.push(() => pending.then(resolve)));
+  };
+}"""
+
+
+def _after_looks_right(view: dict[str, Any]) -> dict[str, Any]:
+    """The view after position 1 is marked looks right, with one checked of four."""
+    after = json.loads(json.dumps(view))
+    after["view"]["positions"][0]["check"] = {
+        "decision": "looks_right",
+        "your_label": None,
+        "note": None,
+    }
+    after["view"]["checked"] = 1
+    return after
+
+
+def _looks_right_then_next(page: Page, fake: Any, pages_root: Path, hold: list[str]) -> None:
+    view = _view(_ready())
+    after = _after_looks_right(view)
+    table = {
+        "set_label": {"status": "ready_to_check", "checked": 1, "total": 4},
+        "restore_text": {"texts": []},
+    }
+    _open(page, fake, pages_root, table=table)
+    page.evaluate(HOLD_SCRIPT, {"after": after["view"], "holdCalls": hold})
+
+    # The page is scrolled to the top, so the panel's buttons are below the window. The
+    # clicks are made by script, which would scroll the buttons into view by itself.
+    page.evaluate("() => window.scrollTo(0, 0)")
+    assert page.evaluate("() => window.scrollY") == 0
+    page.evaluate(
+        "() => document.querySelector(\"#detail-body button[data-decision='looks_right']\").click()"
+    )
+    page.evaluate("() => document.getElementById('detail-next').click()")
+    page.evaluate("() => window.__go()")
+    page.wait_for_timeout(600)
+
+
+def _assert_next_panel_is_usable(page: Page) -> None:
+    assert page.locator("#tab-labels li.selected").get_attribute("data-pid") == "2"
+    assert page.inner_text("#detail-title").startswith("Position 2")
+    # The new label starts at the top of the window, as its title shows.
+    title_top = page.evaluate(
+        "() => document.getElementById('detail-title').getBoundingClientRect().top"
+    )
+    assert 0 <= title_top < 120, title_top
+    decide = page.locator("#detail-body button[data-decision='looks_right']")
+    assert decide.count() == 1
+    assert decide.is_visible()
+    sent = [call for call in _calls(page) if call["method"] == "set_label"]
+    assert len(sent) == 1
+    assert sent[0]["params"]["position_id"] == "1"
+    assert sent[0]["params"]["decision"] == "looks_right"
+
+
+@pytest.mark.parametrize(
+    "hold",
+    [
+        ["set_label"],
+        ["get_review_view"],
+        ["restore_text"],
+        ["set_label", "get_review_view", "restore_text"],
+    ],
+    ids=["set_label", "get_review_view", "restore_text", "all_together"],
+)
+def test_next_unchecked_after_looks_right_goes_on_when_answers_are_slow(
+    page: Page, fake: Any, pages_root: Path, hold: list[str]
+) -> None:
+    _looks_right_then_next(page, fake, pages_root, hold)
+
+    _assert_next_panel_is_usable(page)
