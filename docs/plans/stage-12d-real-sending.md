@@ -188,7 +188,7 @@ Read in the code and the docs on 26 Dec 2026:
 
 *The owner sees a real review in the installed app, and a signed private draft is built from the same commit.*
 
-- [ ] **S12D-M4-T1: version `0.10.0`**
+- [x] **S12D-M4-T1: version `0.10.0`**
   - **Build:** the version in its three places, and the docs that S12D changes.
   - **Files:** `pyproject.toml`, `src/clause_tracer/__init__.py`, `shell/clause_tracer_shell/lifecycle.py`.
   - **Tests first:** the test that compares the three places passes.
