@@ -113,7 +113,11 @@ def _position_open(page: Page) -> str:
 
 
 def _open_detail(page: Page, fake: Any, pages_root: Path, position: str) -> None:
-    whole = {"get_review": _ready(), "get_review_view": _view(_ready())}
+    whole = {
+        "get_review": _ready(),
+        "get_review_view": _view(_ready()),
+        "set_label": {"status": "ready_to_check", "checked": 1, "total": 4},
+    }
     fake(page, whole, [])
     page.goto((pages_root / "review.html").as_uri() + "?review=" + REVIEW_ID)
     page.wait_for_selector("#list-walk li")
@@ -188,6 +192,7 @@ def test_digit_one_says_looks_right_on_a_walk_away(page: Page, fake: Any, pages_
     page.keyboard.press("1")
 
     page.wait_for_timeout(200)
+    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "looks_right"
@@ -200,6 +205,7 @@ def test_digit_two_asks_about_it_on_an_unsure(page: Page, fake: Any, pages_root:
     page.keyboard.press("2")
 
     page.wait_for_timeout(200)
+    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "ask_about_it"
@@ -214,6 +220,7 @@ def test_digit_three_says_does_not_matter_on_an_unsure(
     page.keyboard.press("3")
 
     page.wait_for_timeout(200)
+    assert "review.html" in page.url
     call = _last(page, "set_label")
     assert call is not None
     assert call["params"]["decision"] == "does_not_matter"
