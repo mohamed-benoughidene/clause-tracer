@@ -135,15 +135,7 @@ class Known:
     reason: str  # what is wrong and the document line that says what is right
 
 
-KNOWN: list[Known] = [
-    Known(
-        "F-01",
-        "new-review",
-        "did nothing: new-review.html & button Continue",
-        "Continue looks off (grey) but is enabled, and a click does nothing and says nothing when "
-        'no file is loaded. docs/ux-copy.md line 209: "Continue is off" in that state.',
-    ),
-]
+KNOWN: list[Known] = []
 
 
 def _matches(known: Known, finding: str) -> bool:
