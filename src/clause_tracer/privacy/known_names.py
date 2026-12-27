@@ -9,10 +9,12 @@ the text is left whole: it is not escaped and no name is read inside it,
 so running this on its own output changes nothing.
 """
 
+import dataclasses
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from clause_tracer.core import MatchKey, PlaceholderEntity, Span
+from clause_tracer.core import MatchKey, PlaceholderEntity, PlaceholderKind, Span
 from clause_tracer.privacy._match import match_key
 from clause_tracer.privacy._tokens import ESCAPES, placeholder_token
 from clause_tracer.privacy.placeholder import TOKEN_RE
@@ -154,3 +156,67 @@ def _without_overlaps(matches: tuple[_Match, ...]) -> tuple[_Match, ...]:
             continue
         chosen.append(match)
     return tuple(chosen)
+
+
+def contract_still_has(name: str, placeholder_text: str) -> bool:
+    """True when the name stands in the placeholder text as a whole word, outside every token.
+
+    Input:   a name as typed or as the contract spells it; the placeholder text of the contract.
+    Output:  True when the same case of the name is a whole word of the text outside a
+             well-formed placeholder token. The AI already has such words, so they are
+             not hidden again (S12D-M4-T5).
+    Raises:  nothing.
+    Effects: none (T1).
+    """
+
+    if not name:
+        return False
+    tokens = tuple(match.span() for match in TOKEN_RE.finditer(placeholder_text))
+    for found in re.finditer(re.escape(name), placeholder_text):
+        start, end = found.span()
+        starts_a_word = start == 0 or not placeholder_text[start - 1].isalnum()
+        ends_a_word = end == len(placeholder_text) or not placeholder_text[end].isalnum()
+        inside_a_token = any(start < token_end and token_start < end for token_start, token_end in tokens)
+        if starts_a_word and ends_a_word and not inside_a_token:
+            return True
+    return False
+
+
+def without_words_the_contract_sends(
+    entities: Sequence[PlaceholderEntity],
+    original_text: str,
+    placeholder_text: str,
+) -> tuple[PlaceholderEntity, ...]:
+    """The entities with each company name that the contract still sends left out.
+
+    Input:   the confirmed entities; the contract text that the spans point into; the
+             placeholder text of the contract.
+    Output:  the entities; a company span whose name `contract_still_has` is left out,
+             and so is every company span with the same match key (the search folds case).
+             Persons, addresses, ids and e-mails keep every span. An entity with no span
+             left is dropped.
+    Raises:  nothing.
+    Effects: none (T1).
+    """
+
+    sent: set[str] = set()
+    for entity in entities:
+        if entity.kind is not PlaceholderKind.COMPANY:
+            continue
+        for span in entity.spans:
+            name = original_text[span.start : span.end]
+            if name and contract_still_has(name, placeholder_text):
+                sent.add(match_key(name).text)
+    kept: list[PlaceholderEntity] = []
+    for entity in entities:
+        if entity.kind is not PlaceholderKind.COMPANY:
+            kept.append(entity)
+            continue
+        spans = tuple(
+            span
+            for span in entity.spans
+            if match_key(original_text[span.start : span.end]).text not in sent
+        )
+        if spans:
+            kept.append(dataclasses.replace(entity, spans=spans))
+    return tuple(kept)

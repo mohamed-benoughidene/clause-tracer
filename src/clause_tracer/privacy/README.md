@@ -121,6 +121,15 @@ nothing.
   the confirmed entities and the contract text. Output: the `NamesReplaced`,
   with every known name replaced by its placeholder. Raises: nothing. Effects:
   none.
+- `contract_still_has(name, placeholder_text)`: Input: a name and the
+  placeholder text of the contract. Output: `True` when the name, in the same
+  case, stands in that text as a whole word outside every token. Raises:
+  nothing. Effects: none.
+- `without_words_the_contract_sends(entities, original_text, placeholder_text)`:
+  Input: the confirmed entities, the contract text and its placeholder text.
+  Output: the entities with each company name that `contract_still_has` finds
+  left out (with every span of the same match key); persons, addresses, ids
+  and e-mails keep every span. Raises: nothing. Effects: none.
 - `restore_reply(placeholder, document, reply)`: Input: the placeholder text,
   the document and an AI reply. Output: the reply with each token replaced by
   the entity's first place. Raises: `ValueError` with `privacy: entity has no

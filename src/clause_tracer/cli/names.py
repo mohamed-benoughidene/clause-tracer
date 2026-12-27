@@ -7,7 +7,7 @@ review's own outputs and passes it in as a plain function.
 from collections.abc import Callable, Mapping
 
 from clause_tracer.core import Document, PlaceholderText
-from clause_tracer.privacy import replace_known_names
+from clause_tracer.privacy import replace_known_names, without_words_the_contract_sends
 
 
 def hide_names(call_outputs: Mapping[str, object]) -> Callable[[str], str]:
@@ -19,6 +19,9 @@ def hide_names(call_outputs: Mapping[str, object]) -> Callable[[str], str]:
     Raises:  TypeError when the read or anonymise output has the wrong shape,
              KeyError when either key is missing.
     Effects: none (T1).
+
+    A company name that the placeholder text still holds as a whole word is not
+    hidden: the AI has it already (S12D-M4-T5).
     """
 
     document = call_outputs["read"]
@@ -27,7 +30,9 @@ def hide_names(call_outputs: Mapping[str, object]) -> Callable[[str], str]:
     placeholder = call_outputs["anonymise"]
     if not isinstance(placeholder, PlaceholderText):
         raise TypeError("the anonymise step did not return placeholder text")
-    entities = placeholder.entities
+    entities = without_words_the_contract_sends(
+        placeholder.entities, document.text, placeholder.text
+    )
 
     def hide(text: str) -> str:
         return replace_known_names(text, entities, document.text).text
