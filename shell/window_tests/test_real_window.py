@@ -115,5 +115,6 @@ def test_the_privacy_page_lets_the_user_select_text(tmp_path: Path) -> None:
     )
     found: dict[str, object] = json.loads(result_file.read_text(encoding="utf-8"))
 
-    assert found["user_select"] != "none", found
+    assert str(found["page"]).endswith("privacy-check.html"), found
+    assert found["user_select"] not in ("none", "", None), found
     assert isinstance(found["selected"], str) and found["selected"] != "", found

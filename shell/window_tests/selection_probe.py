@@ -2,8 +2,8 @@
 
 Usage: python selection_probe.py RESULT
 Input:   the path of the result file.
-Output:  JSON: `user_select`, the computed `user-select` of the body, and `selected`, the
-         word that a selection over the first word of the page's text returns.
+Output:  JSON: `page`, the path of the page, `user_select`, the computed `user-select` of the
+         body, and `selected`, the word that a selection over the first word of the text returns.
 Effects: opens a real window on the shell's own pages, and writes the result file.
 """
 
@@ -58,8 +58,11 @@ def main() -> None:
         assert guard.is_own_page(privacy, PAGES_ROOT), privacy
         port.load(privacy)
         time.sleep(3.0)
+        # WebKit may expose only the prefixed property, so either one counts.
+        found["page"] = port._window.evaluate_js("location.pathname")
         found["user_select"] = port._window.evaluate_js(
-            "getComputedStyle(document.body).userSelect"
+            "(() => { const s = getComputedStyle(document.body);"
+            " return s.userSelect || s.webkitUserSelect || ''; })()"
         )
         found["selected"] = port._window.evaluate_js(SELECT_A_WORD)
         result.write_text(json.dumps(found), encoding="utf-8")
