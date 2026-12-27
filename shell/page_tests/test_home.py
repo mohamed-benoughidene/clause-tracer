@@ -133,6 +133,20 @@ def test_rename_sends_the_name_and_opens_no_tab(page: Page, fake: Any) -> None:
     assert _calls(page, "open_tab") == []
 
 
+@pytest.mark.parametrize(
+    ("act", "dialog"), [("rename", "rename-review"), ("delete", "delete-review")]
+)
+def test_the_focus_returns_to_the_menu_button(page: Page, fake: Any, act: str, dialog: str) -> None:
+    """The menu item is gone when its dialog closes, so the button of the menu gets the focus."""
+    _open(page, fake, [_entry(3, "done")])
+    _menu(page, "done", act)
+    page.wait_for_selector(f"#{dialog}[open]")
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => document.querySelector('dialog[open]') === null")
+
+    page.wait_for_function("() => document.activeElement.dataset.menu === 'row-menu'", timeout=3000)
+
+
 def test_the_menu_opens_the_review_itself(page: Page, fake: Any) -> None:
     _open(page, fake, [_entry(1, "done")])
     page.click('[data-menu="row-menu"]')
