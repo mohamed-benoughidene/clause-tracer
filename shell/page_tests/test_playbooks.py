@@ -284,8 +284,7 @@ def test_each_card_has_a_duplicate_button(page: Page, fake: Any) -> None:
 
     buttons = page.locator('.playbook-grid article button[data-act="duplicate"]')
     assert buttons.count() == 2
-    assert buttons.first.text_content() is not None
-    assert buttons.first.text_content().strip() == "Duplicate"
+    assert (buttons.first.text_content() or "").strip() == "Duplicate"
 
 
 def test_duplicate_saves_a_copy_with_its_name_and_customer(page: Page, fake: Any) -> None:

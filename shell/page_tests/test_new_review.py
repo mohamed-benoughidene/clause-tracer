@@ -302,7 +302,7 @@ def test_copy_a_starter_link_opens_the_starter_preview(page: Page, fake: Any) ->
     _open(page, fake, _table())
     link = page.locator('a[href^="starter-preview.html?from=new-review"]')
 
-    assert link.text_content() is not None and link.text_content().strip() == "Copy a starter"
+    assert (link.text_content() or "").strip() == "Copy a starter"
     assert link.get_attribute("href") == "starter-preview.html?from=new-review"
 
 
@@ -330,7 +330,7 @@ def test_returned_copy_is_picked_and_sent_on_continue(
         + "?review="
         + ROW["review_id"]
         + "&playbook="
-        + COPY_OF_STARTER["id"]
+        + str(COPY_OF_STARTER["id"])
     )
     page.wait_for_selector('[data-act="continue"]:visible')
 
@@ -345,7 +345,7 @@ def test_returned_copy_is_picked_and_sent_on_continue(
 
 def test_returned_copy_is_picked_without_a_draft(page: Page, fake: Any) -> None:
     _open(page, fake, _table(playbooks=[STARTER, COPY_OF_STARTER]))
-    page.goto(PAGE + "?playbook=" + COPY_OF_STARTER["id"])
+    page.goto(PAGE + "?playbook=" + str(COPY_OF_STARTER["id"]))
     page.wait_for_selector('[data-state~="no-file"].on')
 
     assert page.locator("#playbook").input_value() == COPY_OF_STARTER["id"]
