@@ -72,3 +72,11 @@ def test_home_lists_it_like_any_review(page: Page) -> None:
     page.goto((PAGES / "home.html").as_uri())
 
     expect(page.locator("tbody td.name")).to_have_text("Practice review")
+
+
+def test_output_opens_a_message_in_the_practice_review(page: Page) -> None:
+    _open(page)
+
+    page.click("#output-button")
+    page.wait_for_url("**/output.html?review=" + "0" * 32)
+    expect(page.locator("#message-text")).not_to_have_value("")

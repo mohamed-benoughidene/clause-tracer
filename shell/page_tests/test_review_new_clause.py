@@ -588,3 +588,18 @@ def test_a_missing_point_keeps_its_title_above_its_saved_clause(
     assert title_box["height"] > 0
     assert title_box["y"] + title_box["height"] <= card_box["y"] + 1
     assert title_box["width"] >= row_box["width"] * 0.8
+
+
+def test_a_missing_point_with_the_add_button_keeps_its_title_above_the_button(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open_missing(page, fake, pages_root)
+
+    row = _row(page, "1")
+    title_box = row.locator(".what").bounding_box()
+    button_box = row.locator("button", has_text="Add this clause").bounding_box()
+    row_box = row.bounding_box()
+    assert title_box is not None and button_box is not None and row_box is not None
+    assert title_box["y"] + title_box["height"] <= button_box["y"] + 1
+    assert title_box["width"] >= row_box["width"] * 0.8
