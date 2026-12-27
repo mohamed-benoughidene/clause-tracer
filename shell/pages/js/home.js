@@ -169,6 +169,14 @@
     void load().then(entries => (entries === null ? undefined : closeGoneTabs(entries)));
   });
 
+  // A review that stops or ends changes its row. Cancel answers before the engine has
+  // written Interrupted, so the list is read again when the engine says the run ended.
+  for (const name of ["review_interrupted", "review_ready", "review_failed"]) {
+    CT_BRIDGE.onEvent(name, function () {
+      void load();
+    });
+  }
+
   window.addEventListener("online", function () {
     void load();
   });
@@ -179,9 +187,10 @@
   void (async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
-    await load();
+    // The position is taken before the list is read, so no event between the two is lost.
     const fromUrl = CT_BRIDGE.afterFromUrl();
     const after = fromUrl === null ? await window.pywebview.api.event_position() : fromUrl;
+    await load();
     void CT_BRIDGE.startEvents(after);
   })();
 })();

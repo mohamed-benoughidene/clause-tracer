@@ -1,5 +1,6 @@
 """Page tests for Home (S12B-M3-T4)."""
 
+import json
 import shutil
 from pathlib import Path
 from typing import Any
@@ -182,3 +183,30 @@ def test_auto_deleted_event_reloads_the_list(page: Page, fake: Any) -> None:
     page.wait_for_function(
         "() => window.__fake.calls.filter(call => call.method === 'list_reviews').length >= 2"
     )
+
+
+def test_a_review_that_stops_shows_interrupted_on_home_without_a_reload(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """Cancel leaves the review running for a moment; the event that ends it refreshes Home."""
+    review_id = f"{1:032x}"
+    events = [{"seq": 1, "event": "review_interrupted", "review_id": review_id}]
+    fake(page, {"list_reviews": {"reviews": [_entry(1, "running")]}}, events)
+    # The first read of the list has the review running; every later one has it stopped.
+    stopped = json.dumps({"ok": True, "result": {"reviews": [_entry(1, "interrupted")]}})
+    page.add_init_script(
+        """(() => {
+            const api = window.pywebview.api;
+            const base = api.call;
+            let reads = 0;
+            api.call = (method, params) => {
+                if (method !== "list_reviews") return base(method, params);
+                reads += 1;
+                return reads === 1 ? base(method, params) : Promise.resolve(STOPPED);
+            };
+        })();""".replace("STOPPED", stopped)
+    )
+    page.goto(HOME + "?after=0")
+
+    page.wait_for_selector('tr[data-group="interrupted"]')
+    assert page.locator('tr[data-group="running"]').count() == 0
