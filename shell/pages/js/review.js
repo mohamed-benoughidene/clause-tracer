@@ -658,25 +658,22 @@
     void drawPanel(position);
   }
 
-  const PART_ORDER = [
-    "lead",
-    "what_to_check",
-    "other_level",
-    "reason",
-    "reading_1",
-    "reading_2",
-    "question",
-    "missing_text",
-    "pencilled_line",
-    "law",
-    "note",
-  ];
+  // The parts of a panel by place (ux-copy 4.7, Order): the card with the label, the blocks of the
+  // other level and the question, the check, and the source line that goes into "More".
+  const CARD_PARTS = ["lead", "missing_text", "pencilled_line"];
+  const CHECK_PARTS = ["what_to_check"];
+  const BLOCK_PARTS = ["other_level", "reason", "reading_1", "reading_2", "question", "law", "note"];
 
   function orderedParts(parts) {
-    const known = PART_ORDER.map(name => parts.filter(part => part.part === name)).flat();
-    const unknown = parts.filter(part => !PART_ORDER.includes(part.part) && part.part !== "source_line");
-    const source = parts.filter(part => part.part === "source_line");
-    return { known, unknown, source };
+    const pick = names => names.flatMap(name => parts.filter(part => part.part === name));
+    const known = [...CARD_PARTS, ...CHECK_PARTS, ...BLOCK_PARTS, "source_line"];
+    const unknown = parts.filter(part => !known.includes(part.part));
+    return {
+      card: pick(CARD_PARTS),
+      blocks: [...pick(BLOCK_PARTS), ...unknown],
+      check: pick(CHECK_PARTS),
+      more: pick(["source_line"]),
+    };
   }
 
   function partElement(part, text) {
@@ -755,7 +752,7 @@
       fix.id = "fix-planted";
       fix.textContent = text.fix;
       fix.addEventListener("click", async () => {
-        await decideLabel("changed", planted.should_be);
+        await decideLabel("changed", planted.should_be, false);
         CT_LIVE.toast(text.fixed);
       });
       actions.append(fix);
@@ -799,40 +796,21 @@
     body.replaceChildren();
     const restored = parts.map((part, index) => ({ part: part.part, text: shown[index] }));
     const restoredNote = shown[shown.length - 1] || "";
-    const { known, unknown, source } = orderedParts(restored);
+    const { card: cardParts, blocks, check, more: moreParts } = orderedParts(restored);
     const readText = state.review.derived.read.text || "";
+    const decidable = isDecidable(position);
 
+    // Order of ux-copy 4.7: the quote, the label and its lead sentence in one card; then the other
+    // level and the question; then "What to check"; then the decision; the note; and "More".
     const card = make("div", "detail-card");
-    const evidenceBlock = make("div", "evidence");
-    for (const evidence of position.evidence || []) {
-      const clause = clauseOf(evidence.clause_id);
-      const line = make("p", "small faint");
-      line.textContent = clauseTitle(clause);
-      const quote = make("blockquote", "quote " + (SHORT[position.level] || ""));
-      quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
-      if (line.textContent) evidenceBlock.append(line);
-      evidenceBlock.append(quote);
-    }
-    card.append(evidenceBlock);
-    for (const part of known) card.append(partElement(part.part, part.text));
-    for (const part of unknown) card.append(partElement(part.part, part.text));
-
-    const stampRow = make("div", "row");
-    stampRow.append(stampElement(position.level, position.pencilled));
-    if (position.pencilled) {
-      const pencil = make("p", "small muted");
-      pencil.textContent = "AI judgment";
-      stampRow.append(pencil);
-    }
-    card.append(stampRow);
-
+    const first = (position.evidence || [])[0];
+    if (first) card.append(evidenceBlock(first, position.level, readText));
     const links = make("div", "row detail-links");
     const show = make("button", "link");
     show.type = "button";
     show.textContent = "Show on the page";
     show.addEventListener("click", () => {
-      const evidence = (position.evidence || [])[0];
-      if (evidence) markEvidence(evidence.clause_id, evidence.start, evidence.end);
+      if (first) markEvidence(first.clause_id, first.start, first.end);
     });
     links.append(show);
     const clauseId = (position.clause_ids || [])[0];
@@ -845,30 +823,29 @@
       links.append(rewrite);
     }
     card.append(links);
+    const stampRow = make("div", "row");
+    stampRow.append(stampElement(position.level, position.pencilled));
+    if (position.pencilled) {
+      const pencil = make("p", "small muted");
+      pencil.textContent = "AI judgment";
+      stampRow.append(pencil);
+    }
+    card.append(stampRow);
+    for (const part of cardParts) card.append(partElement(part.part, part.text));
     body.append(card);
 
-    const decide = make("div", "decide");
-    for (const [text, decision] of [
-      ["Looks right", "looks_right"],
-      ["Ask about it", "ask_about_it"],
-      ["Doesn't matter", "does_not_matter"],
-    ]) {
-      const button = make("button");
-      button.type = "button";
-      button.textContent = text;
-      button.dataset.decision = decision;
-      button.addEventListener("click", () => {
-        void decideLabel(decision, null);
-      });
-      decide.append(button);
+    for (const part of blocks) body.append(partElement(part.part, part.text));
+    for (const part of check) body.append(partElement(part.part, part.text));
+
+    const decision = make("div", decidable ? "decide-block" : "row");
+    if (decidable) {
+      const question = make("h3", "h3");
+      question.textContent = decisionQuestion(position);
+      decision.append(question, decisionChoices(position));
+    } else {
+      decision.append(othersChoices());
     }
-    const change = make("button");
-    change.type = "button";
-    change.textContent = "Change it";
-    change.id = "change-it";
-    change.addEventListener("click", () => openChange());
-    decide.append(change);
-    body.append(decide);
+    body.append(decision);
 
     const undo = make("button", "link");
     undo.type = "button";
@@ -879,25 +856,140 @@
     });
     body.append(undo);
 
+    const noteLink = make("button", "link note-link");
+    noteLink.type = "button";
+    noteLink.textContent = "Add a note";
+    const noteField = make("div", "field");
+    noteField.hidden = restoredNote === "";
+    noteLink.hidden = restoredNote !== "";
     const noteLabel = make("label", "small");
     noteLabel.textContent = "Note";
     noteLabel.setAttribute("for", "note");
     const noteBox = make("textarea", "input");
     noteBox.id = "note";
+    noteBox.placeholder = "Add a note (optional)";
     noteBox.maxLength = 2000;
     noteBox.value = restoredNote;
     noteBox.addEventListener("blur", () => {
       void saveNote(noteBox.value);
     });
-    body.append(noteLabel, noteBox);
+    noteLink.addEventListener("click", () => {
+      noteLink.hidden = true;
+      noteField.hidden = false;
+      noteBox.focus();
+    });
+    noteField.append(noteLabel, noteBox);
+    body.append(noteLink, noteField);
 
     const more = make("details", "more");
     const summary = make("summary");
     summary.textContent = "More";
     more.append(summary);
-    for (const part of source) more.append(partElement(part.part, part.text));
+    for (const part of moreParts) more.append(partElement(part.part, part.text));
+    const trailHeading = make("h3", "h3");
+    trailHeading.textContent = "Evidence trail";
+    const trail = make("ol", "trail");
+    for (const evidence of position.evidence || []) {
+      const item = make("li");
+      item.append(make("span", "knot"));
+      const line = make("span", "small faint");
+      line.textContent = clauseTitle(clauseOf(evidence.clause_id));
+      const quote = make("span", "small muted");
+      quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
+      item.append(line, make("br"), quote);
+      trail.append(item);
+    }
+    if ((position.evidence || []).length > 0) more.append(trailHeading, trail);
     body.append(more);
     showArrival(positionId);
+  }
+
+  // The three answers of a walk-away or an unsure label (ux-copy 4.7, Decision). They are actions,
+  // not yes or no, so the two sides of a change are named by what they do.
+  function isDecidable(position) {
+    return position.level === "walk_away" || position.level === "unsure";
+  }
+
+  function decisionQuestion(position) {
+    const clause = clauseOf((position.clause_ids || [])[0]);
+    const number = clause && clause.number ? String(clause.number) : "";
+    if (position.level === "unsure") {
+      return number ? "Read " + number + " on the page. What do you want to do?" : "What do you want to do?";
+    }
+    return number ? "Read " + number + " on the page. Is this right?" : "Is this right?";
+  }
+
+  function decisionAnswer(key, decision, title, small) {
+    const button = make("button");
+    button.type = "button";
+    button.dataset.decision = decision;
+    const kbd = make("kbd");
+    kbd.textContent = key;
+    const span = make("span");
+    const strong = make("strong");
+    strong.textContent = title;
+    const note = make("span", "small muted");
+    note.textContent = small;
+    span.append(strong, make("br"), note);
+    button.append(kbd, span);
+    return button;
+  }
+
+  function decisionChoices(position) {
+    const box = make("div", "decide");
+    const walk = position.level === "walk_away";
+    const answers = [
+      walk
+        ? ["looks_right", "Yes, it's a walk-away", "Kept. Goes into the message."]
+        : ["ask_about_it", "Ask about it", "Kept. Goes into the message."],
+      ["change", walk ? "No, change the label…" : "Change the label…", "Opens Change it."],
+      ["does_not_matter", "Doesn't matter for this deal", "Kept. Left out of the message."],
+    ];
+    answers.forEach(([decision, title, small], index) => {
+      const button = decisionAnswer(String(index + 1), decision, title, small);
+      if (decision === "change") {
+        button.id = "change-it";
+        button.addEventListener("click", () => openChange());
+      } else {
+        button.addEventListener("click", () => {
+          void decideLabel(decision, null);
+        });
+      }
+      box.append(button);
+    });
+    return box;
+  }
+
+  // A label that is not walk-away or unsure: Looks right, or Change it (ux-copy 4.7, Decision).
+  function othersChoices() {
+    const row = make("div", "row");
+    const looks = make("button", "btn btn-primary");
+    looks.type = "button";
+    looks.dataset.decision = "looks_right";
+    looks.append(svgIcon("i-check", "icon"), document.createTextNode("Looks right"));
+    looks.addEventListener("click", async () => {
+      await decideLabel("looks_right", null);
+      // After the last label the page already says that every position is checked.
+      if (uncheckedInOrder()) CT_LIVE.toast("Checked");
+    });
+    const change = make("button", "btn");
+    change.type = "button";
+    change.id = "change-it";
+    change.append(svgIcon("i-pencil", "icon"), document.createTextNode("Change it"));
+    change.addEventListener("click", () => openChange());
+    row.append(looks, change);
+    return row;
+  }
+
+  function evidenceBlock(evidence, level, readText) {
+    const block = make("div", "evidence");
+    const line = make("p", "small faint");
+    line.textContent = clauseTitle(clauseOf(evidence.clause_id));
+    const quote = make("blockquote", "quote " + (SHORT[level] || ""));
+    quote.textContent = readText.slice(utf16(evidence.start), utf16(evidence.end));
+    if (line.textContent) block.append(line);
+    block.append(quote);
+    return block;
   }
 
   // A label that was just opened starts at its top in the window, once its panel is drawn.
@@ -984,17 +1076,23 @@
     while (inFlight.size > 0) await Promise.all([...inFlight]);
   }
 
-  async function decideLabel(decision, yourLabel) {
+  // A decision moves on to the next unchecked label once it is saved (ux-copy 4.7, Decision). The
+  // practice review keeps its own steps, so it asks for no move. A decision that is not saved
+  // stays on its label, and so does an undo.
+  async function decideLabel(decision, yourLabel, moveOn = true) {
     const positionId = state.open;
     const params = { review_id: reviewId, position_id: positionId, decision };
     if (yourLabel !== null) params.your_label = yourLabel;
-    await track(CT_BRIDGE.call("set_label", params).then(answer => afterDecision(answer, positionId)));
+    await track(
+      CT_BRIDGE.call("set_label", params).then(answer => afterDecision(answer, positionId, moveOn))
+    );
   }
 
   async function decideUndo() {
     const positionId = state.open;
     const work = CT_BRIDGE.call("undo_label", { review_id: reviewId, position_id: positionId });
-    await track(work.then(answer => afterDecision(answer, positionId)));
+    await track(work.then(answer => afterDecision(answer, positionId, false)));
+    CT_LIVE.toast("Back to tool label, unchecked");
   }
 
   async function saveNote(value) {
@@ -1020,12 +1118,29 @@
     await refreshView();
   }
 
-  async function afterDecision(answer, positionId) {
+  async function afterDecision(answer, positionId, moveOn) {
     CT_TABS.progress(reviewId, answer.checked, answer.total);
     await applyAnswer(answer);
+    // The user opened another label, or the list, while this one was saved: leave them there.
     if (state.open !== positionId) return;
+    if (moveOn) {
+      openNextAfterDecision();
+      return;
+    }
     const position = positionOf(positionId);
     if (position) void drawPanel(position);
+  }
+
+  // The next unchecked label opens after a decision. When none is left, the list comes back and the
+  // page says so (the prototype's openNext).
+  function openNextAfterDecision() {
+    const next = uncheckedInOrder();
+    if (next) {
+      selectPosition(next.position_id);
+      return;
+    }
+    CT_LIVE.toast("Every position is checked");
+    closePanel();
   }
 
   async function refreshView() {
@@ -1727,7 +1842,8 @@
   byId("change-save").addEventListener("click", () => {
     if (chosenLevel === null) return;
     byId("change").close();
-    void decideLabel("changed", chosenLevel);
+    const word = LEVEL_WORD[chosenLevel] || chosenLevel;
+    void decideLabel("changed", chosenLevel).then(() => CT_LIVE.toast("Saved. Your label: " + word));
   });
   byId("rerun-yes").addEventListener("click", () => {
     void rerun();

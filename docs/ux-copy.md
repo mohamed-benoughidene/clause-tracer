@@ -548,6 +548,7 @@ The eleven starter positions and their "why this matters" notes are in Spec 7; t
 | Appearance | Colours: Match system · Light · Dark · Follows your computer's setting. · Text size: 100% · 125% · 150% · 200% |
 | Storage | Delete reviews after no changes for: 7 days · 30 days · 90 days · 12 reviews on this computer · [Delete all reviews] · path line: ~/.local/share/clause-tracer (where files are kept) |
 | Restart note (owner 20 Dec 2026) | This applies after a restart: [setting name]. |
+| Save refused | The control goes back to the saved value. For a model: This model can't do this step. Pick another model. For any other setting: the `config` line of 4.20. |
 | Deleted notice (singular, owner 20 Dec 2026) | 1 review was deleted. · [n] reviews were deleted. |
 | Lower auto-delete, one review (singular, owner 20 Dec 2026) | 1 review hasn't changed in [days] days. It'll be deleted, unless you change it first. |
 | Lower auto-delete, several (owner 20 Dec 2026) | [n] reviews haven't changed in [days] days. They'll be deleted, unless you change them first. |

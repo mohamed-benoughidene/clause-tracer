@@ -351,6 +351,8 @@ dialog.palette { margin-top: 10vh; }
 
 /* the reviews list on Home: only the name column wraps */
 .table.reviews td:not(.name), .table.reviews th { white-space: nowrap; }
+/* a window narrower than the table: the other columns wrap, so the row menu stays inside the window */
+@media (max-width: 1180px) { .table.reviews td:not(.name), .table.reviews th { white-space: normal; } }
 /* cards side by side in a grid don't take the stacked-card gap */
 .grid-2 > .card + .card, .map > .card + .card { margin-top: 0; }
 

@@ -145,7 +145,9 @@ def test_restart_note(page: Page, fake: Any) -> None:
     page.press("#default-model", "Tab")
     _wait_call(page, "set_settings")
 
-    assert "default_model" in (page.locator("#restart-text").text_content() or "")
+    # ux-copy 4.14 (restart note): the name the page shows for the setting, never the key.
+    text = page.locator("#restart-text").text_content() or ""
+    assert text == "This applies after a restart: Model.", text
 
 
 def test_change_key_is_not_in_the_url_or_toast(page: Page, fake: Any) -> None:
@@ -182,6 +184,23 @@ def test_check_for_updates_opens_the_warning_first(page: Page, fake: Any) -> Non
     page.click("#update-continue")
     page.wait_for_function("() => window.__fake.openLink.length === 1")
     assert page.evaluate("() => window.__fake.openLink[0]") == RELEASES
+
+
+def test_a_refused_save_of_another_setting_does_not_blame_the_model(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        set_settings={"error": {"code": "config", "context": {"setting": "settings_file"}}},
+    )
+    before = page.is_checked("#notify-done")
+    page.click("#notify-done")
+    _wait_call(page, "set_settings")
+    page.wait_for_selector('[data-state="settings-cant"].on')
+
+    # ux-copy 4.20, the line of the code `config`.
+    assert "The settings file isn't usable." in page.inner_text('[data-state="settings-cant"]')
+    assert page.locator('[data-state="model-cant"]').is_visible() is False
+    assert page.is_checked("#notify-done") is before
 
 
 def test_model_cant_state(page: Page, fake: Any) -> None:

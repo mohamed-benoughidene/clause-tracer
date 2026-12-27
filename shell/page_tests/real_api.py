@@ -8,6 +8,7 @@ Effects: starts the engine and exposes `__call` to the page.
 import json
 import os
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -86,7 +87,7 @@ def install_scripted(
     folder: Path,
     contract: Path,
     saved: Path,
-    script: dict[str, list[str]],
+    script: Mapping[str, Sequence[str | int]],
     *,
     hold_ms: int = 0,
     names: tuple[str, ...] = (),
