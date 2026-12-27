@@ -128,6 +128,15 @@ window.CT_TEXT = {
       no_private_model: "no-private-model",
       rate_limited: "rate-limit-no-wait",
     },
+    // The heading of a stop, and its line in the reading log, by state of the page.
+    stop_title: "Interrupted at step [n] of 4 · [stage]",
+    stop_lines: {
+      "wrong-key": "Stopped at step [n]. OpenRouter turned down the key.",
+      "no-credit": "Stopped at step [n]. Credit ran out.",
+      "no-internet": "Stopped at step [n]. The internet dropped.",
+      "no-private-model": "Stopped at step [n]. No private-mode model was available.",
+      "rate-limit-no-wait": "Stopped at step [n]. The AI service is busy.",
+    },
   },
   // The words of a code that a dialog or a page shows in place (ux-copy, sending refusals).
   ai_codes: {

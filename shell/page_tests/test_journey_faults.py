@@ -211,10 +211,6 @@ def test_a_fault_stops_the_review_and_resume_finishes_it(
 
 
 @EVERY_FAULT
-@pytest.mark.xfail(
-    strict=True,
-    reason="the running page does not say at which step the review stopped (ux-copy 4.6)",
-)
 def test_the_stop_names_its_step(page: Page, tmp_path: Path, name: str) -> None:
     """ux-copy 4.6, "Interrupted progress", and prototype/running.html."""
     fault = FAULTS[name]

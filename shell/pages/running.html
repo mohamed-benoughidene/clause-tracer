@@ -79,6 +79,14 @@
         <ol class="stage-list" id="stage-list"></ol>
       </div>
 
+      <div class="stage" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait">
+        <div class="stage-head">
+          <svg class="pie pie-stage is-stop" id="stop-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:21.99"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
+          <div><h2 class="h3" id="stop-title"></h2><p class="small muted" id="stop-sub"></p></div>
+        </div>
+        <p class="small muted" style="margin-top:10px">Paused</p>
+      </div>
+
       <p class="notice" id="resume-error" role="note" hidden></p>
       <div class="stage" data-state="wrong-key">
         <div class="notice warn" role="note">
@@ -97,7 +105,7 @@
         <div class="notice warn" role="note">
           <svg class="icon"><use href="#i-cloud-off"/></svg>
           <div>
-            <p>The internet dropped. Resume picks up from the first unfinished step.</p>
+            <p>The internet dropped at step <span data-stop-step></span>. Resume picks up from the first unfinished step.</p>
             <div class="actions"><button class="btn btn-primary btn-sm" type="button" data-resume>Resume</button></div>
           </div>
         </div>
@@ -107,7 +115,7 @@
         <div class="notice warn" role="note">
           <svg class="icon"><use href="#i-warn"/></svg>
           <div>
-            <p>Your OpenRouter credit ran out. Add credit, then resume. Nothing done so far is lost.</p>
+            <p>Your OpenRouter credit ran out at step <span data-stop-step></span>. Add credit, then resume. Nothing done so far is lost.</p>
             <div class="actions">
               <button class="btn btn-sm" type="button" data-act="open-credit">Add credit</button>
               <button class="btn btn-primary btn-sm" type="button" data-resume>Resume</button>
@@ -120,7 +128,7 @@
         <div class="notice warn" role="note">
           <svg class="icon"><use href="#i-clock"/></svg>
           <div>
-            <p>The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step.</p>
+            <p>The AI service is busy, or your key's limit is reached. It gave no wait time, so try again in a minute. Resume picks up from the first unfinished step, and finished steps aren't paid for again.</p>
             <div class="actions"><button class="btn btn-primary btn-sm" type="button" data-resume>Resume</button></div>
           </div>
         </div>
@@ -130,7 +138,7 @@
         <div class="notice warn" role="note">
           <svg class="icon"><use href="#i-shield"/></svg>
           <div>
-            <p>No private-mode model is available right now. Wait and resume, or turn private mode off for this review.</p>
+            <p>No private-mode model is available for step <span data-stop-step></span> right now. Wait and resume, or turn private mode off for this review.</p>
             <div class="actions">
               <button class="btn btn-primary btn-sm" type="button" data-resume>Resume</button>
               <button class="btn btn-sm" type="button" id="private-off-open" data-act="private-off" hidden>Turn private mode off…</button>

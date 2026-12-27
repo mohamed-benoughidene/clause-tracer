@@ -12,6 +12,8 @@
   // The start of the page, from the one get_review answer: the stage and the count of finished steps
   // it begins at. Null when every step is present (a Re-run), or while the answer is not there.
   let floor = null;
+  // The stage on the screen, for the words of a stop.
+  let shownStage = 0;
   // True once the answer is there. Events that come before it wait here, and are drawn after it.
   let started = false;
   const waiting = [];
@@ -21,6 +23,7 @@
   }
 
   function showStages(current) {
+    shownStage = Math.max(current, 0);
     const list = document.getElementById("stage-list");
     list.textContent = "";
     STAGES.forEach(function (name, index) {
@@ -123,9 +126,35 @@
     showPrivacyFrom(await loadReview());
   }
 
-  function stop(code) {
+  // Where and why the review stopped (ux-copy 4.6). The step is the stage number, 1 to 4.
+  function showStop(event, state) {
+    if (event.step) {
+      const stage = stageOf(event.step)[0];
+      showStages(floor ? Math.max(stage, floor.stage) : stage);
+    }
+    const values = { n: shownStage + 1, stage: STAGES[shownStage] || "" };
+    const say = text => String(text || "").replace(/\[(n|stage)\]/g, (_, key) => String(values[key]));
+    document.getElementById("stop-title").textContent = say(RUNNING.stop_title);
+    document.getElementById("stop-sub").textContent = event.step ? stageOf(event.step)[1] : "";
+    const liveFill = document.querySelector("#live-pie .pie-fill");
+    document.querySelector("#stop-pie .pie-fill").style.strokeDashoffset = liveFill.style.strokeDashoffset;
+    for (const place of document.querySelectorAll("[data-stop-step]")) {
+      place.textContent = String(values.n);
+    }
+    for (const item of document.querySelectorAll("#live-log .running")) item.classList.remove("running");
+    const line = document.createElement("li");
+    line.className = "stop";
+    const words = document.createElement("span");
+    words.textContent = say((RUNNING.stop_lines || {})[state]);
+    line.append(document.createElement("time"), words);
+    document.getElementById("live-log").append(line);
+  }
+
+  function stop(event) {
+    const code = event.code;
     const state = FAILURE_STATES[code];
     if (state) {
+      showStop(event, state);
       CT_LIVE.setStates([state]);
       if (code === "no_private_model") CT_LIVE.run(refreshPrivacy());
       return;
@@ -153,7 +182,7 @@
       return;
     }
     if (event.event === "review_interrupted" || event.event === "review_failed") {
-      stop(event.code);
+      stop(event);
     }
   }
 
