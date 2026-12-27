@@ -50,8 +50,10 @@ LABEL_SAVE = {"sql": "INSERT INTO position_checks", "holds": ""}
 
 
 def _says_it_stopped(app: App) -> None:
-    app.page.wait_for_url("**/error.html?code=engine_gone*")
+    # Two parts of a page can open the error page at once, and WebKit then cancels the first of
+    # the two. So the words are waited for, and the address is read after them.
     app.page.wait_for_selector(f"text={STOPPED}")
+    assert "/error.html?code=engine_gone" in app.page.url
 
 
 def _resume_from_home(app: App, review_id: str) -> None:
@@ -228,10 +230,17 @@ def test_killed_while_a_note_is_saved(page: Page, tmp_path: Path) -> None:
         app.client.close()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="the review page says nothing when the engine stops (ux-copy 4.16)"
-)
-def test_the_review_page_says_that_the_engine_stopped(page: Page, tmp_path: Path) -> None:
+def test_the_review_page_says_that_the_engine_stopped(
+    page: Page, tmp_path: Path, browser_name: str, request: pytest.FixtureRequest
+) -> None:
+    """ux-copy 4.16. It works in WebKit, the engine of the Linux window.
+
+    The page relies on the `unhandledrejection` event of live.js. Chromium does not send it to a
+    page that is opened as a file, as the app opens its pages. The Windows window is Chromium.
+    """
+    if browser_name == "chromium":
+        reason = "in Chromium the review page says nothing when the engine stops"
+        request.applymarker(pytest.mark.xfail(strict=True, reason=reason))
     app = start_app(page, tmp_path)
     try:
         _finished_review(app)
