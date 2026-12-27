@@ -139,3 +139,41 @@ def test_the_browser_part_gets_no_network() -> None:
 
     assert control.CreationProperties.AdditionalBrowserArguments == f"--first {window.NO_NETWORK}"
     assert '--host-resolver-rules="MAP * ~NOTFOUND"' in window.NO_NETWORK
+
+
+class _FakeEvent:
+    """A pywebview event: a handler joins it with `+=`."""
+
+    def __init__(self) -> None:
+        self.handlers: list[Callable[..., object]] = []
+
+    def __iadd__(self, handler: Callable[..., object]) -> "_FakeEvent":
+        self.handlers.append(handler)
+        return self
+
+
+class _FakeMadeWindow:
+    def __init__(self) -> None:
+        self.events = SimpleNamespace(
+            loaded=_FakeEvent(), shown=_FakeEvent(), closing=_FakeEvent()
+        )
+
+
+def test_the_window_lets_the_user_select_text(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """pywebview sets `user-select: none` unless `text_select=True` is passed."""
+    calls: list[dict[str, object]] = []
+
+    def create_window(title: str, url: str, **options: object) -> _FakeMadeWindow:
+        calls.append({"title": title, "url": url, **options})
+        return _FakeMadeWindow()
+
+    fake_webview = SimpleNamespace(settings={}, create_window=create_window)
+    monkeypatch.setitem(sys.modules, "webview", fake_webview)
+    (tmp_path / "boot.html").write_bytes(b"<!doctype html>")
+
+    window.PywebviewWindow(object(), tmp_path)
+
+    assert len(calls) == 1
+    assert calls[0]["text_select"] is True

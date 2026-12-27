@@ -109,6 +109,8 @@ class PywebviewWindow:
             width=1280,
             height=800,
             min_size=(1000, 650),
+            # pywebview sets `user-select: none` unless this is True.
+            text_select=True,
         )
         if made is None:
             raise RuntimeError("pywebview made no window")
