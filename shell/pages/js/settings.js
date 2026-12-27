@@ -30,8 +30,6 @@
     return heading ? heading.textContent.trim() : "";
   }
 
-  // The controls show the engine's values again: after a save that the engine refused, or after
-  // a load. Each control is set from the same source, so the page never shows a value it lacks.
   // The Colours and Text size buttons show the saved value as pressed.
   function pressSegment(attribute, value) {
     document.querySelectorAll("[" + attribute + "]").forEach(button => {
@@ -54,6 +52,8 @@
     });
   }
 
+  // The controls show the engine's values again: after a save that the engine refused, or after
+  // a load. Each control is set from the same source, so the page never shows a value it lacks.
   function showSettings(source) {
     applyTextSize(Number(source.text_size || 100));
     window.CT.applyTheme(source.theme || "system");
