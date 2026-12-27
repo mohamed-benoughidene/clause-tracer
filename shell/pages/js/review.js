@@ -860,7 +860,7 @@
     noteLink.type = "button";
     noteLink.textContent = "Add a note";
     const noteField = make("div", "field");
-    noteField.hidden = restoredNote !== "";
+    noteField.hidden = restoredNote === "";
     noteLink.hidden = restoredNote !== "";
     const noteLabel = make("label", "small");
     noteLabel.textContent = "Note";
@@ -969,7 +969,8 @@
     looks.append(svgIcon("i-check", "icon"), document.createTextNode("Looks right"));
     looks.addEventListener("click", async () => {
       await decideLabel("looks_right", null);
-      CT_LIVE.toast("Checked");
+      // After the last label the page already says that every position is checked.
+      if (uncheckedInOrder()) CT_LIVE.toast("Checked");
     });
     const change = make("button", "btn");
     change.type = "button";
@@ -1091,6 +1092,7 @@
     const positionId = state.open;
     const work = CT_BRIDGE.call("undo_label", { review_id: reviewId, position_id: positionId });
     await track(work.then(answer => afterDecision(answer, positionId, false)));
+    CT_LIVE.toast("Back to tool label, unchecked");
   }
 
   async function saveNote(value) {
@@ -1119,11 +1121,12 @@
   async function afterDecision(answer, positionId, moveOn) {
     CT_TABS.progress(reviewId, answer.checked, answer.total);
     await applyAnswer(answer);
+    // The user opened another label, or the list, while this one was saved: leave them there.
+    if (state.open !== positionId) return;
     if (moveOn) {
       openNextAfterDecision();
       return;
     }
-    if (state.open !== positionId) return;
     const position = positionOf(positionId);
     if (position) void drawPanel(position);
   }
@@ -1822,8 +1825,6 @@
   document.addEventListener("keydown", event => {
     if (!keysMayAct(event)) return;
     const keyActions = {
-      j: () => nextUnchecked(),
-      J: () => nextUnchecked(),
       "]": () => stepLabel(1),
       "[": () => stepLabel(-1),
       "1": () => answerOpenLabel(0),
@@ -1841,7 +1842,8 @@
   byId("change-save").addEventListener("click", () => {
     if (chosenLevel === null) return;
     byId("change").close();
-    void decideLabel("changed", chosenLevel);
+    const word = LEVEL_WORD[chosenLevel] || chosenLevel;
+    void decideLabel("changed", chosenLevel).then(() => CT_LIVE.toast("Saved. Your label: " + word));
   });
   byId("rerun-yes").addEventListener("click", () => {
     void rerun();

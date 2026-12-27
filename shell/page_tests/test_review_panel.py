@@ -217,12 +217,39 @@ def test_note_saves_on_blur(page: Page, fake: Any, pages_root: Path) -> None:
         table={"set_note": {"status": "ready_to_check", "checked": 0, "total": 4}},
     )
 
+    page.click("#detail-body .note-link")
     page.fill("#note", "A note")
     page.eval_on_selector("#note", "element => element.dispatchEvent(new Event('blur'))")
     page.wait_for_timeout(200)
     call = _last(page, "set_note")
     assert call is not None
     assert call["params"]["note"] == "A note"
+
+
+def test_an_empty_note_waits_behind_its_link(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    assert page.locator("#note").is_visible() is False
+    page.click("#detail-body .note-link")
+
+    assert page.locator("#note").is_visible()
+    assert page.locator("#detail-body .note-link").is_visible() is False
+    assert page.evaluate("() => document.activeElement.id") == "note"
+
+
+def test_a_saved_note_shows_at_once(page: Page, fake: Any, pages_root: Path) -> None:
+    ready = _ready()
+    view = _view(ready)
+    view["view"]["positions"][0]["check"] = {
+        "decision": None,
+        "your_label": None,
+        "note": "Ask Sam",
+    }
+    _open(page, fake, pages_root, table={"get_review_view": view})
+    page.wait_for_function("() => document.getElementById('note').value !== ''")
+
+    assert page.locator("#note").is_visible()
+    assert page.input_value("#note") == "Ask Sam"
 
 
 def test_note_over_limit_is_cut(page: Page, fake: Any, pages_root: Path) -> None:
@@ -323,6 +350,7 @@ def test_note_then_looks_right_makes_one_call_and_one_panel(
         },
     )
 
+    page.click("#detail-body .note-link")
     page.fill("#note", "A note")
     page.click("#detail-body button[data-decision='looks_right']")
     page.wait_for_timeout(400)

@@ -88,6 +88,7 @@ def _progress(page: Page) -> list[list[int]]:
 def _never_back(stages: list[list[int]]) -> None:
     """The running stage and the done count never go back within one run."""
     running = [index for index, _ in stages if index >= 0]
+    assert running, "the page recorded no progress"
     assert running == sorted(running), f"the progress went back: {running}"
     dones = [done for _, done in stages]
     assert dones == sorted(dones), f"a done step was undone: {dones}"
@@ -112,6 +113,7 @@ def _cancel_and_resume(
         lambda message: errors.append(message.text) if message.type == "error" else None,
     )
     page.set_default_timeout(JOURNEY_MS)
+    page.add_init_script(PROGRESS)
     try:
         review_id = _create_review(client, contract)
         page.goto((pages / "running.html").as_uri() + "?review=" + review_id + "&after=0")
@@ -162,14 +164,14 @@ def test_cancel_then_resume_finishes_the_review(
 
 
 @SPEEDS
-@pytest.mark.xfail(
-    strict=True,
-    reason="after Resume the running list starts from the first step, so finished steps go back",
-)
 def test_resume_keeps_the_finished_steps_on_screen(
     page: Page, tmp_path: Path, hold_ms: int, ai_delay_ms: int
 ) -> None:
     errors: list[str] = []
     corpus = SAMPLE_CONTRACT.read_text(encoding="utf-8")
     _, _, first, second = _cancel_and_resume(page, tmp_path, hold_ms, ai_delay_ms, errors, corpus)
+    # Before the engine's answer the page draws no step (-1): the first drawn state counts.
+    drawn = [stage for stage in second if stage[0] >= 0]
+    assert drawn, "nothing was drawn after Resume"
+    second = drawn
     assert second[0][1] >= first[-1][1], f"finished steps went back on Resume: {first} {second}"

@@ -168,6 +168,7 @@ def test_escape_in_the_find_box_only_leaves_the_box(
 
 def test_escape_in_the_note_saves_the_note(page: Page, fake: Any, pages_root: Path) -> None:
     _open_detail(page, fake, pages_root, "1")
+    page.click("#detail-body .note-link")
     page.fill("#note", "Kept on Escape")
 
     page.keyboard.press("Escape")

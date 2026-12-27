@@ -251,6 +251,7 @@ def test_digits_do_nothing_while_typing_in_the_note(
 ) -> None:
     _open_detail(page, fake, pages_root, "1")
 
+    page.click("#detail-body .note-link")
     page.click("#note")
     page.keyboard.press("1")
 

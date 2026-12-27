@@ -68,10 +68,12 @@
       if (answer && answer.settings) settings = Object.assign(settings, answer.settings);
       return true;
     } catch (error) {
-      if (error.code === "config") {
-        CT_LIVE.setStates(["model-cant"]);
-      }
       showSettings(settings);
+      if (error.code !== "config") throw error;
+      const setting = (error.context && error.context.setting) || "";
+      const isModel = setting === "default_model" || setting === "step_models";
+      document.getElementById("settings-cant-text").textContent = CT_TEXT.start.config;
+      CT_LIVE.setStates([isModel ? "model-cant" : "settings-cant"]);
       return false;
     }
   }
