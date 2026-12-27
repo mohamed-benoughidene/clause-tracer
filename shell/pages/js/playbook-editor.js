@@ -262,7 +262,7 @@
   function touch() {
     if (!model) return;
     showTitle();
-    void checkNow();
+    CT_LIVE.run(checkNow());
   }
 
   function on(id, apply) {
@@ -350,7 +350,7 @@
     selected = model.positions.length - 1;
     renderList();
     showForm();
-    void checkNow();
+    CT_LIVE.run(checkNow());
   });
 
   CT_LIVE.on("delete-position", function (element, id) {
@@ -369,7 +369,7 @@
     selected = -1;
     document.getElementById("position-form").hidden = true;
     renderList();
-    void checkNow();
+    CT_LIVE.run(checkNow());
   });
 
   CT_LIVE.on("save", async function () {
@@ -417,10 +417,10 @@
     return CT_BRIDGE.call("link_playbook", params);
   }
 
-  document.getElementById("pb-customer").addEventListener("change", async function (event) {
+  document.getElementById("pb-customer").addEventListener("change", CT_LIVE.caught(async function (event) {
     // A new playbook is linked by its first save.
     if (model && !isNew) await linkCustomer(event.target.value);
-  });
+  }));
 
   document.getElementById("back-link").addEventListener("click", event => {
     if (!changed()) return;
@@ -452,7 +452,7 @@
     showTitle();
     renderList();
     showForm();
-    void checkNow();
+    CT_LIVE.run(checkNow());
     document.getElementById("pb-name").focus();
   }
 
@@ -488,10 +488,10 @@
     }
   }
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     wireForm();
     await load();
-  })();
+  });
 })();

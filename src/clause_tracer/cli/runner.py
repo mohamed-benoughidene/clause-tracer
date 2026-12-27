@@ -213,6 +213,25 @@ class RunResult:
     cost: CostTotal | None
 
 
+def _save_as_latest(deps: RunDeps, spec: StepSpec, key: str, found: DerivedRecord) -> None:
+    """Save a stored output again, so that it is the latest one of its step.
+
+    The pages read the latest output of a step. When an input goes back to an older value, the
+    stored output of that value is right, and a later one is not (D2: a copy of derived data).
+    """
+
+    record_id = deps.new_record_id()
+    deps.store.save_derived(
+        dataclasses.replace(
+            found,
+            record_id=record_id,
+            step=spec.name,
+            cache_key=f"{key}:{record_id}",
+            finished_at=deps.clock.now(),
+        )
+    )
+
+
 def run_steps(
     review_id: ReviewId,
     steps: Sequence[StepSpec],
@@ -221,7 +240,8 @@ def run_steps(
 ) -> Mapping[str, object]:
     """Run the steps in order, save each one, and return its outputs by step name.
 
-    A step whose cache key is stored is not run again. It changes no status (N8).
+    A step whose cache key is stored is not run again. Its output is saved again when it is not
+    the latest one of the step, or when an earlier step ran. It changes no status (N8).
     """
 
     row = deps.store.load_review(review_id)
@@ -232,6 +252,7 @@ def run_steps(
     outputs: dict[str, object] = {}
     output_bytes: dict[str, bytes] = {}
     total = len(steps)
+    has_run_a_step = False
     for index, spec in enumerate(steps, start=1):
         if cancel():
             raise ReviewCancelled({"review_id": review_id, "step": spec.name, "index": index})
@@ -275,6 +296,10 @@ def run_steps(
             value = decode(found.output, shape, part="derived")
             data = found.output
             from_store = True
+            latest = deps.store.load_latest_derived(review_id, spec.name)
+            is_latest = latest is not None and latest.output == data
+            if has_run_a_step or not is_latest:
+                _save_as_latest(deps, spec, key, found)
         else:
             ai = (
                 _StepAiCaller(
@@ -314,6 +339,7 @@ def run_steps(
                     )
                 )
             from_store = False
+            has_run_a_step = True
 
         outputs[spec.name] = value
         output_bytes[spec.name] = data

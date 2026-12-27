@@ -100,7 +100,7 @@
       box.checked = state.ticks.has(item.key);
       box.setAttribute("data-key", String(item.key));
       box.addEventListener("change", () => {
-        void sendTicks();
+        CT_LIVE.run(sendTicks());
       });
       const text = make("span", "item");
       text.textContent = itemLine(item);
@@ -397,7 +397,7 @@
     const review = await call("get_review", { review_id: reviewId });
     state.reviewName = (((review || {}).review || {}).row || {}).name || "";
     byId("report-name").textContent = state.reviewName;
-    void CT_TABS.open(reviewId, state.reviewName, "output.html");
+    CT_LIVE.run(CT_TABS.open(reviewId, state.reviewName, "output.html"));
     const message = await call("get_message", { review_id: reviewId });
     await applyMessage(message, true, { names: true });
     drawUnchecked();
@@ -406,30 +406,30 @@
   function wire() {
     for (const button of document.querySelectorAll("[data-tone]")) {
       button.addEventListener("click", () => {
-        void sendTone(button.dataset.tone);
+        CT_LIVE.run(sendTone(button.dataset.tone));
       });
     }
     byId("to").addEventListener("blur", () => {
-      void sendNames();
+      CT_LIVE.run(sendNames());
     });
     byId("from").addEventListener("blur", () => {
-      void sendNames();
+      CT_LIVE.run(sendNames());
     });
     byId("message-text").addEventListener("blur", () => {
-      void saveText();
+      CT_LIVE.run(saveText());
     });
     byId("copy-message").addEventListener("click", () => {
-      void copyMessage();
+      CT_LIVE.run(copyMessage());
     });
     byId("regenerate").addEventListener("click", () => {
-      void regenerate();
+      CT_LIVE.run(regenerate());
     });
     byId("labels-keep").addEventListener("click", () => {
       setState("labels-changed", false);
       CT.toast("Message kept");
     });
     byId("labels-regenerate").addEventListener("click", () => {
-      void regenerate();
+      CT_LIVE.run(regenerate());
     });
     byId("unchecked-why").addEventListener("click", () => {
       byId("unchecked-dialog").showModal();
@@ -441,14 +441,14 @@
     // The button opens the dialog and starts a fresh rewrite, so no item is confirmed yet.
     byId("rewrite-ai").addEventListener("click", () => {
       state.confirmed = [];
-      void rewriteWithAi();
+      CT_LIVE.run(rewriteWithAi());
     });
     byId("rewrite-confirm").addEventListener("click", () => {
       state.confirmed = [...state.confirmed, ...state.newItems];
-      void rewriteWithAi(state.confirmed);
+      CT_LIVE.run(rewriteWithAi(state.confirmed));
     });
     byId("rewrite-use").addEventListener("click", () => {
-      void useRewrite();
+      CT_LIVE.run(useRewrite());
     });
     byId("rewrite-ai-dialog").addEventListener("close", closeRewriteDialog);
     for (const button of document.querySelectorAll("[data-report]")) {
@@ -460,17 +460,17 @@
       byId("report-notes").hidden = !byId("include-notes").checked;
     });
     byId("save-pdf").addEventListener("click", () => {
-      void saveReport();
+      CT_LIVE.run(saveReport());
     });
     byId("both-save-pdf").addEventListener("click", () => {
-      void saveReport();
+      CT_LIVE.run(saveReport());
     });
     byId("open-report").addEventListener("click", () => {
       byId("tab-report").click();
     });
     byId("replace-report-yes").addEventListener("click", () => {
       byId("replace-report").close();
-      void buildReport(state.report.path, true);
+      CT_LIVE.run(buildReport(state.report.path, true));
     });
   }
 
@@ -498,6 +498,6 @@
     goToError("unknown");
   } else {
     linkBackToReview();
-    void main();
+    CT_LIVE.run(main());
   }
 })();

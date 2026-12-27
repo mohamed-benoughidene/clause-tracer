@@ -130,7 +130,7 @@
       input.setAttribute("data-step", step);
       input.value = String(model);
       input.addEventListener("change", () => {
-        void save("step_models", stepModels());
+        CT_LIVE.run(save("step_models", stepModels()));
       });
       label.appendChild(input);
       holder.appendChild(label);
@@ -145,7 +145,7 @@
     button.addEventListener("click", () => {
       const theme = button.getAttribute("data-theme-set");
       window.CT.applyTheme(theme);
-      void save("theme", theme);
+      CT_LIVE.run(save("theme", theme));
     });
   });
 
@@ -153,7 +153,7 @@
     button.addEventListener("click", () => {
       const size = Number(button.getAttribute("data-text-set"));
       applyTextSize(size);
-      void save("text_size", size);
+      CT_LIVE.run(save("text_size", size));
     });
   });
 
@@ -167,15 +167,15 @@
         "private-default": "private_mode_default",
         "send-notes": "send_why_notes",
       }[id];
-      void save(key, event.target.checked);
+      CT_LIVE.run(save(key, event.target.checked));
     });
   }
 
   document.getElementById("default-model").addEventListener("change", event => {
-    void save("default_model", event.target.value);
+    CT_LIVE.run(save("default_model", event.target.value));
   });
 
-  document.getElementById("auto-delete-days").addEventListener("change", async event => {
+  document.getElementById("auto-delete-days").addEventListener("change", CT_LIVE.caught(async event => {
     const days = Number(event.target.value);
     if (!Number.isFinite(days) || days < 1) return;
     if (days < Number(settings.auto_delete_days)) {
@@ -195,7 +195,7 @@
       return;
     }
     if (await save("auto_delete_days", days)) settings.auto_delete_days = days;
-  });
+  }));
 
   CT_LIVE.on("lower-yes", async function () {
     if (pendingDays === null) return;
@@ -368,7 +368,7 @@
     ask = null;
     showProblem("");
     document.getElementById("passphrase").close();
-    window.pywebview.api.answer_ask(pending.id, result);
+    CT_LIVE.run(window.pywebview.api.answer_ask(pending.id, result));
   }
 
   document.getElementById("passphrase-ok").addEventListener("click", function (event) {
@@ -415,10 +415,10 @@
     openAsk(event.ask_id, "yes_no", (event.context || {}).text || "")
   );
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
-    void CT_BRIDGE.startEvents(await window.pywebview.api.event_position());
+    CT_LIVE.run(CT_BRIDGE.startEvents(await window.pywebview.api.event_position()));
     await load();
-  })();
+  });
 })();

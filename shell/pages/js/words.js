@@ -128,6 +128,15 @@ window.CT_TEXT = {
       no_private_model: "no-private-model",
       rate_limited: "rate-limit-no-wait",
     },
+    // The heading of a stop, and its line in the reading log, by state of the page.
+    stop_title: "Interrupted at step [n] of 4 · [stage]",
+    stop_lines: {
+      "wrong-key": "Stopped at step [n]. OpenRouter turned down the key.",
+      "no-credit": "Stopped at step [n]. Credit ran out.",
+      "no-internet": "Stopped at step [n]. The internet dropped.",
+      "no-private-model": "Stopped at step [n]. No private-mode model was available.",
+      "rate-limit-no-wait": "Stopped at step [n]. The AI service is busy.",
+    },
   },
   // The words of a code that a dialog or a page shows in place (ux-copy, sending refusals).
   ai_codes: {
@@ -190,6 +199,9 @@ window.CT_TEXT = {
     copy_made: "Copy made",
     customer: "Customer: [name]",
     delete_title: "Delete \u201c[name]\u201d?",
+    delete_used: "[n] reviews use this playbook. Those reviews keep their own copy and won't change. You can't re-run them. This can't be undone.",
+    delete_unused: "No reviews use this playbook. This can't be undone.",
+    delete_one: "1 review uses this playbook. That review keeps its own copy and won't change. You can't re-run it. This can't be undone.",
     starter_error: "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. Report the code below on GitHub. Code: starter_playbook",
     import_failed: "That file isn't a Clause Tracer playbook, so it can't be imported. Playbook files end in .ctplaybook.",
     starter_line: "Starter \u00b7 side: [side] \u00b7 example positions, edit them for your situation.",

@@ -139,7 +139,7 @@
   document.getElementById("rename-form").addEventListener("submit", function () {
     const reviewId = String(current.review_id);
     const typed = document.getElementById("rename-input").value;
-    void (async function () {
+    CT_LIVE.run(async function () {
       const params = { review_id: reviewId, name: typed };
       const answer = await CT_BRIDGE.call("rename_review", params);
       const open = ((await CT_BRIDGE.listTabs()) || {}).tabs || [];
@@ -147,7 +147,7 @@
       if (tab) await CT_TABS.open(reviewId, answer.name, tab.page);
       await load();
       CT_LIVE.toast("Saved");
-    })();
+    });
   });
 
   // Deleting cannot be undone, so every way to it asks first.
@@ -169,43 +169,43 @@
     if (!current) return;
     const reviewId = String(current.review_id);
     current = null;
-    void remove(reviewId).then(() => CT_LIVE.toast("Review deleted"));
+    CT_LIVE.run(remove(reviewId).then(() => CT_LIVE.toast("Review deleted")));
   });
 
   CT_LIVE.on("resume", function (element, id) {
-    void (async function () {
+    CT_LIVE.run(async function () {
       const after = await window.pywebview.api.event_position();
       await CT_BRIDGE.call("resume_review", { review_id: id });
       window.location.href = "running.html?review=" + id + "&after=" + after;
-    })();
+    });
   });
 
   CT_BRIDGE.onEvent("auto_deleted", function () {
-    void load().then(entries => (entries === null ? undefined : closeGoneTabs(entries)));
+    CT_LIVE.run(load().then(entries => (entries === null ? undefined : closeGoneTabs(entries))));
   });
 
   // A review that stops or ends changes its row. Cancel answers before the engine has
   // written Interrupted, so the list is read again when the engine says the run ended.
   for (const name of ["review_interrupted", "review_ready", "review_failed"]) {
     CT_BRIDGE.onEvent(name, function () {
-      void load();
+      CT_LIVE.run(load());
     });
   }
 
   window.addEventListener("online", function () {
-    void load();
+    CT_LIVE.run(load());
   });
   window.addEventListener("offline", function () {
     showListState(false);
   });
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     // The position is taken before the list is read, so no event between the two is lost.
     const fromUrl = CT_BRIDGE.afterFromUrl();
     const after = fromUrl === null ? await window.pywebview.api.event_position() : fromUrl;
     await load();
-    void CT_BRIDGE.startEvents(after);
-  })();
+    CT_LIVE.run(CT_BRIDGE.startEvents(after));
+  });
 })();

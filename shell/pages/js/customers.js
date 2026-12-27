@@ -97,9 +97,9 @@
     CT_LIVE.setStates(customers.length === 0 ? ["unlinked", "empty"] : ["unlinked"]);
   });
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     await load();
-  })();
+  });
 })();

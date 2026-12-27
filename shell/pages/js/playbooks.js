@@ -28,6 +28,12 @@
     return fill(TEXT.used_by, { n: count });
   }
 
+  function deleteText(count) {
+    if (count === 0) return TEXT.delete_unused;
+    if (count === 1) return TEXT.delete_one;
+    return fill(TEXT.delete_used, { n: count });
+  }
+
   function shape(entry) {
     const positions = Number(entry.positions) || 0;
     return Object.assign({}, entry, {
@@ -172,6 +178,7 @@
     document.getElementById("delete-playbook-title").textContent = fill(TEXT.delete_title, {
       name: entry.name,
     });
+    document.getElementById("delete-playbook-text").textContent = deleteText(uses[id] || 0);
     document.getElementById("delete-playbook").showModal();
   });
 
@@ -199,7 +206,7 @@
     return new URLSearchParams(window.location.search).get("imported") || "";
   }
 
-  void (async function () {
+  CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
     await CT_BRIDGE.applySettings();
     await Promise.all([load(), loadCustomers()]);
@@ -208,5 +215,5 @@
     if (!entry) return;
     CT_LIVE.render(document.body, { imported_text: "Imported " + String(entry.name) });
     CT_LIVE.setStates(["imported"]);
-  })();
+  });
 })();

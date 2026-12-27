@@ -230,17 +230,8 @@ def test_killed_while_a_note_is_saved(page: Page, tmp_path: Path) -> None:
         app.client.close()
 
 
-def test_the_review_page_says_that_the_engine_stopped(
-    page: Page, tmp_path: Path, browser_name: str, request: pytest.FixtureRequest
-) -> None:
-    """ux-copy 4.16. It works in WebKit, the engine of the Linux window.
-
-    The page relies on the `unhandledrejection` event of live.js. Chromium does not send it to a
-    page that is opened as a file, as the app opens its pages. The Windows window is Chromium.
-    """
-    if browser_name == "chromium":
-        reason = "in Chromium the review page says nothing when the engine stops"
-        request.applymarker(pytest.mark.xfail(strict=True, reason=reason))
+def test_the_review_page_says_that_the_engine_stopped(page: Page, tmp_path: Path) -> None:
+    """ux-copy 4.16, in both browsers: the window of Windows is Chromium, that of Linux WebKit."""
     app = start_app(page, tmp_path)
     try:
         _finished_review(app)

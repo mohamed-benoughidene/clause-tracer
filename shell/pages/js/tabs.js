@@ -121,7 +121,7 @@
   }
 
   function askPies() {
-    stored.forEach(tab => void askPie(tab.id));
+    stored.forEach(tab => CT_LIVE.run(askPie(tab.id)));
   }
 
   async function apply(method, args) {
@@ -161,14 +161,15 @@
   }
   window.CT_TABS = { open: open, close: close, progress: reportProgress };
 
-  CT_BRIDGE.ready().then(async () => {
+  CT_LIVE.run(async function () {
+    await CT_BRIDGE.ready();
     document.documentElement.classList.add("has-wintabs");
     strip = document.createElement("nav");
     strip.className = "wintabs";
     strip.setAttribute("aria-label", "Open reviews");
     strip.addEventListener("click", event => {
       const button = event.target.closest(".wintab-close");
-      if (button) void close(button.dataset.tab);
+      if (button) CT_LIVE.run(close(button.dataset.tab));
     });
     document.body.prepend(strip);
     await apply("listTabs", []);

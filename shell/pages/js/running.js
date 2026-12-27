@@ -12,6 +12,8 @@
   // The start of the page, from the one get_review answer: the stage and the count of finished steps
   // it begins at. Null when every step is present (a Re-run), or while the answer is not there.
   let floor = null;
+  // The stage on the screen, for the words of a stop.
+  let shownStage = 0;
   // True once the answer is there. Events that come before it wait here, and are drawn after it.
   let started = false;
   const waiting = [];
@@ -21,6 +23,7 @@
   }
 
   function showStages(current) {
+    shownStage = Math.max(current, 0);
     const list = document.getElementById("stage-list");
     list.textContent = "";
     STAGES.forEach(function (name, index) {
@@ -123,11 +126,37 @@
     showPrivacyFrom(await loadReview());
   }
 
-  function stop(code) {
+  // Where and why the review stopped (ux-copy 4.6). The step is the stage number, 1 to 4.
+  function showStop(event, state) {
+    if (event.step) {
+      const stage = stageOf(event.step)[0];
+      showStages(floor ? Math.max(stage, floor.stage) : stage);
+    }
+    const values = { n: shownStage + 1, stage: STAGES[shownStage] || "" };
+    const say = text => String(text || "").replace(/\[(n|stage)\]/g, (_, key) => String(values[key]));
+    document.getElementById("stop-title").textContent = say(RUNNING.stop_title);
+    document.getElementById("stop-sub").textContent = event.step ? stageOf(event.step)[1] : "";
+    const liveFill = document.querySelector("#live-pie .pie-fill");
+    document.querySelector("#stop-pie .pie-fill").style.strokeDashoffset = liveFill.style.strokeDashoffset;
+    for (const place of document.querySelectorAll("[data-stop-step]")) {
+      place.textContent = String(values.n);
+    }
+    for (const item of document.querySelectorAll("#live-log .running")) item.classList.remove("running");
+    const line = document.createElement("li");
+    line.className = "stop";
+    const words = document.createElement("span");
+    words.textContent = say((RUNNING.stop_lines || {})[state]);
+    line.append(document.createElement("time"), words);
+    document.getElementById("live-log").append(line);
+  }
+
+  function stop(event) {
+    const code = event.code;
     const state = FAILURE_STATES[code];
     if (state) {
+      showStop(event, state);
       CT_LIVE.setStates([state]);
-      if (code === "no_private_model") void refreshPrivacy();
+      if (code === "no_private_model") CT_LIVE.run(refreshPrivacy());
       return;
     }
     window.location.href = "error.html?code=" + encodeURIComponent(String(code));
@@ -153,7 +182,7 @@
       return;
     }
     if (event.event === "review_interrupted" || event.event === "review_failed") {
-      stop(event.code);
+      stop(event);
     }
   }
 
@@ -169,7 +198,7 @@
   function resume() {
     if (resuming) return;
     resuming = true;
-    void (async function () {
+    CT_LIVE.run(async function () {
       try {
         const after = await window.pywebview.api.event_position();
         await CT_BRIDGE.call("resume_review", { review_id: reviewId });
@@ -181,7 +210,7 @@
         if (code === "no_key") showResumeError(aiWords.no_key);
         else window.location.href = "error.html?code=" + encodeURIComponent(code);
       }
-    })();
+    });
   }
 
   for (const button of document.querySelectorAll("[data-resume]")) {
@@ -194,13 +223,13 @@
   });
 
   CT_LIVE.on("cancel-ok", function () {
-    void (async function () {
+    CT_LIVE.run(async function () {
       try {
         await CT_BRIDGE.call("cancel", { review_id: reviewId });
       } finally {
         window.location.href = "home.html";
       }
-    })();
+    });
   });
 
   CT_LIVE.on("private-off", function () {
@@ -210,7 +239,7 @@
 
   // One request. It does not resume the review: Resume stays the user's own next step.
   CT_LIVE.on("private-off-ok", function () {
-    void (async function () {
+    CT_LIVE.run(async function () {
       try {
         await CT_BRIDGE.call("set_private_mode", { review_id: reviewId, private_mode: "off" });
       } catch (error) {
@@ -220,11 +249,11 @@
       }
       showPrivacy(false);
       CT_LIVE.toast("Private mode off");
-    })();
+    });
   });
 
   CT_LIVE.on("open-credit", function () {
-    void CT_BRIDGE.openLink("https://openrouter.ai");
+    CT_LIVE.run(CT_BRIDGE.openLink("https://openrouter.ai"));
   });
 
   for (const name of [
@@ -240,7 +269,7 @@
   // The window tab of this review, from the answer of this load. No tab when the answer failed.
   function openOwnTab(answer) {
     const row = (answer && answer.review && answer.review.row) || {};
-    if (answer) void CT_TABS.open(reviewId, row.name || "", "running.html");
+    if (answer) CT_LIVE.run(CT_TABS.open(reviewId, row.name || "", "running.html"));
   }
 
   async function main() {
@@ -266,7 +295,7 @@
       openOwnTab(answer);
     }
     applyStart(answer);
-    void CT_BRIDGE.startEvents(position);
+    CT_LIVE.run(CT_BRIDGE.startEvents(position));
   }
 
   // Until the answer is there, no step is drawn as running or done.
@@ -275,6 +304,6 @@
   if (reviewId !== null && !REVIEW_ID.test(reviewId)) {
     window.location.href = "error.html?code=unknown";
   } else if (reviewId !== null) {
-    void main();
+    CT_LIVE.run(main());
   }
 })();

@@ -234,7 +234,7 @@
     const words = bothPrinted
       ? "Merged " + first.number + " and " + second.number
       : "Merged with the box below";
-    void fix("join", second.span.start, words);
+    CT_LIVE.run(fix("join", second.span.start, words));
   }
 
   function showBox(place) {
@@ -342,7 +342,7 @@
     try {
       const answer = await CT_BRIDGE.call("get_review", { review_id: reviewId });
       show(answer);
-      void CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "contract-check.html");
+      CT_LIVE.run(CT_TABS.open(reviewId, (((answer || {}).review || {}).row || {}).name || "", "contract-check.html"));
     } catch (error) {
       window.location.href = "error.html?code=" + encodeURIComponent(String(error.code || "unknown"));
     }
@@ -353,13 +353,13 @@
   });
   CT_LIVE.on("merge", (element, id) => merge(Number(id)));
   CT_LIVE.on("split", function () {
-    if (cut !== null) void fix("split", index.point(cut.at), "Split at the cursor");
+    if (cut !== null) CT_LIVE.run(fix("split", index.point(cut.at), "Split at the cursor"));
   });
-  CT_LIVE.on("undo", () => void fix("undo", draft.last_fix.offset, ""));
+  CT_LIVE.on("undo", () => CT_LIVE.run(fix("undo", draft.last_fix.offset, "")));
   CT_LIVE.on("fix-cut", function () {
     const [box] = draft.cut_boxes;
     const numbers = [box.before, box.after].map(id => clauses.find(clause => clause.id === id).number);
-    void fix("move", box.offset, "Fixed " + numbers.join(" and "));
+    CT_LIVE.run(fix("move", box.offset, "Fixed " + numbers.join(" and ")));
   });
   CT_LIVE.on("show-cut", function () {
     showBox(clauses.findIndex(clause => clause.id === draft.cut_boxes[0].before));
@@ -421,6 +421,6 @@
     // A named review with a bad id is an error; no id at all just shows an empty page.
     window.location.href = "error.html?code=unknown";
   } else if (reviewId !== null) {
-    void main();
+    CT_LIVE.run(main());
   }
 })();
