@@ -237,7 +237,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Unedited starter | Copied from the starter · side: service provider · 11 example positions. You haven't changed them yet. [Make the limits yours] |
 | First review (`?state=first-run`) | The user has no playbook yet, so the picker holds one copy of the starter, already picked, with the line above: “Copied from the starter · …” and [Make the limits yours]. [Copy a starter] stays, so the user can copy or pick another. No other words are new. |
 | Playbook deleted | The playbook this draft used is gone. Pick another one. |
-| Section 3 | Which party in this contract is the [side]? · One card, one block for each party: a radio, the party as the contract names it, a tag, Name, Address · Picked last time · [Add a missing party] |
+| Section 3 | Which party in this contract is the [side]? · One card, one block for each party: a radio, the party as the contract names it, a tag, Name, Address · [Add a missing party] |
 | Party details | Filled in from the contract's opening lines. Every copy of them is replaced before anything is sent. |
 | Party fields | Tag: Your party · Other side · fields: Name · Address (each block has both) |
 | When the party words show (owner, 27 Dec 2026) | No party is picked at the start, the tags wait for the pick, and Continue is off until the user picks one. The first sentence of Party details shows only when the app filled in every name on the page; the second always shows. A block with a name from the contract shows the name and the role, such as Karim Benali (“the Developer”); otherwise it shows Your name, Their name or Party 3 |

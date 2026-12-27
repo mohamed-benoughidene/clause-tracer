@@ -326,8 +326,8 @@
 
           <div class="party-block" role="group" aria-labelledby="party-1-label">
             <label class="check party-option">
-              <input type="radio" name="party" checked>
-              <span class="party-who"><span id="party-1-label">Karim Benali (“the Developer”)</span> <span class="party-tag" data-party-tag>Your party</span> <span class="small muted">Picked last time</span></span>
+              <input type="radio" name="party">
+              <span class="party-who"><span id="party-1-label">Karim Benali (“the Developer”)</span> <span class="party-tag" data-party-tag hidden>Your party</span></span>
             </label>
             <div class="party-grid">
               <div class="field">
@@ -344,7 +344,7 @@
           <div class="party-block" role="group" aria-labelledby="party-2-label">
             <label class="check party-option">
               <input type="radio" name="party">
-              <span class="party-who"><span id="party-2-label">Brightline Studio Ltd (“the Agency”)</span> <span class="party-tag" data-party-tag>Other side</span></span>
+              <span class="party-who"><span id="party-2-label">Brightline Studio Ltd (“the Agency”)</span> <span class="party-tag" data-party-tag hidden>Other side</span></span>
             </label>
             <div class="party-grid">
               <div class="field">
@@ -371,6 +371,7 @@
   <span class="spacer"></span>
   <a class="btn btn-primary" href="contract-check.html" data-state-hide="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></a>
   <button class="btn btn-primary" type="button" disabled data-state="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+  <button class="btn btn-primary" type="button" disabled data-party-cont hidden>Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
   <a class="btn btn-primary" href="contract-check.html" data-paste-cont="on" hidden>Continue<svg class="icon"><use href="#i-arrow-right"/></svg></a>
   <button class="btn btn-primary" type="button" disabled data-paste-cont="off" hidden>Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
 </footer>
@@ -476,15 +477,21 @@
     var PAGES = 5, timer = null, done = null;
     var FILE_STATES = ['scanned', 'mixed', 'too-large', 'too-many-words', 'empty', 'not-text', 'old-word', 'locked', 'copy-off', 'tracked-changes', 'not-english', 'no-file'];
 
-    // Paste text mode: Continue stays off until the textarea holds text; the file-state buttons step aside.
+    // Continue stays off until a party is picked. In Paste text mode it stays off until the textarea holds text;
+    // the file-state buttons step aside.
     var pasteBox = document.getElementById('paste-inline');
-    var footBtns = document.querySelectorAll('.flow-foot .btn-primary:not([data-paste-cont])');
+    var footBtns = document.querySelectorAll('.flow-foot .btn-primary:not([data-paste-cont]):not([data-party-cont])');
+    var fileCont = document.querySelector('.flow-foot a.btn-primary:not([data-paste-cont])');
+    var pickCont = document.querySelector('[data-party-cont]');
     var contOn = document.querySelector('[data-paste-cont="on"]');
     var contOff = document.querySelector('[data-paste-cont="off"]');
     function syncContinue() {
       var pasting = !pastePanel.hidden;
       var hasText = pasteBox.value.trim() !== '';
       footBtns.forEach(function (b) { b.style.display = pasting ? 'none' : ''; });
+      var isPicked = !!document.querySelector('.party-block input[type="radio"]:checked');
+      if (!isPicked) fileCont.style.display = 'none';
+      pickCont.hidden = pasting || isPicked || fileCont.hidden;
       contOn.hidden = !(pasting && hasText);
       contOff.hidden = !(pasting && !hasText);
     }
@@ -596,9 +603,13 @@
     // ---- the party blocks: the picked party is "Your party", the others are "Other side"
     var radios = document.querySelectorAll('.party-block input[type="radio"]');
     function tag() {
+      var isPicked = Array.prototype.some.call(radios, function (r) { return r.checked; });
       radios.forEach(function (r) {
-        r.closest('.party-block').querySelector('[data-party-tag]').textContent = r.checked ? 'Your party' : 'Other side';
+        var label = r.closest('.party-block').querySelector('[data-party-tag]');
+        label.hidden = !isPicked;
+        label.textContent = r.checked ? 'Your party' : 'Other side';
       });
+      syncContinue();
     }
     radios.forEach(function (r) { r.addEventListener('change', tag); });
     tag();
