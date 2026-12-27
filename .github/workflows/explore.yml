@@ -40,7 +40,8 @@ jobs:
       - name: Walk from ${{ matrix.start }}
         env:
           EXPLORE_RUN: "1"
-          EXPLORE_STATES: "60"
+          EXPLORE_STATES: "120"
+          EXPLORE_DEPTH: "6"
           EXPLORE_OUT: ${{ github.workspace }}/explore-map
           START: ${{ matrix.start }}
         run: uv run pytest -q -p no:cacheprovider "shell/page_tests/test_explore.py::test_every_control_of_each_state[$START]"

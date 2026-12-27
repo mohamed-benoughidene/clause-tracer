@@ -30,7 +30,7 @@ from playwright.sync_api import Page
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from journey_checks import check_step  # noqa: E402
+from journey_checks import SIZES, check_step  # noqa: E402
 
 PAGES = HERE.parent / "pages"
 FAKE_API = HERE / "fake_api.js"
@@ -76,7 +76,7 @@ CONTROL_JS = """() => {
     if (r.width <= 0 || r.height <= 0 || hidden) return false;
     if (el.closest('dialog') && !el.closest('dialog').open) return false;
     for (let n = el; n; n = n.parentElement) if (n.hidden) return false;
-    return true;
+    return el.checkVisibility();  // false inside a closed <details>
   };
   const pathOf = el => {
     const parts = [];
@@ -353,7 +353,10 @@ class Explorer:
         assert self.page is not None
         errors = list(self.errors)
         try:
-            check_step(self.page, errors, step, CONTRACT_TEXT, self.corpus_folder)
+            # An open menu keeps its place when the window changes size: checked at one size.
+            menu_open = self._eval(SIGNATURE_JS)["menus"]
+            sizes = SIZES[:1] if menu_open else SIZES
+            check_step(self.page, errors, step, CONTRACT_TEXT, self.corpus_folder, sizes)
         except AssertionError as failure:
             self.broken_checks.append(f"{step}: {failure}")
             return "BROKEN: " + str(failure)[:160]
@@ -407,7 +410,10 @@ class Explorer:
             try:
                 self._do(action)
             except Exception as failure:  # noqa: BLE001 - an unclickable control is a finding
-                note = f"not clickable: {str(failure).splitlines()[0][:120]}"
+                if before["menus"]:
+                    note = "covered by the open menu"  # a person closes the menu first
+                else:
+                    note = f"not clickable: {str(failure).splitlines()[0][:120]}"
         self._calm()
         after = self._eval(SIGNATURE_JS)
         after_url = self.page.url
@@ -483,7 +489,8 @@ class Explorer:
                         continue
                     self.states[nxt] = {"path": path + [action], "depth": info["depth"] + 1}
                     # A page with a walk of its own is recorded here and walked there.
-                    if nxt.split(" ")[0].split("?")[0] not in self.other_starts:
+                    page_file = nxt.split(" ")[0].split("?")[0]
+                    if page_file != "blank" and page_file not in self.other_starts:
                         queue.append(nxt)
             seen_kinds_total += len(seen)
         if self.states and len(self.states) > MAX_STATES:

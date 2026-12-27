@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from explorer import Explorer, Start, write_map  # noqa: E402
+from test_review_find import _view  # noqa: E402
 
 FIXTURES = HERE / "fixtures"
 REVIEW_ID = f"{7:032x}"
@@ -95,7 +96,7 @@ STARTS: list[Start] = [
     Start(
         "review-ready",
         "review.html",
-        _review_table("get_review_ready.json"),
+        {**_review_table("get_review_ready.json"), "get_review_view": _view()},
         query=f"review={REVIEW_ID}",
     ),
     Start(
@@ -120,10 +121,6 @@ class Known:
     reason: str  # what is wrong and the document line that says what is right
 
 
-_CONTINUE_CUT = (
-    "the layout check reports the Continue button of the new review at 1280x800 with its label "
-    "cut by its box. Not yet seen in a picture, so unconfirmed."
-)
 KNOWN: list[Known] = [
     Known(
         "F-01",
@@ -132,51 +129,6 @@ KNOWN: list[Known] = [
         "Continue looks off (grey) but is enabled, and a click does nothing and says nothing when "
         'no file is loaded. docs/ux-copy.md line 209: "Continue is off" in that state.',
     ),
-    Known(
-        "F-04",
-        "new-review",
-        "contract-check.html & cut by its box",
-        "unconfirmed: the layout check reports the contract check's own buttons and link cut by "
-        "their box at 1280x800. Not yet seen in a picture.",
-    ),
-    Known(
-        "F-05",
-        "new-review",
-        "not clickable: index.html",
-        "unconfirmed: the Open site and Open privacy settings buttons of the key guide time out in "
-        "a click (5 s). Not yet explained: check the page code and the state path.",
-    ),
-    Known(
-        "F-03",
-        "home-reviews",
-        "at 1000x650: ['outside the window: Rename'",
-        "unconfirmed: the More menu of a review shows Rename and Delete outside the 1000x650 "
-        "window after the path of this walk. A fresh page shows the whole menu, so the path "
-        "matters.",
-    ),
-    Known(
-        "F-03",
-        "output-done",
-        "at 1000x650: ['outside the window: Rename'",
-        "unconfirmed: the same More menu finding as in home-reviews, reached from the output page.",
-    ),
-    *[
-        Known("F-02", name, "cut by its box: Contract check", _CONTINUE_CUT)
-        for name in (
-            "customers",
-            "error",
-            "help",
-            "home-empty",
-            "home-reviews",
-            "licences",
-            "new-review",
-            "output-done",
-            "playbooks",
-            "review-ready",
-            "settings",
-            "starter-preview",
-        )
-    ],
 ]
 
 
@@ -218,5 +170,7 @@ def test_every_control_of_each_state(page: Page, tmp_path: Path, name: str) -> N
     finally:
         write_map(explorer, folder)  # a walk that crashes still leaves its map
     extra, gone = _unexplained(name, explorer.findings())
+    first = explorer.records[0].state
+    assert first.startswith(start.page), f"the walk did not open {start.page}: {first}"
     assert not extra, "\n".join(extra[:40])
     assert not gone, f"known faults are no longer found, remove them from KNOWN: {gone}"

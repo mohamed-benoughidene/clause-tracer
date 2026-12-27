@@ -30,7 +30,8 @@ LAYOUT_SCRIPT = """() => {
     const s = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'
       && !el.closest('.visually-hidden')  // words for a screen reader only: 1 pixel by design
-      && !el.closest('[hidden]') && !el.closest('dialog:not([open])');
+      && !el.closest('[hidden]') && !el.closest('dialog:not([open])')
+      && el.checkVisibility();  // false inside a closed <details>
   };
   const scrolls = el => {
     for (let up = el.parentElement; up; up = up.parentElement) {
