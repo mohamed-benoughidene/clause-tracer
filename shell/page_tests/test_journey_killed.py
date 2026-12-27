@@ -314,9 +314,6 @@ def test_killed_before_a_hidden_word_is_saved(page: Page, tmp_path: Path) -> Non
         app.client.close()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="after the restart the list says a name is replaced, and Send sends it"
-)
 def test_killed_after_an_untick_is_saved(page: Page, tmp_path: Path) -> None:
     """Spec 4.2: the list that the user sees and confirms is the list that is used.
 

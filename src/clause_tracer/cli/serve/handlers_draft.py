@@ -161,6 +161,30 @@ def _run_draft(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
         run_steps(row.review_id, steps, engine.deps, flag)
 
 
+def finish_saved_changes(env: CliEnv, engine: Engine, row: ReviewRow) -> None:
+    """Run the Draft steps when a saved change of the user is newer than the privacy list.
+
+    A change is saved first and the steps run after it, so an app that dies between the two
+    leaves a list that does not show the change (Spec 4.2). Without its playbook the Draft is
+    left as it is, so that the user can open it and choose another one.
+    """
+
+    if row.status is not ReviewStatus.DRAFT:
+        return
+    store = engine.store
+    changes = [
+        record.saved_at
+        for kind in (RawKind.PARTY_DETAILS, RawKind.CLAUSE_FIX, RawKind.PRIVACY_CORRECTION)
+        for record in store.load_raw(row.review_id, kind)
+    ]
+    if not changes or store.load_playbook(row.playbook_id) is None:
+        return
+    group = store.load_latest_derived(row.review_id, "group")
+    is_list_newer = group is not None and group.finished_at > max(changes)
+    if not is_list_newer:
+        _run_draft(env, engine, row)
+
+
 def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
     """Make one Draft, or return the Draft that this id already made."""
 
@@ -350,6 +374,13 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
         _run_draft(env, engine, _row(engine, review_id))
 
     if confirm:
+        # The user confirms the list that was shown, so a list made only now is refused.
+        shown = engine.store.load_latest_derived(review_id, "group")
+        _run_draft(env, engine, _row(engine, review_id))
+        current = engine.store.load_latest_derived(review_id, "group")
+        is_shown = shown is not None and current is not None and shown.output == current.output
+        if not (changed or is_shown):
+            raise CommandRefused("confirm_stale", {"id": review_id})
         saved = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
         group = _latest(engine, review_id, "group", tuple[PlaceholderEntity, ...])
         if saved and group is not None and encode(group) != saved[-1].payload:

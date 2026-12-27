@@ -2,7 +2,8 @@
 
 Input:   the context of the request and its params.
 Output:  one result object for each handler.
-Effects: none. It sends no AI record, no raw payload other than the
+Effects: `get_review` of a Draft runs the Draft steps when a saved change is
+         newer than the privacy list. It sends no AI record, no raw payload other than the
          playbook snapshot, no cost and no file bytes.
 """
 
@@ -11,6 +12,7 @@ from collections.abc import Mapping
 from datetime import datetime
 
 from clause_tracer.adapters.storage.codec import decode
+from clause_tracer.cli.serve.handlers_draft import finish_saved_changes
 from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
@@ -119,6 +121,7 @@ def get_review(context: Context, params: Mapping[str, object]) -> Mapping[str, o
     row = store.load_review(review_id)
     if row is None:
         raise ReviewNotFoundError({"review_id": review_id})
+    finish_saved_changes(context.env, context.engine, row)
     now: datetime = context.env.clock.now()
     days = days_in_force(
         apply_auto_delete_setting(
