@@ -413,7 +413,7 @@ HOLD_SCRIPT = """(args) => {
 
 def _after_looks_right(view: dict[str, Any]) -> dict[str, Any]:
     """The view after position 1 is marked looks right, with one checked of four."""
-    after = json.loads(json.dumps(view))
+    after: dict[str, Any] = json.loads(json.dumps(view))
     after["view"]["positions"][0]["check"] = {
         "decision": "looks_right",
         "your_label": None,
@@ -424,6 +424,7 @@ def _after_looks_right(view: dict[str, Any]) -> dict[str, Any]:
 
 
 def _looks_right_then_next(page: Page, fake: Any, pages_root: Path, hold: list[str]) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
     view = _view(_ready())
     after = _after_looks_right(view)
     table = {
@@ -433,26 +434,36 @@ def _looks_right_then_next(page: Page, fake: Any, pages_root: Path, hold: list[s
     _open(page, fake, pages_root, table=table)
     page.evaluate(HOLD_SCRIPT, {"after": after["view"], "holdCalls": hold})
 
-    # The page is scrolled to the top, so the panel's buttons are below the window. The
-    # clicks are made by script, which would scroll the buttons into view by itself.
+    # The window is scrolled to the top, so the panel's buttons are below it. The clicks are
+    # made by script, which would scroll the buttons into view by itself.
     page.evaluate("() => window.scrollTo(0, 0)")
     assert page.evaluate("() => window.scrollY") == 0
+    page.evaluate("() => { document.getElementById('side').scrollTop = 100000; }")
+    app_bar_top = page.evaluate(
+        "() => document.querySelector('.appbar').getBoundingClientRect().top"
+    )
     page.evaluate(
         "() => document.querySelector(\"#detail-body button[data-decision='looks_right']\").click()"
     )
     page.evaluate("() => document.getElementById('detail-next').click()")
     page.evaluate("() => window.__go()")
     page.wait_for_timeout(600)
+    # The app bar stays where it is: only the column scrolls, not the whole page.
+    assert (
+        page.evaluate("() => document.querySelector('.appbar').getBoundingClientRect().top")
+        == app_bar_top
+    )
 
 
 def _assert_next_panel_is_usable(page: Page) -> None:
-    assert page.locator("#tab-labels li.selected").get_attribute("data-pid") == "2"
     assert page.inner_text("#detail-title").startswith("Position 2")
-    # The new label starts at the top of the window, as its title shows.
-    title_top = page.evaluate(
+    assert page.locator("#tab-labels li.selected").get_attribute("data-pid") == "2"
+    # The new label starts at the top of the column, as its title shows.
+    offset = page.evaluate(
         "() => document.getElementById('detail-title').getBoundingClientRect().top"
+        " - document.getElementById('side').getBoundingClientRect().top"
     )
-    assert 0 <= title_top < 120, title_top
+    assert 0 <= offset < 60, offset
     decide = page.locator("#detail-body button[data-decision='looks_right']")
     assert decide.count() == 1
     assert decide.is_visible()
