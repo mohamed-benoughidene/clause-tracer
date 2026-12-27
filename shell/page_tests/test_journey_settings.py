@@ -13,7 +13,6 @@ Output:  the asserts of the journey; a failed assert names the step.
 Effects: starts the real engine in a child process, with no network and no key.
 """
 
-import os
 import shutil
 import sys
 import time
@@ -24,6 +23,7 @@ import pytest
 from playwright.sync_api import Page
 
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT
+from clause_tracer_shell.lifecycle import _settings_path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -173,21 +173,21 @@ def test_a_failed_save_shows_the_old_value(page: Page, tmp_path: Path, hold_ms: 
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_default_timeout(JOURNEY_MS)
-    config = folder / "config" / "clause-tracer"
+    settings = _settings_path(folder)
     try:
         _open_settings(page, pages)
         # The page reads the settings when the engine answers: wait for them before the old value.
         old = _expected_shown(_store(client))
         assert _wait_shown(page, old) == old, "the page does not show the stored values"
-        # The settings folder refuses the write, so the engine cannot save the new value.
-        os.chmod(config, 0o555)
-        page.locator("#notify-done").set_checked(not old["notify"])
-        page.wait_for_timeout(1500)
+        # A folder stands where the engine writes the new file, so it cannot save the new value.
+        # This works on Linux and on Windows.
+        settings.with_name(settings.name + ".tmp").mkdir()
+        page.click("#notify-done")
+        page.wait_for_selector('[data-state="settings-cant"].on')
         assert _store(client)["notify_when_done"] == old["notify"], "the store changed"
         assert _shown(page)["notify"] == old["notify"], "a failed save left the new value on"
         _home_check(page, errors, "failed save shows the old value", folder)
     finally:
-        os.chmod(config, 0o755)
         client.close()
 
 
