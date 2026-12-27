@@ -185,6 +185,7 @@ window.CT_TEXT = {
   },
   playbooks: {
     no_match: "No playbooks match \u201c[search]\u201d.",
+    copy_made: "Copy made",
     customer: "Customer: [name]",
     delete_title: "Delete \u201c[name]\u201d?",
     starter_error: "Clause Tracer stopped because of a fault in the app. Your saved reviews are safe. Report the code below on GitHub. Code: starter_playbook",

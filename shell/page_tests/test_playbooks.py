@@ -255,3 +255,58 @@ def test_copy_from_new_review_returns_with_the_copy(
     new_id = _calls(page, "save_playbook")[0]["params"]["playbook_id"]
     page.evaluate("() => window.__release()")
     page.wait_for_url("**/new-review.html?review=" + review_id + "&playbook=" + new_id)
+
+
+def test_each_card_has_a_duplicate_button(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        {"list_playbooks": {"playbooks": [_entry(1, "Starter", starter=True), _entry(2, "Mine")]}},
+        (PAGES_DIR / "playbooks.html").as_uri(),
+    )
+
+    buttons = page.locator('.playbook-grid article button[data-act="duplicate"]')
+    assert buttons.count() == 2
+    assert buttons.first.text_content() is not None
+    assert buttons.first.text_content().strip() == "Duplicate"
+
+
+def test_duplicate_saves_a_copy_with_its_name_and_customer(page: Page, fake: Any) -> None:
+    customer = f"{9:032x}"
+    file_text = json.dumps(STARTER_FILE)
+    table = {
+        "list_playbooks": {
+            "playbooks": [
+                _entry(1, "Starter", starter=True),
+                _entry(2, "Mine", customer_id=customer),
+            ]
+        },
+        "list_customers": {"customers": [{"id": customer, "name": "Acme", "playbooks": 1}]},
+        "list_reviews": {"reviews": []},
+        "get_playbook": {"file": file_text},
+        "save_playbook": {"hold": True, "answer": {"id": "new"}},
+        "link_playbook": {},
+    }
+    _open(page, fake, table, (PAGES_DIR / "playbooks.html").as_uri())
+    page.wait_for_selector(".playbook-grid article")
+
+    page.locator(".playbook-grid article", has_text="Mine").locator(
+        '[data-act="duplicate"]'
+    ).click()
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'save_playbook')"
+    )
+
+    saved = _calls(page, "save_playbook")[0]["params"]
+    assert saved["file"] == file_text
+    new_id = saved["playbook_id"]
+    assert len(new_id) == 32 and new_id != f"{2:032x}"
+    page.evaluate("() => window.__release()")
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'link_playbook')"
+    )
+
+    link = _calls(page, "link_playbook")[0]["params"]
+    assert link == {"playbook_id": new_id, "customer_id": customer}
+    page.wait_for_selector("#toast:not([hidden])")
+    assert page.locator("#toast").text_content() == "Copy made"

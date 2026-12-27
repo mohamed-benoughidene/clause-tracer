@@ -137,6 +137,20 @@
     }
   });
 
+  // A copy keeps the file's name and its customer. A failed save shows no toast.
+  CT_LIVE.on("duplicate", async function (element, id) {
+    const entry = entries.find(one => one.id === id);
+    if (!entry) return;
+    const answer = await CT_BRIDGE.call("get_playbook", { playbook_id: id });
+    const copyId = CT_LIVE.newId();
+    await CT_BRIDGE.call("save_playbook", { playbook_id: copyId, file: answer.file });
+    if (entry.customer_id) {
+      await CT_BRIDGE.call("link_playbook", { playbook_id: copyId, customer_id: entry.customer_id });
+    }
+    CT_LIVE.toast(TEXT.copy_made);
+    await load();
+  });
+
   CT_LIVE.on("delete", function (element, id) {
     const entry = entries.find(one => one.id === id);
     if (!entry || entry.starter) return;
