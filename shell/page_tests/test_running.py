@@ -520,3 +520,19 @@ def test_a_new_review_with_no_steps_starts_at_the_first_step(
 
     assert page.get_attribute("#live-pie", "data-index") == "0"
     assert page.locator("#stage-list li.done").count() == 0
+
+
+def test_a_review_opened_again_takes_its_place_in_the_events_first(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """An event that comes while the review is read must not be lost."""
+    table = {"get_review": {"hold": True, "answer": _review_with(STEP_ORDER[:2])}}
+    _open(page, fake, [], pages_root, after=None, table=table)
+    page.wait_for_function("() => typeof window.__release === 'function'")
+    page.evaluate(
+        "() => { window.pywebview.api.event_position = () => { window.__late = true; return 0; }; }"
+    )
+    page.evaluate("() => window.__release()")
+    page.wait_for_selector("#stage-list li.running")
+
+    assert page.evaluate("() => window.__late === true") is False

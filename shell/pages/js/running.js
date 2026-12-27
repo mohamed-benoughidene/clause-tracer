@@ -237,7 +237,6 @@
     CT_BRIDGE.onEvent(name, handle);
   }
 
-  // The window tab of this review, opened on every load once its row is known. A failure leaves no tab.
   // The window tab of this review, from the answer of this load. No tab when the answer failed.
   function openOwnTab(answer) {
     const row = (answer && answer.review && answer.review.row) || {};
@@ -247,9 +246,12 @@
   async function main() {
     await CT_BRIDGE.applySettings();
     await CT_BRIDGE.ready();
+    // The place in the events is taken before the review is read, so no event between the two is lost.
+    const opened = position !== null;
+    if (!opened) position = await window.pywebview.api.event_position();
     const answer = await loadReview();
     showPrivacyFrom(answer);
-    if (position !== null) {
+    if (opened) {
       openOwnTab(answer);
     } else {
       const status = answer && answer.review && answer.review.row ? answer.review.row.status : "";
@@ -262,7 +264,6 @@
         return;
       }
       openOwnTab(answer);
-      position = await window.pywebview.api.event_position();
     }
     applyStart(answer);
     void CT_BRIDGE.startEvents(position);
