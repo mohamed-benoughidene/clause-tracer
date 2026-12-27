@@ -535,3 +535,20 @@ def test_a_typed_clause_checked_after_close_is_not_saved(
     page.wait_for_timeout(200)
 
     assert _last(page, "use_new_clause") is None
+
+
+def test_the_dialog_of_a_new_clause_shows_its_level(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """A new clause has one `level` and a `position_id`, not `levels` (S12D-M4-T6)."""
+    preferred = {**_answer("AI clause"), "level": "preferred"}
+    table = {
+        "restore_text": {"texts": ["AI clause"]},
+        "write_new_clause": {"result": "rewritten", "new_clause": preferred},
+    }
+    _open_missing(page, fake, pages_root, table=table)
+    _add(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    assert page.inner_text("#rw-levels") == "Position 1: Preferred"

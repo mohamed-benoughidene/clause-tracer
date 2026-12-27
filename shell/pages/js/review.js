@@ -1245,6 +1245,13 @@
     byId("rewrite-new").hidden = items.length === 0;
   }
 
+  // A clause has a list of levels, one for each position it affects. A new clause has one level.
+  function levelsOf(rewrite, suggestion) {
+    if (rewrite.kind !== "new") return suggestion.levels || [];
+    if (!suggestion.level) return [];
+    return [{ position_id: suggestion.position_id, level: suggestion.level }];
+  }
+
   async function showSuggestion(rewrite, suggestion) {
     const whole = (await restoreTexts([suggestion.after.text]))[0];
     if (state.rewrite !== rewrite) return;
@@ -1254,7 +1261,7 @@
     byId("rw-text").value = shown;
     byId("rw-ai-line").hidden = suggestion.after.written_by !== "ai";
     byId("rw-actions").hidden = !byId("rw-text").hidden;
-    drawRewriteLevels(suggestion.levels || []);
+    drawRewriteLevels(levelsOf(rewrite, suggestion));
     const unsure = suggestion.state === "unsure";
     setState("rewrite-failed", unsure);
     byId("rewrite-use").hidden = unsure;
