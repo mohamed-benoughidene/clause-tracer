@@ -15,6 +15,7 @@ import json
 import re
 import sys
 import threading
+import time
 from pathlib import Path
 
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
@@ -63,6 +64,8 @@ class NamesDetector:
 
 
 INSTRUCTION_PLACEHOLDER = "{{instruction_placeholder}}"
+# A script may hold this key: [milliseconds]. Every AI call then waits that long (a slow answer).
+DELAY_KEY = "__delay_ms"
 PLACEHOLDER_IN_TEXT = re.compile(r"\u27e6[^\u27e7]*\u27e7")
 
 
@@ -90,6 +93,8 @@ class ScriptingClient:
     """An AI client: scripted steps get their next answer, the rest replay the saved replies."""
 
     def __init__(self, script: dict[str, list[str]], log: Path) -> None:
+        self._delay_s = int(script.get(DELAY_KEY, [0])[0]) / 1000
+        script = {step: items for step, items in script.items() if step != DELAY_KEY}
         self._scripted_steps = frozenset(script)
         self._scripted = ScriptedAi(script)
         self._replay = ReplayAiClient(sample_recordings())
@@ -99,6 +104,8 @@ class ScriptingClient:
     def complete(self, request: AiRequest) -> AiReply:
         with self._lock:
             self._record(request)
+            if self._delay_s > 0:
+                time.sleep(self._delay_s)
             return self._answer(request)
 
     def _answer(self, request: AiRequest) -> AiReply:

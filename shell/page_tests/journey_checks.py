@@ -42,8 +42,11 @@ LAYOUT_SCRIPT = """() => {
     if (!shown(el)) continue;
     const name = el.textContent.trim().slice(0, 48);
     const r = el.getBoundingClientRect();
-    const inside = r.left >= -1 && r.top >= -1 && r.right <= vw + 1 && r.bottom <= vh + 1;
-    if (!inside && !scrolls(el)) problems.push('outside the window: ' + name);
+    const across = r.left >= -1 && r.right <= vw + 1;
+    const down = r.top >= -1 && r.bottom <= vh + 1;
+    const pageScrolls = document.scrollingElement.scrollHeight > vh + 1;
+    if (!across && !scrolls(el)) problems.push('outside the window: ' + name);
+    if (!down && !pageScrolls && !scrolls(el)) problems.push('below the window: ' + name);
     const s = getComputedStyle(el);
     const cut = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
     if (cut && (s.overflow === 'hidden' || s.overflow === 'clip')) {
