@@ -223,3 +223,29 @@ def test_home_row_menu_is_reachable_at_the_small_window(page: Page, tmp_path: Pa
         assert _layout_problems(page) == [], "Home has a button that can't be reached"
     finally:
         client.close()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="every label shows Looks right, Ask about it and Doesn't matter; ux-copy 4.6 gives "
+    "Looks right and Change it for a label that is not walk-away or unsure",
+)
+def test_decision_buttons_follow_the_level(page: Page, tmp_path: Path) -> None:
+    pages = tmp_path / "pages"
+    shutil.copytree(PAGES, pages)
+    contract = tmp_path / "contract.txt"
+    contract.write_bytes(SAMPLE_CONTRACT.read_bytes())
+    client = install_scripted(page, tmp_path / "engine", contract, tmp_path / "report.pdf", {})
+    page.set_default_timeout(JOURNEY_MS)
+    try:
+        review_id = _run_review(client, contract)
+        view = _view(client, review_id)
+        acceptable = next(p for p in view["positions"] if p["level"] == "acceptable")
+        page.goto((pages / "review.html").as_uri() + "?review=" + review_id)
+        page.wait_for_selector("#list-walk li")
+        page.click(f'[data-detail="{acceptable["position_id"]}"]')
+        page.wait_for_selector("#detail:not([hidden]) .decide button")
+        shown = page.locator("#detail .decide button").all_inner_texts()
+        assert shown == ["Looks right", "Change it"], f"the buttons are {shown}"
+    finally:
+        client.close()
