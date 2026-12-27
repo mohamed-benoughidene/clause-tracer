@@ -102,20 +102,24 @@ def _open(page: Page, fake: Any, pages_root: Path) -> None:
 
 
 def _focused_clause(page: Page) -> str:
-    return page.evaluate(
-        "() => { const hit = document.querySelector('#sheets .clause.focus');"
-        " return hit ? hit.dataset.id : ''; }"
+    return str(
+        page.evaluate(
+            "() => { const hit = document.querySelector('#sheets .clause.focus');"
+            " return hit ? hit.dataset.id : ''; }"
+        )
     )
 
 
 def _find_is_focused(page: Page) -> bool:
-    return page.evaluate("() => document.activeElement === document.getElementById('find')")
+    return bool(page.evaluate("() => document.activeElement === document.getElementById('find')"))
 
 
 def _toast_text(page: Page) -> str:
-    return page.evaluate(
-        "() => { const toast = document.getElementById('toast');"
-        " return toast && !toast.hidden ? toast.textContent : ''; }"
+    return str(
+        page.evaluate(
+            "() => { const toast = document.getElementById('toast');"
+            " return toast && !toast.hidden ? toast.textContent : ''; }"
+        )
     )
 
 

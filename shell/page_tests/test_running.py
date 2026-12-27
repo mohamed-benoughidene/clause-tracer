@@ -424,7 +424,7 @@ STAGE_ONE_DONE = STEP_ORDER[:7]
 
 
 def _review_with(derived_steps: list[str]) -> dict[str, Any]:
-    derived = {step: {} for step in derived_steps}
+    derived: dict[str, Any] = {step: {} for step in derived_steps}
     return {"review": {"row": {"name": "contract.txt", "status": "running"}, "derived": derived}}
 
 
