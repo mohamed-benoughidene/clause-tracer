@@ -381,9 +381,5 @@ def update_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
         is_shown = shown is not None and current is not None and shown.output == current.output
         if not (changed or is_shown):
             raise CommandRefused("confirm_stale", {"id": review_id})
-        saved = engine.store.load_raw(review_id, RawKind.CONFIRMED_PLACEHOLDERS)
-        group = _latest(engine, review_id, "group", tuple[PlaceholderEntity, ...])
-        if saved and group is not None and encode(group) != saved[-1].payload:
-            raise CommandRefused("confirm_stale", {"id": review_id})
         confirm_draft(env, engine, review_id)
     return _draft_result(engine, review_id)

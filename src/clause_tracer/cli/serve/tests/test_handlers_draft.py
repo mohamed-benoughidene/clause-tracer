@@ -12,12 +12,13 @@ from typing import Any
 
 import pytest
 
+from clause_tracer.cli.commands import prepare_send
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve import handlers_draft
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
-from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
+from clause_tracer.cli.serve.handlers_draft import _row, create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
@@ -342,25 +343,25 @@ def test_privacy_change_adds_an_item(tmp_path: Path) -> None:
     assert saved
 
 
-def test_confirm_then_a_change_makes_confirm_stale_on_the_next_confirm(tmp_path: Path) -> None:
-    with _context(tmp_path, line="payment") as context:
+def test_a_list_that_changed_after_a_confirm_is_confirmed_again(tmp_path: Path) -> None:
+    """The user saw the changed list, so Start works (owner, 27 Dec 2026). It was refused before."""
+    with _context(tmp_path) as context:
         review_id = _new_id()
         create_draft(
             context,
             {"review_id": review_id, "path": str(_file(tmp_path)), "parties": _parties()},
         )
         update_draft(context, {"review_id": review_id, "confirm": True})
-        update_draft(
-            context,
-            {
-                "review_id": review_id,
-                "privacy_changes": [{"action": "add", "kind": "person"}],
-            },
+        add = {"action": "add", "kind": "company", "text": "payment"}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [add]})
+        update_draft(context, {"review_id": review_id, "confirm": True})
+        first, second = context.engine.store.load_raw(
+            ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS
         )
-        with pytest.raises(CommandRefused) as raised:
-            update_draft(context, {"review_id": review_id, "confirm": True})
+        group = _group(context, review_id)
 
-    assert raised.value.key == "confirm_stale"
+    assert first.payload != second.payload
+    assert json.loads(second.payload) == group
 
 
 def test_update_of_a_ready_review_is_not_a_draft(tmp_path: Path) -> None:
@@ -597,6 +598,25 @@ def test_a_list_that_was_not_shown_is_not_confirmed(
     assert raised.value.key == "confirm_stale"
     assert first == ()
     assert len(second) == 1
+
+
+@pytest.mark.xfail(
+    strict=True, reason="a refused Start keeps the first playbook for the review (S12D-M4-T7)"
+)
+def test_a_playbook_chosen_after_a_refused_start_is_used(tmp_path: Path) -> None:
+    """Spec 7: the review checks the contract against the playbook that the user chose."""
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "parties": _parties(), "confirm": True})
+        store = context.engine.store
+        # What Start does before it finds that no key is saved.
+        prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
+        store.save_playbook(make_playbook("playbook-2", name="Second"))
+        update_draft(context, {"review_id": review_id, "playbook_id": "playbook-2"})
+        prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
+        used = store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT)[-1]
+
+    assert json.loads(used.payload)["id"] == "playbook-2"
 
 
 def test_a_draft_with_a_missing_playbook_still_opens(

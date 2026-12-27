@@ -30,6 +30,7 @@ from provider_api import (  # noqa: E402
     NEW_KEY,
     App,
     check_private,
+    draft,
     home_row,
     labels,
     shown_labels,
@@ -38,6 +39,8 @@ from provider_api import (  # noqa: E402
     start_review,
     status,
 )
+
+from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT  # noqa: E402
 
 RESUME = "[data-resume]:visible"
 # The answers that a review of the sample needs before each stage of the running page:
@@ -258,6 +261,40 @@ def test_a_refused_key_is_changed_in_settings_then_resume(page: Page, tmp_path: 
         page.wait_for_url("**/review.html?review=*")
         page.wait_for_selector("#list-walk li")
         _check_finished(app, review_id)
+    finally:
+        app.client.close()
+
+
+def test_the_list_can_change_after_a_start_with_no_key(page: Page, tmp_path: Path) -> None:
+    """ux-copy 4.19 `no_key`: "Add one in Settings, then try again."; Spec 4.2 for the list."""
+    words = "the kestrel portal"
+    contract = tmp_path / "contract.txt"
+    text = SAMPLE_CONTRACT.read_text(encoding="utf-8")
+    contract.write_text(f"{text}\nThe Services include {words}.\n", encoding="utf-8")
+    app = start_app(page, tmp_path, contract)
+    try:
+        review_id = draft(app)
+        page.goto(app.url("privacy-check.html") + f"?review={review_id}")
+        page.wait_for_selector("#repl-list li.repl")
+        page.click('[data-act="start"]')
+        page.wait_for_selector("#refusals .notice:has-text('No OpenRouter key is saved yet')")
+        assert app.provider.sent() == [], "a request was sent with no key"
+
+        app.client.call("set_key", {"key": KEY})
+        rows = page.locator("#repl-list li.repl").count()
+        page.fill("#hide-words", words)
+        page.select_option("#hide-kind", label="Company")
+        page.click("#replace-text")
+        page.wait_for_function(
+            "(count) => document.querySelectorAll('#repl-list li.repl').length === count",
+            arg=rows + 1,
+        )
+        page.click('[data-act="start"]')
+        page.wait_for_url("**/review.html?review=*")
+        page.wait_for_selector("#list-walk li")
+        sent = "\n".join(one["body"].casefold() for one in app.provider.sent())
+        assert sent != "" and words not in sent, "the list of the first Start was used"
+        check_private(app)
     finally:
         app.client.close()
 
