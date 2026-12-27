@@ -187,6 +187,17 @@ a role word (`ROLE_WORDS`, such as "customer" or "provider") or a word of the
 playbook's side, unless it is on the party card. A `PARTY_DETAILS` or `USER`
 suggestion is never released, so the user's own choice wins.
 
+**Soft line breaks.** The code finders also read a copy of the text, the
+same length, in which each soft break is a space: a line break is soft when
+both lines hold text, the next line does not start a clause, the first line
+does not end in `.`, `:` or `;`, and the first line is at least 60 percent of
+the 90th-percentile line length (blank lines and clause starts end an item).
+A break beside the `@` of an e-mail, or before a dot of its domain, is read
+across in any line length, and the copy writes it as `x` so the address stays
+one word. The results of both views are joined before the role words and the
+overlaps are resolved. The detector still runs once, on the text. The rule is
+in `soft_breaks.py`.
+
 **Variant grouping.** The variants of one name share one entity by default.
 Numbers run by kind in order of first appearance. A short form that fits two or
 more full names gets its own placeholder, because code never guesses.
@@ -279,13 +290,16 @@ The caller reads and writes the fixture. `privacy` code reads no file (T1).
 ## Known limits
 - A person who is not a typed party and has no honorific, signature or job title
   is found only by the detector.
-- A name or an address that wraps over a line break is found by the typed party
-  finder only. A PDF breaks its lines often, so this shows more there.
+- A soft line break needs a full line before it (at least 60 percent of the
+  90th-percentile line length). A name, company or address cut in a narrow
+  column, in a short line or in a table cell is not joined, so it stays
+  readable where the break falls. A typed party name still matches across any
+  break, and a typed name still matches across a clause start.
 - The pattern finders (email, phone, ID and bank values) read each run of white
   space, a line break too, as one space. A phone or keyword ID value does not
   run into a line that starts like a clause number (`3.`, `3.1`, `3 The`) or a
   list mark (`(2)`), so the rest of such a value stays readable there. An email
-  address that wraps over a line break is not found.
+  is read across a break only beside its `@` or before a dot of its domain.
 - A number at the start of the next line can be taken into a phone or ID value
   when it does not look like a clause number. This hides more, not less.
 - A lower-priority suggestion is cut, so the part outside a kept span may be a
