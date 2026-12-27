@@ -240,7 +240,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** all of it passes, and the same tests on commit `5c4e8e5` fail for each fault of T5 and T6 that they can reach. No known fault loses work, shows private data, shows a false status or blocks a step. Smaller faults are listed here.
   - **Not in it:** clicks on Windows (their own step, before the tag), and the quality of the AI's words (stage 10).
   - **Depends on:** S12D-M4-T5, S12D-M4-T6, S12D-M4-T8
-- [ ] **S12D-M4-T8: private data that continues on the next line**
+- [x] **S12D-M4-T8: private data that continues on the next line**
   - **Build:** a name, a company, an address or an e-mail that a line break cuts is found as one item, as S9-M6-T6 did for numbers. A blank line, a heading and the start of a clause still end an item. The names that the user types as parties are found across a break too. Nothing that is found today is lost.
   - **How:** the code finders run a second time on a copy of the text of the same length, in which each soft line break is a space, and both results are joined before the overlaps are resolved. A break is soft when both lines hold words, the next line does not start a clause, the first line does not end in `.`, `:` or `;`, and the first line has at least 60 percent of the length of a full line (the 90th percentile of the lines that are not blank). An e-mail that is cut beside its `@` or before a dot of its domain is read across the break.
   - **Trial (27 Dec 2026):** 12 contracts of the CUAD set, first 25,000 characters each, wrapped at 80 characters, code finders only. Of 5,144 characters that are hidden without the wrapping, 168 were missed before the rule and none after it, and the rule hid no extra text.
