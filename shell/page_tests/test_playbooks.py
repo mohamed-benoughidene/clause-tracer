@@ -257,6 +257,23 @@ def test_copy_from_new_review_returns_with_the_copy(
     page.wait_for_url("**/new-review.html?review=" + review_id + "&playbook=" + new_id)
 
 
+def _review_of(number: int, playbook_id: str) -> dict[str, Any]:
+    return {
+        "review_id": f"{number:032x}",
+        "name": "Review",
+        "status": "draft",
+        "playbook_id": playbook_id,
+        "privacy_mode": "on",
+        "created_at": "2026-11-02T09:00:00+00:00",
+        "last_change": "2026-11-02T09:00:00+00:00",
+        "auto_delete_at": "2026-12-02T09:00:00+00:00",
+    }
+
+
+def _card_text(page: Page, name: str) -> str:
+    return page.locator(".playbook-grid article", has_text=name).inner_text()
+
+
 def test_each_card_has_a_duplicate_button(page: Page, fake: Any) -> None:
     _open(
         page,
@@ -310,3 +327,28 @@ def test_duplicate_saves_a_copy_with_its_name_and_customer(page: Page, fake: Any
     assert link == {"playbook_id": new_id, "customer_id": customer}
     page.wait_for_selector("#toast:not([hidden])")
     assert page.locator("#toast").text_content() == "Copy made"
+
+
+def test_card_shows_how_many_reviews_use_it(page: Page, fake: Any) -> None:
+    two, one = f"{2:032x}", f"{4:032x}"
+    table = {
+        "list_playbooks": {
+            "playbooks": [
+                _entry(1, "Starter", starter=True),
+                _entry(2, "Two uses"),
+                _entry(3, "Unused"),
+                _entry(4, "One use"),
+            ]
+        },
+        "list_reviews": {
+            "reviews": [_review_of(10, two), _review_of(11, two), _review_of(12, one)]
+        },
+    }
+    _open(page, fake, table, (PAGES_DIR / "playbooks.html").as_uri())
+    page.wait_for_selector(".playbook-grid article")
+
+    assert "Used by 2 reviews" in _card_text(page, "Two uses")
+    assert "Not used by any review" in _card_text(page, "Unused")
+    assert "Not used by any review" in _card_text(page, "Starter")
+    assert "Used by" not in _card_text(page, "One use")
+    assert "edited" not in _card_text(page, "Two uses")

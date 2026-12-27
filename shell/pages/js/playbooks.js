@@ -7,6 +7,7 @@
   let customer = "all";
   let starter = null;
   let pendingDelete = null;
+  let uses = {};
 
   function fill(text, values) {
     return String(text || "").replace(/\[([a-z_]+)\]/g, (whole, key) =>
@@ -20,10 +21,18 @@
     return found ? found.name : "None";
   }
 
+  // The count of reviews that use a playbook. One review is left out until the owner names its words.
+  function usageText(count) {
+    if (count === 0) return TEXT.not_used;
+    if (count === 1) return "";
+    return fill(TEXT.used_by, { n: count });
+  }
+
   function shape(entry) {
     const positions = Number(entry.positions) || 0;
     return Object.assign({}, entry, {
       can_delete: !entry.starter,
+      usage_text: usageText(uses[entry.id] || 0),
       customer_text: customerName(entry.customer_id),
       positions_text: positions + (positions === 1 ? " position" : " positions"),
       edit_href: entry.starter
@@ -64,6 +73,11 @@
 
   async function load() {
     const answer = await CT_BRIDGE.call("list_playbooks");
+    const reviews = await CT_BRIDGE.call("list_reviews");
+    uses = {};
+    for (const review of (reviews && reviews.reviews) || []) {
+      uses[review.playbook_id] = (uses[review.playbook_id] || 0) + 1;
+    }
     entries = ((answer && answer.playbooks) || []).map(shape);
     starter = entries.find(entry => entry.starter) || null;
     show();

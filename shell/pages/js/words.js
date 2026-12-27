@@ -185,6 +185,8 @@ window.CT_TEXT = {
   },
   playbooks: {
     no_match: "No playbooks match \u201c[search]\u201d.",
+    used_by: "Used by [n] reviews",
+    not_used: "Not used by any review",
     copy_made: "Copy made",
     customer: "Customer: [name]",
     delete_title: "Delete \u201c[name]\u201d?",
