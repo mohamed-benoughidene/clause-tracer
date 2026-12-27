@@ -1583,6 +1583,52 @@
   byId("next-unchecked").addEventListener("click", nextUnchecked);
   byId("detail-back").addEventListener("click", closePanel);
   byId("detail-next").addEventListener("click", nextUnchecked);
+  // ux-copy 4.15: ] and [ go to the next and the previous label, in the order of the list as it
+  // stands; 1, 2 and 3 press the three answers of an open walk-away or unsure label, in the order
+  // they stand. With no label open, the keys do nothing. Typing in a field, an open dialog or a
+  // modifier key also leaves them alone.
+  function labelsInListOrder() {
+    const ids = [];
+    for (const [groupLevel] of GROUPS) {
+      for (const id of (state.view.groups && state.view.groups[groupLevel]) || []) ids.push(id);
+    }
+    return ids;
+  }
+  function keysMayAct(event) {
+    const active = document.activeElement;
+    const typing = Boolean(active && active.closest && active.closest("input, textarea, select, [contenteditable]"));
+    const dialogOpen = Boolean(document.querySelector("dialog[open]"));
+    return !typing && !dialogOpen && !event.ctrlKey && !event.metaKey && !event.altKey;
+  }
+  async function stepLabel(direction) {
+    await untilSettled();
+    if (state.open === null) return;
+    const ids = labelsInListOrder();
+    const at = ids.indexOf(state.open);
+    const target = at < 0 ? undefined : ids[at + direction];
+    if (target !== undefined) selectPosition(target);
+  }
+  function answerOpenLabel(index) {
+    const position = state.open === null ? null : positionOf(state.open);
+    const decidable = Boolean(position) && (position.level === "walk_away" || position.level === "unsure");
+    if (!decidable || byId("detail").hidden) return;
+    const button = byId("detail-body").querySelectorAll(".decide > button[data-decision]")[index];
+    if (button) button.click();
+  }
+  document.addEventListener("keydown", event => {
+    if (!keysMayAct(event)) return;
+    const keyActions = {
+      "]": () => stepLabel(1),
+      "[": () => stepLabel(-1),
+      "1": () => answerOpenLabel(0),
+      "2": () => answerOpenLabel(1),
+      "3": () => answerOpenLabel(2),
+    };
+    const action = keyActions[event.key];
+    if (!action) return;
+    event.preventDefault();
+    void action();
+  });
   byId("tab-button-labels").addEventListener("click", () => showTab("labels"));
   byId("tab-button-grey").addEventListener("click", () => showTab("grey"));
   byId("tab-button-missing").addEventListener("click", () => showTab("missing"));
