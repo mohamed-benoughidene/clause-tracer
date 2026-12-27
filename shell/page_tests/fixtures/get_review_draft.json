@@ -2,108 +2,7 @@
   "review": {
     "checks": [],
     "derived": {
-      "find": [
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "company",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 105,
-            "start": 84
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "id",
-          "source": "pattern",
-          "span": {
-            "__type__": "Span",
-            "end": 177,
-            "start": 169
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "address",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 241,
-            "start": 209
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "person",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 274,
-            "start": 262
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "address",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 324,
-            "start": 278
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "email",
-          "source": "pattern",
-          "span": {
-            "__type__": "Span",
-            "end": 2486,
-            "start": 2459
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "person",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 5468,
-            "start": 5460
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "company",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 5613,
-            "start": 5592
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "person",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 5628,
-            "start": 5617
-          }
-        },
-        {
-          "__type__": "PiiSuggestion",
-          "kind": "person",
-          "source": "rule",
-          "span": {
-            "__type__": "Span",
-            "end": 5662,
-            "start": 5650
-          }
-        }
-      ],
+      "find": {},
       "group": [
         {
           "__type__": "PlaceholderEntity",
@@ -212,537 +111,10 @@
           ]
         }
       ],
-      "links": {
-        "__type__": "LinkMap",
-        "outside_documents": [
-          {
-            "__type__": "OutsideDocument",
-            "evidence": {
-              "__type__": "Span",
-              "end": 4327,
-              "start": 4311
-            },
-            "name": "Master Agreement"
-          }
-        ],
-        "overrides": [
-          {
-            "__type__": "Override",
-            "clause_id": "14.2",
-            "evidence": {
-              "__type__": "Span",
-              "end": 5134,
-              "start": 5062
-            },
-            "overrides_target": true,
-            "target": "S1"
-          }
-        ],
-        "references": [
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 768,
-              "start": 758
-            },
-            "target": "S1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 1049,
-              "start": 1039
-            },
-            "target": "S1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 1112,
-              "start": 1102
-            },
-            "target": "S1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 1366,
-              "start": 1357
-            },
-            "target": "12"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 1838,
-              "start": 1828
-            },
-            "target": "S1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 2027,
-              "start": 2017
-            },
-            "target": "S1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 2336,
-              "start": 2326
-            },
-            "target": "S1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 3565,
-              "start": 3555
-            },
-            "target": "8.1"
-          },
-          {
-            "__type__": "CrossReference",
-            "source": {
-              "__type__": "Span",
-              "end": 5099,
-              "start": 5089
-            },
-            "target": "S1"
-          }
-        ],
-        "terms": [
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 257,
-              "start": 80
-            },
-            "term": "Agency",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 369,
-                "start": 363
-              },
-              {
-                "__type__": "Span",
-                "end": 952,
-                "start": 946
-              },
-              {
-                "__type__": "Span",
-                "end": 1739,
-                "start": 1733
-              },
-              {
-                "__type__": "Span",
-                "end": 2352,
-                "start": 2346
-              },
-              {
-                "__type__": "Span",
-                "end": 2455,
-                "start": 2449
-              },
-              {
-                "__type__": "Span",
-                "end": 2597,
-                "start": 2591
-              },
-              {
-                "__type__": "Span",
-                "end": 2855,
-                "start": 2849
-              },
-              {
-                "__type__": "Span",
-                "end": 2884,
-                "start": 2878
-              },
-              {
-                "__type__": "Span",
-                "end": 3132,
-                "start": 3126
-              },
-              {
-                "__type__": "Span",
-                "end": 3362,
-                "start": 3356
-              },
-              {
-                "__type__": "Span",
-                "end": 3847,
-                "start": 3841
-              },
-              {
-                "__type__": "Span",
-                "end": 4079,
-                "start": 4073
-              },
-              {
-                "__type__": "Span",
-                "end": 4514,
-                "start": 4508
-              },
-              {
-                "__type__": "Span",
-                "end": 5205,
-                "start": 5199
-              },
-              {
-                "__type__": "Span",
-                "end": 5788,
-                "start": 5782
-              },
-              {
-                "__type__": "Span",
-                "end": 6169,
-                "start": 6163
-              }
-            ]
-          },
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 343,
-              "start": 258
-            },
-            "term": "Developer",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 454,
-                "start": 445
-              },
-              {
-                "__type__": "Span",
-                "end": 528,
-                "start": 519
-              },
-              {
-                "__type__": "Span",
-                "end": 815,
-                "start": 806
-              },
-              {
-                "__type__": "Span",
-                "end": 1558,
-                "start": 1549
-              },
-              {
-                "__type__": "Span",
-                "end": 1674,
-                "start": 1665
-              },
-              {
-                "__type__": "Span",
-                "end": 1768,
-                "start": 1759
-              },
-              {
-                "__type__": "Span",
-                "end": 1885,
-                "start": 1876
-              },
-              {
-                "__type__": "Span",
-                "end": 2431,
-                "start": 2422
-              },
-              {
-                "__type__": "Span",
-                "end": 2945,
-                "start": 2936
-              },
-              {
-                "__type__": "Span",
-                "end": 3181,
-                "start": 3172
-              },
-              {
-                "__type__": "Span",
-                "end": 3301,
-                "start": 3292
-              },
-              {
-                "__type__": "Span",
-                "end": 3348,
-                "start": 3339
-              },
-              {
-                "__type__": "Span",
-                "end": 3783,
-                "start": 3774
-              },
-              {
-                "__type__": "Span",
-                "end": 3977,
-                "start": 3968
-              },
-              {
-                "__type__": "Span",
-                "end": 4218,
-                "start": 4209
-              },
-              {
-                "__type__": "Span",
-                "end": 5153,
-                "start": 5144
-              },
-              {
-                "__type__": "Span",
-                "end": 5485,
-                "start": 5476
-              },
-              {
-                "__type__": "Span",
-                "end": 5713,
-                "start": 5704
-              }
-            ]
-          },
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 769,
-              "start": 722
-            },
-            "term": "Charges",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 2229,
-                "start": 2222
-              },
-              {
-                "__type__": "Span",
-                "end": 2263,
-                "start": 2256
-              },
-              {
-                "__type__": "Span",
-                "end": 2386,
-                "start": 2379
-              },
-              {
-                "__type__": "Span",
-                "end": 2781,
-                "start": 2774
-              },
-              {
-                "__type__": "Span",
-                "end": 5696,
-                "start": 5689
-              },
-              {
-                "__type__": "Span",
-                "end": 5865,
-                "start": 5858
-              }
-            ]
-          },
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 894,
-              "start": 770
-            },
-            "term": "Deliverables",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 1725,
-                "start": 1713
-              },
-              {
-                "__type__": "Span",
-                "end": 3225,
-                "start": 3213
-              },
-              {
-                "__type__": "Span",
-                "end": 3408,
-                "start": 3396
-              },
-              {
-                "__type__": "Span",
-                "end": 4003,
-                "start": 3991
-              }
-            ]
-          },
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 986,
-              "start": 895
-            },
-            "term": "Master Agreement",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 4327,
-                "start": 4311
-              }
-            ]
-          },
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 1050,
-              "start": 987
-            },
-            "term": "Milestone",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 1818,
-                "start": 1809
-              },
-              {
-                "__type__": "Span",
-                "end": 2311,
-                "start": 2302
-              },
-              {
-                "__type__": "Span",
-                "end": 2506,
-                "start": 2497
-              },
-              {
-                "__type__": "Span",
-                "end": 5845,
-                "start": 5836
-              }
-            ]
-          },
-          {
-            "__type__": "DefinedTerm",
-            "definition": {
-              "__type__": "Span",
-              "end": 1113,
-              "start": 1051
-            },
-            "term": "Services",
-            "uses": [
-              {
-                "__type__": "Span",
-                "end": 20,
-                "start": 12
-              },
-              {
-                "__type__": "Span",
-                "end": 592,
-                "start": 584
-              },
-              {
-                "__type__": "Span",
-                "end": 850,
-                "start": 842
-              },
-              {
-                "__type__": "Span",
-                "end": 1028,
-                "start": 1020
-              },
-              {
-                "__type__": "Span",
-                "end": 1313,
-                "start": 1305
-              },
-              {
-                "__type__": "Span",
-                "end": 1540,
-                "start": 1532
-              },
-              {
-                "__type__": "Span",
-                "end": 1584,
-                "start": 1576
-              },
-              {
-                "__type__": "Span",
-                "end": 1923,
-                "start": 1915
-              },
-              {
-                "__type__": "Span",
-                "end": 2151,
-                "start": 2143
-              },
-              {
-                "__type__": "Span",
-                "end": 2280,
-                "start": 2272
-              },
-              {
-                "__type__": "Span",
-                "end": 4145,
-                "start": 4137
-              },
-              {
-                "__type__": "Span",
-                "end": 5060,
-                "start": 5052
-              },
-              {
-                "__type__": "Span",
-                "end": 5684,
-                "start": 5676
-              },
-              {
-                "__type__": "Span",
-                "end": 6202,
-                "start": 6194
-              }
-            ]
-          }
-        ],
-        "undefined_terms": [
-          {
-            "__type__": "Span",
-            "end": 226,
-            "start": 212
-          },
-          {
-            "__type__": "Span",
-            "end": 300,
-            "start": 281
-          },
-          {
-            "__type__": "Span",
-            "end": 3014,
-            "start": 3001
-          },
-          {
-            "__type__": "Span",
-            "end": 5468,
-            "start": 5460
-          }
-        ]
-      },
+      "links": {},
       "read": {
         "__type__": "Document",
-        "char_map": [],
         "furniture": [],
-        "glyphs": [],
         "hidden": [],
         "pages": [],
         "schema_version": 2,
@@ -768,26 +140,6 @@
           "number": null,
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "p1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 31,
-                "start": 0
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "p1.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 72,
-                "start": 31
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 72,
@@ -802,17 +154,6 @@
           "number": null,
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "p2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 80,
-                "start": 72
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 80,
@@ -827,17 +168,6 @@
           "number": "(1)",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "(1).s1",
-              "span": {
-                "__type__": "Span",
-                "end": 258,
-                "start": 80
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 258,
@@ -852,17 +182,6 @@
           "number": "(2)",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "(2).s1",
-              "span": {
-                "__type__": "Span",
-                "end": 344,
-                "start": 258
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 344,
@@ -877,17 +196,6 @@
           "number": null,
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "p3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 355,
-                "start": 344
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 355,
@@ -902,17 +210,6 @@
           "number": "(A)",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "(A).s1",
-              "span": {
-                "__type__": "Span",
-                "end": 511,
-                "start": 355
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 511,
@@ -927,17 +224,6 @@
           "number": "(B)",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "(B).s1",
-              "span": {
-                "__type__": "Span",
-                "end": 625,
-                "start": 511
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 625,
@@ -952,17 +238,6 @@
           "number": "1",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 659,
-                "start": 625
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 659,
@@ -977,62 +252,6 @@
           "number": "1.1",
           "numbering_source": "numbers",
           "parent_id": "1",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "1.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 722,
-                "start": 659
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "1.1.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 770,
-                "start": 722
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "1.1.s3",
-              "span": {
-                "__type__": "Span",
-                "end": 895,
-                "start": 770
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "1.1.s4",
-              "span": {
-                "__type__": "Span",
-                "end": 987,
-                "start": 895
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "1.1.s5",
-              "span": {
-                "__type__": "Span",
-                "end": 1051,
-                "start": 987
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "1.1.s6",
-              "span": {
-                "__type__": "Span",
-                "end": 1114,
-                "start": 1051
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1114,
@@ -1047,26 +266,6 @@
           "number": "1.2",
           "numbering_source": "numbers",
           "parent_id": "1",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "1.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1172,
-                "start": 1114
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "1.2.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 1214,
-                "start": 1172
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1214,
@@ -1081,17 +280,6 @@
           "number": "2",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1232,
-                "start": 1214
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1232,
@@ -1106,17 +294,6 @@
           "number": "2.1",
           "numbering_source": "numbers",
           "parent_id": "2",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "2.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1368,
-                "start": 1232
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1368,
@@ -1131,17 +308,6 @@
           "number": "2.2",
           "numbering_source": "numbers",
           "parent_id": "2",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "2.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1525,
-                "start": 1368
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1525,
@@ -1156,17 +322,6 @@
           "number": "3",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1541,
-                "start": 1525
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1541,
@@ -1181,17 +336,6 @@
           "number": "3.1",
           "numbering_source": "numbers",
           "parent_id": "3",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "3.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1657,
-                "start": 1541
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1657,
@@ -1206,17 +350,6 @@
           "number": "3.2",
           "numbering_source": "numbers",
           "parent_id": "3",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "3.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1751,
-                "start": 1657
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1751,
@@ -1231,26 +364,6 @@
           "number": "3.3",
           "numbering_source": "numbers",
           "parent_id": "3",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "3.3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1840,
-                "start": 1751
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "3.3.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 1868,
-                "start": 1840
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1868,
@@ -1265,17 +378,6 @@
           "number": "3.4",
           "numbering_source": "numbers",
           "parent_id": "3",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "3.4.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 1974,
-                "start": 1868
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 1974,
@@ -1290,17 +392,6 @@
           "number": "4",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "4.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2000,
-                "start": 1974
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2000,
@@ -1315,17 +406,6 @@
           "number": "4.1",
           "numbering_source": "numbers",
           "parent_id": "4",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "4.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2098,
-                "start": 2000
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2098,
@@ -1340,26 +420,6 @@
           "number": "4.2",
           "numbering_source": "numbers",
           "parent_id": "4",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "4.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2153,
-                "start": 2098
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "4.2.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 2219,
-                "start": 2153
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2219,
@@ -1374,17 +434,6 @@
           "number": "5",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2242,
-                "start": 2219
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2242,
@@ -1399,17 +448,6 @@
           "number": "5.1",
           "numbering_source": "numbers",
           "parent_id": "5",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2338,
-                "start": 2242
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2338,
@@ -1424,17 +462,6 @@
           "number": "5.2",
           "numbering_source": "numbers",
           "parent_id": "5",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2414,
-                "start": 2338
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2414,
@@ -1449,17 +476,6 @@
           "number": "5.3",
           "numbering_source": "numbers",
           "parent_id": "5",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2521,
-                "start": 2414
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2521,
@@ -1474,17 +490,6 @@
           "number": "5.4",
           "numbering_source": "numbers",
           "parent_id": "5",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.4.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2583,
-                "start": 2521
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2583,
@@ -1499,17 +504,6 @@
           "number": "5.5",
           "numbering_source": "numbers",
           "parent_id": "5",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.5.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2766,
-                "start": 2583
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2766,
@@ -1524,17 +518,6 @@
           "number": "5.6",
           "numbering_source": "numbers",
           "parent_id": "5",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "5.6.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2842,
-                "start": 2766
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2842,
@@ -1549,17 +532,6 @@
           "number": "6",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "6.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 2870,
-                "start": 2842
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 2870,
@@ -1574,17 +546,6 @@
           "number": "6.1",
           "numbering_source": "numbers",
           "parent_id": "6",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "6.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3016,
-                "start": 2870
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3016,
@@ -1599,17 +560,6 @@
           "number": "7",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "7.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3041,
-                "start": 3016
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3041,
@@ -1624,17 +574,6 @@
           "number": "7.1",
           "numbering_source": "numbers",
           "parent_id": "7",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "7.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3164,
-                "start": 3041
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3164,
@@ -1649,17 +588,6 @@
           "number": "7.2",
           "numbering_source": "numbers",
           "parent_id": "7",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "7.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3249,
-                "start": 3164
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3249,
@@ -1674,26 +602,6 @@
           "number": "7.3",
           "numbering_source": "numbers",
           "parent_id": "7",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "7.3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3352,
-                "start": 3249
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "7.3.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 3426,
-                "start": 3352
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3426,
@@ -1708,17 +616,6 @@
           "number": "8",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "8.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3445,
-                "start": 3426
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3445,
@@ -1733,17 +630,6 @@
           "number": "8.1",
           "numbering_source": "numbers",
           "parent_id": "8",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "8.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3551,
-                "start": 3445
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3551,
@@ -1758,17 +644,6 @@
           "number": "8.2",
           "numbering_source": "numbers",
           "parent_id": "8",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "8.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3689,
-                "start": 3551
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3689,
@@ -1783,17 +658,6 @@
           "number": "9",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "9.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3725,
-                "start": 3689
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3725,
@@ -1808,17 +672,6 @@
           "number": "9.1",
           "numbering_source": "numbers",
           "parent_id": "9",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "9.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3849,
-                "start": 3725
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3849,
@@ -1833,17 +686,6 @@
           "number": "9.2",
           "numbering_source": "numbers",
           "parent_id": "9",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "9.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3944,
-                "start": 3849
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3944,
@@ -1858,17 +700,6 @@
           "number": "10",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "10.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 3959,
-                "start": 3944
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 3959,
@@ -1883,17 +714,6 @@
           "number": "10.1",
           "numbering_source": "numbers",
           "parent_id": "10",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "10.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4094,
-                "start": 3959
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4094,
@@ -1908,17 +728,6 @@
           "number": "10.2",
           "numbering_source": "numbers",
           "parent_id": "10",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "10.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4186,
-                "start": 4094
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4186,
@@ -1933,17 +742,6 @@
           "number": "11",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "11.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4200,
-                "start": 4186
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4200,
@@ -1958,17 +756,6 @@
           "number": "11.1",
           "numbering_source": "numbers",
           "parent_id": "11",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "11.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4329,
-                "start": 4200
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4329,
@@ -1983,17 +770,6 @@
           "number": "11.2",
           "numbering_source": "numbers",
           "parent_id": "11",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "11.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4399,
-                "start": 4329
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4399,
@@ -2008,17 +784,6 @@
           "number": "12",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "12.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4425,
-                "start": 4399
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4425,
@@ -2033,17 +798,6 @@
           "number": "12.1",
           "numbering_source": "numbers",
           "parent_id": "12",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "12.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4496,
-                "start": 4425
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4496,
@@ -2058,17 +812,6 @@
           "number": "12.2",
           "numbering_source": "numbers",
           "parent_id": "12",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "12.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4576,
-                "start": 4496
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4576,
@@ -2083,17 +826,6 @@
           "number": "12.3",
           "numbering_source": "numbers",
           "parent_id": "12",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "12.3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4738,
-                "start": 4576
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4738,
@@ -2108,17 +840,6 @@
           "number": "12.4",
           "numbering_source": "numbers",
           "parent_id": "12",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "12.4.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4844,
-                "start": 4738
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4844,
@@ -2133,17 +854,6 @@
           "number": "13",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "13.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4864,
-                "start": 4844
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4864,
@@ -2158,17 +868,6 @@
           "number": "13.1",
           "numbering_source": "numbers",
           "parent_id": "13",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "13.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4967,
-                "start": 4864
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4967,
@@ -2183,17 +882,6 @@
           "number": "14",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 4979,
-                "start": 4967
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 4979,
@@ -2208,17 +896,6 @@
           "number": "14.1",
           "numbering_source": "numbers",
           "parent_id": "14",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5062,
-                "start": 4979
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5062,
@@ -2233,17 +910,6 @@
           "number": "14.2",
           "numbering_source": "numbers",
           "parent_id": "14",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5135,
-                "start": 5062
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5135,
@@ -2258,17 +924,6 @@
           "number": "14.3",
           "numbering_source": "numbers",
           "parent_id": "14",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.3.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5251,
-                "start": 5135
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5251,
@@ -2283,17 +938,6 @@
           "number": "14.4",
           "numbering_source": "numbers",
           "parent_id": "14",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.4.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5350,
-                "start": 5251
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5350,
@@ -2308,17 +952,6 @@
           "number": "14.5",
           "numbering_source": "numbers",
           "parent_id": "14",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.5.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5497,
-                "start": 5350
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5497,
@@ -2333,17 +966,6 @@
           "number": "14.6",
           "numbering_source": "numbers",
           "parent_id": "14",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "14.6.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5564,
-                "start": 5497
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5564,
@@ -2358,17 +980,6 @@
           "number": null,
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "p4.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5640,
-                "start": 5564
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5640,
@@ -2383,17 +994,6 @@
           "number": null,
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "p5.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5663,
-                "start": 5640
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5663,
@@ -2408,17 +1008,6 @@
           "number": "Schedule 1",
           "numbering_source": "numbers",
           "parent_id": null,
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "S1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5697,
-                "start": 5663
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 5697,
@@ -2433,71 +1022,6 @@
           "number": "1",
           "numbering_source": "numbers",
           "parent_id": "S1",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 5836,
-                "start": 5697
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s2",
-              "span": {
-                "__type__": "Span",
-                "end": 5866,
-                "start": 5836
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s3",
-              "span": {
-                "__type__": "Span",
-                "end": 5923,
-                "start": 5866
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s4",
-              "span": {
-                "__type__": "Span",
-                "end": 5970,
-                "start": 5923
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s5",
-              "span": {
-                "__type__": "Span",
-                "end": 6027,
-                "start": 5970
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s6",
-              "span": {
-                "__type__": "Span",
-                "end": 6078,
-                "start": 6027
-              }
-            },
-            {
-              "__type__": "Sentence",
-              "id": "S1.1.s7",
-              "span": {
-                "__type__": "Span",
-                "end": 6093,
-                "start": 6078
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 6093,
@@ -2512,17 +1036,6 @@
           "number": "2",
           "numbering_source": "numbers",
           "parent_id": "S1",
-          "sentences": [
-            {
-              "__type__": "Sentence",
-              "id": "S1.2.s1",
-              "span": {
-                "__type__": "Span",
-                "end": 6204,
-                "start": 6093
-              }
-            }
-          ],
           "span": {
             "__type__": "Span",
             "end": 6204,
@@ -2530,6 +1043,11 @@
           }
         }
       ]
+    },
+    "draft": {
+      "cut_boxes": [],
+      "kept_rows": [],
+      "last_fix": null
     },
     "message_state": null,
     "not_covered_read": null,

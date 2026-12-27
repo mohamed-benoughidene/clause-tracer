@@ -2,7 +2,8 @@
 
 Input:   the context of the request and its params.
 Output:  one result object for each handler.
-Effects: none. It sends no AI record, no raw payload other than the
+Effects: `get_review` of a Draft runs the Draft steps when a saved change is
+         newer than the privacy list. It sends no AI record, no raw payload other than the
          playbook snapshot, no cost and no file bytes.
 """
 
@@ -11,6 +12,7 @@ from collections.abc import Mapping
 from datetime import datetime
 
 from clause_tracer.adapters.storage.codec import decode
+from clause_tracer.cli.serve.handlers_draft import finish_saved_changes
 from clause_tracer.cli.serve.params import need_review_id
 from clause_tracer.cli.serve.session import Context
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
@@ -51,6 +53,13 @@ STEP_NAMES: tuple[str, ...] = (
     "text",
     "types",
 )
+# The steps whose output a page reads, each with the fields that no page reads. These fields grow
+# with every letter of the contract, so a long file would not fit in one message.
+_UNREAD_FIELDS: Mapping[str, frozenset[str]] = {
+    "read": frozenset({"glyphs", "char_map"}),
+    "split": frozenset({"sentences"}),
+    "group": frozenset(),
+}
 _MAX_TEXTS = 200
 _MAX_TEXT = 100_000
 
@@ -92,14 +101,27 @@ def list_reviews(context: Context, params: Mapping[str, object]) -> Mapping[str,
     return {"reviews": [_entry(row, days) for row in rows]}
 
 
+def _for_pages(step: str, output: bytes) -> object:
+    """The output of one step as the pages need it: `{}` when they only ask if it is finished."""
+
+    if step not in _UNREAD_FIELDS:
+        return {}
+    unread = _UNREAD_FIELDS[step]
+    shape = json.loads(output)
+    if isinstance(shape, list):
+        return [{key: one[key] for key in one if key not in unread} for one in shape]
+    return {key: shape[key] for key in shape if key not in unread}
+
+
 def get_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
-    """One review's stored data, in placeholder form."""
+    """One review's stored data, in placeholder form, with the step outputs that a page reads."""
 
     review_id = need_review_id(params)
     store = context.engine.store
     row = store.load_review(review_id)
     if row is None:
         raise ReviewNotFoundError({"review_id": review_id})
+    finish_saved_changes(context.env, context.engine, row)
     now: datetime = context.env.clock.now()
     days = days_in_force(
         apply_auto_delete_setting(
@@ -111,7 +133,7 @@ def get_review(context: Context, params: Mapping[str, object]) -> Mapping[str, o
     for step in STEP_NAMES:
         record = store.load_latest_derived(review_id, step)
         if record is not None:
-            derived[step] = json.loads(record.output)
+            derived[step] = _for_pages(step, record.output)
     message_state = store.load_message_state(review_id)
     not_covered = store.load_not_covered_read(review_id)
     snapshots = store.load_raw(review_id, RawKind.PLAYBOOK_SNAPSHOT)

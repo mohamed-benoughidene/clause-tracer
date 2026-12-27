@@ -441,7 +441,7 @@ The requests:
 | --- | --- | --- |
 | `hello` | `{"app_version"}` | `{"protocol_version", "app_version", "store"}` where `store` is `"ready"` or `"created"` |
 | `list_reviews` | `{}` | `{"reviews": [one entry for each review]}` |
-| `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review. In a draft, `review.draft` holds `cut_boxes`, `last_fix` and `kept_rows`, which code works out for the two check screens; in any other review it is `null` |
+| `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review. `review.derived` has one key for each finished step: `read` without `glyphs` and `char_map`, `split` without `sentences`, `group` whole, and `{}` for every other step, because no page reads more and the answer must fit in one line (27 Dec 2026). In a draft, `review.draft` holds `cut_boxes`, `last_fix` and `kept_rows`, which code works out for the two check screens; in any other review it is `null`. A Draft whose saved changes are newer than its privacy list, which is so after a crash, gets its steps run first, so the list shown is the list that is used (Spec 4.2) |
 | `get_review_view` | `{"review_id"}` | `{"view": {...}}`, the labels, groups, counts (also `read_first.hidden_count`), law line and other facts the review screen shows. `private_modes` maps each AI step of the sent review that has a call to `on` or `off` (stage 12d); rewrites are not in it |
 | `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
 | `create_draft` | `{"review_id", "path" or "text", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |

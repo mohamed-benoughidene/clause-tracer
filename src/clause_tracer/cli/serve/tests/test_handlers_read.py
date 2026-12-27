@@ -2,10 +2,11 @@
 
 import dataclasses
 import io
+import json
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 
@@ -14,9 +15,10 @@ from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.events_out import has_money_key
+from clause_tracer.cli.serve.handlers_draft import create_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
 from clause_tracer.cli.serve.session import Context, Session
-from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
+from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, MAX_LINE_BYTES, Fault, encode_line
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.cli.tests.steps_for_tests import NOW, make_row
@@ -27,6 +29,9 @@ from clause_tracer.core import (
     days_in_force,
     due_at,
 )
+from clause_tracer.ingest.limits import MAX_WORDS
+
+SAMPLE_PDF = Path(__file__).resolve().parents[3] / "ingest" / "samples" / "developer-agreement.pdf"
 
 
 @contextmanager
@@ -110,6 +115,53 @@ def test_get_review_of_a_ready_review_has_every_step(tmp_path: Path) -> None:
         "text",
         "types",
     }
+
+
+def test_get_review_sends_only_what_the_pages_read(tmp_path: Path) -> None:
+    env, review_id = run_sample(tmp_path)
+    with _context(env) as context:
+        store = context.engine.store
+        stored = {
+            step: json.loads(record.output)
+            for step in ("read", "split", "group")
+            if (record := store.load_latest_derived(review_id, step)) is not None
+        }
+        review = cast(
+            "dict[str, Any]", get_review(context, {"review_id": str(review_id)})["review"]
+        )
+
+    derived = review["derived"]
+    for name in ("glyphs", "char_map"):
+        assert name in stored["read"], "the stored shape changed"
+        del stored["read"][name]
+    for clause in stored["split"]:
+        del clause["sentences"]
+    assert {step: derived[step] for step in stored} == stored
+    # A page reads of the other steps only that they are finished.
+    assert all(output == {} for step, output in derived.items() if step not in stored)
+
+
+@pytest.mark.parametrize("kind", ["sample pdf", "near the word limit"])
+def test_get_review_of_a_large_file_fits_one_message(tmp_path: Path, kind: str) -> None:
+    """ux-copy 4.3: a file of up to 50,000 words is read, so its answer must fit (S12D-M4-T7)."""
+    path = SAMPLE_PDF
+    if kind == "near the word limit":
+        clause = "The parties will keep a “written record” of each meeting about the Services."
+        lines = [
+            f"{section}.{part} {clause} {clause}"
+            for section in range(1, 219)
+            for part in range(1, 9)
+        ]
+        path = tmp_path / "long.txt"
+        path.write_text("\n".join(lines), encoding="utf-8")
+        assert 45_000 < len(path.read_text(encoding="utf-8").split()) <= MAX_WORDS
+    review_id = "a" * 32
+    with _engine_context(tmp_path) as context:
+        create_draft(context, {"review_id": review_id, "path": str(path)})
+        result = get_review(context, {"review_id": review_id})
+
+    line = encode_line({"type": "response", "id": "r1", "result": result})
+    assert len(line) < MAX_LINE_BYTES
 
 
 def test_get_review_has_no_money_key_and_no_record(tmp_path: Path) -> None:

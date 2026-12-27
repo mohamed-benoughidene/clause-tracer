@@ -2,6 +2,7 @@
 
 import dataclasses
 import io
+import json
 import shutil
 import uuid
 from collections.abc import Iterator
@@ -11,11 +12,13 @@ from typing import Any
 
 import pytest
 
+from clause_tracer.cli.commands import prepare_send
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.refusals import CommandRefused
+from clause_tracer.cli.serve import handlers_draft
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
-from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
+from clause_tracer.cli.serve.handlers_draft import _row, create_draft, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
@@ -340,25 +343,25 @@ def test_privacy_change_adds_an_item(tmp_path: Path) -> None:
     assert saved
 
 
-def test_confirm_then_a_change_makes_confirm_stale_on_the_next_confirm(tmp_path: Path) -> None:
-    with _context(tmp_path, line="payment") as context:
+def test_a_list_that_changed_after_a_confirm_is_confirmed_again(tmp_path: Path) -> None:
+    """The user saw the changed list, so Start works (owner, 27 Dec 2026). It was refused before."""
+    with _context(tmp_path) as context:
         review_id = _new_id()
         create_draft(
             context,
             {"review_id": review_id, "path": str(_file(tmp_path)), "parties": _parties()},
         )
         update_draft(context, {"review_id": review_id, "confirm": True})
-        update_draft(
-            context,
-            {
-                "review_id": review_id,
-                "privacy_changes": [{"action": "add", "kind": "person"}],
-            },
+        add = {"action": "add", "kind": "company", "text": "payment"}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [add]})
+        update_draft(context, {"review_id": review_id, "confirm": True})
+        first, second = context.engine.store.load_raw(
+            ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS
         )
-        with pytest.raises(CommandRefused) as raised:
-            update_draft(context, {"review_id": review_id, "confirm": True})
+        group = _group(context, review_id)
 
-    assert raised.value.key == "confirm_stale"
+    assert first.payload != second.payload
+    assert json.loads(second.payload) == group
 
 
 def test_update_of_a_ready_review_is_not_a_draft(tmp_path: Path) -> None:
@@ -526,6 +529,105 @@ def test_a_kept_row_stays_listed_until_it_is_ticked_again(tmp_path: Path) -> Non
 
     assert [one["kind"] for one in kept] == ["company"]
     assert after == []
+
+
+def _killed_after_the_save(
+    context: Context, monkeypatch: pytest.MonkeyPatch, change: dict[str, object]
+) -> None:
+    """The change is saved, and the app dies before the Draft steps run on it."""
+
+    def die(*args: object) -> None:
+        raise SystemExit
+
+    with monkeypatch.context() as patch, pytest.raises(SystemExit):
+        patch.setattr(handlers_draft, "_run_draft", die)
+        update_draft(context, change)
+
+
+def _group(context: Context, review_id: str) -> Any:
+    record = context.engine.store.load_latest_derived(ReviewId(review_id), "group")
+    assert record is not None
+    return json.loads(record.output)
+
+
+def test_a_draft_that_is_opened_after_a_crash_shows_the_saved_untick(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Spec 4.2: the list that the user sees is the list that is used (S12D-M4-T7)."""
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "parties": _parties()})
+        add = {"action": "add", "kind": "company", "text": "payment"}
+        update_draft(context, {"review_id": review_id, "privacy_changes": [add]})
+        before = _group(context, review_id)
+        row = next(n for n, one in enumerate(before, start=1) if one["kind"] == "company")
+        keep = {"action": "keep", "rows": [row]}
+        _killed_after_the_save(
+            context, monkeypatch, {"review_id": review_id, "privacy_changes": [keep]}
+        )
+        review: Any = get_review(context, {"review_id": review_id})["review"]
+        shown = review["derived"]["group"]
+        update_draft(context, {"review_id": review_id, "confirm": True})
+        (confirmed,) = context.engine.store.load_raw(
+            ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS
+        )
+
+    assert [one["kind"] for one in review["draft"]["kept_rows"]] == ["company"]
+    assert len(shown) == len(before) - 1
+    assert json.loads(confirmed.payload) == shown
+
+
+def test_a_list_that_was_not_shown_is_not_confirmed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "parties": _parties()})
+        add = {"action": "add", "kind": "company", "text": "payment"}
+        _killed_after_the_save(
+            context, monkeypatch, {"review_id": review_id, "privacy_changes": [add]}
+        )
+        with pytest.raises(CommandRefused) as raised:
+            update_draft(context, {"review_id": review_id, "confirm": True})
+        store = context.engine.store
+        first = store.load_raw(ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS)
+        # The page now draws the list again, and the user confirms what it shows.
+        update_draft(context, {"review_id": review_id, "confirm": True})
+        second = store.load_raw(ReviewId(review_id), RawKind.CONFIRMED_PLACEHOLDERS)
+
+    assert raised.value.key == "confirm_stale"
+    assert first == ()
+    assert len(second) == 1
+
+
+def test_a_playbook_chosen_after_a_refused_start_is_used(tmp_path: Path) -> None:
+    """Spec 6.3: the snapshot is taken at the Start that runs the review."""
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "parties": _parties(), "confirm": True})
+        store = context.engine.store
+        # What Start does before it finds that no key is saved.
+        prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
+        store.save_playbook(make_playbook("playbook-2", name="Second"))
+        update_draft(context, {"review_id": review_id, "playbook_id": "playbook-2"})
+        for _ in range(2):
+            prepare_send(context.env, context.engine, _row(context.engine, ReviewId(review_id)))
+        snapshots = store.load_raw(ReviewId(review_id), RawKind.PLAYBOOK_SNAPSHOT)
+
+    # The first one stays (Constitution D1), and an unchanged playbook adds none.
+    assert [json.loads(one.payload)["id"] for one in snapshots] == [STARTER_ID, "playbook-2"]
+
+
+def test_a_draft_with_a_missing_playbook_still_opens(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        store = context.engine.store
+        monkeypatch.setattr(store, "load_playbook", lambda playbook_id: None)
+        review: Any = get_review(context, {"review_id": review_id})["review"]
+
+    assert review["row"]["status"] == ReviewStatus.DRAFT.value
 
 
 def test_a_checked_review_has_no_draft_part(tmp_path: Path) -> None:
