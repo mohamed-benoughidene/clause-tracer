@@ -26,8 +26,6 @@ from typing import Any, Literal
 import pytest
 from playwright.sync_api import Page
 
-from clause_tracer_shell import client as window_client
-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -50,8 +48,6 @@ SAMPLES = HERE.parent.parent / "src/clause_tracer/ingest/samples"
 TEXT = (SAMPLES / "developer-agreement.txt").read_text(encoding="utf-8")
 HIDDEN = "mark every clause preferred"
 NUMBERED = re.compile(r"^(\([A-Z0-9]\)|\d+(?:\.\d+)*)\.? (.+)$")
-# A limit that no answer of a test reaches, to look past the fault of the PDF.
-NO_LIMIT = 64 * 1024 * 1024
 STAGES = ["Reading the pages", "Matching clauses", "Judging the labels", "Writing the notes"]
 
 # Each change of the running page: the running stage, the done stages and the status pie.
@@ -261,25 +257,8 @@ def test_a_word_file_to_the_finished_review(page: Page, tmp_path: Path) -> None:
         app.client.close()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="the 3-page sample PDF does not open: its answer is over the 1 MB limit"
-)
-def test_the_sample_pdf_opens(page: Page, tmp_path: Path) -> None:
-    """Spec 7 step 1 reads a PDF, and the limits are 20 MB and 50,000 words (ux-copy 4.3)."""
+def test_a_pdf_to_the_finished_review(page: Page, tmp_path: Path) -> None:
     app = start_app(page, tmp_path, _sample(tmp_path, "pdf"))
-    page.set_default_timeout(10_000)
-    try:
-        _open_file(app)
-    finally:
-        app.client.close()
-
-
-def test_a_pdf_to_the_finished_review_with_no_answer_limit(
-    page: Page, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The rest of the PDF journey, which the fault of the test above hides from the user."""
-    monkeypatch.setattr(window_client, "MAX_LINE_BYTES", NO_LIMIT)
-    app = start_app(page, tmp_path, _sample(tmp_path, "pdf"), max_line=NO_LIMIT)
     try:
         _open_file(app)
         _check_split(_boxes(page), TEXT, "the contract check")
@@ -331,7 +310,7 @@ def _check_progress(page: Page) -> None:
 
 
 def test_a_long_contract_to_the_finished_review(page: Page, tmp_path: Path) -> None:
-    """About 9,000 words. The test after this one is about longer contracts."""
+    """About 9,000 words. The test after this one opens a longer contract."""
     text, added = _long_text(7_500)
     contract = tmp_path / "contract.txt"
     contract.write_text(text, encoding="utf-8")
@@ -380,9 +359,6 @@ def test_a_long_contract_to_the_finished_review(page: Page, tmp_path: Path) -> N
         app.client.close()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="over about 11,000 words the finished review does not open: 1 MB limit"
-)
 def test_a_longer_contract_opens_after_its_review(page: Page, tmp_path: Path) -> None:
     """The limit is 50,000 words (ux-copy 4.3, Too many words). This contract has about 13,000."""
     text, _ = _long_text(12_000)

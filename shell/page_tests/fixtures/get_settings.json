@@ -1,4 +1,5 @@
 {
+  "has_key": false,
   "settings": {
     "auto_delete_days": 30,
     "data_dir": "DATA",

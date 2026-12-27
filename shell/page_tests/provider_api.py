@@ -180,13 +180,8 @@ def start_app(
     tmp_path: Path,
     contract: Path | None = None,
     names: tuple[str, ...] = FOUND_NAMES,
-    max_line: int | None = None,
 ) -> App:
-    """Start the app on a new folder. With no contract, it is the text sample of Spec 14.5.
-
-    `max_line` lifts the app's limit for one engine answer, to look past the fault of a PDF
-    whose answer is too large. The window side of it is lifted by the test.
-    """
+    """Start the app on a new folder. With no contract, it is the text sample of Spec 14.5."""
     shutil.copytree(PAGES, tmp_path / "pages")
     if contract is None:
         contract = tmp_path / "contract.txt"
@@ -196,7 +191,6 @@ def start_app(
     _write_settings(folder, saved_replies=True)
     (folder / PLANTED_NAMES).write_text(json.dumps(list(names)), encoding="utf-8")
     provider = Provider(folder)
-    provider.set(max_line=max_line)
     provider.recover()
     return _run_app(page, tmp_path, contract, provider)
 
