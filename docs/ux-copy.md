@@ -240,6 +240,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Section 3 | Which party in this contract is the [side]? · One card, one block for each party: a radio, the party as the contract names it, a tag, Name, Address · Picked last time · [Add a missing party] |
 | Party details | Filled in from the contract's opening lines. Every copy of them is replaced before anything is sent. |
 | Party fields | Tag: Your party · Other side · fields: Name · Address (each block has both) |
+| When the party words show (owner, 27 Dec 2026) | No party is picked at the start, the tags wait for the pick, and Continue is off until the user picks one. The first sentence of Party details shows only when the app filled in every name on the page; the second always shows. A block with a name from the contract shows the name and the role, such as Karim Benali (“the Developer”); otherwise it shows Your name, Their name or Party 3 |
 | Add party dialog | Add a party · Use the name exactly as the contract writes it. · Party name · Address · Cancel / Add party · toast: Party added |
 | Footer | Saved as a draft · [Continue] |
 

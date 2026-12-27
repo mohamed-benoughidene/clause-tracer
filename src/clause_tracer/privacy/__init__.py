@@ -20,6 +20,7 @@ from clause_tracer.privacy.known_names import (
     replace_known_names,
     without_words_the_contract_sends,
 )
+from clause_tracer.privacy.opening import OpeningParty, find_opening_parties
 from clause_tracer.privacy.placeholder import (
     anonymise,
     map_to_original,
@@ -37,12 +38,14 @@ from clause_tracer.privacy.sample_input import (
 __all__: list[str] = [
     "NameReplacement",
     "NamesReplaced",
+    "OpeningParty",
     "PrivacyInput",
     "anonymise",
     "contract_still_has",
     "apply_corrections",
     "dump_privacy_fixture",
     "find_doubts",
+    "find_opening_parties",
     "find_personal_data",
     "find_typed",
     "governing_law_places",

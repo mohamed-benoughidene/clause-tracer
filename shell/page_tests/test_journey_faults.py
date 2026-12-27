@@ -340,6 +340,7 @@ def test_the_playbook_can_change_after_a_start_with_no_key(
             page.select_option("#playbook", label="My playbook")
             page.fill("#party-name-0", str(PARTIES[0]["name"]))
             page.fill("#party-name-1", str(PARTIES[1]["name"]))
+            page.check(".party-option input >> nth=0")
             page.click('[data-act="continue"]:visible')
             page.wait_for_url("**/contract-check.html?review=*")
             page.goto(app.url("privacy-check.html") + f"?review={review_id}")

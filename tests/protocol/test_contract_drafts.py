@@ -130,7 +130,28 @@ def test_a_draft_carries_what_the_check_screens_need(launcher: Launcher, tmp_pat
         _create(running, review_id, _file(tmp_path))
         running.send(_request("r2", "get_review", {"review_id": review_id}))
         response, _ = running.read_until_response("r2")
-        help_: object = response["result"]["review"]["draft"]  # type: ignore[index]
+        help_: dict[str, object] = response["result"]["review"]["draft"]  # type: ignore[index]
+        assert help_.pop("parties") == {
+            "source": "contract",
+            "parties": [
+                {
+                    "name": "Brightline Studio Ltd",
+                    "address": "14 Harbour Street, Leeds LS1 4AB",
+                    "yours": False,
+                    "role": "the Agency",
+                    "name_found": True,
+                    "address_found": True,
+                },
+                {
+                    "name": "Karim Benali",
+                    "address": "27 Rue Didouche Mourad, Algiers 16000, Algeria",
+                    "yours": False,
+                    "role": "the Developer",
+                    "name_found": True,
+                    "address_found": True,
+                },
+            ],
+        }
         assert help_ == {"cut_boxes": [], "last_fix": None, "kept_rows": []}
     finally:
         running.stop()

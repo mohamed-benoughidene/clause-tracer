@@ -97,6 +97,8 @@ def test_no_file_state_blocks_continue(page: Page, fake: Any) -> None:
 def test_loaded_file_unblocks_continue(page: Page, fake: Any) -> None:
     _open(page, fake, _table())
     _load_file(page)
+    page.wait_for_selector("#file-panel:not([hidden])")
+    page.check(".party-option input >> nth=0")
     page.wait_for_selector('[data-act="continue"]:visible')
 
     assert page.locator("footer button[disabled]").is_hidden()
@@ -167,6 +169,8 @@ def test_other_warnings_show_no_state(page: Page, fake: Any) -> None:
     warning = {"code": "word_notes", "page": 1}
     _open(page, fake, _table(review=_review([warning])))
     _load_file(page)
+    page.wait_for_selector("#file-panel:not([hidden])")
+    page.check(".party-option input >> nth=0")
     page.wait_for_selector('[data-act="continue"]:visible')
 
     for name in ("mixed", "copy-off", "not-english", "tracked-changes"):
@@ -201,6 +205,7 @@ def test_paste_continue_then_continue_confirms_the_draft(
 
     review_id = _calls(page, "create_draft")[0]["params"]["review_id"]
     assert len(_calls(page, "create_draft")) == 1
+    page.check(".party-option input >> nth=0")
     page.click('[data-act="continue"]')
     # The page leaves only after update_draft succeeds, so the call log is gone by then.
     page.wait_for_url("**/contract-check.html?review=" + review_id)
@@ -309,6 +314,8 @@ def test_copy_a_starter_link_opens_the_starter_preview(page: Page, fake: Any) ->
 def test_copy_a_starter_link_keeps_the_draft_once_a_file_is_loaded(page: Page, fake: Any) -> None:
     _open(page, fake, _table())
     _load_file(page)
+    page.wait_for_selector("#file-panel:not([hidden])")
+    page.check(".party-option input >> nth=0")
     page.wait_for_selector('[data-act="continue"]:visible')
 
     review_id = _calls(page, "create_draft")[0]["params"]["review_id"]
@@ -332,6 +339,8 @@ def test_returned_copy_is_picked_and_sent_on_continue(
         + "&playbook="
         + str(COPY_OF_STARTER["id"])
     )
+    page.wait_for_selector("#file-panel:not([hidden])")
+    page.check(".party-option input >> nth=0")
     page.wait_for_selector('[data-act="continue"]:visible')
 
     assert page.locator("#playbook").input_value() == COPY_OF_STARTER["id"]

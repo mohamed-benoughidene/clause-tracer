@@ -90,13 +90,14 @@ def _open_file(app: App, parties: tuple[dict[str, Any], ...] = PARTIES) -> None:
     page.click('a[href="new-review.html"]')
     page.wait_for_url("**/new-review.html")
     page.click('.dropzone [data-act="pick-file"]')
-    page.wait_for_selector('[data-act="continue"]:visible, .notice.block:visible')
+    page.wait_for_selector("#file-panel:not([hidden])")
     assert app.contract.name in page.inner_text("main"), "the file card names the file"
     yours = next(one for one in parties if one["yours"])
     theirs = next(one for one in parties if not one["yours"])
     for place, party in enumerate((yours, theirs)):
         page.fill(f"#party-name-{place}", party["name"])
         page.fill(f"#party-address-{place}", party["address"])
+    page.check(".party-option input >> nth=0")
     page.click('[data-act="continue"]')
     page.wait_for_url("**/contract-check.html?review=*")
     page.wait_for_selector("#clause-list li.box")
@@ -437,9 +438,6 @@ def test_accented_names_to_the_finished_review(
         app.client.close()
 
 
-@pytest.mark.xfail(
-    strict=True, reason="the party fields are empty, but the page says that they are filled in"
-)
 def test_the_parties_are_filled_in_from_the_contract(page: Page, tmp_path: Path) -> None:
     """Spec 3 step 5 and ux-copy 4.3: "Filled in from the contract's opening lines."."""
     app = start_app(page, tmp_path)
@@ -447,10 +445,18 @@ def test_the_parties_are_filled_in_from_the_contract(page: Page, tmp_path: Path)
         app.client.call("set_key", {"key": KEY})
         page.goto(app.url("new-review.html"))
         page.click('.dropzone [data-act="pick-file"]')
-        page.wait_for_selector('[data-act="continue"]:visible')
-        page.wait_for_timeout(500)
+        page.wait_for_selector("#party-filled:visible")
         assert "Filled in from the contract's opening lines." in page.inner_text("main")
         names = {page.input_value(f"#party-name-{place}") for place in (0, 1)}
         assert names == {"Karim Benali", "Brightline Studio Ltd"}
+
+        # Back from the contract check, the card holds what the user gave, with the pick.
+        page.check('.party-option:has-text("Karim Benali") input')
+        page.click('[data-act="continue"]')
+        page.wait_for_url("**/contract-check.html?review=*")
+        page.goto(app.url("new-review.html") + "?review=" + _review_id(page))
+        page.wait_for_selector("#party-filled:visible")
+        assert names == {page.input_value(f"#party-name-{place}") for place in (0, 1)}
+        assert page.is_checked('.party-option:has-text("Karim Benali") input')
     finally:
         app.client.close()

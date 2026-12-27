@@ -38,6 +38,7 @@ from clause_tracer.core import (
     UnreadableFileError,
 )
 from clause_tracer.core.tests.shapes_for_tests import make_playbook
+from clause_tracer.ingest.tests.builders import word
 
 
 @contextmanager
@@ -685,3 +686,67 @@ def test_a_checked_review_has_no_draft_part(tmp_path: Path) -> None:
         review: Any = get_review(context, {"review_id": str(review_id)})["review"]
 
     assert review["draft"] is None
+
+
+def _party_card(context: Context, review_id: str) -> Any:
+    review: Any = get_review(context, {"review_id": review_id})["review"]
+    return review["draft"]["parties"]
+
+
+@pytest.mark.parametrize("suffix", ["txt", "docx", "pdf"])
+def test_the_party_card_holds_the_parties_of_the_opening_lines(tmp_path: Path, suffix: str) -> None:
+    """Spec 3 step 5. The names and addresses are those of Spec 14.5."""
+    contract = SAMPLE_CONTRACT.with_suffix("." + suffix)
+    with _context(tmp_path) as context:
+        review_id = _new_id()
+        create_draft(context, {"review_id": review_id, "path": str(contract)})
+        card = _party_card(context, review_id)
+
+    assert card["source"] == "contract"
+    assert [(one["name"], one["address"], one["role"]) for one in card["parties"]] == [
+        ("Brightline Studio Ltd", "14 Harbour Street, Leeds LS1 4AB", "the Agency"),
+        ("Karim Benali", "27 Rue Didouche Mourad, Algiers 16000, Algeria", "the Developer"),
+    ]
+    assert not any(one["yours"] for one in card["parties"])
+    assert all(one["name_found"] and one["address_found"] for one in card["parties"])
+
+
+def test_the_party_card_holds_the_saved_parties_with_the_pick(tmp_path: Path) -> None:
+    given = [
+        {"name": "Zebulon Quillfeather", "address": "1 Sample Street", "yours": True},
+        {"name": "Brightline Studio Ltd", "address": "2 Sample Street", "yours": False},
+    ]
+    with _context(tmp_path) as context:
+        review_id = _draft(context, tmp_path)
+        update_draft(context, {"review_id": review_id, "parties": given})
+        card = _party_card(context, review_id)
+
+    typed, found = card["parties"]
+    assert card["source"] == "saved"
+    assert {key: typed[key] for key in given[0]} == given[0]
+    assert (typed["role"], typed["name_found"], typed["address_found"]) == (None, False, False)
+    assert {key: found[key] for key in given[1]} == given[1]
+    assert (found["role"], found["name_found"], found["address_found"]) == (
+        "the Agency",
+        True,
+        False,
+    )
+
+
+def test_a_party_planted_in_a_hidden_run_is_not_on_the_card(tmp_path: Path) -> None:
+    contract = tmp_path / "contract.docx"
+    planted = '(3) Planted Holdings Ltd of 1 Trap Street, Leeds ("the Payee").'
+    lines = SAMPLE_CONTRACT.read_text(encoding="utf-8").splitlines()
+    after_the_parties = next(at for at, line in enumerate(lines) if line == "Background")
+    body = [word.p(word.r(line)) for line in lines]
+    body.insert(after_the_parties, word.p(word.r(planted, hidden=True)))
+    contract.write_bytes(word.build_docx("".join(body)))
+    with _context(tmp_path) as context:
+        review_id = _new_id()
+        create_draft(context, {"review_id": review_id, "path": str(contract)})
+        review: Any = get_review(context, {"review_id": review_id})["review"]
+        text = review["derived"]["read"]["text"]
+        card = _party_card(context, review_id)
+
+    assert "Planted Holdings Ltd" in text, "the reader keeps hidden text and marks it"
+    assert [one["name"] for one in card["parties"]] == ["Brightline Studio Ltd", "Karim Benali"]

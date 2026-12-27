@@ -32,6 +32,8 @@
     if (!pasteMode) names.push(...state.warnings);
     if (pasteMode && !pasteBox().value.trim()) names.push("paste-empty");
     names.push(...state.playbook);
+    // Pasted text is only read by Continue, so the parties are not known before it.
+    if (!pasteMode && !partyRows.some(party => party.yours)) names.push("no-party-picked");
     CT_LIVE.setStates(names);
     document.getElementById("paste-panel").hidden = !pasteMode;
     document.querySelector(".dropzone").hidden = pasteMode;
@@ -89,6 +91,7 @@
       file_name: (state.row && state.row.name) || "",
       file_line: fileLine(read),
     });
+    fillParties(one.draft);
   }
 
   function stateForError(code, context) {
@@ -119,15 +122,20 @@
 
   // Returns true when the draft was made, false when it ended in an error state.
   async function makeDraft(source) {
-    state.reviewId = makeReviewId();
-    const params = Object.assign({ review_id: state.reviewId }, source);
+    const reviewId = makeReviewId();
+    state.reviewId = reviewId;
+    clearFilled();
+    const params = Object.assign({ review_id: reviewId }, source);
     if (state.chosen) params.playbook_id = state.chosen;
     try {
       await CT_BRIDGE.call("create_draft", params);
-      const review = await CT_BRIDGE.call("get_review", { review_id: state.reviewId });
+      const review = await CT_BRIDGE.call("get_review", { review_id: reviewId });
+      // Another contract was loaded while this one was read.
+      if (state.reviewId !== reviewId) return false;
       applyDraft(review);
       return true;
     } catch (error) {
+      if (state.reviewId !== reviewId) return false;
       applyError(error.code, error.context || {});
       return false;
     }
@@ -173,63 +181,162 @@
     return input;
   }
 
-  function syncPartyValues() {
-    for (const party of partyRows) {
-      if (party.nameInput) party.name = party.nameInput.value;
-      if (party.addressInput) party.address = party.addressInput.value;
-    }
+  // One block for each party. `filledName` and `filledAddress` are the values that the app read in
+  // the contract and put in the fields. A field that holds anything else was typed by the user, and
+  // typed text stays. `foundName` and `role` are how the contract names the party.
+  function newParty(name, address) {
+    const unread = { filledName: "", filledAddress: "", foundName: "", role: "" };
+    return Object.assign({ name: name, address: address, yours: false }, unread);
   }
 
-  function renderParties() {
-    syncPartyValues();
-    const list = document.getElementById("party-list");
-    list.textContent = "";
+  function valueOf(input) {
+    return input.value.trim();
+  }
+
+  function isEmpty(party) {
+    return valueOf(party.nameInput) === "" && valueOf(party.addressInput) === "";
+  }
+
+  function hasFilledName(party) {
+    return party.filledName !== "" && valueOf(party.nameInput) === party.filledName;
+  }
+
+  function hasFilledAddress(party) {
+    return party.filledAddress !== "" && valueOf(party.addressInput) === party.filledAddress;
+  }
+
+  // The party as the contract names it, or the general words when the app does not know the name.
+  function partyLabel(party, index) {
+    if (party.foundName !== "" && valueOf(party.nameInput) === party.foundName) {
+      return party.foundName + (party.role ? " (\u201c" + party.role + "\u201d)" : "");
+    }
+    return index === 0 ? "Your name" : index === 1 ? "Their name" : "Party " + (index + 1);
+  }
+
+  // The labels, the tags and the line about the filled fields.
+  function showParties() {
+    const isPicked = partyRows.some(party => party.yours);
     partyRows.forEach(function (party, index) {
-      const block = document.createElement("div");
-      block.className = "party-block";
-      block.setAttribute("role", "group");
-
-      const option = document.createElement("label");
-      option.className = "check party-option";
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.name = "party";
-      radio.checked = party.yours;
-      radio.addEventListener("change", function () {
-        partyRows.forEach(function (one, place) {
-          one.yours = place === index;
-        });
-        list.querySelectorAll(".party-option input").forEach(function (input, place) {
-          input.checked = place === index;
-        });
-        list.querySelectorAll(".party-tag").forEach(function (tag, place) {
-          tag.textContent = place === index ? "Your party" : "Other side";
-        });
-      });
-      const who = document.createElement("span");
-      who.className = "party-who";
-      const label = document.createElement("span");
-      label.textContent =
-        index === 0 ? "Your name" : index === 1 ? "Their name" : "Party " + (index + 1);
-      const tag = document.createElement("span");
-      tag.className = "party-tag";
-      tag.textContent = party.yours ? "Your party" : "Other side";
-      who.append(label, tag);
-      option.append(radio, who);
-
-      const grid = document.createElement("div");
-      grid.className = "party-grid";
-      party.nameInput = field(grid, index, "Name", party.name);
-      party.addressInput = field(grid, index, "Address", party.address || "");
-
-      block.append(option, grid);
-      list.append(block);
+      party.radio.checked = party.yours;
+      party.label.textContent = partyLabel(party, index);
+      party.tag.hidden = !isPicked;
+      party.tag.textContent = party.yours ? "Your party" : "Other side";
     });
+    document.getElementById("party-filled").hidden = !partyRows.every(hasFilledName);
+  }
+
+  function syncParties() {
+    showParties();
+    sync();
+  }
+
+  function makeBlock(party, index) {
+    const block = document.createElement("div");
+    block.className = "party-block";
+    block.setAttribute("role", "group");
+
+    const option = document.createElement("label");
+    option.className = "check party-option";
+    party.radio = document.createElement("input");
+    party.radio.type = "radio";
+    party.radio.name = "party";
+    party.radio.addEventListener("change", function () {
+      for (const one of partyRows) one.yours = one === party;
+      syncParties();
+    });
+    const who = document.createElement("span");
+    who.className = "party-who";
+    party.label = document.createElement("span");
+    party.label.id = "party-label-" + index;
+    block.setAttribute("aria-labelledby", party.label.id);
+    party.tag = document.createElement("span");
+    party.tag.className = "party-tag";
+    who.append(party.label, party.tag);
+    option.append(party.radio, who);
+
+    const grid = document.createElement("div");
+    grid.className = "party-grid";
+    party.nameInput = field(grid, index, "Name", party.name);
+    party.addressInput = field(grid, index, "Address", party.address || "");
+    party.nameInput.addEventListener("input", syncParties);
+
+    block.append(option, grid);
+    document.getElementById("party-list").append(block);
   }
 
   function addParty(name, address) {
-    partyRows.push({ name: name, address: address, yours: false });
-    renderParties();
+    const party = newParty(name, address);
+    partyRows.push(party);
+    makeBlock(party, partyRows.length - 1);
+    syncParties();
+    return party;
+  }
+
+  // Another contract: the values that the app read in the last one go, and typed text stays.
+  function clearFilled() {
+    for (const party of partyRows) {
+      if (hasFilledName(party)) {
+        party.nameInput.value = "";
+        // The pick was for that name, so it goes with it.
+        party.yours = false;
+      }
+      if (hasFilledAddress(party)) party.addressInput.value = "";
+      Object.assign(party, { filledName: "", filledAddress: "", foundName: "", role: "" });
+    }
+    const kept = partyRows.filter((party, index) => index < 2 || !isEmpty(party));
+    if (kept.length < partyRows.length) {
+      for (const party of kept) {
+        party.name = party.nameInput.value;
+        party.address = party.addressInput.value;
+      }
+      document.getElementById("party-list").textContent = "";
+      partyRows.splice(0, partyRows.length, ...kept);
+      partyRows.forEach(makeBlock);
+    }
+    syncParties();
+  }
+
+  // Put one party of the engine in a block. A field with typed text is not touched.
+  function fillBlock(party, one) {
+    const address = one.address || "";
+    if (valueOf(party.nameInput) === "") {
+      party.nameInput.value = one.name;
+      // An empty block had no party, so a pick made on it says nothing about this name.
+      party.yours = false;
+      party.filledName = one.name_found ? one.name : "";
+    }
+    if (valueOf(party.addressInput) === "") {
+      party.addressInput.value = address;
+      party.filledAddress = one.address_found ? address : "";
+    }
+    party.foundName = one.name_found ? one.name : "";
+    party.role = one.role || "";
+  }
+
+  // The saved parties of the draft, or those of the opening lines when none is saved.
+  function fillParties(draft) {
+    const given = (draft && draft.parties) || { source: "contract", parties: [] };
+    const free = partyRows.slice();
+    const waiting = [];
+    // A name that the user typed already keeps its block.
+    for (const one of given.parties) {
+      const same = free.findIndex(party => valueOf(party.nameInput) === one.name);
+      if (same < 0) {
+        waiting.push([one, null]);
+      } else {
+        waiting.push([one, free.splice(same, 1)[0]]);
+      }
+    }
+    const empty = free.filter(isEmpty);
+    const hadPick = partyRows.some(party => party.yours && !isEmpty(party));
+    for (const [one, typed] of waiting) {
+      const party = typed || empty.shift() || addParty("", "");
+      fillBlock(party, one);
+      if (one.yours && !hadPick) {
+        for (const other of partyRows) other.yours = other === party;
+      }
+    }
+    syncParties();
   }
 
   function parties() {
@@ -344,10 +451,11 @@
   }
 
   function startParties() {
-    partyRows.length = 0;
-    partyRows.push({ name: "", address: "", yours: true });
-    partyRows.push({ name: "", address: "", yours: false });
-    renderParties();
+    for (const index of [0, 1]) {
+      partyRows.push(newParty("", ""));
+      makeBlock(partyRows[index], index);
+    }
+    showParties();
   }
 
   async function main() {
