@@ -29,6 +29,8 @@ from test_review_find import _view  # noqa: E402
 
 FIXTURES = HERE / "fixtures"
 REVIEW_ID = f"{7:032x}"
+# What the engine answers when it saves a decision, a note or a tick.
+SAVED = {"status": "ready_to_check", "checked": 1, "total": 4}
 
 
 def _fixture(name: str) -> Any:
@@ -96,7 +98,11 @@ STARTS: list[Start] = [
     Start(
         "review-ready",
         "review.html",
-        {**_review_table("get_review_ready.json"), "get_review_view": _view()},
+        {
+            **_review_table("get_review_ready.json"),
+            "get_review_view": _view(),
+            **dict.fromkeys(("set_label", "undo_label", "set_note", "mark_read"), SAVED),
+        },
         query=f"review={REVIEW_ID}",
     ),
     Start(

@@ -62,6 +62,8 @@ MAX_STATES = int(os.environ.get("EXPLORE_STATES", "20"))
 ALLOW_NOTHING: dict[str, str] = {
     "current-page-link": "the link goes to the page that is already open",
     "selected-tab": "the control already shows the choice it makes (a tab, a mode, a row)",
+    "empty-key": "the page already says: Paste your key first. It starts with sk-or-.",
+    "same-place": "the link goes to a place that the page already shows",
 }
 
 # The controls found on each page, in the order the explorer records them.
@@ -347,6 +349,10 @@ class Explorer:
             return "current-page-link"
         if control.selected_tab:
             return "selected-tab"
+        if control.act == "save-key":
+            return "empty-key"
+        if control.tag == "a" and control.href.startswith("#"):
+            return "same-place"
         return ""
 
     def _check(self, step: str) -> str:
