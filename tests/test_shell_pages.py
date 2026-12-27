@@ -17,6 +17,7 @@ HEAD_START = (
 SHARED_SCRIPTS = (
     "assets/icons.js",
     "assets/app.js",
+    "js/palette.js",
     "js/bridge.js",
     "js/live.js",
     "js/words.js",
