@@ -154,9 +154,7 @@ class _FakeEvent:
 
 class _FakeMadeWindow:
     def __init__(self) -> None:
-        self.events = SimpleNamespace(
-            loaded=_FakeEvent(), shown=_FakeEvent(), closing=_FakeEvent()
-        )
+        self.events = SimpleNamespace(loaded=_FakeEvent(), shown=_FakeEvent(), closing=_FakeEvent())
 
 
 def test_the_window_lets_the_user_select_text(
