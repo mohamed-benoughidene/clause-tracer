@@ -11,7 +11,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from clause_tracer.cli.names import hide_names
+from clause_tracer.cli.names import hide_names, sent_words
 from clause_tracer.core import (
     Party,
     PiiDetector,
@@ -121,7 +121,7 @@ def gate_text(
     hidden = hide_names(outputs)(text)
     if text.strip() == "":
         return GateClear(text=hidden)
-    contract = _contract_text(outputs)
+    contract = sent_words(outputs)
     new = _new_items(hidden, parties, detector, contract)
     agreed = {item: found.kind for item, found in new if item in confirmed}
     added = _new_tokens(agreed, outputs)
@@ -132,15 +132,6 @@ def gate_text(
     return GateNeedsConfirmation(
         items=tuple(found for _, found in left), texts=tuple(item for item, _ in left)
     )
-
-
-def _contract_text(outputs: Mapping[str, object]) -> str:
-    """The placeholder text of the review: the words that the AI already has."""
-
-    placeholder = outputs["anonymise"]
-    if not isinstance(placeholder, PlaceholderText):
-        raise TypeError("the anonymise step did not return placeholder text")
-    return placeholder.text
 
 
 def _is_known_company_word(item: PiiSuggestion, text: str, contract: str) -> bool:

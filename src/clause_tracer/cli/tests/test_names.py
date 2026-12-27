@@ -8,6 +8,7 @@ from clause_tracer.core import (
     PiiSuggestion,
     PlaceholderEntity,
     PlaceholderKind,
+    SentTextRecord,
     Span,
 )
 from clause_tracer.ingest import read_pasted_text
@@ -27,9 +28,22 @@ def _span_of(text: str, name: str, start_at: int = 0) -> Span:
     return Span(start=start, end=start + len(name))
 
 
-def _outputs(entities: tuple[PlaceholderEntity, ...]) -> dict[str, object]:
-    document = read_pasted_text(CONTRACT)
-    return {"read": document, "anonymise": anonymise(document, entities)}
+def _outputs(
+    entities: tuple[PlaceholderEntity, ...],
+    contract: str = CONTRACT,
+    sent: str | None = None,
+) -> dict[str, object]:
+    """The step outputs of one contract; `sent` stands for a sent text with a part left out."""
+
+    document = read_pasted_text(contract)
+    placeholder = anonymise(document, entities)
+    text = placeholder.text if sent is None else sent
+    record = SentTextRecord(
+        text=text,
+        to_placeholder=tuple(range(len(text))),
+        to_placeholder_end=tuple(range(1, len(text) + 1)),
+    )
+    return {"read": document, "anonymise": placeholder, "sent_text": record}
 
 
 def _agreement_outputs() -> dict[str, object]:
@@ -71,8 +85,7 @@ def test_a_company_short_name_hidden_everywhere_is_still_replaced() -> None:
     entity = PlaceholderEntity(
         id="e1", kind=PlaceholderKind.COMPANY, number=1, spans=(first, second)
     )
-    document = read_pasted_text(contract)
-    outputs: dict[str, object] = {"read": document, "anonymise": anonymise(document, (entity,))}
+    outputs = _outputs((entity,), contract)
     assert hide_names(outputs)("Acme must pay.") == "⟦Company 1⟧ must pay."
 
 
@@ -80,15 +93,13 @@ def test_a_person_with_a_common_word_as_name_is_still_replaced() -> None:
     contract = "Will Smith signs. They will sign too.\n"
     span = _span_of(contract, "Will Smith")
     entity = PlaceholderEntity(id="p1", kind=PlaceholderKind.PERSON, number=1, spans=(span,))
-    document = read_pasted_text(contract)
-    outputs: dict[str, object] = {"read": document, "anonymise": anonymise(document, (entity,))}
+    outputs = _outputs((entity,), contract)
     assert hide_names(outputs)("Will Smith pays.") == "⟦Person 1⟧ pays."
 
 
 def test_a_company_word_the_contract_sends_is_not_asked_about_in_the_gate() -> None:
     contract = "The Agency shall pay the fee.\n"
-    document = read_pasted_text(contract)
-    outputs: dict[str, object] = {"read": document, "anonymise": anonymise(document, ())}
+    outputs = _outputs((), contract)
     text = "The Agency will sign."
     start = text.index("Agency")
     found = PiiSuggestion(
@@ -107,8 +118,7 @@ def test_a_company_word_the_contract_sends_is_not_asked_about_in_the_gate() -> N
 
 def test_a_company_word_the_contract_does_not_send_is_asked_about() -> None:
     contract = "The fee is due.\n"
-    document = read_pasted_text(contract)
-    outputs: dict[str, object] = {"read": document, "anonymise": anonymise(document, ())}
+    outputs = _outputs((), contract)
     text = "The Agency will sign."
     start = text.index("Agency")
     found = PiiSuggestion(
@@ -128,8 +138,7 @@ def test_a_company_word_the_contract_does_not_send_is_asked_about() -> None:
 
 def test_a_person_word_the_contract_sends_is_still_asked_about() -> None:
     contract = "Will shows the terms. The fee is due.\n"
-    document = read_pasted_text(contract)
-    outputs: dict[str, object] = {"read": document, "anonymise": anonymise(document, ())}
+    outputs = _outputs((), contract)
     text = "Will needs to sign."
     found = PiiSuggestion(
         span=Span(start=0, end=len("Will")),
@@ -144,3 +153,15 @@ def test_a_person_word_the_contract_sends_is_still_asked_about() -> None:
     )
     assert isinstance(result, GateNeedsConfirmation)
     assert result.texts == ("Will",)
+
+
+def test_a_company_name_that_stands_only_in_an_unsent_part_stays_hidden() -> None:
+    contract = "Acme Ltd signs.\nAcme Ltd draft, white text.\n"
+    entity = PlaceholderEntity(
+        id="e1",
+        kind=PlaceholderKind.COMPANY,
+        number=1,
+        spans=(_span_of(contract, "Acme Ltd"),),
+    )
+    outputs = _outputs((entity,), contract, sent="⟦Company 1⟧ signs.\n")
+    assert hide_names(outputs)("Acme Ltd pays.") == "⟦Company 1⟧ pays."
