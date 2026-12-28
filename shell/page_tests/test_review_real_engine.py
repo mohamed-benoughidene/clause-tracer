@@ -64,11 +64,12 @@ def test_a_new_name_shows_on_home(page: Page, engine: EngineClient, review_id: s
 def test_a_read_mark_stays_after_a_reload(page: Page, engine: EngineClient, review_id: str) -> None:
     page.goto((PAGES / "review.html").as_uri() + "?review=" + review_id)
     row = page.locator("#read-first li").first
-    row.locator("button.btn-ghost").click()
-    expect(row.locator("button.btn-ghost")).to_be_disabled()
+    row.get_by_role("button").click()
+    page.get_by_role("button", name="Got it").click()
+    expect(row.locator(".tick svg")).to_have_count(1)
 
     page.reload()
-    expect(page.locator("#read-first li").first.locator("button.btn-ghost")).to_be_disabled()
+    expect(page.locator("#read-first li").first.locator(".tick svg")).to_have_count(1)
 
 
 def test_a_typed_suggestion_stays_after_a_reload(
