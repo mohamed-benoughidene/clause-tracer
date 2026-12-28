@@ -106,6 +106,14 @@ def test_new_settings_are_read(folders: Path) -> None:
     assert load_settings(path) == expected
 
 
+def test_a_file_without_the_welcome_mark_is_read(folders: Path) -> None:
+    path = folders / SETTINGS_FILE_NAME
+    _write(path, {"theme": "dark"})
+    assert load_settings(path).welcome_done is False
+    _write(path, {"welcome_done": True})
+    assert load_settings(path).welcome_done is True
+
+
 def test_theme_not_offered_is_refused(folders: Path) -> None:
     path = folders / SETTINGS_FILE_NAME
     _write(path, {"theme": "blue"})
@@ -258,6 +266,7 @@ def test_save_then_load_returns_an_equal_settings(folders: Path) -> None:
         theme="dark",
         text_size=150,
         notify_when_done=False,
+        welcome_done=True,
         step_models=(("extract", "m1"), ("match", "m2")),
     )
     save_settings(path, settings)
@@ -282,6 +291,7 @@ def test_save_writes_every_key_sorted(folders: Path) -> None:
         "theme",
         "text_size",
         "notify_when_done",
+        "welcome_done",
     }
 
 

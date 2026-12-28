@@ -75,6 +75,7 @@ class _SettingsFile(BaseModel):
     theme: Literal["system", "light", "dark"] = "system"
     text_size: Literal[100, 125, 150, 200] = 100
     notify_when_done: bool = True
+    welcome_done: bool = False
 
 
 def load_settings(path: Path) -> Settings:
@@ -100,6 +101,7 @@ def _settings_from_file(file: _SettingsFile) -> Settings:
         theme=file.theme,
         text_size=file.text_size,
         notify_when_done=file.notify_when_done,
+        welcome_done=file.welcome_done,
     )
 
 
@@ -115,6 +117,7 @@ def _file_from_settings(settings: Settings) -> dict[str, object]:
         "theme": settings.theme,
         "text_size": settings.text_size,
         "notify_when_done": settings.notify_when_done,
+        "welcome_done": settings.welcome_done,
     }
 
 

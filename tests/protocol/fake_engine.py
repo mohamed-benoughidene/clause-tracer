@@ -61,6 +61,7 @@ class FakeEngine:
             "theme": "system",
             "text_size": 100,
             "notify_when_done": True,
+            "welcome_done": False,
         }
         self._not_covered = 1
         self._next_ask = 1
@@ -667,7 +668,9 @@ class FakeEngine:
                 if unknown:
                     self._fail(message.id, {"code": -32602, "context": {"field": unknown[0]}})
                     continue
-                applies_now = {"theme", "text_size", "notify_when_done", "private_mode_default"}
+                applies_now = {"theme", "text_size", "notify_when_done", "private_mode_default"} | {
+                    "welcome_done"
+                }
                 self._settings.update(message.params)
                 self._write(
                     {

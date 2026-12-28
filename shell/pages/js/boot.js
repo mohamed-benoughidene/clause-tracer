@@ -120,6 +120,17 @@
     }
   }
 
+  // The welcome is for the first launch only (Spec 3). A stored review covers an update from a
+  // version that did not keep the mark `welcome_done`.
+  async function isFirstLaunch() {
+    const key = await CT_BRIDGE.call("check_key");
+    if (key && key.has_key) return false;
+    const answer = await CT_BRIDGE.call("get_settings");
+    if (answer && answer.settings && answer.settings.welcome_done) return false;
+    const stored = await CT_BRIDGE.call("list_reviews");
+    return !(stored && stored.reviews && stored.reviews.length > 0);
+  }
+
   async function main() {
     await CT_BRIDGE.ready();
     // The engine may ask for a passphrase before it is ready, so listen from the first event.
@@ -127,8 +138,7 @@
     if (!(await watchStart())) return;
     await CT_BRIDGE.applySettings();
     try {
-      const key = await CT_BRIDGE.call("check_key");
-      window.location.href = key && key.has_key ? "home.html" : "index.html";
+      window.location.href = (await isFirstLaunch()) ? "index.html" : "home.html";
     } catch (error) {
       // Never leave the first page blank: say why it stopped.
       showFailed({ code: String(error.code || "internal"), reason: "" });

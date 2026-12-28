@@ -20,6 +20,8 @@ class Settings:
     theme: str = "system"
     text_size: int = 100
     notify_when_done: bool = True
+    # The user left the first-launch page once, so the app opens Home from then on (Spec 3).
+    welcome_done: bool = False
 
     def __post_init__(self) -> None:
         if self.theme not in ("system", "light", "dark"):

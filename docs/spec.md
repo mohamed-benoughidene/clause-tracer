@@ -66,7 +66,7 @@ The app's own text never uses the word "client," because contracts use it for on
 
 One review, from opening the app to sending a reply.
 
-1. **First launch only.** The user sees the "not legal advice" notice and a guide to creating an OpenRouter key, adding credit, and turning off Safety Retention. They open the free sample contract, or paste a key, or skip the key to look around first.
+1. **First launch only.** The user sees the "not legal advice" notice and a guide to creating an OpenRouter key, adding credit, and turning off Safety Retention. They open the free sample contract, or paste a key, or skip the key to look around first. From then on the app opens Home, with or without a key. It also opens Home when a key is saved or a review is stored.
 2. **Start a review.** From Home (titled "Reviews" in the app), click New review.
 3. **Load the contract.** Load a PDF with real text, a Word file (.docx), or a text or Markdown file (.txt, .md); drag it in, or paste text. Name the review.
 4. **Pick a playbook.** Choose one of their playbooks, or copy a starter. On a first review, when the user has no playbook, a copy of the starter is already picked, with a line that says it is unedited and a "Make the limits yours" button. They can still pick or copy another (decided 14 Nov 2026).

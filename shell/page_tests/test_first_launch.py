@@ -65,6 +65,71 @@ def test_boot_goes_to_first_launch_without_a_key(page: Page, fake: Any) -> None:
     _goes_to(page, "index.html")
 
 
+@pytest.mark.parametrize(
+    ("welcome_done", "reviews"),
+    [(True, []), (False, [{"review_id": "1"}])],
+    ids=["the welcome was left before", "a review is stored"],
+)
+def test_boot_goes_home_without_a_key_after_the_first_launch(
+    page: Page, fake: Any, pages_root: Path, welcome_done: bool, reviews: list[Any]
+) -> None:
+    # Spec 3, step 1: "First launch only". The stored review covers an update from 0.9.0.
+    settings = _settings()
+    settings["get_settings"]["settings"]["welcome_done"] = welcome_done
+    table = {**settings, "check_key": {"has_key": False}, "list_reviews": {"reviews": reviews}}
+    fake(page, table, [])
+    page.goto((pages_root / "boot.html").as_uri())
+
+    _goes_to(page, "home.html")
+
+
+@pytest.mark.parametrize(
+    ("in_key_view", "link", "goes_to"),
+    [
+        (False, "Open the free sample contract", "review.html?sample"),
+        (True, "Skip for now", "home.html"),
+    ],
+)
+def test_leaving_the_welcome_page_is_kept(
+    page: Page, fake: Any, pages_root: Path, in_key_view: bool, link: str, goes_to: str
+) -> None:
+    (pages_root / "review.html").write_bytes(HOME_STUB.encode("utf-8"))
+    sent: list[str] = []
+    page.expose_function("__record", sent.append)
+    fake(page, _settings(), [])
+    page.goto((pages_root / "index.html").as_uri())
+    if in_key_view:
+        page.click('[data-act="to-key"]')
+
+    page.click(f"a:has-text('{link}')")
+
+    _goes_to(page, goes_to)
+    assert sent.count("set_settings") == 1
+
+
+def test_a_saved_key_also_keeps_that_the_welcome_was_left(page: Page, fake: Any) -> None:
+    # The key can be removed later. The welcome does not come back then.
+    _open_key_view(page, fake, {"set_key": {"saved": True}})
+    page.fill("#key", KEY)
+    page.click('[data-act="save-key"]')
+    page.wait_for_selector('[data-state="key-ok"].on')
+
+    calls = page.evaluate("() => window.__fake.calls")
+    assert {"method": "set_settings", "params": {"welcome_done": True}} in calls
+
+
+def test_settings_that_cannot_be_saved_do_not_hold_the_user(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    fake(page, {"set_settings": {"error": {"code": "config", "context": {}}}}, [])
+    page.goto((pages_root / "index.html").as_uri())
+    page.click('[data-act="to-key"]')
+
+    page.click("a:has-text('Skip for now')")
+
+    _goes_to(page, "home.html")
+
+
 def test_boot_applies_theme_and_text_size(page: Page, fake: Any, pages_root: Path) -> None:
     fake(page, {**_settings("dark", 150), "check_key": {"has_key": True}}, [])
     page.add_init_script(HOLD_CHECK_KEY)

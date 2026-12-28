@@ -46,6 +46,27 @@
     }, 150);
   }
 
+  // Kept in the settings, so that the next start opens Home (Spec 3: first launch only).
+  // Settings that can't be saved never hold the user on this page.
+  async function keepWelcomeDone() {
+    try {
+      await CT_BRIDGE.call("set_settings", { welcome_done: true });
+    } catch (_) {
+      // The welcome then comes again at the next start.
+    }
+  }
+
+  for (const link of document.querySelectorAll("[data-leaves-welcome]")) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      CT_LIVE.run(
+        keepWelcomeDone().then(function () {
+          window.location.href = link.getAttribute("href");
+        })
+      );
+    });
+  }
+
   async function saveKey() {
     const field = keyField();
     const value = field.value.trim();
@@ -58,6 +79,7 @@
     try {
       const result = await CT_BRIDGE.call("set_key", { key: value });
       if (result && result.saved) {
+        await keepWelcomeDone();
         CT_LIVE.setStates(["key-ok"]);
         window.setTimeout(function () {
           window.location.href = "home.html";
