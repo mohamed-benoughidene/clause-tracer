@@ -390,15 +390,27 @@ def test_the_hidden_text_row_opens_in_the_column_and_shows_the_text(
     assert page.evaluate("() => document.activeElement.closest('.warn-row') !== null")
 
 
-def test_hidden_text_with_no_place_on_the_page_can_be_read_too(
+def test_hidden_text_with_no_mark_on_the_page_does_not_say_outlined(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
-    _open_warnings(page, fake, pages_root, hidden_text=True, hidden_count=1)
+    """A Word comment is no part of the text, so nothing is outlined and nothing can be shown."""
+    review = _ready()
+    comment: dict[str, Any] = {"span": None, "reason": "comment", "boxes": []}
+    review["review"]["derived"]["read"]["hidden"] = [comment]
+    view = _view(review)
+    view["view"]["read_first"].update({"hidden_text": True, "hidden_count": 1})
+    _open(page, fake, pages_root, view, {"mark_warning_read": {}, "get_review": review})
     page.click("#read-first button")
-    page.get_by_role("button", name="Show me").click()
-    page.get_by_role("button", name="All labels").click()
 
-    page.wait_for_selector("#read-first li.is-read")
+    warning = page.get_by_role("region", name="1 piece of hidden text")
+    words = "This contract contains hidden text. It may be trying to fool this review."
+    assert warning.locator(".detail-card:visible p").inner_text() == words
+    assert warning.locator(".detail-card button:visible").all_inner_texts() == ["Got it"]
+
+    warning.get_by_role("button", name="Got it").click()
+    page.wait_for_selector("#side-list:visible")
+    assert _marks(page) == [{"review_id": REVIEW_ID, "warning": "hidden_text"}]
+    assert _is_read(page)
 
 
 def test_the_unloaded_document_row_opens_its_dialog(
