@@ -68,10 +68,10 @@ run_part() {
   esac
   clear_part_records "$part"
   if [ "${CLAUSE_TRACER_COVERAGE:-1}" = 0 ]; then
-    run pytest -q --record-ran "test-parts/$part.ran" "${selection[@]}"
+    run pytest -q --reason-at-once --record-ran "test-parts/$part.ran" "${selection[@]}"
   else
     export COVERAGE_FILE="test-parts/$part.coverage"
-    run coverage run -m pytest -q --record-ran "test-parts/$part.ran" "${selection[@]}"
+    run coverage run -m pytest -q --reason-at-once --record-ran "test-parts/$part.ran" "${selection[@]}"
   fi
 }
 

@@ -1,4 +1,5 @@
-"""The --record-ran and --record-collected options of conftest.py (the test-parts check)."""
+"""The options of conftest.py: --record-ran and --record-collected (the test-parts check),
+and --reason-at-once."""
 
 import subprocess
 import sys
@@ -78,3 +79,23 @@ def test_skipped_tests_ran_and_deselected_tests_did_not(tmp_path: Path) -> None:
     names = [test_id.split("::")[-1] for test_id in _ids(collected)]
     assert names == ["test_passes", "test_skipped"]
     assert sorted(_ids(ran)) == sorted(_ids(collected))
+
+
+def test_the_reason_of_a_failure_comes_before_the_next_test(tmp_path: Path) -> None:
+    """A cancelled job never gets to its summary, so the log must hold the reason before that."""
+    sample = tmp_path / "test_sample_reason.py"
+    sample.write_text(
+        "def test_fails() -> None:\n"
+        "    print('said by the test')\n"
+        "    assert 'left' == 'right'\n"
+        "\n"
+        "def test_after() -> None:\n"
+        "    assert True\n",
+        encoding="utf-8",
+    )
+    done = _run_pytest(["-vv", "-p", "conftest", "--reason-at-once", str(sample)])
+    assert done.returncode == 1, done.stdout + done.stderr
+    before = done.stdout[: done.stdout.index("test_after PASSED")]
+    assert "test_fails failed (call)" in before
+    assert "assert 'left' == 'right'" in before
+    assert "said by the test" in before

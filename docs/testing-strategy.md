@@ -272,7 +272,7 @@ The interface tests are written in Python, so the owner can review them.
 
 | What | How |
 | --- | --- |
-| **Pages** | pytest with Playwright for Python against the static pages, with a fake `window.pywebview.api`, in Chromium and WebKit. Each state in `prototype/states.html` is a case |
+| **Pages** | pytest with Playwright for Python against the static pages, with a fake `window.pywebview.api`, in Chromium and WebKit. Each state in `prototype/states.html` is a case. The set-up, the body and the tear-down of each test may take 120 seconds each (`shell/page_tests/time_limit.py`). A test that stands still then fails with its name, its place in the code and the list of processes, and the run goes on. On Windows a helper of WebKit sometimes outlives its browser and holds the close open: after 10 seconds the fixture stops it and writes a `LEFT BEHIND` line in the log |
 | **Untrusted text stays inert** | Load a review whose quotes, summaries and playbook text contain markup and script. Assert nothing runs and nothing renders as HTML |
 | **Engine protocol** | One contract suite for every request and event, run against a fake engine and the real one over stdio. A version mismatch must fail at start-up |
 | **Process life cycle** | Kill the shell mid-review: the engine exits and the review is Interrupted. Cancel answers with no cost |

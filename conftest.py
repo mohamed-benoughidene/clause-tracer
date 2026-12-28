@@ -30,6 +30,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="PATH",
         help="Write the node id of every selected test to PATH (one per line).",
     )
+    parser.addoption(
+        "--reason-at-once",
+        action="store_true",
+        default=False,
+        help="Print why a test failed when it fails, not only at the end of the run.",
+    )
 
 
 def _write_lines(path: Path, lines: list[str], mode: Literal["w", "a"]) -> None:
@@ -61,7 +67,30 @@ class NodeRecorder:
             _write_lines(self.ran_path, [nodeid], "a")
 
 
+class ReasonAtOnce:
+    """Prints the reason of a failure at once: a cancelled run never gets to its summary."""
+
+    def __init__(self, config: pytest.Config) -> None:
+        self.config = config  # it has no terminal writer yet
+
+    @pytest.hookimpl(trylast=True)
+    def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
+        if not report.failed:
+            return
+        writer = self.config.get_terminal_writer()
+        writer.line()
+        writer.sep("-", f"{report.nodeid} failed ({report.when})")
+        writer.line(report.longreprtext)
+        for title, text in report.sections:
+            writer.sep("-", title)
+            writer.line(text.rstrip())
+        writer.sep("-")
+        writer.flush()
+
+
 def pytest_configure(config: pytest.Config) -> None:
+    if config.getoption("--reason-at-once"):
+        config.pluginmanager.register(ReasonAtOnce(config), "clause-tracer-reason-at-once")
     ran_option = config.getoption("--record-ran")
     collected_option = config.getoption("--record-collected")
     if ran_option is None and collected_option is None:
