@@ -139,6 +139,11 @@
     return Boolean(position.check && position.check.decision);
   }
 
+  // What a screen reader says after the name of a label (ux-copy 4.7, "Pin names").
+  function checkedWords(position) {
+    return isChecked(position) ? ", checked" : ", not checked";
+  }
+
   // The sheets: one block for each clause, in order, 40 to a page.
   function drawSheets() {
     const sheets = byId("sheets");
@@ -225,7 +230,7 @@
       pin.textContent = String(position.position_id);
       pin.setAttribute(
         "aria-label",
-        "Label " + position.position_id + ": " + (LEVEL_WORD[position.level] || position.level)
+        "Label " + position.position_id + ": " + (LEVEL_WORD[position.level] || position.level) + checkedWords(position)
       );
       if (position.pencilled) pin.classList.add("pencilled");
       if (isChecked(position)) pin.classList.add("inked");
@@ -309,7 +314,9 @@
     what.append(hidden, document.createTextNode(position.topic || ""));
     const ref = make("span", "ref");
     ref.textContent = position.clause_number == null ? "" : "§ " + position.clause_number;
-    link.append(pin, what, ref);
+    const checked = make("span", "visually-hidden");
+    checked.textContent = checkedWords(position);
+    link.append(pin, what, ref, checked);
     link.addEventListener("click", event => {
       event.preventDefault();
       selectPosition(position.position_id);
