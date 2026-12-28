@@ -89,6 +89,16 @@
     $$('a', palette).forEach(a => { a.parentElement.hidden = !a.textContent.toLowerCase().includes(q); });
   });
 
+  // ---------------------------------------------------------- focus after a dialog from a menu
+  // The menu closes when its item opens a dialog, so the browser can't put the focus back on that
+  // item when the dialog closes. It goes to the button of the menu. (A close event does not bubble.)
+  let menuButton = null;
+  document.addEventListener('close', () => {
+    const at = document.activeElement;   // it can still be a field of the dialog that just closed
+    const isLost = !at || at === document.body || !at.getClientRects().length;
+    if (isLost && menuButton && menuButton.isConnected) menuButton.focus();
+  }, true);
+
   // ---------------------------------------------------------- clicks
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-open],[data-close],[data-menu],[data-toast],[data-theme-set],[data-text-set],.segmented > *,[role="tab"],.search-commands');
@@ -107,6 +117,7 @@
         m.style.top = (scrollY + r.bottom + 4) + 'px';
         m.style.left = Math.max(8, Math.min(scrollX + r.right - 220, innerWidth - 228)) + 'px';
         m.hidden = !m.hidden;
+        menuButton = t;
       }
     }
     if (t.dataset.toast) toast(t.dataset.toast);

@@ -252,6 +252,21 @@ Read in the code and the docs on 26 Dec 2026:
   - **Rules:** Spec 4.2; Constitution D1, T11.
   - **Depends on:** none
 
+- [ ] **S12D-M4-T9: the party fields are filled in from the contract**
+  - **Build:** Spec 3 step 5 and `ux-copy.md` 4.3 say that the name and address of each party come from the contract's opening lines. The fields are empty today. The owner asked for it on 27 Dec 2026: fill in a field when the app is sure, and leave it empty when it is not.
+    1. **The finder.** A pure function in `privacy` takes the text, the hidden and deleted places and the defined terms. It returns the parties in the order of the contract, each with a name, an address or none, and the role the contract gives it ("the Developer"). No AI, no network, no new pipeline step, nothing stored.
+    2. **Sure** means one of two forms in the opening lines, before the first numbered clause: a "Parties" block with one numbered entry for each party, or "between X … and Y …". Each party must have a quoted role. When one party of the opening can't be read, no party is filled in. A blank such as `[Name]` or `____` is not a name. Hidden and deleted text is never read.
+    3. **An address** is filled in only after clear words such as "of", "whose registered office is at" or "with its address at", and only when it holds a digit. It is the whole address as the contract writes it, with the country. Otherwise the name is filled in and the address stays empty.
+    4. **The answer.** For a draft, `get_review` gives `review.draft.parties`: the saved parties when the user saved them, otherwise the found ones, with a mark that says which. Today a user who goes back from Contract check sees empty fields, although the names are saved.
+    5. **The page.** What the user typed always stays, also when the answer comes later. Another file removes the values that the app filled in from the first one. Each block shows the party as the contract names it, as in the prototype. The words "Filled in from the contract's opening lines." show only when the app filled in every name on the page; the second sentence always shows.
+    6. **Your party.** The contract doesn't say which party is the user, so the app doesn't guess. No party is picked at the start, and Continue stays off until the user picks one (question 11). A draft whose parties are saved shows the saved pick.
+  - **Not in it:** "Picked last time" (Spec 3 step 5). It is not built, and it stays open.
+  - **Tests first:** the Spec 14.5 sample; the "between" form; three parties; a template with blanks; a contract with no party opening; a party planted in hidden text; back from Contract check; typing before the answer comes; another file. The expected failure `test_the_parties_are_filled_in_from_the_contract` passes.
+  - **Trial:** the finder runs once over the opening lines of the CUAD contracts on the planner's computer, code only, and each filled name is compared with the "Parties" answers of that set. A wrong name matters more than an empty field, because an item from the party details can't be unticked. Result (27 Dec 2026, first 6,000 characters of 510 contracts): 106 contracts were filled in, with 213 names. All 213 are the names of the answers. The other 404 stay empty.
+  - **Rules:** Spec 3, 4.2 and 5 (never guess); Constitution B1, D1, T1, T11.
+  - **Files:** `privacy`, `cli/serve`, the New review page, their READMEs, system design 6.1, the recorded page data.
+  - **Depends on:** the correction of the privacy list after a change back (found on 27 Dec 2026, S12D-M4-T7)
+
 - [ ] **S12D-M4-T4: close the stage**
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".
@@ -274,6 +289,7 @@ Read in the code and the docs on 26 Dec 2026:
 | 8 | The rule proposed at the end of 12c: look at the last run on `main` before the next merge. Is it in force? | All merges | Yes. It costs one look, and it would have shown a failure of 26 Dec 2026 before the next merge | No. When the checks of the pull request pass, that is enough (26 Dec 2026) | Owner |
 | 9 | Does turning private mode off also resume the review? | S12D-M1-T5 | No. Two clicks: the user sees the change before anything is sent | No | Planner: Spec 8.2, privacy |
 | 10 | Is a call that finished in private mode sent again after the change? | S12D-M1-T3 | No. Its reply is saved, and sending it again would show the text to a model that may keep it | No | Planner: Spec 8.2, privacy |
+| 11 | When the app fills in the parties, must the user pick which one is theirs before Continue works? The first party of the contract is often the other side | S12D-M4-T9 | Yes. No party is picked at the start, and Continue stays off until one is. The question on the card already asks for it, so no new words are needed | Yes (27 Dec 2026) | Owner |
 
 The words of question 7 (d):
 
