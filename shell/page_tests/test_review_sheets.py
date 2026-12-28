@@ -202,10 +202,27 @@ def test_sheet_pin_opens_the_panel(page: Page, fake: Any, pages_root: Path) -> N
     _open(page, fake, pages_root)
 
     pin = page.locator("#sheets .pin[data-id='1']")
-    assert pin.get_attribute("aria-label") == "Label 1: Walk-away"
+    assert pin.get_attribute("aria-label") == "Label 1: Walk-away, not checked"
     pin.click()
     page.wait_for_selector("#detail-body .detail-card")
     assert page.locator("#detail").is_visible()
+
+
+def test_the_pin_and_the_row_say_whether_the_label_is_checked(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    # ux-copy 4.7, "Pin names".
+    view = _view(_ready())
+    second = view["view"]["positions"][1]
+    second["check"] = {"decision": "correct", "note": None, "changed_level": None}
+    _open(page, fake, pages_root, _ready(), view)
+
+    pins = page.locator("#sheets .pin")
+    names = pins.evaluate_all("all => all.map(pin => pin.getAttribute('aria-label'))")
+    assert names[:2] == ["Label 1: Walk-away, not checked", "Label 2: Unsure, checked"]
+    for label, words in (("1", ", not checked"), ("2", ", checked")):
+        row = page.locator(f".label-list a[data-detail='{label}']")
+        assert row.locator(".visually-hidden").last.text_content() == words
 
 
 def test_pin_goes_in_the_slot_and_text_stays_wide(page: Page, fake: Any, pages_root: Path) -> None:
