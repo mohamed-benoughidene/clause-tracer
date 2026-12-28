@@ -161,7 +161,7 @@ The user makes a message, a report, or both. If positions are unchecked, a warni
 **Message to the other side**
 
 1. A checklist of what to ask for. Ticked by default: walk-away labels, unsure labels, unloaded documents, and suggestions. Unticked: acceptable labels. Preferred labels aren't listed.
-2. To, from, and tone (friendly or formal), prefilled from the contract.
+2. To, from, and tone (friendly or formal), prefilled from the contract. From is for the party the user picked, To for the other one. A person gives their name. A company gives the one person who signs for it, then the company: "Sarah Jones, Brightline Studio Ltd". The greeting uses only the part before the comma. When the app is not sure (no such signature line, two signers, more than two parties, or a party that could be a company), the field stays empty. What the user types always stays.
 3. Code builds the message from templates, one paragraph for each ticked item, with "\[TO\]" and "\[FROM\]" markers. Code fills in real names afterwards. "Rewrite with AI" is optional: the rewrite is shown as a before-and-after, and code checks every quote, number and name in it before it can be used (ADR 0011).
 4. Editable text, regenerate, and copy. The "not legal advice" line shows above the message box, never inside the copied text.
 5. If nothing needs asking: "Nothing to ask for from your playbook. This only means the contract matches your playbook. It doesn't mean it's safe to sign."

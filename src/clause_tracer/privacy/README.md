@@ -69,6 +69,17 @@ nothing.
   `ValueError` with `privacy sample: text documents only`, `privacy sample:
   kind <kind> is not a text kind`, or a structure message from the input check
   (see the Sample fixture section). Effects: none.
+- `find_contact(text, left_out, party_name)`: Input: the contract text, the
+  hidden and deleted places in it and the name of one party. Output: the name to
+  write to, or `None` when it is not sure. A company gives the one person who
+  signs for it, then a comma and the company: "Sarah Jones, Brightline Studio
+  Ltd". The line must say "Signed (or Executed) for and on behalf of [company]
+  by [name]" or "Signed by [name] for and on behalf of [company]". Two signers,
+  a blank, one word, an initial and a name in capitals are not sure. A party
+  with no company ending gives its own name only when it signs for itself
+  ("Signed by Karim Benali") or starts with a title such as "Mr", and nothing in
+  it or beside it names an organisation. Text in a left-out place is never read.
+  Raises: nothing. Effects: none.
 - `find_doubts(document, entities, terms)`: Input: the contract, the final
   entities and the defined terms. Output: the doubts, in text order, each a
   `Doubt` with a span and a `DoubtCode`, sorted by place and then by code, with

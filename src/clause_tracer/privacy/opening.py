@@ -98,7 +98,7 @@ def find_opening_parties(
     Effects: none (T1).
     """
 
-    opening = _readable_opening(text, left_out)
+    opening = readable_text(text[:MAX_OPENING], left_out)
     roles = frozenset(_role_key(term.term) for term in terms)
     block = _BLOCK_RE.search(opening)
     first_clause = _FIRST_CLAUSE_RE.search(opening)
@@ -117,17 +117,17 @@ def find_opening_parties(
     return found if is_sure else ()
 
 
-def _readable_opening(text: str, left_out: Sequence[Span]) -> str:
-    """The first characters of the contract, with the places that must not be read marked."""
+def readable_text(text: str, left_out: Sequence[Span]) -> str:
+    """The text with the places that must not be read marked, so that no pattern crosses them."""
 
-    characters = list(text[:MAX_OPENING])
+    characters = list(text)
     for span in left_out:
         for place in range(span.start, min(span.end, len(characters))):
             if characters[place] != "\n":
                 characters[place] = _LEFT_OUT
     # A place left out beside a space takes nothing from a word, so it is only a gap.
-    opening = _LEFT_OUT_LINE_RE.sub("", "".join(characters))
-    return _LEFT_OUT_BY_A_SPACE_RE.sub(" ", opening)
+    readable = _LEFT_OUT_LINE_RE.sub("", "".join(characters))
+    return _LEFT_OUT_BY_A_SPACE_RE.sub(" ", readable)
 
 
 def _role_key(role: str) -> str:

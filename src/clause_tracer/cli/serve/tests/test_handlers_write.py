@@ -7,7 +7,7 @@ import json
 import threading
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from clause_tracer.checking.tests.scripted_ai import ScriptedAi
+from clause_tracer.cli.commands import save_parties
 from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.rewrite import NotAllowed, NotRewritable
@@ -44,6 +45,7 @@ from clause_tracer.core import (
     FakePiiDetector,
     ModelServiceError,
     NetworkUnavailableError,
+    Party,
     PiiSource,
     PiiSuggestion,
     PlaceholderKind,
@@ -998,3 +1000,90 @@ def test_the_production_mapping_reads_back_the_writing_records(tmp_path: Path) -
     assert {"rewrite", "message_rewrite"} <= saved
     assert clause["suggestion"]["state"] in {"checked", "not_rechecked"}
     assert message["result"] in {"rewritten", "failed", "not_allowed", "needs_confirmation"}
+
+
+# The names of the message, filled in from the contract (S12D-M4-T7; Spec 4.7 and 5).
+
+AGENCY = "Brightline Studio Ltd"
+DEVELOPER = "Karim Benali"
+
+
+def _pick(context: Context, review_id: ReviewId, yours: str, *names: str) -> None:
+    parties = tuple(Party(name=name, address=None, yours=name == yours) for name in names)
+    save_parties(context.env, context.engine, review_id, parties)
+
+
+def _names(result: Mapping[str, object]) -> tuple[object, object]:
+    message = result["message"]
+    assert isinstance(message, dict)
+    return message["to_name"], message["from_name"]
+
+
+def test_the_first_message_has_the_names_of_the_contract(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _pick(context, review_id, DEVELOPER, AGENCY, DEVELOPER)
+        friendly = get_message(context, {"review_id": str(review_id)})
+        formal = build_message(context, {"review_id": str(review_id), "tone": "formal"})
+
+    assert _names(friendly) == ("Sarah Jones, Brightline Studio Ltd", "Karim Benali")
+    assert _text_of(friendly).startswith("Hi Sarah,")
+    assert _text_of(friendly).endswith("Thanks,\nKarim")
+    assert _names(formal) == _names(friendly)
+    assert _text_of(formal).startswith("Dear Sarah Jones,")
+    assert _text_of(formal).endswith("Kind regards,\nKarim Benali")
+
+
+def test_the_names_follow_the_picked_party(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _pick(context, review_id, AGENCY, AGENCY, DEVELOPER)
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert _names(result) == ("Karim Benali", "Sarah Jones, Brightline Studio Ltd")
+    assert _text_of(result).startswith("Hi Karim,")
+
+
+@pytest.mark.parametrize(
+    ("names", "expected"),
+    [
+        ((DEVELOPER, "Northgate Media Ltd"), (None, DEVELOPER)),
+        ((DEVELOPER, AGENCY, "Northgate Media Ltd"), (None, DEVELOPER)),
+        ((DEVELOPER,), (None, DEVELOPER)),
+    ],
+    ids=["no line for the other party", "three parties", "one party"],
+)
+def test_a_name_that_is_not_sure_stays_empty(
+    tmp_path: Path, names: tuple[str, ...], expected: tuple[str | None, str | None]
+) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _pick(context, review_id, DEVELOPER, *names)
+        result = get_message(context, {"review_id": str(review_id)})
+
+    assert _names(result) == expected
+
+
+def test_a_typed_or_a_cleared_name_is_kept(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, review_id, _ai):
+        _pick(context, review_id, DEVELOPER, AGENCY, DEVELOPER)
+        get_message(context, {"review_id": str(review_id)})
+        build_message(
+            context, {"review_id": str(review_id), "to_name": "Dana Smith", "from_name": None}
+        )
+        result = get_message(context, {"review_id": str(review_id)})
+        after_a_choice = build_message(context, {"review_id": str(review_id), "tone": "formal"})
+
+    assert _names(result) == ("Dana Smith", None)
+    assert _names(after_a_choice) == ("Dana Smith", None)
+
+
+def test_the_names_never_reach_the_ai(tmp_path: Path) -> None:
+    # Spec 8.1: the message is reworded with placeholders, also when the app filled in the names.
+    with _ready(tmp_path, replies={"message_rewrite": ["{}", "{}"]}) as (context, review_id, ai):
+        _pick(context, review_id, DEVELOPER, AGENCY, DEVELOPER)
+        filled = get_message(context, {"review_id": str(review_id)})
+        rewrite_message(context, {"review_id": str(review_id)})
+        sent = [message.text for request in ai.requests for message in request.messages]
+
+    assert _names(filled) == ("Sarah Jones, Brightline Studio Ltd", "Karim Benali")
+    assert sent
+    for word in ("Sarah", "Jones", "Brightline", "Karim", "Benali"):
+        assert not any(word in text for text in sent), word

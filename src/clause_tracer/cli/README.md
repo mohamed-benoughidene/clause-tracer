@@ -290,6 +290,8 @@ python -m clause_tracer.cli.set_build --folder F rewordings
 
 `practice.py` holds the practice review. `open_practice(store, now, make_record_id)` stores it as a normal review with a fixed id, from the ready-made records in `practice_review/results.json`. One label in it is wrong on purpose: the error is in that file, as a wrong reply of the AI would be, and no code sets a wrong label. `refuse_practice(review_id)` stops every AI call for it. The contract is adapted from Dominic Fallows, CC BY-SA 4.0.
 
+`first_names(store, review_id, parties)` in `message_names.py` gives the To and From names of a new message, from the signature lines: From for the picked party, To for the only other one, each `None` when `find_contact` of `privacy` is not sure. A saved message keeps its own names, also an empty one.
+
 `message_state.py` holds the saved message. `labels_digest(items)` hashes each item's key, label, clause number, preferred wording and suggestion wording, in key order; the ticks, tone and names are not part of it. `labels_changed(state, items)` compares it with the saved digest. `build_message_state(...)` builds the message by code and returns a `MessageState` with the default ticks when `ticked` is None; `with_names` puts the real names in, and keeps the markers when a name is missing. `edit_message_text(state, text, now)` makes the text the user's. `regenerate_message(store, state)` saves a rebuilt state over the stored one.
 
 ## Public calls

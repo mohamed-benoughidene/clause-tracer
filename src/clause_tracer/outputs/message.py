@@ -269,24 +269,31 @@ def build_message(data: MessageInput, templates: MessageTemplates) -> Message:
     return Message(text="\n\n".join(blocks), lines=lines, written_by=WrittenBy.CODE)
 
 
-def _display_name(name: str, tone: Tone) -> str:
+def _display_name(name: str, tone: Tone, *, in_greeting: bool) -> str:
     stripped = name.strip()
     if not stripped:
         raise ValueError("a name is empty")
+    # "Sarah Jones, Brightline Studio Ltd": the person comes before the comma.
+    person = stripped.partition(",")[0].strip() or stripped
     if tone is Tone.FRIENDLY:
-        return stripped.split()[0]
-    return stripped
+        return person.split()[0]
+    return person if in_greeting else stripped
 
 
 def fill_names(message: Message, to_name: str, from_name: str, tone: Tone) -> Message:
     """Replace [TO] and [FROM] in one pass: a friendly message gets the first word of each name.
+
+    The greeting leaves out what stands after a comma, such as a company.
 
     Only the greeting (the first block) and the sign-off (the last block) are
     filled. A marker in a topic, a clause or a contract name stays as it is, and
     `lines` is returned unchanged (S9-M3-T8).
     """
 
-    values = {"[TO]": _display_name(to_name, tone), "[FROM]": _display_name(from_name, tone)}
+    values = {
+        "[TO]": _display_name(to_name, tone, in_greeting=True),
+        "[FROM]": _display_name(from_name, tone, in_greeting=False),
+    }
 
     def replace(text: str) -> str:
         return MARKER_PATTERN.sub(lambda match: values[match.group(0)], text)
