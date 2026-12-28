@@ -307,7 +307,6 @@
   }
 
   function noticeWords(notice) {
-    if (notice === "report_notice") return words("report_notice");
     if (notice === "report_unchecked") {
       const left = Math.max(Number(state.view.total || 0) - Number(state.view.checked || 0), 0);
       return words("report_unchecked", { count: left });
@@ -323,6 +322,8 @@
     lines.replaceChildren();
     unknown.replaceChildren();
     for (const notice of answer.notices || []) {
+      // The dialog showed this one before the user chose to save (ux-copy 4.8).
+      if (notice === "report_notice") continue;
       const text = noticeWords(notice);
       const row = make("li");
       if (text === null) {
@@ -459,10 +460,11 @@
     byId("include-notes").addEventListener("change", () => {
       byId("report-notes").hidden = !byId("include-notes").checked;
     });
-    byId("save-pdf").addEventListener("click", () => {
-      CT_LIVE.run(saveReport());
-    });
-    byId("both-save-pdf").addEventListener("click", () => {
+    for (const id of ["save-pdf", "both-save-pdf"]) {
+      byId(id).addEventListener("click", () => byId("save-pdf-dialog").showModal());
+    }
+    byId("save-pdf-yes").addEventListener("click", () => {
+      byId("save-pdf-dialog").close();
       CT_LIVE.run(saveReport());
     });
     byId("open-report").addEventListener("click", () => {

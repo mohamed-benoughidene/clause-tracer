@@ -185,6 +185,19 @@
   </form>
 </dialog>
 
+<dialog id="save-pdf-dialog" aria-labelledby="save-pdf-title">
+  <form method="dialog">
+    <div class="dialog-body">
+      <h2 class="h2" id="save-pdf-title">Save report as PDF</h2>
+      <div class="notice"><svg class="icon"><use href="#i-shield"/></svg><span>This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.</span></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn btn-primary" type="button" id="save-pdf-yes">Save PDF</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="replace-report" aria-labelledby="replace-report-title">
   <form method="dialog">
     <h2 class="h3" id="replace-report-title">Replace it?</h2>
