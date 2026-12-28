@@ -95,7 +95,7 @@ def test_the_reason_of_a_failure_comes_before_the_next_test(tmp_path: Path) -> N
     )
     done = _run_pytest(["-vv", "-p", "conftest", "--reason-at-once", str(sample)])
     assert done.returncode == 1, done.stdout + done.stderr
-    before = done.stdout[: done.stdout.index("test_after PASSED")]
+    before = done.stdout[: done.stdout.index("::test_after")]
     assert "test_fails failed (call)" in before
     assert "assert 'left' == 'right'" in before
     assert "said by the test" in before
