@@ -181,7 +181,17 @@ class Session:
         engine = self.engine
         if engine is None:
             return
-        # The days apply now (I13): read the saved value, not the one read at start.
+        deleted = self.delete_what_is_due(engine)
+        if deleted.count:
+            self.channel.send({"type": "event", "event": "auto_deleted", "count": deleted.count})
+
+    def delete_what_is_due(self, engine: Engine) -> AutoDeleted:
+        """Apply auto-delete with the days in force now, and count it for the notice of Home.
+
+        The days apply now (I13), so the saved value is read, not the one of `engine`: a run
+        keeps the settings of its start, and its end would write the old number back.
+        """
+
         try:
             days = load_settings(self.env.settings_path).auto_delete_days
         except ConfigError:
@@ -189,8 +199,7 @@ class Session:
         settings = dataclasses.replace(engine.settings, auto_delete_days=days)
         deleted = run_auto_delete(engine.store, settings, self.env.clock, engine.logger)
         self.note_auto_deleted(deleted)
-        if deleted.count:
-            self.channel.send({"type": "event", "event": "auto_deleted", "count": deleted.count})
+        return deleted
 
     def note_auto_deleted(self, deleted: AutoDeleted) -> None:
         """Add to the count for the notice of Home. The run thread calls this too."""

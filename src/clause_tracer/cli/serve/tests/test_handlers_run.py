@@ -20,6 +20,7 @@ from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ReviewRunning
 from clause_tracer.cli.serve.events_out import has_money_key
+from clause_tracer.cli.serve.handlers_data import set_settings
 from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
 from clause_tracer.cli.serve.handlers_run import (
     rerun_review,
@@ -61,7 +62,7 @@ from clause_tracer.core import (
 class _BlockingClient:
     """A replay client that waits on an event at its first call."""
 
-    def __init__(self, inner: ReplayAiClient) -> None:
+    def __init__(self, inner: ReplayAiClient | RerunClient) -> None:
         self._inner = inner
         self.reached = threading.Event()
         self.release = threading.Event()
@@ -350,6 +351,39 @@ def test_second_start_while_running_is_review_running(tmp_path: Path) -> None:
             start_review(context, {"review_id": review_id})
         client.release.set()
         _wait_for_the_run(context.session)
+
+
+@pytest.mark.parametrize("again", [False, True], ids=["start", "rerun"])
+def test_days_changed_during_a_run_stay_after_it(tmp_path: Path, again: bool) -> None:
+    client = _BlockingClient(ReplayAiClient(sample_recordings()))
+    if again:
+        env, review_id = _reviewed(tmp_path, RerunClient())
+        # Only the check of a suggestion asks the AI again when a limit changed.
+        _save_suggestion(
+            env,
+            review_id,
+            state=SuggestionState.CHECKED,
+            flags=(),
+            levels=(SuggestionLevel(position_id=PositionId("1"), level=Level.PREFERRED),),
+        )
+        client = _BlockingClient(RerunClient())
+        env = dataclasses.replace(env, ai_client=client)
+        _change_limit(env, review_id)
+    else:
+        env = make_env(tmp_path, ai_client=client)
+    with _context_for(env) as context:
+        if again:
+            rerun_review(context, {"review_id": str(review_id)})
+        else:
+            start_review(context, {"review_id": _confirmed_draft(context, tmp_path)})
+        assert client.reached.wait(10)
+        set_settings(context, {"auto_delete_days": 90})
+        client.release.set()
+        _wait_for_the_run(context.session)
+        policy = context.engine.store.load_auto_delete_policy()
+
+    assert policy is not None
+    assert policy.days == 90
 
 
 def test_cancel_ends_the_run_interrupted(tmp_path: Path) -> None:
