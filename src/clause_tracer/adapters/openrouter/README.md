@@ -33,7 +33,8 @@ Errors, all `ModelServiceError`, with codes and numbers only in their context (n
 
 | Answer | Error | New try |
 |---|---|---|
-| no connection, a body that cannot be decoded, `502`, other `5xx` | `network_unavailable` | yes |
+| no connection, a body that cannot be decoded | `network_unavailable` | yes |
+| `5xx`, except the `503` of private mode below | `service_failed` | yes |
 | no reply in time, `408` | `model_timeout` | yes |
 | `429`, `402` with `limit_source` `openrouter_in_flight_budget` | `rate_limited` (with the wait) | yes |
 | `401`, other `403`, a key that is not printable ASCII (nothing is sent) | `invalid_api_key` | no |

@@ -151,6 +151,7 @@ def test_cancel_asks_then_calls(page: Page, fake: Any, pages_root: Path) -> None
         ("invalid_api_key", "wrong-key"),
         ("no_credit", "no-credit"),
         ("network_unavailable", "no-internet"),
+        ("service_failed", "service-failed"),
         ("no_private_model", "no-private-model"),
         ("rate_limited", "rate-limit-no-wait"),
     ],
@@ -280,6 +281,7 @@ def test_cancel_in_the_private_dialog_changes_nothing(
         ("invalid_api_key", "wrong-key"),
         ("no_credit", "no-credit"),
         ("network_unavailable", "no-internet"),
+        ("service_failed", "service-failed"),
         ("rate_limited", "rate-limit-no-wait"),
     ],
 )
@@ -328,6 +330,7 @@ _STOPPED = [
     ("invalid_api_key", "wrong-key"),
     ("no_credit", "no-credit"),
     ("network_unavailable", "no-internet"),
+    ("service_failed", "service-failed"),
     ("no_private_model", "no-private-model"),
     ("rate_limited", "rate-limit-no-wait"),
 ]

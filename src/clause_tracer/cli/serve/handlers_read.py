@@ -20,6 +20,7 @@ from clause_tracer.core import (
     Clause,
     ClauseFix,
     Document,
+    LinkMap,
     Party,
     PlaceholderEntity,
     Playbook,
@@ -37,7 +38,7 @@ from clause_tracer.core import (
     fixes_in_force,
 )
 from clause_tracer.ingest import find_cut_boxes
-from clause_tracer.privacy import anonymise, kept_rows, restore_reply
+from clause_tracer.privacy import anonymise, find_opening_parties, kept_rows, restore_reply
 
 STEP_NAMES: tuple[str, ...] = (
     "read",
@@ -151,7 +152,7 @@ def get_review(context: Context, params: Mapping[str, object]) -> Mapping[str, o
             "message_state": None if message_state is None else _to_json(message_state),
             "not_covered_read": None if not_covered is None else _to_json(not_covered),
             "playbook_snapshot": snapshot,
-            "parties_given": _parties_given(store, review_id),
+            "parties_given": len(_saved_parties(store, review_id)),
             "draft": _draft_help(store, row),
         }
     }
@@ -185,14 +186,62 @@ def _draft_help(store: ReviewStore, row: ReviewRow) -> dict[str, object] | None:
         "cut_boxes": [_to_json(one) for one in find_cut_boxes(document, clauses)],
         "last_fix": _to_json(fixes[-1]) if fixes else None,
         "kept_rows": [{"kind": kind.value, "texts": list(texts)} for kind, texts in kept],
+        "parties": _draft_parties(store, review_id, document),
     }
 
 
-def _parties_given(store: ReviewStore, review_id: ReviewId) -> int:
+def _draft_parties(
+    store: ReviewStore, review_id: ReviewId, document: Document
+) -> dict[str, object]:
+    """The parties for the party card: the saved ones, or else those of the opening lines.
+
+    `source` says which. `name_found` and `address_found` are true for a value that the opening
+    lines give, and `role` is the role they give to that name.
+    """
+    links = store.load_latest_derived(review_id, "links")
+    terms = () if links is None else decode(links.output, LinkMap, part="links").terms
+    # A deleted change has no place in the text: the accepted view is the contract (ADR 0012).
+    hidden = [one.span for one in document.hidden if one.span is not None]
+    found = find_opening_parties(document.text, hidden, terms)
+    saved = _saved_parties(store, review_id)
+    if not saved:
+        return {
+            "source": "contract",
+            "parties": [
+                {
+                    "name": one.name,
+                    "address": one.address,
+                    "yours": False,
+                    "role": one.role,
+                    "name_found": True,
+                    "address_found": one.address is not None,
+                }
+                for one in found
+            ],
+        }
+    by_name = {one.name: one for one in found}
+    entries: list[dict[str, object]] = []
+    for party in saved:
+        same = by_name.get(party.name)
+        has_found_address = same is not None and party.address == same.address
+        entries.append(
+            {
+                "name": party.name,
+                "address": party.address,
+                "yours": party.yours,
+                "role": None if same is None else same.role,
+                "name_found": same is not None,
+                "address_found": has_found_address and party.address is not None,
+            }
+        )
+    return {"source": "saved", "parties": entries}
+
+
+def _saved_parties(store: ReviewStore, review_id: ReviewId) -> tuple[Party, ...]:
     records = store.load_raw(review_id, RawKind.PARTY_DETAILS)
     if not records:
-        return 0
-    return len(decode(records[-1].payload, tuple[Party, ...], part="party_details"))
+        return ()
+    return decode(records[-1].payload, tuple[Party, ...], part="party_details")
 
 
 def restore_text(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:

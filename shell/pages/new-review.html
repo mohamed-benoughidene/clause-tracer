@@ -246,7 +246,7 @@
       <section class="card" aria-labelledby="step-party">
         <fieldset class="party-pick">
           <legend class="h3" id="step-party"><span class="step-no">3</span>Which party in this contract is the service provider?</legend>
-          <p class="note party-note">Filled in from the contract's opening lines. Every copy of them is replaced before anything is sent.</p>
+          <p class="note party-note"><span id="party-filled" hidden>Filled in from the contract's opening lines. </span>Every copy of them is replaced before anything is sent.</p>
           <div id="party-list"></div>
           <button class="btn btn-ghost btn-sm party-add" type="button" data-act="add-party"><svg class="icon"><use href="#i-plus"/></svg>Add a missing party</button>
         </fieldset>
@@ -258,8 +258,8 @@
 <footer class="flow-foot">
   <span class="row small muted"><svg class="icon"><use href="#i-check"/></svg>Saved as a draft</span>
   <span class="spacer"></span>
-  <button class="btn btn-primary" type="button" data-act="continue" hidden data-state-hide="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file paste-empty">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
-  <button class="btn btn-primary on" type="button" disabled data-state="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file paste-empty">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+  <button class="btn btn-primary" type="button" data-act="continue" hidden data-state-hide="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file paste-empty no-party-picked">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
+  <button class="btn btn-primary on" type="button" disabled data-state="scanned too-large too-many-words empty not-text old-word locked playbook-deleted no-file paste-empty no-party-picked">Continue<svg class="icon"><use href="#i-arrow-right"/></svg></button>
 </footer>
 
 <dialog id="add-party" aria-labelledby="add-title">

@@ -39,6 +39,9 @@ holds `kind`, `sent`, `original` and `entity_id`. Its three kinds are:
 
 The segments tile both texts, so a quote maps back exactly.
 
+`OpeningParty` holds one party as the contract names it: `name`, `address` (or
+`None`) and `role`, the words inside the quotes, such as `the Agency`.
+
 `NamesReplaced` holds `text`, the typed text after the replacement, and
 `replacements`, a tuple of `NameReplacement`. Each `NameReplacement` holds
 `span` (in the new text), `name` (the name as the user wrote it in that
@@ -71,6 +74,16 @@ nothing.
   `Doubt` with a span and a `DoubtCode`, sorted by place and then by code, with
   no duplicate. A doubt never changes what is replaced. Raises: nothing.
   Effects: none.
+- `find_opening_parties(text, left_out, terms)`: Input: the contract text, the
+  hidden and deleted places in it and the defined terms. Output: the parties of
+  the opening lines, in the order of the contract, each an `OpeningParty`, or an
+  empty tuple when one of them is not sure. It reads two forms, before the first
+  numbered clause: a "Parties" block with one numbered entry for each party, and
+  "between X ... and Y ...". Each party needs a quoted role that is a defined
+  term. A blank such as `[Name]` is not a name, and a name that joins two with
+  "and", or that could go on ("University of Leeds"), is not sure. An address
+  needs clear words, such as "whose registered office is at", and a digit. Text
+  in a left-out place is never read. Raises: nothing. Effects: none.
 - `find_personal_data(case, detector, side_words=frozenset())`: Input: a
   `PrivacyInput`, a detector and the words of the playbook's side. Output: the
   kept suggestions, sorted and with no overlap. Raises: `ValueError` from a

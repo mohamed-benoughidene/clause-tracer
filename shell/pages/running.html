@@ -48,8 +48,8 @@
   <header class="appbar">
     <a class="btn btn-ghost btn-sm" href="home.html"><svg class="icon"><use href="#i-arrow-left"/></svg>Home</a>
     <span class="h3">Review</span>
-    <span class="status small" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit-no-wait"><svg class="icon"><use href="#i-clock"/></svg>Running</span>
-    <span class="status small warn-text" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait"><svg class="icon"><use href="#i-pause"/></svg>Interrupted</span>
+    <span class="status small" data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit-no-wait"><svg class="icon"><use href="#i-clock"/></svg>Running</span>
+    <span class="status small warn-text" data-state="wrong-key no-credit no-internet service-failed no-private-model rate-limit-no-wait"><svg class="icon"><use href="#i-pause"/></svg>Interrupted</span>
     <span class="status small" data-state="done"><svg class="icon" style="color:var(--pref)"><use href="#i-check"/></svg>Done</span>
     <span class="spacer"></span>
     <ol class="steps" aria-label="Review steps" data-step="4">
@@ -71,7 +71,7 @@
 
     <aside class="margin" aria-label="Review progress">
 
-      <div class="stage" id="live-stage" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit-no-wait">
+      <div class="stage" id="live-stage" data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit-no-wait">
         <div class="stage-head">
           <svg class="pie pie-stage" id="live-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-index="0" data-total="0"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:21.99"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
           <div><h2 class="h3" id="live-step" aria-live="polite">Reading the pages</h2><p class="small muted" id="live-sub"></p></div>
@@ -79,7 +79,7 @@
         <ol class="stage-list" id="stage-list"></ol>
       </div>
 
-      <div class="stage" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait">
+      <div class="stage" data-state="wrong-key no-credit no-internet service-failed no-private-model rate-limit-no-wait">
         <div class="stage-head">
           <svg class="pie pie-stage is-stop" id="stop-pie" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle class="pie-ring" cx="10" cy="10" r="9"/><circle class="pie-fill" cx="10" cy="10" r="3.5" transform="rotate(-90 10 10)" style="stroke-dashoffset:21.99"/><circle class="pie-done" cx="10" cy="10" r="9.75"/><path class="pie-check" d="M6 10.4 8.6 12.9 14 7.4"/></svg>
           <div><h2 class="h3" id="stop-title"></h2><p class="small muted" id="stop-sub"></p></div>
@@ -106,6 +106,16 @@
           <svg class="icon"><use href="#i-cloud-off"/></svg>
           <div>
             <p>The internet dropped at step <span data-stop-step></span>. Resume picks up from the first unfinished step.</p>
+            <div class="actions"><button class="btn btn-primary btn-sm" type="button" data-resume>Resume</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage" data-state="service-failed">
+        <div class="notice warn" role="note">
+          <svg class="icon"><use href="#i-warn"/></svg>
+          <div>
+            <p>The AI service has a problem at step <span data-stop-step></span>. Nothing done so far is lost. Try again in a few minutes. Resume picks up from the first unfinished step.</p>
             <div class="actions"><button class="btn btn-primary btn-sm" type="button" data-resume>Resume</button></div>
           </div>
         </div>
@@ -160,16 +170,16 @@
       </section>
 
       <div class="margin-foot">
-        <div class="actions" data-state-hide="done wrong-key no-credit no-internet no-private-model rate-limit-no-wait">
+        <div class="actions" data-state-hide="done wrong-key no-credit no-internet service-failed no-private-model rate-limit-no-wait">
           <button class="btn" type="button" data-act="cancel">Cancel</button>
         </div>
-        <p class="small muted" data-state-hide="wrong-key no-credit no-internet no-private-model done rate-limit-no-wait">You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step.</p>
+        <p class="small muted" data-state-hide="wrong-key no-credit no-internet service-failed no-private-model done rate-limit-no-wait">You can leave this screen. Closing the app pauses the review, and Resume picks up from the first unfinished step.</p>
       </div>
     </aside>
   </div>
 
   <footer class="flow-foot">
-    <span class="small muted" data-state="wrong-key no-credit no-internet no-private-model rate-limit-no-wait">Paused</span>
+    <span class="small muted" data-state="wrong-key no-credit no-internet service-failed no-private-model rate-limit-no-wait">Paused</span>
     <span class="spacer"></span>
     <span class="small muted" id="footer-private-on" hidden>Private mode is on. Providers don't keep your contract if you've turned off Safety Retention in OpenRouter, except for legally required safety screening.</span>
     <span class="small muted" id="footer-private-off" hidden>Private mode is off. The contract goes to AI models that may keep it.</span>

@@ -31,6 +31,7 @@ DIALOG_WORDS: dict[str, str] = {
     "network_unavailable": (
         "The AI service can't be reached. Check your internet connection, then try again."
     ),
+    "service_failed": "The AI service has a problem. Try again in a few minutes.",
     "model_timeout": "The AI service took too long to answer. Try again.",
     "rate_limited": "The AI service is busy. Try again in a minute.",
     "no_private_model": "No private-mode model is available right now. Try again later.",

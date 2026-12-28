@@ -15,11 +15,11 @@ from clause_tracer.core import (
     ModelReplyInvalidError,
     ModelServiceError,
     ModelTimeoutError,
-    NetworkUnavailableError,
     NoCreditError,
     NoPrivateModelError,
     RateLimitedError,
     RequestRefusedError,
+    ServiceFailedError,
 )
 
 IN_FLIGHT_BUDGET = "openrouter_in_flight_budget"
@@ -68,9 +68,7 @@ def failure_for_status(
     if 400 <= status < 500:
         return Failure(RequestRefusedError(context), retry=False)
     if 500 <= status < 600:
-        return Failure(
-            NetworkUnavailableError(context), retry=True, wait_seconds=retry_after_seconds
-        )
+        return Failure(ServiceFailedError(context), retry=True, wait_seconds=retry_after_seconds)
     return Failure(ModelReplyInvalidError(context), retry=False)
 
 

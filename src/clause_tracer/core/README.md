@@ -76,6 +76,7 @@ in `.context`; the message is the code; context holds ids, step names and counts
 | `EncryptedPdfError` | Input | `encrypted_pdf` |
 | `PlaybookFormatError` | Input | `playbook_format` |
 | `NetworkUnavailableError` | Model service | `network_unavailable` |
+| `ServiceFailedError` | Model service | `service_failed` |
 | `InvalidApiKeyError` | Model service | `invalid_api_key` |
 | `NoCreditError` | Model service | `no_credit` |
 | `RateLimitedError` | Model service | `rate_limited` |

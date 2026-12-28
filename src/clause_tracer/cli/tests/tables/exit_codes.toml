@@ -52,6 +52,11 @@ error = "NetworkUnavailableError"
 exit = 4
 
 [[case]]
+id = "service_failed"
+error = "ServiceFailedError"
+exit = 4
+
+[[case]]
 id = "invalid_api_key"
 error = "InvalidApiKeyError"
 exit = 4

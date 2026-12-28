@@ -1047,7 +1047,20 @@
     "draft": {
       "cut_boxes": [],
       "kept_rows": [],
-      "last_fix": null
+      "last_fix": null,
+      "parties": {
+        "parties": [
+          {
+            "address": null,
+            "address_found": false,
+            "name": "Zebulon Quillfeather",
+            "name_found": false,
+            "role": null,
+            "yours": true
+          }
+        ],
+        "source": "saved"
+      }
     },
     "message_state": null,
     "not_covered_read": null,

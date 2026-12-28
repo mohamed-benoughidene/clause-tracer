@@ -235,7 +235,28 @@ class FakeEngine:
     def _draft_help(self, review_id: str) -> dict[str, object] | None:
         if self._review_status(review_id) != "draft":
             return None
-        return {"cut_boxes": [], "last_fix": None, "kept_rows": []}
+        # The parties of the sample contract (Spec 14.5), the one contract the suite sends.
+        names = (
+            ("Brightline Studio Ltd", "14 Harbour Street, Leeds LS1 4AB", "the Agency"),
+            ("Karim Benali", "27 Rue Didouche Mourad, Algiers 16000, Algeria", "the Developer"),
+        )
+        parties = [
+            {
+                "name": name,
+                "address": address,
+                "yours": False,
+                "role": role,
+                "name_found": True,
+                "address_found": True,
+            }
+            for name, address, role in names
+        ]
+        return {
+            "cut_boxes": [],
+            "last_fix": None,
+            "kept_rows": [],
+            "parties": {"source": "contract", "parties": parties},
+        }
 
     def _label_result(self, review_id: str) -> dict[str, object]:
         positions = self._positions.get(review_id, [])

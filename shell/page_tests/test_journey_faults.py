@@ -97,14 +97,17 @@ NO_CREDIT = Fault(
         "Nothing done so far is lost."
     ),
 )
-# 5xx: the client tries 4 times and then gives it up as a network failure (system design).
+# 5xx: the client tries 4 times, and then the page says that the service failed.
 PROVIDER_ERROR = Fault(
     control={"fault": {"status": 500, "error": {"code": 500, "message": "Internal error"}}},
     answer=IN_NOTES,
-    message=("Resume picks up from the first unfinished step.",),
+    message=("The AI service has a problem", "Resume picks up from the first unfinished step."),
     step=4,
     stage="Writing the notes",
-    whole_message="",
+    whole_message=(
+        "The AI service has a problem at step 4. Nothing done so far is lost. Try again in a few "
+        "minutes. Resume picks up from the first unfinished step."
+    ),
 )
 RATE_LIMIT = Fault(
     control={"fault": {"status": 429, "error": {"code": 429, "message": "Rate limited"}}},
@@ -337,6 +340,7 @@ def test_the_playbook_can_change_after_a_start_with_no_key(
             page.select_option("#playbook", label="My playbook")
             page.fill("#party-name-0", str(PARTIES[0]["name"]))
             page.fill("#party-name-1", str(PARTIES[1]["name"]))
+            page.check(".party-option input >> nth=0")
             page.click('[data-act="continue"]:visible')
             page.wait_for_url("**/contract-check.html?review=*")
             page.goto(app.url("privacy-check.html") + f"?review={review_id}")

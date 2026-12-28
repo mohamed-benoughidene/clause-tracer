@@ -38,6 +38,10 @@ _WORDS: dict[tuple[str, str | None], str] = {
         "The internet dropped at step {n}. Nothing done so far is lost. Check your "
         "connection, then run clause-tracer resume --review {id} to carry on."
     ),
+    ("service_failed", None): (
+        "The AI service has a problem at step {n}. Nothing done so far is lost. Try again in "
+        "a few minutes with clause-tracer resume --review {id}."
+    ),
     ("invalid_api_key", None): (
         "{service} turned down your key at step {n}. Nothing done so far is lost. Check your "
         "key, then run clause-tracer resume --review {id} to carry on."

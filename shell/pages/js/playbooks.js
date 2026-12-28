@@ -21,10 +21,10 @@
     return found ? found.name : "None";
   }
 
-  // The count of reviews that use a playbook. One review is left out until the owner names its words.
+  // The count of reviews that use a playbook.
   function usageText(count) {
     if (count === 0) return TEXT.not_used;
-    if (count === 1) return "";
+    if (count === 1) return TEXT.used_by_one;
     return fill(TEXT.used_by, { n: count });
   }
 

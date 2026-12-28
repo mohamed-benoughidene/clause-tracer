@@ -372,6 +372,7 @@ def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
             "network_unavailable",
             "The AI service can't be reached. Check your internet connection, then try again.",
         ),
+        ("service_failed", "The AI service has a problem. Try again in a few minutes."),
         ("model_timeout", "The AI service took too long to answer. Try again."),
         ("rate_limited", "The AI service is busy. Try again in a minute."),
     ],

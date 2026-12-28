@@ -7,10 +7,10 @@ import pytest
 
 from clause_tracer.adapters.openrouter import check_key
 from clause_tracer.core import (
-    ModelServiceError,
     ModelTimeoutError,
     NetworkUnavailableError,
     RateLimitedError,
+    ServiceFailedError,
 )
 
 CANARY_KEY = "sk-or-v1-canary-0000000000000000"
@@ -52,9 +52,10 @@ def test_other_status_raises_a_model_service_error() -> None:
     transport, _ = _transport(429)
     with pytest.raises(RateLimitedError):
         check_key(CANARY_KEY, transport=transport)
-    transport, _ = _transport(500)
-    with pytest.raises(ModelServiceError):
-        check_key(CANARY_KEY, transport=transport)
+    for status in (500, 502, 503):
+        transport, _ = _transport(status)
+        with pytest.raises(ServiceFailedError):
+            check_key(CANARY_KEY, transport=transport)
 
 
 def test_no_connection_and_timeout() -> None:
