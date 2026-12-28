@@ -4,6 +4,7 @@ The real `js_bridge_call` answers from a thread. The stub window raises the erro
 raises when the page has no callback for the answer.
 """
 
+import logging
 import threading
 import time
 from collections.abc import Callable
@@ -71,6 +72,37 @@ def test_a_late_answer_to_a_page_that_left_raises_nothing(
     _answer(window)
 
     assert thread_errors == []
+
+
+def _logged(caplog: pytest.LogCaptureFixture, error: str) -> list[str]:
+    """What stays in pywebview's log when its GTK window reports this error."""
+    logger = logging.getLogger("pywebview")
+    try:
+        raise RuntimeError(error)
+    except RuntimeError as raised:
+        logger.exception(raised)
+    return [record.getMessage() for record in caplog.records]
+
+
+def test_a_late_answer_before_the_new_page_has_its_bridge_is_not_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The answer lands in the new page before pywebview puts its bridge there. Nothing is lost:
+    # the shell keeps the events, and the new page asks for them from its own number.
+    late_answers.install(_StubWindow(_late_page))
+
+    page = "file:///pages/running.html?review=1&after=20:13:26"
+    error = f"WebKitJavascriptError: {page}: ReferenceError: Can't find variable: pywebview (699)"
+
+    assert _logged(caplog, error) == []
+
+
+def test_another_script_error_stays_in_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    late_answers.install(_StubWindow(_late_page))
+
+    error = "WebKitJavascriptError: ReferenceError: Can't find variable: other (699)"
+
+    assert _logged(caplog, error) == [error]
 
 
 def test_another_javascript_error_still_raises() -> None:
