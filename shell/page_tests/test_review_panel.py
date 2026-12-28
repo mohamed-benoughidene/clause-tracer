@@ -161,6 +161,28 @@ def test_show_on_the_page_marks_the_evidence(page: Page, fake: Any, pages_root: 
     assert page.locator(f"#c-{clause_id} mark.evidence-mark").count() >= 1
 
 
+def test_show_on_the_page_leaves_the_clause_in_sight(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    # ux-copy 4.7: the link scrolls the contract to the clause. The bars at the top stay in place,
+    # so a clause at the very top of the window would lie behind them.
+    page.set_viewport_size({"width": 1280, "height": 400})
+    _open(page, fake, pages_root)
+    clause_id = _view(_ready())["view"]["positions"][0]["clause_ids"][0]
+
+    page.click("#detail-body button:has-text('Show on the page')")
+    is_in_sight = page.evaluate(
+        """id => {
+          const mark = document.querySelector("#" + CSS.escape("c-" + id) + " mark.evidence-mark");
+          const box = mark.getClientRects()[0];
+          const top = document.elementFromPoint(box.left + 2, box.top + box.height / 2);
+          return top !== null && mark.contains(top);
+        }""",
+        clause_id,
+    )
+    assert is_in_sight
+
+
 def test_looks_right_calls_set_label(page: Page, fake: Any, pages_root: Path) -> None:
     _open(
         page,
