@@ -206,6 +206,22 @@ def test_rerun_refused_while_running_shows_words(page: Page, fake: Any, pages_ro
     assert "running now" in page.inner_text("#rerun-error")
 
 
+def test_the_rerun_dialog_has_the_words_of_the_deck(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """ux-copy 4.7, "Re-run", without "asks again which party is yours": it does not ask yet."""
+    _open(page, fake, pages_root)
+    page.click("#more")
+    page.click("#menu-rerun")
+
+    dialog = page.get_by_role("dialog", name="Re-run this review?")
+    assert dialog.locator("p").first.inner_text() == (
+        "Uses your playbook as it is now and keeps your privacy check. "
+        "Labels and notes stay for positions whose levels didn't change."
+    )
+    assert dialog.get_by_role("button").all_inner_texts() == ["Cancel", "Re-run"]
+
+
 def test_start_over_makes_a_new_review_and_keeps_this_one(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
