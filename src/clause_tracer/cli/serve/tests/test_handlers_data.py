@@ -569,6 +569,28 @@ def test_the_welcome_mark_is_kept_at_once(tmp_path: Path) -> None:
         assert get_settings(context, {})["settings"]["welcome_done"] is True  # type: ignore[index]
 
 
+def test_a_setting_that_applies_now_reaches_the_next_request(tmp_path: Path) -> None:
+    """A new review takes the saved Private mode, and Home the saved days, with no restart."""
+    from clause_tracer.cli.serve.handlers_data import set_settings
+    from clause_tracer.core import PrivacyMode
+
+    env = make_env(tmp_path, settings={"private_mode_default": False, "auto_delete_days": 7})
+    with _context_of(env, io.BytesIO()) as context:
+        models = context.engine.settings.default_model
+        changes = {"private_mode_default": True, "auto_delete_days": 90}
+        set_settings(context, {**changes, "default_model": "invented/model"})
+        engine = context.session.engine
+        assert engine is not None
+        next_context = dataclasses.replace(context, engine=engine)
+        review_id = _draft(next_context, tmp_path)
+        row = engine.store.load_review(review_id)
+
+    assert row is not None
+    assert row.privacy_mode is PrivacyMode.ON
+    assert engine.settings.auto_delete_days == 90
+    assert engine.settings.default_model == models
+
+
 def test_set_settings_with_an_unknown_key_is_32602(tmp_path: Path) -> None:
     from clause_tracer.cli.serve.handlers_data import set_settings
     from clause_tracer.cli.serve.wire import Fault

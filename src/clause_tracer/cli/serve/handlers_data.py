@@ -362,6 +362,11 @@ def set_settings(context: Context, params: Mapping[str, object]) -> Mapping[str,
         raise ConfigError({"setting": str(error.errors()[0]["loc"][0])}) from None
     new = _settings_from_file(checked)
     save_settings(path, new)
+    # The settings that apply now reach every later request; the others wait for a restart.
+    in_force = {key: getattr(new, key) for key in params if key in _APPLIES_NOW}
+    context.session.engine = dataclasses.replace(
+        context.engine, settings=dataclasses.replace(context.engine.settings, **in_force)
+    )
     result: dict[str, object] = {}
     if "auto_delete_days" in params:
         now = context.env.clock.now()
