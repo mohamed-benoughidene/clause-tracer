@@ -110,6 +110,9 @@ def test_the_dialog_warns_before_the_file_window(
         "This PDF isn't encrypted, and auto-delete won't remove it. "
         "It has your contract text and real names."
     )
+    # A screen reader says the warning when the dialog opens.
+    assert dialog.get_attribute("aria-describedby") == "save-pdf-warning"
+    assert dialog.locator("#save-pdf-warning").inner_text().startswith("This PDF isn't encrypted")
     assert dialog.locator("button").all_inner_texts() == ["Cancel", "Save PDF"]
     assert page.evaluate("() => window.__saved") == []
 

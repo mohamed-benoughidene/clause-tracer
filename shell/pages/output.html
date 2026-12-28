@@ -185,11 +185,11 @@
   </form>
 </dialog>
 
-<dialog id="save-pdf-dialog" aria-labelledby="save-pdf-title">
+<dialog id="save-pdf-dialog" aria-labelledby="save-pdf-title" aria-describedby="save-pdf-warning">
   <form method="dialog">
     <div class="dialog-body">
       <h2 class="h2" id="save-pdf-title">Save report as PDF</h2>
-      <div class="notice"><svg class="icon"><use href="#i-shield"/></svg><span>This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.</span></div>
+      <div class="notice"><svg class="icon"><use href="#i-shield"/></svg><p id="save-pdf-warning">This PDF isn't encrypted, and auto-delete won't remove it. It has your contract text and real names.</p></div>
     </div>
     <div class="dialog-foot">
       <button class="btn" value="cancel">Cancel</button>
