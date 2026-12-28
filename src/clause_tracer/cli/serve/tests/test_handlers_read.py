@@ -16,19 +16,30 @@ from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.events_out import has_money_key
 from clause_tracer.cli.serve.handlers_draft import create_draft
-from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
+from clause_tracer.cli.serve.handlers_read import (
+    get_review,
+    list_reviews,
+    restore_text,
+    unreadable_pages,
+)
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, MAX_LINE_BYTES, Fault, encode_line
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.cli.tests.steps_for_tests import NOW, make_row
 from clause_tracer.core import (
+    Document,
+    Glyph,
+    InputWarning,
+    PageBox,
     ReviewNotFoundError,
     ReviewStatus,
     SentTextRecord,
+    Span,
     days_in_force,
     due_at,
 )
+from clause_tracer.ingest import read_pasted_text
 from clause_tracer.ingest.limits import MAX_WORDS
 
 SAMPLE_PDF = Path(__file__).resolve().parents[3] / "ingest" / "samples" / "developer-agreement.pdf"
@@ -94,6 +105,47 @@ def test_running_review_has_no_auto_delete_date(tmp_path: Path) -> None:
         entry = entries[0]
 
     assert entry["auto_delete_at"] is None
+
+
+def _five_letters(undecodable: tuple[Span, ...], *warned: int) -> Document:
+    """Two letters on page 1, a line break, and two letters on page 2."""
+    boxes = [PageBox(page=page, x0=0.0, top=0.0, x1=1.0, bottom=1.0) for page in (1, 1, 2, 2)]
+    return dataclasses.replace(
+        read_pasted_text("ab\ncd"),
+        char_map=(0, 1, None, 2, 3),
+        glyphs=tuple(Glyph(page=box.page, box=box) for box in boxes),
+        undecodable=undecodable,
+        warnings=tuple(InputWarning(code="undecodable_page", page=page) for page in warned),
+    )
+
+
+@pytest.mark.parametrize(
+    ("spans", "warned", "pages"),
+    [
+        ([], [], ()),
+        ([(3, 4)], [], (2,)),
+        ([(3, 4)], [2], (2,)),
+        ([(0, 1), (4, 5)], [2], (1, 2)),
+        ([(2, 3)], [], (1,)),
+    ],
+)
+def test_every_page_with_an_unreadable_letter_is_named(
+    spans: list[tuple[int, int]], warned: list[int], pages: tuple[int, ...]
+) -> None:
+    undecodable = tuple(Span(start=start, end=end) for start, end in spans)
+    assert unreadable_pages(_five_letters(undecodable, *warned)) == pages
+
+
+def test_get_review_names_the_unreadable_pages(tmp_path: Path) -> None:
+    document = _five_letters((Span(start=3, end=4),))
+    env = dataclasses.replace(make_env(tmp_path), reader=lambda data, *, name: document)
+    path = tmp_path / "contract.txt"
+    path.write_text("any", encoding="utf-8")
+    with _context(env) as context:
+        create_draft(context, {"review_id": "a" * 32, "path": str(path)})
+        review = cast("dict[str, object]", get_review(context, {"review_id": "a" * 32})["review"])
+
+    assert review["unreadable_pages"] == [2]
 
 
 def test_get_review_of_a_ready_review_has_every_step(tmp_path: Path) -> None:

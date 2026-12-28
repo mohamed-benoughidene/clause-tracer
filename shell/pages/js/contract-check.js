@@ -9,6 +9,27 @@
     return items.slice(0, -1).join(", ") + " and " + items[items.length - 1];
   }
 
+  function pageWords(pages) {
+    return (pages.length === 1 ? "page " : "pages ") + listWords(pages);
+  }
+
+  // The clauses are named only when every piece has a clause with a number: a Word header or a
+  // comment has no place in the clauses, and the sentence would be wrong about it.
+  function hiddenLine(hidden) {
+    const numbers = hidden.map(entry => {
+      const at = entry.span ? entry.span.start : -1;
+      const clause = clauses.find(one => one.span.start <= at && at < one.span.end);
+      return clause ? clause.number : null;
+    });
+    const isPlaced = numbers.every(number => number != null);
+    return (
+      "Found " + hidden.length + (hidden.length === 1 ? " piece" : " pieces") + " of hidden text" +
+      (isPlaced ? " in " + listWords([...new Set(numbers)]) : "") +
+      ": text a reader can't see. It's kept and marked so you can see it. " +
+      "Any label that rests on it becomes unsure."
+    );
+  }
+
   function changeKind(change) {
     if (change.earlier && change.new) return "Changed";
     if (change.new) return "Added";
@@ -281,9 +302,6 @@
     const tracked = read.tracked_changes || [];
     const hidden = read.hidden || [];
     const undecodable = read.undecodable || [];
-    const unreadablePages = (read.warnings || [])
-      .filter(warning => warning.code === "undecodable_page" && warning.page != null)
-      .map(warning => warning.page);
     const paragraphSplit = clauses.every(clause => clause.numbering_source === "paragraphs");
     // The engine takes fixes only in a draft whose clauses have numbers.
     canFix = draft !== null && !paragraphSplit;
@@ -303,14 +321,9 @@
         title: "Tracked changes · " + tracked.length,
       },
       hidden: {
-        line:
-          hidden.length === 0
-            ? ""
-            : hidden.length +
-              (hidden.length === 1 ? " piece" : " pieces") +
-              " of hidden text found: text a reader can't see. It's kept and marked so you can see it.",
+        line: hiddenLine(hidden),
       },
-      unreadable: { pages: listWords(unreadablePages) },
+      unreadable: { pages: pageWords(one.unreadable_pages || []) },
       changes: tracked.map(change => ({
         author: change.author,
         kind: changeKind(change),
