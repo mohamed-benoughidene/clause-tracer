@@ -281,9 +281,11 @@ Read in the code and the docs on 26 Dec 2026:
     5. **Dates on Home** have the forms of `ux-copy.md` 4.2, in the time of the computer.
     6. **Contract check** names the clauses of hidden text and the pages of unreadable text.
     7. **The re-run dialog** has the words of `ux-copy.md` 4.7 that are true today.
-    8. **Found on the way:** a Private mode default or an auto-delete time that was changed in Settings reached the engine only after a restart, although Settings says that it applies now.
+    8. **Found on the way:** a Private mode default or an auto-delete time that was changed in Settings reached the engine only after a restart, although Settings says that it applies now. The end of a run also wrote the old number of days back.
+    9. **Hidden text with no mark on the page**, such as a Word comment, has its own sentence and “Got it”: nothing is outlined, and “Show me” had nothing to show.
   - **No change needed:** "Quote not marked on the page" (Spec 14.2, Detail). The window draws the contract from its text and marks each confirmed quote by its place in the text, so the mark is always there. Only the page boxes of the PDF can fail, and the full-contract PDF says so in its key.
   - **Not in it:** the party question of Re-run, "About 4 min left" on the running page, the summary "929 words go to [service]", and the question about variants of a name on the privacy page.
+  - **Open, a small point:** a screen reader does not hear that a Read first row is read. It needs a word in `ux-copy.md`.
   - **Tests first:** one for each point, seen red before the correction.
   - **Rules:** Constitution T5, T6, T11.
   - **Depends on:** S12D-M4-T7

@@ -636,6 +636,10 @@
     return entries;
   }
 
+  function hiddenMarks() {
+    return document.querySelectorAll("#sheets mark.hidden-text");
+  }
+
   function openWarning(entry) {
     state.warning = entry;
     if (entry.warning.warning === "unloaded_document") {
@@ -644,8 +648,11 @@
       return;
     }
     byId("warning-title").textContent = entry.text;
+    // Hidden text of a Word header or a comment has no place on the page: nothing is outlined.
+    const isUnplaced = entry.warning.warning === "hidden_text" && hiddenMarks().length === 0;
+    const shown = isUnplaced ? "hidden_text_unplaced" : entry.warning.warning;
     for (const card of byId("warning").querySelectorAll("[data-warning]")) {
-      card.hidden = card.dataset.warning !== entry.warning.warning;
+      card.hidden = card.dataset.warning !== shown;
     }
     byId("side-list").hidden = true;
     byId("warning").hidden = false;
@@ -663,12 +670,9 @@
 
   // The contract goes to a piece of hidden text; with more than one, each click goes to the next.
   function showHiddenText() {
-    const marks = document.querySelectorAll("#sheets mark.hidden-text");
-    // Hidden text of a Word header or a comment has no place on the page, so nothing can scroll.
-    if (marks.length > 0) {
-      marks[state.hiddenShown % marks.length].scrollIntoView({ block: "center" });
-      state.hiddenShown += 1;
-    }
+    const marks = hiddenMarks();
+    marks[state.hiddenShown % marks.length].scrollIntoView({ block: "center" });
+    state.hiddenShown += 1;
     CT_LIVE.run(markWarningRead(state.warning));
   }
 
@@ -1879,10 +1883,12 @@
   byId("detail-back").addEventListener("click", closePanel);
   byId("warning-back").addEventListener("click", closeWarning);
   byId("hidden-show").addEventListener("click", showHiddenText);
-  byId("starter-read").addEventListener("click", CT_LIVE.caught(async () => {
-    await markWarningRead(state.warning);
-    closeWarning();
-  }));
+  for (const id of ["starter-read", "hidden-read"]) {
+    byId(id).addEventListener("click", CT_LIVE.caught(async () => {
+      await markWarningRead(state.warning);
+      closeWarning();
+    }));
+  }
   byId("doc-missing-read").addEventListener("click", () => CT_LIVE.run(markWarningRead(state.warning)));
   byId("detail-next").addEventListener("click", CT_LIVE.caught(nextUnchecked));
   // ux-copy 4.15: ] and [ go to the next and the previous label, in the order of the list as it
