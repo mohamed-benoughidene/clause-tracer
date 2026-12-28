@@ -220,6 +220,8 @@ def _silent_params(
         "get_settings": {},
         "set_settings": {"auto_delete_days": 30},
         "auto_delete_preview": {"days": 30},
+        "get_auto_deleted": {},
+        "dismiss_auto_deleted": {},
         "set_key": {"key": "sk-or-test-invented"},
         "check_key": {},
         "remove_key": {},

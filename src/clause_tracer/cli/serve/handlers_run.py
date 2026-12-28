@@ -73,7 +73,8 @@ def _work(context: Context, review_id: ReviewId) -> object:
         check_steps(steps, engine.deps)
         engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
         result = run_sent_review(review_id, steps, engine.deps, flag)
-        run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        deleted = run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        context.session.note_auto_deleted(deleted)
         return result.status
 
     return work
@@ -118,7 +119,8 @@ def _rerun_work(context: Context, review_id: ReviewId, planned: Mapping[str, obj
                 detector=_detector_for(context.env, engine, review_id),
                 cancel=flag,
             )
-        run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        deleted = run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        context.session.note_auto_deleted(deleted)
         return result.status
 
     return work

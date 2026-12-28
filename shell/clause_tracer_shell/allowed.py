@@ -13,6 +13,8 @@ _NONE: Final[frozenset[str]] = frozenset()
 
 ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "list_reviews": (_NONE, _NONE),
+    "get_auto_deleted": (_NONE, _NONE),
+    "dismiss_auto_deleted": (_NONE, _NONE),
     "delete_all": (_NONE, _NONE),
     "delete_everything": (_NONE, _NONE),
     "list_playbooks": (_NONE, _NONE),

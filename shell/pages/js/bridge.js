@@ -92,6 +92,7 @@
     }
   }
 
+  // Give the settings, or null when they did not come: the page then keeps its defaults.
   async function applySettings() {
     try {
       await ready();
@@ -101,8 +102,9 @@
       window.CT.applyTheme(settings.theme);
       document.documentElement.dataset.text = String(settings.text_size);
       document.body.style.zoom = settings.text_size === 100 ? "" : String(settings.text_size / 100);
+      return settings;
     } catch (_) {
-      // Keep the defaults of the page.
+      return null;
     }
   }
 

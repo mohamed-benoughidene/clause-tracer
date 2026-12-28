@@ -403,6 +403,22 @@ def auto_delete_preview(context: Context, params: Mapping[str, object]) -> Mappi
     return {"days": days, "would_delete": len(would_delete(rows, now, days_in_force(policy, now)))}
 
 
+def get_auto_deleted(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """What auto-delete removed in this session, until the user dismisses the notice of Home."""
+
+    deleted = context.session.auto_deleted
+    if deleted is None:
+        return {"count": 0, "days": None}
+    return {"count": deleted.count, "days": deleted.days}
+
+
+def dismiss_auto_deleted(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """The user closed the notice: Home does not show it again for the same reviews."""
+
+    context.session.dismiss_auto_deleted()
+    return {}
+
+
 def set_key(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
     """Check one key, then save it; a rejected key is not saved."""
 

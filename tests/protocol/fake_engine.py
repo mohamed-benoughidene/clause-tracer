@@ -426,6 +426,11 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method in ("get_auto_deleted", "dismiss_auto_deleted"):
+                is_asked = message.method == "get_auto_deleted"
+                nothing: dict[str, object] = {"count": 0, "days": None} if is_asked else {}
+                self._write({"type": "response", "id": message.id, "result": nothing})
+                continue
             if message.method == "list_reviews":
                 self._write({"type": "response", "id": message.id, "result": {"reviews": []}})
                 continue

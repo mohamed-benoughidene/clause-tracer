@@ -49,13 +49,21 @@
     <header class="page-head">
       <div>
         <h1 class="h1">Reviews</h1>
-        <p>Saved on this computer, encrypted. Each one deletes itself after 30 days without changes.</p>
+        <p>Saved on this computer, encrypted. Each one deletes itself after <span id="delete-days">30</span> days without changes.</p>
       </div>
     </header>
 
     <div class="notice" id="offline" role="status" data-state="offline">
       <svg class="icon"><use href="#i-cloud-off"/></svg>
       <span>You're offline. Saved reviews still open, and you can prepare drafts. Running a review needs the internet.</span>
+    </div>
+
+    <div class="notice" id="auto-delete" role="status" hidden>
+      <svg class="icon"><use href="#i-info"/></svg>
+      <span id="auto-delete-text"></span>
+      <span class="spacer"></span>
+      <a class="link" href="settings.html#storage">Change in Settings</a>
+      <button class="icon-btn" type="button" aria-label="Dismiss" data-act="dismiss-auto-delete"><svg class="icon"><use href="#i-x"/></svg></button>
     </div>
 
     <div class="row" style="margin:24px 0 20px" data-state-hide="empty">

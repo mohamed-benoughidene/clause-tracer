@@ -444,6 +444,7 @@ The requests:
 | `get_review` | `{"review_id"}` | `{"review": {...}}`, the stored data of one review. `review.derived` has one key for each finished step: `read` without `glyphs` and `char_map`, `split` without `sentences`, `group` whole, and `{}` for every other step, because no page reads more and the answer must fit in one line (27 Dec 2026). In a draft, `review.draft` holds `cut_boxes`, `last_fix` and `kept_rows`, which code works out for the two check screens, and `parties` for New review. `parties` is the party card: `source` is `saved` when the user saved parties, with the saved pick, and `contract` when they are those that the opening lines name. Each one has `name`, `address`, `yours`, `role` (as the contract names it, or `null`), `name_found` and `address_found`, true for a value that the opening lines give; the list is empty when the finder is not sure (S12D-M4-T9); in any other review it is `null`. A Draft whose saved changes are newer than its privacy list, which is so after a crash, gets its steps run first, so the list shown is the list that is used (Spec 4.2) |
 | `get_review_view` | `{"review_id"}` | `{"view": {...}}`, the labels, groups, counts (also `read_first.hidden_count`), law line and other facts the review screen shows. `private_modes` maps each AI step of the sent review that has a call to `on` or `off` (stage 12d); rewrites are not in it |
 | `restore_text` | `{"review_id", "texts": [string]}` | `{"texts": [string]}` with the real names back |
+| `get_auto_deleted`, `dismiss_auto_deleted` | `{}` | `{"count", "days"}`: what auto-delete removed since the app started or since the notice of Home was dismissed (`days` is null when nothing was), and `{}` |
 | `create_draft` | `{"review_id", "path" or "text", "playbook_id"?, "parties"?}` | `{"review_id", "status", "clauses", "items", "warnings"}` |
 | `update_draft` | `{"review_id", ...}`. `clause_fixes` is a list of `{"kind", "offset"}` with the kind `join`, `split`, `move` or `undo`. `privacy_changes` is a list of `{"action", ...}`; an `add` carries its `kind` and its `text`, up to 300 characters | the same result as `create_draft` |
 | `start_review`, `resume_review`, `rerun_review` | `{"review_id", ...}` | `{"started": true}` |
@@ -500,7 +501,7 @@ The engine sends **events** on the same channel. Every event carries `review_id`
 | `review_ready` | `review_id` |
 | `review_interrupted` | `review_id`, `code`, `step`, `index` |
 | `review_failed` | `review_id`, `code`, `step`, `index` |
-| `auto_deleted` | `count`; sent when the hourly timer deleted something |
+| `auto_deleted` | `count`; sent when the hourly timer deleted something. Home asks `get_auto_deleted` for its notice, because auto-delete also runs at the start |
 
 The command-line tool prints the same events to standard error, one JSON object per line, with their cost fields. In serve mode the events carry no cost field (`cost_usd`, `known_usd`, `unpriced_calls`): the engine keeps cost for the spend cap only (owner, 19 Dec 2026). Their cost fields are null when the stored AI records cannot be read (S6-M4-T22, 5 Dec 2026). Cancel names a review.
 

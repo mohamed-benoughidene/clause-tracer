@@ -191,7 +191,7 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Auto-delete cell | In 30 days · Deletes in 2 days, with [Keep it] [Delete now] |
 | Keep it toast | Kept for another 30 days |
 | Row menu | More for [review name] (icon label) · Open · Rename · Delete… |
-| Auto-delete notice (new) | 2 reviews were deleted because they hadn't changed in 30 days. · [Change in Settings] · Dismiss (icon label) |
+| Auto-delete notice (new) | 2 reviews were deleted because they hadn't changed in 30 days. · [Change in Settings] · Dismiss (icon label) · One review: 1 review was deleted. (as in 4.14) · Also shown on an empty list |
 | Empty state | No reviews yet · Check a contract against your playbook. It takes about 3 minutes. · [Start your first review] [Try a sample contract] |
 | Rename dialog | Rename review · Name · Cancel / Save · toast: Saved |
 | Delete dialog | Delete “[name]”? · This removes the review, its labels and your notes from this computer. This can't be undone. · Running: This review is running. It will be stopped first. · Cancel / Delete review · toast: Review deleted |

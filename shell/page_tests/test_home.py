@@ -10,6 +10,7 @@ from playwright.sync_api import Page
 
 PAGES_DIR = Path(__file__).resolve().parent.parent / "pages"
 HOME = (PAGES_DIR / "home.html").as_uri()
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 AUTO_DELETE = "2026-12-16T09:00:00+00:00"
 RUNNING_STUB = (
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Running</title></head>'
@@ -273,6 +274,55 @@ def test_a_row_that_is_not_due_soon_has_no_keep_it(page: Page, fake: Any) -> Non
 
     assert page.get_by_role("button", name="Keep it").count() == 0
     assert page.get_by_role("button", name="Delete now").count() == 0
+
+
+@pytest.mark.parametrize(
+    ("deleted", "words"),
+    [
+        (
+            {"count": 2, "days": 30},
+            "2 reviews were deleted because they hadn't changed in 30 days.",
+        ),
+        # The one singular form that the owner approved (ux-copy 4.14, "Deleted notice").
+        ({"count": 1, "days": 7}, "1 review was deleted."),
+    ],
+)
+def test_home_says_what_auto_delete_removed(
+    page: Page, fake: Any, deleted: dict[str, int], words: str
+) -> None:
+    """Also with an empty list: then every review is gone, and the user must know why."""
+    fake(page, {"list_reviews": {"reviews": []}, "get_auto_deleted": deleted}, [])
+    page.goto(HOME)
+    notice = page.locator("#auto-delete")
+    notice.wait_for()
+
+    assert notice.locator("span").first.inner_text() == words
+    link = notice.get_by_role("link", name="Change in Settings")
+    assert link.get_attribute("href") == "settings.html#storage"
+
+    notice.get_by_role("button", name="Dismiss").click()
+    notice.wait_for(state="hidden")
+    assert len(_calls(page, "dismiss_auto_deleted")) == 1
+
+
+def test_home_has_no_notice_when_nothing_was_deleted(page: Page, fake: Any) -> None:
+    answers = {"get_auto_deleted": {"count": 0, "days": None}}
+    fake(page, {"list_reviews": {"reviews": [_entry(1, "draft")]}, **answers}, [])
+    page.goto(HOME)
+    page.wait_for_function(
+        "() => window.__fake.calls.some(call => call.method === 'get_auto_deleted')"
+    )
+
+    assert not page.locator("#auto-delete").is_visible()
+
+
+def test_the_heading_gives_the_days_of_the_setting(page: Page, fake: Any) -> None:
+    settings = json.loads((FIXTURES / "get_settings.json").read_text(encoding="utf-8"))
+    settings["settings"]["auto_delete_days"] = 90
+    fake(page, {"list_reviews": {"reviews": []}, "get_settings": settings}, [])
+    page.goto(HOME)
+
+    page.get_by_text("Each one deletes itself after 90 days without changes.").wait_for()
 
 
 def test_auto_deleted_event_reloads_the_list(page: Page, fake: Any) -> None:

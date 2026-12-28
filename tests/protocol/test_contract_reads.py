@@ -34,6 +34,20 @@ def test_list_reviews_of_an_empty_store(launcher: Launcher, tmp_path: Path) -> N
         running.stop()
 
 
+def test_nothing_was_auto_deleted_in_a_new_store(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path)
+    try:
+        _hello(running)
+        running.send(_request("r1", "get_auto_deleted"))
+        asked, _ = running.read_until_response("r1")
+        running.send(_request("r2", "dismiss_auto_deleted"))
+        dismissed, _ = running.read_until_response("r2")
+        assert asked["result"] == {"count": 0, "days": None}
+        assert dismissed["result"] == {}
+    finally:
+        running.stop()
+
+
 def test_get_review_that_does_not_exist_is_review_not_found(
     launcher: Launcher, tmp_path: Path
 ) -> None:
