@@ -76,6 +76,59 @@ jobs:
           .venv/bin/python installer/check_service.py /opt/clause-tracer/clause-tracer
           sudo apt-get remove -y clause-tracer
           test ! -e /opt/clause-tracer
+  linux-journeys:
+    # A person's two journeys in the installed app, with a real mouse and keyboard: a new
+    # installation, and the update from the signed draft 0.9.0, which is built from its tag.
+    needs: linux-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: v0.9.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y xvfb dbus dbus-daemon libwebkit2gtk-4.1-0 gir1.2-webkit2-4.1 gir1.2-gtk-3.0 libgirepository1.0-dev libcairo2-dev pkg-config binutils
+      - run: uv sync --locked --group dev --group shell --group shell-linux --group package
+      - name: Build 0.9.0 from its tag, with its own saved replies
+        run: |
+          mkdir -p dist && uv run --no-sync python scripts/make_saved_replies.py dist/replies.json --packaged
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          uv run --no-sync pyinstaller --noconfirm --log-level WARN installer/clause-tracer.spec
+          uv run --no-sync python installer/build_linux.py 0.9.0
+          mkdir "$RUNNER_TEMP/old" && mv dist/*.deb dist/replies.json "$RUNNER_TEMP/old"
+      # This clears the folder of 0.9.0 and takes the version under test.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-download
+          path: dist
+      - run: sudo apt-get install -y dbus-x11 openbox xdotool xclip imagemagick poppler-utils at-spi2-core python3-pyatspi gir1.2-atspi-2.0 gnome-keyring
+      - name: Drive the installed app
+        run: |
+          drive() {
+            xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- sh -c '
+              eval "$(printf ci-test-only | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL
+              openbox & sleep 1
+              /usr/bin/python3 installer/drive_app.py "$@"' drive "$@"
+          }
+          app=/opt/clause-tracer/clause-tracer
+          failed=0
+          sudo apt-get install -y ./dist/*.deb
+          drive new-installation "$app" dist/replies.json out/new-installation || failed=1
+          sudo apt-get remove -y clause-tracer
+          drive update "$app" "$RUNNER_TEMP"/old/*.deb "$RUNNER_TEMP/old/replies.json" dist/*.deb dist/replies.json out/update || failed=1
+          exit $failed
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-journeys
+          path: out/
+          retention-days: 7
   linux-other:
     # The newest Ubuntu and Fedora, in a container with no network.
     needs: linux-build

@@ -1005,7 +1005,7 @@
     const block = byId(clauseElementId(clauseId));
     const clause = clauseOf(clauseId);
     if (!block || !clause) return;
-    block.scrollIntoView();
+    block.scrollIntoView({ block: "center" });
     const text = block.querySelector(".text");
     if (!text) return;
     // The first character the block shows, which may come after the printed number.

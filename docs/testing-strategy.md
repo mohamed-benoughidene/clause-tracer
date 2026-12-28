@@ -277,10 +277,11 @@ The interface tests are written in Python, so the owner can review them.
 | **Engine protocol** | One contract suite for every request and event, run against a fake engine and the real one over stdio. A version mismatch must fail at start-up |
 | **Process life cycle** | Kill the shell mid-review: the engine exits and the review is Interrupted. Cancel answers with no cost |
 | **Real app on Linux** | One smoke test of the real window under a virtual display. Version 1 supports Ubuntu 24.04 and later, so the installs are checked on 24.04 and the newest Ubuntu, not on 22.04 |
+| **The installed app, as a person uses it, on Linux** | Two journeys in the `package` workflow, with a real mouse, keyboard and clipboard on saved replies (`installer/drive_app.py`, added 28 Dec 2026). A new installation goes from the first start to the labels of Spec 14.5, a note, the copied message, the PDF and a restart. The update installs the signed 0.9.0, makes a review in it, installs the new version over it and finds the same labels, the same confirmed label and the same note. The driver reads the accessibility tree of the desktop, so the app has no test hook. A picture is kept after each step |
 | **Windows** | CI builds the installer, installs it silently, and drives the real window with the app's own self test (owner, 25 Dec 2026; the debugging port stays closed, so no Playwright here). The self test runs a whole review on saved replies, on Linux too. A 90-day Windows evaluation machine covers the manual look at install warnings |
 | **Accessibility** | Keyboard paths for every control (Spec 14.4). Automated checks are an open point. **Release check** (decided 14 Nov 2026): with text at 200%, every page fits a window 1366 px wide with no sideways scrolling, in version 1 |
 
-Limits to state plainly: the CI Windows machine is a server edition, so it will not show the install warning a home user sees. Screen-reader behaviour has not been checked on either system.
+Limits to state plainly: the CI Windows machine is a server edition, so it will not show the install warning a home user sees. The Linux journeys find each control by the role and the words that a screen reader gets, but nobody has listened to a screen reader on either system.
 
 ## 10. Keeping agent-written tests honest
 
@@ -341,7 +342,7 @@ From build stage 6, a marked step runs the real-password-store tests: on Linux u
 | No saved real AI replies. Stage 8 uses scripted fake replies, and the stage 9 contract bodies are built by hand, except one | 10 (moved from 9, 13 Dec 2026) |
 | Checks that need a real endpoint, real replies or a sample file. The planted instruction passed in stage 9 (13 Dec 2026); the batch size and the cap of a reason move to stage 10; the others are closed or removed (owner, 13 Dec 2026) | 9 closed 13 Dec 2026, the rest in 10: [stage 8 gated tasks](plans/stage-08-gated-tasks.md) |
 | No test set or answer keys | 10. Start writing the ten contracts during stage 1, because they take the longest |
-| No interface, protocol or installer tests | 12. Protocol tests (12a) and page, process and real-window tests (12b, with the window job of `.github/workflows/window.yml`) are built. Closed 26 Dec 2026 (12c): `.github/workflows/package.yml` builds, installs and tests the app on both systems |
+| No interface, protocol or installer tests | 12. Protocol tests (12a) and page, process and real-window tests (12b, with the window job of `.github/workflows/window.yml`) are built. Closed 26 Dec 2026 (12c): `.github/workflows/package.yml` builds, installs and tests the app on both systems. Added 28 Dec 2026 (12d): it also drives the installed app on Linux with a mouse and a keyboard, and updates it from 0.9.0 |
 | CI runs on Linux only | 5: closed 28 Nov 2026, the Windows job runs from stage 5 |
 
 Each stage leaves `scripts/check.sh` passing, as the build plan already requires.
