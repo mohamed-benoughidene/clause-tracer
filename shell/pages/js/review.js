@@ -1828,9 +1828,15 @@
   async function startOver() {
     // The engine reads the names in the contract again, so it takes a moment: one click is enough.
     byId("start-over-yes").disabled = true;
-    const newId = CT_BRIDGE.makeReviewId();
-    await CT_BRIDGE.call("start_over", { review_id: reviewId, new_review_id: newId });
-    window.location.href = "new-review.html?review=" + newId;
+    try {
+      const newId = CT_BRIDGE.makeReviewId();
+      await CT_BRIDGE.call("start_over", { review_id: reviewId, new_review_id: newId });
+      window.location.href = "new-review.html?review=" + newId;
+    } catch (error) {
+      // The error page opens. "Try again" there can show this page as it was left.
+      byId("start-over-yes").disabled = false;
+      throw error;
+    }
   }
 
   async function load() {

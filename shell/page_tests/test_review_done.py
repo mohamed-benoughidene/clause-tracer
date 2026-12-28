@@ -252,6 +252,28 @@ def test_start_over_makes_a_new_review_and_keeps_this_one(
     assert re.fullmatch("[0-9a-f]{32}", new_id) and new_id != REVIEW_ID
 
 
+def test_a_failed_start_over_leaves_a_button_that_works(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """The error page opens. Its "Try again" goes back, and can show this page as it was left."""
+    error = {"code": "storage_corrupt", "context": {}}
+    _open(page, fake, pages_root, table={"start_over": {"hold": True, "error": error}})
+    page.click("#more")
+    page.click("#menu-start-over")
+    page.click("#start-over-yes")
+    assert page.locator("#start-over-yes").is_disabled()
+    page.evaluate("""() => {
+        window.addEventListener("pagehide", () => {
+          const button = document.getElementById("start-over-yes");
+          sessionStorage.setItem("left-disabled", String(button.disabled));
+        });
+        window.__release();
+      }""")
+    page.wait_for_url("**/error.html?code=storage_corrupt")
+
+    assert page.evaluate("() => sessionStorage.getItem('left-disabled')") == "false"
+
+
 def test_banner_null_shows_none(page: Page, fake: Any, pages_root: Path) -> None:
     _open(page, fake, pages_root)
 
