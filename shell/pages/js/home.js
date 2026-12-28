@@ -19,9 +19,37 @@
   let listed = [];
   let searchText = "";
 
+  const MINUTE_MS = 60 * 1000;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function isSameDay(one, other) {
+    return (
+      one.getFullYear() === other.getFullYear() &&
+      one.getMonth() === other.getMonth() &&
+      one.getDate() === other.getDate()
+    );
+  }
+
+  // The date of the last change, in the time of the computer (ux-copy 4.2, "Date cells").
   function editedText(value) {
     const time = Date.parse(value);
-    return Number.isNaN(time) ? "" : new Date(time).toISOString().slice(0, 10);
+    if (Number.isNaN(time)) return "";
+    const edited = new Date(time);
+    const now = new Date();
+    const minutes = Math.floor((now.getTime() - time) / MINUTE_MS);
+    if (minutes < 1) return "Edited just now";
+    if (minutes < 60) return "Edited " + minutes + " min ago";
+    if (isSameDay(edited, now)) {
+      const hours = Math.floor(minutes / 60);
+      return "Edited " + hours + (hours === 1 ? " hour ago" : " hours ago");
+    }
+    const yesterday = new Date(now.getTime());
+    yesterday.setDate(now.getDate() - 1);
+    if (isSameDay(edited, yesterday)) {
+      const pad = number => String(number).padStart(2, "0");
+      return "Yesterday, " + pad(edited.getHours()) + ":" + pad(edited.getMinutes());
+    }
+    return edited.getDate() + " " + MONTHS[edited.getMonth()] + " " + edited.getFullYear();
   }
 
   function deleteText(entry) {

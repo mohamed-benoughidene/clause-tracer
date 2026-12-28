@@ -58,6 +58,14 @@ def _open(
     )
 
 
+@pytest.fixture
+def athens(page: Page) -> Page:
+    """A page on a computer whose time is 2 hours ahead of UTC in winter."""
+    browser = page.context.browser
+    assert browser is not None
+    return browser.new_page(no_viewport=True, timezone_id="Europe/Athens")
+
+
 def _calls(page: Page, method: str) -> list[dict[str, Any]]:
     calls = page.evaluate("() => window.__fake.calls")
     return [call for call in calls if call["method"] == method]
@@ -217,6 +225,46 @@ def test_a_row_that_is_due_soon_can_be_kept_in_every_group(
     assert page.locator(".toast").inner_text() == "Kept for another 90 days"
     assert _calls(page, "keep_review")[0]["params"] == {"review_id": f"{1:032x}"}
     assert row.get_by_role("button", name="Keep it").count() == 0
+
+
+# ux-copy 4.2, "Date cells".
+@pytest.mark.parametrize(
+    ("last_change", "shown"),
+    [
+        ("2026-12-16T22:29:40+00:00", "Edited just now"),
+        ("2026-12-16T22:31:00+00:00", "Edited just now"),
+        ("2026-12-16T22:28:00+00:00", "Edited 2 min ago"),
+        ("2026-12-16T21:45:00+00:00", "Edited 45 min ago"),
+        ("2026-12-16T21:20:00+00:00", "Yesterday, 23:20"),
+        ("2026-12-15T22:05:00+00:00", "Yesterday, 00:05"),
+        ("2026-12-15T21:59:00+00:00", "15 Dec 2026"),
+        ("2026-11-03T09:00:00+00:00", "3 Nov 2026"),
+    ],
+)
+def test_dates_are_in_words_and_in_the_time_of_the_computer(
+    athens: Page, fake: Any, last_change: str, shown: str
+) -> None:
+    athens.clock.set_fixed_time("2026-12-16T22:30:00+00:00")
+    _open(athens, fake, [{**_entry(1, "done"), "last_change": last_change}])
+
+    assert athens.locator("tbody td").nth(1).inner_text() == shown
+
+
+@pytest.mark.parametrize(
+    ("last_change", "shown"),
+    [
+        ("2026-12-16T11:30:00+00:00", "Edited 1 hour ago"),
+        ("2026-12-16T09:10:00+00:00", "Edited 3 hours ago"),
+    ],
+)
+def test_a_change_of_today_is_given_in_hours(
+    athens: Page, fake: Any, last_change: str, shown: str
+) -> None:
+    athens.clock.set_fixed_time("2026-12-16T12:45:00+00:00")
+    _open(athens, fake, [{**_entry(1, "done"), "last_change": last_change}])
+
+    assert athens.get_by_role("columnheader", name="Date").count() == 1
+    assert athens.locator("tbody td").nth(1).inner_text() == shown
 
 
 def test_a_row_that_is_not_due_soon_has_no_keep_it(page: Page, fake: Any) -> None:
