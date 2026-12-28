@@ -475,3 +475,45 @@ def test_a_read_mark_comes_from_the_engine_and_goes_to_it(
         c for c in page.evaluate("() => window.__fake.calls") if c["method"] == "mark_warning_read"
     ]
     assert sent[0]["params"] == {"review_id": REVIEW_ID, "warning": "hidden_text"}
+
+
+def test_a_read_warning_is_fainter_than_an_unread_one(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open_warnings(
+        page,
+        fake,
+        pages_root,
+        hidden_text=True,
+        hidden_count=1,
+        unedited_starter=True,
+        read=[{"warning": "hidden_text", "name": None}],
+    )
+
+    read, unread = page.locator("#read-first .what").evaluate_all(
+        "all => all.map(one => getComputedStyle(one).color)"
+    )
+    assert read != unread
+
+
+@pytest.mark.parametrize("name", ["review.html", "output.html"])
+def test_every_dialog_has_space_around_its_text(
+    page: Page, fake: Any, pages_root: Path, name: str
+) -> None:
+    fake(page, {"get_review": _ready(), "get_review_view": _view(_ready())}, [])
+    page.goto((pages_root / name).as_uri() + "?review=" + REVIEW_ID)
+    page.wait_for_timeout(300)
+    assert f"/{name}?" in page.url
+
+    tight = page.evaluate("""() => {
+        const all = [...document.querySelectorAll("dialog[aria-labelledby]")];
+        const gap = dialog => {
+          const title = document.getElementById(dialog.getAttribute("aria-labelledby"));
+          dialog.showModal();
+          const left = title.getBoundingClientRect().left - dialog.getBoundingClientRect().left;
+          dialog.close();
+          return left;
+        };
+        return all.filter(dialog => gap(dialog) < 16).map(dialog => dialog.id);
+      }""")
+    assert tight == []
