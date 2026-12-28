@@ -55,6 +55,9 @@
     removeClause: null,
     // The missing point whose new clause the user removes; null for a suggestion.
     removePosition: null,
+    // The "Read first" row that is open, and how many pieces of hidden text "Show me" has shown.
+    warning: null,
+    hiddenShown: 0,
   };
 
   function byId(id) {
@@ -592,9 +595,85 @@
     return section;
   }
 
-  function markRead(row, read) {
-    row.classList.add("read", "is-read");
-    read.disabled = true;
+  const isSameWarning = (one, other) =>
+    one.warning === other.warning && (one.name || "") === (other.name || "");
+
+  // The row turns faint and gets its tick, and it still opens.
+  function showRead(row) {
+    row.classList.add("is-read");
+    row.querySelector(".tick").replaceChildren(svgIcon("i-check", "icon"));
+  }
+
+  // A warning counts as read after its action: "Show me" or "Got it" (Spec 4.4).
+  async function markWarningRead(entry) {
+    const readFirst = state.view.read_first;
+    if ((readFirst.read || []).some(one => isSameWarning(one, entry.warning))) return;
+    await CT_BRIDGE.call("mark_warning_read", { review_id: reviewId, ...entry.warning });
+    readFirst.read = [...(readFirst.read || []), entry.warning];
+    drawReadFirst();
+  }
+
+  // The rows of the warnings that can change every result: the row's state, its short name, its
+  // icon, and the name the engine keeps its mark under.
+  function warningEntries() {
+    const readFirst = state.view.read_first || {};
+    const entries = [];
+    if (readFirst.hidden_text) {
+      const count = readFirst.hidden_count;
+      const text = count + (count === 1 ? " piece" : " pieces") + " of hidden text";
+      const warning = { warning: "hidden_text" };
+      entries.push({ state: "warn-hidden", text: text, icon: "i-eye-off", warning: warning });
+    }
+    for (const name of readFirst.unloaded_documents || []) {
+      const warning = { warning: "unloaded_document", name: name };
+      entries.push({ state: "doc-missing", text: name + " not loaded", icon: "i-doc", warning: warning });
+    }
+    if (readFirst.unedited_starter) {
+      const text = "Example playbook, unedited";
+      const warning = { warning: "unedited_starter" };
+      entries.push({ state: "warn-starter", text: text, icon: "i-book", warning: warning });
+    }
+    return entries;
+  }
+
+  function hiddenMarks() {
+    return document.querySelectorAll("#sheets mark.hidden-text");
+  }
+
+  function openWarning(entry) {
+    state.warning = entry;
+    if (entry.warning.warning === "unloaded_document") {
+      byId("doc-missing-title").textContent = "\u201c" + entry.warning.name + "\u201d isn't loaded";
+      byId("doc-missing").showModal();
+      return;
+    }
+    byId("warning-title").textContent = entry.text;
+    // Hidden text of a Word header or a comment has no place on the page: nothing is outlined.
+    const isUnplaced = entry.warning.warning === "hidden_text" && hiddenMarks().length === 0;
+    const shown = isUnplaced ? "hidden_text_unplaced" : entry.warning.warning;
+    for (const card of byId("warning").querySelectorAll("[data-warning]")) {
+      card.hidden = card.dataset.warning !== shown;
+    }
+    byId("side-list").hidden = true;
+    byId("warning").hidden = false;
+    byId("warning-title").focus();
+  }
+
+  // Back to the list, with the focus on the row that was opened.
+  function closeWarning() {
+    byId("warning").hidden = true;
+    byId("side-list").hidden = false;
+    const at = warningEntries().findIndex(one => isSameWarning(one.warning, state.warning.warning));
+    const row = byId("read-first").children[at];
+    if (row) row.querySelector("button").focus();
+  }
+
+  // The contract goes to a piece of hidden text; with more than one, each click goes to the next.
+  function showHiddenText() {
+    const marks = hiddenMarks();
+    marks[state.hiddenShown % marks.length].scrollIntoView({ block: "center" });
+    state.hiddenShown += 1;
+    CT_LIVE.run(markWarningRead(state.warning));
   }
 
   function drawReadFirst() {
@@ -602,45 +681,22 @@
     const list = byId("read-first");
     list.replaceChildren();
     const readFirst = state.view.read_first || {};
-    // Each row: its state, its words, its icon, and the name the engine keeps its mark under.
-    const rows = [];
-    if (readFirst.hidden_text) {
-      const count = readFirst.hidden_count;
-      const pieces = count + (count === 1 ? " piece" : " pieces") + " of hidden text";
-      rows.push(["warn-hidden", pieces, "i-eye-off", { warning: "hidden_text" }]);
-    }
-    for (const name of readFirst.unloaded_documents || []) {
-      const warning = { warning: "unloaded_document", name: name };
-      rows.push(["doc-missing", name + " not loaded", "i-doc", warning]);
-    }
-    if (readFirst.unedited_starter) {
-      const words = "Example playbook, unedited";
-      rows.push(["warn-starter", words, "i-book", { warning: "unedited_starter" }]);
-    }
-    const isSame = (one, other) => one.warning === other.warning && (one.name || "") === (other.name || "");
-    for (const [stateName, text, icon, warning] of rows) {
-      state.states.add(stateName);
+    const entries = warningEntries();
+    for (const entry of entries) {
+      state.states.add(entry.state);
       const row = make("li", "warn-row");
-      row.dataset.state = stateName;
+      row.dataset.state = entry.state;
       const button = make("button");
       button.type = "button";
       const what = make("span", "what");
-      what.textContent = text;
-      const mark = make("span", "tick");
-      const read = make("button", "btn btn-sm btn-ghost");
-      read.type = "button";
-      read.textContent = "Read";
-      if ((readFirst.read || []).some(one => isSame(one, warning))) markRead(row, read);
-      read.addEventListener("click", CT_LIVE.caught(async () => {
-        await CT_BRIDGE.call("mark_warning_read", { review_id: reviewId, ...warning });
-        readFirst.read = [...(readFirst.read || []), warning];
-        markRead(row, read);
-      }));
-      button.append(svgIcon(icon, "icon"), what, mark);
-      row.append(button, read);
+      what.textContent = entry.text;
+      button.append(svgIcon(entry.icon, "icon"), what, make("span", "tick"), svgIcon("i-chev-right", "icon"));
+      button.addEventListener("click", () => openWarning(entry));
+      row.append(button);
+      if ((readFirst.read || []).some(one => isSameWarning(one, entry.warning))) showRead(row);
       list.append(row);
     }
-    byId("group-read").hidden = rows.length === 0;
+    byId("group-read").hidden = entries.length === 0;
     applyStates();
   }
 
@@ -685,6 +741,7 @@
     }
     state.open = positionId;
     byId("detail").hidden = false;
+    byId("warning").hidden = true;
     byId("detail-title").textContent = "Position " + positionId + " · " + (position.topic || "");
     byId("side-list").hidden = true;
     CT_LIVE.run(drawPanel(position));
@@ -1625,6 +1682,11 @@
       return;
     }
     if (dialogOpen() || menuOpen()) return;
+    if (!byId("warning").hidden) {
+      event.preventDefault();
+      closeWarning();
+      return;
+    }
     if (state.open === null || byId("detail").hidden) return;
     event.preventDefault();
     // Leaving the note saves it, as it does on a click away; the save is sent before the panel closes.
@@ -1768,10 +1830,17 @@
   }
 
   async function startOver() {
-    await CT_BRIDGE.call("delete_review", { review_id: reviewId });
-    // This page is the current tab, so closing it already goes to home.html.
-    // A second navigation to the same page is cancelled by WebKit.
-    await CT_TABS.close(reviewId);
+    // The engine reads the names in the contract again, so it takes a moment: one click is enough.
+    byId("start-over-yes").disabled = true;
+    try {
+      const newId = CT_BRIDGE.makeReviewId();
+      await CT_BRIDGE.call("start_over", { review_id: reviewId, new_review_id: newId });
+      window.location.href = "new-review.html?review=" + newId;
+    } catch (error) {
+      // The error page opens. "Try again" there can show this page as it was left.
+      byId("start-over-yes").disabled = false;
+      throw error;
+    }
   }
 
   async function load() {
@@ -1812,6 +1881,15 @@
   byId("zoom-btn").addEventListener("click", cycleZoom);
   byId("next-unchecked").addEventListener("click", CT_LIVE.caught(nextUnchecked));
   byId("detail-back").addEventListener("click", closePanel);
+  byId("warning-back").addEventListener("click", closeWarning);
+  byId("hidden-show").addEventListener("click", showHiddenText);
+  for (const id of ["starter-read", "hidden-read"]) {
+    byId(id).addEventListener("click", CT_LIVE.caught(async () => {
+      await markWarningRead(state.warning);
+      closeWarning();
+    }));
+  }
+  byId("doc-missing-read").addEventListener("click", () => CT_LIVE.run(markWarningRead(state.warning)));
   byId("detail-next").addEventListener("click", CT_LIVE.caught(nextUnchecked));
   // ux-copy 4.15: ] and [ go to the next and the previous label, in the order of the list as it
   // stands; 1, 2 and 3 press the three answers of an open walk-away or unsure label, in the order

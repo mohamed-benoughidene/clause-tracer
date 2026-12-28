@@ -276,7 +276,7 @@ def test_checked_row_is_marked_inked(page: Page, fake: Any, pages_root: Path) ->
 
 def test_read_mark_survives_a_decision(page: Page, fake: Any, pages_root: Path) -> None:
     view = _view(_ready())
-    view["view"]["read_first"]["hidden_text"] = True
+    view["view"]["read_first"]["unedited_starter"] = True
     _open(
         page,
         fake,
@@ -285,28 +285,171 @@ def test_read_mark_survives_a_decision(page: Page, fake: Any, pages_root: Path) 
         {"set_label": {"status": "ready_to_check", "checked": 1, "total": 4}},
     )
 
-    page.click("#read-first li button.btn-ghost")
-    assert page.locator("#read-first li.read.is-read").count() == 1
+    page.click("#read-first li button")
+    page.get_by_role("button", name="Got it").click()
+    page.wait_for_selector("#read-first li.is-read")
     page.click("#list-walk li a")
     page.click("#detail-body button[data-decision='looks_right']")
     page.wait_for_timeout(300)
-    assert page.locator("#read-first li.read.is-read").count() == 1
-    assert page.eval_on_selector("#read-first li button.btn-ghost", "e => e.disabled") is True
+    assert page.locator("#read-first li.is-read").count() == 1
 
 
-def test_read_first_row_has_an_icon_and_a_wide_label(
-    page: Page, fake: Any, pages_root: Path
-) -> None:
+def test_a_read_first_row_is_one_button(page: Page, fake: Any, pages_root: Path) -> None:
+    """An icon, the short name, a tick slot and a chevron, as in the prototype."""
     view = _view(_ready())
     view["view"]["read_first"]["unedited_starter"] = True
     _open(page, fake, pages_root, view)
 
     row = page.locator("#read-first .warn-row")
-    assert row.locator("use").first.get_attribute("href") == "#i-book"
-    read_button = row.locator("button.btn").bounding_box()
-    label = row.locator("button:not(.btn)").bounding_box()
-    assert read_button is not None and label is not None
-    assert label["width"] > 2 * read_button["width"]
+    assert row.get_by_role("button").all_inner_texts() == ["Example playbook, unedited"]
+    icons = row.locator("use").evaluate_all("uses => uses.map(use => use.getAttribute('href'))")
+    assert icons == ["#i-book", "#i-chev-right"]
+
+
+def _open_warnings(page: Page, fake: Any, pages_root: Path, **read_first: object) -> None:
+    view = _view(_ready())
+    view["view"]["read_first"].update(read_first)
+    _open(page, fake, pages_root, view, {"mark_warning_read": {}})
+
+
+def _ready_with_hidden_text() -> dict[str, Any]:
+    review = _ready()
+    clause = review["review"]["derived"]["split"][-1]["span"]
+    review["review"]["derived"]["read"]["hidden"] = [
+        {"span": {"start": clause["end"] - 6, "end": clause["end"] - 1}}
+    ]
+    return review
+
+
+def _marks(page: Page) -> list[dict[str, Any]]:
+    calls = page.evaluate("() => window.__fake.calls")
+    return [call["params"] for call in calls if call["method"] == "mark_warning_read"]
+
+
+def _is_read(page: Page) -> bool:
+    row = page.locator("#read-first li")
+    return bool(row.evaluate("li => li.matches('.is-read') && !!li.querySelector('.tick svg')"))
+
+
+def test_the_example_playbook_row_opens_in_the_column(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open_warnings(page, fake, pages_root, unedited_starter=True)
+    page.click("#read-first button")
+
+    warning = page.get_by_role("region", name="Example playbook, unedited")
+    words = "This review uses the example playbook, unedited. Its limits are examples, not yours."
+    assert warning.locator(".detail-card:visible p").inner_text() == words
+    link = warning.get_by_role("link", name="Make the limits yours")
+    assert link.get_attribute("href") == "starter-preview.html"
+    assert not page.is_visible("#side-list")
+    assert _marks(page) == [] and not _is_read(page)
+
+    warning.get_by_role("button", name="Got it").click()
+    page.wait_for_selector("#side-list", state="visible")
+    assert _marks(page) == [{"review_id": REVIEW_ID, "warning": "unedited_starter"}]
+    assert _is_read(page)
+
+    page.click("#read-first button")
+    assert warning.is_visible()
+    warning.get_by_role("button", name="All labels").click()
+    assert page.is_visible("#side-list") and not warning.is_visible()
+
+
+def test_the_hidden_text_row_opens_in_the_column_and_shows_the_text(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    review = _ready_with_hidden_text()
+    view = _view(review)
+    view["view"]["read_first"].update({"hidden_text": True, "hidden_count": 1})
+    _open(page, fake, pages_root, view, {"mark_warning_read": {}, "get_review": review})
+    page.click("#read-first button")
+
+    warning = page.get_by_role("region", name="1 piece of hidden text")
+    words = (
+        "This contract contains hidden text (outlined in the contract). "
+        "It may be trying to fool this review."
+    )
+    assert warning.locator(".detail-card:visible p").inner_text() == words
+
+    warning.get_by_role("button", name="Show me").click()
+    page.wait_for_function("() => window.__fake.calls.some(c => c.method === 'mark_warning_read')")
+    assert _marks(page) == [{"review_id": REVIEW_ID, "warning": "hidden_text"}]
+    assert warning.is_visible()
+    in_view = page.locator("mark.hidden-text").evaluate(
+        """mark => {
+            const box = mark.getBoundingClientRect();
+            return box.top >= 0 && box.bottom <= window.innerHeight;
+        }"""
+    )
+    assert in_view
+
+    page.keyboard.press("Escape")
+    assert page.is_visible("#side-list")
+    assert _is_read(page)
+    assert page.evaluate("() => document.activeElement.closest('.warn-row') !== null")
+
+
+def test_hidden_text_with_no_mark_on_the_page_does_not_say_outlined(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """A Word comment is no part of the text, so nothing is outlined and nothing can be shown."""
+    review = _ready()
+    comment: dict[str, Any] = {"span": None, "reason": "comment", "boxes": []}
+    review["review"]["derived"]["read"]["hidden"] = [comment]
+    view = _view(review)
+    view["view"]["read_first"].update({"hidden_text": True, "hidden_count": 1})
+    _open(page, fake, pages_root, view, {"mark_warning_read": {}, "get_review": review})
+    page.click("#read-first button")
+
+    warning = page.get_by_role("region", name="1 piece of hidden text")
+    words = "This contract contains hidden text. It may be trying to fool this review."
+    assert warning.locator(".detail-card:visible p").inner_text() == words
+    assert warning.locator(".detail-card button:visible").all_inner_texts() == ["Got it"]
+
+    warning.get_by_role("button", name="Got it").click()
+    page.wait_for_selector("#side-list:visible")
+    assert _marks(page) == [{"review_id": REVIEW_ID, "warning": "hidden_text"}]
+    assert _is_read(page)
+
+
+def test_the_unloaded_document_row_opens_its_dialog(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open_warnings(page, fake, pages_root, unloaded_documents=["Master Agreement"])
+    page.click("#read-first button")
+
+    dialog = page.get_by_role("dialog", name="“Master Agreement” isn't loaded")
+    words = (
+        "This contract refers to it, and it can change any result here, such as the liability "
+        "cap. Ask the other side for it and read it before you sign."
+    )
+    assert dialog.locator("p").inner_text() == words
+    page.keyboard.press("Escape")
+    assert _marks(page) == [] and not _is_read(page)
+
+    page.click("#read-first button")
+    dialog.get_by_role("button", name="Got it").click()
+    page.wait_for_selector("#read-first li.is-read")
+    mark = {"warning": "unloaded_document", "name": "Master Agreement"}
+    assert _marks(page) == [{"review_id": REVIEW_ID, **mark}]
+    assert _is_read(page)
+    page.click("#read-first button")
+    assert dialog.is_visible()
+
+
+def test_a_label_opened_from_the_contract_takes_the_place_of_a_warning(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """The column shows one thing at a time (design system, principle 12)."""
+    _open_warnings(page, fake, pages_root, unedited_starter=True)
+    page.click("#read-first button")
+    page.locator("#sheets .pin").first.click()
+
+    assert page.is_visible("#detail")
+    assert not page.get_by_role("region", name="Example playbook, unedited").is_visible()
+    page.keyboard.press("Escape")
+    assert page.is_visible("#side-list")
 
 
 def test_not_covered_row_shows_the_number_once(page: Page, fake: Any, pages_root: Path) -> None:
@@ -324,20 +467,65 @@ def test_not_covered_row_shows_the_number_once(page: Page, fake: Any, pages_root
 def test_a_read_mark_comes_from_the_engine_and_goes_to_it(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
-    view = _view(_ready())
+    review = _ready_with_hidden_text()
+    view = _view(review)
     first = view["view"]["read_first"]
     first.update({"hidden_text": True, "hidden_count": 3, "unloaded_documents": ["Master"]})
     first["read"] = [{"warning": "unloaded_document", "name": "Master"}]
-    _open(page, fake, pages_root, view)
+    _open(page, fake, pages_root, view, {"get_review": review})
 
     rows = page.locator("#read-first li")
     assert rows.filter(has_text="Master not loaded").evaluate("li => li.matches('.is-read')")
     hidden = rows.filter(has_text="3 pieces of hidden text")
     assert not hidden.evaluate("li => li.matches('.is-read')")
-    hidden.locator("button.btn-ghost").click()
+    hidden.get_by_role("button").click()
+    page.get_by_role("button", name="Show me").click()
+    page.get_by_role("button", name="All labels").click()
     page.wait_for_selector("#read-first .is-read >> nth=1")
 
     sent = [
         c for c in page.evaluate("() => window.__fake.calls") if c["method"] == "mark_warning_read"
     ]
     assert sent[0]["params"] == {"review_id": REVIEW_ID, "warning": "hidden_text"}
+
+
+def test_a_read_warning_is_fainter_than_an_unread_one(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    _open_warnings(
+        page,
+        fake,
+        pages_root,
+        hidden_text=True,
+        hidden_count=1,
+        unedited_starter=True,
+        read=[{"warning": "hidden_text", "name": None}],
+    )
+
+    read, unread = page.locator("#read-first .what").evaluate_all(
+        "all => all.map(one => getComputedStyle(one).color)"
+    )
+    assert read != unread
+
+
+@pytest.mark.parametrize("name", ["review.html", "output.html"])
+def test_every_dialog_has_space_around_its_text(
+    page: Page, fake: Any, pages_root: Path, name: str
+) -> None:
+    fake(page, {"get_review": _ready(), "get_review_view": _view(_ready())}, [])
+    page.goto((pages_root / name).as_uri() + "?review=" + REVIEW_ID)
+    page.wait_for_timeout(300)
+    assert f"/{name}?" in page.url
+
+    tight = page.evaluate("""() => {
+        const all = [...document.querySelectorAll("dialog[aria-labelledby]")];
+        const gap = dialog => {
+          const title = document.getElementById(dialog.getAttribute("aria-labelledby"));
+          dialog.showModal();
+          const left = title.getBoundingClientRect().left - dialog.getBoundingClientRect().left;
+          dialog.close();
+          return left;
+        };
+        return all.filter(dialog => gap(dialog) < 16).map(dialog => dialog.id);
+      }""")
+    assert tight == []

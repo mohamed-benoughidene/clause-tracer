@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from clause_tracer.cli.engine import Engine, open_engine
+from clause_tracer.cli.engine import AutoDeleted, Engine, open_engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.logs import LOG_DIR_NAME, LOG_FILE_NAME
 from clause_tracer.cli.serve.channel import Channel
@@ -569,6 +569,28 @@ def test_the_welcome_mark_is_kept_at_once(tmp_path: Path) -> None:
         assert get_settings(context, {})["settings"]["welcome_done"] is True  # type: ignore[index]
 
 
+def test_a_setting_that_applies_now_reaches_the_next_request(tmp_path: Path) -> None:
+    """A new review takes the saved Private mode, and Home the saved days, with no restart."""
+    from clause_tracer.cli.serve.handlers_data import set_settings
+    from clause_tracer.core import PrivacyMode
+
+    env = make_env(tmp_path, settings={"private_mode_default": False, "auto_delete_days": 7})
+    with _context_of(env, io.BytesIO()) as context:
+        models = context.engine.settings.default_model
+        changes = {"private_mode_default": True, "auto_delete_days": 90}
+        set_settings(context, {**changes, "default_model": "invented/model"})
+        engine = context.session.engine
+        assert engine is not None
+        next_context = dataclasses.replace(context, engine=engine)
+        review_id = _draft(next_context, tmp_path)
+        row = engine.store.load_review(review_id)
+
+    assert row is not None
+    assert row.privacy_mode is PrivacyMode.ON
+    assert engine.settings.auto_delete_days == 90
+    assert engine.settings.default_model == models
+
+
 def test_set_settings_with_an_unknown_key_is_32602(tmp_path: Path) -> None:
     from clause_tracer.cli.serve.handlers_data import set_settings
     from clause_tracer.cli.serve.wire import Fault
@@ -668,6 +690,36 @@ def test_timer_deletes_a_due_review_and_sends_auto_deleted(tmp_path: Path) -> No
         _run_the_request_loop(context, 0.3)
         assert _auto_deleted_events(out)
         assert context.engine.store.list_reviews() == ()
+
+
+def test_home_can_ask_what_auto_delete_removed_until_it_is_dismissed(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    from clause_tracer.cli.serve.handlers_data import dismiss_auto_deleted, get_auto_deleted
+
+    with _context_of(make_env(tmp_path), io.BytesIO(), auto_delete_seconds=0.05) as context:
+        assert get_auto_deleted(context, {}) == {"count": 0, "days": None}
+        for _ in range(2):
+            _draft(context, tmp_path)
+        _at(context, NOW + timedelta(days=100))
+        _run_the_request_loop(context, 0.3)
+        assert get_auto_deleted(context, {}) == {"count": 2, "days": 30}
+        assert get_auto_deleted(context, {}) == {"count": 2, "days": 30}
+        assert dismiss_auto_deleted(context, {}) == {}
+        assert get_auto_deleted(context, {}) == {"count": 0, "days": None}
+
+
+def test_a_review_that_fell_due_while_the_app_was_closed_is_counted(tmp_path: Path) -> None:
+    from datetime import timedelta
+
+    from clause_tracer.core import FixedClock
+
+    env = make_env(tmp_path, settings={"auto_delete_days": 7})
+    with _context_of(env, io.BytesIO()) as context:
+        _draft(context, tmp_path)
+    later = dataclasses.replace(env, clock=FixedClock(NOW + timedelta(days=8)))
+    with open_engine(later) as engine:
+        assert engine.deleted_at_start == AutoDeleted(count=1, days=7)
 
 
 def test_timer_uses_the_auto_delete_days_the_user_just_saved(tmp_path: Path) -> None:

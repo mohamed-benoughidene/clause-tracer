@@ -31,7 +31,6 @@ from clause_tracer.core import (
     ConfigError,
     InvalidApiKeyError,
     ReviewCancelled,
-    ReviewId,
     ReviewStore,
     Settings,
     apply_auto_delete_setting,
@@ -64,6 +63,14 @@ def cancellable_sleep(seconds: float) -> None:
 
 
 @dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
+class AutoDeleted:
+    """What one auto-delete removed: how many reviews, and after how many days of no change."""
+
+    count: int
+    days: int
+
+
+@dataclasses.dataclass(frozen=True, slots=True, kw_only=True)
 class Engine:
     """One open engine: the store, its log and the runner's dependencies."""
 
@@ -72,6 +79,7 @@ class Engine:
     logger: logging.Logger
     opened: OpenedStore
     deps: RunDeps
+    deleted_at_start: AutoDeleted
 
     @property
     def store(self) -> ReviewStore:
@@ -112,7 +120,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
             )
             opened.store.save_playbook(load_starter())
             sweep_running(opened.store, lock)
-            run_auto_delete(opened.store, settings, env.clock, logger)
+            deleted_at_start = run_auto_delete(opened.store, settings, env.clock, logger)
             deps = build_run_deps(
                 store=opened.store,
                 settings=settings,
@@ -126,6 +134,7 @@ def open_engine(env: CliEnv) -> Iterator[Engine]:
                 logger=logger,
                 opened=opened,
                 deps=deps,
+                deleted_at_start=deleted_at_start,
             )
         finally:
             if opened is not None:
@@ -200,7 +209,7 @@ def run_auto_delete(
     settings: Settings,
     clock: Clock,
     logger: logging.Logger,
-) -> tuple[ReviewId, ...]:
+) -> AutoDeleted:
     """Apply the auto-delete setting, then delete what is due."""
 
     now = clock.now()
@@ -208,9 +217,10 @@ def run_auto_delete(
     policy = apply_auto_delete_setting(stored, settings.auto_delete_days, now)
     if policy != stored:
         store.save_auto_delete_policy(policy)
-    deleted = store.purge_expired(now, days_in_force(policy, now))
-    logger.info("auto_delete count=%d", len(deleted))
-    return deleted
+    days = days_in_force(policy, now)
+    count = len(store.purge_expired(now, days))
+    logger.info("auto_delete count=%d", count)
+    return AutoDeleted(count=count, days=days)
 
 
 def delete_all_reviews(store: ReviewStore, data_dir: Path, logger: logging.Logger) -> int:

@@ -13,7 +13,7 @@ from clause_tracer.cli.commands import (
     prepare_send,
     sent_steps_for,
 )
-from clause_tracer.cli.engine import Engine, run_auto_delete
+from clause_tracer.cli.engine import Engine
 from clause_tracer.cli.env import CancelSwitch
 from clause_tracer.cli.new_clause import recheck_new_clauses
 from clause_tracer.cli.practice import refuse_practice
@@ -73,7 +73,7 @@ def _work(context: Context, review_id: ReviewId) -> object:
         check_steps(steps, engine.deps)
         engine.store.set_status(review_id, ReviewStatus.RUNNING, context.env.clock.now())
         result = run_sent_review(review_id, steps, engine.deps, flag)
-        run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        context.session.delete_what_is_due(engine)
         return result.status
 
     return work
@@ -118,7 +118,7 @@ def _rerun_work(context: Context, review_id: ReviewId, planned: Mapping[str, obj
                 detector=_detector_for(context.env, engine, review_id),
                 cancel=flag,
             )
-        run_auto_delete(engine.store, engine.settings, context.env.clock, engine.logger)
+        context.session.delete_what_is_due(engine)
         return result.status
 
     return work

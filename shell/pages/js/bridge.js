@@ -92,6 +92,7 @@
     }
   }
 
+  // Give the settings, or null when they did not come: the page then keeps its defaults.
   async function applySettings() {
     try {
       await ready();
@@ -101,9 +102,17 @@
       window.CT.applyTheme(settings.theme);
       document.documentElement.dataset.text = String(settings.text_size);
       document.body.style.zoom = settings.text_size === 100 ? "" : String(settings.text_size / 100);
+      return settings;
     } catch (_) {
-      // Keep the defaults of the page.
+      return null;
     }
+  }
+
+  // The window chooses the id of a new review, so a request that is sent twice makes one review.
+  function makeReviewId() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
   function pickFile() {
@@ -135,5 +144,5 @@
     return api().close_tab(reviewId);
   }
 
-  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
+  window.CT_BRIDGE = { makeReviewId, ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
 })();

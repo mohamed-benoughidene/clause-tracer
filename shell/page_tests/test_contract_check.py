@@ -85,11 +85,72 @@ def test_unreadable_text_state(page: Page, fake: Any) -> None:
     review = _ready()
     read = review["review"]["derived"]["read"]
     read["undecodable"] = [1]
-    read["warnings"] = [{"code": "undecodable_page", "page": 3}]
+    review["review"]["unreadable_pages"] = [3]
     _open(page, fake, review)
 
     assert _state_on(page, "unreadable-text")
     assert "3" in page.inner_text('[data-state="unreadable-text"]')
+
+
+def _with_unreadable_pages(pages: list[int]) -> dict[str, Any]:
+    """A PDF with unreadable letters; the engine names the pages."""
+    review = _ready()
+    read = review["review"]["derived"]["read"]
+    read["undecodable"] = [{"start": 9, "end": 10}]
+    review["review"]["unreadable_pages"] = pages
+    return review
+
+
+@pytest.mark.parametrize(
+    ("pages", "words"),
+    [([3, 4], "pages 3 and 4"), ([2], "page 2"), ([1, 2, 5], "pages 1, 2 and 5")],
+)
+def test_unreadable_text_names_its_pages(
+    page: Page, fake: Any, pages: list[int], words: str
+) -> None:
+    _open(page, fake, _with_unreadable_pages(pages))
+
+    lines = page.locator('[data-state="unreadable-text"] p').all_inner_texts()
+    assert lines == [
+        f"Parts of {words} couldn't be read as text. The letters are stored in a way the app "
+        "can't decode, so it can't check them.",
+        "Any result that rests on those parts will be marked unsure. "
+        f"Read {words} yourself before you rely on the review.",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("places", "words"),
+    [
+        ([4], "Found 1 piece of hidden text in {0}:"),
+        ([4, 6], "Found 2 pieces of hidden text in {0} and {1}:"),
+        ([4, 4, 6], "Found 3 pieces of hidden text in {0} and {1}:"),
+        # A Word header or a comment has no place in the clauses, so no clause is named.
+        ([4, None], "Found 2 pieces of hidden text:"),
+    ],
+)
+def test_hidden_text_names_its_clauses(
+    page: Page, fake: Any, places: list[int | None], words: str
+) -> None:
+    review = _ready()
+    derived = review["review"]["derived"]
+    numbered = [clause for clause in derived["split"] if clause["number"]]
+    spans = [None if at is None else numbered[at]["span"] for at in places]
+    derived["read"]["hidden"] = [
+        {
+            "span": span and {"start": span["start"] + 5 + n, "end": span["start"] + 6 + n},
+            "reason": "tiny_font",
+            "boxes": [],
+        }
+        for n, span in enumerate(spans)
+    ]
+    _open(page, fake, review)
+
+    names = [numbered[at]["number"] for at in dict.fromkeys(places) if at is not None]
+    assert page.locator('[data-state="hidden-text"] .note-s').inner_text() == (
+        words.format(*names) + " text a reader can't see. It's kept and marked so you can see it. "
+        "Any label that rests on it becomes unsure."
+    )
 
 
 def test_paragraph_split_state(page: Page, fake: Any) -> None:

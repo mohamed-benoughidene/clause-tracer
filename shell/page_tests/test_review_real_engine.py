@@ -64,11 +64,12 @@ def test_a_new_name_shows_on_home(page: Page, engine: EngineClient, review_id: s
 def test_a_read_mark_stays_after_a_reload(page: Page, engine: EngineClient, review_id: str) -> None:
     page.goto((PAGES / "review.html").as_uri() + "?review=" + review_id)
     row = page.locator("#read-first li").first
-    row.locator("button.btn-ghost").click()
-    expect(row.locator("button.btn-ghost")).to_be_disabled()
+    row.get_by_role("button").click()
+    page.get_by_role("button", name="Got it").click()
+    expect(row.locator(".tick svg")).to_have_count(1)
 
     page.reload()
-    expect(page.locator("#read-first li").first.locator("button.btn-ghost")).to_be_disabled()
+    expect(page.locator("#read-first li").first.locator(".tick svg")).to_have_count(1)
 
 
 def test_a_typed_suggestion_stays_after_a_reload(
@@ -90,3 +91,24 @@ def test_a_typed_suggestion_stays_after_a_reload(
         "Karim Benali is paid within 15 days"
     )
     expect(page.locator("#sug-list .sug-card")).to_contain_text("Written by you")
+
+
+def test_start_over_opens_new_review_with_the_same_contract(
+    page: Page, engine: EngineClient, review_id: str
+) -> None:
+    """The party must be picked again, and Home lists the old review beside the new draft."""
+    page.goto((PAGES / "review.html").as_uri() + "?review=" + review_id)
+    page.click("#more")
+    page.click("#menu-start-over")
+    page.click("#start-over-yes")
+    page.wait_for_url("**/new-review.html?review=*")
+
+    expect(page.locator("#file-panel")).to_contain_text(SAMPLE_CONTRACT.name)
+    expect(page.locator("#party-name-0")).not_to_have_value("")
+    assert page.locator('input[name="party"]:checked').count() == 0
+    assert page.url.rsplit("=", 1)[-1] != review_id
+    assert _status(engine, review_id) == "ready_to_check"
+
+    page.goto((PAGES / "home.html").as_uri())
+    expect(page.locator('tr[data-group="ready"]')).to_have_count(1)
+    expect(page.locator('tr[data-group="draft"]')).to_have_count(1)

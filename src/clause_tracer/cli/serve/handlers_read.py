@@ -37,7 +37,7 @@ from clause_tracer.core import (
     due_at,
     fixes_in_force,
 )
-from clause_tracer.ingest import find_cut_boxes
+from clause_tracer.ingest import WARNING_UNDECODABLE_PAGE, find_cut_boxes
 from clause_tracer.privacy import anonymise, find_opening_parties, kept_rows, restore_reply
 
 STEP_NAMES: tuple[str, ...] = (
@@ -153,9 +153,35 @@ def get_review(context: Context, params: Mapping[str, object]) -> Mapping[str, o
             "not_covered_read": None if not_covered is None else _to_json(not_covered),
             "playbook_snapshot": snapshot,
             "parties_given": len(_saved_parties(store, review_id)),
+            "unreadable_pages": _pages_to_read(store, review_id, derived.get("read")),
             "draft": _draft_help(store, row),
         }
     }
+
+
+def unreadable_pages(document: Document) -> tuple[int, ...]:
+    """The pages that hold letters the app could not decode, in order.
+
+    A page warning is given only for a page with many such letters, so the warnings alone would
+    leave a page out. A letter that was not drawn takes the page of the letter before it.
+    """
+    pages = {one.page for one in document.warnings if one.code == WARNING_UNDECODABLE_PAGE}
+    for span in document.undecodable:
+        before = (at for at in range(span.end - 1, -1, -1) if document.char_map[at] is not None)
+        for at in {next(before, None), *range(span.start, span.end)}:
+            glyph = None if at is None else document.char_map[at]
+            if glyph is not None:
+                pages.add(document.glyphs[glyph].page)
+    return tuple(sorted(page for page in pages if page is not None))
+
+
+def _pages_to_read(store: ReviewStore, review_id: ReviewId, read: object) -> list[int]:
+    """The unreadable pages of a stored review. The whole document is read only when it has some."""
+
+    record = store.load_latest_derived(review_id, "read")
+    if record is None or not isinstance(read, dict) or not read.get("undecodable"):
+        return []
+    return list(unreadable_pages(decode(record.output, Document, part="read")))
 
 
 def _draft_help(store: ReviewStore, row: ReviewRow) -> dict[str, object] | None:

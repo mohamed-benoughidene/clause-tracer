@@ -16,7 +16,9 @@ from clause_tracer.cli.serve.handlers_data import (
     delete_everything,
     delete_playbook,
     delete_review,
+    dismiss_auto_deleted,
     export_playbook,
+    get_auto_deleted,
     get_playbook,
     get_settings,
     import_playbook,
@@ -29,7 +31,7 @@ from clause_tracer.cli.serve.handlers_data import (
     set_key,
     set_settings,
 )
-from clause_tracer.cli.serve.handlers_draft import create_draft, update_draft
+from clause_tracer.cli.serve.handlers_draft import create_draft, start_over, update_draft
 from clause_tracer.cli.serve.handlers_read import get_review, list_reviews, restore_text
 from clause_tracer.cli.serve.handlers_run import (
     rerun_review,
@@ -38,6 +40,7 @@ from clause_tracer.cli.serve.handlers_run import (
     start_review,
 )
 from clause_tracer.cli.serve.handlers_user import (
+    keep_review,
     mark_read,
     mark_warning_read,
     open_practice_review,
@@ -76,6 +79,7 @@ METHODS: Mapping[str, Handler] = {
     "get_review_view": get_review_view,
     "restore_text": restore_text,
     "create_draft": create_draft,
+    "start_over": start_over,
     "open_practice_review": open_practice_review,
     "update_draft": update_draft,
     "start_review": start_review,
@@ -88,6 +92,7 @@ METHODS: Mapping[str, Handler] = {
     "mark_read": mark_read,
     "mark_warning_read": mark_warning_read,
     "rename_review": rename_review,
+    "keep_review": keep_review,
     "rewrite_clause": rewrite_clause,
     "discard_suggestion": discard_suggestion,
     "edit_suggestion": edit_suggestion,
@@ -118,6 +123,8 @@ METHODS: Mapping[str, Handler] = {
     "get_settings": get_settings,
     "set_settings": set_settings,
     "auto_delete_preview": auto_delete_preview,
+    "get_auto_deleted": get_auto_deleted,
+    "dismiss_auto_deleted": dismiss_auto_deleted,
     "set_key": set_key,
     "check_key": check_key,
     "remove_key": remove_key,

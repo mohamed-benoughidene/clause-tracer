@@ -17,7 +17,7 @@ from typing import BinaryIO, TextIO
 
 from clause_tracer import __version__
 from clause_tracer.adapters.storage import DATABASE_FILE
-from clause_tracer.cli.engine import Engine, open_engine, run_auto_delete
+from clause_tracer.cli.engine import AutoDeleted, Engine, open_engine, run_auto_delete
 from clause_tracer.cli.env import CancelSwitch, CliEnv
 from clause_tracer.cli.erase import tidy
 from clause_tracer.cli.events import ReviewReady
@@ -89,6 +89,9 @@ class Session:
         self.engine: Engine | None = None
         # True once everything is deleted: the store is closed, so no request can follow.
         self.erased = False
+        # What auto-delete removed since the user last dismissed the notice of Home.
+        self.auto_deleted: AutoDeleted | None = None
+        self._auto_deleted_lock = threading.Lock()
         self._run_lock = threading.Lock()
         self.exit_code = ExitCode.OK
         self._queue: queue.Queue[Request | None] = queue.Queue()
@@ -112,6 +115,7 @@ class Session:
             store_was_there = (data_dir / DATABASE_FILE).exists()
             with open_engine(self._env_with_asks()) as engine:
                 self.engine = engine
+                self.note_auto_deleted(engine.deleted_at_start)
                 self.channel.respond(
                     first.id,
                     {
@@ -177,15 +181,40 @@ class Session:
         engine = self.engine
         if engine is None:
             return
-        # The days apply now (I13): read the saved value, not the one read at start.
+        deleted = self.delete_what_is_due(engine)
+        if deleted.count:
+            self.channel.send({"type": "event", "event": "auto_deleted", "count": deleted.count})
+
+    def delete_what_is_due(self, engine: Engine) -> AutoDeleted:
+        """Apply auto-delete with the days in force now, and count it for the notice of Home.
+
+        The days apply now (I13), so the saved value is read, not the one of `engine`: a run
+        keeps the settings of its start, and its end would write the old number back.
+        """
+
         try:
             days = load_settings(self.env.settings_path).auto_delete_days
         except ConfigError:
             days = engine.settings.auto_delete_days
         settings = dataclasses.replace(engine.settings, auto_delete_days=days)
         deleted = run_auto_delete(engine.store, settings, self.env.clock, engine.logger)
-        if deleted:
-            self.channel.send({"type": "event", "event": "auto_deleted", "count": len(deleted)})
+        self.note_auto_deleted(deleted)
+        return deleted
+
+    def note_auto_deleted(self, deleted: AutoDeleted) -> None:
+        """Add to the count for the notice of Home. The run thread calls this too."""
+
+        if deleted.count == 0:
+            return
+        with self._auto_deleted_lock:
+            before = self.auto_deleted.count if self.auto_deleted is not None else 0
+            self.auto_deleted = AutoDeleted(count=before + deleted.count, days=deleted.days)
+
+    def dismiss_auto_deleted(self) -> None:
+        """Forget the count: the user dismissed the notice."""
+
+        with self._auto_deleted_lock:
+            self.auto_deleted = None
 
     def _read(self, reader: BinaryIO) -> None:
         while True:

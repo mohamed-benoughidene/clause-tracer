@@ -1,6 +1,7 @@
 """Page tests for Done, Re-run and Start over (S12B-M5-T4)."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any, cast
@@ -205,26 +206,72 @@ def test_rerun_refused_while_running_shows_words(page: Page, fake: Any, pages_ro
     assert "running now" in page.inner_text("#rerun-error")
 
 
-def test_start_over_deletes_and_goes_home(page: Page, fake: Any, pages_root: Path) -> None:
-    # home.html is a stub here; the test only waits for the move to it.
-    table: dict[str, Any] = {"delete_review": {}, "list_reviews": {"reviews": []}}
-    _open(page, fake, pages_root, table=table)
+def test_the_rerun_dialog_has_the_words_of_the_deck(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """ux-copy 4.7, "Re-run", without "asks again which party is yours": it does not ask yet."""
+    _open(page, fake, pages_root)
+    page.click("#more")
+    page.click("#menu-rerun")
+
+    dialog = page.get_by_role("dialog", name="Re-run this review?")
+    assert dialog.locator("p").first.inner_text() == (
+        "Uses your playbook as it is now and keeps your privacy check. "
+        "Labels and notes stay for positions whose levels didn't change."
+    )
+    assert dialog.get_by_role("button").all_inner_texts() == ["Cancel", "Re-run"]
+
+
+def test_start_over_makes_a_new_review_and_keeps_this_one(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """The words of ux-copy 4.7, "Start over": nothing is lost, and New review opens."""
+    (pages_root / "new-review.html").write_bytes(STUB.encode("utf-8"))
+    _open(page, fake, pages_root, table={"start_over": {"hold": True, "answer": {}}})
     records = _record(page)
-    seen: list[str] = []
-    page.on("framenavigated", lambda frame: seen.append("nav " + frame.url.rsplit("/", 1)[-1]))
-    page.on("console", lambda message: seen.append("console " + message.text[:200]))
-    page.on("pageerror", lambda error: seen.append("pageerror " + str(error)[:200]))
 
     page.click("#more")
     page.click("#menu-start-over")
+    dialog = page.get_by_role("dialog", name="Start over with this contract?")
+    words = (
+        "Makes a new review from the same file. This review stays in your list, so nothing is lost."
+    )
+    assert dialog.locator("p").inner_text() == words
+    assert dialog.get_by_role("button", name="Cancel").is_visible()
+    button = dialog.get_by_role("button", name="Start over")
+    button.click()
+    # A second click while the first one works must not make a second review.
+    assert button.is_disabled()
+    page.evaluate("() => window.__release()")
+    page.wait_for_url("**/new-review.html?review=*")
+
+    asked = [record for record in records if record["method"] in ("start_over", "delete_review")]
+    new_id = page.url.rsplit("=", 1)[-1]
+    assert [one["method"] for one in asked] == ["start_over"]
+    assert asked[0]["params"] == {"review_id": REVIEW_ID, "new_review_id": new_id}
+    assert re.fullmatch("[0-9a-f]{32}", new_id) and new_id != REVIEW_ID
+
+
+def test_a_failed_start_over_leaves_a_button_that_works(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """The error page opens. Its "Try again" goes back, and can show this page as it was left."""
+    error = {"code": "storage_corrupt", "context": {}}
+    _open(page, fake, pages_root, table={"start_over": {"hold": True, "error": error}})
+    page.click("#more")
+    page.click("#menu-start-over")
     page.click("#start-over-yes")
-    try:
-        page.wait_for_url("**/home.html")
-    except Exception as error:
-        raise AssertionError(f"home.html was not reached; seen: {seen}") from error
-    calls = [record for record in records if record["method"] == "delete_review"]
-    assert calls
-    assert calls[-1]["params"] == {"review_id": REVIEW_ID}
+    assert page.locator("#start-over-yes").is_disabled()
+    page.evaluate("""() => {
+        window.addEventListener("pagehide", () => {
+          const button = document.getElementById("start-over-yes");
+          sessionStorage.setItem("left-disabled", String(button.disabled));
+        });
+        window.__release();
+      }""")
+    page.wait_for_url("**/error.html?code=storage_corrupt")
+
+    assert page.evaluate("() => sessionStorage.getItem('left-disabled')") == "false"
 
 
 def test_banner_null_shows_none(page: Page, fake: Any, pages_root: Path) -> None:

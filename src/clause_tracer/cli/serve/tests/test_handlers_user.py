@@ -14,6 +14,7 @@ from clause_tracer.cli.engine import open_engine
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.handlers_user import (
+    keep_review,
     mark_read,
     mark_warning_read,
     rename_review,
@@ -36,6 +37,7 @@ from clause_tracer.core import (
     PositionId,
     RawKind,
     ReviewId,
+    ReviewNotFoundError,
     ReviewStatus,
     WrittenBy,
 )
@@ -370,6 +372,36 @@ def test_every_label_request_restarts_the_clock(tmp_path: Path) -> None:
 
     assert row is not None
     assert row.last_change == context.env.clock.now()
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        ReviewStatus.RUNNING,
+        ReviewStatus.INTERRUPTED,
+        ReviewStatus.FAILED,
+        ReviewStatus.READY_TO_CHECK,
+    ],
+)
+def test_keep_it_restarts_the_clock_in_any_status(tmp_path: Path, status: ReviewStatus) -> None:
+    with _ready(tmp_path) as (context, review_id):
+        store = context.engine.store
+        for step in dict.fromkeys((ReviewStatus.RUNNING, status)):
+            store.set_status(review_id, step, context.env.clock.now())
+        clock = context.env.clock
+        assert isinstance(clock, FixedClock)
+        clock.advance(timedelta(days=28))
+        answer = keep_review(context, {"review_id": str(review_id)})
+        row = store.load_review(review_id)
+
+    assert answer == {"days": 30}
+    assert row is not None
+    assert (row.status, row.last_change) == (status, clock.now())
+
+
+def test_keep_it_for_a_deleted_review_says_so(tmp_path: Path) -> None:
+    with _ready(tmp_path) as (context, _review_id), pytest.raises(ReviewNotFoundError):
+        keep_review(context, {"review_id": "0" * 32})
 
 
 def test_a_level_name_that_is_not_a_level_is_32602(tmp_path: Path) -> None:

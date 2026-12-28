@@ -19,9 +19,37 @@
   let listed = [];
   let searchText = "";
 
+  const MINUTE_MS = 60 * 1000;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function isSameDay(one, other) {
+    return (
+      one.getFullYear() === other.getFullYear() &&
+      one.getMonth() === other.getMonth() &&
+      one.getDate() === other.getDate()
+    );
+  }
+
+  // The date of the last change, in the time of the computer (ux-copy 4.2, "Date cells").
   function editedText(value) {
     const time = Date.parse(value);
-    return Number.isNaN(time) ? "" : new Date(time).toISOString().slice(0, 10);
+    if (Number.isNaN(time)) return "";
+    const edited = new Date(time);
+    const now = new Date();
+    const minutes = Math.floor((now.getTime() - time) / MINUTE_MS);
+    if (minutes < 1) return "Edited just now";
+    if (minutes < 60) return "Edited " + minutes + " min ago";
+    if (isSameDay(edited, now)) {
+      const hours = Math.floor(minutes / 60);
+      return "Edited " + hours + (hours === 1 ? " hour ago" : " hours ago");
+    }
+    const yesterday = new Date(now.getTime());
+    yesterday.setDate(now.getDate() - 1);
+    if (isSameDay(edited, yesterday)) {
+      const pad = number => String(number).padStart(2, "0");
+      return "Yesterday, " + pad(edited.getHours()) + ":" + pad(edited.getMinutes());
+    }
+    return edited.getDate() + " " + MONTHS[edited.getMonth()] + " " + edited.getFullYear();
   }
 
   function deleteText(entry) {
@@ -29,7 +57,7 @@
     if (Number.isNaN(due)) return "";
     const days = Math.ceil((due - Date.now()) / (24 * 60 * 60 * 1000));
     if (days <= 0) return "Deletes today";
-    return "Deletes in " + days + (days === 1 ? " day" : " days");
+    return (deleteSoon(entry) ? "Deletes in " : "In ") + days + (days === 1 ? " day" : " days");
   }
 
   function deleteSoon(entry) {
@@ -165,6 +193,12 @@
     askDelete();
   });
 
+  CT_LIVE.on("keep", async function (element, id) {
+    const answer = await CT_BRIDGE.call("keep_review", { review_id: id });
+    await load();
+    CT_LIVE.toast("Kept for another " + answer.days + " days");
+  });
+
   CT_LIVE.on("confirm-delete", function () {
     if (!current) return;
     const reviewId = String(current.review_id);
@@ -180,7 +214,26 @@
     });
   });
 
+  // Auto-delete also runs at the start, before this page is open, so the page asks the engine.
+  async function showAutoDeleted() {
+    const deleted = await CT_BRIDGE.call("get_auto_deleted");
+    const count = (deleted && deleted.count) || 0;
+    if (count > 0) {
+      document.getElementById("auto-delete-text").textContent =
+        count === 1
+          ? "1 review was deleted."
+          : count + " reviews were deleted because they hadn't changed in " + deleted.days + " days.";
+    }
+    document.getElementById("auto-delete").hidden = count === 0;
+  }
+
+  CT_LIVE.on("dismiss-auto-delete", async function () {
+    await CT_BRIDGE.call("dismiss_auto_deleted");
+    document.getElementById("auto-delete").hidden = true;
+  });
+
   CT_BRIDGE.onEvent("auto_deleted", function () {
+    CT_LIVE.run(showAutoDeleted());
     CT_LIVE.run(load().then(entries => (entries === null ? undefined : closeGoneTabs(entries))));
   });
 
@@ -188,7 +241,7 @@
   // written Interrupted, so the list is read again when the engine says the run ended.
   for (const name of ["review_interrupted", "review_ready", "review_failed"]) {
     CT_BRIDGE.onEvent(name, function () {
-      CT_LIVE.run(load());
+      CT_LIVE.run(load().then(showAutoDeleted));
     });
   }
 
@@ -201,11 +254,15 @@
 
   CT_LIVE.run(async function () {
     await CT_BRIDGE.ready();
-    await CT_BRIDGE.applySettings();
+    const settings = await CT_BRIDGE.applySettings();
+    if (settings) {
+      document.getElementById("delete-days").textContent = String(settings.auto_delete_days);
+    }
     // The position is taken before the list is read, so no event between the two is lost.
     const fromUrl = CT_BRIDGE.afterFromUrl();
     const after = fromUrl === null ? await window.pywebview.api.event_position() : fromUrl;
     await load();
+    await showAutoDeleted();
     CT_LIVE.run(CT_BRIDGE.startEvents(after));
   });
 })();

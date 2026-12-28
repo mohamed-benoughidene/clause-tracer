@@ -2,7 +2,7 @@
 
 Input:   the context of the request and its params.
 Output:  `{"status", "checked", "total"}` for a label, a note or the tick;
-         `{"name"}` for a rename; `{}` for a Read mark.
+         `{"name"}` for a rename; `{"days"}` for "Keep it"; `{}` for a Read mark.
 Effects: saves a position check or the not-covered record, and can move a
          review between Ready to check and Done.
 """
@@ -273,6 +273,13 @@ def rename_review(context: Context, params: Mapping[str, object]) -> Mapping[str
         raise Fault(FRAMING_BAD_PARAMS, {"field": "name"})
     context.engine.store.set_name(review_id, name, context.env.clock.now())
     return {"name": name}
+
+
+def keep_review(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Restart the auto-delete clock of one review, in any status, and give the days it has now."""
+
+    context.engine.store.mark_changed(need_review_id(params), context.env.clock.now())
+    return {"days": context.engine.settings.auto_delete_days}
 
 
 def load_warning_reads(store: ReviewStore, review_id: ReviewId) -> tuple[WarningRead, ...]:

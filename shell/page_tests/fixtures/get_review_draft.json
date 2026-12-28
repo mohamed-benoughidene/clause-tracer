@@ -1076,6 +1076,7 @@
       "review_id": "00000000000000000000000000000001",
       "status": "draft"
     },
-    "suggestions": []
+    "suggestions": [],
+    "unreadable_pages": []
   }
 }

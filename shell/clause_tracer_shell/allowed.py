@@ -13,6 +13,8 @@ _NONE: Final[frozenset[str]] = frozenset()
 
 ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "list_reviews": (_NONE, _NONE),
+    "get_auto_deleted": (_NONE, _NONE),
+    "dismiss_auto_deleted": (_NONE, _NONE),
     "delete_all": (_NONE, _NONE),
     "delete_everything": (_NONE, _NONE),
     "list_playbooks": (_NONE, _NONE),
@@ -28,6 +30,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "delete_review": (frozenset({"review_id"}), _NONE),
     "rerun_review": (frozenset({"review_id"}), frozenset({"parties"})),
     "restore_text": (frozenset({"review_id", "texts"}), _NONE),
+    "start_over": (frozenset({"review_id", "new_review_id"}), _NONE),
     "create_draft": (
         frozenset({"review_id"}),
         frozenset({"path", "text", "playbook_id", "parties"}),
@@ -55,6 +58,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "mark_read": (frozenset({"review_id", "position_id", "read"}), _NONE),
     "mark_warning_read": (frozenset({"review_id", "warning"}), frozenset({"name"})),
     "open_practice_review": (_NONE, _NONE),
+    "keep_review": (frozenset({"review_id"}), _NONE),
     "rename_review": (frozenset({"review_id", "name"}), _NONE),
     "rewrite_clause": (
         frozenset({"review_id", "clause_id"}),

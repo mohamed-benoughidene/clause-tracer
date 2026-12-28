@@ -33,7 +33,7 @@
   .side .label-list li.grey-confirm:hover { background: var(--bg-tone); }
   .side .label-list .what { flex: 1; min-width: 0; color: var(--text); font-size: 13px; }
   .side .label-list .ref { flex: none; font: 400 11.5px/1.4 var(--mono); color: var(--text-3); }
-  .side .label-list li.is-checked .what { color: var(--text-3); }
+  .side .label-list li.is-checked .what, .side .label-list li.is-read .what { color: var(--text-3); }
   .side .label-list li:has(.pin) > .tick { display: none; }
   .side .label-list .tick .icon { color: var(--text-3); }
   #tab-grey li .what { color: var(--text-2); }
@@ -285,7 +285,8 @@
 
       <section class="detail" id="warn-hidden" aria-labelledby="warn-hidden-t" hidden>
         <div class="detail-head"><div class="row"><button class="link" type="button" data-back><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button></div><h2 class="h3" id="warn-hidden-t" tabindex="-1">1 piece of hidden text</h2></div>
-        <div class="detail-card"><p>This contract contains hidden text (outlined in the contract). It may be trying to fool this review.</p><div class="row"><a class="btn btn-sm" href="#hidden" data-read="hidden">Show me</a></div></div>
+        <div class="detail-card" data-state-hide="hidden-unplaced"><p>This contract contains hidden text (outlined in the contract). It may be trying to fool this review.</p><div class="row"><a class="btn btn-sm" href="#hidden" data-read="hidden">Show me</a></div></div>
+        <div class="detail-card" data-state="hidden-unplaced"><p>This contract contains hidden text. It may be trying to fool this review.</p><div class="row"><button class="btn btn-sm btn-ghost" type="button" data-read="hidden">Got it</button></div></div>
       </section>
       <section class="detail" id="warn-starter" aria-labelledby="warn-starter-t" hidden>
         <div class="detail-head"><div class="row"><button class="link" type="button" data-back><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button></div><h2 class="h3" id="warn-starter-t" tabindex="-1">Example playbook, unedited</h2></div>
@@ -926,7 +927,7 @@
       const read = t.closest('[data-read]');
       if (read) {
         markRead(read.dataset.read);
-        if (read.dataset.read === 'starter') back();
+        if (read.closest('.detail') && read.matches('button')) back();
       }
       // "Show me" and "Show on the page" scroll the contract to the words; the column stays as it is.
       const show = t.closest('a[href="#hidden"], .side a[href^="#c-"]');

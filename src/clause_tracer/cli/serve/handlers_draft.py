@@ -21,7 +21,7 @@ from clause_tracer.cli.commands import (
 from clause_tracer.cli.engine import Engine
 from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.pipeline import draft_steps
-from clause_tracer.cli.practice import is_practice
+from clause_tracer.cli.practice import CONTRACT_PATH, is_practice
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve.errors import ServeRefusal
 from clause_tracer.cli.serve.params import need_review_id, optional_str
@@ -38,6 +38,7 @@ from clause_tracer.core import (
     Party,
     PlaceholderEntity,
     PlaceholderKind,
+    Playbook,
     PlaybookId,
     PrivacyMode,
     RawKind,
@@ -46,6 +47,7 @@ from clause_tracer.core import (
     ReviewNotFoundError,
     ReviewRow,
     ReviewStatus,
+    StorageCorruptError,
     UnreadableFileError,
 )
 from clause_tracer.ingest import read_pasted_text, split_clauses_with_fixes
@@ -224,6 +226,45 @@ def create_draft(context: Context, params: Mapping[str, object]) -> Mapping[str,
         save_parties(env, engine, review_id, parties)
         _run_draft(env, engine, _row(engine, review_id))
     return _draft_result(engine, review_id)
+
+
+def start_over(context: Context, params: Mapping[str, object]) -> Mapping[str, object]:
+    """Make a new Draft from the file of a review, which stays as it is (Spec 4.2).
+
+    The Draft takes the name, the file and the playbook choice, and no other choice of the
+    user. The text is the one that the first review read: its name can have changed since, so
+    it no longer tells the kind of the file. A playbook that was deleted stays the choice, and
+    New review asks for another one. A new id that is already made gives its Draft again.
+    """
+
+    _check_keys(params, frozenset({"review_id", "new_review_id"}))
+    old_id = need_review_id(params)
+    new_id = need_review_id(params, "new_review_id")
+    if new_id == old_id or is_practice(new_id):
+        raise Fault(FRAMING_BAD_PARAMS, {"field": "new_review_id"})
+    engine = context.engine
+    store = engine.store
+    row = _row(engine, old_id)
+    if store.load_review(new_id) is not None:
+        return _draft_result(engine, new_id)
+    document = _latest(engine, old_id, "read", Document)
+    sources = store.load_raw(old_id, RawKind.SOURCE_FILE)
+    if not isinstance(document, Document) or not sources:
+        raise StorageCorruptError({"part": "source_file"})
+    snapshots = store.load_raw(old_id, RawKind.PLAYBOOK_SNAPSHOT)
+    make_draft(
+        context.env,
+        engine,
+        review_id=new_id,
+        data=sources[-1].payload,
+        name=CONTRACT_PATH.name if is_practice(old_id) else row.name,
+        playbook_id=row.playbook_id,
+        document=document,
+        deleted_playbook=(
+            decode(snapshots[-1].payload, Playbook, part="playbook_snapshot") if snapshots else None
+        ),
+    )
+    return _draft_result(engine, new_id)
 
 
 def _row(engine: Engine, review_id: ReviewId) -> ReviewRow:

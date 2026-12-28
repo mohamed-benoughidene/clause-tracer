@@ -426,6 +426,11 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method in ("get_auto_deleted", "dismiss_auto_deleted"):
+                is_asked = message.method == "get_auto_deleted"
+                nothing: dict[str, object] = {"count": 0, "days": None} if is_asked else {}
+                self._write({"type": "response", "id": message.id, "result": nothing})
+                continue
             if message.method == "list_reviews":
                 self._write({"type": "response", "id": message.id, "result": {"reviews": []}})
                 continue
@@ -812,7 +817,7 @@ class FakeEngine:
                 result = {"review_id": "0" * 32}
                 self._write({"type": "response", "id": message.id, "result": result})
                 continue
-            if message.method in ("rename_review", "mark_warning_read"):
+            if message.method in ("rename_review", "keep_review", "mark_warning_read"):
                 review_id = message.params.get("review_id")
                 known = str(review_id) in {**self._drafts, **self._statuses}
                 name = " ".join(str(message.params.get("name") or "").split())
@@ -824,7 +829,11 @@ class FakeEngine:
                 elif message.method == "rename_review" and not name:
                     self._fail(message.id, {"code": -32602, "context": {"field": "name"}})
                 else:
-                    result = {"name": name} if message.method == "rename_review" else {}
+                    results: dict[str, dict[str, object]] = {
+                        "rename_review": {"name": name},
+                        "keep_review": {"days": 30},
+                    }
+                    result = results.get(message.method, {})
                     self._write({"type": "response", "id": message.id, "result": result})
                 continue
             if message.method == "delete_review":
@@ -863,6 +872,22 @@ class FakeEngine:
                         "result": {"path": output, "notices": ["report_notice"]},
                     }
                 )
+                continue
+            if message.method == "start_over":
+                old_id = str(message.params.get("review_id"))
+                new_id = message.params.get("new_review_id")
+                if not _is_review_id(new_id) or new_id == old_id:
+                    self._fail(message.id, {"code": -32602, "context": {"field": "new_review_id"}})
+                elif old_id not in {**self._drafts, **self._statuses}:
+                    self._fail(
+                        message.id, {"code": "review_not_found", "context": {"review_id": old_id}}
+                    )
+                else:
+                    counts = self._drafts.setdefault(
+                        str(new_id), {"clauses": 1, "items": 1, "warnings": 0}
+                    )
+                    result = {"review_id": new_id, "status": "draft", **counts}
+                    self._write({"type": "response", "id": message.id, "result": result})
                 continue
             if message.method == "create_draft":
                 review_id = message.params.get("review_id")

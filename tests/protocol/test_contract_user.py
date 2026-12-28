@@ -146,6 +146,34 @@ def test_a_review_gets_a_new_name(launcher: Launcher, tmp_path: Path) -> None:
         running.stop()
 
 
+def test_keep_it_answers_the_days_of_the_setting(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        kept = _send(running, "r5", "keep_review", {"review_id": review_id})
+        gone = _send(running, "r6", "keep_review", {"review_id": "0" * 32})
+        assert kept["result"] == {"days": 30}
+        assert gone["error"]["code"] == "review_not_found"  # type: ignore[index]
+    finally:
+        running.stop()
+
+
+def test_start_over_makes_a_second_review(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        old = _ready_review(running, tmp_path)
+        new = "e" * 32
+        made = _send(running, "r5", "start_over", {"review_id": old, "new_review_id": new})
+        kept = _send(running, "r6", "get_review_view", {"review_id": old})
+        same = _send(running, "r7", "start_over", {"review_id": old, "new_review_id": old})
+        assert made["result"]["status"] == "draft"  # type: ignore[index]
+        assert made["result"]["review_id"] == new  # type: ignore[index]
+        assert "result" in kept
+        assert same["error"] == {"code": -32602, "context": {"field": "new_review_id"}}
+    finally:
+        running.stop()
+
+
 def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path, saved_replies=True)
     try:

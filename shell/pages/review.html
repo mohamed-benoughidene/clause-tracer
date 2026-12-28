@@ -24,7 +24,7 @@
   .side .label-list li.grey-confirm:hover { background: var(--bg-tone); }
   .side .label-list .what { flex: 1; min-width: 0; color: var(--text); font-size: 13px; }
   .side .label-list .ref { flex: none; font: 400 11.5px/1.4 var(--mono); color: var(--text-3); }
-  .side .label-list li.is-checked .what { color: var(--text-3); }
+  .side .label-list li.is-checked .what, .side .label-list li.is-read .what { color: var(--text-3); }
   .side .label-list li:has(.pin) > .tick { display: none; }
   .side .label-list .tick .icon { color: var(--text-3); }
   #tab-grey li .what { color: var(--text-2); }
@@ -123,28 +123,41 @@
         <div class="detail-head"><div class="row"><button class="link" type="button" id="detail-back"><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button><span class="spacer"></span><button class="btn btn-sm" type="button" id="detail-next">Next unchecked <kbd>J</kbd></button></div><h2 class="h3" id="detail-title" tabindex="-1"></h2></div>
         <div class="detail-body" id="detail-body"></div>
       </section>
+      <section class="detail" id="warning" aria-labelledby="warning-title" hidden>
+        <div class="detail-head"><div class="row"><button class="link" type="button" id="warning-back"><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button></div><h2 class="h3" id="warning-title" tabindex="-1"></h2></div>
+        <div class="detail-card" data-warning="hidden_text" hidden><p>This contract contains hidden text (outlined in the contract). It may be trying to fool this review.</p><div class="row"><button class="btn btn-sm" type="button" id="hidden-show">Show me</button></div></div>
+        <div class="detail-card" data-warning="hidden_text_unplaced" hidden><p>This contract contains hidden text. It may be trying to fool this review.</p><div class="row"><button class="btn btn-sm btn-ghost" type="button" id="hidden-read">Got it</button></div></div>
+        <div class="detail-card" data-warning="unedited_starter" hidden><p>This review uses the example playbook, unedited. Its limits are examples, not yours.</p><div class="row"><a class="btn btn-sm" href="starter-preview.html">Make the limits yours</a><button class="btn btn-sm btn-ghost" type="button" id="starter-read">Got it</button></div></div>
+      </section>
     </aside>
   </div>
 </div>
 <dialog id="change" aria-labelledby="change-title">
-  <form method="dialog">
+  <form class="dialog-body" method="dialog">
     <h2 class="h3" id="change-title">Change the label</h2>
     <div class="stack" id="change-levels"></div>
     <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="change-save">Save</button></div>
   </form>
 </dialog>
+<dialog id="doc-missing" aria-labelledby="doc-missing-title">
+  <form class="dialog-body" method="dialog">
+    <h2 class="h3" id="doc-missing-title"></h2>
+    <p class="small">This contract refers to it, and it can change any result here, such as the liability cap. Ask the other side for it and read it before you sign.</p>
+    <div class="row"><span class="spacer"></span><button class="btn btn-primary" type="submit" value="ok" id="doc-missing-read">Got it</button></div>
+  </form>
+</dialog>
 <dialog id="rerun" aria-labelledby="rerun-title">
-  <form method="dialog">
-    <h2 class="h3" id="rerun-title">Run this review again?</h2>
-    <p class="small">The labels and the message are made again. Your notes stay.</p>
-    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="rerun-yes">Run it again</button></div>
+  <form class="dialog-body" method="dialog">
+    <h2 class="h3" id="rerun-title">Re-run this review?</h2>
+    <p class="small">Uses your playbook as it is now and keeps your privacy check. Labels and notes stay for positions whose levels didn't change.</p>
+    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="rerun-yes">Re-run</button></div>
   </form>
 </dialog>
 <dialog id="start-over" aria-labelledby="start-over-title">
-  <form method="dialog">
-    <h2 class="h3" id="start-over-title">Start over?</h2>
-    <p class="small">This deletes the review, its labels and its message. This cannot be undone.</p>
-    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="start-over-yes">Delete it</button></div>
+  <form class="dialog-body" method="dialog">
+    <h2 class="h3" id="start-over-title">Start over with this contract?</h2>
+    <p class="small">Makes a new review from the same file. This review stays in your list, so nothing is lost.</p>
+    <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="start-over-yes">Start over</button></div>
   </form>
 </dialog>
 <dialog id="rewrite" class="wide" aria-labelledby="rewrite-t">
@@ -184,7 +197,7 @@
   </div>
 </dialog>
 <dialog id="remove-sug" aria-labelledby="remove-sug-t">
-  <form method="dialog">
+  <form class="dialog-body" method="dialog">
     <h2 class="h3" id="remove-sug-t">Remove this suggestion?</h2>
     <p class="small">It won't go in the message. The clause in the contract is unchanged.</p>
     <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="remove-sug-yes">Remove</button></div>
