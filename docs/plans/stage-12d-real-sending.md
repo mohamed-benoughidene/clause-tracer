@@ -241,6 +241,7 @@ Read in the code and the docs on 26 Dec 2026:
     7. **The installed app** on a hidden screen, on GitHub: real mouse and keyboard, a picture of each step, and a review made in 0.9.0 that opens after the new package is installed over it.
   - **Rules:** Constitution T5, T6, T11. An expected result comes from the spec, `ux-copy.md` or the prototype, never from the code. The planner checks the expected results before the builder writes the tests.
   - **Done when:** all of it passes, and the same tests on commit `5c4e8e5` fail for each fault of T5 and T6 that they can reach. No known fault loses work, shows private data, shows a false status or blocks a step. Smaller faults are listed here.
+  - **Results (28 Dec 2026):** the last explorer round used 4,234 controls from 12 start pages and found nothing; most walks stop at a depth of 6 screens. The new page tests ran on the pages and the engine of `5c4e8e5`: 165 of 436 failed there, and each fault of T6 has one that fails. The long journeys stop there at the first old fault, so the six faults of T5 are proven by the engine tests of #370: with their calls adapted to the old parameters, 21 of 105 failed, and each of the six faults has at least one that fails for the fault itself.
   - **Not in it:** clicks on Windows (their own step, before the tag), and the quality of the AI's words (stage 10).
   - **Depends on:** S12D-M4-T5, S12D-M4-T6, S12D-M4-T8
 - [x] **S12D-M4-T8: private data that continues on the next line**
