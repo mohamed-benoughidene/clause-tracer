@@ -226,11 +226,13 @@ def make_draft(
     name: str,
     playbook_id: PlaybookId,
     document: Document,
+    deleted_playbook: Playbook | None = None,
 ) -> Mapping[str, object]:
     """Save a Draft row and its source, then run its Draft steps.
 
     Input:   the engine, the id the window chose, the file bytes, its name,
-             the playbook and the document already read.
+             the playbook and the document already read. `deleted_playbook` is
+             the saved copy of a playbook that is no longer in the store.
     Output:  the counts of clauses, privacy items and warnings.
     Raises:  `pick_playbook` when the playbook is gone, and what a step raises.
     Effects: writes the review, its source and its derived steps.
@@ -268,7 +270,7 @@ def make_draft(
         raise
 
     flag = env.new_cancel_flag()
-    draft_playbook = engine.store.load_playbook(playbook_id)
+    draft_playbook = engine.store.load_playbook(playbook_id) or deleted_playbook
     if draft_playbook is None:
         raise CommandRefused("pick_playbook", {"id": review_id})
     with ctrl_c_cancels(flag, enabled=env.catch_ctrl_c):

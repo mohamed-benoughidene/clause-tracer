@@ -203,6 +203,7 @@ def _silent_params(
         "edit_message": {"review_id": rid, "text": "Hello."},
         "build_message": {"review_id": rid},
         "build_report": {"review_id": rid, "output": str(out / "r.pdf"), "format": "summary"},
+        "start_over": {"review_id": rid, "new_review_id": "f" * 32},
         "create_draft": {"review_id": draft_id, "text": SAMPLE_CONTRACT.read_text("utf-8")},
         "update_draft": {"review_id": draft_id, "private_mode": "on"},
         "open_practice_review": {},

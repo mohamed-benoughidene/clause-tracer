@@ -158,6 +158,22 @@ def test_keep_it_answers_the_days_of_the_setting(launcher: Launcher, tmp_path: P
         running.stop()
 
 
+def test_start_over_makes_a_second_review(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        old = _ready_review(running, tmp_path)
+        new = "e" * 32
+        made = _send(running, "r5", "start_over", {"review_id": old, "new_review_id": new})
+        kept = _send(running, "r6", "get_review_view", {"review_id": old})
+        same = _send(running, "r7", "start_over", {"review_id": old, "new_review_id": old})
+        assert made["result"]["status"] == "draft"  # type: ignore[index]
+        assert made["result"]["review_id"] == new  # type: ignore[index]
+        assert "result" in kept
+        assert same["error"] == {"code": -32602, "context": {"field": "new_review_id"}}
+    finally:
+        running.stop()
+
+
 def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path, saved_replies=True)
     try:

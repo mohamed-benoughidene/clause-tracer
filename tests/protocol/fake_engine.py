@@ -873,6 +873,22 @@ class FakeEngine:
                     }
                 )
                 continue
+            if message.method == "start_over":
+                old_id = str(message.params.get("review_id"))
+                new_id = message.params.get("new_review_id")
+                if not _is_review_id(new_id) or new_id == old_id:
+                    self._fail(message.id, {"code": -32602, "context": {"field": "new_review_id"}})
+                elif old_id not in {**self._drafts, **self._statuses}:
+                    self._fail(
+                        message.id, {"code": "review_not_found", "context": {"review_id": old_id}}
+                    )
+                else:
+                    counts = self._drafts.setdefault(
+                        str(new_id), {"clauses": 1, "items": 1, "warnings": 0}
+                    )
+                    result = {"review_id": new_id, "status": "draft", **counts}
+                    self._write({"type": "response", "id": message.id, "result": result})
+                continue
             if message.method == "create_draft":
                 review_id = message.params.get("review_id")
                 if not _is_review_id(review_id):

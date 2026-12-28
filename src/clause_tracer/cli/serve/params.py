@@ -23,12 +23,12 @@ def need_str(params: Mapping[str, object], key: str) -> str:
     return value
 
 
-def need_review_id(params: Mapping[str, object]) -> ReviewId:
+def need_review_id(params: Mapping[str, object], key: str = "review_id") -> ReviewId:
     """The review id of the request: 32 lowercase hex characters."""
 
-    value = need_str(params, "review_id")
+    value = need_str(params, key)
     if _REVIEW_ID.fullmatch(value) is None:
-        raise Fault(FRAMING_BAD_PARAMS, {"field": "review_id"})
+        raise Fault(FRAMING_BAD_PARAMS, {"field": key})
     return ReviewId(value)
 
 

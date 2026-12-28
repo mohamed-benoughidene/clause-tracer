@@ -44,12 +44,6 @@
     return document.getElementById("paste-inline");
   }
 
-  function makeReviewId() {
-    const bytes = new Uint8Array(16);
-    window.crypto.getRandomValues(bytes);
-    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
-  }
-
   function fileLine(read) {
     const pages = Array.isArray(read.pages) ? read.pages.length : 0;
     if (pages) return pages + (pages === 1 ? " page" : " pages");
@@ -122,7 +116,7 @@
 
   // Returns true when the draft was made, false when it ended in an error state.
   async function makeDraft(source) {
-    const reviewId = makeReviewId();
+    const reviewId = CT_BRIDGE.makeReviewId();
     state.reviewId = reviewId;
     clearFilled();
     const params = Object.assign({ review_id: reviewId }, source);

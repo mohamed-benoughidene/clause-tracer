@@ -15,17 +15,24 @@ from typing import Any
 
 import pytest
 
+from clause_tracer.adapters.storage.codec import encode
 from clause_tracer.cli.commands import prepare_send
 from clause_tracer.cli.engine import open_engine
+from clause_tracer.cli.env import CliEnv
 from clause_tracer.cli.refusals import CommandRefused
 from clause_tracer.cli.serve import handlers_draft
 from clause_tracer.cli.serve.channel import Channel
 from clause_tracer.cli.serve.errors import ServeRefusal
-from clause_tracer.cli.serve.handlers_draft import _row, create_draft, update_draft
+from clause_tracer.cli.serve.handlers_draft import (
+    _row,
+    create_draft,
+    start_over,
+    update_draft,
+)
 from clause_tracer.cli.serve.handlers_read import get_review
 from clause_tracer.cli.serve.session import Context, Session
 from clause_tracer.cli.serve.wire import FRAMING_BAD_PARAMS, Fault
-from clause_tracer.cli.starter import STARTER_ID
+from clause_tracer.cli.starter import STARTER_ID, load_starter
 from clause_tracer.cli.tests.env_for_tests import make_env
 from clause_tracer.cli.tests.sample_review_for_tests import SAMPLE_CONTRACT, run_sample
 from clause_tracer.cli.tests.steps_for_tests import NOW
@@ -33,7 +40,10 @@ from clause_tracer.core import (
     InputTooLargeError,
     PlaybookId,
     RawKind,
+    RawRecord,
+    RecordId,
     ReviewId,
+    ReviewNotFoundError,
     ReviewStatus,
     UnreadableFileError,
 )
@@ -48,6 +58,14 @@ def _context(tmp_path: Path, *, yes_no: bool = False, line: str | None = None) -
         ask_yes_no=lambda text: yes_no,
         read_line=lambda prompt: line,
     )
+    with open_engine(env) as engine:
+        channel = Channel(io.BytesIO())
+        session = Session(env=env, channel=channel, methods={})
+        yield Context(engine=engine, env=env, channel=channel, session=session)
+
+
+@contextmanager
+def _context_with(env: CliEnv) -> Iterator[Context]:
     with open_engine(env) as engine:
         channel = Channel(io.BytesIO())
         session = Session(env=env, channel=channel, methods={})
@@ -750,3 +768,127 @@ def test_a_party_planted_in_a_hidden_run_is_not_on_the_card(tmp_path: Path) -> N
 
     assert "Planted Holdings Ltd" in text, "the reader keeps hidden text and marks it"
     assert [one["name"] for one in card["parties"]] == ["Brightline Studio Ltd", "Karim Benali"]
+
+
+def _everything_of(context: Context, review_id: ReviewId) -> object:
+    store = context.engine.store
+    return (
+        store.load_review(review_id),
+        [store.load_raw(review_id, kind) for kind in RawKind],
+        store.load_position_checks(review_id),
+        [store.load_latest_derived(review_id, step) for step in ("read", "group", "judge")],
+    )
+
+
+def test_start_over_makes_a_new_draft_of_the_same_file(tmp_path: Path) -> None:
+    """The old review stays as it is, and none of its choices reaches the new one (Spec 4.2)."""
+    env, old = run_sample(tmp_path)
+    new = ReviewId(uuid.uuid4().hex)
+    with _context_with(env) as context:
+        store = context.engine.store
+        before = _everything_of(context, old)
+        answer = start_over(context, {"review_id": str(old), "new_review_id": str(new)})
+        again = start_over(context, {"review_id": str(old), "new_review_id": str(new)})
+        rows = [store.load_review(one) for one in (old, new)]
+        assert _everything_of(context, old) == before
+        assert [len(store.load_raw(new, kind)) > 0 for kind in _USER_CHOICES] == [False] * 6
+        old_file = store.load_raw(old, RawKind.SOURCE_FILE)[-1].payload
+        new_files = store.load_raw(new, RawKind.SOURCE_FILE)
+        assert store.load_position_checks(new) == ()
+        assert set(store.list_reviews()) == {old, new}
+
+    assert answer == again
+    assert (answer["review_id"], answer["status"]) == (str(new), "draft")
+    assert answer["clauses"]
+    assert [one.payload for one in new_files] == [old_file]
+    assert rows[0] is not None and rows[1] is not None
+    assert (rows[1].name, rows[1].playbook_id) == (rows[0].name, rows[0].playbook_id)
+
+
+_USER_CHOICES = (
+    RawKind.PARTY_DETAILS,
+    RawKind.CONFIRMED_PLACEHOLDERS,
+    RawKind.PRIVACY_CORRECTION,
+    RawKind.CLAUSE_FIX,
+    RawKind.WARNING_READ,
+    RawKind.PLAYBOOK_SNAPSHOT,
+)
+
+
+def test_start_over_reads_the_same_text_after_a_rename(tmp_path: Path) -> None:
+    """A name with no file ending says nothing about the file, so it is not read by its name."""
+    path = tmp_path / "agreement.docx"
+    path.write_bytes(
+        word.build_docx(word.p(word.r("1. Fees")) + word.p(word.r("The Agency pays 100 euros.")))
+    )
+    new = uuid.uuid4().hex
+    with _context(tmp_path) as context:
+        old = uuid.uuid4().hex
+        create_draft(context, {"review_id": old, "path": str(path)})
+        store = context.engine.store
+        store.set_name(ReviewId(old), "Atlas retainer", NOW)
+        start_over(context, {"review_id": old, "new_review_id": new})
+        texts = [
+            store.load_latest_derived(ReviewId(one), "read").output  # type: ignore[union-attr]
+            for one in (old, new)
+        ]
+        row = store.load_review(ReviewId(new))
+
+    assert texts[0] == texts[1]
+    assert row is not None and row.name == "Atlas retainer"
+
+
+def test_start_over_works_when_the_playbook_was_deleted(tmp_path: Path) -> None:
+    """New review then says that the playbook is gone, and the user picks another one."""
+    own = dataclasses.replace(load_starter(), id=PlaybookId("own-playbook"), starter=False)
+    old, new = uuid.uuid4().hex, uuid.uuid4().hex
+    with _context(tmp_path) as context:
+        store = context.engine.store
+        store.save_playbook(own)
+        create_draft(
+            context, {"review_id": old, "path": str(_file(tmp_path)), "playbook_id": own.id}
+        )
+        store.save_raw(
+            RawRecord(
+                record_id=RecordId("snapshot"),
+                schema_version=1,
+                review_id=ReviewId(old),
+                kind=RawKind.PLAYBOOK_SNAPSHOT,
+                payload=encode(own),
+                saved_at=NOW,
+            )
+        )
+        store.delete_playbook(own.id)
+        start_over(context, {"review_id": old, "new_review_id": new})
+        row = store.load_review(ReviewId(new))
+        assert get_review(context, {"review_id": new})
+
+    assert row is not None and row.playbook_id == own.id
+
+
+def test_start_over_with_the_practice_review_leaves_it_alone(tmp_path: Path) -> None:
+    from clause_tracer.cli.practice import CONTRACT_PATH, PRACTICE_ID
+    from clause_tracer.cli.serve.handlers_user import open_practice_review
+
+    new = uuid.uuid4().hex
+    with _context(tmp_path) as context:
+        open_practice_review(context, {})
+        before = _everything_of(context, PRACTICE_ID)
+        start_over(context, {"review_id": str(PRACTICE_ID), "new_review_id": new})
+        assert _everything_of(context, PRACTICE_ID) == before
+        row = context.engine.store.load_review(ReviewId(new))
+
+    assert row is not None and row.name == CONTRACT_PATH.name
+
+
+def test_start_over_refuses_a_review_that_is_gone_and_a_wrong_new_id(tmp_path: Path) -> None:
+    old = uuid.uuid4().hex
+    with _context(tmp_path) as context:
+        with pytest.raises(ReviewNotFoundError):
+            start_over(context, {"review_id": old, "new_review_id": uuid.uuid4().hex})
+        create_draft(context, {"review_id": old, "path": str(_file(tmp_path))})
+        for wrong in (old, "0" * 32, "nope", None):
+            with pytest.raises(Fault) as raised:
+                start_over(context, {"review_id": old, "new_review_id": wrong})
+            assert raised.value.context == {"field": "new_review_id"}
+        assert context.engine.store.list_reviews() == (ReviewId(old),)

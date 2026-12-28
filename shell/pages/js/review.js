@@ -1768,10 +1768,11 @@
   }
 
   async function startOver() {
-    await CT_BRIDGE.call("delete_review", { review_id: reviewId });
-    // This page is the current tab, so closing it already goes to home.html.
-    // A second navigation to the same page is cancelled by WebKit.
-    await CT_TABS.close(reviewId);
+    // The engine reads the names in the contract again, so it takes a moment: one click is enough.
+    byId("start-over-yes").disabled = true;
+    const newId = CT_BRIDGE.makeReviewId();
+    await CT_BRIDGE.call("start_over", { review_id: reviewId, new_review_id: newId });
+    window.location.href = "new-review.html?review=" + newId;
   }
 
   async function load() {

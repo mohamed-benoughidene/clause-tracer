@@ -108,6 +108,13 @@
     }
   }
 
+  // The window chooses the id of a new review, so a request that is sent twice makes one review.
+  function makeReviewId() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   function pickFile() {
     return api().pick_file();
   }
@@ -137,5 +144,5 @@
     return api().close_tab(reviewId);
   }
 
-  window.CT_BRIDGE = { ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
+  window.CT_BRIDGE = { makeReviewId, ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
 })();

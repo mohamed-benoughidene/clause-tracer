@@ -30,6 +30,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "delete_review": (frozenset({"review_id"}), _NONE),
     "rerun_review": (frozenset({"review_id"}), frozenset({"parties"})),
     "restore_text": (frozenset({"review_id", "texts"}), _NONE),
+    "start_over": (frozenset({"review_id", "new_review_id"}), _NONE),
     "create_draft": (
         frozenset({"review_id"}),
         frozenset({"path", "text", "playbook_id", "parties"}),
