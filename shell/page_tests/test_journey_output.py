@@ -159,6 +159,7 @@ def test_journey_output_real_engine(page: Page, fake: Any, tmp_path: Path) -> No
 
         page.click("#tab-report")
         page.click("#save-pdf")
+        page.click("#save-pdf-dialog[open] button:has-text('Save PDF')")
         _wait_for_pdf(report, page)
     finally:
         client.close()

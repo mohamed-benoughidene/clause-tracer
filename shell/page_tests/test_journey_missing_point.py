@@ -198,6 +198,7 @@ def test_missing_point_to_use_and_reload(page: Page, tmp_path: Path, hold_ms: in
 
         page.click("#tab-report")
         page.click("#save-pdf")
+        page.click("#save-pdf-dialog[open] button:has-text('Save PDF')")
         # Some labels are not checked yet, so the page asks once. The answer is "Continue anyway".
         for _ in range(100):
             if page.locator("#unchecked-dialog[open]").count():
