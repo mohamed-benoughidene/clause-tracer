@@ -480,7 +480,7 @@ The requests:
 | `save_customer` | `{"name", "customer_id"?}` | the customer entry; no id makes one |
 | `delete_customer` | `{"customer_id"}` | `{"unlinked": count}` |
 | `link_playbook` | `{"playbook_id", "customer_id"}` | the playbook entry; `customer_id` may be null |
-| `get_settings` | `{}` | `{"settings": {...}, "has_key"}`, every field of `Settings`, and whether a key is saved. `has_key` is null while the password store is locked |
+| `get_settings` | `{}` | `{"settings": {...}, "has_key"}`, every field of `Settings`, and whether a key is saved. `welcome_done` is true once the user left the first-launch page; the start page then opens Home. `has_key` is null while the password store is locked |
 | `set_settings` | any of the settings | `{"settings", "applies_now", "applies_at_restart"}`, and `deleted` when `auto_delete_days` is set |
 | `auto_delete_preview` | `{"days"}` | `{"days", "would_delete"}`, counted with the grace |
 | `set_key` | `{"key"}` | `{"saved": true}`; a rejected or empty key is refused and not saved |
