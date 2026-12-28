@@ -29,6 +29,7 @@ DIALOG_WORDS: dict[str, str] = {
     "network_unavailable": (
         "The AI service can't be reached. Check your internet connection, then try again."
     ),
+    "service_failed": "The AI service has a problem. Try again in a few minutes.",
     "model_timeout": "The AI service took too long to answer. Try again.",
     "rate_limited": "The AI service is busy. Try again in a minute.",
     "no_private_model": "No private-mode model is available right now. Try again later.",
@@ -535,3 +536,71 @@ def test_a_typed_clause_checked_after_close_is_not_saved(
     page.wait_for_timeout(200)
 
     assert _last(page, "use_new_clause") is None
+
+
+def test_the_dialog_of_a_new_clause_shows_its_level(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """A new clause has one `level` and a `position_id`, not `levels` (S12D-M4-T6)."""
+    preferred = {**_answer("AI clause"), "level": "preferred"}
+    table = {
+        "restore_text": {"texts": ["AI clause"]},
+        "write_new_clause": {"result": "rewritten", "new_clause": preferred},
+    }
+    _open_missing(page, fake, pages_root, table=table)
+    _add(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    assert page.inner_text("#rw-levels") == "Position 1: Preferred"
+
+
+def test_without_a_before_side_the_after_card_takes_the_full_width(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open_missing(page, fake, pages_root)
+    _add(page)
+
+    widths = page.evaluate(
+        """() => {
+            const after = document.getElementById('rw-after').parentElement;
+            const grid = after.parentElement;
+            return [after.getBoundingClientRect().width, grid.getBoundingClientRect().width];
+        }"""
+    )
+    assert widths[0] >= widths[1] - 1, widths
+
+
+def test_a_missing_point_keeps_its_title_above_its_saved_clause(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    table = {"restore_text": {"texts": ["Party 1 clause"]}}
+    _open_missing(page, fake, pages_root, new_clauses=[_saved("1", "Party 1 clause")], table=table)
+
+    title = _row(page, "1").locator(".what")
+    card = _row(page, "1").locator(".sug-card")
+    row = _row(page, "1")
+    title_box = title.bounding_box()
+    card_box = card.bounding_box()
+    row_box = row.bounding_box()
+    assert title_box is not None and card_box is not None and row_box is not None
+    assert title_box["height"] > 0
+    assert title_box["y"] + title_box["height"] <= card_box["y"] + 1
+    assert title_box["width"] >= row_box["width"] * 0.8
+
+
+def test_a_missing_point_with_the_add_button_keeps_its_title_above_the_button(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open_missing(page, fake, pages_root)
+
+    row = _row(page, "1")
+    title_box = row.locator(".what").bounding_box()
+    button_box = row.locator("button", has_text="Add this clause").bounding_box()
+    row_box = row.bounding_box()
+    assert title_box is not None and button_box is not None and row_box is not None
+    assert title_box["y"] + title_box["height"] <= button_box["y"] + 1
+    assert title_box["width"] >= row_box["width"] * 0.8

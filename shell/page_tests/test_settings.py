@@ -45,7 +45,7 @@ def _open(page: Page, fake: Any, **overrides: Any) -> None:
     table.update(overrides)
     fake(page, table, [])
     page.goto(SETTINGS_PAGE)
-    page.wait_for_function("() => document.getElementById('theme').value === 'system'")
+    page.wait_for_selector('[data-theme-set="system"][aria-pressed="true"]')
 
 
 def _calls(page: Page, method: str) -> list[dict[str, Any]]:
@@ -60,8 +60,8 @@ def _wait_call(page: Page, method: str) -> None:
 def test_values_come_from_get_settings(page: Page, fake: Any) -> None:
     _open(page, fake)
 
-    assert page.input_value("#theme") == "system"
-    assert page.input_value("#text-size") == "100"
+    assert page.get_attribute('[data-theme-set][aria-pressed="true"]', "data-theme-set") == "system"
+    assert page.get_attribute('[data-text-set][aria-pressed="true"]', "data-text-set") == "100"
     assert page.is_checked("#notify-done")
     assert page.is_checked("#private-default")
     assert not page.is_checked("#send-notes")
@@ -72,7 +72,7 @@ def test_values_come_from_get_settings(page: Page, fake: Any) -> None:
 
 def test_theme_saves_and_applies(page: Page, fake: Any) -> None:
     _open(page, fake)
-    page.select_option("#theme", "dark")
+    page.click('[data-theme-set="dark"]')
     _wait_call(page, "set_settings")
 
     assert _calls(page, "set_settings")[0]["params"] == {"theme": "dark"}
@@ -81,7 +81,7 @@ def test_theme_saves_and_applies(page: Page, fake: Any) -> None:
 
 def test_text_size_saves_and_applies(page: Page, fake: Any) -> None:
     _open(page, fake)
-    page.select_option("#text-size", "150")
+    page.click('[data-text-set="150"]')
     _wait_call(page, "set_settings")
 
     assert _calls(page, "set_settings")[0]["params"] == {"text_size": 150}
@@ -92,10 +92,13 @@ def test_text_size_saves_and_applies(page: Page, fake: Any) -> None:
 def test_each_control_sends_one_key(page: Page, fake: Any) -> None:
     _open(page, fake)
     page.uncheck("#notify-done")
+    _group(page, "privacy")
     page.uncheck("#private-default")
     page.check("#send-notes")
+    _group(page, "ai")
     page.fill("#default-model", "haiku")
     page.press("#default-model", "Tab")
+    _group(page, "storage")
     page.fill("#auto-delete-days", "90")
     page.press("#auto-delete-days", "Tab")
     page.wait_for_function(
@@ -116,6 +119,7 @@ def test_each_control_sends_one_key(page: Page, fake: Any) -> None:
 
 def test_lower_autodelete_asks_with_the_count(page: Page, fake: Any) -> None:
     _open(page, fake)
+    _group(page, "storage")
     page.fill("#auto-delete-days", "7")
     page.press("#auto-delete-days", "Tab")
     _wait_call(page, "auto_delete_preview")
@@ -131,6 +135,7 @@ def test_lower_autodelete_asks_with_the_count(page: Page, fake: Any) -> None:
 
 def test_raising_autodelete_asks_nothing(page: Page, fake: Any) -> None:
     _open(page, fake)
+    _group(page, "storage")
     page.fill("#auto-delete-days", "90")
     page.press("#auto-delete-days", "Tab")
     _wait_call(page, "set_settings")
@@ -141,15 +146,19 @@ def test_raising_autodelete_asks_nothing(page: Page, fake: Any) -> None:
 
 def test_restart_note(page: Page, fake: Any) -> None:
     _open(page, fake, set_settings=_answer(applies_at_restart=["default_model"]))
+    _group(page, "ai")
     page.fill("#default-model", "haiku")
     page.press("#default-model", "Tab")
     _wait_call(page, "set_settings")
 
-    assert "default_model" in (page.locator("#restart-text").text_content() or "")
+    # ux-copy 4.14 (restart note): the name the page shows for the setting, never the key.
+    text = page.locator("#restart-text").text_content() or ""
+    assert text == "This applies after a restart: Model.", text
 
 
 def test_change_key_is_not_in_the_url_or_toast(page: Page, fake: Any) -> None:
     _open(page, fake)
+    _group(page, "ai")
     page.click("#change-key")
     page.fill("#key-input", "sk-or-secret-123")
     page.click("#key-save")
@@ -162,6 +171,7 @@ def test_change_key_is_not_in_the_url_or_toast(page: Page, fake: Any) -> None:
 
 def test_delete_all_asks_then_calls(page: Page, fake: Any) -> None:
     _open(page, fake)
+    _group(page, "storage")
     page.click("#delete-all")
 
     assert page.evaluate("() => document.getElementById('delete-all-dialog').open")
@@ -174,6 +184,7 @@ def test_delete_all_asks_then_calls(page: Page, fake: Any) -> None:
 
 def test_check_for_updates_opens_the_warning_first(page: Page, fake: Any) -> None:
     _open(page, fake)
+    _group(page, "about")
     page.click("#check-updates")
 
     assert page.evaluate("() => document.getElementById('update-warning').open")
@@ -184,12 +195,30 @@ def test_check_for_updates_opens_the_warning_first(page: Page, fake: Any) -> Non
     assert page.evaluate("() => window.__fake.openLink[0]") == RELEASES
 
 
+def test_a_refused_save_of_another_setting_does_not_blame_the_model(page: Page, fake: Any) -> None:
+    _open(
+        page,
+        fake,
+        set_settings={"error": {"code": "config", "context": {"setting": "settings_file"}}},
+    )
+    before = page.is_checked("#notify-done")
+    page.click("#notify-done")
+    _wait_call(page, "set_settings")
+    page.wait_for_selector('[data-state="settings-cant"].on')
+
+    # ux-copy 4.20, the line of the code `config`.
+    assert "The settings file isn't usable." in page.inner_text('[data-state="settings-cant"]')
+    assert page.locator('[data-state="model-cant"]').is_visible() is False
+    assert page.is_checked("#notify-done") is before
+
+
 def test_model_cant_state(page: Page, fake: Any) -> None:
     _open(
         page,
         fake,
         set_settings={"error": {"code": "config", "context": {"setting": "default_model"}}},
     )
+    _group(page, "ai")
     page.fill("#default-model", "some-model")
     page.press("#default-model", "Tab")
     _wait_call(page, "set_settings")
@@ -201,6 +230,7 @@ def test_model_cant_state(page: Page, fake: Any) -> None:
 
 def test_delete_all_one_review_uses_the_singular(page: Page, fake: Any) -> None:
     _open(page, fake, delete_all={"deleted": 1})
+    _group(page, "storage")
     page.click("#delete-all")
     page.click("#delete-all-yes")
     _wait_call(page, "delete_all")
@@ -211,6 +241,7 @@ def test_delete_all_one_review_uses_the_singular(page: Page, fake: Any) -> None:
 
 def test_a_setting_that_deletes_one_review_uses_the_singular(page: Page, fake: Any) -> None:
     _open(page, fake, set_settings=_answer(deleted=1))
+    _group(page, "ai")
     page.fill("#default-model", "haiku")
     page.press("#default-model", "Tab")
     _wait_call(page, "set_settings")
@@ -221,6 +252,7 @@ def test_a_setting_that_deletes_one_review_uses_the_singular(page: Page, fake: A
 
 def test_lower_autodelete_one_review_uses_the_singular(page: Page, fake: Any) -> None:
     _open(page, fake, auto_delete_preview={"days": 7, "would_delete": 1})
+    _group(page, "storage")
     page.fill("#auto-delete-days", "7")
     page.press("#auto-delete-days", "Tab")
     _wait_call(page, "auto_delete_preview")
@@ -239,6 +271,7 @@ def test_remove_key_asks_first_and_the_page_then_says_no_key(page: Page, fake: A
     )
     assert "OpenRouter key saved" in page.inner_text(".sidebar-foot")
 
+    _group(page, "ai")
     page.click("#remove-key")
     assert _calls(page, "remove_key") == []
     page.click("#remove-key-yes")
@@ -262,6 +295,7 @@ def test_with_no_key_there_is_nothing_to_remove(page: Page, fake: Any) -> None:
 
 def test_delete_everything_asks_and_the_last_words_stay(page: Page, fake: Any) -> None:
     _open(page, fake, delete_everything={"deleted": True})
+    _group(page, "storage")
     page.click("#delete-everything")
     assert _calls(page, "delete_everything") == []
 
@@ -273,7 +307,7 @@ def test_delete_everything_asks_and_the_last_words_stay(page: Page, fake: Any) -
     # A browser may close a dialog at the second Esc without asking; the page opens it again.
     page.wait_for_function("() => document.getElementById('everything-end').open")
     assert page.inner_text("#everything-end-title") == "Everything deleted"
-    assert page.url == SETTINGS_PAGE
+    assert page.url.split("#")[0] == SETTINGS_PAGE
 
 
 def test_the_question_stays_while_everything_is_deleted(page: Page, fake: Any) -> None:
@@ -288,6 +322,7 @@ def test_the_question_stays_while_everything_is_deleted(page: Page, fake: Any) -
           };
         }"""
     )
+    _group(page, "storage")
     page.click("#delete-everything")
     page.click("#everything-yes")
     page.wait_for_function("() => window.__release !== undefined")
@@ -309,6 +344,7 @@ def test_the_question_stays_while_everything_is_deleted(page: Page, fake: Any) -
 def test_delete_everything_says_why_it_cannot_start(page: Page, fake: Any) -> None:
     error = {"code": "secret_store_unavailable", "context": {"reason": "locked"}}
     _open(page, fake, delete_everything={"error": error})
+    _group(page, "storage")
     page.click("#delete-everything")
     page.click("#everything-yes")
     page.wait_for_function("() => document.getElementById('everything-error').innerText !== ''")
@@ -320,6 +356,7 @@ def test_delete_everything_says_why_it_cannot_start(page: Page, fake: Any) -> No
 def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
     error = {"code": "delete_failed", "context": {"part": "keys"}}
     _open(page, fake, delete_everything={"error": error})
+    _group(page, "storage")
     page.click("#delete-everything")
     page.click("#everything-yes")
     page.wait_for_function("() => document.getElementById('everything-end').open")
@@ -335,6 +372,7 @@ def test_delete_everything_says_what_is_left(page: Page, fake: Any) -> None:
             "network_unavailable",
             "The AI service can't be reached. Check your internet connection, then try again.",
         ),
+        ("service_failed", "The AI service has a problem. Try again in a few minutes."),
         ("model_timeout", "The AI service took too long to answer. Try again."),
         ("rate_limited", "The AI service is busy. Try again in a minute."),
     ],
@@ -343,6 +381,7 @@ def test_a_key_save_that_cannot_reach_the_service_shows_its_words(
     page: Page, fake: Any, code: str, words: str
 ) -> None:
     _open(page, fake, set_key={"error": {"code": code, "context": {}}})
+    _group(page, "ai")
     page.click("#change-key")
     page.fill("#key-input", "sk-or-secret-123")
     page.click("#key-save")
@@ -354,6 +393,7 @@ def test_a_key_save_that_cannot_reach_the_service_shows_its_words(
 
 def test_a_rejected_key_shows_the_wrong_key_words(page: Page, fake: Any) -> None:
     _open(page, fake, set_key={"error": {"code": "key_rejected", "context": {}}})
+    _group(page, "ai")
     page.click("#change-key")
     page.fill("#key-input", "sk-or-secret-123")
     page.click("#key-save")
@@ -366,6 +406,7 @@ def test_a_rejected_key_shows_the_wrong_key_words(page: Page, fake: Any) -> None
 
 def test_an_unexpected_code_on_settings_opens_the_error_page(page: Page, fake: Any) -> None:
     _open(page, fake, set_key={"error": {"code": "weird", "context": {}}})
+    _group(page, "ai")
     page.click("#change-key")
     page.fill("#key-input", "sk-or-secret-123")
     page.click("#key-save")
@@ -381,4 +422,80 @@ def test_notes_switch_says_what_is_sent(page: Page, fake: Any) -> None:
     assert words == (
         "Gives better explanations. Known names are replaced. A note with another name or address "
         "in it isn't sent, but the check can miss things."
+    )
+
+
+def _group(page: Page, name: str) -> None:
+    page.click('.set-nav a[href="#' + name + '"]')
+
+
+def _open_at(page: Page, fake: Any, hash_part: str) -> None:
+    fake(page, {"get_settings": {"settings": SETTINGS}, "app_info": {"app_version": "1.0.0"}}, [])
+    page.goto(SETTINGS_PAGE + hash_part)
+    page.wait_for_selector("#notify-done", state="attached")
+
+
+def test_one_group_at_a_time_from_a_list(page: Page, fake: Any) -> None:
+    _open(page, fake)
+
+    names = page.eval_on_selector_all(".set-nav a", "els => els.map(e => e.textContent.trim())")
+    assert names == ["General", "AI and key", "Privacy", "Storage and data", "About"]
+    assert page.locator("#general").is_visible()
+    assert page.locator("#storage").is_hidden()
+
+
+def test_a_list_link_opens_its_group_only(page: Page, fake: Any) -> None:
+    _open(page, fake)
+    _group(page, "storage")
+    page.wait_for_selector("#storage", state="visible")
+
+    assert page.locator("#storage").is_visible()
+    assert page.locator("#general").is_hidden()
+    assert page.locator('.set-nav a[href="#storage"]').get_attribute("aria-current") == "page"
+
+
+def test_colours_and_text_size_are_buttons_not_dropdowns(page: Page, fake: Any) -> None:
+    _open(page, fake)
+
+    assert page.locator("select#theme").count() == 0
+    assert page.locator("select#text-size").count() == 0
+    labels = "els => els.map(e => e.textContent.trim())"
+    assert page.eval_on_selector_all("[data-theme-set]", labels) == [
+        "Match system",
+        "Light",
+        "Dark",
+    ]
+    assert page.eval_on_selector_all("[data-text-set]", labels) == [
+        "100%",
+        "125%",
+        "150%",
+        "200%",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("hash_part", "group"),
+    [("#ai-key", "ai"), ("#advanced", "ai"), ("#storage", "storage"), ("#privacy", "privacy")],
+)
+def test_old_links_open_the_group_that_holds_them(
+    page: Page, fake: Any, hash_part: str, group: str
+) -> None:
+    _open_at(page, fake, hash_part)
+    page.wait_for_selector("#" + group, state="visible")
+
+    assert page.locator("#" + group).is_visible()
+    for other in ("general", "ai", "privacy", "storage", "about"):
+        if other != group:
+            assert page.locator("#" + other).is_hidden()
+
+
+def test_the_restart_note_shows_in_whatever_group_is_open(page: Page, fake: Any) -> None:
+    _open(page, fake, set_settings=_answer(applies_at_restart=["send_why_notes"]))
+    _group(page, "privacy")
+    page.click("#send-notes")
+    _wait_call(page, "set_settings")
+
+    assert page.locator('[data-state="restart"]').is_visible()
+    assert page.locator("#restart-text").text_content() == (
+        "This applies after a restart: Send “why this matters” notes to the AI."
     )

@@ -29,6 +29,7 @@ DIALOG_WORDS: dict[str, str] = {
     "network_unavailable": (
         "The AI service can't be reached. Check your internet connection, then try again."
     ),
+    "service_failed": "The AI service has a problem. Try again in a few minutes.",
     "model_timeout": "The AI service took too long to answer. Try again.",
     "rate_limited": "The AI service is busy. Try again in a minute.",
     "no_private_model": "No private-mode model is available right now. Try again later.",
@@ -736,3 +737,20 @@ def _checking_line_on(page: Page, line_id: str) -> bool:
     return bool(
         page.evaluate("(id) => document.getElementById(id).classList.contains('on')", line_id)
     )
+
+
+def test_before_and_after_start_at_the_same_top(page: Page, fake: Any, pages_root: Path) -> None:
+    """Both cards show their title and then their text from the top (S12D-M4-T6)."""
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open(page, fake, pages_root)
+    _open_rewrite(page)
+    page.click("#rewrite-run")
+    page.wait_for_selector("#rewrite-use:not([hidden])")
+
+    tops = page.evaluate(
+        """() => [
+            document.getElementById('rw-before').getBoundingClientRect().top,
+            document.getElementById('rw-after').getBoundingClientRect().top,
+        ]"""
+    )
+    assert abs(tops[0] - tops[1]) <= 1, tops

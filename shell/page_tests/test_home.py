@@ -1,5 +1,6 @@
 """Page tests for Home (S12B-M3-T4)."""
 
+import json
 import shutil
 from pathlib import Path
 from typing import Any
@@ -132,6 +133,20 @@ def test_rename_sends_the_name_and_opens_no_tab(page: Page, fake: Any) -> None:
     assert _calls(page, "open_tab") == []
 
 
+@pytest.mark.parametrize(
+    ("act", "dialog"), [("rename", "rename-review"), ("delete", "delete-review")]
+)
+def test_the_focus_returns_to_the_menu_button(page: Page, fake: Any, act: str, dialog: str) -> None:
+    """The menu item is gone when its dialog closes, so the button of the menu gets the focus."""
+    _open(page, fake, [_entry(3, "done")])
+    _menu(page, "done", act)
+    page.wait_for_selector(f"#{dialog}[open]")
+    page.keyboard.press("Escape")
+    page.wait_for_function("() => document.querySelector('dialog[open]') === null")
+
+    page.wait_for_function("() => document.activeElement.dataset.menu === 'row-menu'", timeout=3000)
+
+
 def test_the_menu_opens_the_review_itself(page: Page, fake: Any) -> None:
     _open(page, fake, [_entry(1, "done")])
     page.click('[data-menu="row-menu"]')
@@ -181,4 +196,70 @@ def test_auto_deleted_event_reloads_the_list(page: Page, fake: Any) -> None:
 
     page.wait_for_function(
         "() => window.__fake.calls.filter(call => call.method === 'list_reviews').length >= 2"
+    )
+
+
+def test_a_review_that_stops_shows_interrupted_on_home_without_a_reload(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """Cancel leaves the review running for a moment; the event that ends it refreshes Home."""
+    review_id = f"{1:032x}"
+    events = [{"seq": 1, "event": "review_interrupted", "review_id": review_id}]
+    fake(page, {"list_reviews": {"reviews": [_entry(1, "running")]}}, events)
+    # The first read of the list has the review running; every later one has it stopped.
+    stopped = json.dumps({"ok": True, "result": {"reviews": [_entry(1, "interrupted")]}})
+    page.add_init_script(
+        """(() => {
+            const api = window.pywebview.api;
+            const base = api.call;
+            let reads = 0;
+            api.call = (method, params) => {
+                if (method !== "list_reviews") return base(method, params);
+                reads += 1;
+                return reads === 1 ? base(method, params) : Promise.resolve(STOPPED);
+            };
+        })();""".replace("STOPPED", stopped)
+    )
+    page.goto(HOME + "?after=0")
+
+    page.wait_for_selector('tr[data-group="interrupted"]')
+    assert page.locator('tr[data-group="running"]').count() == 0
+
+
+SEARCH = 'input[aria-label="Search reviews"]'
+
+
+def test_search_shows_only_the_reviews_named_so(page: Page, fake: Any) -> None:
+    _open(
+        page, fake, [_entry(1, "draft", "Atlas retainer"), _entry(2, "draft", "Brightline build")]
+    )
+    page.fill(SEARCH, "ATL")
+
+    page.wait_for_function("() => document.querySelectorAll('tr[data-group]').length === 1")
+    assert page.locator("tr[data-group] td.name").text_content() == "Atlas retainer"
+
+
+def test_search_stays_applied_when_the_list_is_read_again(page: Page, fake: Any) -> None:
+    _open(
+        page, fake, [_entry(1, "draft", "Atlas retainer"), _entry(2, "draft", "Brightline build")]
+    )
+    page.fill(SEARCH, "atl")
+    page.wait_for_function("() => document.querySelectorAll('tr[data-group]').length === 1")
+
+    page.evaluate("() => window.dispatchEvent(new Event('online'))")
+    page.wait_for_function(
+        "() => window.__fake.calls.filter(call => call.method === 'list_reviews').length >= 2"
+    )
+    page.wait_for_timeout(100)
+    assert page.locator("tr[data-group]").count() == 1
+
+
+def test_a_search_with_no_hit_does_not_show_no_reviews_yet(page: Page, fake: Any) -> None:
+    _open(page, fake, [_entry(1, "draft", "Atlas retainer")])
+    page.fill(SEARCH, "zzz")
+
+    page.wait_for_function("() => document.querySelectorAll('tr[data-group]').length === 0")
+    assert page.locator("table.reviews").is_visible()
+    assert not page.evaluate(
+        """() => document.querySelector('[data-state="empty"]').classList.contains("on")"""
     )

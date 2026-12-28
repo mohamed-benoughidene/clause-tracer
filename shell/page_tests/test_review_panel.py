@@ -217,12 +217,39 @@ def test_note_saves_on_blur(page: Page, fake: Any, pages_root: Path) -> None:
         table={"set_note": {"status": "ready_to_check", "checked": 0, "total": 4}},
     )
 
+    page.click("#detail-body .note-link")
     page.fill("#note", "A note")
     page.eval_on_selector("#note", "element => element.dispatchEvent(new Event('blur'))")
     page.wait_for_timeout(200)
     call = _last(page, "set_note")
     assert call is not None
     assert call["params"]["note"] == "A note"
+
+
+def test_an_empty_note_waits_behind_its_link(page: Page, fake: Any, pages_root: Path) -> None:
+    _open(page, fake, pages_root)
+
+    assert page.locator("#note").is_visible() is False
+    page.click("#detail-body .note-link")
+
+    assert page.locator("#note").is_visible()
+    assert page.locator("#detail-body .note-link").is_visible() is False
+    assert page.evaluate("() => document.activeElement.id") == "note"
+
+
+def test_a_saved_note_shows_at_once(page: Page, fake: Any, pages_root: Path) -> None:
+    ready = _ready()
+    view = _view(ready)
+    view["view"]["positions"][0]["check"] = {
+        "decision": None,
+        "your_label": None,
+        "note": "Ask Sam",
+    }
+    _open(page, fake, pages_root, table={"get_review_view": view})
+    page.wait_for_function("() => document.getElementById('note').value !== ''")
+
+    assert page.locator("#note").is_visible()
+    assert page.input_value("#note") == "Ask Sam"
 
 
 def test_note_over_limit_is_cut(page: Page, fake: Any, pages_root: Path) -> None:
@@ -323,6 +350,7 @@ def test_note_then_looks_right_makes_one_call_and_one_panel(
         },
     )
 
+    page.click("#detail-body .note-link")
     page.fill("#note", "A note")
     page.click("#detail-body button[data-decision='looks_right']")
     page.wait_for_timeout(400)
@@ -381,3 +409,131 @@ def test_clause_without_a_number_shows_only_its_heading(
 
     line = page.locator("#detail-body .evidence p").first.text_content()
     assert line == "Development Services Agreement"
+
+
+# The engine answers a decision with the review as it is after it, so the view changes.
+# HOLD_CALLS names the calls that wait until the test calls window.__go(); after that
+# no call waits. The view of get_review_view is the one from before the decision until
+# set_label has been called, then the one after it (S12D-M4-T6).
+HOLD_SCRIPT = """(args) => {
+  const api = window.pywebview.api;
+  const base = api.call;
+  const held = [];
+  let holding = true;
+  let decided = false;
+  window.__go = () => {
+    holding = false;
+    for (const release of held.splice(0)) release();
+  };
+  api.call = (method, params) => {
+    if (method === "set_label") decided = true;
+    let pending;
+    if (method === "get_review_view" && decided) {
+      pending = Promise.resolve({ ok: true, result: { view: args.after } });
+    } else {
+      pending = base(method, params);
+    }
+    if (!holding || !args.holdCalls.includes(method)) return pending;
+    return new Promise(resolve => held.push(() => pending.then(resolve)));
+  };
+}"""
+
+
+def _after_looks_right(view: dict[str, Any]) -> dict[str, Any]:
+    """The view after position 1 is marked looks right, with one checked of four."""
+    after: dict[str, Any] = json.loads(json.dumps(view))
+    after["view"]["positions"][0]["check"] = {
+        "decision": "looks_right",
+        "your_label": None,
+        "note": None,
+    }
+    after["view"]["checked"] = 1
+    return after
+
+
+def _looks_right_then_next(page: Page, fake: Any, pages_root: Path, hold: list[str]) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    view = _view(_ready())
+    after = _after_looks_right(view)
+    table = {
+        "set_label": {"status": "ready_to_check", "checked": 1, "total": 4},
+        "restore_text": {"texts": []},
+    }
+    _open(page, fake, pages_root, table=table)
+    page.evaluate(HOLD_SCRIPT, {"after": after["view"], "holdCalls": hold})
+
+    # The window is scrolled to the top, so the panel's buttons are below it. The clicks are
+    # made by script, which would scroll the buttons into view by itself.
+    page.evaluate("() => window.scrollTo(0, 0)")
+    assert page.evaluate("() => window.scrollY") == 0
+    page.evaluate("() => { document.getElementById('side').scrollTop = 100000; }")
+    app_bar_top = page.evaluate(
+        "() => document.querySelector('.appbar').getBoundingClientRect().top"
+    )
+    page.evaluate(
+        "() => document.querySelector(\"#detail-body button[data-decision='looks_right']\").click()"
+    )
+    page.evaluate("() => window.__go()")
+    page.wait_for_timeout(600)
+    # The app bar stays where it is: only the column scrolls, not the whole page.
+    assert (
+        page.evaluate("() => document.querySelector('.appbar').getBoundingClientRect().top")
+        == app_bar_top
+    )
+
+
+def _assert_next_panel_is_usable(page: Page) -> None:
+    assert page.inner_text("#detail-title").startswith("Position 2")
+    assert page.locator("#tab-labels li.selected").get_attribute("data-pid") == "2"
+    # The new label starts at the top of the column, as its title shows.
+    offset = page.evaluate(
+        "() => document.getElementById('detail-title').getBoundingClientRect().top"
+        " - document.getElementById('side').getBoundingClientRect().top"
+    )
+    assert 0 <= offset < 60, offset
+    decide = page.locator(
+        "#detail-body button[data-decision='looks_right'], "
+        "#detail-body button[data-decision='ask_about_it']"
+    )
+    assert decide.count() == 1
+    assert decide.is_visible()
+    sent = [call for call in _calls(page) if call["method"] == "set_label"]
+    assert len(sent) == 1
+    assert sent[0]["params"]["position_id"] == "1"
+    assert sent[0]["params"]["decision"] == "looks_right"
+
+
+@pytest.mark.parametrize(
+    "hold",
+    [
+        ["set_label"],
+        ["get_review_view"],
+        ["restore_text"],
+        ["set_label", "get_review_view", "restore_text"],
+    ],
+    ids=["set_label", "get_review_view", "restore_text", "all_together"],
+)
+def test_looks_right_goes_on_to_the_next_label_when_answers_are_slow(
+    page: Page, fake: Any, pages_root: Path, hold: list[str]
+) -> None:
+    _looks_right_then_next(page, fake, pages_root, hold)
+
+    _assert_next_panel_is_usable(page)
+
+
+def test_a_decision_that_is_not_saved_stays_on_its_label(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    # ux-copy 4.7, Decision: the next unchecked label opens once the decision is saved. A decision
+    # the engine refuses leaves the user on the same label.
+    table = {"set_label": {"error": {"code": "internal", "context": {}}}}
+    _open(page, fake, pages_root, table=table)
+    # _open has opened the first label already.
+    page.wait_for_selector("#detail-body button[data-decision='looks_right']")
+    first = page.inner_text("#detail-title")
+    page.click("#detail-body button[data-decision='looks_right']")
+    page.wait_for_timeout(400)
+    # A code with no words opens the error page (ux-copy 4.16); otherwise the label stays open.
+    if "error.html" in page.url:
+        return
+    assert page.inner_text("#detail-title") == first, "the decision moved on before it was saved"
