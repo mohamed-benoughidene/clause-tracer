@@ -123,6 +123,11 @@
         <div class="detail-head"><div class="row"><button class="link" type="button" id="detail-back"><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button><span class="spacer"></span><button class="btn btn-sm" type="button" id="detail-next">Next unchecked <kbd>J</kbd></button></div><h2 class="h3" id="detail-title" tabindex="-1"></h2></div>
         <div class="detail-body" id="detail-body"></div>
       </section>
+      <section class="detail" id="warning" aria-labelledby="warning-title" hidden>
+        <div class="detail-head"><div class="row"><button class="link" type="button" id="warning-back"><svg class="icon"><use href="#i-arrow-left"/></svg> All labels</button></div><h2 class="h3" id="warning-title" tabindex="-1"></h2></div>
+        <div class="detail-card" data-warning="hidden_text" hidden><p>This contract contains hidden text (outlined in the contract). It may be trying to fool this review.</p><div class="row"><button class="btn btn-sm" type="button" id="hidden-show">Show me</button></div></div>
+        <div class="detail-card" data-warning="unedited_starter" hidden><p>This review uses the example playbook, unedited. Its limits are examples, not yours.</p><div class="row"><a class="btn btn-sm" href="starter-preview.html">Make the limits yours</a><button class="btn btn-sm btn-ghost" type="button" id="starter-read">Got it</button></div></div>
+      </section>
     </aside>
   </div>
 </div>
@@ -131,6 +136,13 @@
     <h2 class="h3" id="change-title">Change the label</h2>
     <div class="stack" id="change-levels"></div>
     <div class="row"><button class="btn" type="submit" value="cancel">Cancel</button><span class="spacer"></span><button class="btn btn-primary" type="button" id="change-save">Save</button></div>
+  </form>
+</dialog>
+<dialog id="doc-missing" aria-labelledby="doc-missing-title">
+  <form method="dialog">
+    <h2 class="h3" id="doc-missing-title"></h2>
+    <p class="small">This contract refers to it, and it can change any result here, such as the liability cap. Ask the other side for it and read it before you sign.</p>
+    <div class="row"><span class="spacer"></span><button class="btn btn-primary" type="submit" value="ok" id="doc-missing-read">Got it</button></div>
   </form>
 </dialog>
 <dialog id="rerun" aria-labelledby="rerun-title">
