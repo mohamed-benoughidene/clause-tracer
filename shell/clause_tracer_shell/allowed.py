@@ -55,6 +55,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
     "mark_read": (frozenset({"review_id", "position_id", "read"}), _NONE),
     "mark_warning_read": (frozenset({"review_id", "warning"}), frozenset({"name"})),
     "open_practice_review": (_NONE, _NONE),
+    "keep_review": (frozenset({"review_id"}), _NONE),
     "rename_review": (frozenset({"review_id", "name"}), _NONE),
     "rewrite_clause": (
         frozenset({"review_id", "clause_id"}),

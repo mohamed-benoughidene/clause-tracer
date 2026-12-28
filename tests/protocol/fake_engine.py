@@ -812,7 +812,7 @@ class FakeEngine:
                 result = {"review_id": "0" * 32}
                 self._write({"type": "response", "id": message.id, "result": result})
                 continue
-            if message.method in ("rename_review", "mark_warning_read"):
+            if message.method in ("rename_review", "keep_review", "mark_warning_read"):
                 review_id = message.params.get("review_id")
                 known = str(review_id) in {**self._drafts, **self._statuses}
                 name = " ".join(str(message.params.get("name") or "").split())
@@ -824,7 +824,11 @@ class FakeEngine:
                 elif message.method == "rename_review" and not name:
                     self._fail(message.id, {"code": -32602, "context": {"field": "name"}})
                 else:
-                    result = {"name": name} if message.method == "rename_review" else {}
+                    results: dict[str, dict[str, object]] = {
+                        "rename_review": {"name": name},
+                        "keep_review": {"days": 30},
+                    }
+                    result = results.get(message.method, {})
                     self._write({"type": "response", "id": message.id, "result": result})
                 continue
             if message.method == "delete_review":

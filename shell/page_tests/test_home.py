@@ -189,6 +189,44 @@ def test_auto_delete_notice_within_three_days(page: Page, fake: Any) -> None:
     assert page.locator('tr[data-group="done"] [data-show="delete_soon"]').first.is_visible()
 
 
+@pytest.mark.parametrize("status", ["draft", "interrupted", "failed", "done", "ready_to_check"])
+def test_a_row_that_is_due_soon_can_be_kept_in_every_group(
+    page: Page, fake: Any, status: str
+) -> None:
+    page.clock.set_fixed_time("2026-12-14T09:00:00+00:00")
+    kept = _entry(1, status, auto_delete_at="2027-03-14T09:00:00+00:00")
+    fake(page, {"list_reviews": {"reviews": [_entry(1, status)]}, "keep_review": {"days": 90}}, [])
+    page.goto(HOME)
+    row = page.locator("tbody tr")
+    row.locator("span:visible", has_text="Deletes in 2 days").last.wait_for()
+    assert row.get_by_role("button", name="Delete now").is_visible()
+
+    page.evaluate(
+        """reviews => {
+            const api = window.pywebview.api;
+            const base = api.call;
+            const answer = {ok: true, result: {reviews: reviews}};
+            api.call = (method, params) =>
+                method === "list_reviews" ? Promise.resolve(answer) : base(method, params);
+        }""",
+        [kept],
+    )
+    row.get_by_role("button", name="Keep it").click()
+
+    row.locator("span:visible", has_text="In 90 days").last.wait_for()
+    assert page.locator(".toast").inner_text() == "Kept for another 90 days"
+    assert _calls(page, "keep_review")[0]["params"] == {"review_id": f"{1:032x}"}
+    assert row.get_by_role("button", name="Keep it").count() == 0
+
+
+def test_a_row_that_is_not_due_soon_has_no_keep_it(page: Page, fake: Any) -> None:
+    page.clock.set_fixed_time("2026-11-17T09:00:00+00:00")
+    _open(page, fake, [_entry(1, "done"), _entry(2, "draft")])
+
+    assert page.get_by_role("button", name="Keep it").count() == 0
+    assert page.get_by_role("button", name="Delete now").count() == 0
+
+
 def test_auto_deleted_event_reloads_the_list(page: Page, fake: Any) -> None:
     events = [{"seq": 1, "event": "auto_deleted"}]
     fake(page, {"list_reviews": {"reviews": [_entry(1, "draft")]}}, events)

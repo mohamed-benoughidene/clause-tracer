@@ -146,6 +146,18 @@ def test_a_review_gets_a_new_name(launcher: Launcher, tmp_path: Path) -> None:
         running.stop()
 
 
+def test_keep_it_answers_the_days_of_the_setting(launcher: Launcher, tmp_path: Path) -> None:
+    running = launcher.start(tmp_path, saved_replies=True)
+    try:
+        review_id = _ready_review(running, tmp_path)
+        kept = _send(running, "r5", "keep_review", {"review_id": review_id})
+        gone = _send(running, "r6", "keep_review", {"review_id": "0" * 32})
+        assert kept["result"] == {"days": 30}
+        assert gone["error"]["code"] == "review_not_found"  # type: ignore[index]
+    finally:
+        running.stop()
+
+
 def test_a_warning_is_marked_as_read(launcher: Launcher, tmp_path: Path) -> None:
     running = launcher.start(tmp_path, saved_replies=True)
     try:

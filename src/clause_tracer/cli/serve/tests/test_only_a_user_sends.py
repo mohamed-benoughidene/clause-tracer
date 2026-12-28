@@ -193,6 +193,7 @@ def _silent_params(
         "mark_read": {"review_id": rid, "read": True},
         "mark_warning_read": {"review_id": rid, "warning": "hidden_text"},
         "rename_review": {"review_id": rid, "name": "Renamed sample"},
+        "keep_review": {"review_id": rid},
         "set_private_mode": {"review_id": rid, "private_mode": "off"},
         "discard_suggestion": {"review_id": rid, "clause_id": CLAUSE},
         "use_new_clause": {"review_id": rid, "position_id": pid},

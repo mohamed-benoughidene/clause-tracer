@@ -38,6 +38,7 @@ from clause_tracer.cli.serve.handlers_run import (
     start_review,
 )
 from clause_tracer.cli.serve.handlers_user import (
+    keep_review,
     mark_read,
     mark_warning_read,
     open_practice_review,
@@ -88,6 +89,7 @@ METHODS: Mapping[str, Handler] = {
     "mark_read": mark_read,
     "mark_warning_read": mark_warning_read,
     "rename_review": rename_review,
+    "keep_review": keep_review,
     "rewrite_clause": rewrite_clause,
     "discard_suggestion": discard_suggestion,
     "edit_suggestion": edit_suggestion,

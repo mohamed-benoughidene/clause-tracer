@@ -29,7 +29,7 @@
     if (Number.isNaN(due)) return "";
     const days = Math.ceil((due - Date.now()) / (24 * 60 * 60 * 1000));
     if (days <= 0) return "Deletes today";
-    return "Deletes in " + days + (days === 1 ? " day" : " days");
+    return (deleteSoon(entry) ? "Deletes in " : "In ") + days + (days === 1 ? " day" : " days");
   }
 
   function deleteSoon(entry) {
@@ -163,6 +163,12 @@
   CT_LIVE.on("delete-now", function (element, id) {
     current = rows.get(id) || null;
     askDelete();
+  });
+
+  CT_LIVE.on("keep", async function (element, id) {
+    const answer = await CT_BRIDGE.call("keep_review", { review_id: id });
+    await load();
+    CT_LIVE.toast("Kept for another " + answer.days + " days");
   });
 
   CT_LIVE.on("confirm-delete", function () {
