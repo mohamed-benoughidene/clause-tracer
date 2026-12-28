@@ -115,6 +115,10 @@ ignore_missing_imports = true
 module = ["jeepney", "jeepney.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+module = ["gi", "gi.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["src", "tests", "shell", "installer"]
 addopts = [
