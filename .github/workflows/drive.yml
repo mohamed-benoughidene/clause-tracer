@@ -1,0 +1,30 @@
+# Trial (S12D-M4-T7, point 7): can a test see and click the controls of the installed app?
+name: drive
+on:
+  push:
+    branches: [test/installed-app-trial]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  drive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y xvfb dbus dbus-x11 openbox xdotool xclip imagemagick at-spi2-core python3-pyatspi gir1.2-atspi-2.0 gnome-keyring
+      - run: gh run download 52246492110 -n linux-download -D dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: sudo apt-get install -y ./dist/*.deb
+      - run: |
+          mkdir -p out
+          xvfb-run -a -s "-screen 0 1400x1000x24" dbus-run-session -- sh -c '
+            eval "$(printf ci-test-only | gnome-keyring-daemon --unlock --components=secrets)"; export GNOME_KEYRING_CONTROL
+            openbox & sleep 1
+            /usr/bin/python3 installer/drive_trial.py /opt/clause-tracer/clause-tracer dist/replies.json out'
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drive-out
+          path: out/
