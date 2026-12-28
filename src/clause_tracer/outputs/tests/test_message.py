@@ -352,6 +352,16 @@ def test_formal_names_are_the_full_names() -> None:
     assert filled.text.endswith("Kind regards,\nOmar Ali")
 
 
+def test_the_greeting_leaves_out_the_company_after_the_comma() -> None:
+    row = next(case for case in CASE_ROWS if case["id"] == "formal-missing")
+    message = build_message(_input(row), _templates())
+    to_name, from_name = "Sarah Jones, Brightline Studio Ltd", "Tom Hill, Northgate Media Ltd"
+    formal = fill_names(message, to_name, from_name, Tone.FORMAL)
+    assert formal.text.startswith("Dear Sarah Jones,\n")
+    # The sign-off of a formal message says for whom the person writes.
+    assert formal.text.endswith("Kind regards,\nTom Hill, Northgate Media Ltd")
+
+
 def test_a_name_with_a_marker_is_not_replaced_twice() -> None:
     row = next(case for case in CASE_ROWS if case["id"] == "friendly-no-ticked-item")
     message = build_message(_input(row), _templates())

@@ -139,6 +139,11 @@
     return Boolean(position.check && position.check.decision);
   }
 
+  // What a screen reader says after the name of a label (ux-copy 4.7, "Pin names").
+  function checkedWords(position) {
+    return isChecked(position) ? ", checked" : ", not checked";
+  }
+
   // The sheets: one block for each clause, in order, 40 to a page.
   function drawSheets() {
     const sheets = byId("sheets");
@@ -225,7 +230,7 @@
       pin.textContent = String(position.position_id);
       pin.setAttribute(
         "aria-label",
-        "Label " + position.position_id + ": " + (LEVEL_WORD[position.level] || position.level)
+        "Label " + position.position_id + ": " + (LEVEL_WORD[position.level] || position.level) + checkedWords(position)
       );
       if (position.pencilled) pin.classList.add("pencilled");
       if (isChecked(position)) pin.classList.add("inked");
@@ -309,7 +314,9 @@
     what.append(hidden, document.createTextNode(position.topic || ""));
     const ref = make("span", "ref");
     ref.textContent = position.clause_number == null ? "" : "§ " + position.clause_number;
-    link.append(pin, what, ref);
+    const checked = make("span", "visually-hidden");
+    checked.textContent = checkedWords(position);
+    link.append(pin, what, ref, checked);
     link.addEventListener("click", event => {
       event.preventDefault();
       selectPosition(position.position_id);
@@ -643,6 +650,30 @@
       row.classList.toggle("selected", row.dataset.pid === positionId);
     }
     openPanel(positionId);
+    showClauseOf(positionId);
+  }
+
+  // Two columns: the contract stays beside the label. One column: it lies above it.
+  function isOneColumn() {
+    const columns = getComputedStyle(document.querySelector(".review-body")).gridTemplateColumns;
+    return columns.trim().split(/\s+/).length === 1;
+  }
+
+  function outlineClause(block) {
+    for (const other of document.querySelectorAll("#sheets .clause.focus")) {
+      other.classList.remove("focus");
+    }
+    if (block) block.classList.add("focus");
+  }
+
+  // The contract scrolls to the clause of the opened label and outlines it (Spec 4.4). A label with
+  // no clause does not scroll. In one column a scroll would take the reader away from the label.
+  function showClauseOf(positionId) {
+    const position = positionOf(positionId);
+    const first = position ? (position.clause_ids || [])[0] : undefined;
+    const block = first ? byId(clauseElementId(first)) : null;
+    outlineClause(block);
+    if (block && !isOneColumn()) block.scrollIntoView({ block: "center" });
   }
 
   function openPanel(positionId) {
@@ -1564,10 +1595,7 @@
     const sameWords = words === found.words;
     const at = sameWords && found.clause ? hits.indexOf(found.clause) : -1;
     const hit = hits[(at + 1) % hits.length];
-    for (const block of document.querySelectorAll("#sheets .clause.focus")) {
-      block.classList.remove("focus");
-    }
-    hit.classList.add("focus");
+    outlineClause(hit);
     hit.scrollIntoView({ block: "center" });
     found.words = words;
     found.clause = hit;

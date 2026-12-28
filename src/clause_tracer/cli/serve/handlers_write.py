@@ -24,6 +24,7 @@ from clause_tracer.cli.commands import (
     sent_steps_for,
 )
 from clause_tracer.cli.message_items import message_items
+from clause_tracer.cli.message_names import first_names
 from clause_tracer.cli.message_rewrite import (
     MessageNotAllowed,
     MessageRewriteFailed,
@@ -561,8 +562,12 @@ def _state(
         # with rebuilt True, and is not saved, until the user chooses.
         return stored, stale
     rebuilt = stale or asked_change
-    stored_to_name = stored.to_name if stored is not None else None
-    stored_from_name = stored.from_name if stored is not None else None
+    # Only a new message gets the names of the contract. After that, an empty name is the user's.
+    stored_to_name, stored_from_name = (
+        (stored.to_name, stored.from_name)
+        if stored is not None
+        else first_names(store, review_id, _latest_parties(store, review_id))
+    )
     chosen_to_name = to_name if isinstance(to_name, str) or to_name is None else stored_to_name
     chosen_from_name = (
         from_name if isinstance(from_name, str) or from_name is None else stored_from_name

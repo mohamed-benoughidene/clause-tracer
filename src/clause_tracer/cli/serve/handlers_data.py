@@ -302,6 +302,7 @@ def link_playbook(context: Context, params: Mapping[str, object]) -> Mapping[str
 # The settings that need no restart, and the ones that do (I13).
 _APPLIES_NOW = frozenset(
     {"theme", "text_size", "notify_when_done", "private_mode_default", "auto_delete_days"}
+    | {"welcome_done"}
 )
 _APPLIES_AT_RESTART = frozenset(
     {"data_dir", "log_level", "default_model", "step_models", "send_why_notes"}

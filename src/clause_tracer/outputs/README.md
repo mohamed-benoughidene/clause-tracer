@@ -35,7 +35,8 @@ line; v1 stays in place; each is locked by SHA-256 in the manifest), the slots, 
 - `Message`: `text` (with the `[TO]` and `[FROM]` markers), `lines` (the listed
   items only, in item order) and `written_by` (always `code`).
 - `fill_names` replaces the markers: a friendly message gets the first word of
-  each name, a formal one the full name. Only the greeting and the sign-off are
+  each name, a formal one the full name. The greeting uses only the part before
+  a comma: "Sarah Jones, Brightline Studio Ltd" gives "Dear Sarah Jones,". Only the greeting and the sign-off are
   filled; a marker inside a topic or a line stays as it is (S9-M3-T10).
 - Layout: greeting, intro (with `intro.points` when a line is listed), the lines
   one under another, then the sign-off. Blank lines separate the blocks.

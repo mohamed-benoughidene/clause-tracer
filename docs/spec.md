@@ -66,7 +66,7 @@ The app's own text never uses the word "client," because contracts use it for on
 
 One review, from opening the app to sending a reply.
 
-1. **First launch only.** The user sees the "not legal advice" notice and a guide to creating an OpenRouter key, adding credit, and turning off Safety Retention. They open the free sample contract, or paste a key, or skip the key to look around first.
+1. **First launch only.** The user sees the "not legal advice" notice and a guide to creating an OpenRouter key, adding credit, and turning off Safety Retention. They open the free sample contract, or paste a key, or skip the key to look around first. From then on the app opens Home, with or without a key. It also opens Home when a key is saved or a review is stored.
 2. **Start a review.** From Home (titled "Reviews" in the app), click New review.
 3. **Load the contract.** Load a PDF with real text, a Word file (.docx), or a text or Markdown file (.txt, .md); drag it in, or paste text. Name the review.
 4. **Pick a playbook.** Choose one of their playbooks, or copy a starter. On a first review, when the user has no playbook, a copy of the starter is already picked, with a line that says it is unedited and a "Make the limits yours" button. They can still pick or copy another (decided 14 Nov 2026).
@@ -161,7 +161,7 @@ The user makes a message, a report, or both. If positions are unchecked, a warni
 **Message to the other side**
 
 1. A checklist of what to ask for. Ticked by default: walk-away labels, unsure labels, unloaded documents, and suggestions. Unticked: acceptable labels. Preferred labels aren't listed.
-2. To, from, and tone (friendly or formal), prefilled from the contract.
+2. To, from, and tone (friendly or formal), prefilled from the contract. From is for the party the user picked, To for the other one. A person gives their name. A company gives the one person who signs for it, then the company: "Sarah Jones, Brightline Studio Ltd". The greeting uses only the part before the comma. When the app is not sure (no such signature line, two signers, more than two parties, or a party that could be a company), the field stays empty. What the user types always stays.
 3. Code builds the message from templates, one paragraph for each ticked item, with "\[TO\]" and "\[FROM\]" markers. Code fills in real names afterwards. "Rewrite with AI" is optional: the rewrite is shown as a before-and-after, and code checks every quote, number and name in it before it can be used (ADR 0011).
 4. Editable text, regenerate, and copy. The "not legal advice" line shows above the message box, never inside the copied text.
 5. If nothing needs asking: "Nothing to ask for from your playbook. This only means the contract matches your playbook. It doesn't mean it's safe to sign."

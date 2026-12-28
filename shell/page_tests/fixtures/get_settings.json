@@ -10,6 +10,7 @@
     "send_why_notes": false,
     "step_models": {},
     "text_size": 100,
-    "theme": "system"
+    "theme": "system",
+    "welcome_done": false
   }
 }

@@ -17,6 +17,7 @@ def test_public_names() -> None:
         "apply_corrections",
         "contract_still_has",
         "dump_privacy_fixture",
+        "find_contact",
         "find_doubts",
         "find_opening_parties",
         "find_personal_data",

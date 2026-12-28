@@ -34,6 +34,7 @@ from clause_tracer.privacy.sample_input import (
     dump_privacy_fixture,
     load_privacy_fixture,
 )
+from clause_tracer.privacy.signing import find_contact
 
 __all__: list[str] = [
     "NameReplacement",
@@ -44,6 +45,7 @@ __all__: list[str] = [
     "contract_still_has",
     "apply_corrections",
     "dump_privacy_fixture",
+    "find_contact",
     "find_doubts",
     "find_opening_parties",
     "find_personal_data",

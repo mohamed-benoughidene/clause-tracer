@@ -100,6 +100,7 @@ ALLOWED: Final[Mapping[str, tuple[frozenset[str], frozenset[str]]]] = {
                 "theme",
                 "text_size",
                 "notify_when_done",
+                "welcome_done",
                 "private_mode_default",
                 "auto_delete_days",
                 "data_dir",

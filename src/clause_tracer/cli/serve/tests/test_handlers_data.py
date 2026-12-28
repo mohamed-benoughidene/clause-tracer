@@ -559,6 +559,16 @@ def test_set_settings_saves_and_lists_what_applies_when(tmp_path: Path) -> None:
         assert saved["log_level"] == "debug"  # type: ignore[index]
 
 
+def test_the_welcome_mark_is_kept_at_once(tmp_path: Path) -> None:
+    from clause_tracer.cli.serve.handlers_data import get_settings, set_settings
+
+    with _context(tmp_path) as context:
+        assert get_settings(context, {})["settings"]["welcome_done"] is False  # type: ignore[index]
+        result = set_settings(context, {"welcome_done": True})
+        assert result["applies_now"] == ["welcome_done"]
+        assert get_settings(context, {})["settings"]["welcome_done"] is True  # type: ignore[index]
+
+
 def test_set_settings_with_an_unknown_key_is_32602(tmp_path: Path) -> None:
     from clause_tracer.cli.serve.handlers_data import set_settings
     from clause_tracer.cli.serve.wire import Fault

@@ -256,6 +256,7 @@ EXPECTED_FIELDS: dict[type, tuple[str, ...]] = {
         "theme",
         "text_size",
         "notify_when_done",
+        "welcome_done",
     ),
     ReviewRow: (
         "review_id",
