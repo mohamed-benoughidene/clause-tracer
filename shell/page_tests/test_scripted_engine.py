@@ -73,8 +73,8 @@ def test_a_held_bridge_answer_takes_its_time(page: Page, tmp_path: Path) -> None
         blank = tmp_path / "blank.html"
         blank.write_text("<p>x</p>", encoding="utf-8")
         page.goto(blank.as_uri())
-        started = time.monotonic()
+        started = time.perf_counter()  # monotonic moves in steps of 16 ms on Windows
         page.evaluate("() => window.pywebview.api.app_info()")
-        assert time.monotonic() - started >= 0.3
+        assert time.perf_counter() - started >= 0.3
     finally:
         client.close()
