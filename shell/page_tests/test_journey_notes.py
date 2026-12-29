@@ -145,7 +145,7 @@ def test_a_note_goes_out_only_with_the_switch_on_and_only_for_a_words_label(
     page: Page, tmp_path: Path
 ) -> None:
     contract = tmp_path / "contract.txt"
-    contract.write_text(trial_contract(SAMPLE_CONTRACT.read_text("utf-8")), encoding="utf-8")
+    contract.write_bytes(trial_contract(SAMPLE_CONTRACT.read_text("utf-8")).encode("utf-8"))
     app = start_app(page, tmp_path, contract)
     try:
         app.provider.set(replies=REPLIES)

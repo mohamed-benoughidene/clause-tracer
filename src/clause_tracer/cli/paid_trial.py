@@ -586,7 +586,8 @@ def main(
         chosen.stderr.write(f"{STOPPED_BY_USER} Nothing was sent.\n")
         return int(ExitCode.INTERRUPTED)
     contract = folder / CONTRACT_FILE
-    contract.write_text(text, encoding="utf-8")
+    # As bytes, so that Windows does not change the line ends of the sample.
+    contract.write_bytes(text.encode("utf-8"))
     log = _CallLog()
     # One guard for the whole run: each new engine session goes on with the same run limit.
     guarded = run_env(safe, args.run_limit, SpendLedger(ledger), client_factory)

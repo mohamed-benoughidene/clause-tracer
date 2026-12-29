@@ -291,6 +291,18 @@ def test_the_run_uses_only_the_given_folder_and_ledger(trial: _Trial, tmp_path: 
     assert settings.send_why_notes is True
 
 
+def test_the_contract_keeps_the_line_ends_of_the_sample(
+    trial: _Trial, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Windows writes a text file with other line ends, and the app then finds no party in it.
+    def as_windows_does(path: Path, text: str, encoding: str) -> int:
+        return path.write_bytes(text.replace("\n", "\r\n").encode(encoding))
+
+    monkeypatch.setattr(Path, "write_text", as_windows_does)
+
+    assert trial.run() == 0, trial.out + trial.err
+
+
 def test_a_folder_that_the_app_opened_before_keeps_its_settings(trial: _Trial) -> None:
     places = paid_trial.trial_places(trial.folder)
     places.settings_path.parent.mkdir(parents=True)
