@@ -15,6 +15,7 @@ The control file holds:
   answer     how many requests are answered before the fault starts (null: no fault)
   fault      `offline`, or an HTTP status with its body: {"status": 402, "error": {...}}
   good_key   the only key that is accepted, once `answer` requests are answered (null: every key)
+  replies    answers that come before the saved ones, by step and call: {"judge__10": "..."}
   hold_step  the step whose requests wait until the test clears this value
   stop       ends the engine at once, as a killed app: {"sql", "holds", "skip", "when"}
 """
@@ -88,9 +89,12 @@ class _Bodies:
                 items.update({one["clause_id"]: one for one in json.loads(text)[field]})
         return items
 
-    def reply(self, request: AiRequest) -> str:
+    def reply(self, request: AiRequest, first: dict[str, str]) -> str:
         inputs = request.inputs
         assert isinstance(inputs, CallInputs)
+        given = first.get(f"{request.step}__{inputs.call_key}")
+        if given is not None:
+            return given
         listed = CLAUSE_LINE.findall(request.messages[-1].text)
         if request.step == "match_clause":
             clauses = [self._matches[one] for one in listed if one in self._matches]
@@ -137,7 +141,7 @@ class _Provider(httpx2.BaseTransport):
             return answer
         self._answered += 1
         assert self.request is not None
-        return self._reply(self._bodies.reply(self.request))
+        return self._reply(self._bodies.reply(self.request, control.get("replies") or {}))
 
     def _refuses(self, control: dict[str, Any], sent: str) -> bool:
         good_key = control.get("good_key")
