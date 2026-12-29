@@ -4,8 +4,8 @@
 Write the message to the other side and build the PDF report. The message
 (`message.py`) is built by code from the owner's templates, with no AI text
 (ADR 0011, Spec 4.7). `message_rewrite.py` holds the "Rewrite with AI" step of
-the message: the prompt file `prompt_files/message_rewrite_v2.txt` (version 2 asks to keep every
-line; v1 stays in place; each is locked by SHA-256 in the manifest), the slots, the reply model and the checks. It is pure;
+the message: the prompt file `prompt_files/message_rewrite_v3.txt` (version 3 adds the rules
+that the checks enforce; v1 and v2 stay in place; each is locked by SHA-256 in the manifest), the slots, the reply model and the checks. It is pure;
 `cli` makes the call.
 
 ## Spec
@@ -54,7 +54,8 @@ line; v1 stays in place; each is locked by SHA-256 in the manifest), the slots, 
   stays in its block, every number and marked wording of the template is kept,
   and it runs the added-only scans with the `MESSAGE` slot.
 - `MessageRewriteReply` is the reply model: one key, `message`.
-- `message_note` writes the retry note from the failed check names.
+- `message_note` writes the retry note: one plain sentence for each problem and
+  finding (no internal name, no text of the reply), then the lost pieces.
 
 `AskItem` is built by `cli.ask_items` from the labels of a review.
 `tests/tables/message_cases.toml` is the owner's table of expected messages.

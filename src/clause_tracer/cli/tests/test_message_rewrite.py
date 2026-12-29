@@ -340,6 +340,22 @@ def test_an_unsure_suggestion_is_not_in_the_request() -> None:
     assert all(SUGGESTION not in text for text in _request_texts(ai))
 
 
+def _with_exclamation() -> str:
+    # The "?" becomes "?!", so one mark is added and no sentence is.
+    text = _reworded(_template()).replace("?", "?!", 1)
+    assert text.count("!") == 1
+    return _reply(text)
+
+
+def test_an_exclamation_mark_is_refused_and_the_retry_names_it() -> None:
+    result, ai, _store = _rewrite(
+        ai=ScriptedAi({"message_rewrite": [_with_exclamation(), _good()]})
+    )
+    assert isinstance(result, MessageRewritten)
+    assert len(ai.requests) == 2
+    assert "exclamation mark" in _request_texts(ai)[-1]
+
+
 def test_the_request_step_is_message_rewrite() -> None:
     _result, ai, _store = _rewrite(ai=ScriptedAi({"message_rewrite": [_good()]}))
     assert ai.requests
@@ -451,7 +467,12 @@ def test_a_reply_that_still_joins_the_lines_is_accepted_on_the_last_try() -> Non
 def test_the_message_prompt_asks_for_the_lines() -> None:
     result, ai, _store = _rewrite(ai=ScriptedAi({"message_rewrite": [_good()]}))
     assert isinstance(result, MessageRewritten)
-    assert {request.prompt_id for request in ai.requests} == {"message_rewrite_v2"}
+    assert {request.prompt_id for request in ai.requests} == {"message_rewrite_v3"}
+    assert any(
+        "Write no exclamation mark" in message.text
+        for request in ai.requests
+        for message in request.messages
+    )
 
 
 def test_a_joined_reply_that_passed_is_kept_when_the_second_try_fails() -> None:

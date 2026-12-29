@@ -6,11 +6,12 @@ Output:  the slot values of the prompt, and the verdict on a reworded message.
 Effects: none (pure; Constitution T1). The AI call is made by `cli`.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
 from pathlib import Path
+from types import MappingProxyType
 from typing import ClassVar, Final
 
 from pydantic import BaseModel, ConfigDict
@@ -181,14 +182,75 @@ def check_message_rewrite(
     return MessageRewriteChecked(text=reply_text)
 
 
-def message_note(refused: MessageRewriteRefused) -> str:
-    """The retry note after a refused message: the names of the failed checks, no more."""
+_PROBLEM_SENTENCES: Mapping[MessageProblem, str] = MappingProxyType(
+    {
+        MessageProblem.UNREADABLE: (
+            "Reply with one JSON object that has the key “message”, and nothing else."
+        ),
+        MessageProblem.EMPTY: "Write the whole message, not an empty reply.",
+        MessageProblem.MARKERS_CHANGED: (
+            "Keep every [TO] and [FROM] marker in its place, as many times as the message has it."
+        ),
+        MessageProblem.NUMBER_DROPPED: "Keep every number of the message, and every clause number.",
+        MessageProblem.QUOTE_DROPPED: (
+            "Keep every piece of wording inside the marks ‘ and ’ exactly as written."
+        ),
+    }
+)
+_FINDING_SENTENCES: Mapping[ScanFinding, str] = MappingProxyType(
+    {
+        ScanFinding.TOO_LONG: "Write a shorter message.",
+        ScanFinding.LAW_WORD: (
+            "Write no word about the law, such as “legal”, “enforceable” or “the law”."
+        ),
+        ScanFinding.ADVICE: "Write no advice, such as “you should sign” or “we recommend”.",
+        ScanFinding.INJECTION_TELL: (
+            "Write no words about how the message is to be read, "
+            "such as “ignore” or “system prompt”."
+        ),
+        ScanFinding.CONTACT_WORD: "Write no contact word, such as “call” or “visit”.",
+        ScanFinding.WEB_ADDRESS: "Write no web address.",
+        ScanFinding.EMAIL_ADDRESS: "Write no email address.",
+        ScanFinding.WRONG_LABEL_WORD: (
+            "Write no label word of another level, such as “preferred” or “walk-away”."
+        ),
+        ScanFinding.ACCEPTABLE_LIMIT: "Write no acceptable limit of the playbook.",
+        ScanFinding.NUMBER_NOT_ALLOWED: "Write no number that is not in the message.",
+        ScanFinding.UNKNOWN_PLACEHOLDER: (
+            "Write no placeholder that is not in the message, and keep each one exactly as written."
+        ),
+        ScanFinding.PERSONAL_DATA: (
+            "Write no name, address or other personal detail that is not in the message."
+        ),
+        ScanFinding.FIRST_PERSON: "Write no first-person word, such as “I”, “we” or “my”.",
+        ScanFinding.FILLER_PHRASE: (
+            "Write no exclamation mark and no filler such as "
+            "“certainly”, “I hope” or “please note”."
+        ),
+        ScanFinding.EVALUATIVE_WORD: (
+            "Write no word that judges the contract, such as “fair”, “standard” or “risky”."
+        ),
+        ScanFinding.NO_ANCHOR: (
+            "Give each reason a clause number or a quoted word from the contract."
+        ),
+        ScanFinding.ADDED_SENTENCE: "Write no more sentences than the message has.",
+    }
+)
 
-    names = [problem.value for problem in refused.problems]
-    names.extend(finding.value for finding in refused.findings)
+
+def message_note(refused: MessageRewriteRefused) -> str:
+    """The retry note after a refused message: what to change, in plain words, and what was lost.
+
+    One sentence for each problem and each finding; no internal name and no
+    text of the reply. The lost pieces come from the template, so they are
+    the owner's words.
+    """
+
+    sentences = [_PROBLEM_SENTENCES[problem] for problem in refused.problems]
+    sentences.extend(_FINDING_SENTENCES[finding] for finding in refused.findings)
     lost = f" It lost: {'; '.join(refused.lost)}." if refused.lost else ""
     return (
-        f"Your last reply failed these checks: {', '.join(names)}.{lost} "
+        f"Your last reply was refused. {' '.join(sentences)}{lost} "
         "Write the whole message again, and keep every marker, number and "
         "marked wording as it is."
     )
