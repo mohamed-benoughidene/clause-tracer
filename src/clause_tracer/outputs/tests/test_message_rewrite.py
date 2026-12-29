@@ -1,6 +1,7 @@
 """The message rewrite: prompt file, slots and checks (S11-M4-T4)."""
 
 import hashlib
+import re
 import string
 import tomllib
 
@@ -8,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from clause_tracer.core import FakePiiDetector, ScanFinding, Tone
+from clause_tracer.core.scan_rules import EVALUATIVE_WORDS, FILLER_PHRASES
 from clause_tracer.outputs.message_rewrite import (
     PROMPT_FILES,
     MessageProblem,
@@ -179,10 +181,38 @@ def test_the_note_names_the_failed_checks() -> None:
     refused = _check(TEMPLATE.replace("30 days or less", "45 days or less"))
     assert isinstance(refused, MessageRewriteRefused)
     note = message_note(refused)
-    assert "number_not_allowed" in note
+    assert "Write no number that is not in the message." in note
     assert note.endswith("keep every marker, number and marked wording as it is.")
 
 
 def test_the_reply_model_refuses_another_key() -> None:
     with pytest.raises(ValidationError):
         MessageRewriteReply.model_validate({"text": "x"})
+
+
+def _prompt_v3() -> str:
+    return (PROMPT_FILES / "message_rewrite_v3.txt").read_text(encoding="utf-8")
+
+
+def test_every_finding_and_problem_has_a_plain_note() -> None:
+    # No internal name shows, and each note has a plain sentence between its opening
+    # and its last sentence.
+    members = [
+        MessageRewriteRefused(problems=(), findings=(finding,), lost=()) for finding in ScanFinding
+    ]
+    members += [
+        MessageRewriteRefused(problems=(problem,), findings=(), lost=())
+        for problem in MessageProblem
+    ]
+    assert members
+    for refused in members:
+        note = message_note(refused)
+        assert note.startswith("Your last reply was refused. ")
+        assert "_" not in note
+        assert len(note.split(". ")) >= 3
+
+
+def test_the_example_words_of_v3_are_in_the_checks() -> None:
+    examples = set(re.findall(r"\u201c([^\u201d]+)\u201d", _prompt_v3()))
+    assert examples
+    assert examples <= set(FILLER_PHRASES) | set(EVALUATIVE_WORDS)

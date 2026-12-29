@@ -26,7 +26,7 @@ from clause_tracer.outputs import (
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: the message cap is 3000 characters
 BROKEN_NOTE: Final[str] = "The reply was not readable JSON. Write it again."
 MAX_CALLS: Final[int] = 2
-PROMPT_VERSION: Final[int] = 2  # version 2 asks to keep every line (S12D-M4-T5)
+PROMPT_VERSION: Final[int] = 3  # version 3 adds the rules the checks enforce (S12D-M4-T2)
 LINES_NOTE: Final[str] = (
     "Your last reply joined the lines of the message. "
     "Keep every line of the message on its own line."
