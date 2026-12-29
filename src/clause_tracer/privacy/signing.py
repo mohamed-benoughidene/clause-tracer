@@ -19,6 +19,7 @@ from clause_tracer.privacy.names import (
 )
 from clause_tracer.privacy.opening import readable_text
 from clause_tracer.privacy.people import LEGAL_STOP_WORDS
+from clause_tracer.privacy.soft_breaks import plain_line_ends
 
 MAX_PERSON_WORDS: Final[int] = 4
 
@@ -68,7 +69,7 @@ def find_contact(text: str, left_out: Sequence[Span], party_name: str) -> str | 
     Effects: none (T1).
     """
 
-    readable = readable_text(text, left_out)
+    readable = readable_text(plain_line_ends(text), left_out)
     name = " ".join(party_name.split())
     if is_company_name(name):
         signer = _signer(readable, name)

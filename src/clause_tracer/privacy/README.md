@@ -215,12 +215,19 @@ suggestion is never released, so the user's own choice wins.
 same length, in which each soft break is a space: a line break is soft when
 both lines hold text, the next line does not start a clause, the first line
 does not end in `.`, `:` or `;`, and the first line is at least 60 percent of
-the 90th-percentile line length (blank lines and clause starts end an item).
+the 90th-percentile line length, counted without trailing white space (blank
+lines and clause starts end an item).
 A break beside the `@` of an e-mail, or before a dot of its domain, is read
 across in any line length, and the copy writes it as `x` so the address stays
 one word. The results of both views are joined before the role words and the
 overlaps are resolved. The detector still runs once, on the text. The rule is
 in `soft_breaks.py`.
+
+**Line ends.** A Windows line end (`\r\n`) reads as a space and a newline, and
+an old Mac line end (a lone `\r`) reads as a newline, before any finder runs. The
+view keeps the same length, so the finds of a Windows or Mac file match those of
+a file with `\n`. The text itself is not changed, and the detector still gets it
+as it arrived.
 
 **Variant grouping.** The variants of one name share one entity by default.
 Numbers run by kind in order of first appearance. A short form that fits two or

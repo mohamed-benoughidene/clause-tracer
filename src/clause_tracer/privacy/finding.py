@@ -36,7 +36,7 @@ from clause_tracer.privacy.resolve import (
 from clause_tracer.privacy.role_words import release_role_words
 from clause_tracer.privacy.sample_input import PrivacyInput
 from clause_tracer.privacy.short_names import find_short_names
-from clause_tracer.privacy.soft_breaks import soft_break_copy
+from clause_tracer.privacy.soft_breaks import plain_line_ends, soft_break_copy
 
 
 def _code_finds(
@@ -81,8 +81,10 @@ def find_personal_data(
     """
 
     text = case.document.text
-    # Same length as `text`, so every span is a span of `text` too.
-    seen = plain_letters(text)
+    # Same length as `text`, so every span is a span of `text` too. A "\r\n" reads as a
+    # space and a "\n", so the finders see the same text for every line end (S12D-M4-T8).
+    lines = plain_line_ends(text)
+    seen = plain_letters(lines)
     starts = frozenset(clause.span.start for clause in case.clauses)
     copy = soft_break_copy(seen, starts)
     views = (seen,) if copy == seen else (seen, copy)
@@ -96,14 +98,14 @@ def find_personal_data(
         word for party in case.parties for word in re.findall(r"[^\W\d_]+", fold_text(party.name))
     )
     checked = trim_suggestions(
-        text,
+        lines,
         release_role_words(
-            raw, text, tuple(item.span for item in party_found), side_words, party_words
+            raw, lines, tuple(item.span for item in party_found), side_words, party_words
         ),
     )
-    allowed = allowed_term_texts(text, case.terms, checked)
-    kept = drop_allowed(text, checked, allowed)
-    kept = cut_in_places(text, kept, governing_law_places(text))
-    resolved = resolve_overlaps(text, kept)
-    joined = join_left_endings(text, resolved)
-    return split_at_sentences(text, joined, sentence_starts(case.clauses))
+    allowed = allowed_term_texts(lines, case.terms, checked)
+    kept = drop_allowed(lines, checked, allowed)
+    kept = cut_in_places(lines, kept, governing_law_places(lines))
+    resolved = resolve_overlaps(lines, kept)
+    joined = join_left_endings(lines, resolved)
+    return split_at_sentences(lines, joined, sentence_starts(case.clauses))

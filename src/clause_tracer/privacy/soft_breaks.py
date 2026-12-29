@@ -23,7 +23,22 @@ CLAUSE_END_MARKS: Final[tuple[str, ...]] = (".", ":", ";")
 SPACE_FOR_BREAK: Final[str] = " "
 MARK_FOR_E_MAIL_BREAK: Final[str] = "x"
 LINE_BREAK: Final[str] = "\n"
+WINDOWS_LINE_END: Final[str] = "\r\n"
+OLD_MAC_LINE_END: Final[str] = "\r"
 MAIL_BEFORE_DOT_RE: Final[re.Pattern[str]] = re.compile(r"[\w.%+-]+@[\w-]*$")
+
+
+def plain_line_ends(text: str) -> str:
+    """Return the text with each Windows or old Mac line end read as "\\n".
+
+    Input:   one text.
+    Output:  a text of the same length: "\\r\\n" becomes " \\n" (the "\\r" is a
+             space) and a lone "\\r" becomes "\\n". A text with no "\\r" is unchanged.
+    Raises:  nothing.
+    Effects: none (T1).
+    """
+
+    return text.replace(WINDOWS_LINE_END, " " + LINE_BREAK).replace(OLD_MAC_LINE_END, LINE_BREAK)
 
 
 def soft_break_copy(text: str, clause_starts: Collection[int]) -> str:
@@ -37,7 +52,7 @@ def soft_break_copy(text: str, clause_starts: Collection[int]) -> str:
     """
 
     lines = text.split(LINE_BREAK)
-    wide = _ninetieth_percentile_length([len(line) for line in lines if line.strip()])
+    wide = _ninetieth_percentile_length([len(line.rstrip()) for line in lines if line.strip()])
     marks = list(text)
     position = 0
     for before, after in zip(lines, lines[1:], strict=False):
@@ -45,6 +60,9 @@ def soft_break_copy(text: str, clause_starts: Collection[int]) -> str:
         mark = _break_mark(before, after, position + 1 in clause_starts, wide)
         if mark is not None:
             marks[position] = mark
+        # A "\r\n" leaves one space before the break: an e-mail break marks it too.
+        if mark == MARK_FOR_E_MAIL_BREAK and before.endswith(SPACE_FOR_BREAK):
+            marks[position - 1] = MARK_FOR_E_MAIL_BREAK
         position += len(LINE_BREAK)
     return "".join(marks)
 
@@ -66,7 +84,7 @@ def _break_mark(before: str, after: str, starts_clause: bool, wide: int) -> str 
         return None
     if _is_e_mail_break(before, after):
         return MARK_FOR_E_MAIL_BREAK
-    is_full_line = len(before) >= SHARE_OF_A_FULL_LINE * wide
+    is_full_line = len(before.rstrip()) >= SHARE_OF_A_FULL_LINE * wide
     ends_a_sentence = before.rstrip().endswith(CLAUSE_END_MARKS)
     if is_full_line and not ends_a_sentence:
         return SPACE_FOR_BREAK
@@ -74,9 +92,13 @@ def _break_mark(before: str, after: str, starts_clause: bool, wide: int) -> str 
 
 
 def _is_e_mail_break(before: str, after: str) -> bool:
-    """Say whether a break falls beside the `@` of an e-mail or before a dot of its domain."""
+    """Say whether a break falls beside the `@` of an e-mail or before a dot of its domain.
 
-    ends_before_at = before.endswith("@")
+    The space that stands for a "\\r" before the break is not counted.
+    """
+
+    before_text = before.rstrip()
+    ends_before_at = before_text.endswith("@")
     starts_at = after.startswith("@")
-    starts_domain_dot = after.startswith(".") and MAIL_BEFORE_DOT_RE.search(before) is not None
+    starts_domain_dot = after.startswith(".") and MAIL_BEFORE_DOT_RE.search(before_text) is not None
     return ends_before_at or starts_at or starts_domain_dot

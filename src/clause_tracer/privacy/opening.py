@@ -14,6 +14,7 @@ from typing import Final
 from clause_tracer.core import DefinedTerm, Span
 from clause_tracer.privacy._patterns import MONTHS, START_TOKEN_RE
 from clause_tracer.privacy.names import EXTENDED_COMPANY_SUFFIXES, fold_text
+from clause_tracer.privacy.soft_breaks import plain_line_ends
 
 MAX_OPENING: Final[int] = 6_000
 MAX_PARTY: Final[int] = 700
@@ -98,7 +99,8 @@ def find_opening_parties(
     Effects: none (T1).
     """
 
-    opening = readable_text(text[:MAX_OPENING], left_out)
+    # A "\r\n" reads as a space and a "\n", so both give the same parties (S12D-M4-T8).
+    opening = readable_text(plain_line_ends(text)[:MAX_OPENING], left_out)
     roles = frozenset(_role_key(term.term) for term in terms)
     block = _BLOCK_RE.search(opening)
     first_clause = _FIRST_CLAUSE_RE.search(opening)
