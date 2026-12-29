@@ -46,18 +46,26 @@ def _selftest_when_ready(api: Api, port: PywebviewWindow, thread_errors: list[st
     threading.Thread(target=selftest.answer_asks, args=(api, stop), daemon=True).start()
     try:
         deadline = time.monotonic() + SELFTEST_WAIT_SECONDS
+        seen = "no address"
         while time.monotonic() < deadline:
             try:
                 url = port.current_url()
             except Exception as error:
-                selftest.write_failure(f"the window gave no address: {error}", port.destroy)
-                return
-            if url.endswith("boot.html"):
-                selftest.run(
-                    api, url=_constant(url), close=port.destroy, thread_errors=thread_errors
-                )
-                return
+                # pywebview raises after 20 seconds with no page. A first start on a slow
+                # computer takes longer, so only the limit of the self test ends the wait.
+                seen = str(error)
+            else:
+                if url.endswith("boot.html"):
+                    selftest.run(
+                        api, url=_constant(url), close=port.destroy, thread_errors=thread_errors
+                    )
+                    return
+                seen = url or "no address"
             time.sleep(0.1)
+        selftest.write_failure(
+            f"the first page did not open in {SELFTEST_WAIT_SECONDS:.0f} seconds: {seen}",
+            port.destroy,
+        )
     finally:
         stop.set()
 
