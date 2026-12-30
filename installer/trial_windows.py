@@ -774,6 +774,12 @@ class Trial:
             else:
                 first, last = rects[0], rects[-1]
                 if y + 120 < first[1] and last[1] + last[3] < y + height - 80:
+                    # The page may still be scrolling: the rectangles must hold still for 1 s.
+                    time.sleep(1.0)
+                    if self.text_rects(docs[0], words) != rects:
+                        self.log("the rectangles moved after the wheel: read them again")
+                        time.sleep(POLL)
+                        continue
                     self.log(
                         f"words {words!r}: {len(rects)} rectangles, first {first}, last {last}"
                     )
@@ -1026,9 +1032,20 @@ class Trial:
         try:
             set_clipboard("nothing copied yet")
             self.click("Hyperlink", "Output")
+            time.sleep(1.0)
+            self.dump("output-page")
+            self.log(
+                "output page edits: "
+                + str(
+                    [
+                        (one.name, one.ctype)
+                        for one in self.snapshot()
+                        if "Edit" in one.ctype or one.ctype.endswith("ComboBox")
+                    ]
+                )
+            )
             self.wait_value("To", "Sarah Jones, Brightline Studio Ltd")
             self.wait_value("From", "Karim Benali")
-            self.dump("output-page")
             self.click("Button", "Copy message")
             text = self.wait_clipboard("Hi Sarah,").replace("\r\n", "\n")
             self.picture("message-copied")
@@ -1060,6 +1077,7 @@ class Trial:
                 f"saved {pdf} ({pdf.stat().st_size} bytes); first bytes {head!r}",
             )
         except NotThere as error:
+            self.dump("report-failed")
             self.answer(8, False, f"save PDF: {error}")
 
     def open_review_from_home(self) -> None:
