@@ -411,6 +411,7 @@ class Trial:
         return found
 
     def snapshot(self) -> list[Node]:
+        """Every control of the app's windows, with the properties read in one call each."""
         u = self.u
         cache = u.CacheRequest()
         for prop in (
@@ -427,24 +428,29 @@ class Trial:
         nodes: list[Node] = []
         for window in self.top_windows():
             top = str(window.Current.Name or "")
-            found = window.FindAllBuildCache(u.TreeScope.Subtree, u.Condition.TrueCondition, cache)
-            for index in range(found.Count):
-                cached = found[index].Cached
-                nodes.append(
-                    Node(
-                        element=found[index],
-                        top=top,
-                        ctype=str(cached.ControlType.ProgrammaticName),
-                        localized=str(cached.LocalizedControlType or ""),
-                        name=str(cached.Name or ""),
-                        auto_id=str(cached.AutomationId or ""),
-                        cls=str(cached.ClassName or ""),
-                        rect=rect_of(cached.BoundingRectangle),
-                        offscreen=bool(cached.IsOffscreen),
-                        enabled=bool(cached.IsEnabled),
-                    )
-                )
+            activation = cache.Activate()
+            try:
+                found = window.FindAll(u.TreeScope.Subtree, u.Condition.TrueCondition)
+                for index in range(found.Count):
+                    nodes.append(self._node(found[index], top))
+            finally:
+                activation.Dispose()
         return nodes
+
+    def _node(self, element: Any, top: str) -> Node:
+        cached = element.Cached
+        return Node(
+            element=element,
+            top=top,
+            ctype=str(cached.ControlType.ProgrammaticName),
+            localized=str(cached.LocalizedControlType or ""),
+            name=str(cached.Name or ""),
+            auto_id=str(cached.AutomationId or ""),
+            cls=str(cached.ClassName or ""),
+            rect=rect_of(cached.BoundingRectangle),
+            offscreen=bool(cached.IsOffscreen),
+            enabled=bool(cached.IsEnabled),
+        )
 
     def window_rect(self, nodes: list[Node]) -> tuple[float, float, float, float] | None:
         for one in nodes:
