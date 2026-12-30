@@ -499,6 +499,17 @@ class Trial:
         return found
 
     def snapshot(self) -> list[Node]:
+        """The controls, read again when the tree changes during the read."""
+        for attempt in range(5):
+            try:
+                return self._snapshot_once()
+            except Exception:
+                if attempt == 4:
+                    raise
+                time.sleep(POLL)
+        raise NotThere("the tree could not be read")
+
+    def _snapshot_once(self) -> list[Node]:
         """Every control of the app's windows, with the properties read in one call each."""
         u = self.u
         cache = u.CacheRequest()
@@ -762,7 +773,7 @@ class Trial:
                 wheel(down=True)
             else:
                 first, last = rects[0], rects[-1]
-                if y + 30 < first[1] and last[1] + last[3] < y + height - 10:
+                if y + 120 < first[1] and last[1] + last[3] < y + height - 80:
                     self.log(
                         f"words {words!r}: {len(rects)} rectangles, first {first}, last {last}"
                     )
@@ -779,7 +790,7 @@ class Trial:
                     self.log(f"dragged from {start} to {stop}")
                     return
                 move_to(x + width // 2, y + height // 2)
-                wheel(down=last[1] + last[3] >= y + height - 10 and first[1] > y + 30)
+                wheel(down=last[1] + last[3] >= y + height - 80 and first[1] > y + 120)
             time.sleep(POLL)
         raise NotThere(f"the words {words!r} did not come into view within 60 s")
 
