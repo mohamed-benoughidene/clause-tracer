@@ -1000,7 +1000,7 @@ class Trial:
     def save_file(self, path: Path) -> None:
         """The native Save dialog: type the path into its File name field, then Save."""
         self.wait_node("Window", "Save", exact=False, enabled=False)
-        field = self.wait_node("Edit", "File name:", exact=True, auto_id="1148", enabled=False)
+        field = self.wait_node("Edit", "File name:", exact=True, auto_id="1001", enabled=False)
         x, y = field.middle
         move_to(x, y)
         left_button(True)
@@ -1011,7 +1011,7 @@ class Trial:
         end = time.monotonic() + WAIT_SECONDS
         value: str | None = None
         while time.monotonic() < end:
-            field = _pick(self.snapshot(), "Edit", "File name:", True, None, "1148")
+            field = _pick(self.snapshot(), "Edit", "File name:", True, None, "1001")
             value = self.text_value(field) if field is not None else None
             if value is not None and value.lower() == str(path).lower():
                 break
