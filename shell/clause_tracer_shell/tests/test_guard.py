@@ -85,3 +85,20 @@ def test_query_is_allowed(pages: Path) -> None:
     page = _make(pages, "review.html")
 
     assert is_own_page(page.as_uri() + "?review=ab", pages)
+
+
+def test_a_query_as_windows_writes_it_is_allowed(pages: Path) -> None:
+    # pywebview gives the address through .NET, which writes the "?" of a file address as "%3F".
+    page = _make(pages, "review.html")
+
+    assert is_own_page(page.as_uri() + "%3Freview=ab&after=3", pages)
+
+
+def test_a_query_as_windows_writes_it_opens_no_other_file(pages: Path, tmp_path: Path) -> None:
+    _make(tmp_path, "secret.html")
+    _make(pages, "review.html")
+    _make(pages, "notes.txt")
+
+    assert not is_own_page((tmp_path / "secret.html").as_uri() + "%3Freview=ab", pages)
+    assert not is_own_page((pages / "notes.txt").as_uri() + "%3Fpage=review.html", pages)
+    assert not is_own_page((pages / "missing.html").as_uri() + "%3Freview=ab", pages)

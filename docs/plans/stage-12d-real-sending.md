@@ -216,7 +216,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Tests first:** the jobs of `release` are the final test.
   - **Done when:** all jobs passed and the signature is checked.
   - **Rules:** ADR 0014.
-  - **Depends on:** S12D-M4-T2, and tests of the app on Windows, which the owner plans on another computer (decided 27 Dec 2026)
+  - **Depends on:** S12D-M4-T2, S12D-M4-T11
 - [x] **S12D-M4-T5: the faults that the paid test found, in the engine**
   - **Build:** the first run of T2 (27 Dec 2026) sent, stopped, resumed and wrote well, but it did not pass: no note was sent, and these faults showed. They are corrected before the second run.
     1. **One rule for words that the contract already sends.** A company name or a company finding is left as typed when the same words, in the same case and as whole words, still stand in the placeholder text of the contract: the AI has them already. It holds in `hide_names` (the short form "Agreement" of a title that was found as a company turned "this Agreement" into "this Development Services Agreement") and in `gate_text` (the role "Agency" was asked about as a new personal detail). People, addresses, ids and e-mails keep today's rule. The contract's own `find` step does not change.
@@ -295,6 +295,15 @@ Read in the code and the docs on 26 Dec 2026:
   - **Not in it:** the party question of Re-run, "About 4 min left" on the running page, the summary "929 words go to [service]", and the question about variants of a name on the privacy page.
   - **Open, a small point:** a screen reader does not hear that a Read first row is read. It needs a word in `ux-copy.md`.
   - **Tests first:** one for each point, seen red before the correction.
+  - **Rules:** Constitution T5, T6, T11.
+  - **Depends on:** S12D-M4-T7
+
+- [ ] **S12D-M4-T11: automatic tests of the installed app, on Windows**
+  - **Build:** the two journeys of S12D-M4-T7, point 7, on the app that the real installer put there: a new installation, and an update from 0.9.0. The owner decided on 30 Dec 2026 that GitHub's Windows computers do it.
+  - **How:** the accessibility tree of Windows (UI Automation, through `pythonnet`, which pywebview already brings) gives each control, and a real mouse and real keys use it. No test hook, no debugging port, no new dependency. The journeys and their expected results are shared with the Linux driver, not copied. One more job in `package.yml`, after `windows`.
+  - **Also:** a contract with Windows line ends, in a folder with a space and an accent in its name.
+  - **Found by the trial (30 Dec 2026):** on Windows, "Continue" went back to Home, and so did every page of a review. pywebview gives the address of a page through .NET, which writes the `?` of a file address as `%3F`, so the guard did not know its own page. The earlier checks on Windows did not see it: they run a review through the bridge, on the first page. Corrected in `guard.py`.
+  - **Not covered:** GitHub's computers run Windows Server 2025, not Windows 11 at home, with one screen and no display scaling. SmartScreen is not tested. The click-through by a person before `1.0.0` covers these.
   - **Rules:** Constitution T5, T6, T11.
   - **Depends on:** S12D-M4-T7
 
