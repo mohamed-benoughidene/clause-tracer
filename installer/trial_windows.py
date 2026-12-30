@@ -162,6 +162,8 @@ def press(name: str) -> None:
         send(_key(VK_TAB, True), _key(VK_TAB, False))
     elif name == "ctrl+a":
         send(_key(VK_CONTROL, True), _key(VK_A, True), _key(VK_A, False), _key(VK_CONTROL, False))
+    elif name == "Return":
+        send(_key(0x0D, True), _key(0x0D, False))
     elif name == "alt+F4":
         send(_key(VK_MENU, True), _key(VK_F4, True), _key(VK_F4, False), _key(VK_MENU, False))
     else:
@@ -819,7 +821,11 @@ class Trial:
         self.dump("party-page")
         self.picture("party-page")
         self.click_radio_in("Karim Benali")
-        self.click("Button", "Continue")
+        focus = self.wait_node("Button", "Continue")
+        focus.element.SetFocus()
+        time.sleep(0.3)
+        press("Return")
+        self.log("experiment: Return on the focused Continue button, no mouse")
         time.sleep(0.3)
         self.picture("continue-0-3s")
         time.sleep(2.7)
