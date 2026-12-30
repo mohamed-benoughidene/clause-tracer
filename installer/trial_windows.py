@@ -895,20 +895,16 @@ class Trial:
     def q4_party_and_words(self) -> None:
         self.dump("party-page")
         self.picture("party-page")
+        names = [
+            (one.name, self.text_value(one))
+            for one in self.snapshot()
+            if one.top == APP_TITLE and one.ctype == "ControlType.Edit" and one.name == "Name"
+        ]
+        self.log(f"party name fields: {names}")
         self.click_radio_in("Karim Benali")
-        focus = self.wait_node("Button", "Continue")
-        focus.element.SetFocus()
-        time.sleep(0.3)
-        press("Return")
-        self.log("experiment: Return on the focused Continue button, no mouse")
-        time.sleep(0.3)
-        self.picture("continue-0-3s")
-        time.sleep(2.7)
-        self.dump("after-continue")
-        self.picture("after-continue")
+        self.click("Button", "Continue")
         self.click("Button", "Looks right, continue")
         self.picture("contract-check")
-        self.click("Button", "Looks right, continue")
         self.wait_node("Button", "Start the review")
         self.dump("privacy-page")
         self.picture("privacy-page")
