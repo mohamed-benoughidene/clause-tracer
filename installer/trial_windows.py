@@ -921,6 +921,7 @@ class Trial:
         self.picture("privacy-page")
         try:
             self.drag_words(WORDS)
+            self.picture("after-drag")
             self.wait_value(FIELD_FIND, WORDS)
             self.picture("words-selected")
             self.answer(4, True, f"drag across {WORDS!r} put it in {FIELD_FIND!r}")
@@ -976,7 +977,7 @@ class Trial:
         press("1")
         self.find_node(None, "Position 7a · ", exact=False)
         self.picture("confirmed")
-        self.click("Button", "All labels")
+        self.click("Button", "All labels", exact=False)
         self.wait_text("1 of 11 positions checked")
         self.picture("all-labels")
 
