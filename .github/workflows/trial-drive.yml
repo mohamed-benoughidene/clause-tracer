@@ -14,11 +14,11 @@ concurrency:
 env:
   PYTHONHASHSEED: "1"
   PYTHONUTF8: "1"
-  BUILD_RUN: "52759625579"
+  BUILD_RUN: "52767408013"
 jobs:
   drive:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash

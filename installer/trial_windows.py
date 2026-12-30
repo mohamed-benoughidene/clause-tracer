@@ -15,7 +15,7 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,6 +160,8 @@ def press(name: str) -> None:
     assert user32 is not None
     if name == "Tab":
         send(_key(VK_TAB, True), _key(VK_TAB, False))
+    elif name == "ctrl+v":
+        send(_key(VK_CONTROL, True), _key(0x56, True), _key(0x56, False), _key(VK_CONTROL, False))
     elif name == "ctrl+a":
         send(_key(VK_CONTROL, True), _key(VK_A, True), _key(VK_A, False), _key(VK_CONTROL, False))
     elif name == "Return":
@@ -273,6 +275,79 @@ def load_uia() -> SimpleNamespace:
         WindowPattern=WindowPattern,
         WindowVisualState=WindowVisualState,
     )
+
+
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True) if sys.platform == "win32" else None
+CF_UNICODETEXT: Final = 13
+GMEM_MOVEABLE: Final = 0x0002
+if user32 is not None and kernel32 is not None:
+    kernel32.GlobalAlloc.restype = ctypes.c_void_p
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    user32.SetClipboardData.argtypes = [wintypes.UINT, ctypes.c_void_p]
+    user32.GetClipboardData.argtypes = [wintypes.UINT]
+    user32.GetClipboardData.restype = ctypes.c_void_p
+
+
+def _open_clipboard() -> None:
+    assert user32 is not None
+    for _ in range(50):
+        if user32.OpenClipboard(None):
+            return
+        time.sleep(0.1)
+    raise OSError("the clipboard stayed busy")
+
+
+def set_clipboard(text: str) -> None:
+    """Put text on the Windows clipboard, as a copy would."""
+    assert user32 is not None and kernel32 is not None
+    data = text.encode("utf-16-le") + b"\x00\x00"
+    handle = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+    pointer = kernel32.GlobalLock(handle)
+    ctypes.memmove(pointer, data, len(data))
+    kernel32.GlobalUnlock(handle)
+    _open_clipboard()
+    try:
+        user32.EmptyClipboard()
+        if not user32.SetClipboardData(CF_UNICODETEXT, handle):
+            raise OSError("SetClipboardData failed")
+    finally:
+        user32.CloseClipboard()
+
+
+def clipboard_text() -> str:
+    assert user32 is not None and kernel32 is not None
+    _open_clipboard()
+    try:
+        handle = user32.GetClipboardData(CF_UNICODETEXT)
+        if not handle:
+            return ""
+        pointer = kernel32.GlobalLock(handle)
+        try:
+            return ctypes.wstring_at(pointer)
+        finally:
+            kernel32.GlobalUnlock(handle)
+    finally:
+        user32.CloseClipboard()
+
+
+def can_type(text: str) -> bool:
+    """True when every character has a key on this keyboard layout."""
+    assert user32 is not None
+    return all(int(user32.VkKeyScanW(ord(char))) != -1 for char in text)
+
+
+def type_path(path: Path) -> None:
+    """Type a path with real keys. A character with no key (such as e-acute) is pasted instead."""
+    text = str(path)
+    if can_type(text):
+        type_text(text)
+        return
+    set_clipboard(text)
+    press("ctrl+a")
+    press("ctrl+v")
 
 
 class NotThere(AssertionError):
@@ -721,7 +796,7 @@ class Trial:
         left_button(True)
         left_button(False)
         time.sleep(0.2)
-        type_text(str(path))
+        type_path(path)
         end = time.monotonic() + WAIT_SECONDS
         value: str | None = None
         while time.monotonic() < end:
@@ -886,33 +961,136 @@ class Trial:
         self.log("after [ the view moved back to position 1")
         self.answer(6, True, "keys ] and [ moved the view between positions 1 and 7a")
 
-    def q7_rest_of_journey(self) -> None:
-        """Walk on to the pages whose roles Q7 needs. A failure here is logged, not fatal."""
-        steps: list[tuple[str, Callable[[], None]]] = [
-            ("note", lambda: self.click("Button", "Add a note")),
-            ("type note", lambda: self.fill("Note", NOTE)),
-            (
-                "key 1",
-                lambda: (
-                    press("Tab"),
-                    press("1"),
-                    self.find_node(None, "Position 7a · ", exact=False),
-                ),
-            ),
-            ("all labels", lambda: self.click("Button", "All labels")),
-            ("output", lambda: self.click("Hyperlink", "Output")),
-            ("report", lambda: self.click("TabItem", "Report", exact=True)),
-            ("full contract", lambda: self.click(None, "Full contract", exact=False)),
-        ]
-        for name, step in steps:
-            try:
-                step()
-                self.dump(name.replace(" ", "-"))
-                self.picture(name.replace(" ", "-"))
-                self.log(f"Q7 step {name!r} done")
-            except NotThere as error:
-                self.log(f"Q7 step {name!r} NOT done: {error}")
+    def confirm_note(self) -> None:
+        """A note on position 1, then key 1 (walk-away), then All labels."""
+        self.click("Button", "Add a note")
+        self.fill("Note", NOTE)
+        press("Tab")
+        press("1")
+        self.find_node(None, "Position 7a · ", exact=False)
+        self.picture("confirmed")
+        self.click("Button", "All labels")
+        self.wait_text("1 of 11 positions checked")
+        self.picture("all-labels")
+
+    def wait_clipboard(self, start: str) -> str:
+        end = time.monotonic() + WAIT_SECONDS
+        text = ""
+        while time.monotonic() < end:
+            text = clipboard_text()
+            if text.startswith(start):
+                return text
+            time.sleep(POLL)
+        raise NotThere(f"the clipboard does not start with {start!r}; it holds {text[:60]!r}")
+
+    def save_file(self, path: Path) -> None:
+        """The native Save dialog: type the path into its File name field, then Save."""
+        self.wait_node("Window", "Save", exact=False, enabled=False)
+        field = self.wait_node("Edit", "File name:", exact=True, auto_id="1148", enabled=False)
+        x, y = field.middle
+        move_to(x, y)
+        left_button(True)
+        left_button(False)
+        time.sleep(0.2)
+        press("ctrl+a")
+        type_path(path)
+        end = time.monotonic() + WAIT_SECONDS
+        value: str | None = None
+        while time.monotonic() < end:
+            field = _pick(self.snapshot(), "Edit", "File name:", True, None, "1148")
+            value = self.text_value(field) if field is not None else None
+            if value is not None and value.lower() == str(path).lower():
                 break
+            time.sleep(POLL)
+        self.log(f"save dialog holds {value!r}")
+        if value is None or value.lower() != str(path).lower():
+            raise NotThere(f"the save window holds {value!r}, not the path")
+        self.picture("save-window")
+        self.click("Button", "Save", exact=True, auto_id="1")
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end and not (path.exists() and path.stat().st_size > 0):
+            time.sleep(POLL)
+        if not path.exists():
+            raise NotThere(f"the file {path} was not written within 60 s")
+
+    def q8_copy_and_pdf(self, pdf: Path) -> None:
+        """Copy message (clipboard) and Report > Full contract > Save PDF (native Save dialog)."""
+        try:
+            set_clipboard("nothing copied yet")
+            self.click("Hyperlink", "Output")
+            self.wait_value("To", "Sarah Jones, Brightline Studio Ltd")
+            self.wait_value("From", "Karim Benali")
+            self.dump("output-page")
+            self.click("Button", "Copy message")
+            text = self.wait_clipboard("Hi Sarah,").replace("\r\n", "\n")
+            self.picture("message-copied")
+            ends = text.rstrip().endswith("Thanks,\nKarim")
+            placeholder = "\u27e6" in text or "[TO]" in text or "[FROM]" in text
+            self.answer(
+                8,
+                ends and not placeholder,
+                f"clipboard starts 'Hi Sarah,'; ends {text.rstrip()[-24:]!r}; "
+                f"placeholder {placeholder}",
+            )
+        except NotThere as error:
+            self.answer(8, False, f"copy message: {error}")
+        try:
+            self.click(None, "Report", exact=True)
+            self.dump("report-page")
+            self.click(None, "Full contract", exact=False)
+            self.dump("report-full-contract")
+            self.click("Button", "Save PDF", exact=True)
+            self.wait_text("encrypted")
+            self.picture("pdf-dialog")
+            self.click("Button", "Save PDF", exact=True)
+            self.save_file(pdf)
+            head = pdf.read_bytes()[:5]
+            self.picture("pdf-saved")
+            self.answer(
+                8,
+                head == b"%PDF-",
+                f"saved {pdf} ({pdf.stat().st_size} bytes); first bytes {head!r}",
+            )
+        except NotThere as error:
+            self.answer(8, False, f"save PDF: {error}")
+
+    def open_review_from_home(self) -> None:
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end:
+            links = {
+                one.name
+                for one in self.snapshot()
+                if one.top == APP_TITLE and one.ctype == "ControlType.Hyperlink"
+            }
+            for word in ("Continue", "Check"):
+                if word in links:
+                    self.click("Hyperlink", word, exact=True)
+                    return
+            time.sleep(POLL)
+        raise NotThere("no Continue or Check link on Home")
+
+    def q9_close_and_return(self) -> None:
+        """Alt+F4 ends the app with exit code 0; a second start shows the review and its label."""
+        assert self.proc is not None
+        press("alt+F4")
+        try:
+            code = self.proc.wait(timeout=WAIT_SECONDS)
+        except subprocess.TimeoutExpired:
+            self.answer(9, False, "the app did not end 60 s after Alt+F4")
+            return
+        self.log(f"exit code {code} after Alt+F4")
+        self.start()
+        try:
+            self.fit_window()
+            self.find_node("Text", "Reviews")
+            self.picture("home-second-start")
+            self.open_review_from_home()
+            self.wait_text("1 of 11 positions checked")
+            self.dump("review-second-start")
+            self.picture("review-second-start")
+            self.answer(9, code == 0, f"exit code {code}; second start shows the confirmed label")
+        except NotThere as error:
+            self.answer(9, False, f"exit code {code}; second start: {error}")
 
     def write_roles(self) -> None:
         lines = []
@@ -940,9 +1118,10 @@ def prepare_contract(mode: str, out: Path) -> Path:
     if mode == "checkout":
         return SAMPLE
     text = SAMPLE.read_bytes().replace(b"\r\n", b"\n")
-    if mode == "crlf":
+    if mode in ("crlf", "crlf-accent"):
         text = text.replace(b"\n", b"\r\n")
-    folder = out / f"contract-{mode}"
+    folder_name = "Contrats sign\u00e9s 2026" if mode == "crlf-accent" else f"contract-{mode}"
+    folder = out / folder_name
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / SAMPLE.name
     path.write_bytes(text)
@@ -954,7 +1133,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("setup", type=Path)
     parser.add_argument("replies", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--contract", choices=("checkout", "lf", "crlf"), default="checkout")
+    parser.add_argument(
+        "--contract", choices=("checkout", "lf", "crlf", "crlf-accent"), default="checkout"
+    )
     args = parser.parse_args(argv)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -980,7 +1161,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         trial.q4_party_and_words()
         trial.q5_labels()
         trial.q6_keys()
-        trial.q7_rest_of_journey()
+        trial.confirm_note()
+        trial.q8_copy_and_pdf(out / "report.pdf")
+        trial.q9_close_and_return()
         trial.log("journey finished")
         return 0
     except Exception as error:
