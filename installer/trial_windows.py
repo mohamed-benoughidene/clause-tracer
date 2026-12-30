@@ -804,8 +804,13 @@ class Trial:
         )
 
     def q4_party_and_words(self) -> None:
+        self.dump("party-page")
+        self.picture("party-page")
         self.click_radio_in("Karim Benali")
         self.click("Button", "Continue")
+        time.sleep(3)
+        self.dump("after-continue")
+        self.picture("after-continue")
         self.click("Button", "Looks right, continue")
         self.picture("contract-check")
         self.click("Button", "Looks right, continue")
