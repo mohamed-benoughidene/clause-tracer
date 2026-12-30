@@ -303,15 +303,24 @@ def rect_of(rect: Any) -> tuple[float, float, float, float] | None:
 
 
 def _pick(
-    nodes: list[Node], ctype: str | None, name: str, exact: bool, top: str | None
+    nodes: list[Node],
+    ctype: str | None,
+    name: str,
+    exact: bool,
+    top: str | None,
+    auto_id: str | None = None,
 ) -> Node | None:
+    """The first control with this role and these words; a shown one is preferred."""
     matches = []
     for one in nodes:
         if ctype is not None and one.ctype != f"ControlType.{ctype}":
             continue
         if top is not None and one.top != top:
             continue
-        if one.name != name if exact else name not in one.name:
+        if auto_id is not None and one.auto_id != auto_id:
+            continue
+        found_words = one.name == name if exact else name in one.name
+        if not found_words:
             continue
         matches.append(one)
     shown = [one for one in matches if not one.offscreen and one.rect is not None]
@@ -454,7 +463,7 @@ class Trial:
 
     def window_rect(self, nodes: list[Node]) -> tuple[float, float, float, float] | None:
         for one in nodes:
-            if one.top == APP_TITLE and one.ctype == "ControlType.Window" and one.rect:
+            if one.name == APP_TITLE and one.ctype == "ControlType.Window" and one.rect:
                 return one.rect
         return None
 
@@ -485,6 +494,7 @@ class Trial:
         *,
         exact: bool = True,
         top: str | None = None,
+        auto_id: str | None = None,
         enabled: bool = True,
         timeout: float = WAIT_SECONDS,
     ) -> Node:
@@ -495,7 +505,7 @@ class Trial:
         while time.monotonic() < end:
             try:
                 nodes = self.snapshot()
-                one = _pick(nodes, ctype, name, exact, top)
+                one = _pick(nodes, ctype, name, exact, top, auto_id)
                 if one is not None and (one.enabled or not enabled):
                     if self.visible(one, nodes):
                         if one.rect == previous:
@@ -636,11 +646,10 @@ class Trial:
 
     def open_file(self, path: Path) -> None:
         self.click("Button", "Choose a file")
-        dialog = self.wait_node("Window", "Open", exact=False, top=None, enabled=False)
+        dialog = self.wait_node("Window", "Open", exact=True, enabled=False)
         self.log(f"file window found: {dialog.ctype} {dialog.name!r} class {dialog.cls!r}")
         self.dump("file-window")
-        title = dialog.name
-        field = self.wait_node("Edit", "File name:", exact=False, top=title, enabled=False)
+        field = self.wait_node("Edit", "File name:", exact=True, auto_id="1148", enabled=False)
         x, y = field.middle
         move_to(x, y)
         left_button(True)
@@ -648,9 +657,9 @@ class Trial:
         time.sleep(0.2)
         type_text(str(path))
         end = time.monotonic() + WAIT_SECONDS
-        value = None
+        value: str | None = None
         while time.monotonic() < end:
-            field = _pick(self.snapshot(), "Edit", "File name:", False, title)
+            field = _pick(self.snapshot(), "Edit", "File name:", True, None, "1148")
             value = self.text_value(field) if field is not None else None
             if value is not None and value.lower() == str(path).lower():
                 break
@@ -659,7 +668,7 @@ class Trial:
         if value is None or value.lower() != str(path).lower():
             raise NotThere(f"the file window holds {value!r}, not the path")
         self.picture("file-window")
-        self.click("Button", "Open", top=title)
+        self.click("Button", "Open", exact=True, auto_id="1")
 
     # ---- the questions
 
@@ -717,7 +726,7 @@ class Trial:
     def q2_mouse(self) -> None:
         self.click("Button", "Check your own contract")
         self.click("Hyperlink", "Skip for now")
-        heading = self.find_node(None, "Reviews")
+        heading = self.find_node("Text", "Reviews")
         brightness = grab(self.out / "q2-reviews.png")
         self.dump("reviews")
         self.picture("reviews")
