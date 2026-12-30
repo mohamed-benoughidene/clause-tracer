@@ -1,4 +1,4 @@
-# Temporary trial (test/windows-app-trial): builds the Windows installer once, for trial-drive.yml.
+# Temporary trial (test/windows-app-trial): builds the Windows installer once, for trial-drive.yml. Build 2: with the page address fix.
 # Nothing here is a release. The installer and the saved replies are kept for two days.
 name: trial-build
 on:
