@@ -245,6 +245,7 @@ def load_uia() -> SimpleNamespace:
     dlls = [dll_of(name) for name in ("UIAutomationClient", "UIAutomationTypes", "WindowsBase")]
     for dll in dlls:
         clr.AddReference(dll)
+    from System.Windows import Point
     from System.Windows.Automation import (
         AutomationElement,
         CacheRequest,
@@ -261,6 +262,7 @@ def load_uia() -> SimpleNamespace:
         runtime=runtime + f" {dlls}",
         AutomationElement=AutomationElement,
         CacheRequest=CacheRequest,
+        Point=Point,
         Condition=Condition,
         TextPattern=TextPattern,
         TogglePattern=TogglePattern,
@@ -583,7 +585,7 @@ class Trial:
                             if radio.rect == previous:
                                 x, y = radio.middle
                                 move_to(x, y)
-                                where = window_text_at(x, y)
+                                where = self.hit_at(x, y)
                                 left_button(True)
                                 time.sleep(0.05)
                                 left_button(False)
@@ -607,12 +609,22 @@ class Trial:
         one = self.wait_node(ctype, name, **kwargs)
         x, y = one.middle
         move_to(x, y)
-        where = window_text_at(x, y)
+        where = self.hit_at(x, y)
         left_button(True)
         time.sleep(0.05)
         left_button(False)
         self.log(f"clicked {one.ctype} {one.name!r} at {x},{y}; under the pointer: {where}")
         return one
+
+    def hit_at(self, x: int, y: int) -> str:
+        """What UI Automation says is under the pointer, and the window on top of it."""
+        try:
+            element = self.u.AutomationElement.FromPoint(self.u.Point(x, y))
+            current = element.Current
+            found = f"{current.ControlType.ProgrammaticName} {current.Name!r}"
+        except Exception as error:
+            found = f"no element ({type(error).__name__})"
+        return f"{found}; {window_text_at(x, y)}"
 
     def text_value(self, one: Node) -> str | None:
         try:
@@ -808,7 +820,9 @@ class Trial:
         self.picture("party-page")
         self.click_radio_in("Karim Benali")
         self.click("Button", "Continue")
-        time.sleep(3)
+        time.sleep(0.3)
+        self.picture("continue-0-3s")
+        time.sleep(2.7)
         self.dump("after-continue")
         self.picture("after-continue")
         self.click("Button", "Looks right, continue")
