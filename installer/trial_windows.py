@@ -551,6 +551,58 @@ class Trial:
             time.sleep(POLL)
         raise NotThere(f"the text {words!r} did not come within 60 s")
 
+    def click_radio_in(self, words: str) -> Node:
+        """Click the radio button inside the group whose name holds these words.
+
+        In UI Automation the radio's own name is "Their name"; the party's words are the name of
+        its group. So the radio is found by its place inside that group.
+        """
+        end = time.monotonic() + WAIT_SECONDS
+        previous: tuple[float, ...] | None = None
+        while time.monotonic() < end:
+            try:
+                nodes = self.snapshot()
+                groups = [
+                    one
+                    for one in nodes
+                    if one.ctype == "ControlType.Group" and words in one.name and one.rect
+                ]
+                if groups:
+                    gx, gy, gw, gh = groups[0].rect or (0, 0, 0, 0)
+                    radios = [
+                        one
+                        for one in nodes
+                        if one.ctype == "ControlType.RadioButton"
+                        and one.rect
+                        and gx <= one.middle[0] <= gx + gw
+                        and gy <= one.middle[1] <= gy + gh
+                    ]
+                    if radios:
+                        radio = radios[0]
+                        if self.visible(radio, nodes):
+                            if radio.rect == previous:
+                                x, y = radio.middle
+                                move_to(x, y)
+                                where = window_text_at(x, y)
+                                left_button(True)
+                                time.sleep(0.05)
+                                left_button(False)
+                                self.log(
+                                    f"clicked radio {radio.name!r} in group {groups[0].name!r} "
+                                    f"at {x},{y}; "
+                                    f"under the pointer: {where}"
+                                )
+                                return radio
+                            previous = radio.rect
+                        else:
+                            self.scroll_towards(radio, nodes)
+                            previous = None
+                            continue
+            except Exception:
+                pass
+            time.sleep(POLL)
+        raise NotThere(f"no radio button in a group with {words!r} within 60 s")
+
     def click(self, ctype: str | None, name: str, **kwargs: Any) -> Node:
         one = self.wait_node(ctype, name, **kwargs)
         x, y = one.middle
@@ -752,7 +804,7 @@ class Trial:
         )
 
     def q4_party_and_words(self) -> None:
-        self.click("RadioButton", "Karim Benali", exact=False)
+        self.click_radio_in("Karim Benali")
         self.click("Button", "Continue")
         self.click("Button", "Looks right, continue")
         self.picture("contract-check")
