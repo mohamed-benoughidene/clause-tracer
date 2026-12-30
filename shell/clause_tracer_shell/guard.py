@@ -12,6 +12,9 @@ from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 OWN_SUFFIXES: Final = frozenset({".html", ".js", ".css", ".svg", ".webp", ".png"})
+# On Windows, pywebview gives the address through .NET, which writes the "?" of a file address
+# as "%3F" (seen on Windows Server 2025, 30 Dec 2026). No page of the shell has a "?" in its name.
+WINDOWS_QUERY_MARK: Final = "%3F"
 
 
 def is_own_page(url: str, pages_root: Path) -> bool:
@@ -19,7 +22,8 @@ def is_own_page(url: str, pages_root: Path) -> bool:
     parts = urlsplit(url)
     if parts.scheme != "file" or parts.netloc != "":
         return False
-    candidate = Path(url2pathname(parts.path)).resolve()
+    path, _mark, _query = parts.path.partition(WINDOWS_QUERY_MARK)
+    candidate = Path(url2pathname(path)).resolve()
     root = pages_root.resolve()
     if not candidate.is_relative_to(root):
         return False
