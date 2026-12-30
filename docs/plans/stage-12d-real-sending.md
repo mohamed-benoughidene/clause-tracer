@@ -195,7 +195,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Done when:** `check`, `package` and `window` pass on the pull request.
   - **Rules:** ADR 0014.
   - **Depends on:** M1, M2, M3
-- [ ] **S12D-M4-T2: the paid test (Owner)**
+- [x] **S12D-M4-T2: the paid test (Owner)**
   - **Build:** the owner makes a new OpenRouter key with the credit limit of question 5 and no reset, installs the package of T1, starts it with `--data-dir` on a new folder (so the key that is already saved is not touched), types the key into the app, turns on the switch for the notes, starts the app again, and does five things with the sample contract: one full review, one Resume after Cancel, one clause rewrite, one new clause and one message rewrite. The planner writes the exact steps on one page first, and checks for free that the sample has a words label with a note, so that a note is really sent. Then the owner deletes the key at OpenRouter, and the amount that OpenRouter shows is added to the running total of the paid runs, so that the stop at $4.75 stays right. The page gives the command for that.
   - **Files:** the result in this plan and in testing strategy 7.5, with the amount that OpenRouter shows.
   - **Tests first:** passes when the review reaches ready to check, the resumed review does not send a finished step again (the log shows it), both rewrites and the new clause give a wording or a named reason, a saved request shows that a note was sent (it uses `words_text_v2` and holds the note), and no page shows a cost.
@@ -207,7 +207,8 @@ Read in the code and the docs on 26 Dec 2026:
   - **It refuses before any call** when the folder has no key, already holds a review or is open in the app, when the run limit is above 0.15, and when the file with the total of the paid runs is missing or below the total of the first run. The guard counts each call in that file, so nothing is added by hand after this run. The amount that OpenRouter shows is compared with it.
   - **Second run (29 Dec 2026): 9 of the 10 lines were YES.** The owner started the command on `05d0119`, whose engine is the one of the installed package. The review reached ready to check, no finished call was sent again after the Cancel, position 10 was a walk-away, its note was sent in `words_text_v2` and in no other request, Private mode was on in every call, no hidden name was in a request, and the clause rewrite and the new clause gave a wording. The run added $0.0171 to the total, which is now $1.9410. The one NO was the message rewrite: the checks refused both replies, the second one only for an exclamation mark, a rule that the prompt and the retry note never told the AI. The app kept the first message, as it must.
   - **Corrected after it:** `message_rewrite_v3` tells the AI the rules, and the retry note says in plain words what to change. The checks did not change.
-  - **Still open:** one message rewrite with the real service on the next package, with the owner's yes.
+  - **The message, once more (30 Dec 2026): YES.** One message rewrite with the real service on the review of the second run, from source on `392c92a`, behind the spend guard. The first reply passed every check. It added $0.0006, so the total is $1.9416.
+  - **Passed:** the owner accepted the paid test on 30 Dec 2026. The quality of the AI's words stays with stage 10.
   - **Depends on:** S12D-M4-T1; the second run also on S12D-M4-T7
 - [ ] **S12D-M4-T3: the draft release (Owner)**
   - **Build:** the tag `v0.10.0`, after the owner's yes; the checks of the files; the owner's signature, as in [S12C-M8](stage-12c-packaging-and-release.md). The draft stays private.
