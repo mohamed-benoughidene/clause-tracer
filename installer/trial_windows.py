@@ -217,6 +217,20 @@ def grab(path: Path) -> float:
     return float(ImageStat.Stat(picture.convert("L")).mean[0])
 
 
+def dll_of(name: str) -> str:
+    """The full path of a .NET Framework assembly in the global cache (or the framework folder)."""
+    windir = Path(os.environ.get("WINDIR", "C:\\Windows"))
+    cache = windir / "Microsoft.NET" / "assembly" / "GAC_MSIL"
+    found = sorted(cache.glob(f"{name}/*/{name}.dll"))
+    framework = windir / "Microsoft.NET" / "Framework64" / "v4.0.30319"
+    if not found:
+        found = sorted(framework.rglob(f"{name}.dll"))
+    if not found:
+        listed = sorted(path.name for path in cache.glob("*UIA*")) if cache.exists() else []
+        raise NotThere(f"no {name}.dll; cache names: {listed}")
+    return str(found[-1])
+
+
 def load_uia() -> SimpleNamespace:
     """Load .NET Framework and System.Windows.Automation through pythonnet."""
     import pythonnet
@@ -228,9 +242,9 @@ def load_uia() -> SimpleNamespace:
         runtime = f"default, netfx failed: {error}"
     import clr
 
-    clr.AddReference("UIAutomationClient")
-    clr.AddReference("UIAutomationTypes")
-    clr.AddReference("WindowsBase")
+    dlls = [dll_of(name) for name in ("UIAutomationClient", "UIAutomationTypes", "WindowsBase")]
+    for dll in dlls:
+        clr.AddReference(dll)
     from System.Windows.Automation import (
         AutomationElement,
         CacheRequest,
@@ -244,7 +258,7 @@ def load_uia() -> SimpleNamespace:
     )
 
     return SimpleNamespace(
-        runtime=runtime,
+        runtime=runtime + f" {dlls}",
         AutomationElement=AutomationElement,
         CacheRequest=CacheRequest,
         Condition=Condition,
@@ -490,6 +504,19 @@ class Trial:
             time.sleep(POLL)
         raise NotThere(f"{ctype or 'any'} {name!r} not in view after {timeout:.0f} s {last_error}")
 
+    def find_node(self, ctype: str | None, name: str, *, exact: bool = True) -> Node:
+        """Wait for a control with these words to exist. It need not be in view."""
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end:
+            try:
+                one = _pick(self.snapshot(), ctype, name, exact, None)
+                if one is not None:
+                    return one
+            except Exception:
+                pass
+            time.sleep(POLL)
+        raise NotThere(f"{ctype or 'any'} {name!r} did not appear within 60 s")
+
     def wait_text(self, words: str, *, scroll: bool = True) -> Node:
         """Wait for a text in the app's page. The wheel turns only when `scroll` is set."""
         end = time.monotonic() + WAIT_SECONDS
@@ -603,10 +630,11 @@ class Trial:
 
     def open_file(self, path: Path) -> None:
         self.click("Button", "Choose a file")
-        dialog = self.wait_node("Window", "Open", exact=True, top=None, enabled=False)
+        dialog = self.wait_node("Window", "Open", exact=False, top=None, enabled=False)
         self.log(f"file window found: {dialog.ctype} {dialog.name!r} class {dialog.cls!r}")
         self.dump("file-window")
-        field = self.wait_node("Edit", "File name:", exact=False, top="Open", enabled=False)
+        title = dialog.name
+        field = self.wait_node("Edit", "File name:", exact=False, top=title, enabled=False)
         x, y = field.middle
         move_to(x, y)
         left_button(True)
@@ -616,7 +644,7 @@ class Trial:
         end = time.monotonic() + WAIT_SECONDS
         value = None
         while time.monotonic() < end:
-            field = _pick(self.snapshot(), "Edit", "File name:", False, "Open")
+            field = _pick(self.snapshot(), "Edit", "File name:", False, title)
             value = self.text_value(field) if field is not None else None
             if value is not None and value.lower() == str(path).lower():
                 break
@@ -625,12 +653,40 @@ class Trial:
         if value is None or value.lower() != str(path).lower():
             raise NotThere(f"the file window holds {value!r}, not the path")
         self.picture("file-window")
-        self.click("Button", "Open", top="Open")
+        self.click("Button", "Open", top=title)
 
     # ---- the questions
 
+    def fit_window(self) -> None:
+        """Make the app window fit the screen when it is bigger (the trial screen is 1024 x 768)."""
+        assert user32 is not None
+        screen_w = user32.GetSystemMetrics(SM_CXSCREEN)
+        screen_h = user32.GetSystemMetrics(SM_CYSCREEN)
+        end = time.monotonic() + WAIT_SECONDS
+        frames: list[Node] = []
+        while time.monotonic() < end and not frames:
+            frames = [
+                one
+                for one in self.snapshot()
+                if one.top == APP_TITLE and one.ctype == "ControlType.Window" and one.rect
+            ]
+            time.sleep(POLL)
+        if not frames:
+            raise NotThere("the app window did not come within 60 s")
+        window = frames[0]
+        assert window.rect is not None
+        self.log(f"app window {window.rect}; screen {screen_w} x {screen_h}")
+        if window.rect[2] <= screen_w and window.rect[3] <= screen_h:
+            return
+        pattern = window.element.GetCurrentPattern(self.u.WindowPattern.Pattern)
+        pattern.SetWindowVisualState(self.u.WindowVisualState.Maximized)
+        time.sleep(1.0)
+        self.steps_needed.append("maximised the window to fit the screen")
+        self.log(f"maximised; app window now {self.window_rect(self.snapshot())}")
+
     def q1_first_page(self) -> None:
         self.start()
+        self.fit_window()
         try:
             one = self.wait_node("Button", "Check your own contract", timeout=WAIT_SECONDS)
         except NotThere as error:
@@ -655,7 +711,7 @@ class Trial:
     def q2_mouse(self) -> None:
         self.click("Button", "Check your own contract")
         self.click("Hyperlink", "Skip for now")
-        heading = self.wait_node(None, "Reviews", timeout=WAIT_SECONDS)
+        heading = self.find_node(None, "Reviews")
         brightness = grab(self.out / "q2-reviews.png")
         self.dump("reviews")
         self.picture("reviews")
@@ -731,10 +787,10 @@ class Trial:
         self.click("Hyperlink", "Position 1 · ", exact=False)
         self.wait_text(CLAUSE_OF_1)
         press("bracketright")
-        self.wait_node(None, "Position 7a · ", exact=False, enabled=False)
+        self.find_node(None, "Position 7a · ", exact=False)
         self.log("after ] the view moved to position 7a")
         press("bracketleft")
-        self.wait_node(None, "Position 1 · ", exact=False, enabled=False)
+        self.find_node(None, "Position 1 · ", exact=False)
         self.log("after [ the view moved back to position 1")
         self.answer(6, True, "keys ] and [ moved the view between positions 1 and 7a")
 
@@ -748,7 +804,7 @@ class Trial:
                 lambda: (
                     press("Tab"),
                     press("1"),
-                    self.wait_node(None, "Position 7a · ", exact=False, enabled=False),
+                    self.find_node(None, "Position 7a · ", exact=False),
                 ),
             ),
             ("all labels", lambda: self.click("Button", "All labels")),
