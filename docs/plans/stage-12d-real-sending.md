@@ -298,11 +298,12 @@ Read in the code and the docs on 26 Dec 2026:
   - **Rules:** Constitution T5, T6, T11.
   - **Depends on:** S12D-M4-T7
 
-- [ ] **S12D-M4-T11: automatic tests of the installed app, on Windows**
+- [x] **S12D-M4-T11: automatic tests of the installed app, on Windows**
   - **Build:** the two journeys of S12D-M4-T7, point 7, on the app that the real installer put there: a new installation, and an update from 0.9.0. The owner decided on 30 Dec 2026 that GitHub's Windows computers do it.
   - **How:** the accessibility tree of Windows (UI Automation, through `pythonnet`, which pywebview already brings) gives each control, and a real mouse and real keys use it. No test hook, no debugging port, no new dependency. The journeys and their expected results are shared with the Linux driver, not copied. One more job in `package.yml`, after `windows`.
   - **Also:** a contract with Windows line ends, in a folder with a space and an accent in its name.
   - **Found by the trial (30 Dec 2026):** on Windows, "Continue" went back to Home, and so did every page of a review. pywebview gives the address of a page through .NET, which writes the `?` of a file address as `%3F`, so the guard did not know its own page. The earlier checks on Windows did not see it: they run a review through the bridge, on the first page. Corrected in `guard.py`.
+  - **Built (1 Jan 2027):** `installer/journeys.py` (shared), `installer/drive_windows.py` and the job `windows-journeys` in `package.yml`. Passed on GitHub's Windows 2025 computers: the three journeys twice in a row on the same code (run 53139937547, re-run), and the Linux journeys through the `package` workflow (run 53139182227, `linux-journeys` passed).
   - **Not covered:** GitHub's computers run Windows Server 2025, not Windows 11 at home, with one screen and no display scaling. SmartScreen is not tested. The click-through by a person before `1.0.0` covers these.
   - **Rules:** Constitution T5, T6, T11.
   - **Depends on:** S12D-M4-T7
