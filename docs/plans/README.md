@@ -352,8 +352,7 @@ The plan of stage 11 left this work to a later stage (18 Dec 2026). The planner 
 
 | Point | Full text |
 | --- | --- |
-| **Before `1.0.0`:** on New review, a pasted contract and typed party names are lost when the user opens "Copy a starter" before Continue (1 Jan 2027) | [`shell` README](../../shell/README.md#known-limits) |
-| Small faults of the window: "Open" on an interrupted review returns to Home, an added party block can't be removed, "Pages 0" for Word and text files, no words for a search on Home with no match, and the name of a copied playbook | [`shell` README](../../shell/README.md#known-limits) |
+| Small faults of the window: text typed on New review is lost when the user leaves by another link than "Copy a starter", "Open" on an interrupted review returns to Home, an added party block can't be removed, "Pages 0" for Word and text files, no words for a search on Home with no match, and the name of a copied playbook | [`shell` README](../../shell/README.md#known-limits) |
 | Tests of the whole app (12d): no journey on the real engine presses Re-run, no list of every control is kept in the repo, and the journeys through the pretend provider run at normal speed only | [`shell` README](../../shell/README.md#known-limits) |
 | Screen points of 12d that are not built: "About 4 min left" on the running page, the summary "929 words go to [service]", the question about variants of a name on the privacy page, "Picked last time", and a word for a screen reader on a Read first row that was read | [`shell` README](../../shell/README.md#known-limits) |
 | The installed app is tested on Windows Server 2025, with one screen and no display scaling. Windows 11 at home and SmartScreen wait for a person, before `1.0.0` | [`installer` README](../../installer/README.md#known-limits) |

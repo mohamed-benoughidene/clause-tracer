@@ -144,5 +144,15 @@
     return api().close_tab(reviewId);
   }
 
-  window.CT_BRIDGE = { makeReviewId, ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab };
+  // What the user typed, kept in the memory of the shell while another page is open.
+  async function keepForm(form) {
+    const answer = await api().keep_form(form);
+    if (!answer.ok) throw new Error(answer.error.code);
+  }
+
+  async function takeForm() {
+    return (await api().take_form()).form;
+  }
+
+  window.CT_BRIDGE = { makeReviewId, ready, call, onEvent, startEvents, position, afterFromUrl, applySettings, showSidebarFoot, pickFile, saveFile, openLink, appInfo, listTabs, openTab, closeTab, keepForm, takeForm };
 })();

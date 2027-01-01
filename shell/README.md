@@ -30,13 +30,10 @@ The window job (`.github/workflows/window.yml`) runs on each pull request that c
 
 ## Known limits
 
-**Correct before `1.0.0`**
-
-- **New review loses typed text.** A pasted contract, and party names that the user typed, are saved only by Continue. "Copy a starter" opens another page before that, so they are gone on the way back. A chosen file is kept, because its draft is made when it is chosen. The place: `starterLink` and `makeDraft` in `pages/js/new-review.js`. No test shows the loss yet.
-
 **Small faults**
 
 - **Home:** "Open" on an interrupted review goes to `running.html`, which goes back to Home at once. Resume on Home works. A search with no match shows an empty list and no words.
+- **New review:** text that the user typed is kept when "Copy a starter" opens, but not when the user leaves by "Add key", "Make the limits yours", Home or a tab before Continue.
 - **New review:** a party that was added with "Add a missing party" can't be removed.
 - **Contract check:** "Pages" shows 0 for a Word file and for text, which have no pages.
 - **Playbooks:** the name of a copy made with Duplicate is not decided.
