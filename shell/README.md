@@ -9,7 +9,7 @@ The desktop shell of Clause Tracer: the Python package `clause_tracer_shell`, th
 | `page_tests/` | The page tests (Playwright for Python), marked `pages`. |
 | `window_tests/` | The real-window test, marked `window`. It opens the real window under a virtual display and runs a whole review on the real engine and the real detector, with the replies of `tests/fixtures/packaged/`. It runs only when asked with `-m window`. |
 
-The shell speaks to the engine only through the protocol of [system design 6.1](../../docs/system-design.md#61-the-engine-protocol).
+The shell speaks to the engine only through the protocol of [system design 6.1](../docs/system-design.md#61-the-engine-protocol).
 
 ## Commands
 
@@ -30,4 +30,28 @@ The window job (`.github/workflows/window.yml`) runs on each pull request that c
 
 ## Known limits
 
-- **Hidden text count.** The "Read first" row on the review screen always says "1 piece of hidden text", also when the contract has more. `get_review_view` gives only true or false, so the page has no count. The fix is listed for stage 12c ([12b plan, part 9](../docs/plans/stage-12b-shell.md#9-notes-for-the-next-stage)).
+**Correct before `1.0.0`**
+
+- **New review loses typed text.** A pasted contract, and party names that the user typed, are saved only by Continue. "Copy a starter" opens another page before that, so they are gone on the way back. A chosen file is kept, because its draft is made when it is chosen. The place: `starterLink` and `makeDraft` in `pages/js/new-review.js`. No test shows the loss yet.
+
+**Small faults**
+
+- **Home:** "Open" on an interrupted review goes to `running.html`, which goes back to Home at once. Resume on Home works. A search with no match shows an empty list and no words.
+- **New review:** a party that was added with "Add a missing party" can't be removed.
+- **Contract check:** "Pages" shows 0 for a Word file and for text, which have no pages.
+- **Playbooks:** the name of a copy made with Duplicate is not decided.
+- **Review:** a screen reader does not hear that a Read first row was read. It needs a word in [`ux-copy.md`](../docs/ux-copy.md).
+
+**In the spec or the UX copy, but not built**
+
+- The time left on the running page ("About 4 min left").
+- The summary of the privacy page ("929 words go to [service]") and its question about variants of a name.
+- The party question of a Re-run, and "Picked last time" on New review.
+
+**Not tested**
+
+- No journey on the real engine presses Re-run. The page tests of Re-run use the fake engine.
+- The journeys through the pretend provider run at normal speed only, not with slow answers.
+- The pages and the actions of each control are explored by a program, but no list of every control is kept in the repo.
+
+Correct a fault with a test that fails first, and remove its line here in the same change.

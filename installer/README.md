@@ -41,3 +41,10 @@ PyGObject builds from source: it needs `libgirepository1.0-dev`, `libcairo2-dev`
 2. Put the tag `v` and the version on that commit of `main`, and push the tag. The workflow makes a private draft.
 3. Download `SHA256SUMS` from the draft and sign it on your own computer: `gpg --armor --detach-sign SHA256SUMS`. Add `SHA256SUMS.asc` to the draft.
 4. Test the files of the draft. Then publish the draft, or delete it.
+
+## Known limits
+
+- **The package workflow does not start for a change in `src/` only.** Its paths are `installer/`, `shell/`, `pyproject.toml`, `uv.lock` and the workflow itself. So the journeys in the installed app do not run on such a pull request. Start the workflow `package` by hand before a change in `src/` that can change what a person sees is merged.
+- **Windows at home is not tested.** GitHub's computers run Windows Server 2025, with one screen and no display scaling. The warning of SmartScreen is not tested. A person checks these before `1.0.0`.
+- **The update on Windows starts from a draft**, not from a finished review as on Linux, because 0.9.0 goes back to Home on every review page there.
+- **The download of a package is kept for one day** on GitHub, so a later test needs a new run.
