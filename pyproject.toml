@@ -116,6 +116,10 @@ module = ["jeepney", "jeepney.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+module = ["pythonnet", "clr", "System", "System.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 module = ["gi", "gi.*"]
 ignore_missing_imports = true
 
