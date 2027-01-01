@@ -40,6 +40,43 @@
     document.getElementById("file-panel").hidden = pasteMode || names.includes("no-file");
   }
 
+  // What the user typed or picked. The draft does not hold it before Continue.
+  function typedForm() {
+    return {
+      review: state.saved,
+      paste_mode: pasteMode,
+      text: pasteBox().value,
+      playbook: document.getElementById("playbook").value,
+      parties: partyRows.map(party => ({
+        name: party.nameInput.value,
+        address: party.addressInput.value,
+        yours: party.yours,
+        filledName: party.filledName,
+        filledAddress: party.filledAddress,
+        foundName: party.foundName,
+        role: party.role,
+      })),
+    };
+  }
+
+  // Put back what was typed before "Copy a starter" opened. Gives false when there is nothing for
+  // this page, so text of another review never comes here.
+  function putBack(form) {
+    const isBack = new URLSearchParams(window.location.search).get("kept") === "1";
+    if (!isBack || !form || form.review !== (state.reviewId || null)) return false;
+    pasteBox().value = form.text;
+    document.getElementById("party-list").textContent = "";
+    partyRows.splice(0, partyRows.length, ...form.parties);
+    partyRows.forEach(makeBlock);
+    showParties();
+    if (state.playbooks.some(playbook => playbook.id === form.playbook)) {
+      state.chosen = form.playbook;
+      document.getElementById("playbook").value = form.playbook;
+    }
+    if (form.paste_mode) showPaste(true);
+    return true;
+  }
+
   function pasteBox() {
     return document.getElementById("paste-inline");
   }
@@ -65,7 +102,7 @@
     return names;
   }
 
-  function applyDraft(review) {
+  function applyDraft(review, keepParties) {
     const one = review && review.review ? review.review : {};
     const read = (one.derived && one.derived.read) || {};
     const codes = (read.warnings || []).map(warning => warning.code);
@@ -85,7 +122,7 @@
       file_name: (state.row && state.row.name) || "",
       file_line: fileLine(read),
     });
-    fillParties(one.draft);
+    if (!keepParties) fillParties(one.draft);
   }
 
   function stateForError(code, context) {
@@ -422,6 +459,15 @@
 
   pasteBox().addEventListener("input", sync);
 
+  document.getElementById("copy-starter-link").addEventListener("click", function (event) {
+    event.preventDefault();
+    const href = event.currentTarget.href;
+    CT_LIVE.run(async function () {
+      await CT_BRIDGE.keepForm(typedForm());
+      window.location.href = href;
+    });
+  });
+
   document.getElementById("playbook").addEventListener("change", function (event) {
     state.chosen = event.target.value;
     state.playbook = playbookStates(state.row);
@@ -457,9 +503,12 @@
     await CT_BRIDGE.ready();
     const key = await CT_BRIDGE.call("check_key");
     state.noKey = !(key && key.has_key);
+    // Taken on every visit, so text that nobody came back for is forgotten.
+    const form = await CT_BRIDGE.takeForm();
     const list = await CT_BRIDGE.call("list_playbooks");
     state.playbooks = (list && list.playbooks) || [];
     fillPlaybooks();
+    const isPutBack = putBack(form);
     const picked = requestedPlaybook(state.playbooks);
     if (picked) {
       state.chosen = picked;
@@ -469,7 +518,7 @@
     if (state.reviewId) {
       try {
         const review = await CT_BRIDGE.call("get_review", { review_id: state.reviewId });
-        applyDraft(review);
+        applyDraft(review, isPutBack);
       } catch (error) {
         applyError(error.code, error.context || {});
         return;

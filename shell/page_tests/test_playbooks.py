@@ -254,7 +254,7 @@ def test_copy_from_new_review_returns_with_the_copy(
 
     new_id = _calls(page, "save_playbook")[0]["params"]["playbook_id"]
     page.evaluate("() => window.__release()")
-    page.wait_for_url("**/new-review.html?review=" + review_id + "&playbook=" + new_id)
+    page.wait_for_url("**/new-review.html?review=" + review_id + "&playbook=" + new_id + "&kept=1")
 
 
 def _review_of(number: int, playbook_id: str) -> dict[str, Any]:

@@ -93,6 +93,8 @@
             return states[0] || { state: "ready", code: "", reason: "" };
           },
           pick_file: () => "/tmp/picked.txt",
+          keep_form: () => ({ ok: true }),
+          take_form: () => ({ form: null }),
           save_file: suggested => "/tmp/" + suggested,
           open_link: url => {
             calls.openLink.push(url);

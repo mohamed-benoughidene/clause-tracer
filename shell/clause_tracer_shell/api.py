@@ -88,6 +88,8 @@ class Api:
         self._long_seconds = long_seconds
         # The open review tabs, in opening order. The list lives only in this object.
         self._tabs: dict[str, tuple[str, str]] = {}
+        # What the user typed on a page that opened another page. Only in memory, never on disk.
+        self._form: dict[str, object] | None = None
         # The asks that wait for the page's answer, by ask id.
         self._asks: dict[str, _PendingAsk] = {}
         # How the start of the engine went, for the first page.
@@ -165,6 +167,18 @@ class Api:
             for review_id, (title, page) in self._tabs.items()
         ]
         return {"tabs": tabs}
+
+    def keep_form(self, form: dict[str, object]) -> dict[str, object]:
+        """Keep what the user typed on a page, until a page takes it. The last one wins."""
+        if not isinstance(form, dict):
+            return {"ok": False, "error": {"code": "bad_params", "context": {"field": "form"}}}
+        self._form = dict(form)
+        return {"ok": True}
+
+    def take_form(self) -> dict[str, object]:
+        """Give the kept form once, or `None`, and forget it."""
+        form, self._form = self._form, None
+        return {"form": form}
 
     def app_info(self) -> dict[str, object]:
         """The app version and the protocol version, from the hello result."""

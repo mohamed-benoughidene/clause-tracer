@@ -294,7 +294,30 @@ def test_public_methods_are_exactly_these() -> None:
         "open_tab",
         "close_tab",
         "answer_ask",
+        "keep_form",
+        "take_form",
     }
+
+
+def test_a_kept_form_is_given_once() -> None:
+    api = _api(FakeClient())
+    assert api.take_form() == {"form": None}
+
+    assert api.keep_form({"text": "old"}) == {"ok": True}
+    assert api.keep_form({"text": "new"}) == {"ok": True}
+
+    assert api.take_form() == {"form": {"text": "new"}}
+    assert api.take_form() == {"form": None}
+
+
+def test_a_form_that_is_not_a_dictionary_is_refused() -> None:
+    api = _api(FakeClient())
+    api.keep_form({"text": "typed"})
+
+    answer = api.keep_form(cast(dict[str, object], "typed"))
+
+    assert answer == {"ok": False, "error": {"code": "bad_params", "context": {"field": "form"}}}
+    assert api.take_form() == {"form": {"text": "typed"}}
 
 
 def test_answer_ask_returns_the_result() -> None:

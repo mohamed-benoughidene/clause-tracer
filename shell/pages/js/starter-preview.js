@@ -9,13 +9,14 @@
   };
   let fileText = "";
   // Opened by New review: the copy goes back there, with the draft's id when there is one.
+  // `kept=1` tells New review to put back what the user typed.
   const query = new URLSearchParams(window.location.search);
   const fromNewReview = query.get("from") === "new-review";
   const reviewId = /^[0-9a-f]{32}$/.test(query.get("review") || "") ? query.get("review") : null;
 
   function newReviewHref(playbookId) {
     const review = reviewId ? "review=" + reviewId + "&" : "";
-    return "new-review.html?" + review + "playbook=" + playbookId;
+    return "new-review.html?" + review + "playbook=" + playbookId + "&kept=1";
   }
 
   function level(name) {
@@ -98,7 +99,7 @@
 
   if (fromNewReview) {
     const back = document.querySelector(".back-link");
-    back.setAttribute("href", reviewId ? "new-review.html?review=" + reviewId : "new-review.html");
+    back.setAttribute("href", "new-review.html?" + (reviewId ? "review=" + reviewId + "&" : "") + "kept=1");
     back.querySelector("span").textContent = "New review";
   }
 
