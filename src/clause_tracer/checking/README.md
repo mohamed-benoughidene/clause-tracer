@@ -385,6 +385,9 @@ loads and passes in. `checking` reads only its own prompt files, in
 Matched clauses, checked quotes and values, evidence trails, labels, levels, panels of code and AI words, and not-covered clauses with their types.
 
 ## Known limits
+
+**The labels are not good enough for the public release yet.** The measured problems and the choices that wait are in [the open problems of stage 10](../../../docs/stage-10-open-problems.md).
+
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of

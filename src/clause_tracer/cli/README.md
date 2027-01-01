@@ -454,6 +454,8 @@ A log line and a details text hold codes, class names, ids, counts and costs. Th
 
 ## Known limits
 
+- **The installed app has no spend limit.** Only the owner's paid tools have the spend guard. In the app and in the `clause-tracer` command, only the limit that the user sets on the key at OpenRouter stops the spending.
+- A Re-run that is cancelled and then resumed starts at step 1 again. The old results are kept.
 - A process that is killed, or a delete that fails, between the two saves of `review` can leave a Draft with no source file. `privacy` then shows the fault words until auto-delete removes it.
 - If standard error is closed during `send` or `resume`, the run ends as Failed. `resume` retries it.
 - On Windows, an `OSError` with `EINVAL` that reaches `main` is treated as a closed output: exit 5, with no words and no log line.

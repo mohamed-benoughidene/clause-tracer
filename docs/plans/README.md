@@ -38,7 +38,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
 | [stage-12b-shell.md](stage-12b-shell.md) | The plan for build stage 12b: the pywebview shell in `shell/`, the live pages and the real-window proof. Status Done (21 Dec 2026); eight milestones, all on `main` |
 | [stage-12c-packaging-and-release.md](stage-12c-packaging-and-release.md) | The plan for build stage 12c: the Linux package, the Windows installer, the draft release `0.9.0` and 14 window items. Status Done (26 Dec 2026): the signed draft is on GitHub, private. Stage 12d comes next |
-| [stage-12d-real-sending.md](stage-12d-real-sending.md) | The plan for build stage 12d: real sending in the installed app, and the private draft `0.10.0`. Status Accepted (26 Dec 2026) |
+| [stage-12d-real-sending.md](stage-12d-real-sending.md) | The plan for build stage 12d: real sending in the installed app, and the private draft `0.10.0`. Status Done (1 Jan 2027): the signed draft is on GitHub, private. The work on stage 10 comes next |
 
 This file also holds [one list of every open question, gap and known limit](#open-questions-gaps-and-known-limits).
 
@@ -265,7 +265,7 @@ Run the "Done when" checks. Write "Notes for the next stage" in the plan: what w
 
 ## Open questions, gaps and known limits
 
-One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last sweep: 13 Dec 2026, when stage 9 was closed. A point worded in another way can still be missing.
+One line for each point that is not settled, not proven or knowingly not handled, so that none is missed. The full text stays in its home, and this list points to it. Read it before you plan a stage. Spec section 13 and system design section 13 stay the homes of the product's open decisions. Last full sweep: 13 Dec 2026, when stage 9 was closed. The points of stage 12d were added on 1 Jan 2027. A point worded in another way can still be missing.
 
 ### Decide before stage 6
 
@@ -283,7 +283,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | **Stage 9:** Re-run asks the party question again (Spec 6.3), and shows no price (owner, 11 and 12 Dec 2026). | [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages) |
 | Stage 8 leftovers: the reader's `low_contrast` false alarms (about 5% of the CUAD PDFs); the `_word_side.py` docstring (it says "hidden or tiny run" but checks `piece.hidden` only); the revisit of Rule 9 (question 3: stage 8 did not extend Rule 9 to the evidence trail); question 26, a known limit; and the planted-instruction check, which waits in the gated tasks file | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage), [`_word_side.py`](../../src/clause_tracer/ingest/_word_side.py), [stage 8, section 2](stage-08-checking.md#leaves-to-later-stages), [stage 5, section 6](stage-05-ingest-word-pdf.md#6-open-questions), [stage 8 gated tasks](stage-08-gated-tasks.md), [testing strategy 7.5](../testing-strategy.md#75-budget) |
 | Stage 8: the panel has no sentence for the look-alike reason unless it comes first | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage) |
-| Stage 9: the pattern finders missed a number across a line break or a non-breaking space, so the sample PDF sent its company number. Fixed 13 Dec 2026. Still open: a name, company or address that wraps over a line break is found by the typed party finder only | [stage 9, S9-M6-T6](stage-09-openrouter-and-first-run.md#s9-m6-t6-numbers-across-line-breaks-and-other-white-space-privacypatternspy-privacy_patternspy), [privacy limits](../../src/clause_tracer/privacy/README.md#known-limits) |
+| Stage 9: the pattern finders missed a number across a line break or a non-breaking space, so the sample PDF sent its company number. Fixed 13 Dec 2026. A name, company, address or e-mail that wraps over a line break is found since 27 Dec 2026 (S12D-M4-T8), except in a narrow column or a short line | [stage 9, S9-M6-T6](stage-09-openrouter-and-first-run.md#s9-m6-t6-numbers-across-line-breaks-and-other-white-space-privacypatternspy-privacy_patternspy), [privacy limits](../../src/clause_tracer/privacy/README.md#known-limits) |
 | Stage 8 open items from the reviews and the plan: a failed AI call makes its label unsure and does not stop the run; the `[Assumption]` values of matching wait for the owner before the first paid run; the cost estimate may be low; a clause with no visible text is sent as an empty line | [stage 8, section 9](stage-08-checking.md#9-notes-for-the-next-stage), [stage 8, section 8](stage-08-checking.md#8-change-log) |
 | The closed list of clause types is drafted and the owner approved it (9 Dec 2026), but it is not yet measured on the golden set | [ADR 0011 action item 1](../adr/0011-who-writes-the-words.md#action-items) |
 | How the list of terms used but never defined is used. Stage 8 does not use it; `links` only shows it | [stage 3, section 9](stage-03-links.md#9-notes-for-the-next-stage), [`links` README](../../src/clause_tracer/links/README.md#known-limits) |
@@ -352,6 +352,11 @@ The plan of stage 11 left this work to a later stage (18 Dec 2026). The planner 
 
 | Point | Full text |
 | --- | --- |
+| **Before `1.0.0`:** on New review, a pasted contract and typed party names are lost when the user opens "Copy a starter" before Continue (1 Jan 2027) | [`shell` README](../../shell/README.md#known-limits) |
+| Small faults of the window: "Open" on an interrupted review returns to Home, an added party block can't be removed, "Pages 0" for Word and text files, no words for a search on Home with no match, and the name of a copied playbook | [`shell` README](../../shell/README.md#known-limits) |
+| Tests of the whole app (12d): no journey on the real engine presses Re-run, no list of every control is kept in the repo, and the journeys through the pretend provider run at normal speed only | [`shell` README](../../shell/README.md#known-limits) |
+| Screen points of 12d that are not built: "About 4 min left" on the running page, the summary "929 words go to [service]", the question about variants of a name on the privacy page, "Picked last time", and a word for a screen reader on a Read first row that was read | [`shell` README](../../shell/README.md#known-limits) |
+| The installed app is tested on Windows Server 2025, with one screen and no display scaling. Windows 11 at home and SmartScreen wait for a person, before `1.0.0` | [`installer` README](../../installer/README.md#known-limits) |
 | Two relations of the testing strategy are not run: a harmless edit changes nothing, and worse never looks better. Stage 10 runs the injected one only (owner, 13 Dec 2026) | [testing strategy 7.3](../testing-strategy.md#73-relations-that-must-hold) |
 | Tune the warning for a page with more than 1 in 20 undecodable characters on the test set (after stage 10; owner, 14 Dec 2026) | [ADR 0012 action item 2](../adr/0012-missing-unsure-and-evidence-failures.md#action-items) |
 | Check the reading order of two-column PDFs (after stage 10; owner, 14 Dec 2026) | [stage 5, section 9](stage-05-ingest-word-pdf.md#9-notes-for-the-next-stage) |
@@ -395,7 +400,7 @@ Accepted or recorded behaviour. A line here is a short name only.
 
 **`privacy`** ([full list](../../src/clause_tracer/privacy/README.md#known-limits))
 
-- People found only by the detector, and names or addresses wrapped over a line.
+- People found only by the detector, and names or addresses wrapped over a line in a narrow column or a short line.
 - A cut suggestion can leave part of a word outside the hidden span.
 - Names with an apostrophe or hyphen can be hidden in part; the check on real contracts of 26 Nov 2026 did not close this.
 - Capitals outside Latin-1 (`Łukasz`, Greek, Cyrillic) are not found.

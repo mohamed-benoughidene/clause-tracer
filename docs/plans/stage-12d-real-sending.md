@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 12d, real sending in the installed app |
-| Status | In progress |
+| Status | Done (1 Jan 2027) |
 | Branch | `feat/sending-mN-short-name`, one for each milestone |
 | Accepted on | 26 Dec 2026 |
 | Stage outline | [System design section 15.12](../system-design.md#1512-stage-12-the-engine-protocol-the-shell-and-packaging) |
@@ -210,11 +210,12 @@ Read in the code and the docs on 26 Dec 2026:
   - **The message, once more (30 Dec 2026): YES.** One message rewrite with the real service on the review of the second run, from source on `392c92a`, behind the spend guard. The first reply passed every check. It added $0.0006, so the total is $1.9416.
   - **Passed:** the owner accepted the paid test on 30 Dec 2026. The quality of the AI's words stays with stage 10.
   - **Depends on:** S12D-M4-T1; the second run also on S12D-M4-T7
-- [ ] **S12D-M4-T3: the draft release (Owner)**
+- [x] **S12D-M4-T3: the draft release (Owner)**
   - **Build:** the tag `v0.10.0`, after the owner's yes; the checks of the files; the owner's signature, as in [S12C-M8](stage-12c-packaging-and-release.md). The draft stays private.
   - **Files:** None in the repo.
   - **Tests first:** the jobs of `release` are the final test.
   - **Done when:** all jobs passed and the signature is checked.
+  - **Result (1 Jan 2027):** the tag `v0.10.0` is on `6de4d7a`. All jobs of `release` passed (run 53162485859), with the journeys of a person on Linux and Windows on exactly these files. The checksums of `SHA256SUMS` are the ones that GitHub gives for the files of the draft, and the attestation of each of the three downloads names the tag and the commit. The files were not downloaded for this check. The owner signed `SHA256SUMS`, and the signature is valid with the public key of the owner's GitHub page. The draft is private.
   - **Rules:** ADR 0014.
   - **Depends on:** S12D-M4-T2, S12D-M4-T11
 - [x] **S12D-M4-T5: the faults that the paid test found, in the engine**
@@ -254,6 +255,8 @@ Read in the code and the docs on 26 Dec 2026:
   - **Results (28 Dec 2026):** the last explorer round used 4,234 controls from 12 start pages and found nothing; most walks stop at a depth of 6 screens. The new page tests ran on the pages and the engine of `5c4e8e5`: 165 of 436 failed there, and each fault of T6 has one that fails. The long journeys stop there at the first old fault, so the six faults of T5 are proven by the engine tests of #370: with their calls adapted to the old parameters, 21 of 105 failed, and each of the six faults has at least one that fails for the fault itself.
   - **The notes journey (29 Dec 2026, done):** `shell/page_tests/test_journey_notes.py`, on the real pages and the real engine, with a marked note on each position and position 10 judged a walk-away. With the switch off, as a new user finds it, no request holds a note. The switch is turned on in Settings by a click, the app is opened again, and a new review sends one note only: the one of position 10, in the note part of `words_text_v2`. Every label stays the same. It found no fault.
   - **Still open in this task, smaller points:** no journey on the real engine presses Re-run (the page tests of Re-run use the fake engine); no real reply of the first paid run is in the repo, the journeys use the hand-written ones (point 2); the inventory of point 1 is not a file in the repo; and the journeys through the pretend provider run at normal speed only.
+  - **Met in part (1 Jan 2027), so the box stays open:** one known fault loses typed work. On New review, a pasted contract, and party names that the user typed, are saved only by Continue. "Copy a starter" opens another page before that, and they are gone on the way back. A chosen file is kept. It must be corrected before `1.0.0`.
+  - **Smaller faults that stay:** "Open" on an interrupted review returns to Home, where Resume works; a party block that was added can't be removed; Contract check shows "Pages 0" for Word and text files; a search on Home with no match shows an empty list and no words; the name of a copied playbook is not decided.
   - **Not in it:** clicks on Windows (their own step, before the tag), and the quality of the AI's words (stage 10).
   - **Depends on:** S12D-M4-T5, S12D-M4-T6, S12D-M4-T8
 - [x] **S12D-M4-T8: private data that continues on the next line**
@@ -265,7 +268,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Rules:** Spec 4.2; Constitution D1, T11.
   - **Depends on:** none
 
-- [ ] **S12D-M4-T9: the party fields are filled in from the contract**
+- [x] **S12D-M4-T9: the party fields are filled in from the contract**
   - **Build:** Spec 3 step 5 and `ux-copy.md` 4.3 say that the name and address of each party come from the contract's opening lines. The fields are empty today. The owner asked for it on 27 Dec 2026: fill in a field when the app is sure, and leave it empty when it is not.
     1. **The finder.** A pure function in `privacy` takes the text, the hidden and deleted places and the defined terms. It returns the parties in the order of the contract, each with a name, an address or none, and the role the contract gives it ("the Developer"). No AI, no network, no new pipeline step, nothing stored.
     2. **Sure** means one of two forms in the opening lines, before the first numbered clause: a "Parties" block with one numbered entry for each party, or "between X … and Y …". Each party must have a quoted role. When one party of the opening can't be read, no party is filled in. A blank such as `[Name]` or `____` is not a name. Hidden and deleted text is never read.
@@ -280,7 +283,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Files:** `privacy`, `cli/serve`, the New review page, their READMEs, system design 6.1, the recorded page data.
   - **Depends on:** the correction of the privacy list after a change back (found on 27 Dec 2026, S12D-M4-T7)
 
-- [ ] **S12D-M4-T10: the promises on the screen**
+- [x] **S12D-M4-T10: the promises on the screen**
   - **Build:** the planner compared the pages with the spec and `ux-copy.md` on 28 Dec 2026. The spec and the deck win at each point.
     1. **Start over** (Spec 4.2) makes a new draft from the same file and keeps the first review. It deleted the review before. One request, `start_over`. The practice review stays too.
     2. **Keep it** on Home restarts the clock, in every group of the list. It was a link to Settings, so the review was still deleted. One request, `keep_review`.
@@ -308,7 +311,7 @@ Read in the code and the docs on 26 Dec 2026:
   - **Rules:** Constitution T5, T6, T11.
   - **Depends on:** S12D-M4-T7
 
-- [ ] **S12D-M4-T4: close the stage**
+- [x] **S12D-M4-T4: close the stage**
   - **Build:** the status lines, the one list, part 9 with the measured times.
   - **Files:** the docs that the README names under "When the stage is done".
   - **Tests first:** `scripts/copy_lint.py` shows 0 FAIL, and every link resolves.
@@ -358,14 +361,14 @@ The words of question 7 (e) and (f):
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes with no errors in CI.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated.
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
-- [ ] A real review ran in the installed app, and the signed private draft `0.10.0` is built from the same commit.
+- [ ] Every task above is ticked. **Met in part:** T7 has one fault left, which moves to the work before `1.0.0`.
+- [x] `scripts/check.sh` passes with no errors in CI.
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [x] Every promise the stage touches has its test (Constitution T13).
+- [x] The lines that state the project's status are updated.
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10, and "Notes for the next stage" sums them up.
+- [ ] A real review ran in the installed app, and the signed private draft `0.10.0` is built from the same commit. **Met in part:** the real review ran on an earlier commit. Section 10 says what changed after it.
 
 ## 8. Change log
 
@@ -379,12 +382,46 @@ The words of question 7 (e) and (f):
 
 ## 9. Notes for the next stage
 
-None.
+**What was built.** The installed app sends a real review with the user's own OpenRouter key, on Linux and Windows. Private mode can change in a stopped review, the notes switch works, and a missing point can get a new clause. The app fills in the parties from the contract's opening lines. The owner accepted the paid test on 30 Dec 2026, and the signed private draft `0.10.0` is on GitHub. A program now uses the installed app like a person, on both systems, in the `package` workflow.
+
+**What differs from the outline.** Milestone 4 was planned as one paid test and one draft. The first paid test found faults that the page tests with a fake engine could not see. So the milestone also got tests of the whole app (T7 and T11) and the corrections that they led to (T5, T6, T8, T9 and T10).
+
+**Measured times** (from the history of `main`, in the owner's local time)
+
+| Part | When | Time by the clock |
+| --- | --- | --- |
+| Milestone 1 merged | 26 Dec, 18:15 | Not measured from its start |
+| Milestone 2 | to 26 Dec, 21:04 | About 3 hours |
+| Milestone 3 | to 27 Dec, 05:55 | About 9 hours |
+| The first paid test and its first corrections | 27 Dec, 06:12 to 09:11 | About 3 hours |
+| Tests of the whole app, and the faults that they found | 27 Dec, 09:11 to 29 Dec, 12:44 | About 2 days |
+| The second paid test, its corrections, and the message once more | 29 Dec, 12:44 to 30 Dec, 15:06 | About 1 day |
+| Tests on Windows | 30 Dec, 15:06 to 1 Jan, 15:58 | About 2 days, with a stop at the weekly limit of the builder |
+| The tag, the draft and the signature | 1 Jan, 16:40 to 17:55 | About 1 hour |
+
+These times hold nights and waiting. The tokens of each model were not measured.
+
+**The largest waste, and one proposed rule.** Milestone 4 took about 5 of the 6 days. Most of it went into faults that were older than this stage and showed only when a person, or a program that acts like one, used the whole app. **Proposed, for the owner:** a milestone that changes what a person can do in the window also adds that step to a journey through the installed app or the real engine, in the same pull request.
+
+**What the next stage should know**
+
+- `v0.10.0` is used. The next build needs a new version number.
+- The installed app has no spend limit of its own. The running total of the paid runs is $1.94 of $4.75.
+- The quality of the AI's words and the labels stay with [the open problems of stage 10](../stage-10-open-problems.md).
+- The types of the code are checked by `check` only. A builder that skips `mypy` loses a whole run of the checks: this cost about 40 minutes on 1 Jan 2027.
+- 0.9.0 cannot go past the first page of a review on Windows, because of the fault that T11 found. It was never public.
+- **Correct before `1.0.0`:** a pasted contract and typed party names are lost when the user opens "Copy a starter" before Continue (S12D-M4-T7).
+- `package.yml` does not start for a pull request that changes only `src/`. So the journeys in the installed app do not run there. Start the workflow by hand before such a change is merged, when it can change what a person sees.
+- Each known fault is in the README of its module, under "Known limits": [`shell`](../../shell/README.md#known-limits), [`installer`](../../installer/README.md#known-limits), [`cli`](../../src/clause_tracer/cli/README.md#known-limits) and [`checking`](../../src/clause_tracer/checking/README.md#known-limits). [The list of the README](README.md#open-questions-gaps-and-known-limits) points to them.
 
 ## 10. Deviations from the plan
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
+| 1 Jan 2027 | S12D-M4-T3 | The draft is built from `6de4d7a`. The last whole review with the real service ran on `05d0119`, from source with the engine of the installed package, and one message rewrite ran on `392c92a`. After the review, the app changed in three places: names in files with Windows line ends (#384), the prompt of the message rewrite (#385), and the page guard on Windows (#387). | Each was found at the end, and another paid review would test the same calls again. The release jobs ran a whole review on saved replies on both systems, on the files of the draft. | None after the draft. |
+| 1 Jan 2027 | S12D-M4-T7 | The list of every control is not a file in the repo, no real reply of the first paid run is in the repo, no journey on the real engine presses Re-run, and the journeys through the pretend provider run at normal speed only. | The owner wanted a working app first. The tests that exist cover the faults of T5 and T6. | None. |
+| 30 Dec 2026 | S12D-M4-T2 | The accepted run was made by `paid_trial` from source, with the spend guard, and not by hand in the installed app. The first run, on 27 Dec 2026, was made in the installed app. The key of the test was kept. | The installed app has no spend guard. The owner decided to keep the key. | None. |
+| 1 Jan 2027 | S12D-M4-T11 | The update on Windows starts from a draft made in 0.9.0, not from a finished review as on Linux. | 0.9.0 sends a review page back to Home on Windows, so no review can be finished in it. | None. |
 | 26 Dec 2026 | S12D-M2-T5 | The fix is a wrapper of the window's `evaluate_js` (`shell/clause_tracer_shell/late_answers.py`), not a change of `api.py` or `bridge.js`. It drops only the `JavascriptException` of an answer whose page has gone; every other error still raises. A window test shows the error without the wrapper and none with it. | pywebview gives the answer back after `next_events` has returned, so its return value cannot stop the error. | None. |
 | 26 Dec 2026 | S12D-M3-T4 | Planner fixes: a Re-run gates a new clause's text before any call (unconfirmed name: not re-checked, no call); an unsure clause keeps its flags with no call; a position whose match failed is not missing (only `NothingFound` is missing) and its clause is not re-checked; a clause whose position left the playbook is not re-checked; a typed new clause is not scanned for numbers (the check for references and two clauses stays); a write whose reply is unusable twice is refused as `nothing_usable` and saves nothing (a new clause has no earlier text to keep). Test changed by name: `test_an_unreadable_reply_twice` (T3) now expects `nothing_usable`; `test_a_typed_number_nobody_gave` (T3) now expects a typed number to be kept, not scanned. The whole-run test is still not written. | Planner answers, 26 Dec 2026. | None to existing output. |
 | 26 Dec 2026 | S12D-M3-T4 | Added to pinned lists, by name only: `test_handlers_view` key list (`new_clauses`), `test_written_by` (`ReportSuggestion.topic`), `test_report_layout` (`suggestion_line.new_clause` in its template), `test_only_a_user_sends` (four new methods, one refusal). `test_message` coverage (`line.new_clause` has no row in the golden case table, so the coverage test adds it by name; the golden table is unchanged). Report line for a new clause is `{topic}: {text}`, with no words of its own (planner, 26 Dec 2026). Typed clauses run the name gate before the scans. The whole-run test gives scripted replies to one words position, the rewrite, the new clause and the message, the same in every run. | The plan does not name these. | None to the existing output. |
