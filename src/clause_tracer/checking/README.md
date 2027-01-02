@@ -68,7 +68,7 @@ more zeros are equal; nothing else is. A quote with a digit that is not 0 to 9
 
 Reads the value of a number position from the reply's text:
 `number`, `range_high`, `unit_as_written`, `unlimited` and `reasons`. "none" is
-0 and "unlimited" sets the flag. A range needs `to` or one dash between its ends,
+0 and "unlimited" sets the flag. In `check_value`, a confirmed quote that holds the whole word "unlimited", and no number, sets the flag too, except after "not" (S10B-M1-T3). A range needs `to` or one dash between its ends,
 and it must not run backwards. `reasons` is empty when the value is readable; a
 text with more than one reading gives `VAGUE_WORDING`, and a text with no
 number gives `NO_VALUE`. It uses closed lists only and runs no timer.

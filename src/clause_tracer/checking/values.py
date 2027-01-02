@@ -7,6 +7,7 @@ reads the number, the unit and the start point. The model never decides a
 label.
 """
 
+import re
 from collections.abc import Callable, Mapping
 from typing import Final
 
@@ -37,6 +38,16 @@ from clause_tracer.core import (
 _NOT_COPIED: Final[frozenset[ReasonCode]] = frozenset(
     {ReasonCode.VAGUE_WORDING, ReasonCode.NO_VALUE}
 )
+
+
+# The whole word "unlimited" that does not follow "not" (S10B-M1-T3).
+_UNLIMITED_WORD: Final[re.Pattern[str]] = re.compile(r"(?<!\bnot\s)\bunlimited\b", re.IGNORECASE)
+
+
+def _quote_says_unlimited(quote: str) -> bool:
+    """True when the quote holds the whole word "unlimited", not after "not"."""
+
+    return _UNLIMITED_WORD.search(quote) is not None
 
 
 def _answer(text: str | None) -> Answer | None:
@@ -134,6 +145,10 @@ def check_value(
     )
 
     parsed = parse_value_text(item.raw_value or "")
+    # S10B-M1-T3: a confirmed quote that says "unlimited" counts when the value has no number.
+    quote_unlimited = (
+        evidence is not None and parsed.number is None and _quote_says_unlimited(item.quote)
+    )
     vague = item.vague or ReasonCode.VAGUE_WORDING in parsed.reasons
     reasons = [reason for reason in parsed.reasons if reason not in _NOT_COPIED]
     unit = item.unit_as_written or parsed.unit_as_written
@@ -172,7 +187,7 @@ def check_value(
             amount=parse_amount_text(item.amount_text) if item.amount_text else None,
             total=parse_amount_text(item.total_text) if item.total_text else None,
             reasons=sort_reasons(reasons),
-            unlimited=parsed.unlimited,
+            unlimited=parsed.unlimited or quote_unlimited,
         ),
         retry,
     )

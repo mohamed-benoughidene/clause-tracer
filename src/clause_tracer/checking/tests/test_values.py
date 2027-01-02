@@ -17,6 +17,7 @@ from clause_tracer.core import (
     Glyph,
     HiddenReason,
     HiddenText,
+    Level,
     NumberRule,
     Page,
     PageBox,
@@ -182,6 +183,66 @@ def test_unlimited_sets_the_flag() -> None:
         sentence_spans=spans,
     )
     assert value.unlimited is True
+
+
+def test_unlimited_in_a_quote_with_no_number_sets_the_flag() -> None:
+    # S10B-M1-T3: the whole word "unlimited" in the confirmed quote counts.
+    document, clause, sent, spans = _setup("Liability is unlimited.")
+    value, _ = _check(
+        _item(quote="Liability is unlimited", raw_value=None),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert value.number is None
+    assert value.unlimited is True
+
+
+def test_not_unlimited_in_a_quote_does_not_set_the_flag() -> None:
+    document, clause, sent, spans = _setup("Liability is not unlimited.")
+    value, _ = _check(
+        _item(quote="Liability is not unlimited", raw_value=None),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert value.unlimited is False
+
+
+def test_a_number_in_the_value_wins_over_unlimited_in_the_quote() -> None:
+    text = "Liability is unlimited, or 30 days."
+    document, clause, sent, spans = _setup(text)
+    value, _ = _check(
+        _item(quote="Liability is unlimited, or 30 days", raw_value="30 days"),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert value.number == Decimal(30)
+    assert value.unlimited is False
+
+
+def test_unlimited_in_a_quote_stays_unsure_when_higher_is_better() -> None:
+    # Spec 5 Rule 1: unlimited when higher is better is unclear.
+    document, clause, sent, spans = _setup("Liability is unlimited.")
+    value, _ = _check(
+        _item(quote="Liability is unlimited", raw_value=None),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    rule = NumberRule(
+        unit=Unit.DAYS,
+        direction=Direction.HIGHER_IS_BETTER,
+        preferred_limit=Decimal(30),
+        acceptable_limit=Decimal(15),
+    )
+    verdicts = number_verdicts(rule, value, UnreadableSpans(hidden=(), undecodable=()))
+    assert [verdict.level for verdict in verdicts] == [Level.UNSURE]
 
 
 def test_other_start_point_adds_the_reason() -> None:

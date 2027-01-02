@@ -91,7 +91,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 3 (a position is never dropped silently).
   - **Depends on:** None
 
-- [ ] **S10B-M1-T3: "unlimited" in the quote counts**
+- [x] **S10B-M1-T3: "unlimited" in the quote counts**
   - **Build:** a number position with no number, whose confirmed quote holds the whole word "unlimited", gets `unlimited` true. "Not unlimited" does not.
   - **Files:** `checking/values.py`, its tests, `checking/README.md`.
   - **Tests first:** the two cases above; a number in the value wins; higher is better stays unsure (Spec 5 Rule 1).
