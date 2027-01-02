@@ -56,8 +56,8 @@ _OTHER_EVENT_WORDS = (
     "funds",
 )
 _LEADING_FILLER = frozenset({"from", "after", "following", "of", "on", "the"})
-# Words that a start point may hold when the cited text names the invoice (S10B-M1-T4,
-# owner item 5): the receipt and issue words, and these closed filler words.
+# Words that a start point may hold when the cited text names the invoice (S10B-M1-T4):
+# the receipt and issue words, and these closed filler words.
 _LISTED_WORDS = frozenset(
     {
         "receipt", "received", "receiving", "emailed", "e-mailed", "emailing", "e-mailing",
@@ -116,7 +116,7 @@ def start_point_reasons(
     A receipt, emailing, sending or issue counts as the invoice date only when
     the word "invoice" stands in the start point, or in `cited_text` (the sent
     text of the cited sentences) and the start point holds only listed words
-    (S1, owner item 5). A start point that is not given adds no reason (Spec 5,
+    (S1). A start point that is not given adds no reason (Spec 5,
     rule 5)."""
 
     kind = classify_start_point(start_point_as_written)

@@ -164,7 +164,7 @@ STARTER_TOPIC_7A = "Ownership passes only after full payment"
 
 
 def test_function_words_of_a_topic_do_not_make_a_condition_clear() -> None:
-    # S10B-M1-T5 (owner item 1): "only" and "other" are common words, not topic words.
+    # S10B-M1-T5: "only" and "other" are common words, not topic words.
     terms_7a = position_terms(STARTER_TOPIC_7A, None)
     terms_4 = position_terms(STARTER_TOPIC_4, None)
     assert "only" not in terms_7a

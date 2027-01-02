@@ -663,7 +663,7 @@ def test_a_governing_law_reply_with_its_clause_id_in_brackets_is_confirmed() -> 
 
 
 def test_a_good_item_after_a_wrong_sentence_id_wins_and_leaves_the_retry() -> None:
-    # S10B-M1-T2 (owner item 6): the good value of the same reply wins, with no second call.
+    # S10B-M1-T2: the good value of the same reply wins, with no second call.
     reply = json.dumps(
         {
             "values": [

@@ -91,12 +91,12 @@ listed wordings; any other event word wins first, and the blocked words include
 `sending`) or issue (`issue`, `issued`, `issuing`) word gives
 `RECEIPT_OF_INVOICE`.
 `start_point_reasons(text, *, cited_text: str) -> tuple[ReasonCode, ...]`
-gives `OTHER_START_POINT` for `OTHER`, and for `RECEIPT_OF_INVOICE` when the
-word "invoice" (singular or plural) stands in neither the start point nor
-`cited_text`, the sent text of the cited sentences, and the start point holds
-words of one closed list only (owner item 5: the receipt and issue words, and
-`date`, `day`, `after`, `from`, `of`, `its`, `is`, `when` and similar filler
-words; a trailing `by ...` part is not counted). It gives nothing for the
+gives `OTHER_START_POINT` for `OTHER`. It also gives it for
+`RECEIPT_OF_INVOICE`, unless the start point holds the word "invoice" (singular
+or plural), or `cited_text` (the sent text of the cited sentences) holds it and
+the start point holds only words of one closed list: the receipt and issue
+words, and filler words such as `date`, `day`, `after`, `from`, `its` and
+`when`. A trailing `by ...` part is not counted. It gives nothing for the
 invoice date, for a receipt beside the word "invoice" in the start point, or for
 no start point.
 
@@ -224,8 +224,8 @@ holds no permission word of `templates/condition_words.toml` (whole words, `*`
 for any ending) and holds a word of the position: one of `condition_terms`, or
 a close form from the same file when a term belongs to its group (S10B-M1-T5,
 C4). `position_terms(topic, word_list)` gives the topic words of four letters
-or more, without the `common` function words of the same file (owner item 1:
-"only", "other"), and the `words` of the position's list (`weak_words` do not
+or more, without the `common` function words of the same file (for
+example "only" and "other"), and the `words` of the position's list (`weak_words` do not
 count, and `common` never drops a search word); a
 position of the user's own has only its topic words. `extract_values` builds
 these terms from `word_lists`, and `cli/pipeline.py` passes
@@ -284,7 +284,7 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws
   quote check (S10B-M1-T2): the value keeps no evidence, the one retry asks
   again, and a second failure leaves the value with `quote_not_confirmed`. In
   one reply, a wrong sentence id never replaces a value of the same clause: the
-  item is dropped and counted in `dropped_ids` (owner item 6). A good value of
+  item is dropped and counted in `dropped_ids`. A good value of
   the reply that comes after a wrong one wins, and the clause leaves the retry.
 - One governing-law call runs for each clause of `matches.governing_law`
   (call keys `law`, `law2`, `law3` and so on). A law
@@ -430,6 +430,8 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 
 **The labels are not good enough for the public release yet.** The measured problems and the choices that wait are in [the open problems of stage 10](../../../docs/stage-10-open-problems.md).
 
+- A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.
+- The summary report shows the main quote of a conditional yes, not its condition. The window and the full-contract report show both.
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of

@@ -338,7 +338,7 @@ def test_read_first_keeps_the_unloaded_document_beside_a_firm_label(tmp_path: Pa
 
 
 def test_a_conditional_yes_shows_its_condition_in_the_view(tmp_path: Path) -> None:
-    # S10B-M1-T5 (owner item 2): the condition span joins the position's evidence.
+    # S10B-M1-T5: the condition span joins the position's evidence.
     with _view(tmp_path) as (context, review_id):
         before = _positions(_get(context, review_id))
         yes_no = next(one for one in before if one["type"] == "yes_no" and one["evidence"])

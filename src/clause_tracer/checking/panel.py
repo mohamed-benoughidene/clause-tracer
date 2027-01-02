@@ -313,7 +313,7 @@ _FIRM_LEVELS_OF_A_CONDITION: Final[frozenset[Level]] = frozenset(
 
 
 def _conditional_lead_key(position: Position, level: Level) -> str:
-    """The lead of a firm conditional yes (owner item 3).
+    """The lead of a firm conditional yes.
 
     The acceptable lead says "accepts a no here, so this one is acceptable". That holds
     only when the no level of the rule is acceptable and the label is acceptable.

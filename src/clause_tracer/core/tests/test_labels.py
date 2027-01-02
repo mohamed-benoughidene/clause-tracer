@@ -675,7 +675,7 @@ def _conditional_label(condition: Span | None, **changes: object) -> ToolLabel:
 
 
 def test_a_condition_outside_the_quote_is_added_after_the_quote() -> None:
-    # S10B-M1-T5 (owner item 2): the app always shows the condition.
+    # S10B-M1-T5: the app always shows the condition.
     label = _conditional_label(CONDITION, reasons=(ReasonCode.CONDITION_CLEAR,))
     assert label.level is Level.PREFERRED
     assert len(label.evidence) == 2

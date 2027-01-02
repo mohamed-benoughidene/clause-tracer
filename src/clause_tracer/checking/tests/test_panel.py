@@ -960,7 +960,7 @@ def _firm_conditional_lead(*, yes_level: Level, no_level: Level) -> str:
 
 
 def test_the_acceptable_lead_needs_an_acceptable_no_level() -> None:
-    # S10B-M1-T5 (owner item 3): "accepts a no here" only when the no level is acceptable.
+    # S10B-M1-T5: "accepts a no here" only when the no level is acceptable.
     lead = _firm_conditional_lead(yes_level=Level.ACCEPTABLE, no_level=Level.ACCEPTABLE)
     assert lead.startswith("Yes, but only with a condition.")
 

@@ -242,7 +242,7 @@ def test_missing_tab_lists_searches(page: Page, fake: Any, pages_root: Path) -> 
 def test_a_missing_item_with_no_searches_shows_no_searched_block(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
-    # S10B-M1-T6 (owner item 7): an unconfirmed match has no searches, so no "nothing found" block.
+    # S10B-M1-T6: an unconfirmed match has no searches, so no "nothing found" block.
     view = _view(_ready())
     view["view"]["missing"] = [{"position_id": "3", "topic": "Late payment fee", "searches": []}]
     _open(page, fake, pages_root, view)
@@ -548,7 +548,7 @@ def test_every_dialog_has_space_around_its_text(
 def test_a_conditional_yes_card_shows_its_condition_too(
     page: Page, fake: Any, pages_root: Path
 ) -> None:
-    # S10B-M1-T5 (owner item 2): the card shows the condition after the quote.
+    # S10B-M1-T5: the card shows the condition after the quote.
     review = _ready()
     read_text = review["review"]["derived"]["read"]["text"]
     clause_id = review["review"]["derived"]["split"][0]["id"]

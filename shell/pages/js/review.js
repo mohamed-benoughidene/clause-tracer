@@ -447,7 +447,7 @@
         row.append(newClauseSlot(item));
       }
       list.append(row);
-      // An unconfirmed match has no searches, so it shows no "nothing found" block (owner item 7).
+      // An unconfirmed match has no searches, so it shows no "nothing found" block.
       if ((item.searches || []).length > 0) {
         const searches = make("details", "more");
         const summary = make("summary");
@@ -1075,8 +1075,8 @@
     return row;
   }
 
-  // The condition of a conditional yes is the second quote, in the same clause as the first
-  // (owner item 2). It is shown in the card, whatever the level.
+  // The condition of a conditional yes is the second quote, in the same clause as the first.
+  // It is shown in the card, whatever the level.
   function conditionOf(position) {
     const list = position.evidence || [];
     const reasons = position.reasons || [];

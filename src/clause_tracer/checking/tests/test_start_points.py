@@ -77,7 +77,7 @@ CITED_INVOICE = "Payment is due 30 days after the invoice."
 
 
 def test_a_hyphenated_emailing_counts_beside_the_word_invoice() -> None:
-    # S10B-M1-T4 (owner item 4): "e-mailing" with a hyphen is emailing.
+    # S10B-M1-T4: "e-mailing" with a hyphen is emailing.
     assert start_point_reasons("its e-mailing date", cited_text=CITED_INVOICE) == ()
     assert start_point_reasons("the e-mailed date of the invoice", cited_text="") == ()
     assert start_point_reasons("its e-mailing date", cited_text="") == (
@@ -86,7 +86,7 @@ def test_a_hyphenated_emailing_counts_beside_the_word_invoice() -> None:
 
 
 def test_the_cited_text_helps_only_a_start_point_of_listed_words() -> None:
-    # S10B-M1-T4 (owner item 5): each word of the start point (after a trailing "by ..."
+    # S10B-M1-T4: each word of the start point (after a trailing "by ..."
     # part) must be a receipt or issue word, or one of the closed filler words.
     counts = ["receipt", "its e-mailing date", "receipt by the Client", "when it is received"]
     for start_point in counts:

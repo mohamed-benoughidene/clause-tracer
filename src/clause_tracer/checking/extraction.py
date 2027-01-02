@@ -200,7 +200,7 @@ def _one_position(
                 continue
             cites_only_clause = _cites_only_clause_sentences(item, clause, sentence_spans)
             if not cites_only_clause and clause_id in found:
-                # S10B-M1-T2 (owner item 6): a wrong id never replaces a value of
+                # S10B-M1-T2: a wrong id never replaces a value of
                 # this reply, so the item is dropped and counted.
                 dropped += 1
                 continue
@@ -235,7 +235,7 @@ def _one_position(
             if failed:
                 retry.add(clause_id)
             else:
-                # A good value of this reply settles the clause (owner item 6).
+                # A good value of this reply settles the clause.
                 retry.discard(clause_id)
         return found, retry, dropped
 
