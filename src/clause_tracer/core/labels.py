@@ -39,6 +39,7 @@ from clause_tracer.core.results import (
     ValueVerdict,
 )
 from clause_tracer.core.units import convert_to_unit
+from clause_tracer.core.wording import Span
 
 
 def evidence_reasons(
@@ -456,6 +457,38 @@ def _clear_number_keeps_level(
     return is_number and is_found and is_firm and every_value_clear
 
 
+def _with_conditions(evidence: list[Evidence], values: Sequence[CheckedValue]) -> list[Evidence]:
+    """Add the condition of each conditional yes right after its own quote (S10B-M1-T5).
+
+    The condition is shown on every label, firm or unsure. A condition that lies
+    inside the quote is already shown, so nothing is added for it.
+    """
+
+    shown: list[Evidence] = []
+    for own in evidence:
+        shown.append(own)
+        for value in values:
+            if value.evidence != own or value.condition is None:
+                continue
+            if value.answer is not Answer.CONDITIONAL_YES:
+                continue
+            if _inside(value.condition, own.quote):
+                continue
+            condition = Evidence(
+                clause_id=own.clause_id,
+                sentence_ids=own.sentence_ids,
+                quote=value.condition,
+                placed=own.placed,
+            )
+            if condition not in shown:
+                shown.append(condition)
+    return shown
+
+
+def _inside(inner: Span, outer: Span) -> bool:
+    return outer.start <= inner.start and inner.end <= outer.end
+
+
 def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
     """The label of one position: Rules 3, 4, 7 and 10 (Spec 5)."""
 
@@ -500,6 +533,7 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
             for verdict in verdicts:
                 if verdict.evidence is not None and verdict.evidence not in evidence:
                     evidence.append(verdict.evidence)
+            evidence = _with_conditions(evidence, item.values)
     # Rule 10: an unloaded document in the trail makes the label unsure,
     # except a walk-away Rule 4 step 1 already gave (question 16h).
     found_walk_away = isinstance(match, MatchFound) and level is Level.WALK_AWAY

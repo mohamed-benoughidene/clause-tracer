@@ -529,3 +529,25 @@ def test_every_dialog_has_space_around_its_text(
         return all.filter(dialog => gap(dialog) < 16).map(dialog => dialog.id);
       }""")
     assert tight == []
+
+
+def test_a_conditional_yes_card_shows_its_condition_too(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    # S10B-M1-T5 (owner item 2): the card shows the condition after the quote.
+    review = _ready()
+    read_text = review["review"]["derived"]["read"]["text"]
+    clause_id = review["review"]["derived"]["split"][0]["id"]
+    view = _view(review)
+    position = view["view"]["positions"][0]
+    position["reasons"] = ["conditional_yes"]
+    position["evidence"] = [
+        {"clause_id": clause_id, "start": 0, "end": 10},
+        {"clause_id": clause_id, "start": 20, "end": 30},
+    ]
+    _open(page, fake, pages_root, view)
+
+    page.click('#tab-labels li[data-pid="1"]')
+    quotes = page.locator(".detail-card:visible blockquote")
+    shown = [text.strip() for text in quotes.all_inner_texts()]
+    assert shown == [read_text[0:10].strip(), read_text[20:30].strip()]

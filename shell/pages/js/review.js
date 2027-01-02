@@ -894,6 +894,8 @@
     const card = make("div", "detail-card");
     const first = (position.evidence || [])[0];
     if (first) card.append(evidenceBlock(first, position.level, readText));
+    const condition = conditionOf(position);
+    if (condition) card.append(evidenceBlock(condition, position.level, readText));
     const links = make("div", "row detail-links");
     const show = make("button", "link");
     show.type = "button";
@@ -1068,6 +1070,15 @@
     change.addEventListener("click", () => openChange());
     row.append(looks, change);
     return row;
+  }
+
+  // The condition of a conditional yes is the second quote, in the same clause as the first
+  // (owner item 2). It is shown in the card, whatever the level.
+  function conditionOf(position) {
+    const list = position.evidence || [];
+    const reasons = position.reasons || [];
+    if (!reasons.includes("conditional_yes") || list.length < 2) return null;
+    return list[1].clause_id === list[0].clause_id ? list[1] : null;
   }
 
   function evidenceBlock(evidence, level, readText) {

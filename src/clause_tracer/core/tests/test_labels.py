@@ -651,6 +651,67 @@ def test_an_amount_turned_into_a_percent_stays_unsure_when_a_document_is_not_loa
     assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
 
 
+YES_NO_POSITION = Position(
+    id=PositionId("1"),
+    topic="Paid if cancelled",
+    type=PositionType.YES_NO,
+    rule=PAID_IF_CANCELLED,
+    missing_level=Level.UNSURE,
+    why_note=None,
+)
+CONDITION = Span(start=20, end=40)
+
+
+def _conditional_label(condition: Span | None, **changes: object) -> ToolLabel:
+    values = value(answer=Answer.CONDITIONAL_YES, condition=condition, **changes)
+    return label_position(
+        _input(
+            YES_NO_POSITION,
+            MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+            values=(values,),
+        ),
+        NO_HIDDEN,
+    )
+
+
+def test_a_condition_outside_the_quote_is_added_after_the_quote() -> None:
+    # S10B-M1-T5 (owner item 2): the app always shows the condition.
+    label = _conditional_label(CONDITION, reasons=(ReasonCode.CONDITION_CLEAR,))
+    assert label.level is Level.PREFERRED
+    assert len(label.evidence) == 2
+    own, condition = label.evidence
+    assert own.quote == Span(start=0, end=10)
+    assert condition == Evidence(
+        clause_id=ClauseId("c1"),
+        sentence_ids=(SentenceId("c1.s1"),),
+        quote=CONDITION,
+        placed=True,
+    )
+
+
+def test_a_condition_inside_the_quote_adds_nothing() -> None:
+    label = _conditional_label(Span(start=2, end=8))
+    assert len(label.evidence) == 1
+
+
+def test_an_unsure_conditional_yes_also_shows_its_condition() -> None:
+    label = _conditional_label(CONDITION)
+    assert label.level is Level.UNSURE
+    assert [item.quote for item in label.evidence] == [Span(start=0, end=10), CONDITION]
+
+
+def test_a_value_without_a_condition_adds_no_evidence() -> None:
+    label = label_position(
+        _input(
+            YES_NO_POSITION,
+            MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+            values=(value(answer=Answer.YES),),
+        ),
+        NO_HIDDEN,
+    )
+    assert len(label.evidence) == 1
+
+
 def test_rule_10_makes_a_missing_walk_away_unsure() -> None:
     # A Missing label whose missing level is walk-away becomes unsure (16h).
     label = label_position(

@@ -23,6 +23,7 @@ from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.cli.tests.steps_for_tests import make_row
 from clause_tracer.cli.tests.test_rerun import _ready_review
 from clause_tracer.core import (
+    Answer,
     Clause,
     ClauseId,
     DerivedRecord,
@@ -334,6 +335,42 @@ def test_read_first_keeps_the_unloaded_document_beside_a_firm_label(tmp_path: Pa
     levels = {one["level"] for one in _positions(view)}
     assert read_first["unloaded_documents"] == ["Master Agreement"]
     assert levels & {"preferred", "acceptable"}
+
+
+def test_a_conditional_yes_shows_its_condition_in_the_view(tmp_path: Path) -> None:
+    # S10B-M1-T5 (owner item 2): the condition span joins the position's evidence.
+    with _view(tmp_path) as (context, review_id):
+        before = _positions(_get(context, review_id))
+        yes_no = next(one for one in before if one["type"] == "yes_no" and one["evidence"])
+        extract = context.engine.store.load_latest_derived(review_id, "extract")
+        assert extract is not None
+        outcome = decode(extract.output, ExtractionOutcome, part="derived")
+        target = next(
+            value
+            for value in outcome.values
+            if str(value.position_id) == yes_no["position_id"] and value.evidence is not None
+        )
+        assert target.evidence is not None
+        quote_end = target.evidence.quote.end
+        condition = Span(start=quote_end, end=quote_end + 5)
+        changed = tuple(
+            dataclasses.replace(value, answer=Answer.CONDITIONAL_YES, condition=condition)
+            if value is target
+            else value
+            for value in outcome.values
+        )
+        _save(context, review_id, "extract", dataclasses.replace(outcome, values=changed))
+        after = _positions(_get(context, review_id))
+
+    shown = next(one for one in after if one["position_id"] == yes_no["position_id"])
+    spans = [
+        (item["start"], item["end"]) for item in cast("list[dict[str, object]]", shown["evidence"])
+    ]
+    assert (condition.start, condition.end) in spans
+    assert (
+        len(cast("list[object]", shown["evidence"]))
+        == len(cast("list[object]", yes_no["evidence"])) + 1
+    )
 
 
 def test_view_of_a_running_review_is_not_ready_to_check(tmp_path: Path) -> None:
