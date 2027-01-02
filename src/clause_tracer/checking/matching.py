@@ -23,6 +23,7 @@ from clause_tracer.checking.replies import (
     PairReply,
     PositionPassReply,
     bare_id,
+    clause_id_with_part,
 )
 from clause_tracer.checking.reply_parser import ReplyProblem, ReplyRefused, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
@@ -194,14 +195,14 @@ def _position_pass(
         )
 
     def check(reply: PositionPassReply) -> str | None:
-        ids = [bare_id(item, known_clauses) for item in reply.clause_ids]
+        ids = [clause_id_with_part(item, known_clauses) for item in reply.clause_ids]
         every_id_dropped = bool(ids) and not _known(ids, known_clauses)[0]
         return ReplyProblem.WRONG_SHAPE.value if every_id_dropped else None
 
     value, failed = _ask(ai, cancel, model=PositionPassReply, build=build, check=check)
     if value is None:
         return None, 0, failed
-    ids = [bare_id(item, known_clauses) for item in value.clause_ids]
+    ids = list(dict.fromkeys(clause_id_with_part(item, known_clauses) for item in value.clause_ids))
     kept, dropped = _known(ids, known_clauses)
     return tuple(ClauseId(item) for item in kept), dropped, None
 
@@ -245,7 +246,8 @@ def _clause_pass(
 
     def check(reply: ClausePassReply) -> str | None:
         every_item_dropped = bool(reply.clauses) and all(
-            bare_id(item.clause_id, known_clauses) not in known_clauses for item in reply.clauses
+            clause_id_with_part(item.clause_id, known_clauses) not in known_clauses
+            for item in reply.clauses
         )
         return ReplyProblem.WRONG_SHAPE.value if every_item_dropped else None
 
@@ -255,7 +257,7 @@ def _clause_pass(
     items: list[tuple[ClauseId, tuple[PositionId, ...], bool]] = []
     dropped = 0
     for item in value.clauses:
-        clause_id = bare_id(item.clause_id, known_clauses)
+        clause_id = clause_id_with_part(item.clause_id, known_clauses)
         if clause_id not in known_clauses:
             dropped += 1
             continue

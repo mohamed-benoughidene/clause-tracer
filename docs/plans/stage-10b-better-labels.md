@@ -207,7 +207,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 The owner agreed to these two corrections on 2 Jan 2027, after the result of S10B-M3-T2. They change no gate and no result of that run.
 
-- [ ] **S10B-M4-T1: clause names in another form**
+- [x] **S10B-M4-T1: clause names in another form**
   - **Build:** two readings more in `checking/replies.py`, both used only when the text is not a known id.
     1. `bare_id`: the text starts with a known id in square brackets, and more text follows, as in `[2] 2` or `[6.2(a)] (a)`. The prompt writes the head of a clause in this form. The id in the brackets counts, and the rest is ignored.
     2. A new function `clause_id_with_part(item: str, known: Container[str]) -> str`, for the matching and for `cli/set_score.py` only. It first does what `bare_id` does. Then a known clause id with one or more lettered parts after it, as in `9a`, `10a iii`, `10a.iii` or `9(a)(iii)`, is read as the longest known clause id at its start. A part is one letter or a roman numeral, in any case, with or without round brackets, after nothing, a space or a full stop. A part is never a digit: `9.1` is not read as `9`.

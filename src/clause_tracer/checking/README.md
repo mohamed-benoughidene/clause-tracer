@@ -183,6 +183,13 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
   match, extract, judge, clause-type and governing-law steps all do this. The
   match step does the same for a position id. A sentence id in brackets is
   still unknown; the prompts write sentence ids with no brackets.
+- A clause id in brackets with more text after it, as in `[2] 2`, is read as
+  `2` when `2` is a clause (`bare_id`). A clause id with lettered parts after
+  it, as in `9a`, `10a iii`, `10a.iii` or `9(a)(iii)`, is read as the longest
+  known clause at its start (`clause_id_with_part`). The match step and
+  `cli/set_score.py` use this for clause ids only. The extract and judge steps
+  do not: two parts of one clause would become one id there. A part is never a
+  digit, so `9.1` stays unknown.
 
 `result` is one of these cases:
 

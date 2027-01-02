@@ -10,7 +10,12 @@ can use it without a store.
 from dataclasses import dataclass
 from fractions import Fraction
 
-from clause_tracer.checking.replies import ClausePassReply, PositionPassReply, bare_id
+from clause_tracer.checking.replies import (
+    ClausePassReply,
+    PositionPassReply,
+    bare_id,
+    clause_id_with_part,
+)
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.cli.answer_keys import (
     AnswerKey,
@@ -203,7 +208,7 @@ def _pass_ids(
                 continue
             where = PositionId(call.call_key)
             for item in parsed.value.clause_ids:
-                clause_id = bare_id(item, known_clauses)
+                clause_id = clause_id_with_part(item, known_clauses)
                 if clause_id in known_clauses:
                     by_position.setdefault(where, set()).add(ClauseId(clause_id))
         elif call.step == "match_clause":
@@ -211,7 +216,7 @@ def _pass_ids(
             if not isinstance(clause_reply, ReplyParsed):
                 continue
             for clause_item in clause_reply.value.clauses:
-                clause_id = bare_id(clause_item.clause_id, known_clauses)
+                clause_id = clause_id_with_part(clause_item.clause_id, known_clauses)
                 if clause_id not in known_clauses:
                     continue
                 for one in clause_item.position_ids:
