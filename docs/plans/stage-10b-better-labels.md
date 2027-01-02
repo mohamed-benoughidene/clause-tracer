@@ -181,7 +181,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 ### M3: one paid run
 
-- [ ] **S10B-M3-T1: the owner says go (Owner)**
+- [x] **S10B-M3-T1: the owner says go (Owner)**
   - **Build:** the owner's yes to one run of the ten contracts. Expected cost $0.23 to $0.35, hard cap $0.50. The new instructions are longer, so the planner first counts the added input.
   - **Files:** None.
   - **Tests first:** None.
@@ -189,7 +189,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** testing strategy section 7.5.
   - **Depends on:** S10B-M2-T4
 
-- [ ] **S10B-M3-T2: the run and its result**
+- [x] **S10B-M3-T2: the run and its result**
   - **Build:** the owner starts the run. The planner scores it, and traces each label that is wrong. The result is a pass only when all of these are true:
     1. 16 of 16 planted walk-aways are walk-away.
     2. No other walk-away is shown as acceptable or preferred.
@@ -311,4 +311,5 @@ None yet.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 2 Jan 2027 | S10B-M3-T2 | The planner started the run, not the owner | The owner gave the yes in advance and asked not to be asked again | No |
+| 2 Jan 2027 | S10B-M3-T2 | The run has two parts. The first stopped at its first AI call, because OpenRouter refused the saved key. The second carried on with a limit of $0.49 | The owner saved a new key | No |

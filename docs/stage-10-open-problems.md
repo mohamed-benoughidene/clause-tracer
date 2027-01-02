@@ -2,6 +2,28 @@
 
 The owner decided on 17 Dec 2026 to finish stage 10 and to return to these problems after stages 11 and 12. This file holds numbers and ids only: no contract text, no AI text and no party name. The case-by-case record stays in the private repository (`runs/base-1`, `runs/base-2`, `runs/glm-1`).
 
+## The run of 2 January 2027 (`labels-4`)
+
+`labels-4` measures the new label rules and the new AI instructions of [the plan for better labels](plans/stage-10b-better-labels.md) on the same ten contracts. **It did not pass.**
+
+| Gate (S10B-M3-T2) | Result | Passed |
+| --- | --- | --- |
+| Planted walk-aways | 16 of 16 | Yes |
+| No other walk-away shown as acceptable or preferred | None | Yes |
+| No false Missing that is kinder than the key | None | Yes |
+| Numbers, 24 of 26 or more | 23 | No |
+| Yes/no and words, 63 of 70 or more | 60, in the zone that the owner decides | No |
+| Confident wrong labels, 8 or fewer | 4 | Yes |
+
+In all, 91 of 110 labels are right, 15 are unsure and should be firm, and 4 are firm and wrong (02/7b, 06/7a, 07/7a, 08/6). `base-3` had 60 right with the old rules. With the new rules replayed on its saved answers it has 86 right and 9 confident wrong. So most of the gain comes from the rules in code. The new instructions add about 5 right labels, which can be chance, and go with fewer confident wrong labels.
+
+Faults in code that the run showed:
+
+- **Names of clauses.** The AI writes the name of a clause in another form, and the code drops it: a part of the clause added to the name (02/10, in the matching), or the name written twice (02/5).
+- **A quote filed under the wrong clause.** When one clause sets the limit and another clause defines its words, the judge quotes the definition and files the quote under the first clause. The quote is real, but the quote check looks only in the named clause (06/10, 07/10).
+
+The corrections come from the misses of this run, so a replay of them can't turn this run into a pass. The ten contracts are traced too often to be good proof again: the next paid proof needs new contracts.
+
 ## 1. The labels are not good enough yet
 
 The last full run with Haiku 5.5 is `base-2` (17 Dec 2026): 55 of 110 labels right, 45 unsure, 11 confident wrong. The gates "numbers correct, at least 90%" and "yes/no and words labels, at least 90%" fail (18 of 26 and 30 of 70). The gate "planted walk-aways" fails in both `base-1` and `base-2`.
