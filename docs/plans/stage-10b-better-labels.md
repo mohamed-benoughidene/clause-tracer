@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | Stage | 10, second part: the [open label problems](../stage-10-open-problems.md), `core`, `checking` and `cli` |
-| Status | Draft |
+| Status | In progress |
 | Branch | One for each milestone: `feat/labels-m1-code-rules`, `feat/labels-m2-instructions`, `docs/labels-m3-close` |
-| Accepted on | Not yet |
+| Accepted on | 2 Jan 2027, by the owner |
 | Stage outline | [System design section 15.10](../system-design.md) |
 
 This plan holds numbers, ids and invented examples only: no text of a test contract, no AI text and no party name.
