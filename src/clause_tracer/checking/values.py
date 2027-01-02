@@ -48,7 +48,7 @@ _NOT_COPIED: Final[frozenset[ReasonCode]] = frozenset(
 _UNLIMITED_WORD: Final[re.Pattern[str]] = re.compile(r"(?<!\bnot\s)\bunlimited\b", re.IGNORECASE)
 
 _TOPIC_WORD: Final[re.Pattern[str]] = re.compile(r"[A-Za-z]{4,}")
-_CONDITION_WORDS_PATH: Final[Path] = Path(__file__).parent / "templates" / "condition_words.toml"
+CONDITION_WORDS_PATH: Final[Path] = Path(__file__).parent / "templates" / "condition_words.toml"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -69,7 +69,7 @@ def _load_condition_words(path: Path) -> _ConditionWords:
     )
 
 
-_CONDITION_WORDS: Final[_ConditionWords] = _load_condition_words(_CONDITION_WORDS_PATH)
+_CONDITION_WORDS: Final[_ConditionWords] = _load_condition_words(CONDITION_WORDS_PATH)
 
 
 def position_terms(topic: str, word_list: WordList | None) -> tuple[str, ...]:

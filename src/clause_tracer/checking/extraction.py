@@ -393,6 +393,7 @@ def extract_values(
     find_places: Callable[[str], Sequence[Span]],
     hide_names: Callable[[str], str],
     word_lists: Mapping[PositionId, WordList],
+    help_texts: Mapping[PositionId, str],
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -405,7 +406,8 @@ def extract_values(
              maps a placeholder span to the original file; the original
              document; the governing-law place finder; the known-name
              callable; the word list of each position, for the condition
-             check (S10B-M1-T5); the AI client; the call settings; the cancel
+             check (S10B-M1-T5); the help text of each starter position
+             (S10B-M2-T1); the AI client; the call settings; the cancel
              check.
     Output:  ExtractionOutcome: the checked values, the positions whose call
              failed twice, the count of unknown ids dropped, the confirmed

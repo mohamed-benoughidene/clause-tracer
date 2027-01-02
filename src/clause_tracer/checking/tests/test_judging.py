@@ -163,6 +163,7 @@ def _run(
         settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
         cancel=NO_CANCEL,
         side=side,
+        help_texts={},
     )
     return outcome, client, clause
 

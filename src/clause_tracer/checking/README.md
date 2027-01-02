@@ -259,12 +259,13 @@ it. Effects: none.
 
 ### `extract_values`
 
-`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], ai, settings, cancel) -> ExtractionOutcome`
+`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], help_texts: Mapping[PositionId, str], ai, settings, cancel) -> ExtractionOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the place finder; the known-name
-callable; the AI client; the call settings; the cancel check.
+callable; the word list of each position; the help text of each starter
+position (S10B-M2-T1); the AI client; the call settings; the cancel check.
 
 Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws, unconfirmed_law_clauses)`.
 
@@ -301,12 +302,13 @@ calls through `ai`.
 
 ### `judge_positions`
 
-`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, side, ai, settings, cancel) -> JudgeOutcome`
+`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, side, help_texts: Mapping[PositionId, str], ai, settings, cancel) -> JudgeOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the known-name callable; the side
-word of the playbook; the AI client; the call settings; the cancel check.
+word of the playbook; the help text of each starter position (S10B-M2-T1);
+the AI client; the call settings; the cancel check.
 
 Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
 

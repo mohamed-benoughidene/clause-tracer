@@ -251,6 +251,7 @@ def judge_positions(
     document: Document,
     hide_names: Callable[[str], str],
     side: str,
+    help_texts: Mapping[PositionId, str],
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -262,7 +263,8 @@ def judge_positions(
              the span of every sentence in its coordinates; the callable that
              maps a placeholder span to the original file; the original
              document; the known-name callable; the side word of the playbook;
-             the AI client; the call settings; the cancel check.
+             the help text of each starter position (S10B-M2-T1); the AI
+             client; the call settings; the cancel check.
     Output:  JudgeOutcome: the judged levels, the positions whose call failed
              twice, and the count of unknown ids and bad level words dropped.
     Raises:  ReviewCancelled when cancel() is true before a call.

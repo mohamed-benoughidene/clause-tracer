@@ -147,7 +147,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 ### M2: the instructions and the help texts
 
-- [ ] **S10B-M2-T1: the help texts reach the steps**
+- [x] **S10B-M2-T1: the help texts reach the steps**
   - **Build:** `cli/starters/starter_help.toml` with a table `[help]`, keyed by position id, with the exact words of sheet A. `starter_help(playbook) -> dict[PositionId, str]` in `cli/pipeline.py` returns a text only when the id, the topic and the rule equal those of the starter position. `extract_values` and `judge_positions` get `help_texts: Mapping[PositionId, str]`. Nothing is stored in a playbook, and an imported playbook can't carry a help text.
   - **Files:** `cli/starters/starter_help.toml`, `cli/pipeline.py`, `checking/extraction.py`, `checking/judging.py`, tests, READMEs.
   - **Tests first:** an unchanged copy of the starter gets the texts; a position with a changed topic, limit or level sentence gets none, and the others keep theirs; position 6 gets none.
