@@ -20,6 +20,7 @@ from clause_tracer.checking.replies import (
     VagueTextReply,
     WordsTextReply,
     bare_id,
+    clause_id_with_part,
 )
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.schema import build_schema
@@ -115,3 +116,51 @@ def test_each_prompt_has_the_placeholder_rule_and_retry_slots() -> None:
 )
 def test_an_id_loses_only_the_brackets_of_the_prompt(item: str, expected: str) -> None:
     assert bare_id(item, frozenset({"7.1", "(1)"})) == expected
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        ("[2] 2", "2"),
+        ("[6.2(a)] (a)", "6.2(a)"),
+        ("[7.1] more text", "[7.1] more text"),
+        ("[99] 2", "[99] 2"),
+        ("[2] ", "[2] "),
+        ("[2", "[2"),
+    ],
+)
+def test_a_bracketed_id_with_text_after_it_is_read_as_the_id(item: str, expected: str) -> None:
+    assert bare_id(item, frozenset({"2", "6.2(a)", "7.1"})) == expected
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        ("9a", "9"),
+        ("10a iii", "10a"),
+        ("10a.iii", "10a"),
+        ("9(a)(iii)", "9"),
+        ("9(A)", "9"),
+        ("7a", "7a"),
+        ("9.1", "9.1"),
+        ("9x1", "9x1"),
+        ("19a", "19a"),
+        ("[99] 2", "[99] 2"),
+        ("[7a] 2", "[7a] 2"),
+    ],
+)
+def test_a_clause_id_with_lettered_parts_is_read_as_the_longest_known_id(
+    item: str, expected: str
+) -> None:
+    known = frozenset({"7a", "9", "10", "10a", "19.5"})
+    assert clause_id_with_part(item, known) == expected
+
+
+def test_a_part_is_never_a_digit_so_9_1_stays_unknown() -> None:
+    assert clause_id_with_part("9.1", frozenset({"9"})) == "9.1"
+    assert clause_id_with_part("19a", frozenset({"9"})) == "19a"
+
+
+def test_a_position_id_is_never_shortened_by_a_part() -> None:
+    assert bare_id("7a", frozenset({"7"})) == "7a"
+    assert clause_id_with_part("7a", frozenset({"7"})) == "7"

@@ -185,3 +185,14 @@ def test_a_note_is_code_text() -> None:
     ]
     assert len(notes) == 2
     assert all(part.written_by is WrittenBy.CODE for part in notes)
+
+
+def test_a_clause_that_holds_the_quote_gets_no_not_judged_note() -> None:
+    notes = _notes((C1, C2), (C1, C2), {C1: PLAIN, C2: PLAIN})
+    assert notes == []
+
+
+def test_a_clause_with_the_quote_keeps_its_exception_note() -> None:
+    alone = _notes((C2,), (C2,), {C2: WITH_EXCEPTION})
+    assert len(alone) == 1
+    assert _notes((C1, C2), (C1, C2), {C1: PLAIN, C2: WITH_EXCEPTION}) == alone

@@ -36,6 +36,8 @@ from clause_tracer.core import (
     PositionType,
     PrivacyMode,
     ReasonCode,
+    Sentence,
+    SentenceId,
     Span,
     Unit,
     UnreadableSpans,
@@ -326,3 +328,133 @@ def test_a_clause_id_in_brackets_is_read() -> None:
     assert [item.clause_id for item in outcome.judged] == [ClauseId("c1")]
     assert outcome.dropped_ids == 0
     assert len(client.requests) == 1
+
+
+TWO_CLAUSE_TEXTS: tuple[str, ...] = ("Alice pays within 30 days.", "Bob pays within 15 days.")
+
+
+def _clauses_of(texts: Sequence[str]) -> tuple[tuple[Clause, ...], str]:
+    """One clause for each text, c1, c2 and so on, each with one sentence c1.s1 and so on."""
+
+    text = " ".join(texts)
+    clauses: list[Clause] = []
+    start = 0
+    for index, piece in enumerate(texts, start=1):
+        span = Span(start=start, end=start + len(piece))
+        clauses.append(
+            Clause(
+                id=ClauseId(f"c{index}"),
+                number=str(index),
+                heading=None,
+                level=1,
+                parent_id=None,
+                span=span,
+                numbering_source="test",
+                sentences=(Sentence(id=SentenceId(f"c{index}.s1"), span=span),),
+            )
+        )
+        start = span.end + 1
+    return tuple(clauses), text
+
+
+def _run_clauses(
+    replies: Mapping[str, Sequence[ScriptedReply]],
+    texts: Sequence[str],
+) -> tuple[JudgeOutcome, ScriptedAi]:
+    clauses, text = _clauses_of(texts)
+    document, _ = one_clause_document(text)
+    position = _words_position()
+    client = ScriptedAi(replies)
+    outcome = judge_positions(
+        positions=(position,),
+        matches=_matches(*(str(clause.id) for clause in clauses), position_id=position.id),
+        clause_texts=tuple(
+            ClauseText(
+                clause_id=clause.id,
+                number=clause.number or "",
+                heading="",
+                text=text[clause.span.start : clause.span.end],
+            )
+            for clause in clauses
+        ),
+        clause_records=clauses,
+        sent=_identity_sent(text),
+        sentence_spans={clause.sentences[0].id: clause.span for clause in clauses},
+        map_to_original=lambda span: span,
+        document=document,
+        hide_names=lambda value: value,
+        ai=client,
+        settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
+        cancel=NO_CANCEL,
+        side="buyer",
+        help_texts={},
+    )
+    return outcome, client
+
+
+def _quote_in_other_clause_reply(sentence_ids: Sequence[str], quote: str = "within 15 days") -> str:
+    return _reply(clause_id="c1", sentence_ids=sentence_ids, quote=quote, level="acceptable")
+
+
+def test_a_quote_in_another_listed_clause_counts_for_the_named_clause() -> None:
+    outcome, client = _run_clauses(
+        {"judge": [_quote_in_other_clause_reply(("c1.s1", "c2.s1"))]},
+        TWO_CLAUSE_TEXTS,
+    )
+    assert outcome.failed_positions == ()
+    assert len(outcome.judged) == 1
+    judged = outcome.judged[0]
+    assert judged.clause_id == ClauseId("c1")
+    assert judged.level is Level.ACCEPTABLE
+    assert judged.evidence is not None
+    assert judged.evidence.clause_id == ClauseId("c2")
+    assert judged.evidence.sentence_ids == (SentenceId("c2.s1"),)
+    text = " ".join(TWO_CLAUSE_TEXTS)
+    assert text[judged.evidence.quote.start : judged.evidence.quote.end] == "within 15 days"
+    assert len(client.requests) == 1
+
+
+def test_a_quote_needs_a_sentence_of_the_named_clause() -> None:
+    outcome, client = _run_clauses(
+        {
+            "judge": [
+                _quote_in_other_clause_reply(("c2.s1",)),
+                _quote_in_other_clause_reply(("c2.s1",)),
+            ]
+        },
+        TWO_CLAUSE_TEXTS,
+    )
+    assert len(outcome.judged) == 1
+    assert outcome.judged[0].evidence is None
+    assert len(client.requests) == 2
+
+
+def test_a_quote_needs_exactly_one_other_clause() -> None:
+    texts = (*TWO_CLAUSE_TEXTS, "Late fees apply.")
+    outcome, client = _run_clauses(
+        {
+            "judge": [
+                _quote_in_other_clause_reply(("c1.s1", "c2.s1", "c3.s1")),
+                _quote_in_other_clause_reply(("c1.s1", "c2.s1", "c3.s1")),
+            ]
+        },
+        texts,
+    )
+    assert len(outcome.judged) == 1
+    assert outcome.judged[0].evidence is None
+    assert len(client.requests) == 2
+
+
+def test_a_quote_must_be_confirmed_inside_the_other_clause() -> None:
+    outcome, client = _run_clauses(
+        {
+            "judge": [
+                _quote_in_other_clause_reply(("c1.s1", "c2.s1"), quote="within 45 days"),
+                _quote_in_other_clause_reply(("c1.s1", "c2.s1"), quote="within 45 days"),
+            ]
+        },
+        TWO_CLAUSE_TEXTS,
+    )
+    assert len(outcome.judged) == 1
+    assert outcome.judged[0].evidence is None
+    assert len(client.requests) == 2

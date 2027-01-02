@@ -14,6 +14,7 @@ from clause_tracer.cli.pipeline import (
     AI_STEP_NAMES,
     NoDetector,
     _clause_texts,
+    _clauses_that_set,
     draft_steps,
     sent_steps,
 )
@@ -34,8 +35,10 @@ from clause_tracer.core import (
     ClauseFixKind,
     ClauseId,
     Document,
+    Evidence,
     FileKind,
     InMemoryReviewStore,
+    JudgedLevel,
     Level,
     LinkMap,
     PiiSuggestion,
@@ -49,6 +52,7 @@ from clause_tracer.core import (
     RecordId,
     ReviewCancelled,
     ReviewId,
+    SentenceId,
     SentTextRecord,
     SourceFile,
     Span,
@@ -446,3 +450,33 @@ def test_ai_step_names_are_the_steps_with_a_call() -> None:
 
     with_call = frozenset(step.name for step in steps if step.prompt_hash is not None)
     assert with_call == AI_STEP_NAMES
+
+
+def test_a_clause_that_holds_the_quote_counts_as_a_clause_that_set_the_level() -> None:
+    quote = Evidence(
+        clause_id=ClauseId("c2"),
+        sentence_ids=(SentenceId("c2.s1"),),
+        quote=Span(start=0, end=4),
+        placed=True,
+    )
+    own = Evidence(
+        clause_id=ClauseId("c1"),
+        sentence_ids=(SentenceId("c1.s1"),),
+        quote=Span(start=0, end=4),
+        placed=True,
+    )
+    levels = (
+        JudgedLevel(
+            position_id=PositionId("1"),
+            clause_id=ClauseId("c1"),
+            evidence=quote,
+            level=Level.ACCEPTABLE,
+        ),
+        JudgedLevel(
+            position_id=PositionId("1"),
+            clause_id=ClauseId("c1"),
+            evidence=own,
+            level=Level.ACCEPTABLE,
+        ),
+    )
+    assert _clauses_that_set(levels) == (ClauseId("c1"), ClauseId("c2"))

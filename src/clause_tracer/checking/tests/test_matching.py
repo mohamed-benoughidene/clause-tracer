@@ -536,3 +536,27 @@ def test_match_prompts_are_the_new_versions() -> None:
         ("match_pair", 3),
         ("match_pair", 4),
     ]
+
+
+def test_two_lettered_parts_of_one_clause_give_the_clause_once() -> None:
+    clauses = (
+        ClauseText(
+            clause_id=ClauseId("9"), number="9", heading="", text="Invoices are paid in 30 days."
+        ),
+    )
+    outcome, _ = _run(
+        {
+            "match_position": ['{"clause_ids": ["9a", "9b"]}'],
+            "match_clause": [
+                '{"clauses": [{"clause_id": "9a", "position_ids": ["1"], '
+                '"names_governing_law": false}, {"clause_id": "9b", "position_ids": ["1"], '
+                '"names_governing_law": false}]}'
+            ],
+        },
+        positions=(_words_position(),),
+        clauses=clauses,
+    )
+    result = _result(outcome)
+    assert isinstance(result, MatchFound)
+    assert result.clause_ids == (ClauseId("9"),)
+    assert outcome.dropped_ids == 0

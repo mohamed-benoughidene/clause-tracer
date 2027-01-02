@@ -181,7 +181,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 ### M3: one paid run
 
-- [ ] **S10B-M3-T1: the owner says go (Owner)**
+- [x] **S10B-M3-T1: the owner says go (Owner)**
   - **Build:** the owner's yes to one run of the ten contracts. Expected cost $0.23 to $0.35, hard cap $0.50. The new instructions are longer, so the planner first counts the added input.
   - **Files:** None.
   - **Tests first:** None.
@@ -189,7 +189,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** testing strategy section 7.5.
   - **Depends on:** S10B-M2-T4
 
-- [ ] **S10B-M3-T2: the run and its result**
+- [x] **S10B-M3-T2: the run and its result**
   - **Build:** the owner starts the run. The planner scores it, and traces each label that is wrong. The result is a pass only when all of these are true:
     1. 16 of 16 planted walk-aways are walk-away.
     2. No other walk-away is shown as acceptable or preferred.
@@ -203,13 +203,49 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** testing strategy section 7.
   - **Depends on:** S10B-M3-T1
 
+### Milestone 4: two faults that the paid run showed
+
+The owner agreed to these two corrections on 2 Jan 2027, after the result of S10B-M3-T2. They change no gate and no result of that run.
+
+- [x] **S10B-M4-T1: clause names in another form**
+  - **Build:** two readings more in `checking/replies.py`, both used only when the text is not a known id.
+    1. `bare_id`: the text starts with a known id in square brackets, and more text follows, as in `[2] 2` or `[6.2(a)] (a)`. The prompt writes the head of a clause in this form. The id in the brackets counts, but only when the rest repeats it or its last part: `[2] (a)` stays unknown.
+    2. A new function `clause_id_with_part(item: str, known: Container[str]) -> str`, for the matching and for `cli/set_score.py` only. It first does what `bare_id` does. Then a known clause id with one or more lettered parts after it, as in `9a`, `10a iii`, `10a.iii` or `9(a)(iii)`, is read as the longest known clause id at its start. A part is one letter or a roman numeral, in any case, with or without round brackets, after nothing, a space or a full stop. A part is never a digit, and never a word: `9.1` and `9 and` are not read as `9`. The clause id before the parts holds a digit, so `Annex` is not read as `A`.
+  - **Not in the extract and judge steps (2):** two parts of one clause would become one id there, and the later value would replace the earlier one without a trace.
+  - **Two names that become the same id** count once in a match, in their first place.
+  - **Files:** `checking/replies.py`, `checking/matching.py`, `cli/set_score.py`, tests, `checking/README.md`.
+  - **Tests first:** each form above; a known id is never changed (`7a` stays `7a` when it is a clause); `9.1`, `9x1`, `19a` with only `9` known, and `[99] 2` stay unknown; a position id is never shortened (`7a` with only `7` known stays unknown in `position_ids`); a match reply with `9a` and `9b` gives clause 9 once.
+  - **Rules:** Spec 5 Rule 3, Constitution T2.
+  - **Depends on:** S10B-M3-T2
+
+- [x] **S10B-M4-T2: a judge's quote that stands in another listed clause**
+  - **Build:** in `checking/judging.py`, when the quote of an item is not confirmed in the clause it names, code looks once more. The level counts only when all of these are true:
+    1. The item cites at least one sentence of the clause it names.
+    2. The item cites at least one sentence of exactly one other clause of the same request.
+    3. The quote is confirmed, by the same quote check, inside the cited sentences of that other clause.
+  - **What is kept:** `JudgedLevel.clause_id` stays the named clause, which sets the level. `JudgedLevel.evidence` carries the id, the sentences and the span of the clause where the quote stands, so the app shows and links the real place. No retry is asked for such an item.
+  - **The notes:** the clause that holds the quote counts as a clause that set the label. `cli/pipeline.py` gives `build_panel` both ids, each one time.
+  - **Documents that are not loaded:** `cli/labelling.py` looks in both clauses, the one that sets the level and the one that holds the quote. Otherwise a label could be firm although its own clause refers to a document that is not loaded.
+  - **The extract step does not change:** there a sentence of another clause stays a failed quote check (S10B-M1-T2).
+  - **Before the build:** the builder lists each place that reads `JudgedLevel.evidence` or an `Evidence.clause_id` and expects the two ids to be equal. If one needs a change outside the files below, the builder stops and asks.
+  - **Files:** `checking/judging.py`, `cli/pipeline.py`, `cli/labelling.py`, tests, `checking/README.md`, `docs/spec.md` (Spec 6.1 step 9).
+  - **Tests first:** the three conditions, one failing test for each; the evidence names the other clause and its text equals the quote; no second AI call; a quote that stands nowhere still fails and still asks once more; the clause with the quote gets no "didn't set this label" note, and its exception words still give their note.
+  - **Rules:** Spec 5 Rules 3 and 9, Spec 8.4, ADR 0012.
+  - **Depends on:** S10B-M4-T1
+
+- [x] **S10B-M4-T3: proof on the saved answers**
+  - **Build:** none. The planner replays `base-2`, `base-3` and `labels-4`. The corrections stay only when no replay has a new confident wrong label, a walk-away that becomes softer, or a right label that is lost.
+  - **Files:** `docs/stage-10-open-problems.md`, with numbers and ids only.
+  - **Limit:** 02/10 can't be replayed, because the run saved no judge answer for it. The result of `labels-4` stays "did not pass".
+  - **Depends on:** S10B-M4-T2
+
 - [ ] **S10B-M3-T3: close the plan**
   - **Build:** the README of this folder, part 15.10 of the system design, the status lines and part 9 of this plan.
   - **Files:** `docs/plans/README.md`, `docs/system-design.md`, `AGENTS.md`, `README.md`, this plan.
   - **Tests first:** None.
   - **Done when:** every box of part 7 is ticked.
   - **Rules:** the README of this folder, "When the stage is done".
-  - **Depends on:** S10B-M3-T2
+  - **Depends on:** S10B-M4-T3
 
 ## 6. Open questions
 
@@ -301,7 +337,7 @@ For the extract step only:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| None | | |
+| 2 Jan 2027 | Milestone 4 added | The owner agreed to correct the two faults in code that the paid run showed |
 
 ## 9. Notes for the next stage
 
@@ -311,4 +347,6 @@ None yet.
 
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
-| None | | | | |
+| 2 Jan 2027 | S10B-M3-T2 | The planner started the run, not the owner | The owner gave the yes in advance and asked not to be asked again | No |
+| 2 Jan 2027 | S10B-M4-T3 | One right label of `labels-4` (02/8) is not proven to stay right. The replay is counted as passed | The new code asks a question that the saved run never asked. The answer "no" keeps the label, and no answer can be checked for "yes" | No |
+| 2 Jan 2027 | S10B-M3-T2 | The run has two parts. The first stopped at its first AI call, because OpenRouter refused the saved key. The second carried on with a limit of $0.49 | The owner saved a new key | No |

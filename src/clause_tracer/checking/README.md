@@ -183,6 +183,14 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
   match, extract, judge, clause-type and governing-law steps all do this. The
   match step does the same for a position id. A sentence id in brackets is
   still unknown; the prompts write sentence ids with no brackets.
+- A clause id in brackets with the same id or its last part after it, as in
+  `[2] 2` or `[6.2(a)] (a)`, is read as the id in the brackets when that is a
+  clause (`bare_id`). A clause id with lettered parts after
+  it, as in `9a`, `10a iii`, `10a.iii` or `9(a)(iii)`, is read as the longest
+  known clause at its start (`clause_id_with_part`). The match step and
+  `cli/set_score.py` use this for clause ids only. The extract and judge steps
+  do not: two parts of one clause would become one id there. A part is never a
+  digit, so `9.1` stays unknown.
 
 `result` is one of these cases:
 
@@ -334,7 +342,16 @@ Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
   slot is never empty.
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
-  that is not one of the four `Level` members is dropped and counted.
+  that is not one of the four `Level` members is dropped and counted. A
+  clause id in brackets that is written twice is read by `bare_id`, as in the
+  other steps.
+- When the quote is not confirmed in the clause the item names, code looks once
+  more. The level counts, with no retry, only when the item cites a sentence of
+  the named clause and sentences of exactly one other clause of the request,
+  and the quote is confirmed in those sentences (`_quote_in_another_clause`).
+  Then `JudgedLevel.clause_id` stays the named clause, and `evidence` names the
+  other clause, so the app shows the real place. The extract step has no such
+  rule.
 - A broken reply or a failed quote check is asked once more with a
   `retry_note`; the retry replaces only the failed items. A first call that
   fails twice puts its position in `failed_positions`.
@@ -470,6 +487,8 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 
 - A position of the user's own has no help text, so the AI judges it with the position's topic alone, and it can be less accurate than a starter position. The same is true of a starter position after the user changes its topic or a limit: the help text belongs to the original, so the app stops sending it.
 - Position 7b can read a clear "no" as missing, and then gives it the same level as a missing answer.
+- When the quote of a words label stands in another clause than the one that sets the level, "What to check" still says "the quote in clause 9.1", although the quote is in the other clause. The evidence list shows the clause with the quote only. The lead names the clause that sets the level.
+- A part of a clause is named by its own number, such as "(c)", and not as "12.2(c)". A note that names several parts can read "Clauses (c), (c), (b)", so the user can't tell which ones it means.
 - An exception in a clause that the matching did not find can't be named, because the app names exceptions only in the clauses it has matched.
 - A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
