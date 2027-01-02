@@ -171,7 +171,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 3 (nothing is dropped silently).
   - **Depends on:** S10B-M2-T2
 
-- [ ] **S10B-M2-T4: saved replies and docs**
+- [x] **S10B-M2-T4: saved replies and docs**
   - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". Spec 5 Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6). The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
   - **Files:** the saved replies, `docs/spec.md`, `checking/README.md`.
   - **Tests first:** None. The replay tests read the new files.
