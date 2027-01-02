@@ -164,3 +164,24 @@ expected = "other"
 id = "whole-payment-term-is-not-a-start-point"
 text = "within 30 days of the invoice date"
 expected = "other"
+
+# Owner approval date of the next four rows: 2 Jan 2027.
+[[case]]
+id = "emailed-invoice"
+text = "the day the invoice is emailed"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "sent-invoice"
+text = "the date the invoice is sent"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "issue-of-the-invoice"
+text = "issue of the invoice"
+expected = "receipt_of_invoice"
+
+[[case]]
+id = "receipt-of-funds"
+text = "receipt of funds"
+expected = "other"

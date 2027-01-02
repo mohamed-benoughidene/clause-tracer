@@ -2676,3 +2676,80 @@ starter = false
 missing = false
 word_list = true
 expected = "What to check: Find where the contract covers this position and decide what it means."
+
+# Owner approval date of the next four rows: 2 Jan 2027.
+[[case]]
+id = "lead-conditional-yes-acceptable"
+entry = "lead.conditional_yes_acceptable.any"
+part = "LEAD"
+level = "acceptable"
+position_type = "yes_no"
+reasons = ["conditional_yes"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Yes, but only with a condition. Your playbook accepts a no here, so this one is acceptable."
+
+[[case]]
+id = "lead-conditional-yes-preferred"
+entry = "lead.conditional_yes_preferred.any"
+part = "LEAD"
+level = "preferred"
+position_type = "yes_no"
+reasons = ["conditional_yes"]
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Yes, with a condition. Check that the condition fits how you work."
+
+[[case]]
+id = "lead-missing-near"
+entry = "lead.missing_near.any"
+part = "LEAD"
+level = "walk_away"
+position_type = "yes_no"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "The contract doesn't seem to cover this. Clause 5.4 comes near it, but doesn't answer the point."
+
+[[case]]
+id = "note-number-unloaded"
+entry = "note.number_unloaded.number"
+part = "NOTE"
+level = "acceptable"
+position_type = "number"
+reasons = ["unloaded_document"]
+value = "20"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 5.4"
+topic = "Days until I'm paid, from invoice date"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "A document this contract refers to isn't loaded. It could change this number."

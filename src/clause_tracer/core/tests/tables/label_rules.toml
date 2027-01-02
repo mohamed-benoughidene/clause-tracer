@@ -186,6 +186,28 @@ level = "unsure"
 reasons = ["conditional_yes"]
 written_by = "code"
 
+[[case]]
+id = "r2-conditional-yes-clear"
+rule = "rule2"
+note = "Owner, 2 Jan 2027: a clear condition gives the yes level"
+position = "4"
+match = "found"
+values = [{ clause = "c4", answer = "conditional_yes", reasons = ["condition_clear"] }]
+level = "preferred"
+reasons = ["conditional_yes"]
+written_by = "code"
+
+[[case]]
+id = "r2-conditional-yes-no-is-acceptable"
+rule = "rule2"
+note = "Owner, 2 Jan 2027: a no is acceptable here, so the worse of the two levels is used"
+position = "8"
+match = "found"
+values = [{ clause = "c8", answer = "conditional_yes" }]
+level = "acceptable"
+reasons = ["conditional_yes"]
+written_by = "code"
+
 # ---------------------------------------------------------------- Rule 3
 
 [[case]]
@@ -520,6 +542,17 @@ reasons = ["match_unconfirmed"]
 written_by = "code"
 
 [[case]]
+id = "r7-match-unconfirmed-missing-is-worst"
+rule = "rule7"
+note = "Owner, 2 Jan 2027: two no answers mean missing, only where missing is the worst level"
+position = "4"
+match = "unconfirmed"
+clauses_to_read = ["c4"]
+level = "walk_away"
+reasons = []
+written_by = "code"
+
+[[case]]
 id = "r7-failed-call-missing-level-preferred"
 rule = "rule7"
 note = "A failed call never gives the missing level"
@@ -585,13 +618,13 @@ reasons = []
 written_by = "code"
 
 [[case]]
-id = "r10-acceptable-becomes-unsure"
+id = "r10-clear-number-keeps-its-level"
 rule = "rule10"
 position = "1"
 match = "found"
 values = [{ clause = "c1", number = "20", unit = "days" }]
 outside_documents = ["Master Agreement"]
-level = "unsure"
+level = "acceptable"
 reasons = ["unloaded_document"]
 written_by = "code"
 
