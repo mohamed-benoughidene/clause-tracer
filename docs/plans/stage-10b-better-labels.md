@@ -259,7 +259,8 @@ These are the tested words. Only the AI reads them.
 - `label_rules.toml`, new row: position 8 with a conditional yes is acceptable.
 - `label_rules.toml`, `r10-acceptable-becomes-unsure` (position 1, 20 days, Master Agreement not loaded): from unsure to acceptable, and the reason `unloaded_document` stays.
 - `label_rules.toml`, new row: position 4 with an unconfirmed match is walk-away. `r7-match-unconfirmed` (position 1) stays unsure.
-- `start_points.toml`: new rows for the day the invoice is emailed, sent or issued, and for "receipt" with no invoice in the sentence. The planner brings the exact rows with the owner's review of this sheet.
+- `start_points.toml`, four new rows: "the day the invoice is emailed", "the date the invoice is sent" and "issue of the invoice" are `receipt_of_invoice`; "receipt of funds" is `other`. No present row changes. That a receipt counts only beside the word "invoice" is a test in code (S10B-M1-T4).
+- `panel_sentences.toml`: one new row for each line of sheet B, with the approved words. No present row changes.
 - Permission words, where * means any ending: consent*, approv*, permission*, agreed, agreement of, discretion*, authori*.
 - Exception words: except, exception*, excluding, excluded, "does not apply", "do not apply", "shall not apply", "will not apply", "other than", uncapped, unlimited.
 - Close forms: pay, pays, paid, payment, payments, payable, paying; and cancel*, terminat*, as the forms of "cancel".
