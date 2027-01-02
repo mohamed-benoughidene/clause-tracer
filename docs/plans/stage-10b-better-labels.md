@@ -217,7 +217,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 | --- | --- | --- | --- | --- | --- |
 | 1 | Are the ten help texts of sheet A right? | S10B-M2-T1 | Yes, as tested | Yes, 2 Jan 2027 (sheet A): nine texts by name, and the text of position 10 through question 6 | Owner |
 | 6 | If a contract limits the user's liability but lists exceptions, may the main limit alone set the label? Today an exception without a limit can make it a walk-away | S10B-M2-T1 | Yes, with the notice of S10B-M2-T3 that names the exception clauses. Without a yes, the sentence "Give no item for a clause that only makes an exception" leaves the help text of position 10 | Yes, if the app always names the exception clauses (2 Jan 2027). S10B-M2-T3 | Owner |
-| 2 | Are the new screen words of sheet B right? | S10B-M1-T1 | Yes | | Owner |
+| 2 | Are the new screen words of sheet B right? | S10B-M1-T1 | Yes | Yes, 2 Jan 2027 (sheet B) | Owner |
 | 3 | Are the changed expected answers and the word list of sheet C right? | S10B-M1-T1 | Yes | | Owner |
 | 4 | May the paid run start? | S10B-M3-T2 | Ask after M2 | | Owner |
 | 5 | Where do the help texts live? | S10B-M2-T1 | A starter file keyed by id, topic and rule: no stored shape changes, and an import can't carry one | This plan, S10B-M2-T1 | Planner (privacy, Spec 8.4) |
