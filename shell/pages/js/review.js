@@ -447,18 +447,21 @@
         row.append(newClauseSlot(item));
       }
       list.append(row);
-      const searches = make("details", "more");
-      const summary = make("summary");
-      summary.textContent = "Searched, nothing found · " + (item.searches || []).length;
-      searches.append(summary);
-      const wordsList = make("ul", "label-list");
-      for (const search of item.searches || []) {
-        const one = make("li");
-        one.textContent = search;
-        wordsList.append(one);
+      // An unconfirmed match has no searches, so it shows no "nothing found" block.
+      if ((item.searches || []).length > 0) {
+        const searches = make("details", "more");
+        const summary = make("summary");
+        summary.textContent = "Searched, nothing found · " + item.searches.length;
+        searches.append(summary);
+        const wordsList = make("ul", "label-list");
+        for (const search of item.searches) {
+          const one = make("li");
+          one.textContent = search;
+          wordsList.append(one);
+        }
+        searches.append(wordsList);
+        list.append(searches);
       }
-      searches.append(wordsList);
-      list.append(searches);
     }
     section.append(list);
     // A clause whose point is no longer in the list (found now, or left the playbook) stays visible,
@@ -894,6 +897,8 @@
     const card = make("div", "detail-card");
     const first = (position.evidence || [])[0];
     if (first) card.append(evidenceBlock(first, position.level, readText));
+    const condition = conditionOf(position);
+    if (condition) card.append(evidenceBlock(condition, position.level, readText));
     const links = make("div", "row detail-links");
     const show = make("button", "link");
     show.type = "button";
@@ -1068,6 +1073,15 @@
     change.addEventListener("click", () => openChange());
     row.append(looks, change);
     return row;
+  }
+
+  // The condition of a conditional yes is the second quote, in the same clause as the first.
+  // It is shown in the card, whatever the level.
+  function conditionOf(position) {
+    const list = position.evidence || [];
+    const reasons = position.reasons || [];
+    if (!reasons.includes("conditional_yes") || list.length < 2) return null;
+    return list[1].clause_id === list[0].clause_id ? list[1] : null;
   }
 
   function evidenceBlock(evidence, level, readText) {

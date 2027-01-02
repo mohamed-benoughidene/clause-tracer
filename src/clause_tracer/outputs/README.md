@@ -75,6 +75,7 @@ Stage 8 builds the message; no screen shows it yet.
   `has_ai_text`.
 - `report_text(document)` joins the blocks with one blank line and ends with
   the footer and one newline.
+- An item with a `condition` draws it as a second quote block right after the quote, in the same quote style, with no words added (S10B-M1-T5 item A).
 - `cut_quote` puts a quote on one line and cuts it at 160 characters at a
   space. `shown_level` returns the label the user sees. `contains_ai_text` is
   true for a pencilled label, an AI-written reason or an AI-written suggestion.

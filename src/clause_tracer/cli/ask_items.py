@@ -15,13 +15,13 @@ from clause_tracer.core import (
     ClauseId,
     Direction,
     LabelInput,
-    NothingFound,
     NumberRule,
     Position,
     PositionId,
     ToolLabel,
     WordsRule,
     YesNoRule,
+    counts_as_missing,
     is_better,
 )
 from clause_tracer.outputs.message import AskItem, AskKind
@@ -103,7 +103,7 @@ def ask_items(
         if label is None:
             raise ValueError(f"no label for position {position.id}")
         clause_number = _clause_number(label, clause_by_id)
-        kind = AskKind.MISSING if isinstance(label_input.match, NothingFound) else AskKind.LABEL
+        kind = AskKind.MISSING if counts_as_missing(position, label_input.match) else AskKind.LABEL
         preferred = preferred_text(position)
         items.append(
             AskItem(

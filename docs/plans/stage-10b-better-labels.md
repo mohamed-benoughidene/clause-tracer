@@ -75,7 +75,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 ### M1: the code rules
 
-- [ ] **S10B-M1-T1: the owner's rows (Owner)**
+- [x] **S10B-M1-T1: the owner's rows (Owner)**
   - **Build:** the approved rows of sheet C in the owner tables, and the approved words of sheet B in `docs/ux-copy.md`.
   - **Files:** `core/tests/tables/label_rules.toml`, `checking/tests/tables/start_points.toml`, `checking/tests/tables/panel_sentences.toml`, `docs/ux-copy.md`.
   - **Tests first:** None. These are the expected answers.
@@ -83,7 +83,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Constitution T11.
   - **Depends on:** None
 
-- [ ] **S10B-M1-T2: a value with a wrong sentence id is unsure, not lost**
+- [x] **S10B-M1-T2: a value with a wrong sentence id is unsure, not lost**
   - **Build:** in `checking/extraction.py`, an item that names a sent clause but a sentence id outside that clause counts as a failed quote. The one retry asks again. If it fails again, the value stays with the reason `quote_not_confirmed`. An item that names a clause that was not sent is still dropped and counted.
   - **Files:** `checking/extraction.py`, its tests, `checking/README.md`.
   - **Tests first:** a wrong sentence id twice gives an unsure value; a good second reply replaces it; a good value beside it is kept.
@@ -91,7 +91,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 3 (a position is never dropped silently).
   - **Depends on:** None
 
-- [ ] **S10B-M1-T3: "unlimited" in the quote counts**
+- [x] **S10B-M1-T3: "unlimited" in the quote counts**
   - **Build:** a number position with no number, whose confirmed quote holds the whole word "unlimited", gets `unlimited` true. "Not unlimited" does not.
   - **Files:** `checking/values.py`, its tests, `checking/README.md`.
   - **Tests first:** the two cases above; a number in the value wins; higher is better stays unsure (Spec 5 Rule 1).
@@ -99,7 +99,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 1.
   - **Depends on:** None
 
-- [ ] **S10B-M1-T4: the day of the invoice (S1)**
+- [x] **S10B-M1-T4: the day of the invoice (S1)**
   - **Build:** `StartPoint` keeps its members. `start_point_reasons(start_point_as_written, *, cited_text)` gets the whole text of the cited sentences. Receipt, emailing, sending and issue give no reason when the word "invoice" stands in the start point or in `cited_text`. Without that word they give `other_start_point`. The present list of other events still wins, and it also gets "deliverable", "work", "services" and "funds".
   - **Files:** `checking/start_points.py`, `checking/values.py`, their tests, `checking/README.md`.
   - **Tests first:** the rows of `start_points.toml`; "receipt" with and without "invoice" in the sentence; "receipt of funds" and "approval of the invoice" stay unsure.
@@ -107,7 +107,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 5.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T5: a firm label for a clear conditional yes (C4)**
+- [x] **S10B-M1-T5: a firm label for a clear conditional yes (C4)**
   - **Build:** a new `ReasonCode.CONDITION_CLEAR` (`condition_clear`), which does not mean unsure. `checking` adds it to a conditional yes only when its quoted condition holds no permission word of sheet C **and** holds a word of the position itself: a word of the topic with four letters or more, a search word of `starter_keywords.toml`, or a close form of sheet C. A position of the user's own has no search words, so only its topic counts. `core` applies these rules in this order:
     1. The yes level is not better than the no level: unsure, as today.
     2. The no level is acceptable: acceptable.
@@ -121,7 +121,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rules 2 and 4.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T6: two "no" answers mean missing (M2)**
+- [x] **S10B-M1-T6: two "no" answers mean missing (M2)**
   - **Build:** in `core`, `counts_as_missing(position: Position, match: MatchResult) -> bool`. It is true for `NothingFound`. It is true for `MatchUnconfirmed` when the missing level is the worst one the position can have: for yes/no, the no level is worse than the yes level; for a number or words position, the missing level is walk-away. Every place that treats a position as missing uses this function: the label, the panel, the Missing list, the checklist, "Add a clause" and the false-Missing gates. The stored match result does not change, so the panel still names the clause to read. A failed call is `CallFailed`, never `MatchUnconfirmed`, so it can't become missing (read in `matching.py`, 2 Jan 2027).
   - **Files:** `core/labels.py`, `core/__init__.py`, `checking/panel.py`, `checking/templates/panel.toml`, `cli/ask_items.py`, `cli/new_clause.py`, `cli/set_score.py`, `cli/serve/handlers_view.py`, `prototype/states.html`, tests, READMEs.
   - **Tests first:** each position type; a second check that fails gives `reply_broken_twice`, not missing; starter positions 1 and 9 stay unsure; a yes/no where "yes" is the bad answer stays unsure; a document that isn't loaded still makes a missing walk-away unsure (Spec 5 Rule 10); the gate counts a false Missing of this kind.
@@ -129,7 +129,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 7, ADR 0012.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T7: a clear number keeps its label (O2)**
+- [x] **S10B-M1-T7: a clear number keeps its label (O2)**
   - **Build:** in `core`, a number position with a found clause keeps its level when a document isn't loaded, if every value has a number of its own, a confirmed quote that holds it, and no reason that means unsure. The label keeps the reason `unloaded_document` as a note. Yes/no and words positions, amounts turned into a percentage, and Missing labels follow Rule 10 as today. The notice stays in three places: the banner of the review, the "Not loaded" row in the evidence, and the line in the checklist.
   - **Files:** `core/labels.py`, `checking/panel.py`, `checking/templates/panel.toml`, tests, READMEs.
   - **Tests first:** a clear number; a second clause with no number stays unsure; a yes/no stays unsure; **a test for each of the three notices on a firm label** (the owner's condition).
@@ -137,8 +137,8 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 10, Constitution T13.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T8: the docs say what the rules do (planner)**
-  - **Build:** Spec 5 Rules 2, 4, 5, 7 and 10; an amendment to ADR 0012; the answers to questions 18 and 22 in the stage 10 plan. Question 19 (a found clause with no value stays unsure) keeps its answer. Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6).
+- [x] **S10B-M1-T8: the docs say what the rules do (planner)**
+  - **Build:** Spec 5 Rules 2, 4, 5, 7 and 10; an amendment to ADR 0012; the answers to questions 18 and 22 in the stage 10 plan. Question 19 (a found clause with no value stays unsure) keeps its answer.
   - **Files:** `docs/spec.md`, `docs/adr/0012-missing-unsure-and-evidence-failures.md`, `docs/plans/stage-10-test-set.md`.
   - **Tests first:** None. The copy lint checks the words.
   - **Done when:** `scripts/copy_lint.py` passes, and no doc states an old rule.
@@ -172,7 +172,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Depends on:** S10B-M2-T2
 
 - [ ] **S10B-M2-T4: saved replies and docs**
-  - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
+  - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". Spec 5 Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6). The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
   - **Files:** the saved replies, `docs/spec.md`, `checking/README.md`.
   - **Tests first:** None. The replay tests read the new files.
   - **Done when:** all CI checks pass on Linux and Windows.
@@ -261,7 +261,7 @@ These are the tested words. Only the AI reads them.
 - `label_rules.toml`, new row: position 4 with an unconfirmed match is walk-away. `r7-match-unconfirmed` (position 1) stays unsure.
 - `start_points.toml`, four new rows: "the day the invoice is emailed", "the date the invoice is sent" and "issue of the invoice" are `receipt_of_invoice`; "receipt of funds" is `other`. No present row changes. That a receipt counts only beside the word "invoice" is a test in code (S10B-M1-T4).
 - `panel_sentences.toml`: one new row for each line of sheet B, with the approved words. No present row changes.
-- Permission words, where * means any ending: consent*, approv*, permission*, agreed, agreement of, discretion*, authori*.
+- Permission words, where * means any ending: consent*, approv*, permission*, agreed, agreement of, discretion*, authori*, satisf* (added by the owner on 2 Jan 2027).
 - Exception words: except, exception*, excluding, excluded, "does not apply", "do not apply", "shall not apply", "will not apply", "other than", uncapped, unlimited.
 - Close forms: pay, pays, paid, payment, payments, payable, paying; and cancel*, terminat*, as the forms of "cancel".
 

@@ -50,6 +50,7 @@ EXPECTED_MEMBERS: dict[type[enum.StrEnum], tuple[str, ...]] = {
         "AMOUNT_WITHOUT_TOTAL",
         "AMOUNT_PERCENT_DISAGREE",
         "CONDITIONAL_YES",
+        "CONDITION_CLEAR",
         "RANGE",
         "CLAUSES_DISAGREE",
         "HIDDEN_TEXT",
@@ -162,13 +163,16 @@ def test_enum_members_match_system_design() -> None:
 
 
 def test_unsure_reasons() -> None:
-    assert len(ReasonCode) == 21
-    assert len(core.UNSURE_REASONS) == 18
+    assert len(ReasonCode) == 22
+    assert len(core.UNSURE_REASONS) == 17
     assert list(ReasonCode)[-1] is ReasonCode.LOOKALIKE_TEXT
     assert ReasonCode.UNLIMITED_UNCLEAR in core.UNSURE_REASONS
     assert ReasonCode.RANGE not in core.UNSURE_REASONS
     assert ReasonCode.CLAUSES_DISAGREE not in core.UNSURE_REASONS
     assert ReasonCode.AMOUNT_PERCENT_DISAGREE not in core.UNSURE_REASONS
+    # S10B-M1-T5 (C4): a conditional yes is not unsure by itself.
+    assert ReasonCode.CONDITIONAL_YES not in core.UNSURE_REASONS
+    assert ReasonCode.CONDITION_CLEAR not in core.UNSURE_REASONS
 
 
 def test_the_reason_is_in_the_unsure_reasons() -> None:

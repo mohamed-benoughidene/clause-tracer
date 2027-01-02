@@ -373,6 +373,10 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Lead, unsure | This one is unsure. “Reasonable” has no number, so it can't be checked against your limit. | code |
 | Lead, missing | The contract doesn't mention this. Nothing charges the Agency for paying late, and your playbook says that's acceptable. A late payer loses nothing by waiting. | code |
 | Lead, conditional yes | Yes, but only with a condition. You can show the work, but only if the Agency agrees in writing first. They could say no. | code |
+| Lead, conditional yes, acceptable | Yes, but only with a condition. Your playbook accepts a no here, so this one is acceptable. | code |
+| Lead, conditional yes, preferred | Yes, with a condition. Check that the condition fits how you work. | code |
+| Lead, missing, a clause comes near | The contract doesn't seem to cover this. Clause 6 comes near it, but doesn't answer the point. | code |
+| Note, clear number, unloaded document | A document this contract refers to isn't loaded. It could change this number. | code |
 | Pencilled in | Pencilled in: judged from the wording, not a number. | code (fixed line) |
 | Reason, words position | The cap is the fees paid. But “except as set out in the Master Agreement” can change it, and that document isn't loaded. · Shown in the block that ends with the AI wording line. | AI |
 | Source line (inside More) | Walk-away by your playbook: payment is 60 days, your limit is 30. · An unsure label has no “by your playbook”, because the playbook's limit didn't produce it: “Unsure: the cap depends on a document that isn't loaded.” | code |

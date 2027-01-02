@@ -171,6 +171,7 @@ def _run(
         document=document,
         find_places=find_places,
         hide_names=lambda value: value,
+        word_lists={},
         ai=client,
         settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
         cancel=NO_CANCEL,
@@ -210,10 +211,42 @@ def test_unknown_clause_id_is_dropped_and_counted() -> None:
     assert outcome.dropped_ids == 1
 
 
-def test_unknown_sentence_id_is_dropped() -> None:
-    outcome, _ = _run({"extract": [_reply(sentence_ids=["c1.s9"])]})
-    assert outcome.values == ()
-    assert outcome.dropped_ids == 1
+def test_a_wrong_sentence_id_twice_gives_an_unsure_value() -> None:
+    # S10B-M1-T2: a sentence id outside the clause is a failed quote check,
+    # not a dropped value (Spec 5 Rule 3).
+    outcome, client = _run(
+        {"extract": [_reply(sentence_ids=["c1.s9"]), _reply(sentence_ids=["c1.s9"])]}
+    )
+    assert len(outcome.values) == 1
+    assert outcome.values[0].evidence is None
+    assert outcome.dropped_ids == 0
+    assert outcome.failed_positions == ()
+    assert len(client.requests) == 2
+
+
+def test_a_good_second_reply_replaces_a_wrong_sentence_id() -> None:
+    outcome, client = _run({"extract": [_reply(sentence_ids=["c1.s9"]), _reply()]})
+    assert len(outcome.values) == 1
+    assert outcome.values[0].evidence is not None
+    assert outcome.values[0].number == Decimal(30)
+    assert len(client.requests) == 2
+
+
+def test_a_good_value_beside_a_wrong_sentence_id_is_kept() -> None:
+    first = json.dumps(
+        {
+            "values": [
+                _value_json("c1", "c1.s9", "within 30 days", "30 days"),
+                _value_json("c2", "c2.s1", "after 10 days", "10 days"),
+            ]
+        }
+    )
+    outcome, _ = _run_two_clauses(("", ModelReplyInvalidError), first_reply=first)
+    values = {str(value.clause_id): value for value in outcome.values}
+    assert set(values) == {"c1", "c2"}
+    assert values["c1"].evidence is None
+    assert values["c2"].evidence is not None
+    assert values["c2"].number == Decimal(10)
 
 
 def test_invented_placeholder_in_a_quote_fails_the_quote_check() -> None:
@@ -391,6 +424,7 @@ def _run_two_law_clauses(replies: Sequence[str]) -> tuple[ExtractionOutcome, Scr
             if place in text
         ),
         hide_names=lambda value: value,
+        word_lists={},
         ai=client,
         settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
         cancel=NO_CANCEL,
@@ -497,6 +531,7 @@ def test_quote_over_a_removed_zero_width_character_is_unsure_not_drawn() -> None
         document=document,
         find_places=lambda _text: (),
         hide_names=lambda value: value,
+        word_lists={},
         ai=client,
         settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
         cancel=NO_CANCEL,
@@ -534,7 +569,9 @@ def _value_json(clause_id: str, sentence_id: str, quote: str, raw_value: str) ->
     }
 
 
-def _run_two_clauses(replies: Sequence[ScriptedReply]) -> tuple[ExtractionOutcome, ScriptedAi]:
+def _run_two_clauses(
+    replies: Sequence[ScriptedReply], *, first_reply: str | None = None
+) -> tuple[ExtractionOutcome, ScriptedAi]:
     text = "Payment is due within 30 days. Late fees apply after 10 days."
     first_text = "Payment is due within 30 days."
     second_text = "Late fees apply after 10 days."
@@ -561,7 +598,7 @@ def _run_two_clauses(replies: Sequence[ScriptedReply]) -> tuple[ExtractionOutcom
         numbering_source="test",
         sentences=(Sentence(id=SentenceId("c2.s1"), span=second_span),),
     )
-    reply = json.dumps(
+    reply = first_reply or json.dumps(
         {
             "values": [
                 _value_json("c1", "c1.s1", "within 30 days", "30 days"),
@@ -587,6 +624,7 @@ def _run_two_clauses(replies: Sequence[ScriptedReply]) -> tuple[ExtractionOutcom
         document=document,
         find_places=lambda _text: (),
         hide_names=lambda value: value,
+        word_lists={},
         ai=client,
         settings=CallSettings(model="test-model", privacy_mode=PrivacyMode.ON),
         cancel=NO_CANCEL,
@@ -622,3 +660,37 @@ def test_a_governing_law_reply_with_its_clause_id_in_brackets_is_confirmed() -> 
         ]
     )
     assert [law.clause_id for law in outcome.governing_laws] == [ClauseId("c1"), ClauseId("c2")]
+
+
+def test_a_good_item_after_a_wrong_sentence_id_wins_and_leaves_the_retry() -> None:
+    # S10B-M1-T2: the good value of the same reply wins, with no second call.
+    reply = json.dumps(
+        {
+            "values": [
+                _value_json("c1", "c1.s9", "within 30 days", "30 days"),
+                _value_json("c1", "c1.s1", "within 30 days", "30 days"),
+            ]
+        }
+    )
+    outcome, client = _run({"extract": [reply]})
+    assert len(outcome.values) == 1
+    assert outcome.values[0].evidence is not None
+    assert outcome.values[0].number == Decimal(30)
+    assert len(client.requests) == 1
+
+
+def test_a_wrong_sentence_id_after_a_good_value_is_dropped_and_counted() -> None:
+    reply = json.dumps(
+        {
+            "values": [
+                _value_json("c1", "c1.s1", "within 30 days", "30 days"),
+                _value_json("c1", "c1.s9", "within 30 days", "30 days"),
+            ]
+        }
+    )
+    outcome, client = _run({"extract": [reply]})
+    assert len(outcome.values) == 1
+    assert outcome.values[0].evidence is not None
+    assert outcome.values[0].number == Decimal(30)
+    assert outcome.dropped_ids == 1
+    assert len(client.requests) == 1

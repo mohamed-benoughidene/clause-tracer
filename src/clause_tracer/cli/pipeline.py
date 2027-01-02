@@ -468,6 +468,7 @@ def extract_step() -> StepSpec:
             document=_document(call.outputs["read"]),
             find_places=governing_law_places,
             hide_names=hide_names(call.outputs),
+            word_lists=starter_word_lists(playbook),
             ai=CallerAiClient(call.ai),
             settings=CheckingCallSettings(
                 model=settings.model,

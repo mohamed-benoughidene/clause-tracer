@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Final
 
 from clause_tracer.core import (
+    Answer,
     CheckedValue,
     ClauseId,
     GoverningLaw,
@@ -33,7 +34,11 @@ from clause_tracer.core import (
     ToolLabel,
     Unit,
     WrittenBy,
+    YesNoRule,
     clauses_deciding_first,
+    counts_as_missing,
+    explaining_reason,
+    unsure_by_condition,
 )
 
 type Templates = Mapping[str, str]
@@ -84,6 +89,13 @@ _NAMES: frozenset[str] = frozenset(
         *(level.value for level in Level),
         *(f"missing_{level.value}" for level in Level),
         "missing_unloaded",
+        # The lead of a firm conditional yes (S10B-M1-T5).
+        "conditional_yes_acceptable",
+        "conditional_yes_preferred",
+        # The lead when the clause that was read does not answer (S10B-M1-T6).
+        "missing_near",
+        # The note of a firm number that an unloaded document could change (S10B-M1-T7).
+        "number_unloaded",
         *(code.value for code in ReasonCode),
         # The names panel.toml uses that are not a level or a reason.
         "any",
@@ -215,8 +227,8 @@ def _percent_text(value: CheckedValue, limits: tuple[Decimal, ...]) -> str:
     return _plain(shown)
 
 
-def _first_reason(label: ToolLabel) -> ReasonCode | None:
-    return label.reasons[0] if label.reasons else None
+def _first_reason(label: ToolLabel, *, conditional_unsure: bool) -> ReasonCode | None:
+    return explaining_reason(label.reasons, conditional_unsure=conditional_unsure)
 
 
 def _clause_ids(match: MatchResult) -> tuple[ClauseId, ...]:
@@ -253,6 +265,10 @@ def _clause_phrase(
     return no_number
 
 
+# Word slots that start with a capital when they begin a sentence (S10B-M1-T5).
+_CAPITAL_AT_SENTENCE_START: Final[frozenset[str]] = frozenset({"clauses", "playbook"})
+
+
 def _fill(
     template: str,
     slots: Mapping[str, str],
@@ -280,7 +296,7 @@ def _fill(
         starts_sentence = text_so_far == "" or text_so_far.endswith(". ")
         if index is None:
             word = filled[field]
-            if field == "clauses" and starts_sentence:
+            if field in _CAPITAL_AT_SENTENCE_START and starts_sentence:
                 word = word[0].upper() + word[1:]
             pieces.append(word)
             continue
@@ -293,6 +309,26 @@ def _fill(
     return "".join(pieces)
 
 
+_FIRM_LEVELS_OF_A_CONDITION: Final[frozenset[Level]] = frozenset(
+    {Level.PREFERRED, Level.ACCEPTABLE}
+)
+
+
+def _conditional_lead_key(position: Position, level: Level) -> str:
+    """The lead of a firm conditional yes.
+
+    The acceptable lead says "accepts a no here, so this one is acceptable". That holds
+    only when the no level of the rule is acceptable and the label is acceptable.
+    Any other firm conditional yes gets the preferred lead.
+    """
+
+    rule = position.rule
+    no_is_acceptable = isinstance(rule, YesNoRule) and rule.no_level is Level.ACCEPTABLE
+    is_acceptable = no_is_acceptable and level is Level.ACCEPTABLE
+    name = "acceptable" if is_acceptable else "preferred"
+    return f"lead.conditional_yes_{name}.any"
+
+
 def _lead_key(
     part: PanelPart,
     label: ToolLabel,
@@ -301,12 +337,18 @@ def _lead_key(
     templates: Templates,
     *,
     has_quote_word: bool,
+    deciding_conditional: bool,
+    deciding_missing: bool,
+    conditional_unsure: bool,
 ) -> str | None:
-    first = _first_reason(label)
-    if isinstance(match, NothingFound):
+    first = _first_reason(label, conditional_unsure=conditional_unsure)
+    if isinstance(match, NothingFound) or counts_as_missing(position, match):
         if first is ReasonCode.UNLOADED_DOCUMENT:
             return f"{part.value}.missing_unloaded.any"
         if part is PanelPart.LEAD:
+            if isinstance(match, MatchUnconfirmed):
+                # S10B-M1-T6: the clause to read does not answer the point.
+                return "lead.missing_near.any"
             return f"lead.missing_{label.level.value}.any"
         if label.level is not Level.UNSURE:
             return f"source_line.{label.level.value}.any"
@@ -319,6 +361,17 @@ def _lead_key(
         if first is ReasonCode.VAGUE_WORDING and not has_quote_word:
             return f"{part.value}.vague_no_quote.any"
         return f"{part.value}.{first.value}.any"
+    is_lead = part is PanelPart.LEAD
+    is_firm_level = label.level in _FIRM_LEVELS_OF_A_CONDITION
+    if is_lead and deciding_conditional and is_firm_level:
+        # S10B-M1-T5: a firm conditional yes names its condition in the lead.
+        key = _conditional_lead_key(position, label.level)
+        if key in templates:
+            return key
+    if part is PanelPart.LEAD and deciding_missing:
+        # S10B-M1-T6: a yes/no answer of "missing" on a found clause. The unsure
+        # branch above has returned already, so the level is not unsure here.
+        return "lead.missing_near.any"
     for key in (
         f"{part.value}.{label.level.value}.{position.type.value}",
         f"{part.value}.{label.level.value}.any",
@@ -333,7 +386,7 @@ def _other_level_key(
 ) -> str | None:
     if position.type is not PositionType.NUMBER or label.level is not Level.UNSURE:
         return None
-    first = _first_reason(label)
+    first = _first_reason(label, conditional_unsure=False)
     if first is None:
         return None
     name = (
@@ -346,9 +399,16 @@ def _other_level_key(
 
 
 def _what_to_check_key(
-    label: ToolLabel, position: Position, match: MatchResult, templates: Templates
+    label: ToolLabel,
+    position: Position,
+    match: MatchResult,
+    templates: Templates,
+    *,
+    conditional_unsure: bool,
 ) -> str:
-    first = _first_reason(label)
+    first = _first_reason(label, conditional_unsure=conditional_unsure)
+    if isinstance(match, MatchUnconfirmed) and counts_as_missing(position, match):
+        return "what_to_check.match_unconfirmed.any"
     if isinstance(match, NothingFound):
         if first is ReasonCode.UNLOADED_DOCUMENT:
             return "what_to_check.unloaded_document.any"
@@ -368,7 +428,7 @@ def _missing_text_key(match: MatchResult) -> str | None:
     return "missing_text.no_word_list.any"
 
 
-def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
+def _note_keys(label: ToolLabel, position: Position, templates: Templates) -> tuple[str, ...]:
     keys: list[str] = []
     seen: set[ReasonCode] = set()
     for index, reason in enumerate(label.reasons):
@@ -376,6 +436,15 @@ def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
             continue
         seen.add(reason)
         if index == 0 and label.level is Level.UNSURE:
+            continue
+        is_firm_number_unloaded = (
+            reason is ReasonCode.UNLOADED_DOCUMENT
+            and label.level is not Level.UNSURE
+            and position.type is PositionType.NUMBER
+        )
+        if is_firm_number_unloaded:
+            # S10B-M1-T7: a firm number that an unloaded document could change.
+            keys.append("note.number_unloaded.number")
             continue
         key = (
             "note.range_unsure.any"
@@ -545,32 +614,62 @@ def build_panel(
         text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
         parts.append(PanelText(part=part, text=text, written_by=WrittenBy.CODE))
 
+    deciding_conditional = bool(values) and values[0].answer is Answer.CONDITIONAL_YES
+    deciding_missing = (
+        bool(values) and values[0].answer is Answer.MISSING and position.type is PositionType.YES_NO
+    )
+    conditional_unsure = isinstance(position.rule, YesNoRule) and any(
+        unsure_by_condition(position.rule, value) for value in values
+    )
     add(
         PanelPart.LEAD,
-        _lead_key(PanelPart.LEAD, label, position, match, templates, has_quote_word=has_quote_word),
+        _lead_key(
+            PanelPart.LEAD,
+            label,
+            position,
+            match,
+            templates,
+            has_quote_word=has_quote_word,
+            deciding_conditional=deciding_conditional,
+            deciding_missing=deciding_missing,
+            conditional_unsure=conditional_unsure,
+        ),
     )
     add(
         PanelPart.SOURCE_LINE,
         _lead_key(
-            PanelPart.SOURCE_LINE, label, position, match, templates, has_quote_word=has_quote_word
+            PanelPart.SOURCE_LINE,
+            label,
+            position,
+            match,
+            templates,
+            has_quote_word=has_quote_word,
+            deciding_conditional=deciding_conditional,
+            deciding_missing=deciding_missing,
+            conditional_unsure=conditional_unsure,
         ),
     )
     add(
         PanelPart.OTHER_LEVEL,
         _other_level_key(label, position, templates, has_quote_word=has_quote_word),
     )
-    add(PanelPart.WHAT_TO_CHECK, _what_to_check_key(label, position, match, templates))
+    add(
+        PanelPart.WHAT_TO_CHECK,
+        _what_to_check_key(
+            label, position, match, templates, conditional_unsure=conditional_unsure
+        ),
+    )
     add(PanelPart.MISSING_TEXT, _missing_text_key(match))
     if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
         add(PanelPart.PENCILLED_LINE, "pencilled_line.judged.words")
-    for key in _note_keys(label, templates):
+    for key in _note_keys(label, position, templates):
         add(PanelPart.NOTE, key)
 
     has_ai_parts = bool(ai_parts)
     if (
         position.type is PositionType.WORDS
         and not has_ai_parts
-        and not isinstance(match, NothingFound)
+        and not counts_as_missing(position, match)
     ):
         for key in (
             f"reason.{label.level.value}.words",

@@ -30,6 +30,7 @@ class ReportItem:
     decision: CheckDecision | None
     your_label: Level | None
     note: Wording | None
+    condition: str | None = None
 
     def __post_init__(self) -> None:
         if self.decision is CheckDecision.CHANGED and self.your_label is None:

@@ -15,7 +15,9 @@ from clause_tracer.core import (
     Level,
     PositionCheck,
     PrivacyMode,
+    ReasonCode,
     ReportPrivateMode,
+    Span,
     Wording,
     WrittenBy,
 )
@@ -250,3 +252,51 @@ def test_mismatched_positions_raise(tmp_path: Path) -> None:
         assert str(error) == "the labels and the inputs do not name the same positions"
     else:
         raise AssertionError("no ValueError")
+
+
+def _with_condition(parts: ReviewParts, *, conditional: bool) -> tuple[ReviewParts, PositionId]:
+    """The first labelled quote of the review, with a condition quote right after it."""
+
+    label = next(label for label in parts.labels if label.evidence)
+    first = label.evidence[0]
+    condition = Span(start=first.quote.end + 1, end=first.quote.end + 6)
+    reasons = (ReasonCode.CONDITIONAL_YES,) if conditional else label.reasons
+    changed = replace(
+        label,
+        reasons=reasons,
+        evidence=(first, replace(first, quote=condition)),
+    )
+    labels = tuple(changed if one is label else one for one in parts.labels)
+    return replace(parts, labels=labels), label.position_id
+
+
+def test_a_conditional_yes_carries_its_condition(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    changed, position_id = _with_condition(parts, conditional=True)
+
+    report = build_report_input(
+        changed, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
+
+    item = next(item for item in report.items if item.position_id == position_id)
+    label = next(label for label in changed.labels if label.position_id == position_id)
+    assert (
+        item.quote
+        == changed.document.text[label.evidence[0].quote.start : label.evidence[0].quote.end]
+    )
+    assert (
+        item.condition
+        == changed.document.text[label.evidence[1].quote.start : label.evidence[1].quote.end]
+    )
+
+
+def test_an_item_without_a_conditional_yes_has_no_condition(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    changed, position_id = _with_condition(parts, conditional=False)
+
+    report = build_report_input(
+        changed, checks=(), suggestions=(), include_notes=False, private_mode=ReportPrivateMode.ON
+    )
+
+    item = next(item for item in report.items if item.position_id == position_id)
+    assert item.condition is None

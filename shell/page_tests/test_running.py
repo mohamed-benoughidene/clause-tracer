@@ -295,6 +295,20 @@ def test_turn_off_button_is_not_in_the_other_stopped_states(
     assert page.is_hidden("#private-off-open")
 
 
+def test_a_cancelled_review_goes_home_and_never_to_the_error_page(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    """The event of a cancel can arrive before the answer of the cancel call."""
+
+    seen: list[str] = []
+    page.on("framenavigated", lambda frame: seen.append(frame.url))
+    events = [_event(1, "review_interrupted", code="review_cancelled", step="judge", index=3)]
+    _open(page, fake, events, pages_root)
+    page.wait_for_url("**/home.html")
+
+    assert not any("error.html" in url for url in seen)
+
+
 def test_no_privacy_line_until_the_mode_is_known(page: Page, fake: Any, pages_root: Path) -> None:
     _open(page, fake, [], pages_root, table={})
     page.wait_for_selector("#stage-list li")

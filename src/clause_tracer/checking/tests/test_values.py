@@ -7,7 +7,8 @@ from decimal import Decimal
 from clause_tracer.checking.replies import ExtractedValue
 from clause_tracer.checking.sent_text import SentText, build_sent_text
 from clause_tracer.checking.tests.support import one_clause_document
-from clause_tracer.checking.values import check_value
+from clause_tracer.checking.values import check_value, position_terms
+from clause_tracer.checking.word_search import WordList
 from clause_tracer.core import (
     Answer,
     CheckedValue,
@@ -17,6 +18,7 @@ from clause_tracer.core import (
     Glyph,
     HiddenReason,
     HiddenText,
+    Level,
     NumberRule,
     Page,
     PageBox,
@@ -75,6 +77,7 @@ def _check(
     sent: SentText,
     sentence_spans: Mapping[SentenceId, Span],
     map_to_original: Callable[[Span], Span | None] = lambda span: span,
+    condition_terms: tuple[str, ...] = (),
 ) -> tuple[CheckedValue, bool]:
     return check_value(
         position_id=POSITION,
@@ -84,7 +87,109 @@ def _check(
         sentence_spans=sentence_spans,
         map_to_original=map_to_original,
         document=document,
+        condition_terms=condition_terms,
     )
+
+
+def _conditional(condition: str, *, terms: tuple[str, ...]) -> CheckedValue:
+    """A conditional yes whose quoted condition is `condition`, in one sentence."""
+
+    text = f"The fee is payable if {condition}."
+    document, clause, sent, spans = _setup(text)
+    value, _ = _check(
+        _item(quote=text, answer="conditional_yes", condition_quote=condition),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+        condition_terms=terms,
+    )
+    return value
+
+
+PERMISSION_CONDITIONS = (
+    "the client cancels with consent",
+    "the client cancels with approval",
+    "the client cancels with permission",
+    "the client cancels when agreed",
+    "the client cancels by agreement of both parties",
+    "the client cancels at its discretion",
+    "the client cancels when authorised",
+)
+
+
+def test_each_permission_word_keeps_a_conditional_yes_unsure() -> None:
+    # S10B-M1-T5: sheet C, permission words (any ending for the stems).
+    for condition in PERMISSION_CONDITIONS:
+        value = _conditional(condition, terms=("cancel",))
+        assert value.answer is Answer.CONDITIONAL_YES, condition
+        assert ReasonCode.CONDITION_CLEAR not in value.reasons, condition
+
+
+def test_a_condition_with_a_word_of_the_position_is_clear() -> None:
+    value = _conditional("the client cancels the contract", terms=("cancel",))
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
+
+
+def test_a_close_form_of_a_position_word_counts() -> None:
+    # "paid" is a close form of "payment" (sheet C), so "payable" counts.
+    value = _conditional("the contract is cancelled", terms=("payment",))
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+    value = _conditional("the fee is payable", terms=("paid",))
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
+
+
+def test_a_condition_with_no_word_of_the_position_stays_unsure() -> None:
+    # An invented condition: "only if the Client is satisfied".
+    value = _conditional("only if the Client is satisfied", terms=("paid", "cancel"))
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+
+
+def test_position_terms_take_topic_words_and_search_words() -> None:
+    terms = position_terms(
+        "Paid if I cancel",
+        WordList(words=("late fee",), weak_words=("fee",)),
+    )
+    assert "paid" in terms
+    assert "cancel" in terms
+    assert "late fee" in terms
+    assert "fee" not in terms
+    assert "if" not in terms
+
+
+STARTER_TOPIC_4 = "Paid for work done if the other side cancels"
+STARTER_TOPIC_7A = "Ownership passes only after full payment"
+
+
+def test_function_words_of_a_topic_do_not_make_a_condition_clear() -> None:
+    # S10B-M1-T5: "only" and "other" are common words, not topic words.
+    terms_7a = position_terms(STARTER_TOPIC_7A, None)
+    terms_4 = position_terms(STARTER_TOPIC_4, None)
+    assert "only" not in terms_7a
+    assert "full" not in terms_7a
+    assert "other" not in terms_4
+    assert "side" not in terms_4
+    value = _conditional("only if the Client is satisfied", terms=terms_7a)
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+    value = _conditional("provided the other party agrees", terms=terms_4)
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+
+
+def test_a_real_word_of_the_topic_still_makes_a_condition_clear() -> None:
+    value = _conditional(
+        "only after the Client has paid in full", terms=position_terms(STARTER_TOPIC_7A, None)
+    )
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
+
+
+def test_common_words_are_never_dropped_from_search_words() -> None:
+    # The owner's list drops words from topic words only.
+    terms = position_terms("Cover", WordList(words=("only",), weak_words=()))
+    assert "only" in terms
 
 
 def test_good_number_value() -> None:
@@ -182,6 +287,66 @@ def test_unlimited_sets_the_flag() -> None:
         sentence_spans=spans,
     )
     assert value.unlimited is True
+
+
+def test_unlimited_in_a_quote_with_no_number_sets_the_flag() -> None:
+    # S10B-M1-T3: the whole word "unlimited" in the confirmed quote counts.
+    document, clause, sent, spans = _setup("Liability is unlimited.")
+    value, _ = _check(
+        _item(quote="Liability is unlimited", raw_value=None),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert value.number is None
+    assert value.unlimited is True
+
+
+def test_not_unlimited_in_a_quote_does_not_set_the_flag() -> None:
+    document, clause, sent, spans = _setup("Liability is not unlimited.")
+    value, _ = _check(
+        _item(quote="Liability is not unlimited", raw_value=None),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert value.unlimited is False
+
+
+def test_a_number_in_the_value_wins_over_unlimited_in_the_quote() -> None:
+    text = "Liability is unlimited, or 30 days."
+    document, clause, sent, spans = _setup(text)
+    value, _ = _check(
+        _item(quote="Liability is unlimited, or 30 days", raw_value="30 days"),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    assert value.number == Decimal(30)
+    assert value.unlimited is False
+
+
+def test_unlimited_in_a_quote_stays_unsure_when_higher_is_better() -> None:
+    # Spec 5 Rule 1: unlimited when higher is better is unclear.
+    document, clause, sent, spans = _setup("Liability is unlimited.")
+    value, _ = _check(
+        _item(quote="Liability is unlimited", raw_value=None),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+    )
+    rule = NumberRule(
+        unit=Unit.DAYS,
+        direction=Direction.HIGHER_IS_BETTER,
+        preferred_limit=Decimal(30),
+        acceptable_limit=Decimal(15),
+    )
+    verdicts = number_verdicts(rule, value, UnreadableSpans(hidden=(), undecodable=()))
+    assert [verdict.level for verdict in verdicts] == [Level.UNSURE]
 
 
 def test_other_start_point_adds_the_reason() -> None:
@@ -561,3 +726,24 @@ def test_a_quote_without_a_marker_keeps_the_strict_check() -> None:
     )
     assert value.evidence is None
     assert retry is False
+
+
+def test_a_satisfaction_condition_is_not_clear() -> None:
+    # S10B-M1-T5 (item D): "satisf*" is a permission stem; the owner added it on 2 Jan 2027.
+    terms = position_terms(STARTER_TOPIC_4, None)
+    for condition in (
+        "only for work that satisfies the Client",
+        "subject to the Client's satisfaction with the work",
+        "if the Client is satisfied with the work",
+    ):
+        value = _conditional(condition, terms=terms)
+        assert value.answer is Answer.CONDITIONAL_YES, condition
+        assert ReasonCode.CONDITION_CLEAR not in value.reasons, condition
+
+
+def test_a_work_condition_about_the_cancellation_stays_clear() -> None:
+    value = _conditional(
+        "only for work completed before the cancellation",
+        terms=position_terms(STARTER_TOPIC_4, None),
+    )
+    assert ReasonCode.CONDITION_CLEAR in value.reasons

@@ -68,7 +68,7 @@ more zeros are equal; nothing else is. A quote with a digit that is not 0 to 9
 
 Reads the value of a number position from the reply's text:
 `number`, `range_high`, `unit_as_written`, `unlimited` and `reasons`. "none" is
-0 and "unlimited" sets the flag. A range needs `to` or one dash between its ends,
+0 and "unlimited" sets the flag. In `check_value`, a confirmed quote that holds the whole word "unlimited", and no number, sets the flag too, except after "not" (S10B-M1-T3). A range needs `to` or one dash between its ends,
 and it must not run backwards. `reasons` is empty when the value is readable; a
 text with more than one reading gives `VAGUE_WORDING`, and a text with no
 number gives `NO_VALUE`. It uses closed lists only and runs no timer.
@@ -85,9 +85,20 @@ anything else, including an ambiguous `£1.500` and a number word.
 `classify_start_point(text: str | None) -> StartPoint` is `NOT_GIVEN`,
 `INVOICE_DATE`, `RECEIPT_OF_INVOICE` or `OTHER`. The invoice date counts only
 when the whole text, after leading filler words (`from`, `the`), is one of the
-listed wordings; any other event word wins first. `start_point_reasons(text)
--> tuple[ReasonCode, ...]` gives `OTHER_START_POINT` for `OTHER` and
-`RECEIPT_OF_INVOICE`, and nothing for the invoice date or no start point.
+listed wordings; any other event word wins first, and the blocked words include
+`deliverable`, `work`, `services` and `funds`. A receipt, emailing (`emailed`,
+`emailing`, also with a hyphen: `e-mailed`, `e-mailing`), sending (`sent`,
+`sending`) or issue (`issue`, `issued`, `issuing`) word gives
+`RECEIPT_OF_INVOICE`.
+`start_point_reasons(text, *, cited_text: str) -> tuple[ReasonCode, ...]`
+gives `OTHER_START_POINT` for `OTHER`. It also gives it for
+`RECEIPT_OF_INVOICE`, unless the start point holds the word "invoice" (singular
+or plural), or `cited_text` (the sent text of the cited sentences) holds it and
+the start point holds only words of one closed list: the receipt and issue
+words, and filler words such as `date`, `day`, `after`, `from`, `its` and
+`when`. A trailing `by ...` part is not counted. It gives nothing for the
+invoice date, for a receipt beside the word "invoice" in the start point, or for
+no start point.
 
 ### `parse_reply`
 
@@ -182,7 +193,9 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
   position has a word list.
 - `MatchUnconfirmed(position_id, clauses_to_read)`: no clause was confirmed,
   but at least one disputed clause was named, and its pair check answered no
-  twice.
+  twice. It counts as Missing only when `core.counts_as_missing` says so (its
+  missing level is the worst the position can have, S10B-M1-T6); the stored
+  match does not change, so the panel still names the clause to read.
 - `CallFailed(code)`: a call failed twice, with a broken reply or a model
   error. It holds no position id; the `PositionMatch` around it says which
   position it belongs to.
@@ -192,7 +205,7 @@ calls through `ai`.
 
 ### `check_value`
 
-`check_value(*, position_id, item, clause, sent, sentence_spans, map_to_original, document) -> tuple[CheckedValue, bool]`
+`check_value(*, position_id, item, clause, sent, sentence_spans, map_to_original, document, condition_terms: tuple[str, ...]) -> tuple[CheckedValue, bool]`
 
 Input: the position id; one `ExtractedValue` of an extraction reply; its
 `Clause`; the sent text; the span of every sentence in the sent text's
@@ -206,6 +219,17 @@ the text half drops the evidence; a refusal of the page-box half keeps it with
 code. The start-point rule applies to a value whose unit as written names days.
 An `answer` text that is not an `Answer` member reads as no answer. An
 unknown or empty sentence list counts as a failed quote check.
+A confirmed conditional yes gets `CONDITION_CLEAR` when its quoted condition
+holds no permission word of `templates/condition_words.toml` (whole words, `*`
+for any ending) and holds a word of the position: one of `condition_terms`, or
+a close form from the same file when a term belongs to its group (S10B-M1-T5,
+C4). `position_terms(topic, word_list)` gives the topic words of four letters
+or more, without the `common` function words of the same file (for
+example "only" and "other"), and the `words` of the position's list (`weak_words` do not
+count, and `common` never drops a search word); a
+position of the user's own has only its topic words. `extract_values` builds
+these terms from `word_lists`, and `cli/pipeline.py` passes
+`starter_word_lists(playbook)`.
 
 ### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`
 
@@ -235,7 +259,7 @@ it. Effects: none.
 
 ### `extract_values`
 
-`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, ai, settings, cancel) -> ExtractionOutcome`
+`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], ai, settings, cancel) -> ExtractionOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
@@ -255,8 +279,13 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws
   are kept: values whose quote still fails keep `evidence=None`, and the
   position is not in `failed_positions`. Only a first call that fails twice
   fails the position.
-- Unknown clause or sentence ids are dropped from the reply and counted in
-  `dropped_ids`.
+- An unknown clause id, or an empty sentence list, is dropped from the reply
+  and counted in `dropped_ids`. A sentence id outside the clause is a failed
+  quote check (S10B-M1-T2): the value keeps no evidence, the one retry asks
+  again, and a second failure leaves the value with `quote_not_confirmed`. In
+  one reply, a wrong sentence id never replaces a value of the same clause: the
+  item is dropped and counted in `dropped_ids`. A good value of
+  the reply that comes after a wrong one wins, and the clause leaves the retry.
 - One governing-law call runs for each clause of `matches.governing_law`
   (call keys `law`, `law2`, `law3` and so on). A law
   `GoverningLaw(clause_id, place, evidence)` is kept only when the place
@@ -365,7 +394,24 @@ starts with a capital when it begins a sentence: at the start of the text, or
 directly after ". ". Only its first letter changes. AI text never goes into a
 template slot. The template also writes the reason and question of a words label that
 the AI did not write, and the question of a vague value or a conditional yes.
-A missing template key raises `KeyError`.
+The lead of a firm conditional yes (level acceptable or preferred, and the
+deciding value's answer is a conditional yes) is `lead.conditional_yes_acceptable.any`
+or `lead.conditional_yes_preferred.any` (S10B-M1-T5, sheet B). The acceptable
+lead is used only when the label is acceptable and the rule's no level is
+acceptable; any other firm conditional yes gets the preferred lead (owner
+item 3). For an unsure label, the lead, the source line, the other level and
+what to check use `explaining_reason` (core): a conditional yes is skipped when
+another unsure reason is present, unless a conditional yes is unsure because of
+its condition (`unsure_by_condition`), so the panel names the reason that made the
+label unsure (S10B-M1-T5, item C of the review). A `{playbook}`
+slot starts with a capital at the start of a sentence, as `{clauses}` does. A
+counted unconfirmed match (S10B-M1-T6), and a yes/no answer of "missing" on a
+found clause with a label that is not unsure, take `lead.missing_near.any`, which
+names the clause to read with `{clause}`. A counted unconfirmed match takes
+`what_to_check.match_unconfirmed.any` and no missing-text part, because it has no
+search list. A firm number label that holds `unloaded_document` (a clear number
+kept by S10B-M1-T7) takes the note `note.number_unloaded.number`. A missing template key
+raises `KeyError`.
 
 ## Test helpers
 
@@ -388,6 +434,7 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 
 **The labels are not good enough for the public release yet.** The measured problems and the choices that wait are in [the open problems of stage 10](../../../docs/stage-10-open-problems.md).
 
+- A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of

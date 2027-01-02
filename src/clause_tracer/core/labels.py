@@ -22,8 +22,8 @@ from clause_tracer.core.enums import (
     WrittenBy,
 )
 from clause_tracer.core.ids import ClauseId, PositionId
-from clause_tracer.core.levels import sort_reasons, spans_overlap, worst_level
-from clause_tracer.core.playbook import NumberRule, Playbook, WordsRule, YesNoRule
+from clause_tracer.core.levels import is_better, sort_reasons, spans_overlap, worst_level
+from clause_tracer.core.playbook import NumberRule, Playbook, Position, WordsRule, YesNoRule
 from clause_tracer.core.results import (
     CallFailed,
     CheckedValue,
@@ -31,6 +31,7 @@ from clause_tracer.core.results import (
     JudgedLevel,
     LabelInput,
     MatchFound,
+    MatchResult,
     MatchUnconfirmed,
     NothingFound,
     ToolLabel,
@@ -38,6 +39,7 @@ from clause_tracer.core.results import (
     ValueVerdict,
 )
 from clause_tracer.core.units import convert_to_unit
+from clause_tracer.core.wording import Span
 
 
 def evidence_reasons(
@@ -214,12 +216,59 @@ def number_verdicts(
     )
 
 
+def _conditional_yes_level(rule: YesNoRule, condition_clear: bool) -> Level | None:
+    """The level of a conditional yes (S10B-M1-T5, C4), or None when it stays unsure.
+
+    1. The yes level is not better than the no level: unsure.
+    2. The no level is acceptable: acceptable.
+    3. The no level is walk-away and the condition is clear: the yes level.
+    4. Anything else: unsure.
+    """
+
+    if not is_better(rule.yes_level, rule.no_level):
+        return None
+    if rule.no_level is Level.ACCEPTABLE:
+        return Level.ACCEPTABLE
+    if rule.no_level is Level.WALK_AWAY and condition_clear:
+        return rule.yes_level
+    return None
+
+
+def _condition_reasons(value: CheckedValue, unreadable: UnreadableSpans) -> tuple[ReasonCode, ...]:
+    """Rule 9 for the condition of a conditional yes (S10B-M1-T5).
+
+    The condition span gets the same check as the quote, so hidden, undecodable
+    or look-alike text in the condition alone makes the value unsure.
+    """
+
+    if value.answer is not Answer.CONDITIONAL_YES or value.evidence is None:
+        return ()
+    if value.condition is None:
+        return ()
+    condition = Evidence(
+        clause_id=value.evidence.clause_id,
+        sentence_ids=value.evidence.sentence_ids,
+        quote=value.condition,
+        placed=value.evidence.placed,
+    )
+    return evidence_reasons(condition, unreadable)
+
+
 def yes_no_verdict(
     rule: YesNoRule, value: CheckedValue, unreadable: UnreadableSpans
 ) -> ValueVerdict:
-    """The verdict of one yes/no value (Rule 2; the quote check, Rule 9)."""
+    """The verdict of one yes/no value (Rule 2; the quote check, Rule 9).
+
+    A conditional yes is firm when `_conditional_yes_level` gives a level (C4).
+    CONDITION_CLEAR is read here and never kept on the label.
+    """
 
     reasons = list(value.reasons) + list(evidence_reasons(value.evidence, unreadable))
+    for reason in _condition_reasons(value, unreadable):
+        if reason not in reasons:
+            reasons.append(reason)
+    condition_clear = ReasonCode.CONDITION_CLEAR in reasons
+    reasons = [reason for reason in reasons if reason is not ReasonCode.CONDITION_CLEAR]
     if value.answer is None:
         if not _has_unsure_reason(reasons):
             reasons.append(ReasonCode.NO_VALUE)
@@ -227,6 +276,10 @@ def yes_no_verdict(
         return _verdict(value, Level.UNSURE, reasons, None)
     if value.answer is Answer.CONDITIONAL_YES:
         reasons.append(ReasonCode.CONDITIONAL_YES)
+        level = _conditional_yes_level(rule, condition_clear)
+        if level is None or _has_unsure_reason(reasons):
+            return _verdict(value, Level.UNSURE, reasons, None)
+        return _verdict(value, level, reasons, value.answer.value)
     if _has_unsure_reason(reasons):
         return _verdict(value, Level.UNSURE, reasons, None)
     # "No" equals "missing" (and "unclear"): all three take the no level.
@@ -278,8 +331,38 @@ def combine_rule_4(verdicts: tuple[ValueVerdict, ...]) -> tuple[Level, tuple[Rea
     return level, sort_reasons(reasons)
 
 
+def unsure_by_condition(rule: YesNoRule, value: CheckedValue) -> bool:
+    """True when a conditional yes stays unsure because of its condition (C4, S10B-M1-T5)."""
+
+    if value.answer is not Answer.CONDITIONAL_YES:
+        return False
+    return _conditional_yes_level(rule, ReasonCode.CONDITION_CLEAR in value.reasons) is None
+
+
+def explaining_reason(
+    reasons: Sequence[ReasonCode], *, conditional_unsure: bool
+) -> ReasonCode | None:
+    """The first reason that explains an unsure level (S10B-M1-T5, item C).
+
+    A conditional yes sorts early, so it is skipped when another reason that means
+    unsure is present, unless a conditional yes is unsure because of its condition.
+    """
+
+    ordered = sort_reasons(reasons)
+    if not ordered:
+        return None
+    if ordered[0] is ReasonCode.CONDITIONAL_YES and not conditional_unsure:
+        others = [reason for reason in ordered[1:] if reason in UNSURE_REASONS]
+        if others:
+            return others[0]
+    return ordered[0]
+
+
 def _deciding_first[T](
-    entries: Sequence[T], verdicts_of: Callable[[T], list[ValueVerdict]]
+    entries: Sequence[T],
+    verdicts_of: Callable[[T], list[ValueVerdict]],
+    *,
+    conditional_unsure: bool = False,
 ) -> list[tuple[T, list[ValueVerdict]]]:
     """Each entry with its verdicts, the entry the panel reads first.
 
@@ -297,10 +380,9 @@ def _deciding_first[T](
     level, reasons = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
     is_deciding = [any(v.level is level for v in verdicts) for _, verdicts in pairs]
     leads = is_deciding
-    if level is Level.UNSURE and reasons:
-        carries_first_reason = [
-            any(reasons[0] in v.reasons for v in verdicts) for _, verdicts in pairs
-        ]
+    first = explaining_reason(reasons, conditional_unsure=conditional_unsure)
+    if level is Level.UNSURE and first is not None:
+        carries_first_reason = [any(first in v.reasons for v in verdicts) for _, verdicts in pairs]
         if any(carries_first_reason):
             leads = carries_first_reason
     front = [pair for pair, leading in zip(pairs, leads, strict=True) if leading]
@@ -319,7 +401,11 @@ def _value_verdicts(
             item.values, lambda value: list(number_verdicts(rule, value, unreadable))
         )
     if isinstance(rule, YesNoRule):
-        return _deciding_first(item.values, lambda value: [yes_no_verdict(rule, value, unreadable)])
+        return _deciding_first(
+            item.values,
+            lambda value: [yes_no_verdict(rule, value, unreadable)],
+            conditional_unsure=any(unsure_by_condition(rule, value) for value in item.values),
+        )
     return []
 
 
@@ -387,6 +473,78 @@ def _check_references(item: LabelInput) -> None:
         raise ValueError(f"position {position.id} takes values, not judged levels")
 
 
+def counts_as_missing(position: Position, match: MatchResult) -> bool:
+    """True when the match makes this position Missing (ADR 0012, S10B-M1-T6).
+
+    A found match and a failed call never count. A `NothingFound` always counts.
+    A `MatchUnconfirmed` counts only when its missing level is the worst one the
+    position can have: for yes/no, the no level is worse than the yes level; for
+    a number or words position, the missing level is walk-away. Its stored result
+    does not change, so the panel still names the clause to read.
+    """
+
+    if isinstance(match, NothingFound):
+        return True
+    if not isinstance(match, MatchUnconfirmed):
+        return False
+    if isinstance(position.rule, YesNoRule):
+        return is_better(position.rule.yes_level, position.rule.no_level)
+    return position.missing_level is Level.WALK_AWAY
+
+
+def _clear_number_keeps_level(
+    item: LabelInput, level: Level, reasons: Sequence[ReasonCode]
+) -> bool:
+    """O2 (S10B-M1-T7): a clear number keeps its level when a document is not loaded.
+
+    True when the position is a number, its match is found, the level is not unsure,
+    and no reason means unsure. Every value must have a number of its own and a
+    confirmed quote, and no amount turned into a percentage. Yes/no and words
+    positions, and Missing labels, keep Rule 10 (the label is unsure).
+    """
+
+    is_number = item.position.type is PositionType.NUMBER
+    is_found = isinstance(item.match, MatchFound)
+    is_firm = level is not Level.UNSURE and not _has_unsure_reason(list(reasons))
+    every_value_clear = bool(item.values) and all(
+        value.number is not None and value.evidence is not None and value.amount is None
+        for value in item.values
+    )
+    return is_number and is_found and is_firm and every_value_clear
+
+
+def _with_conditions(evidence: list[Evidence], values: Sequence[CheckedValue]) -> list[Evidence]:
+    """Add the condition of each conditional yes right after its own quote (S10B-M1-T5).
+
+    The condition is shown on every label, firm or unsure. A condition that lies
+    inside the quote is already shown, so nothing is added for it.
+    """
+
+    shown: list[Evidence] = []
+    for own in evidence:
+        shown.append(own)
+        for value in values:
+            if value.evidence != own or value.condition is None:
+                continue
+            if value.answer is not Answer.CONDITIONAL_YES:
+                continue
+            if _inside(value.condition, own.quote):
+                continue
+            condition = Evidence(
+                clause_id=own.clause_id,
+                sentence_ids=own.sentence_ids,
+                quote=value.condition,
+                placed=own.placed,
+            )
+            if condition not in shown:
+                shown.append(condition)
+    return shown
+
+
+def _inside(inner: Span, outer: Span) -> bool:
+    return outer.start <= inner.start and inner.end <= outer.end
+
+
 def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
     """The label of one position: Rules 3, 4, 7 and 10 (Spec 5)."""
 
@@ -408,7 +566,7 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
         # A failed call never passes as "nothing found" (I4, system design 8.2).
         level = Level.UNSURE
         reasons: list[ReasonCode] = [ReasonCode.REPLY_BROKEN_TWICE]
-    elif isinstance(match, NothingFound):
+    elif counts_as_missing(position, match):
         # Rule 7: a yes/no position goes to its no level (Spec 4.1).
         level = yes_no_rule.no_level if yes_no_rule is not None else position.missing_level
         reasons = []
@@ -431,11 +589,14 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
             for verdict in verdicts:
                 if verdict.evidence is not None and verdict.evidence not in evidence:
                     evidence.append(verdict.evidence)
+            evidence = _with_conditions(evidence, item.values)
     # Rule 10: an unloaded document in the trail makes the label unsure,
     # except a walk-away Rule 4 step 1 already gave (question 16h).
     found_walk_away = isinstance(match, MatchFound) and level is Level.WALK_AWAY
     if item.outside_documents and not found_walk_away:
-        level = Level.UNSURE
+        if not _clear_number_keeps_level(item, level, reasons):
+            level = Level.UNSURE
+        # The reason stays on a firm label as a note (S10B-M1-T7).
         reasons.append(ReasonCode.UNLOADED_DOCUMENT)
     # Only a level the AI actually judged is written by AI, and drawn in
     # pencil (ADR 0002, question 16i).

@@ -302,6 +302,7 @@ def test_extraction_tests_still_pass_after_the_move() -> None:
         sentence_spans=spans,
         map_to_original=lambda span: span,
         document=document,
+        condition_terms=(),
     )
     assert retry is False
     assert good.evidence is not None
@@ -313,6 +314,7 @@ def test_extraction_tests_still_pass_after_the_move() -> None:
         sentence_spans=spans,
         map_to_original=lambda span: span,
         document=document,
+        condition_terms=(),
     )
     assert asked_again is True
     assert bad.evidence is None

@@ -108,6 +108,7 @@ PLAIN_TEXT_FIELDS: frozenset[str] = frozenset(
         "ReportItem.topic",
         "ReportItem.clause_number",
         "ReportItem.quote",
+        "ReportItem.condition",
         "ReportItem.why",
         "ReportMissing.topic",
         "ReportMissing.why",

@@ -32,6 +32,7 @@ from clause_tracer.core import (
     ReasonCode,
     SentenceId,
     Span,
+    ToolLabel,
     Unit,
     UnreadableSpans,
     ValueVerdict,
@@ -40,10 +41,13 @@ from clause_tracer.core import (
     YesNoRule,
     clauses_deciding_first,
     combine_rule_4,
+    counts_as_missing,
+    explaining_reason,
     judged_deciding_first,
     label_all,
     label_position,
     number_verdicts,
+    unsure_by_condition,
     values_deciding_first,
     words_verdict,
     yes_no_verdict,
@@ -255,6 +259,114 @@ def test_conditional_yes_is_unsure() -> None:
     assert verdict.level is Level.UNSURE
     assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
     assert verdict.readable_value is None
+
+
+ACCEPTABLE_NO_RULE = YesNoRule(
+    question="Cap on damages",
+    yes_level=Level.PREFERRED,
+    no_level=Level.ACCEPTABLE,
+)
+YES_NOT_BETTER_RULE = YesNoRule(
+    question="Same level",
+    yes_level=Level.ACCEPTABLE,
+    no_level=Level.PREFERRED,
+)
+
+
+def test_conditional_yes_with_an_acceptable_no_is_acceptable() -> None:
+    # S10B-M1-T5, C4 case 2: the no level is acceptable.
+    verdict = yes_no_verdict(ACCEPTABLE_NO_RULE, value(answer=Answer.CONDITIONAL_YES), NO_HIDDEN)
+    assert verdict.level is Level.ACCEPTABLE
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+
+
+def test_clear_conditional_yes_against_a_walk_away_no_is_the_yes_level() -> None:
+    # S10B-M1-T5, C4 case 3: the condition is clear, so the yes level is firm.
+    clear = value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,))
+    verdict = yes_no_verdict(PAID_IF_CANCELLED, clear, NO_HIDDEN)
+    assert verdict.level is Level.PREFERRED
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+
+
+def test_conditional_yes_whose_yes_is_not_better_than_no_stays_unsure() -> None:
+    # S10B-M1-T5, C4 case 1: the yes level is not better than the no level.
+    clear = value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,))
+    verdict = yes_no_verdict(YES_NOT_BETTER_RULE, clear, NO_HIDDEN)
+    assert verdict.level is Level.UNSURE
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+    assert verdict.readable_value is None
+
+
+def test_conditional_yes_against_a_walk_away_no_without_clear_stays_unsure() -> None:
+    # S10B-M1-T5, C4 case 4. A value saved before the rule has no condition_clear.
+    verdict = yes_no_verdict(PAID_IF_CANCELLED, value(answer=Answer.CONDITIONAL_YES), NO_HIDDEN)
+    assert verdict.level is Level.UNSURE
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+
+
+def test_walk_away_of_another_clause_still_wins_over_a_clear_conditional_yes() -> None:
+    clear = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,)),
+        NO_HIDDEN,
+    )
+    walk_away = yes_no_verdict(PAID_IF_CANCELLED, value(answer=Answer.NO), NO_HIDDEN)
+    level, reasons = combine_rule_4((clear, walk_away))
+    assert level is Level.WALK_AWAY
+    assert ReasonCode.CONDITION_CLEAR not in reasons
+
+
+def _position(position_type: PositionType, rule: object, missing_level: Level) -> Position:
+    return Position(
+        id=PositionId("1"),
+        topic="Topic",
+        type=position_type,
+        rule=rule,  # type: ignore[arg-type]
+        missing_level=missing_level,
+        why_note=None,
+    )
+
+
+UNCONFIRMED = MatchUnconfirmed(position_id=PositionId("1"), clauses_to_read=(ClauseId("c1"),))
+NOTHING = NothingFound(position_id=PositionId("1"), searches=())
+
+
+def test_nothing_found_always_counts_as_missing() -> None:
+    # S10B-M1-T6: NothingFound counts for every position type.
+    number = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE)
+    assert counts_as_missing(number, NOTHING) is True
+    assert (
+        counts_as_missing(_position(PositionType.YES_NO, PAID_IF_CANCELLED, Level.UNSURE), NOTHING)
+        is True
+    )
+
+
+def test_unconfirmed_yes_no_counts_when_the_no_level_is_the_worst() -> None:
+    # Position 4 of the owner table: yes preferred, no walk-away.
+    position = _position(PositionType.YES_NO, PAID_IF_CANCELLED, Level.UNSURE)
+    assert counts_as_missing(position, UNCONFIRMED) is True
+
+
+def test_unconfirmed_yes_no_does_not_count_when_yes_is_the_bad_answer() -> None:
+    # Yes acceptable, no preferred: the no level is the best, so it is not missing.
+    rule = YesNoRule(question="Q", yes_level=Level.ACCEPTABLE, no_level=Level.PREFERRED)
+    position = _position(PositionType.YES_NO, rule, Level.UNSURE)
+    assert counts_as_missing(position, UNCONFIRMED) is False
+
+
+def test_unconfirmed_number_counts_only_when_its_missing_level_is_walk_away() -> None:
+    walk_away = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.WALK_AWAY)
+    unsure = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE)
+    assert counts_as_missing(walk_away, UNCONFIRMED) is True
+    assert counts_as_missing(unsure, UNCONFIRMED) is False
+
+
+def test_found_match_and_failed_call_never_count() -> None:
+    position = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.WALK_AWAY)
+    found = MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),))
+    failed = CallFailed(code="reply_broken_twice")
+    assert counts_as_missing(position, found) is False
+    assert counts_as_missing(position, failed) is False
 
 
 def test_hidden_yes_is_unsure() -> None:
@@ -485,6 +597,121 @@ def test_rule_10_keeps_a_walk_away() -> None:
     )
     assert label.level is Level.WALK_AWAY
     assert label.reasons == ()
+
+
+def _found_with_unloaded(position: Position, *values: CheckedValue) -> ToolLabel:
+    return label_position(
+        _input(
+            position,
+            MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+            values=values,
+            outside_documents=(
+                OutsideDocument(name="Master Agreement", evidence=Span(start=0, end=0)),
+            ),
+        ),
+        NO_HIDDEN,
+    )
+
+
+def test_a_clear_number_keeps_its_level_when_a_document_is_not_loaded() -> None:
+    # S10B-M1-T7 (O2): the level stays firm; the reason stays as a note.
+    label = _found_with_unloaded(DAYS_POSITION, value(number=Decimal(20), raw_value="20 days"))
+    assert label.level is Level.ACCEPTABLE
+    assert label.reasons == (ReasonCode.UNLOADED_DOCUMENT,)
+
+
+def test_a_second_value_with_no_number_keeps_the_label_unsure() -> None:
+    no_number = value(number=None, raw_value=None)
+    label = _found_with_unloaded(
+        DAYS_POSITION, value(number=Decimal(20), raw_value="20 days"), no_number
+    )
+    assert label.level is Level.UNSURE
+    assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
+
+
+def test_a_yes_no_position_stays_unsure_when_a_document_is_not_loaded() -> None:
+    # Rule 10 for yes/no: only a number keeps its level (S10B-M1-T7).
+    position = Position(
+        id=PositionId("1"),
+        topic="Late payment fee exists",
+        type=PositionType.YES_NO,
+        rule=PAID_IF_CANCELLED,
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+    label = _found_with_unloaded(position, value(answer=Answer.YES))
+    assert label.level is Level.UNSURE
+    assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
+
+
+def test_an_amount_turned_into_a_percent_stays_unsure_when_a_document_is_not_loaded() -> None:
+    percent = value(number=Decimal(20), raw_value="20 days", amount=Decimal(20), total=Decimal(100))
+    label = _found_with_unloaded(
+        _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE), percent
+    )
+    assert label.level is Level.UNSURE
+    assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
+
+
+YES_NO_POSITION = Position(
+    id=PositionId("1"),
+    topic="Paid if cancelled",
+    type=PositionType.YES_NO,
+    rule=PAID_IF_CANCELLED,
+    missing_level=Level.UNSURE,
+    why_note=None,
+)
+CONDITION = Span(start=20, end=40)
+
+
+def _conditional_label(condition: Span | None, **changes: object) -> ToolLabel:
+    values = value(answer=Answer.CONDITIONAL_YES, condition=condition, **changes)
+    return label_position(
+        _input(
+            YES_NO_POSITION,
+            MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+            values=(values,),
+        ),
+        NO_HIDDEN,
+    )
+
+
+def test_a_condition_outside_the_quote_is_added_after_the_quote() -> None:
+    # S10B-M1-T5: the app always shows the condition.
+    label = _conditional_label(CONDITION, reasons=(ReasonCode.CONDITION_CLEAR,))
+    assert label.level is Level.PREFERRED
+    assert len(label.evidence) == 2
+    own, condition = label.evidence
+    assert own.quote == Span(start=0, end=10)
+    assert condition == Evidence(
+        clause_id=ClauseId("c1"),
+        sentence_ids=(SentenceId("c1.s1"),),
+        quote=CONDITION,
+        placed=True,
+    )
+
+
+def test_a_condition_inside_the_quote_adds_nothing() -> None:
+    label = _conditional_label(Span(start=2, end=8))
+    assert len(label.evidence) == 1
+
+
+def test_an_unsure_conditional_yes_also_shows_its_condition() -> None:
+    label = _conditional_label(CONDITION)
+    assert label.level is Level.UNSURE
+    assert [item.quote for item in label.evidence] == [Span(start=0, end=10), CONDITION]
+
+
+def test_a_value_without_a_condition_adds_no_evidence() -> None:
+    label = label_position(
+        _input(
+            YES_NO_POSITION,
+            MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+            values=(value(answer=Answer.YES),),
+        ),
+        NO_HIDDEN,
+    )
+    assert len(label.evidence) == 1
 
 
 def test_rule_10_makes_a_missing_walk_away_unsure() -> None:
@@ -804,3 +1031,86 @@ def test_unconfirmed_match_keeps_the_judged_order() -> None:
         judged=(first, second),
     )
     assert judged_deciding_first(item, NO_HIDDEN) == (first, second)
+
+
+CONDITION_ONLY = Span(start=20, end=40)
+BESIDE_THE_QUOTE = Span(start=25, end=30)
+
+
+def test_hidden_text_in_the_condition_alone_makes_a_conditional_yes_unsure() -> None:
+    # S10B-M1-T5 (Rule 9): the condition is checked as well as the quote.
+    unreadable = UnreadableSpans(hidden=(BESIDE_THE_QUOTE,), undecodable=())
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.level is Level.UNSURE
+    assert ReasonCode.HIDDEN_TEXT in verdict.reasons
+
+
+def test_undecodable_text_in_the_condition_alone_makes_a_conditional_yes_unsure() -> None:
+    unreadable = UnreadableSpans(hidden=(), undecodable=(BESIDE_THE_QUOTE,))
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.level is Level.UNSURE
+    assert ReasonCode.UNDECODABLE_TEXT in verdict.reasons
+
+
+def test_lookalike_text_in_the_condition_alone_makes_a_conditional_yes_unsure() -> None:
+    unreadable = UnreadableSpans(hidden=(), undecodable=(), lookalike=(BESIDE_THE_QUOTE,))
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.level is Level.UNSURE
+    assert ReasonCode.LOOKALIKE_TEXT in verdict.reasons
+
+
+def test_the_condition_check_adds_no_duplicate_reason() -> None:
+    unreadable = UnreadableSpans(hidden=(Span(start=0, end=10), BESIDE_THE_QUOTE), undecodable=())
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.reasons.count(ReasonCode.HIDDEN_TEXT) == 1
+
+
+def test_a_conditional_yes_is_not_the_explaining_reason_when_another_unsure_reason_is_present() -> (
+    None
+):
+    # S10B-M1-T5 (item C): a clear conditional yes is not what makes the label unsure.
+    reasons = (ReasonCode.CONDITIONAL_YES, ReasonCode.UNLOADED_DOCUMENT)
+    assert explaining_reason(reasons, conditional_unsure=False) is ReasonCode.UNLOADED_DOCUMENT
+    assert explaining_reason(reasons, conditional_unsure=True) is ReasonCode.CONDITIONAL_YES
+
+
+def test_explaining_reason_keeps_the_first_reason_when_nothing_else_is_unsure() -> None:
+    assert explaining_reason((), conditional_unsure=False) is None
+    assert (
+        explaining_reason((ReasonCode.CONDITIONAL_YES,), conditional_unsure=False)
+        is ReasonCode.CONDITIONAL_YES
+    )
+    assert (
+        explaining_reason(
+            (ReasonCode.CONDITIONAL_YES, ReasonCode.NO_VALUE), conditional_unsure=False
+        )
+        is ReasonCode.NO_VALUE
+    )
+
+
+def test_an_unsure_conditional_yes_by_its_condition_is_the_explaining_reason() -> None:
+    unclear = value(
+        answer=Answer.CONDITIONAL_YES,
+        reasons=(),
+        condition=Span(start=20, end=40),
+    )
+    assert unsure_by_condition(PAID_IF_CANCELLED, unclear) is True
+    clear = value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,))
+    assert unsure_by_condition(PAID_IF_CANCELLED, clear) is False
+    assert unsure_by_condition(PAID_IF_CANCELLED, value(answer=Answer.YES)) is False
