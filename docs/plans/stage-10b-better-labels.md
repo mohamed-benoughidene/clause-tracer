@@ -99,7 +99,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 1.
   - **Depends on:** None
 
-- [ ] **S10B-M1-T4: the day of the invoice (S1)**
+- [x] **S10B-M1-T4: the day of the invoice (S1)**
   - **Build:** `StartPoint` keeps its members. `start_point_reasons(start_point_as_written, *, cited_text)` gets the whole text of the cited sentences. Receipt, emailing, sending and issue give no reason when the word "invoice" stands in the start point or in `cited_text`. Without that word they give `other_start_point`. The present list of other events still wins, and it also gets "deliverable", "work", "services" and "funds".
   - **Files:** `checking/start_points.py`, `checking/values.py`, their tests, `checking/README.md`.
   - **Tests first:** the rows of `start_points.toml`; "receipt" with and without "invoice" in the sentence; "receipt of funds" and "approval of the invoice" stay unsure.

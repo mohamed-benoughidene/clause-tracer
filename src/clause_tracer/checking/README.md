@@ -85,9 +85,16 @@ anything else, including an ambiguous `£1.500` and a number word.
 `classify_start_point(text: str | None) -> StartPoint` is `NOT_GIVEN`,
 `INVOICE_DATE`, `RECEIPT_OF_INVOICE` or `OTHER`. The invoice date counts only
 when the whole text, after leading filler words (`from`, `the`), is one of the
-listed wordings; any other event word wins first. `start_point_reasons(text)
--> tuple[ReasonCode, ...]` gives `OTHER_START_POINT` for `OTHER` and
-`RECEIPT_OF_INVOICE`, and nothing for the invoice date or no start point.
+listed wordings; any other event word wins first, and the blocked words include
+`deliverable`, `work`, `services` and `funds`. A receipt, emailing (`emailed`,
+`emailing`), sending (`sent`, `sending`) or issue (`issue`, `issued`,
+`issuing`) word gives `RECEIPT_OF_INVOICE`.
+`start_point_reasons(text, *, cited_text: str) -> tuple[ReasonCode, ...]`
+gives `OTHER_START_POINT` for `OTHER`, and for `RECEIPT_OF_INVOICE` when the
+word "invoice" (singular or plural) stands in neither the start point nor
+`cited_text`, the sent text of the cited sentences. It gives nothing for the
+invoice date, for a receipt beside the word "invoice" (S1, 2 Jan 2027), or for
+no start point.
 
 ### `parse_reply`
 

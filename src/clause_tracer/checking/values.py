@@ -160,7 +160,8 @@ def check_value(
     if not start_point and _is_days_value(unit):
         start_point = _start_point_of_quote(item.quote, unit)
     if _is_days_value(unit):
-        reasons.extend(start_point_reasons(start_point))
+        cited_text = "" if region is None else sent.text[region.start : region.end]
+        reasons.extend(start_point_reasons(start_point, cited_text=cited_text))
 
     answer = _answer(item.answer)
     condition: Span | None = None
