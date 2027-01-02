@@ -159,6 +159,12 @@
       if (code === "no_private_model") CT_LIVE.run(refreshPrivacy());
       return;
     }
+    // Only Cancel gives this code. It can arrive before the answer of the cancel call,
+    // so it goes to the same page and never to the error page.
+    if (code === "review_cancelled") {
+      window.location.href = "home.html";
+      return;
+    }
     window.location.href = "error.html?code=" + encodeURIComponent(String(code));
   }
 
