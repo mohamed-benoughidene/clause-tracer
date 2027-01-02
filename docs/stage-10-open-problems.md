@@ -22,6 +22,13 @@ Faults in code that the run showed:
 - **Names of clauses.** The AI writes the name of a clause in another form, and the code drops it: a part of the clause added to the name (02/10, in the matching), or the name written twice (02/5).
 - **A quote filed under the wrong clause.** When one clause sets the limit and another clause defines its words, the judge quotes the definition and files the quote under the first clause. The quote is real, but the quote check looks only in the named clause (06/10, 07/10).
 
+Both are corrected (S10B-M4-T1 and T2). A free replay ran the whole review again on the saved answers, with the code before and after. The corrections touch 7 of the 30 saved reviews (contracts 02 and 06 in all three runs, and 07 in `labels-4`):
+
+- `labels-4`: 02/5 and 06/10 become right, so numbers are 24 of 26 and yes/no and words 61 of 70. 07/10 stays unsure for another reason: the clause that holds the quote names a document that is not loaded.
+- `base-3`: no label changes. `base-2`: 02/7b becomes right when the new pair checks answer no.
+- No replay has a new confident wrong label or a softer walk-away.
+- **What a replay can't show:** the matching now finds more clauses in contract 02, so the app asks questions that have no saved answer. 02/10 has no saved judge answer. 02/8 stays right when the new pair check answers no; when it answers yes, the result is not known.
+
 The corrections come from the misses of this run, so a replay of them can't turn this run into a pass. The ten contracts are traced too often to be good proof again: the next paid proof needs new contracts.
 
 ## 1. The labels are not good enough yet

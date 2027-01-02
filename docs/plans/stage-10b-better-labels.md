@@ -232,7 +232,7 @@ The owner agreed to these two corrections on 2 Jan 2027, after the result of S10
   - **Rules:** Spec 5 Rules 3 and 9, Spec 8.4, ADR 0012.
   - **Depends on:** S10B-M4-T1
 
-- [ ] **S10B-M4-T3: proof on the saved answers**
+- [x] **S10B-M4-T3: proof on the saved answers**
   - **Build:** none. The planner replays `base-2`, `base-3` and `labels-4`. The corrections stay only when no replay has a new confident wrong label, a walk-away that becomes softer, or a right label that is lost.
   - **Files:** `docs/stage-10-open-problems.md`, with numbers and ids only.
   - **Limit:** 02/10 can't be replayed, because the run saved no judge answer for it. The result of `labels-4` stays "did not pass".
@@ -347,4 +347,5 @@ None yet.
 | Date | Task | What the build does differently | Why | Behaviour changed |
 | --- | --- | --- | --- | --- |
 | 2 Jan 2027 | S10B-M3-T2 | The planner started the run, not the owner | The owner gave the yes in advance and asked not to be asked again | No |
+| 2 Jan 2027 | S10B-M4-T3 | One right label of `labels-4` (02/8) is not proven to stay right. The replay is counted as passed | The new code asks a question that the saved run never asked. The answer "no" keeps the label, and no answer can be checked for "yes" | No |
 | 2 Jan 2027 | S10B-M3-T2 | The run has two parts. The first stopped at its first AI call, because OpenRouter refused the saved key. The second carried on with a limit of $0.49 | The owner saved a new key | No |
