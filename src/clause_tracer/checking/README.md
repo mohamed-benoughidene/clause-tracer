@@ -282,7 +282,10 @@ Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws
 - An unknown clause id, or an empty sentence list, is dropped from the reply
   and counted in `dropped_ids`. A sentence id outside the clause is a failed
   quote check (S10B-M1-T2): the value keeps no evidence, the one retry asks
-  again, and a second failure leaves the value with `quote_not_confirmed`.
+  again, and a second failure leaves the value with `quote_not_confirmed`. In
+  one reply, a wrong sentence id never replaces a value of the same clause: the
+  item is dropped and counted in `dropped_ids` (owner item 6). A good value of
+  the reply that comes after a wrong one wins, and the clause leaves the retry.
 - One governing-law call runs for each clause of `matches.governing_law`
   (call keys `law`, `law2`, `law3` and so on). A law
   `GoverningLaw(clause_id, place, evidence)` is kept only when the place

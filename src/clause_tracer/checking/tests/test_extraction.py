@@ -660,3 +660,37 @@ def test_a_governing_law_reply_with_its_clause_id_in_brackets_is_confirmed() -> 
         ]
     )
     assert [law.clause_id for law in outcome.governing_laws] == [ClauseId("c1"), ClauseId("c2")]
+
+
+def test_a_good_item_after_a_wrong_sentence_id_wins_and_leaves_the_retry() -> None:
+    # S10B-M1-T2 (owner item 6): the good value of the same reply wins, with no second call.
+    reply = json.dumps(
+        {
+            "values": [
+                _value_json("c1", "c1.s9", "within 30 days", "30 days"),
+                _value_json("c1", "c1.s1", "within 30 days", "30 days"),
+            ]
+        }
+    )
+    outcome, client = _run({"extract": [reply]})
+    assert len(outcome.values) == 1
+    assert outcome.values[0].evidence is not None
+    assert outcome.values[0].number == Decimal(30)
+    assert len(client.requests) == 1
+
+
+def test_a_wrong_sentence_id_after_a_good_value_is_dropped_and_counted() -> None:
+    reply = json.dumps(
+        {
+            "values": [
+                _value_json("c1", "c1.s1", "within 30 days", "30 days"),
+                _value_json("c1", "c1.s9", "within 30 days", "30 days"),
+            ]
+        }
+    )
+    outcome, client = _run({"extract": [reply]})
+    assert len(outcome.values) == 1
+    assert outcome.values[0].evidence is not None
+    assert outcome.values[0].number == Decimal(30)
+    assert outcome.dropped_ids == 1
+    assert len(client.requests) == 1

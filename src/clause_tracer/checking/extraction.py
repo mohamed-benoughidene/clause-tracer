@@ -198,7 +198,13 @@ def _one_position(
                 # An empty list counts as one unknown id (Spec 6.1 step 6b).
                 dropped += 1
                 continue
-            if not _cites_only_clause_sentences(item, clause, sentence_spans):
+            cites_only_clause = _cites_only_clause_sentences(item, clause, sentence_spans)
+            if not cites_only_clause and clause_id in found:
+                # S10B-M1-T2 (owner item 6): a wrong id never replaces a value of
+                # this reply, so the item is dropped and counted.
+                dropped += 1
+                continue
+            if not cites_only_clause:
                 # S10B-M1-T2: a sentence id outside the clause is a failed quote
                 # check. Without cited sentences the value keeps no evidence, and
                 # the one retry asks again.
@@ -228,6 +234,9 @@ def _one_position(
             found[clause_id] = value
             if failed:
                 retry.add(clause_id)
+            else:
+                # A good value of this reply settles the clause (owner item 6).
+                retry.discard(clause_id)
         return found, retry, dropped
 
     first, failed_twice = _ask(ai=ai, cancel=cancel, model=ExtractReply, build=build)
