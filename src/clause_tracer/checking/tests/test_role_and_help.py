@@ -231,6 +231,15 @@ def test_an_empty_side_reads_as_one_party_of_the_contract() -> None:
     assert "The user is the ." not in _every_text(request)
 
 
+def test_an_empty_side_in_the_judge_step_reads_as_a_party_that_checks() -> None:
+    for side in ("", "   "):
+        (request,) = _judge_requests(side=side)
+        text = _every_text(request)
+        assert "The user is the party that checks this contract. Judge each clause" in text
+        assert "The user is the ." not in text
+        assert "The user is the  ." not in text
+
+
 def test_a_service_provider_in_other_case_gets_the_role() -> None:
     assert user_line("  Service Provider ") == ROLE_TEXT
 

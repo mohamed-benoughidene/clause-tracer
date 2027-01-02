@@ -329,7 +329,9 @@ Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
   of the playbook goes through `hide_names` too.
 - The prompt is `judge_v3`: the user part holds the role line after
   `{placeholder_rule}`, then the judge sentence "The user is the {side}" and
-  the help line under the position (S10B-M2-T2).
+  the help line under the position (S10B-M2-T2). When the side is empty after
+  strip, the judge sentence says "party that checks this contract", so the
+  slot is never empty.
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
   that is not one of the four `Level` members is dropped and counted.

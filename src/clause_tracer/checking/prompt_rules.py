@@ -25,6 +25,9 @@ SIX_SIGNS_RULES = "\n".join(
 # It reaches the AI only in the user part of the extract and judge prompts.
 SERVICE_PROVIDER = "service provider"
 
+# The side word of the judge sentence when the playbook's side is empty (S10B-M2-T2).
+SIDE_WHEN_EMPTY = "party that checks this contract"
+
 ROLE_TEXT = (
     "The user is the party that does the work and is paid for it. A contract can call "
     "this party provider, contractor, consultant, developer, designer or supplier, and "

@@ -17,7 +17,12 @@ from pydantic import BaseModel
 
 from clause_tracer.checking.evidence import build_evidence
 from clause_tracer.checking.matching import ClauseText
-from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE, help_line, user_line
+from clause_tracer.checking.prompt_rules import (
+    PLACEHOLDER_RULE,
+    SIDE_WHEN_EMPTY,
+    help_line,
+    user_line,
+)
 from clause_tracer.checking.prompts import Prompt, load_prompt
 from clause_tracer.checking.replies import (
     JudgeItem,
@@ -167,7 +172,7 @@ def _one_position(
         "user_line": user_line(hide_names(side)),
         "topic": hide_names(position.topic),
         "help_line": help_line(None if help_text is None else hide_names(help_text)),
-        "side": hide_names(side),
+        "side": hide_names(side).strip() or SIDE_WHEN_EMPTY,
         "level_sentences": _level_sentences(position, hide_names),
         "clauses": "\n".join(
             _clause_lines(clause, sent.text, sentence_spans) for clause in clauses
