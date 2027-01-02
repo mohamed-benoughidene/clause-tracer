@@ -234,6 +234,26 @@ def _conditional_yes_level(rule: YesNoRule, condition_clear: bool) -> Level | No
     return None
 
 
+def _condition_reasons(value: CheckedValue, unreadable: UnreadableSpans) -> tuple[ReasonCode, ...]:
+    """Rule 9 for the condition of a conditional yes (S10B-M1-T5).
+
+    The condition span gets the same check as the quote, so hidden, undecodable
+    or look-alike text in the condition alone makes the value unsure.
+    """
+
+    if value.answer is not Answer.CONDITIONAL_YES or value.evidence is None:
+        return ()
+    if value.condition is None:
+        return ()
+    condition = Evidence(
+        clause_id=value.evidence.clause_id,
+        sentence_ids=value.evidence.sentence_ids,
+        quote=value.condition,
+        placed=value.evidence.placed,
+    )
+    return evidence_reasons(condition, unreadable)
+
+
 def yes_no_verdict(
     rule: YesNoRule, value: CheckedValue, unreadable: UnreadableSpans
 ) -> ValueVerdict:
@@ -244,6 +264,9 @@ def yes_no_verdict(
     """
 
     reasons = list(value.reasons) + list(evidence_reasons(value.evidence, unreadable))
+    for reason in _condition_reasons(value, unreadable):
+        if reason not in reasons:
+            reasons.append(reason)
     condition_clear = ReasonCode.CONDITION_CLEAR in reasons
     reasons = [reason for reason in reasons if reason is not ReasonCode.CONDITION_CLEAR]
     if value.answer is None:

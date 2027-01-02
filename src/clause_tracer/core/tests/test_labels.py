@@ -1029,3 +1029,51 @@ def test_unconfirmed_match_keeps_the_judged_order() -> None:
         judged=(first, second),
     )
     assert judged_deciding_first(item, NO_HIDDEN) == (first, second)
+
+
+CONDITION_ONLY = Span(start=20, end=40)
+BESIDE_THE_QUOTE = Span(start=25, end=30)
+
+
+def test_hidden_text_in_the_condition_alone_makes_a_conditional_yes_unsure() -> None:
+    # S10B-M1-T5 (Rule 9): the condition is checked as well as the quote.
+    unreadable = UnreadableSpans(hidden=(BESIDE_THE_QUOTE,), undecodable=())
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.level is Level.UNSURE
+    assert ReasonCode.HIDDEN_TEXT in verdict.reasons
+
+
+def test_undecodable_text_in_the_condition_alone_makes_a_conditional_yes_unsure() -> None:
+    unreadable = UnreadableSpans(hidden=(), undecodable=(BESIDE_THE_QUOTE,))
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.level is Level.UNSURE
+    assert ReasonCode.UNDECODABLE_TEXT in verdict.reasons
+
+
+def test_lookalike_text_in_the_condition_alone_makes_a_conditional_yes_unsure() -> None:
+    unreadable = UnreadableSpans(hidden=(), undecodable=(), lookalike=(BESIDE_THE_QUOTE,))
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.level is Level.UNSURE
+    assert ReasonCode.LOOKALIKE_TEXT in verdict.reasons
+
+
+def test_the_condition_check_adds_no_duplicate_reason() -> None:
+    unreadable = UnreadableSpans(hidden=(Span(start=0, end=10), BESIDE_THE_QUOTE), undecodable=())
+    verdict = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, condition=CONDITION_ONLY),
+        unreadable,
+    )
+    assert verdict.reasons.count(ReasonCode.HIDDEN_TEXT) == 1
