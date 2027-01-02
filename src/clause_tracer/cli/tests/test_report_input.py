@@ -13,11 +13,11 @@ from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.core import (
     CheckDecision,
     Level,
-    ReasonCode,
-    Span,
     PositionCheck,
     PrivacyMode,
+    ReasonCode,
     ReportPrivateMode,
+    Span,
     Wording,
     WrittenBy,
 )
