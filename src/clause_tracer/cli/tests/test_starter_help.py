@@ -13,7 +13,7 @@ from typing import Any, cast
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH
 from clause_tracer.cli.pipeline import STARTER_HELP, NoDetector, sent_steps, starter_help
 from clause_tracer.cli.starter import load_starter
-from clause_tracer.core import Level, NumberRule, Playbook, PositionId
+from clause_tracer.core import Level, NumberRule, Playbook, PositionId, YesNoRule
 from clause_tracer.ingest import read_file
 
 PLAN = Path(__file__).parents[4] / "docs" / "plans" / "stage-10b-better-labels.md"
@@ -97,6 +97,7 @@ def test_a_changed_limit_drops_the_text() -> None:
 def test_a_changed_level_sentence_drops_the_text() -> None:
     starter = _starter()
     position = next(p for p in starter.positions if p.id == PositionId("3"))
+    assert isinstance(position.rule, YesNoRule)
     rule = dataclasses.replace(position.rule, yes_level=position.rule.no_level)
     playbook = _replace_position(starter, "3", rule=rule)
     assert PositionId("3") not in starter_help(playbook)
