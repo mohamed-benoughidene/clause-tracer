@@ -2753,3 +2753,47 @@ starter = false
 missing = false
 word_list = true
 expected = "A document this contract refers to isn't loaded. It could change this number."
+
+# Owner approval date of the next two rows: 2 Jan 2027. other_clauses: found clauses that set no level.
+# clause_text: the words of the clause that set the label.
+[[case]]
+id = "note-clauses-not-judged"
+entry = "note.clauses_not_judged.words"
+part = "NOTE"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 9.1"
+other_clauses = ["clause 9.3", "clause 12.3"]
+clause_text = "The Developer's liability is limited to the fees paid."
+topic = "My liability is capped"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Clauses 9.3 and 12.3 also matched, but didn't set this label. Read them: an exception can change the result."
+
+[[case]]
+id = "note-clause-has-exception"
+entry = "note.clause_has_exception.words"
+part = "NOTE"
+level = "acceptable"
+position_type = "words"
+reasons = []
+value = "60"
+unit = "days"
+limit = "30 days"
+rule_unit = "days"
+clause = "clause 9.1"
+other_clauses = []
+clause_text = "The Developer's liability is limited to the fees paid, except for fraud."
+topic = "My liability is capped"
+quote_word = "reasonable"
+starter = false
+missing = false
+word_list = true
+expected = "Clause 9.1 also has an exception. Read it: an exception can change the result."
