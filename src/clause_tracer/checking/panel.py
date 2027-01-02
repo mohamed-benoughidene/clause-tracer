@@ -35,6 +35,7 @@ from clause_tracer.core import (
     Unit,
     WrittenBy,
     clauses_deciding_first,
+    counts_as_missing,
 )
 
 type Templates = Mapping[str, str]
@@ -88,6 +89,8 @@ _NAMES: frozenset[str] = frozenset(
         # The lead of a firm conditional yes (S10B-M1-T5).
         "conditional_yes_acceptable",
         "conditional_yes_preferred",
+        # The lead when the clause that was read does not answer (S10B-M2-T6).
+        "missing_near",
         *(code.value for code in ReasonCode),
         # The names panel.toml uses that are not a level or a reason.
         "any",
@@ -315,12 +318,16 @@ def _lead_key(
     *,
     has_quote_word: bool,
     deciding_conditional: bool,
+    deciding_missing: bool,
 ) -> str | None:
     first = _first_reason(label)
-    if isinstance(match, NothingFound):
+    if isinstance(match, NothingFound) or counts_as_missing(position, match):
         if first is ReasonCode.UNLOADED_DOCUMENT:
             return f"{part.value}.missing_unloaded.any"
         if part is PanelPart.LEAD:
+            if isinstance(match, MatchUnconfirmed):
+                # S10B-M2-T6: the clause to read does not answer the point.
+                return "lead.missing_near.any"
             return f"lead.missing_{label.level.value}.any"
         if label.level is not Level.UNSURE:
             return f"source_line.{label.level.value}.any"
@@ -340,6 +347,10 @@ def _lead_key(
         key = f"lead.conditional_yes_{label.level.value}.any"
         if key in templates:
             return key
+    if part is PanelPart.LEAD and deciding_missing:
+        # S10B-M2-T6: a yes/no answer of "missing" on a found clause. The unsure
+        # branch above has returned already, so the level is not unsure here.
+        return "lead.missing_near.any"
     for key in (
         f"{part.value}.{label.level.value}.{position.type.value}",
         f"{part.value}.{label.level.value}.any",
@@ -370,6 +381,8 @@ def _what_to_check_key(
     label: ToolLabel, position: Position, match: MatchResult, templates: Templates
 ) -> str:
     first = _first_reason(label)
+    if isinstance(match, MatchUnconfirmed) and counts_as_missing(position, match):
+        return "what_to_check.match_unconfirmed.any"
     if isinstance(match, NothingFound):
         if first is ReasonCode.UNLOADED_DOCUMENT:
             return "what_to_check.unloaded_document.any"
@@ -567,6 +580,9 @@ def build_panel(
         parts.append(PanelText(part=part, text=text, written_by=WrittenBy.CODE))
 
     deciding_conditional = bool(values) and values[0].answer is Answer.CONDITIONAL_YES
+    deciding_missing = (
+        bool(values) and values[0].answer is Answer.MISSING and position.type is PositionType.YES_NO
+    )
     add(
         PanelPart.LEAD,
         _lead_key(
@@ -577,6 +593,7 @@ def build_panel(
             templates,
             has_quote_word=has_quote_word,
             deciding_conditional=deciding_conditional,
+            deciding_missing=deciding_missing,
         ),
     )
     add(
@@ -589,6 +606,7 @@ def build_panel(
             templates,
             has_quote_word=has_quote_word,
             deciding_conditional=deciding_conditional,
+            deciding_missing=deciding_missing,
         ),
     )
     add(
@@ -606,7 +624,7 @@ def build_panel(
     if (
         position.type is PositionType.WORDS
         and not has_ai_parts
-        and not isinstance(match, NothingFound)
+        and not counts_as_missing(position, match)
     ):
         for key in (
             f"reason.{label.level.value}.words",

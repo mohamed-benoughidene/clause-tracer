@@ -189,7 +189,9 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
   position has a word list.
 - `MatchUnconfirmed(position_id, clauses_to_read)`: no clause was confirmed,
   but at least one disputed clause was named, and its pair check answered no
-  twice.
+  twice. It counts as Missing only when `core.counts_as_missing` says so (its
+  missing level is the worst the position can have, S10B-M2-T6); the stored
+  match does not change, so the panel still names the clause to read.
 - `CallFailed(code)`: a call failed twice, with a broken reply or a model
   error. It holds no position id; the `PositionMatch` around it says which
   position it belongs to.
@@ -387,7 +389,11 @@ The lead of a firm conditional yes (level acceptable or preferred, and the
 deciding value's answer is a conditional yes) is `lead.conditional_yes_acceptable.any`
 or `lead.conditional_yes_preferred.any` (S10B-M1-T5, sheet B). A `{playbook}`
 slot starts with a capital at the start of a sentence, as `{clauses}` does. A
-missing template key raises `KeyError`.
+counted unconfirmed match (S10B-M2-T6), and a yes/no answer of "missing" on a
+found clause with a label that is not unsure, take `lead.missing_near.any`, which
+names the clause to read with `{clause}`. A counted unconfirmed match takes
+`what_to_check.match_unconfirmed.any` and no missing-text part, because it has no
+search list. A missing template key raises `KeyError`.
 
 ## Test helpers
 

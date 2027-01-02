@@ -6,7 +6,12 @@ Effects: none.
 """
 
 from clause_tracer.cli.review_parts import ReviewParts
-from clause_tracer.core import FullReportInput, NothingFound, ReportInput, ReportMark
+from clause_tracer.core import (
+    FullReportInput,
+    ReportInput,
+    ReportMark,
+    counts_as_missing,
+)
 
 
 def build_full_report_input(parts: ReviewParts, summary: ReportInput) -> FullReportInput:
@@ -21,7 +26,8 @@ def build_full_report_input(parts: ReviewParts, summary: ReportInput) -> FullRep
     shown = {item.position_id for item in summary.items}
     marks: list[ReportMark] = []
     for label_input, label in zip(parts.inputs, parts.labels, strict=True):
-        if isinstance(label_input.match, NothingFound) or label.position_id not in shown:
+        is_missing = counts_as_missing(label_input.position, label_input.match)
+        if is_missing or label.position_id not in shown:
             continue
         for evidence in label.evidence:
             if evidence.placed and evidence.quote.start < evidence.quote.end:

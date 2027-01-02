@@ -22,11 +22,13 @@ from clause_tracer.core import (
     ExtractionOutcome,
     Level,
     LinkMap,
+    MatchResult,
     NothingFound,
     PositionCheck,
     WrittenBy,
     canonical_json_bytes,
     checked_count,
+    counts_as_missing,
     without_why_notes,
 )
 from clause_tracer.core.ai import step_modes
@@ -42,6 +44,12 @@ def _check(check: PositionCheck | None) -> dict[str, object] | None:
         "your_label": None if check.your_label is None else check.your_label.value,
         "note": None if check.note is None else check.note.text,
     }
+
+
+def _searches_of(match: MatchResult) -> list[str]:
+    """The search names of a missing match; an unconfirmed match has none (S10B-M2-T6)."""
+
+    return list(match.searches) if isinstance(match, NothingFound) else []
 
 
 def _first_line(text: str) -> str:
@@ -157,10 +165,10 @@ def get_review_view(context: Context, params: Mapping[str, object]) -> Mapping[s
         {
             "position_id": str(label_input.position.id),
             "topic": label_input.position.topic,
-            "searches": list(label_input.match.searches),
+            "searches": _searches_of(label_input.match),
         }
         for label_input in parts.inputs
-        if isinstance(label_input.match, NothingFound)
+        if counts_as_missing(label_input.position, label_input.match)
     ]
 
     current = store.load_playbook(parts.row.playbook_id)

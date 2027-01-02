@@ -40,6 +40,7 @@ from clause_tracer.core import (
     YesNoRule,
     clauses_deciding_first,
     combine_rule_4,
+    counts_as_missing,
     judged_deciding_first,
     label_all,
     label_position,
@@ -310,6 +311,59 @@ def test_walk_away_of_another_clause_still_wins_over_a_clear_conditional_yes() -
     level, reasons = combine_rule_4((clear, walk_away))
     assert level is Level.WALK_AWAY
     assert ReasonCode.CONDITION_CLEAR not in reasons
+
+
+def _position(position_type: PositionType, rule: object, missing_level: Level) -> Position:
+    return Position(
+        id=PositionId("1"),
+        topic="Topic",
+        type=position_type,
+        rule=rule,  # type: ignore[arg-type]
+        missing_level=missing_level,
+        why_note=None,
+    )
+
+
+UNCONFIRMED = MatchUnconfirmed(position_id=PositionId("1"), clauses_to_read=(ClauseId("c1"),))
+NOTHING = NothingFound(position_id=PositionId("1"), searches=())
+
+
+def test_nothing_found_always_counts_as_missing() -> None:
+    # S10B-M2-T6: NothingFound counts for every position type.
+    number = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE)
+    assert counts_as_missing(number, NOTHING) is True
+    assert (
+        counts_as_missing(_position(PositionType.YES_NO, PAID_IF_CANCELLED, Level.UNSURE), NOTHING)
+        is True
+    )
+
+
+def test_unconfirmed_yes_no_counts_when_the_no_level_is_the_worst() -> None:
+    # Position 4 of the owner table: yes preferred, no walk-away.
+    position = _position(PositionType.YES_NO, PAID_IF_CANCELLED, Level.UNSURE)
+    assert counts_as_missing(position, UNCONFIRMED) is True
+
+
+def test_unconfirmed_yes_no_does_not_count_when_yes_is_the_bad_answer() -> None:
+    # Yes acceptable, no preferred: the no level is the best, so it is not missing.
+    rule = YesNoRule(question="Q", yes_level=Level.ACCEPTABLE, no_level=Level.PREFERRED)
+    position = _position(PositionType.YES_NO, rule, Level.UNSURE)
+    assert counts_as_missing(position, UNCONFIRMED) is False
+
+
+def test_unconfirmed_number_counts_only_when_its_missing_level_is_walk_away() -> None:
+    walk_away = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.WALK_AWAY)
+    unsure = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE)
+    assert counts_as_missing(walk_away, UNCONFIRMED) is True
+    assert counts_as_missing(unsure, UNCONFIRMED) is False
+
+
+def test_found_match_and_failed_call_never_count() -> None:
+    position = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.WALK_AWAY)
+    found = MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),))
+    failed = CallFailed(code="reply_broken_twice")
+    assert counts_as_missing(position, found) is False
+    assert counts_as_missing(position, failed) is False
 
 
 def test_hidden_yes_is_unsure() -> None:

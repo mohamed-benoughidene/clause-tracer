@@ -26,7 +26,6 @@ from clause_tracer.core import (
     MatchFound,
     MatchResult,
     MatchUnconfirmed,
-    NothingFound,
     NumberRule,
     Playbook,
     Position,
@@ -34,6 +33,7 @@ from clause_tracer.core import (
     PositionType,
     Span,
     UnreadableSpans,
+    counts_as_missing,
     is_better,
     number_verdicts,
     spans_overlap,
@@ -142,7 +142,11 @@ def score(record: RunRecord, key: AnswerKey, playbook: Playbook) -> tuple[CaseRe
         if position.type is PositionType.NUMBER and kind is AnswerKind.NUMBERS:
             number_ok = _number_ok(record, position, answer, tool, unreadable)
         result = _match_result(record, position.id)
-        false_missing = isinstance(result, NothingFound) and kind is not AnswerKind.MISSING
+        false_missing = (
+            result is not None
+            and counts_as_missing(position, result)
+            and kind is not AnswerKind.MISSING
+        )
         dangerous_false_missing = (
             false_missing
             and position.missing_level in _READABLE

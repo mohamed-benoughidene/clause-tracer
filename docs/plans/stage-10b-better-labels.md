@@ -121,7 +121,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rules 2 and 4.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T6: two "no" answers mean missing (M2)**
+- [x] **S10B-M1-T6: two "no" answers mean missing (M2)**
   - **Build:** in `core`, `counts_as_missing(position: Position, match: MatchResult) -> bool`. It is true for `NothingFound`. It is true for `MatchUnconfirmed` when the missing level is the worst one the position can have: for yes/no, the no level is worse than the yes level; for a number or words position, the missing level is walk-away. Every place that treats a position as missing uses this function: the label, the panel, the Missing list, the checklist, "Add a clause" and the false-Missing gates. The stored match result does not change, so the panel still names the clause to read. A failed call is `CallFailed`, never `MatchUnconfirmed`, so it can't become missing (read in `matching.py`, 2 Jan 2027).
   - **Files:** `core/labels.py`, `core/__init__.py`, `checking/panel.py`, `checking/templates/panel.toml`, `cli/ask_items.py`, `cli/new_clause.py`, `cli/set_score.py`, `cli/serve/handlers_view.py`, `prototype/states.html`, tests, READMEs.
   - **Tests first:** each position type; a second check that fails gives `reply_broken_twice`, not missing; starter positions 1 and 9 stay unsure; a yes/no where "yes" is the bad answer stays unsure; a document that isn't loaded still makes a missing walk-away unsure (Spec 5 Rule 10); the gate counts a false Missing of this kind.

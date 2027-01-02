@@ -47,11 +47,11 @@ from clause_tracer.core import (
     MatchUnconfirmed,
     ModelReplyInvalidError,
     NewClause,
-    NothingFound,
     Party,
     PiiDetector,
     PlaceholderText,
     Playbook,
+    Position,
     PositionId,
     ReviewId,
     ScanContext,
@@ -59,6 +59,7 @@ from clause_tracer.core import (
     SuggestionState,
     Wording,
     WrittenBy,
+    counts_as_missing,
 )
 from clause_tracer.ingest import read_pasted_text, split_clauses
 from clause_tracer.privacy import restore_reply
@@ -105,25 +106,33 @@ class _Unsure:
 PositionState = Literal["found", "missing", "failed"]
 
 
-def _position_state(matches: MatchOutcome, position_id: PositionId) -> PositionState:
+def _position_in(playbook: Playbook, position_id: PositionId) -> Position | None:
+    return next((item for item in playbook.positions if item.id == position_id), None)
+
+
+def _position_state(matches: MatchOutcome, position: Position) -> PositionState:
     """Whether the position was found, is missing, or could not be read (its call failed).
 
-    Missing means `NothingFound` only (the same rule as the Missing list); a failed call
-    or a position with no result is not missing, so no clause is offered for it (Spec 5).
+    Missing means `counts_as_missing` (the same rule as the Missing list): a `NothingFound`,
+    or an unconfirmed match whose missing level is the worst the position can have. A failed
+    call or a position with no result is not missing, so no clause is offered for it (Spec 5).
     """
 
-    results = [item.result for item in matches.matches if item.position_id == position_id]
-    if any(isinstance(result, MatchFound | MatchUnconfirmed) for result in results):
+    results = [item.result for item in matches.matches if item.position_id == position.id]
+    counted_missing = [result for result in results if counts_as_missing(position, result)]
+    found_match = any(isinstance(result, MatchFound) for result in results)
+    unconfirmed = any(isinstance(result, MatchUnconfirmed) for result in results)
+    if found_match or (unconfirmed and not counted_missing):
         return "found"
-    if any(isinstance(result, NothingFound) for result in results):
+    if counted_missing:
         return "missing"
     return "failed"
 
 
-def is_missing(matches: MatchOutcome, position_id: PositionId) -> bool:
-    """True only when the match of the position found nothing (`NothingFound`)."""
+def is_missing(matches: MatchOutcome, position: Position) -> bool:
+    """True only when the match of the position counts as missing (`counts_as_missing`)."""
 
-    return _position_state(matches, position_id) == "missing"
+    return _position_state(matches, position) == "missing"
 
 
 def _reads_as_two_clauses(text: str) -> bool:
@@ -330,9 +339,10 @@ def _finish(
 def _position_or_refuse(
     playbook: Playbook, matches: MatchOutcome, position_id: PositionId
 ) -> NotAllowed | None:
-    if not any(item.id == position_id for item in playbook.positions):
+    position = _position_in(playbook, position_id)
+    if position is None:
         raise ValueError("the new clause is for a position of the playbook")
-    if not is_missing(matches, position_id):
+    if not is_missing(matches, position):
         return NotAllowed(reason=NotRewritable.NOT_MISSING_NOW)
     return None
 
@@ -655,18 +665,18 @@ def _recheck_one(
     if clause.state is SuggestionState.UNSURE and own_flags:
         # The wording has its own reason (a failed scan, a reference, two clauses, an
         # edit): it stays unsure with that reason, whatever the position does now (12d-M3-T4).
-        if any(item.id == clause.position_id for item in playbook.positions) and (
-            _position_state(matches, clause.position_id) == "found"
-        ):
+        position = _position_in(playbook, clause.position_id)
+        if position is not None and _position_state(matches, position) == "found":
             flags = (*own_flags, SuggestionFlag.NOT_MISSING)
         else:
             flags = own_flags
         return dataclasses.replace(clause, level=None, flags=flags, changed_at=now)
-    if not any(item.id == clause.position_id for item in playbook.positions):
+    position = _position_in(playbook, clause.position_id)
+    if position is None:
         return dataclasses.replace(
             clause, state=SuggestionState.NOT_RECHECKED, level=None, flags=(), changed_at=now
         )
-    state = _position_state(matches, clause.position_id)
+    state = _position_state(matches, position)
     if state == "found":
         return dataclasses.replace(
             clause,

@@ -145,6 +145,7 @@ from clause_tracer.core.key_records import (
 from clause_tracer.core.labels import (
     clauses_deciding_first,
     combine_rule_4,
+    counts_as_missing,
     evidence_reasons,
     judged_deciding_first,
     label_all,
@@ -527,6 +528,7 @@ __all__: list[str] = [
     "key_source_from_bytes",
     "key_source_to_bytes",
     "label_all",
+    "counts_as_missing",
     "label_position",
     "level_for_limits",
     "level_rank",

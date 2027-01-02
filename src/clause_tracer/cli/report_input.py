@@ -14,7 +14,6 @@ from clause_tracer.core import (
     Clause,
     ClauseId,
     NewClause,
-    NothingFound,
     PanelPart,
     PositionCheck,
     PositionId,
@@ -28,6 +27,7 @@ from clause_tracer.core import (
     Suggestion,
     Wording,
     WrittenBy,
+    counts_as_missing,
 )
 from clause_tracer.privacy import restore_reply
 
@@ -110,7 +110,7 @@ def build_report_input(
         decision = None if check is None else check.decision
         your_label = None if check is None else check.your_label
         shown = your_label if decision is CheckDecision.CHANGED and your_label else label.level
-        if isinstance(label_input.match, NothingFound):
+        if counts_as_missing(position, label_input.match):
             missing.append(
                 ReportMissing(topic=position.topic, why=why, level=shown, decision=decision)
             )

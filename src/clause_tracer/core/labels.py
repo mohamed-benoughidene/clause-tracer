@@ -23,7 +23,7 @@ from clause_tracer.core.enums import (
 )
 from clause_tracer.core.ids import ClauseId, PositionId
 from clause_tracer.core.levels import is_better, sort_reasons, spans_overlap, worst_level
-from clause_tracer.core.playbook import NumberRule, Playbook, WordsRule, YesNoRule
+from clause_tracer.core.playbook import NumberRule, Playbook, Position, WordsRule, YesNoRule
 from clause_tracer.core.results import (
     CallFailed,
     CheckedValue,
@@ -31,6 +31,7 @@ from clause_tracer.core.results import (
     JudgedLevel,
     LabelInput,
     MatchFound,
+    MatchResult,
     MatchUnconfirmed,
     NothingFound,
     ToolLabel,
@@ -415,6 +416,25 @@ def _check_references(item: LabelInput) -> None:
         raise ValueError(f"position {position.id} takes values, not judged levels")
 
 
+def counts_as_missing(position: Position, match: MatchResult) -> bool:
+    """True when the match makes this position Missing (ADR 0012, S10B-M2-T6).
+
+    A found match and a failed call never count. A `NothingFound` always counts.
+    A `MatchUnconfirmed` counts only when its missing level is the worst one the
+    position can have: for yes/no, the no level is worse than the yes level; for
+    a number or words position, the missing level is walk-away. Its stored result
+    does not change, so the panel still names the clause to read.
+    """
+
+    if isinstance(match, NothingFound):
+        return True
+    if not isinstance(match, MatchUnconfirmed):
+        return False
+    if isinstance(position.rule, YesNoRule):
+        return is_better(position.rule.yes_level, position.rule.no_level)
+    return position.missing_level is Level.WALK_AWAY
+
+
 def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
     """The label of one position: Rules 3, 4, 7 and 10 (Spec 5)."""
 
@@ -436,7 +456,7 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
         # A failed call never passes as "nothing found" (I4, system design 8.2).
         level = Level.UNSURE
         reasons: list[ReasonCode] = [ReasonCode.REPLY_BROKEN_TWICE]
-    elif isinstance(match, NothingFound):
+    elif counts_as_missing(position, match):
         # Rule 7: a yes/no position goes to its no level (Spec 4.1).
         level = yes_no_rule.no_level if yes_no_rule is not None else position.missing_level
         reasons = []
