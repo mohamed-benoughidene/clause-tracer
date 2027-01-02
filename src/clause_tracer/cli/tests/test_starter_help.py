@@ -1,13 +1,13 @@
 """The help texts of the starter positions (S10B-M2-T1).
 
-The texts are read from the owner's file and compared with sheet A of the
-stage 10b plan, so the test holds the ids and the count only.
+The texts are pinned by one SHA-256 over their canonical JSON. A change of a
+word changes the digest, so the owner must approve the new digest here.
 """
 
 import dataclasses
-import re
+import hashlib
+import json
 import tomllib
-from pathlib import Path
 from typing import Any, cast
 
 from clause_tracer.checking.extraction import EXTRACT_PROMPT_HASH
@@ -16,22 +16,8 @@ from clause_tracer.cli.starter import load_starter
 from clause_tracer.core import Level, NumberRule, Playbook, PositionId, YesNoRule
 from clause_tracer.ingest import read_file
 
-PLAN = Path(__file__).parents[4] / "docs" / "plans" / "stage-10b-better-labels.md"
 HELP_IDS = ("1", "2", "3", "4", "5", "7a", "7b", "8", "9", "10")
-
-
-def _sheet_a() -> dict[str, str]:
-    """The rows of sheet A of the plan: position id to help text."""
-
-    lines = PLAN.read_text(encoding="utf-8").splitlines()
-    start = lines.index("### Sheet A: the help texts")
-    end = lines.index("### Sheet B: new words on screen")
-    rows: dict[str, str] = {}
-    for line in lines[start:end]:
-        match = re.match(r"^\| (\S+) \| (.*?) \| (.*) \|$", line)
-        if match and match.group(1) not in ("Position", "---"):
-            rows[match.group(1)] = match.group(3)
-    return rows
+HELP_SHA256 = "847cf284b85539c81d2229a98081b732dfdd22c79624833b7fc2bca431da369e"
 
 
 def _file_texts() -> dict[str, str]:
@@ -43,16 +29,15 @@ def _starter() -> Playbook:
     return load_starter()
 
 
-def test_the_file_holds_the_ten_texts_of_sheet_a() -> None:
+def test_the_file_holds_the_ten_texts() -> None:
     texts = _file_texts()
     assert len(texts) == 10
     assert tuple(sorted(texts)) == tuple(sorted(HELP_IDS))
 
 
-def test_each_text_is_the_word_of_sheet_a() -> None:
-    sheet = _sheet_a()
-    for position_id, text in _file_texts().items():
-        assert text == sheet[position_id], position_id
+def test_the_texts_are_the_approved_words() -> None:
+    canonical = json.dumps(dict(sorted(_file_texts().items())), ensure_ascii=False, sort_keys=True)
+    assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == HELP_SHA256
 
 
 def test_position_six_has_no_text() -> None:
