@@ -24,7 +24,7 @@ Faults in code that the run showed:
 
 Both are corrected (S10B-M4-T1 and T2). A free replay ran the whole review again on the saved answers, with the code before and after. The corrections touch 7 of the 30 saved reviews (contracts 02 and 06 in all three runs, and 07 in `labels-4`):
 
-- `labels-4`: 02/5 and 06/10 become right, so numbers are 24 of 26 and yes/no and words 61 of 70. 07/10 stays unsure for another reason: the clause that holds the quote names a document that is not loaded.
+- `labels-4`: 02/5 and 06/10 become right, so numbers are 24 of 26 and yes/no and words 61 of 70, or 60 if 02/8 is lost (see below). In all, 93 or 92 of 110 labels are right. 07/10 stays unsure for another reason: the clause that holds the quote names a document that is not loaded.
 - `base-3`: no label changes. `base-2`: 02/7b becomes right when the new pair checks answer no.
 - No replay has a new confident wrong label or a softer walk-away.
 - **What a replay can't show:** the matching now finds more clauses in contract 02, so the app asks questions that have no saved answer. 02/10 has no saved judge answer. 02/8 stays right when the new pair check answers no; when it answers yes, the result is not known.

@@ -1,6 +1,9 @@
 """The label inputs of one review (S8-M6-T5)."""
 
+from dataclasses import replace
 from decimal import Decimal
+
+import pytest
 
 from clause_tracer.cli.labelling import label_inputs
 from clause_tracer.core import (
@@ -11,6 +14,7 @@ from clause_tracer.core import (
     Direction,
     Evidence,
     ExtractionOutcome,
+    JudgedLevel,
     JudgeOutcome,
     Level,
     LinkMap,
@@ -186,5 +190,35 @@ def test_outside_documents_come_from_the_evidence_trail() -> None:
         judged=JudgeOutcome(judged=(), failed_positions=(), dropped_ids=0),
         link_map=link_map,
         clauses=(_clause(),),
+    )
+    assert inputs[0].outside_documents == (outside,)
+
+
+@pytest.mark.parametrize("document_at", [Span(start=3, end=5), Span(start=13, end=15)])
+def test_a_judged_level_checks_the_named_clause_and_the_clause_of_its_quote(
+    document_at: Span,
+) -> None:
+    """The quote can stand in another clause than the one that sets the level (S10B-M4-T2)."""
+
+    outside = OutsideDocument(name="Master Agreement", evidence=document_at)
+    link_map, extraction, _ = _empty()
+    judged = JudgedLevel(
+        position_id=PositionId("p1"),
+        clause_id=ClauseId("c1"),
+        evidence=Evidence(
+            clause_id=ClauseId("c2"),
+            sentence_ids=(SentenceId("c2.s1"),),
+            quote=Span(start=11, end=16),
+            placed=True,
+        ),
+        level=Level.ACCEPTABLE,
+    )
+    inputs = label_inputs(
+        playbook=_playbook(_position("p1")),
+        matches=_matches("p1"),
+        extraction=extraction,
+        judged=JudgeOutcome(judged=(judged,), failed_positions=(), dropped_ids=0),
+        link_map=replace(link_map, outside_documents=(outside,)),
+        clauses=(_clause(), _clause("c2", start=10, end=20)),
     )
     assert inputs[0].outside_documents == (outside,)

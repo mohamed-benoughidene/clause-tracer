@@ -5,6 +5,7 @@ position, and fills `outside_documents` from the evidence trail, because
 `core` cannot import `links` or `checking`.
 """
 
+import dataclasses
 from collections.abc import Sequence
 
 from clause_tracer.checking.trail import build_trail
@@ -68,6 +69,20 @@ def _outside_documents(
     return trail.outside_documents
 
 
+def _places_of(level: JudgedLevel) -> tuple[Evidence, ...]:
+    """Where the trail of a judged level starts: the clause of its quote, and the clause it names.
+
+    The two can differ (S10B-M4-T2). A document that is not loaded counts when
+    either clause refers to it.
+    """
+
+    if level.evidence is None:
+        return ()
+    if level.evidence.clause_id == level.clause_id:
+        return (level.evidence,)
+    return (level.evidence, dataclasses.replace(level.evidence, clause_id=level.clause_id))
+
+
 def label_inputs(
     *,
     playbook: Playbook,
@@ -83,7 +98,8 @@ def label_inputs(
              the clause records.
     Output:  the label inputs. A position whose extract or judge call failed
              twice gets `CallFailed`, never its old match result. Outside
-             documents come from the trail of every evidence, with no repeats.
+             documents come from the trail of every evidence, and of the clause that a
+             judged level names, with no repeats.
     Raises:  KeyError when a position has no match result.
     Effects: none (T1).
     """
@@ -116,15 +132,16 @@ def label_inputs(
                 )
             )
         for level in levels.get(position.id, ()):
-            outside.extend(
-                _outside_documents(
-                    level.evidence,
-                    link_map=link_map,
-                    clauses=clauses,
-                    subject_of=subject_of,
-                    position_id=position.id,
+            for place in _places_of(level):
+                outside.extend(
+                    _outside_documents(
+                        place,
+                        link_map=link_map,
+                        clauses=clauses,
+                        subject_of=subject_of,
+                        position_id=position.id,
+                    )
                 )
-            )
         inputs.append(
             LabelInput(
                 position=position,

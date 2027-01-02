@@ -487,6 +487,8 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 
 - A position of the user's own has no help text, so the AI judges it with the position's topic alone, and it can be less accurate than a starter position. The same is true of a starter position after the user changes its topic or a limit: the help text belongs to the original, so the app stops sending it.
 - Position 7b can read a clear "no" as missing, and then gives it the same level as a missing answer.
+- When the quote of a words label stands in another clause than the one that sets the level, "What to check" still says "the quote in clause 9.1", although the quote is in the other clause. The evidence list shows the clause with the quote only. The lead names the clause that sets the level.
+- A part of a clause is named by its own number, such as "(c)", and not as "12.2(c)". A note that names several parts can read "Clauses (c), (c), (b)", so the user can't tell which ones it means.
 - An exception in a clause that the matching did not find can't be named, because the app names exceptions only in the clauses it has matched.
 - A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.

@@ -225,9 +225,10 @@ The owner agreed to these two corrections on 2 Jan 2027, after the result of S10
     3. The quote is confirmed, by the same quote check, inside the cited sentences of that other clause.
   - **What is kept:** `JudgedLevel.clause_id` stays the named clause, which sets the level. `JudgedLevel.evidence` carries the id, the sentences and the span of the clause where the quote stands, so the app shows and links the real place. No retry is asked for such an item.
   - **The notes:** the clause that holds the quote counts as a clause that set the label. `cli/pipeline.py` gives `build_panel` both ids, each one time.
+  - **Documents that are not loaded:** `cli/labelling.py` looks in both clauses, the one that sets the level and the one that holds the quote. Otherwise a label could be firm although its own clause refers to a document that is not loaded.
   - **The extract step does not change:** there a sentence of another clause stays a failed quote check (S10B-M1-T2).
   - **Before the build:** the builder lists each place that reads `JudgedLevel.evidence` or an `Evidence.clause_id` and expects the two ids to be equal. If one needs a change outside the files below, the builder stops and asks.
-  - **Files:** `checking/judging.py`, `cli/pipeline.py`, tests, `checking/README.md`, `docs/spec.md` (Spec 6.1 step 9).
+  - **Files:** `checking/judging.py`, `cli/pipeline.py`, `cli/labelling.py`, tests, `checking/README.md`, `docs/spec.md` (Spec 6.1 step 9).
   - **Tests first:** the three conditions, one failing test for each; the evidence names the other clause and its text equals the quote; no second AI call; a quote that stands nowhere still fails and still asks once more; the clause with the quote gets no "didn't set this label" note, and its exception words still give their note.
   - **Rules:** Spec 5 Rules 3 and 9, Spec 8.4, ADR 0012.
   - **Depends on:** S10B-M4-T1
