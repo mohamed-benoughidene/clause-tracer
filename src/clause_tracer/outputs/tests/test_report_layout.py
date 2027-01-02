@@ -492,3 +492,22 @@ def test_report_table(row: Mapping[str, Any]) -> None:
         assert report_text(build_full_report(full, templates)) == row["expected"]
     else:
         assert report_text(build_report(_case_input(row), templates)) == row["expected"]
+
+
+def test_a_condition_is_a_second_quote_after_the_quote() -> None:
+    # S10B-M1-T5 (item A): the condition is drawn under the quote, in the same style.
+    document = build_report(
+        _report(items=(_item(condition="Only if the Client pays in full."),)), _templates()
+    )
+
+    quotes = [block.text for block in document.blocks if block.kind is BlockKind.QUOTE]
+
+    assert quotes == ["“Payment is due in 30 days.”", "“Only if the Client pays in full.”"]
+
+
+def test_an_item_without_a_condition_draws_one_quote() -> None:
+    document = build_report(_report(items=(_item(),)), _templates())
+
+    quotes = [block.text for block in document.blocks if block.kind is BlockKind.QUOTE]
+
+    assert len(quotes) == 1

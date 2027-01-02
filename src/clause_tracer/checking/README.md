@@ -435,7 +435,6 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 **The labels are not good enough for the public release yet.** The measured problems and the choices that wait are in [the open problems of stage 10](../../../docs/stage-10-open-problems.md).
 
 - A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.
-- The summary report shows the main quote of a conditional yes, not its condition. The window and the full-contract report show both.
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
   a bidi mark, an en dash or a minus sign is not folded. A quote with one of

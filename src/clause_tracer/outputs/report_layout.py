@@ -225,6 +225,9 @@ def _item_blocks(item: ReportItem, report: ReportInput, templates: ReportTemplat
     blocks = [Block(BlockKind.ITEM, head)]
     if item.quote:
         blocks.append(Block(BlockKind.QUOTE, f"“{cut_quote(item.quote)}”"))
+    if item.condition:
+        # S10B-M1-T5 (item A): the condition of a conditional yes, in the same quote style.
+        blocks.append(Block(BlockKind.QUOTE, f"“{cut_quote(item.condition)}”"))
     if item.why:
         blocks.append(Block(BlockKind.WHY, item.why))
     if item.decision is CheckDecision.CHANGED:

@@ -13,11 +13,13 @@ from clause_tracer.core import (
     CheckDecision,
     Clause,
     ClauseId,
+    Evidence,
     NewClause,
     PanelPart,
     PositionCheck,
     PositionId,
     PrivacyMode,
+    ReasonCode,
     ReportInput,
     ReportItem,
     ReportMissing,
@@ -60,6 +62,12 @@ def _topic_of(parts: ReviewParts, position_id: PositionId) -> str:
         if position.id == position_id:
             return position.topic
     return ""
+
+
+def _same_clause(evidence: Sequence[Evidence]) -> bool:
+    """True when the second quote of a label lies in the clause of the first."""
+
+    return len(evidence) >= 2 and evidence[1].clause_id == evidence[0].clause_id
 
 
 def build_report_input(
@@ -116,6 +124,7 @@ def build_report_input(
             )
             continue
         quote: str | None = None
+        condition: str | None = None
         clause_number: str | None = None
         if label.evidence:
             first = label.evidence[0]
@@ -126,6 +135,10 @@ def build_report_input(
                 )
             clause_number = clause.number
             quote = parts.document.text[first.quote.start : first.quote.end]
+            if ReasonCode.CONDITIONAL_YES in label.reasons and _same_clause(label.evidence):
+                # S10B-M1-T5 (item A): the condition of a conditional yes is the second quote.
+                second = label.evidence[1]
+                condition = parts.document.text[second.quote.start : second.quote.end]
         note: Wording | None = None
         if include_notes and check is not None and check.note is not None:
             note = Wording(text=real(check.note.text), written_by=check.note.written_by)
@@ -138,6 +151,7 @@ def build_report_input(
                 pencilled=label.written_by is WrittenBy.AI,
                 why_by_ai=why_by_ai,
                 quote=quote,
+                condition=condition,
                 why=why,
                 decision=decision,
                 your_label=your_label,
