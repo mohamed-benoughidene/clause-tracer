@@ -151,7 +151,7 @@ def _value(row: dict[str, Any], position: Position) -> CheckedValue:
 
 def _match(row: dict[str, Any], position: Position) -> MatchResult:
     if row["entry"] == "lead.missing_near.any":
-        # S10B-M2-T6: the clause to read does not answer the point (two "no" answers).
+        # S10B-M1-T6: the clause to read does not answer the point (two "no" answers).
         return MatchUnconfirmed(position_id=position.id, clauses_to_read=(ClauseId("c1"),))
     if row["missing"]:
         searches = ("word_list",) if row["word_list"] else ()

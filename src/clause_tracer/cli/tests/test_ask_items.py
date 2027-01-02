@@ -205,6 +205,22 @@ def test_an_outside_document_gives_an_unloaded_document_item_with_its_name() -> 
     assert document_item.topic == "Payment term"
 
 
+def test_the_unloaded_document_item_stays_on_a_firm_label() -> None:
+    # S10B-M1-T7: a firm number keeps its level, and the checklist still names the document.
+    position = _number_position("p1")
+    outside = OutsideDocument(name="Schedule B", evidence=Span(start=0, end=5))
+    label_input = _found(position, CLAUSE_91, outside=(outside,))
+    label = _label(position, Level.ACCEPTABLE, CLAUSE_91)
+
+    label_item, document_item = ask_items(
+        inputs=(label_input,), labels=(label,), clauses=(CLAUSE_91,)
+    )
+
+    assert label_item.level is Level.ACCEPTABLE
+    assert document_item.kind is AskKind.UNLOADED_DOCUMENT
+    assert document_item.document == "Schedule B"
+
+
 def test_clause_number_comes_from_the_first_evidence_and_is_none_without_one() -> None:
     with_two = _number_position("p1")
     without = _number_position("p2")

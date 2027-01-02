@@ -129,7 +129,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 7, ADR 0012.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T7: a clear number keeps its label (O2)**
+- [x] **S10B-M1-T7: a clear number keeps its label (O2)**
   - **Build:** in `core`, a number position with a found clause keeps its level when a document isn't loaded, if every value has a number of its own, a confirmed quote that holds it, and no reason that means unsure. The label keeps the reason `unloaded_document` as a note. Yes/no and words positions, amounts turned into a percentage, and Missing labels follow Rule 10 as today. The notice stays in three places: the banner of the review, the "Not loaded" row in the evidence, and the line in the checklist.
   - **Files:** `core/labels.py`, `checking/panel.py`, `checking/templates/panel.toml`, tests, READMEs.
   - **Tests first:** a clear number; a second clause with no number stays unsure; a yes/no stays unsure; **a test for each of the three notices on a firm label** (the owner's condition).

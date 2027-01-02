@@ -32,6 +32,7 @@ from clause_tracer.core import (
     ReasonCode,
     SentenceId,
     Span,
+    ToolLabel,
     Unit,
     UnreadableSpans,
     ValueVerdict,
@@ -329,7 +330,7 @@ NOTHING = NothingFound(position_id=PositionId("1"), searches=())
 
 
 def test_nothing_found_always_counts_as_missing() -> None:
-    # S10B-M2-T6: NothingFound counts for every position type.
+    # S10B-M1-T6: NothingFound counts for every position type.
     number = _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE)
     assert counts_as_missing(number, NOTHING) is True
     assert (
@@ -594,6 +595,60 @@ def test_rule_10_keeps_a_walk_away() -> None:
     )
     assert label.level is Level.WALK_AWAY
     assert label.reasons == ()
+
+
+def _found_with_unloaded(position: Position, *values: CheckedValue) -> ToolLabel:
+    return label_position(
+        _input(
+            position,
+            MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+            values=values,
+            outside_documents=(
+                OutsideDocument(name="Master Agreement", evidence=Span(start=0, end=0)),
+            ),
+        ),
+        NO_HIDDEN,
+    )
+
+
+def test_a_clear_number_keeps_its_level_when_a_document_is_not_loaded() -> None:
+    # S10B-M1-T7 (O2): the level stays firm; the reason stays as a note.
+    label = _found_with_unloaded(DAYS_POSITION, value(number=Decimal(20), raw_value="20 days"))
+    assert label.level is Level.ACCEPTABLE
+    assert label.reasons == (ReasonCode.UNLOADED_DOCUMENT,)
+
+
+def test_a_second_value_with_no_number_keeps_the_label_unsure() -> None:
+    no_number = value(number=None, raw_value=None)
+    label = _found_with_unloaded(
+        DAYS_POSITION, value(number=Decimal(20), raw_value="20 days"), no_number
+    )
+    assert label.level is Level.UNSURE
+    assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
+
+
+def test_a_yes_no_position_stays_unsure_when_a_document_is_not_loaded() -> None:
+    # Rule 10 for yes/no: only a number keeps its level (S10B-M1-T7).
+    position = Position(
+        id=PositionId("1"),
+        topic="Late payment fee exists",
+        type=PositionType.YES_NO,
+        rule=PAID_IF_CANCELLED,
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+    label = _found_with_unloaded(position, value(answer=Answer.YES))
+    assert label.level is Level.UNSURE
+    assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
+
+
+def test_an_amount_turned_into_a_percent_stays_unsure_when_a_document_is_not_loaded() -> None:
+    percent = value(number=Decimal(20), raw_value="20 days", amount=Decimal(20), total=Decimal(100))
+    label = _found_with_unloaded(
+        _position(PositionType.NUMBER, DEPOSIT_PERCENT, Level.UNSURE), percent
+    )
+    assert label.level is Level.UNSURE
+    assert ReasonCode.UNLOADED_DOCUMENT in label.reasons
 
 
 def test_rule_10_makes_a_missing_walk_away_unsure() -> None:

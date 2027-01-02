@@ -30,6 +30,8 @@ from clause_tracer.core import (
     ExtractionOutcome,
     HiddenReason,
     HiddenText,
+    LinkMap,
+    OutsideDocument,
     Playbook,
     PrivacyMode,
     RawKind,
@@ -311,6 +313,27 @@ def test_read_first_hidden_text(tmp_path: Path) -> None:
 
     read_first = cast("dict[str, object]", view["read_first"])
     assert read_first["hidden_text"] is True
+
+
+def test_read_first_keeps_the_unloaded_document_beside_a_firm_label(tmp_path: Path) -> None:
+    # S10B-M1-T7: the banner lists the document whatever the label level is.
+    with _view(tmp_path) as (context, review_id):
+        links = context.engine.store.load_latest_derived(review_id, "links")
+        assert links is not None
+        link_map = decode(links.output, LinkMap, part="derived")
+        outside = OutsideDocument(name="Master Agreement", evidence=Span(start=0, end=1))
+        _save(
+            context,
+            review_id,
+            "links",
+            dataclasses.replace(link_map, outside_documents=(outside,)),
+        )
+        view = _get(context, review_id)
+
+    read_first = cast("dict[str, object]", view["read_first"])
+    levels = {one["level"] for one in _positions(view)}
+    assert read_first["unloaded_documents"] == ["Master Agreement"]
+    assert levels & {"preferred", "acceptable"}
 
 
 def test_view_of_a_running_review_is_not_ready_to_check(tmp_path: Path) -> None:

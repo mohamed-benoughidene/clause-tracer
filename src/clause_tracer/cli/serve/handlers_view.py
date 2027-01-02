@@ -47,7 +47,7 @@ def _check(check: PositionCheck | None) -> dict[str, object] | None:
 
 
 def _searches_of(match: MatchResult) -> list[str]:
-    """The search names of a missing match; an unconfirmed match has none (S10B-M2-T6)."""
+    """The search names of a missing match; an unconfirmed match has none (S10B-M1-T6)."""
 
     return list(match.searches) if isinstance(match, NothingFound) else []
 

@@ -89,8 +89,10 @@ _NAMES: frozenset[str] = frozenset(
         # The lead of a firm conditional yes (S10B-M1-T5).
         "conditional_yes_acceptable",
         "conditional_yes_preferred",
-        # The lead when the clause that was read does not answer (S10B-M2-T6).
+        # The lead when the clause that was read does not answer (S10B-M1-T6).
         "missing_near",
+        # The note of a firm number that an unloaded document could change (S10B-M1-T7).
+        "number_unloaded",
         *(code.value for code in ReasonCode),
         # The names panel.toml uses that are not a level or a reason.
         "any",
@@ -326,7 +328,7 @@ def _lead_key(
             return f"{part.value}.missing_unloaded.any"
         if part is PanelPart.LEAD:
             if isinstance(match, MatchUnconfirmed):
-                # S10B-M2-T6: the clause to read does not answer the point.
+                # S10B-M1-T6: the clause to read does not answer the point.
                 return "lead.missing_near.any"
             return f"lead.missing_{label.level.value}.any"
         if label.level is not Level.UNSURE:
@@ -348,7 +350,7 @@ def _lead_key(
         if key in templates:
             return key
     if part is PanelPart.LEAD and deciding_missing:
-        # S10B-M2-T6: a yes/no answer of "missing" on a found clause. The unsure
+        # S10B-M1-T6: a yes/no answer of "missing" on a found clause. The unsure
         # branch above has returned already, so the level is not unsure here.
         return "lead.missing_near.any"
     for key in (
@@ -402,7 +404,7 @@ def _missing_text_key(match: MatchResult) -> str | None:
     return "missing_text.no_word_list.any"
 
 
-def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
+def _note_keys(label: ToolLabel, position: Position, templates: Templates) -> tuple[str, ...]:
     keys: list[str] = []
     seen: set[ReasonCode] = set()
     for index, reason in enumerate(label.reasons):
@@ -410,6 +412,15 @@ def _note_keys(label: ToolLabel, templates: Templates) -> tuple[str, ...]:
             continue
         seen.add(reason)
         if index == 0 and label.level is Level.UNSURE:
+            continue
+        is_firm_number_unloaded = (
+            reason is ReasonCode.UNLOADED_DOCUMENT
+            and label.level is not Level.UNSURE
+            and position.type is PositionType.NUMBER
+        )
+        if is_firm_number_unloaded:
+            # S10B-M1-T7: a firm number that an unloaded document could change.
+            keys.append("note.number_unloaded.number")
             continue
         key = (
             "note.range_unsure.any"
@@ -617,7 +628,7 @@ def build_panel(
     add(PanelPart.MISSING_TEXT, _missing_text_key(match))
     if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
         add(PanelPart.PENCILLED_LINE, "pencilled_line.judged.words")
-    for key in _note_keys(label, templates):
+    for key in _note_keys(label, position, templates):
         add(PanelPart.NOTE, key)
 
     has_ai_parts = bool(ai_parts)

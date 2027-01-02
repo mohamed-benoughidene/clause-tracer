@@ -417,7 +417,7 @@ def _check_references(item: LabelInput) -> None:
 
 
 def counts_as_missing(position: Position, match: MatchResult) -> bool:
-    """True when the match makes this position Missing (ADR 0012, S10B-M2-T6).
+    """True when the match makes this position Missing (ADR 0012, S10B-M1-T6).
 
     A found match and a failed call never count. A `NothingFound` always counts.
     A `MatchUnconfirmed` counts only when its missing level is the worst one the
@@ -433,6 +433,27 @@ def counts_as_missing(position: Position, match: MatchResult) -> bool:
     if isinstance(position.rule, YesNoRule):
         return is_better(position.rule.yes_level, position.rule.no_level)
     return position.missing_level is Level.WALK_AWAY
+
+
+def _clear_number_keeps_level(
+    item: LabelInput, level: Level, reasons: Sequence[ReasonCode]
+) -> bool:
+    """O2 (S10B-M1-T7): a clear number keeps its level when a document is not loaded.
+
+    True when the position is a number, its match is found, the level is not unsure,
+    and no reason means unsure. Every value must have a number of its own and a
+    confirmed quote, and no amount turned into a percentage. Yes/no and words
+    positions, and Missing labels, keep Rule 10 (the label is unsure).
+    """
+
+    is_number = item.position.type is PositionType.NUMBER
+    is_found = isinstance(item.match, MatchFound)
+    is_firm = level is not Level.UNSURE and not _has_unsure_reason(list(reasons))
+    every_value_clear = bool(item.values) and all(
+        value.number is not None and value.evidence is not None and value.amount is None
+        for value in item.values
+    )
+    return is_number and is_found and is_firm and every_value_clear
 
 
 def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
@@ -483,7 +504,9 @@ def label_position(item: LabelInput, unreadable: UnreadableSpans) -> ToolLabel:
     # except a walk-away Rule 4 step 1 already gave (question 16h).
     found_walk_away = isinstance(match, MatchFound) and level is Level.WALK_AWAY
     if item.outside_documents and not found_walk_away:
-        level = Level.UNSURE
+        if not _clear_number_keeps_level(item, level, reasons):
+            level = Level.UNSURE
+        # The reason stays on a firm label as a note (S10B-M1-T7).
         reasons.append(ReasonCode.UNLOADED_DOCUMENT)
     # Only a level the AI actually judged is written by AI, and drawn in
     # pencil (ADR 0002, question 16i).
