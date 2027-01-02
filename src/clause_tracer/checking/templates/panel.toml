@@ -377,6 +377,18 @@ source = "ux-copy 4.7, Conflict; Spec 5 Rule 4"
 text = "The clause gives an amount and a percentage that don't match. Both were used."
 source = "Spec 5 Rule 6"
 
+[entry."note.clauses_not_judged.words"]
+text = "{clauses} also matched, but didn't set this label. Read them: an exception can change the result."
+source = "Stage 10b plan, sheet B (S10B-M2-T3); ux-copy 4.7, Note, found clauses that don't set a words label"
+
+[entry."note.clause_not_judged.words"]
+text = "{clauses} also matched, but didn't set this label. Read it: an exception can change the result."
+source = "Stage 10b plan, sheet B (S10B-M2-T3); ux-copy 4.7, Note, found clauses that don't set a words label"
+
+[entry."note.clause_has_exception.words"]
+text = "{clause} also has an exception. Read it: an exception can change the result."
+source = "Stage 10b plan, sheet B (S10B-M2-T3); ux-copy 4.7, Note, an exception inside the clause that set a words label"
+
 [entry."reason.preferred.words"]
 text = "The wording in {clause} gives you what {playbook} prefers."
 source = "Template fallback for the AI reason (Spec 6.2)"

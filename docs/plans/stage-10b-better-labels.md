@@ -163,7 +163,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 6.1 and 8, ADR 0013.
   - **Depends on:** S10B-M2-T1
 
-- [ ] **S10B-M2-T3: the clauses that don't set the label**
+- [x] **S10B-M2-T3: the clauses that don't set the label**
   - **Build:** on a words position, the panel names each found clause that got no level from the AI, with the note of sheet B. The help text of position 10 makes such clauses common, and the evidence lists only clauses with a level. The note is code text and changes no label. **The owner's condition is "always"**, so an exception inside the clause that set the label counts too: when that clause holds an exception word of sheet C, the panel shows the second note of sheet B.
   - **Files:** `checking/panel.py`, `checking/templates/panel.toml`, `prototype/states.html`, tests, `checking/README.md`.
   - **Tests first:** three found clauses and one level give a note that names the other two; an exception inside the clause that set the label gives the second note; both notes can show together; no note when every clause has a level and none holds an exception word.

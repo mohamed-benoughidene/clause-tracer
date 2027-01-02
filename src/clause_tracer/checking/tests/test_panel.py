@@ -149,6 +149,19 @@ def _value(row: dict[str, Any], position: Position) -> CheckedValue:
     )
 
 
+def _other_clauses(row: dict[str, Any]) -> dict[ClauseId, str]:
+    """The other found clauses of a row, as id to printed number (S10B-M2-T3).
+
+    The first clause is c1; the others are c2, c3 and so on, in row order.
+    """
+
+    others = row.get("other_clauses") or []
+    return {
+        ClauseId(f"c{index}"): str(text).removeprefix("clause ")
+        for index, text in enumerate(others, start=2)
+    }
+
+
 def _match(row: dict[str, Any], position: Position) -> MatchResult:
     if row["entry"] == "lead.missing_near.any":
         # S10B-M1-T6: the clause to read does not answer the point (two "no" answers).
@@ -156,7 +169,8 @@ def _match(row: dict[str, Any], position: Position) -> MatchResult:
     if row["missing"]:
         searches = ("word_list",) if row["word_list"] else ()
         return NothingFound(position_id=position.id, searches=searches)
-    return MatchFound(position_id=position.id, clause_ids=(ClauseId("c1"),))
+    clauses = (ClauseId("c1"), *_other_clauses(row))
+    return MatchFound(position_id=position.id, clause_ids=clauses)
 
 
 def _build(
@@ -167,16 +181,23 @@ def _build(
     position = _position(row)
     clause = str(row["clause"])
     heading = str(row["heading"]) if row.get("heading") else None
+    others = _other_clauses(row)
+    match = _match(row, position)
     panel = build_panel(
         position=position,
         label=_label(row, position),
         values=(_value(row, position),),
-        match=_match(row, position),
+        match=match,
         templates=templates,
         snapshot_is_starter=bool(row["starter"]),
-        clause_numbers={ClauseId("c1"): clause.removeprefix("clause ") if clause else None},
-        clause_headings={ClauseId("c1"): heading},
+        clause_numbers={
+            ClauseId("c1"): clause.removeprefix("clause ") if clause else None,
+            **others,
+        },
+        clause_headings={ClauseId("c1"): heading, **dict.fromkeys(others)},
         ai_parts=ai_parts,
+        clause_texts={ClauseId("c1"): str(row["clause_text"])} if row.get("clause_text") else {},
+        judged_clauses=(ClauseId("c1"),) if isinstance(match, MatchFound) else (),
     )
     return panel, position
 

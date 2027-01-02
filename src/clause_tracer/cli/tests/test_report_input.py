@@ -13,7 +13,11 @@ from clause_tracer.cli.tests.sample_review_for_tests import run_sample
 from clause_tracer.core import (
     CheckDecision,
     Level,
+    PanelPart,
+    PanelText,
     PositionCheck,
+    PositionPanel,
+    PositionType,
     PrivacyMode,
     ReasonCode,
     ReportPrivateMode,
@@ -300,3 +304,43 @@ def test_an_item_without_a_conditional_yes_has_no_condition(tmp_path: Path) -> N
 
     item = next(item for item in report.items if item.position_id == position_id)
     assert item.condition is None
+
+
+def test_a_note_reaches_the_report_and_changes_no_label(tmp_path: Path) -> None:
+    parts = _parts(tmp_path)
+    words = next(p for p in parts.playbook.positions if p.type is PositionType.WORDS)
+    note = "Clause 9.1 also has an exception. Read it: an exception can change the result."
+    panels = tuple(
+        PositionPanel(
+            position_id=panel.position_id,
+            parts=(
+                *panel.parts,
+                PanelText(part=PanelPart.NOTE, text=note, written_by=WrittenBy.CODE),
+            ),
+        )
+        if panel.position_id == words.id
+        else panel
+        for panel in parts.panels
+    )
+    noted = replace(parts, panels=panels)
+    before = build_report_input(
+        parts,
+        checks=(),
+        suggestions=(),
+        include_notes=False,
+        private_mode=ReportPrivateMode.ON,
+    )
+    after = build_report_input(
+        noted,
+        checks=(),
+        suggestions=(),
+        include_notes=False,
+        private_mode=ReportPrivateMode.ON,
+    )
+    item_before = next(item for item in before.items if item.position_id == words.id)
+    item_after = next(item for item in after.items if item.position_id == words.id)
+    assert note not in item_before.why
+    assert note in item_after.why
+    assert [shown_level(item) for item in before.items] == [
+        shown_level(item) for item in after.items
+    ]

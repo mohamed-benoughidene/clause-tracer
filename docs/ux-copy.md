@@ -377,6 +377,8 @@ The card shows one view at a time: Welcome, then Key. “Check your own contract
 | Lead, conditional yes, preferred | Yes, with a condition. Check that the condition fits how you work. | code |
 | Lead, missing, a clause comes near | The contract doesn't seem to cover this. Clause 6 comes near it, but doesn't answer the point. | code |
 | Note, clear number, unloaded document | A document this contract refers to isn't loaded. It could change this number. | code |
+| Note, found clauses that don't set a words label | Clauses 9.3 and 12.3 also matched, but didn't set this label. Read them: an exception can change the result. · Clause 9.3 also matched, but didn't set this label. Read it: an exception can change the result. | code |
+| Note, an exception inside the clause that set a words label | Clause 9.1 also has an exception. Read it: an exception can change the result. | code |
 | Pencilled in | Pencilled in: judged from the wording, not a number. | code (fixed line) |
 | Reason, words position | The cap is the fees paid. But “except as set out in the Master Agreement” can change it, and that document isn't loaded. · Shown in the block that ends with the AI wording line. | AI |
 | Source line (inside More) | Walk-away by your playbook: payment is 60 days, your limit is 30. · An unsure label has no “by your playbook”, because the playbook's limit didn't produce it: “Unsure: the cap depends on a document that isn't loaded.” | code |

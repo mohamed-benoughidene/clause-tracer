@@ -401,7 +401,7 @@ key outside that grammar, a slot outside the closed list, or the slot
 `heading`, which has no source in stage 8.
 
 `build_panel(*, position, label, values, match, templates, snapshot_is_starter,
-clause_numbers, clause_headings, ai_parts=None, first_clause=None) -> PositionPanel` picks the
+clause_numbers, clause_headings, ai_parts=None, first_clause=None, clause_texts={}, judged_clauses=()) -> PositionPanel` picks the
 code-written sentences of one position's panel and fills their slots from
 checked values only: the number and unit as written, the limit of the
 snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
@@ -431,6 +431,21 @@ names the clause to read with `{clause}`. A counted unconfirmed match takes
 search list. A firm number label that holds `unloaded_document` (a clear number
 kept by S10B-M1-T7) takes the note `note.number_unloaded.number`. A missing template key
 raises `KeyError`.
+
+A found words position gets code notes from `clause_texts` (the words of each
+clause of the original document) and `judged_clauses` (the clauses that set a
+level; the pipeline passes every judged clause of the position) (S10B-M2-T3, sheet B):
+- `note.clauses_not_judged.words` (two or more clauses) or
+  `note.clause_not_judged.words` (one clause): the clauses of the match that set
+  no level, when at least one clause set a level. Two or more numbered clauses
+  read "Clauses 9.3 and 12.3", and three read "Clauses 9.3, 10.1, and 12.3". When
+  a clause has no number, every clause uses the law line's phrase.
+- `note.clause_has_exception.words`: once for each judged clause whose text holds
+  an exception word (`holds_exception_word`, from `condition_words.toml`), with
+  `{clause}`.
+Notes are `PanelPart.NOTE` with `WrittenBy.CODE`. They change no label. The
+one-clause note key is not in the owner's table yet (S10B-M2-T3), so
+`test_every_entry_has_a_row` fails until its row is approved.
 
 ## Test helpers
 

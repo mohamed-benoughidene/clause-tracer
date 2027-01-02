@@ -14,6 +14,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
+from clause_tracer.checking.values import holds_exception_word
 from clause_tracer.core import (
     Answer,
     CheckedValue,
@@ -119,6 +120,10 @@ _NAMES: frozenset[str] = frozenset(
         "mixed_many",
         "mixed_end_two",
         "mixed_end_many",
+        # The notes of a found words position (S10B-M2-T3).
+        "clauses_not_judged",
+        "clause_not_judged",
+        "clause_has_exception",
     }
 )
 
@@ -464,6 +469,69 @@ def _join(items: Sequence[str]) -> str:
     return ", ".join(items[:-1]) + ", and " + items[-1]
 
 
+def _unjudged_phrase(
+    clause_ids: Sequence[ClauseId],
+    clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
+) -> str:
+    """The words for the clauses that set no level (S10B-M2-T3).
+
+    Two or more numbered clauses read "Clauses 9.3 and 12.3", with one word
+    "Clauses". When any of them has no number, every clause uses the phrase of
+    the law line.
+    """
+
+    numbers = [clause_numbers.get(clause_id) for clause_id in clause_ids]
+    if len(clause_ids) > 1 and all(numbers):
+        return "Clauses " + _join([str(number) for number in numbers])
+    return _join(
+        [
+            _clause_phrase(clause_id, clause_numbers, clause_headings, _NO_NUMBER_CLAUSE)
+            for clause_id in clause_ids
+        ]
+    )
+
+
+def _words_notes(
+    *,
+    position: Position,
+    match: MatchResult,
+    judged: Sequence[ClauseId],
+    clause_texts: Mapping[ClauseId, str],
+    clause_numbers: Mapping[ClauseId, str | None],
+    clause_headings: Mapping[ClauseId, str | None],
+    templates: Templates,
+) -> tuple[str, ...]:
+    """The code notes of a found words position (S10B-M2-T3).
+
+    One note names the clauses of the match that set no level, when at least
+    one clause set a level. One note for each judged clause holds an exception
+    word. A note changes no label.
+    """
+
+    if position.type is not PositionType.WORDS or not isinstance(match, MatchFound):
+        return ()
+    texts: list[str] = []
+    unjudged = tuple(clause_id for clause_id in match.clause_ids if clause_id not in judged)
+    if judged and unjudged:
+        key = (
+            "note.clause_not_judged.words"
+            if len(unjudged) == 1
+            else "note.clauses_not_judged.words"
+        )
+        if key not in templates:
+            raise KeyError(key)
+        slots = {"clauses": _unjudged_phrase(unjudged, clause_numbers, clause_headings)}
+        texts.append(_fill(templates[key], slots, (), clause_numbers, clause_headings))
+    for clause_id in judged:
+        if holds_exception_word(clause_texts.get(clause_id, "")):
+            key = "note.clause_has_exception.words"
+            if key not in templates:
+                raise KeyError(key)
+            texts.append(_fill(templates[key], {}, (clause_id,), clause_numbers, clause_headings))
+    return tuple(texts)
+
+
 def law_line(
     laws: Sequence[GoverningLaw],
     unconfirmed: Sequence[ClauseId],
@@ -557,6 +625,8 @@ def build_panel(
     clause_headings: Mapping[ClauseId, str | None],
     ai_parts: Mapping[PanelPart, str] | None = None,
     first_clause: ClauseId | None = None,
+    clause_texts: Mapping[ClauseId, str] = {},
+    judged_clauses: Sequence[ClauseId] = (),
 ) -> PositionPanel:
     """Every sentence of one position's panel, with its author.
 
@@ -570,7 +640,10 @@ def build_panel(
              capital when it begins a sentence: at the start of the text, or
              directly after ". ".
     `first_clause` is the deciding clause of a words position, which has no
-             values; the panel names it first.
+             values; the panel names it first. `clause_texts` holds the words of
+             each clause of the original document, and `judged_clauses` the
+             clauses that set a level; a found words position gets its notes
+             from them (S10B-M2-T3).
     Raises:  KeyError for a template key or a slot with no value. No entry is
              dropped without a trace: a label that code can produce always
              finds the slots of its entries.
@@ -664,6 +737,16 @@ def build_panel(
         add(PanelPart.PENCILLED_LINE, "pencilled_line.judged.words")
     for key in _note_keys(label, position, templates):
         add(PanelPart.NOTE, key)
+    for note in _words_notes(
+        position=position,
+        match=match,
+        judged=judged_clauses,
+        clause_texts=clause_texts,
+        clause_numbers=clause_numbers,
+        clause_headings=clause_headings,
+        templates=templates,
+    ):
+        parts.append(PanelText(part=PanelPart.NOTE, text=note, written_by=WrittenBy.CODE))
 
     has_ai_parts = bool(ai_parts)
     if (
