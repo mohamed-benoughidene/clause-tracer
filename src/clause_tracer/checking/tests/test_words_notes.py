@@ -1,8 +1,7 @@
 """The notes of a found words position (S10B-M2-T3).
 
-A note is code text and changes no label. The owner's table holds the plural
-and exception forms; this file holds the one-clause form, whose row the owner
-has not yet approved, and the cases the table does not cover.
+A note is code text and changes no label. The owner's table holds the approved
+lines; this file holds the cases that the table does not cover.
 """
 
 from clause_tracer.checking.panel import TEMPLATES_PATH, build_panel, load_templates
@@ -76,6 +75,7 @@ def _panel_parts(
     texts: dict[ClauseId, str],
     match: MatchResult | None = None,
     numbers: dict[ClauseId, str | None] = NUMBERS,
+    headings: dict[ClauseId, str | None] = HEADINGS,
 ) -> tuple[PanelText, ...]:
     panel = build_panel(
         position=_position(),
@@ -87,7 +87,7 @@ def _panel_parts(
         templates=load_templates(TEMPLATES_PATH),
         snapshot_is_starter=False,
         clause_numbers=numbers,
-        clause_headings=HEADINGS,
+        clause_headings=headings,
         clause_texts=texts,
         judged_clauses=judged,
     )
@@ -100,10 +100,11 @@ def _notes(
     texts: dict[ClauseId, str],
     match: MatchResult | None = None,
     numbers: dict[ClauseId, str | None] = NUMBERS,
+    headings: dict[ClauseId, str | None] = HEADINGS,
 ) -> list[str]:
     return [
         part.text
-        for part in _panel_parts(clauses, judged, texts, match, numbers)
+        for part in _panel_parts(clauses, judged, texts, match, numbers, headings)
         if part.part is PanelPart.NOTE
     ]
 
@@ -127,6 +128,20 @@ def test_a_clause_with_no_number_uses_the_law_line_phrase_for_all() -> None:
         "A clause with no number and clause 5.1 also matched, but didn't set this label. "
         "Read them: an exception can change the result."
     ]
+
+
+def test_a_clause_that_is_only_a_heading_is_not_named() -> None:
+    headings: dict[ClauseId, str | None] = {**HEADINGS, C2: "Payment"}
+    texts = {C1: PLAIN, C2: "4.2. Payment\n", C3: PLAIN}
+    notes = _notes((C1, C2, C3), (C1,), texts, headings=headings)
+    assert notes == [ONE_NOTE.replace("4.2", "5.1")]
+    assert _notes((C1, C2), (C1,), texts, headings=headings) == []
+
+
+def test_a_clause_with_a_heading_and_words_is_named() -> None:
+    headings: dict[ClauseId, str | None] = {**HEADINGS, C2: "Payment"}
+    texts = {C1: PLAIN, C2: "4.2. Payment\nAlice pays late. Payment"}
+    assert _notes((C1, C2), (C1,), texts, headings=headings) == [ONE_NOTE]
 
 
 def test_an_exception_in_the_clause_that_set_the_label_gives_its_note() -> None:

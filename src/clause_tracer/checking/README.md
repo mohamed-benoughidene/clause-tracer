@@ -468,7 +468,7 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 
 **The labels are not good enough for the public release yet.** The measured problems and the choices that wait are in [the open problems of stage 10](../../../docs/stage-10-open-problems.md).
 
-- A position of the user's own has no help text, so the AI judges it with the position's topic alone, and it can be less accurate than a starter position.
+- A position of the user's own has no help text, so the AI judges it with the position's topic alone, and it can be less accurate than a starter position. The same is true of a starter position after the user changes its topic or a limit: the help text belongs to the original, so the app stops sending it.
 - Position 7b can read a clear "no" as missing, and then gives it the same level as a missing answer.
 - An exception in a clause that the matching did not find can't be named, because the app names exceptions only in the clauses it has matched.
 - A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.

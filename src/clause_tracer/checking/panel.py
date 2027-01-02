@@ -492,6 +492,16 @@ def _unjudged_phrase(
     )
 
 
+def _is_heading_only(text: str, number: str | None, heading: str | None) -> bool:
+    """Whether the clause holds its number and its heading and nothing to read."""
+
+    words = text.strip()
+    if not heading or not words.endswith(heading):
+        return False
+    before_heading = words[: -len(heading)].replace(number or "", "", 1)
+    return not before_heading.strip(" .():\t\u00a0")
+
+
 def _words_notes(
     *,
     position: Position,
@@ -505,14 +515,24 @@ def _words_notes(
     """The code notes of a found words position (S10B-M2-T3).
 
     One note names the clauses of the match that set no level, when at least
-    one clause set a level. One note for each judged clause holds an exception
+    one clause set a level. A clause that is only a heading is left out: it
+    holds nothing to read. One note for each judged clause holds an exception
     word. A note changes no label.
     """
 
     if position.type is not PositionType.WORDS or not isinstance(match, MatchFound):
         return ()
     texts: list[str] = []
-    unjudged = tuple(clause_id for clause_id in match.clause_ids if clause_id not in judged)
+    unjudged = tuple(
+        clause_id
+        for clause_id in match.clause_ids
+        if clause_id not in judged
+        and not _is_heading_only(
+            clause_texts.get(clause_id, ""),
+            clause_numbers.get(clause_id),
+            clause_headings.get(clause_id),
+        )
+    )
     if judged and unjudged:
         key = (
             "note.clause_not_judged.words"
