@@ -71,3 +71,28 @@ def test_the_new_blocked_words_win_as_other_events() -> None:
 def test_invoice_date_with_an_unlisted_event_is_other() -> None:
     assert classify_start_point("the later of the invoice date and go-live") == StartPoint.OTHER
     assert classify_start_point("30 days before the invoice date") == StartPoint.OTHER
+
+
+CITED_INVOICE = "Payment is due 30 days after the invoice."
+
+
+def test_a_hyphenated_emailing_counts_beside_the_word_invoice() -> None:
+    # S10B-M1-T4 (owner item 4): "e-mailing" with a hyphen is emailing.
+    assert start_point_reasons("its e-mailing date", cited_text=CITED_INVOICE) == ()
+    assert start_point_reasons("the e-mailed date of the invoice", cited_text="") == ()
+    assert start_point_reasons("its e-mailing date", cited_text="") == (
+        ReasonCode.OTHER_START_POINT,
+    )
+
+
+def test_the_cited_text_helps_only_a_start_point_of_listed_words() -> None:
+    # S10B-M1-T4 (owner item 5): each word of the start point (after a trailing "by ..."
+    # part) must be a receipt or issue word, or one of the closed filler words.
+    counts = ["receipt", "its e-mailing date", "receipt by the Client", "when it is received"]
+    for start_point in counts:
+        assert start_point_reasons(start_point, cited_text=CITED_INVOICE) == (), start_point
+    unlisted = ["receipt of the goods", "when the goods are received", "issue of the report"]
+    for start_point in unlisted:
+        assert start_point_reasons(start_point, cited_text=CITED_INVOICE) == (
+            ReasonCode.OTHER_START_POINT,
+        ), start_point

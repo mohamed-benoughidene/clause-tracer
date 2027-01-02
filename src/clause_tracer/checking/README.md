@@ -87,13 +87,17 @@ anything else, including an ambiguous `£1.500` and a number word.
 when the whole text, after leading filler words (`from`, `the`), is one of the
 listed wordings; any other event word wins first, and the blocked words include
 `deliverable`, `work`, `services` and `funds`. A receipt, emailing (`emailed`,
-`emailing`), sending (`sent`, `sending`) or issue (`issue`, `issued`,
-`issuing`) word gives `RECEIPT_OF_INVOICE`.
+`emailing`, also with a hyphen: `e-mailed`, `e-mailing`), sending (`sent`,
+`sending`) or issue (`issue`, `issued`, `issuing`) word gives
+`RECEIPT_OF_INVOICE`.
 `start_point_reasons(text, *, cited_text: str) -> tuple[ReasonCode, ...]`
 gives `OTHER_START_POINT` for `OTHER`, and for `RECEIPT_OF_INVOICE` when the
 word "invoice" (singular or plural) stands in neither the start point nor
-`cited_text`, the sent text of the cited sentences. It gives nothing for the
-invoice date, for a receipt beside the word "invoice" (S1, 2 Jan 2027), or for
+`cited_text`, the sent text of the cited sentences, and the start point holds
+words of one closed list only (owner item 5: the receipt and issue words, and
+`date`, `day`, `after`, `from`, `of`, `its`, `is`, `when` and similar filler
+words; a trailing `by ...` part is not counted). It gives nothing for the
+invoice date, for a receipt beside the word "invoice" in the start point, or for
 no start point.
 
 ### `parse_reply`

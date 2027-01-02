@@ -35,7 +35,7 @@ _INVOICE_DATE_PHRASES = (
 _RECEIPT_WORDS = ("receipt", "received", "receiving", "date of receipt")
 # Emailing, sending and issue of an invoice (S1). Whole words, so that "consent"
 # does not read as "sent".
-_ISSUE_WORDS = re.compile(r"\b(?:emailed|emailing|sent|sending|issue|issued|issuing)\b")
+_ISSUE_WORDS = re.compile(r"\b(?:e-?mailed|e-?mailing|sent|sending|issue|issued|issuing)\b")
 _INVOICE_WORD = re.compile(r"\binvoices?\b")
 _OTHER_EVENT_WORDS = (
     "acceptance",
@@ -56,6 +56,16 @@ _OTHER_EVENT_WORDS = (
     "funds",
 )
 _LEADING_FILLER = frozenset({"from", "after", "following", "of", "on", "the"})
+# Words that a start point may hold when the cited text names the invoice (S10B-M1-T4,
+# owner item 5): the receipt and issue words, and these closed filler words.
+_LISTED_WORDS = frozenset(
+    {
+        "receipt", "received", "receiving", "emailed", "e-mailed", "emailing", "e-mailing",
+        "sent", "sending", "issue", "issued", "issuing", "date", "day", "days", "after",
+        "following", "from", "of", "on", "upon", "its", "it", "is", "was", "the", "thereof",
+        "such", "same", "when", "being", "has", "been",
+    }
+)  # fmt: skip
 _SPACE_RUN = re.compile(r"\s+")
 
 
@@ -81,6 +91,17 @@ def classify_start_point(start_point_as_written: str | None) -> StartPoint:
     return StartPoint.OTHER
 
 
+def _only_listed_words(start_point_as_written: str | None) -> bool:
+    """True when every word of the start point, before a trailing "by ..." part, is listed."""
+
+    if start_point_as_written is None:
+        return False
+    folded = _SPACE_RUN.sub(" ", start_point_as_written.casefold()).strip(" .,;:")
+    before_by = folded.split(" by ", 1)[0]
+    words = [word.strip(".,;:") for word in before_by.split(" ") if word.strip(".,;:")]
+    return bool(words) and all(word in _LISTED_WORDS for word in words)
+
+
 def _names_invoice(text: str | None) -> bool:
     """True when the text holds the whole word "invoice", singular or plural."""
 
@@ -93,12 +114,14 @@ def start_point_reasons(
     """OTHER_START_POINT for a start point that is not the invoice date, else nothing.
 
     A receipt, emailing, sending or issue counts as the invoice date only when
-    the word "invoice" stands in the start point or in `cited_text`, the sent
-    text of the cited sentences (S1). A start point that is not given adds no
-    reason (Spec 5, rule 5)."""
+    the word "invoice" stands in the start point, or in `cited_text` (the sent
+    text of the cited sentences) and the start point holds only listed words
+    (S1, owner item 5). A start point that is not given adds no reason (Spec 5,
+    rule 5)."""
 
     kind = classify_start_point(start_point_as_written)
-    names_invoice = _names_invoice(start_point_as_written) or _names_invoice(cited_text)
+    cited_may_help = _names_invoice(cited_text) and _only_listed_words(start_point_as_written)
+    names_invoice = _names_invoice(start_point_as_written) or cited_may_help
     if kind is StartPoint.OTHER or (kind is StartPoint.RECEIPT_OF_INVOICE and not names_invoice):
         return (ReasonCode.OTHER_START_POINT,)
     return ()
