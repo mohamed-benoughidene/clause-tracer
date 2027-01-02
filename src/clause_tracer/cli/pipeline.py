@@ -54,6 +54,7 @@ from clause_tracer.core import (
     Document,
     Evidence,
     ExtractionOutcome,
+    JudgedLevel,
     JudgeOutcome,
     Level,
     LinkMap,
@@ -605,6 +606,17 @@ def _quote_evidence(label: ToolLabel, values: Sequence[CheckedValue]) -> Evidenc
     return found[0] if found else None
 
 
+def _clauses_that_set(levels: Sequence[JudgedLevel]) -> tuple[ClauseId, ...]:
+    """The clauses that set a level: each named clause, and each clause that holds its quote.
+
+    Output: each id once, in the order first seen (S10B-M4-T2).
+    """
+
+    named = [level.clause_id for level in levels]
+    holding = [level.evidence.clause_id for level in levels if level.evidence is not None]
+    return tuple(dict.fromkeys([*named, *holding]))
+
+
 def _evidence_quote(document: Document, label: ToolLabel, values: Sequence[CheckedValue]) -> str:
     """The first confirmed quote of the label, or of its values, as text."""
 
@@ -791,7 +803,7 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                     clause_headings=clause_headings,
                     ai_parts=ai_parts,
                     clause_texts=clause_texts,
-                    judged_clauses=tuple(level.clause_id for level in judged_levels),
+                    judged_clauses=_clauses_that_set(judged_levels),
                 )
             )
         return tuple(panels)

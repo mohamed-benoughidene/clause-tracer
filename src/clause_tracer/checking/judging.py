@@ -40,6 +40,7 @@ from clause_tracer.core import (
     Clause,
     ClauseId,
     Document,
+    Evidence,
     JudgedLevel,
     JudgeOutcome,
     Level,
@@ -135,6 +136,51 @@ def _ask[M: BaseModel](
     raise AssertionError("the retry loop returns")
 
 
+def _quote_in_another_clause(
+    item: JudgeItem,
+    named: Clause,
+    clauses: Sequence[Clause],
+    *,
+    sent: SentText,
+    sentence_spans: Mapping[SentenceId, Span],
+    map_to_original: Callable[[Span], Span | None],
+    document: Document,
+) -> Evidence | None:
+    """The evidence of a quote that stands in the one other clause the item cites.
+
+    Input:   the item of the reply; the clause it names; the clauses of this
+             request; the sent text, its sentence spans, the map to the
+             original file and the document (as build_evidence takes them).
+    Output:  the Evidence, placed in that other clause, when the item cites a
+             sentence of the named clause and sentences of exactly one other
+             clause of the request, and the quote is confirmed inside those
+             sentences. Else None. No AI call (S10B-M4-T2).
+    Raises:  nothing.
+    Effects: none (T1).
+    """
+
+    cited = {SentenceId(sentence_id) for sentence_id in item.sentence_ids}
+    names_own_sentence = any(sentence.id in cited for sentence in named.sentences)
+    others = [
+        clause
+        for clause in clauses
+        if clause.id != named.id and any(sentence.id in cited for sentence in clause.sentences)
+    ]
+    if not names_own_sentence or len(others) != 1:
+        return None
+    other = others[0]
+    evidence, failed = build_evidence(
+        clause=other,
+        sentence_ids=[sentence.id for sentence in other.sentences if sentence.id in cited],
+        quote=item.quote,
+        sent=sent,
+        sentence_spans=sentence_spans,
+        map_to_original=map_to_original,
+        document=document,
+    )
+    return None if failed else evidence
+
+
 def _level_of(item: JudgeItem) -> Level | None:
     """The item's level when it is one of the four words, else None."""
 
@@ -215,6 +261,18 @@ def _one_position(
                 map_to_original=map_to_original,
                 document=document,
             )
+            if failed:
+                elsewhere = _quote_in_another_clause(
+                    item,
+                    clause,
+                    clauses,
+                    sent=sent,
+                    sentence_spans=sentence_spans,
+                    map_to_original=map_to_original,
+                    document=document,
+                )
+                if elsewhere is not None:
+                    evidence, failed = elsewhere, False
             found[clause_id] = JudgedLevel(
                 position_id=position.id,
                 clause_id=clause_id,

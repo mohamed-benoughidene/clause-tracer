@@ -341,7 +341,16 @@ Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
   slot is never empty.
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
-  that is not one of the four `Level` members is dropped and counted.
+  that is not one of the four `Level` members is dropped and counted. A
+  clause id in brackets with text after it is read by `bare_id`, as in the
+  other steps.
+- When the quote is not confirmed in the clause the item names, code looks once
+  more. The level counts, with no retry, only when the item cites a sentence of
+  the named clause and sentences of exactly one other clause of the request,
+  and the quote is confirmed in those sentences (`_quote_in_another_clause`).
+  Then `JudgedLevel.clause_id` stays the named clause, and `evidence` names the
+  other clause, so the app shows the real place. The extract step has no such
+  rule.
 - A broken reply or a failed quote check is asked once more with a
   `retry_note`; the retry replaces only the failed items. A first call that
   fails twice puts its position in `failed_positions`.

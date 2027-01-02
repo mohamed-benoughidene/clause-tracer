@@ -218,7 +218,7 @@ The owner agreed to these two corrections on 2 Jan 2027, after the result of S10
   - **Rules:** Spec 5 Rule 3, Constitution T2.
   - **Depends on:** S10B-M3-T2
 
-- [ ] **S10B-M4-T2: a judge's quote that stands in another listed clause**
+- [x] **S10B-M4-T2: a judge's quote that stands in another listed clause**
   - **Build:** in `checking/judging.py`, when the quote of an item is not confirmed in the clause it names, code looks once more. The level counts only when all of these are true:
     1. The item cites at least one sentence of the clause it names.
     2. The item cites at least one sentence of exactly one other clause of the same request.
