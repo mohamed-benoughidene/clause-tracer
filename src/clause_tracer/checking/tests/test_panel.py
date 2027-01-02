@@ -975,3 +975,98 @@ def test_a_preferred_conditional_yes_never_says_it_is_acceptable() -> None:
     # The acceptable lead ends "so this one is acceptable": only true at an acceptable level.
     lead = _firm_conditional_lead(yes_level=Level.PREFERRED, no_level=Level.ACCEPTABLE)
     assert lead.startswith("Yes, with a condition.")
+
+
+def _unsure_conditional_lead(
+    *, reasons: tuple[ReasonCode, ...], values: tuple[CheckedValue, ...]
+) -> str:
+    """The lead of an unsure label on a yes/no position whose values hold these reasons."""
+
+    position = Position(
+        id=PositionId("1"),
+        topic="Paid if cancelled",
+        type=PositionType.YES_NO,
+        rule=YesNoRule(
+            question="Paid if cancelled", yes_level=Level.PREFERRED, no_level=Level.WALK_AWAY
+        ),
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+    evidence = tuple(value.evidence for value in values if value.evidence is not None)
+    label = ToolLabel(
+        position_id=PositionId("1"),
+        level=Level.UNSURE,
+        reasons=reasons,
+        evidence=evidence,
+        written_by=WrittenBy.CODE,
+    )
+    panel = build_panel(
+        position=position,
+        label=label,
+        values=values,
+        match=MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"), ClauseId("c2"))),
+        templates=_templates(),
+        snapshot_is_starter=False,
+        clause_numbers={ClauseId("c1"): "11.1", ClauseId("c2"): "11.2"},
+        clause_headings={ClauseId("c1"): None, ClauseId("c2"): None},
+    )
+    return next(part.text for part in panel.parts if part.part is PanelPart.LEAD)
+
+
+def _clear_conditional_value(clause: str) -> CheckedValue:
+    evidence = Evidence(
+        clause_id=ClauseId(clause),
+        sentence_ids=(SentenceId(f"{clause}.s1"),),
+        quote=Span(start=0, end=10),
+        placed=True,
+    )
+    return CheckedValue(
+        position_id=PositionId("1"),
+        clause_id=ClauseId(clause),
+        evidence=evidence,
+        raw_value=None,
+        number=None,
+        range_high=None,
+        unit_as_written=None,
+        start_point_as_written=None,
+        answer=Answer.CONDITIONAL_YES,
+        condition=Span(start=20, end=40),
+        vague=False,
+        amount=None,
+        total=None,
+        reasons=(ReasonCode.CONDITION_CLEAR,),
+    )
+
+
+def test_a_clear_conditional_yes_does_not_name_a_document_that_is_not_loaded_as_unsure() -> None:
+    # S10B-M1-T5 (item C, scenario 1): the label is unsure because of the document.
+    lead = _unsure_conditional_lead(
+        reasons=(ReasonCode.CONDITIONAL_YES, ReasonCode.UNLOADED_DOCUMENT),
+        values=(_clear_conditional_value("c1"),),
+    )
+    assert lead == _templates()["lead.unloaded_document.any"]
+
+
+def test_a_clear_conditional_yes_beside_a_value_with_no_answer_names_the_no_value() -> None:
+    # S10B-M1-T5 (item C, scenario 2): the label is unsure because of the other clause.
+    no_answer = CheckedValue(
+        position_id=PositionId("1"),
+        clause_id=ClauseId("c2"),
+        evidence=None,
+        raw_value=None,
+        number=None,
+        range_high=None,
+        unit_as_written=None,
+        start_point_as_written=None,
+        answer=None,
+        condition=None,
+        vague=False,
+        amount=None,
+        total=None,
+        reasons=(),
+    )
+    lead = _unsure_conditional_lead(
+        reasons=(ReasonCode.CONDITIONAL_YES, ReasonCode.NO_VALUE),
+        values=(_clear_conditional_value("c1"), no_answer),
+    )
+    assert lead.startswith("This one is unsure. No value or answer could be read from")

@@ -42,10 +42,12 @@ from clause_tracer.core import (
     clauses_deciding_first,
     combine_rule_4,
     counts_as_missing,
+    explaining_reason,
     judged_deciding_first,
     label_all,
     label_position,
     number_verdicts,
+    unsure_by_condition,
     values_deciding_first,
     words_verdict,
     yes_no_verdict,
@@ -1077,3 +1079,38 @@ def test_the_condition_check_adds_no_duplicate_reason() -> None:
         unreadable,
     )
     assert verdict.reasons.count(ReasonCode.HIDDEN_TEXT) == 1
+
+
+def test_a_conditional_yes_is_not_the_explaining_reason_when_another_unsure_reason_is_present() -> (
+    None
+):
+    # S10B-M1-T5 (item C): a clear conditional yes is not what makes the label unsure.
+    reasons = (ReasonCode.CONDITIONAL_YES, ReasonCode.UNLOADED_DOCUMENT)
+    assert explaining_reason(reasons, conditional_unsure=False) is ReasonCode.UNLOADED_DOCUMENT
+    assert explaining_reason(reasons, conditional_unsure=True) is ReasonCode.CONDITIONAL_YES
+
+
+def test_explaining_reason_keeps_the_first_reason_when_nothing_else_is_unsure() -> None:
+    assert explaining_reason((), conditional_unsure=False) is None
+    assert (
+        explaining_reason((ReasonCode.CONDITIONAL_YES,), conditional_unsure=False)
+        is ReasonCode.CONDITIONAL_YES
+    )
+    assert (
+        explaining_reason(
+            (ReasonCode.CONDITIONAL_YES, ReasonCode.NO_VALUE), conditional_unsure=False
+        )
+        is ReasonCode.NO_VALUE
+    )
+
+
+def test_an_unsure_conditional_yes_by_its_condition_is_the_explaining_reason() -> None:
+    unclear = value(
+        answer=Answer.CONDITIONAL_YES,
+        reasons=(),
+        condition=Span(start=20, end=40),
+    )
+    assert unsure_by_condition(PAID_IF_CANCELLED, unclear) is True
+    clear = value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,))
+    assert unsure_by_condition(PAID_IF_CANCELLED, clear) is False
+    assert unsure_by_condition(PAID_IF_CANCELLED, value(answer=Answer.YES)) is False

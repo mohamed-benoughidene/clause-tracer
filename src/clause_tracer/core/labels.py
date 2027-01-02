@@ -331,8 +331,38 @@ def combine_rule_4(verdicts: tuple[ValueVerdict, ...]) -> tuple[Level, tuple[Rea
     return level, sort_reasons(reasons)
 
 
+def unsure_by_condition(rule: YesNoRule, value: CheckedValue) -> bool:
+    """True when a conditional yes stays unsure because of its condition (C4, S10B-M1-T5)."""
+
+    if value.answer is not Answer.CONDITIONAL_YES:
+        return False
+    return _conditional_yes_level(rule, ReasonCode.CONDITION_CLEAR in value.reasons) is None
+
+
+def explaining_reason(
+    reasons: Sequence[ReasonCode], *, conditional_unsure: bool
+) -> ReasonCode | None:
+    """The first reason that explains an unsure level (S10B-M1-T5, item C).
+
+    A conditional yes sorts early, so it is skipped when another reason that means
+    unsure is present, unless a conditional yes is unsure because of its condition.
+    """
+
+    ordered = sort_reasons(reasons)
+    if not ordered:
+        return None
+    if ordered[0] is ReasonCode.CONDITIONAL_YES and not conditional_unsure:
+        others = [reason for reason in ordered[1:] if reason in UNSURE_REASONS]
+        if others:
+            return others[0]
+    return ordered[0]
+
+
 def _deciding_first[T](
-    entries: Sequence[T], verdicts_of: Callable[[T], list[ValueVerdict]]
+    entries: Sequence[T],
+    verdicts_of: Callable[[T], list[ValueVerdict]],
+    *,
+    conditional_unsure: bool = False,
 ) -> list[tuple[T, list[ValueVerdict]]]:
     """Each entry with its verdicts, the entry the panel reads first.
 
@@ -350,10 +380,9 @@ def _deciding_first[T](
     level, reasons = combine_rule_4(tuple(v for _, verdicts in pairs for v in verdicts))
     is_deciding = [any(v.level is level for v in verdicts) for _, verdicts in pairs]
     leads = is_deciding
-    if level is Level.UNSURE and reasons:
-        carries_first_reason = [
-            any(reasons[0] in v.reasons for v in verdicts) for _, verdicts in pairs
-        ]
+    first = explaining_reason(reasons, conditional_unsure=conditional_unsure)
+    if level is Level.UNSURE and first is not None:
+        carries_first_reason = [any(first in v.reasons for v in verdicts) for _, verdicts in pairs]
         if any(carries_first_reason):
             leads = carries_first_reason
     front = [pair for pair, leading in zip(pairs, leads, strict=True) if leading]
@@ -372,7 +401,11 @@ def _value_verdicts(
             item.values, lambda value: list(number_verdicts(rule, value, unreadable))
         )
     if isinstance(rule, YesNoRule):
-        return _deciding_first(item.values, lambda value: [yes_no_verdict(rule, value, unreadable)])
+        return _deciding_first(
+            item.values,
+            lambda value: [yes_no_verdict(rule, value, unreadable)],
+            conditional_unsure=any(unsure_by_condition(rule, value) for value in item.values),
+        )
     return []
 
 

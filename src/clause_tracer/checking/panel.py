@@ -37,6 +37,8 @@ from clause_tracer.core import (
     YesNoRule,
     clauses_deciding_first,
     counts_as_missing,
+    explaining_reason,
+    unsure_by_condition,
 )
 
 type Templates = Mapping[str, str]
@@ -225,8 +227,8 @@ def _percent_text(value: CheckedValue, limits: tuple[Decimal, ...]) -> str:
     return _plain(shown)
 
 
-def _first_reason(label: ToolLabel) -> ReasonCode | None:
-    return label.reasons[0] if label.reasons else None
+def _first_reason(label: ToolLabel, *, conditional_unsure: bool) -> ReasonCode | None:
+    return explaining_reason(label.reasons, conditional_unsure=conditional_unsure)
 
 
 def _clause_ids(match: MatchResult) -> tuple[ClauseId, ...]:
@@ -337,8 +339,9 @@ def _lead_key(
     has_quote_word: bool,
     deciding_conditional: bool,
     deciding_missing: bool,
+    conditional_unsure: bool,
 ) -> str | None:
-    first = _first_reason(label)
+    first = _first_reason(label, conditional_unsure=conditional_unsure)
     if isinstance(match, NothingFound) or counts_as_missing(position, match):
         if first is ReasonCode.UNLOADED_DOCUMENT:
             return f"{part.value}.missing_unloaded.any"
@@ -383,7 +386,7 @@ def _other_level_key(
 ) -> str | None:
     if position.type is not PositionType.NUMBER or label.level is not Level.UNSURE:
         return None
-    first = _first_reason(label)
+    first = _first_reason(label, conditional_unsure=False)
     if first is None:
         return None
     name = (
@@ -396,9 +399,14 @@ def _other_level_key(
 
 
 def _what_to_check_key(
-    label: ToolLabel, position: Position, match: MatchResult, templates: Templates
+    label: ToolLabel,
+    position: Position,
+    match: MatchResult,
+    templates: Templates,
+    *,
+    conditional_unsure: bool,
 ) -> str:
-    first = _first_reason(label)
+    first = _first_reason(label, conditional_unsure=conditional_unsure)
     if isinstance(match, MatchUnconfirmed) and counts_as_missing(position, match):
         return "what_to_check.match_unconfirmed.any"
     if isinstance(match, NothingFound):
@@ -610,6 +618,9 @@ def build_panel(
     deciding_missing = (
         bool(values) and values[0].answer is Answer.MISSING and position.type is PositionType.YES_NO
     )
+    conditional_unsure = isinstance(position.rule, YesNoRule) and any(
+        unsure_by_condition(position.rule, value) for value in values
+    )
     add(
         PanelPart.LEAD,
         _lead_key(
@@ -621,6 +632,7 @@ def build_panel(
             has_quote_word=has_quote_word,
             deciding_conditional=deciding_conditional,
             deciding_missing=deciding_missing,
+            conditional_unsure=conditional_unsure,
         ),
     )
     add(
@@ -634,13 +646,19 @@ def build_panel(
             has_quote_word=has_quote_word,
             deciding_conditional=deciding_conditional,
             deciding_missing=deciding_missing,
+            conditional_unsure=conditional_unsure,
         ),
     )
     add(
         PanelPart.OTHER_LEVEL,
         _other_level_key(label, position, templates, has_quote_word=has_quote_word),
     )
-    add(PanelPart.WHAT_TO_CHECK, _what_to_check_key(label, position, match, templates))
+    add(
+        PanelPart.WHAT_TO_CHECK,
+        _what_to_check_key(
+            label, position, match, templates, conditional_unsure=conditional_unsure
+        ),
+    )
     add(PanelPart.MISSING_TEXT, _missing_text_key(match))
     if position.type is PositionType.WORDS and label.written_by is WrittenBy.AI:
         add(PanelPart.PENCILLED_LINE, "pencilled_line.judged.words")
