@@ -1,0 +1,19 @@
+# Words of a conditional yes (S10B-M1-T5, C4). Owner approved 2 Jan 2027 (sheet C).
+# A word that ends in * matches any ending. Matching is whole words and ignores case.
+# A permission word in the quoted condition keeps the conditional yes unsure.
+permission = [
+    "consent*",
+    "approv*",
+    "permission*",
+    "agreed",
+    "agreement of",
+    "discretion*",
+    "authori*",
+]
+
+# Close forms: when a position word belongs to a group, any word of the group
+# in the quoted condition counts as a word of the position.
+close_forms = [
+    ["pay", "pays", "paid", "payment", "payments", "payable", "paying"],
+    ["cancel*", "terminat*"],
+]

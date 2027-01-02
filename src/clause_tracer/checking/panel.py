@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import Final
 
 from clause_tracer.core import (
+    Answer,
     CheckedValue,
     ClauseId,
     GoverningLaw,
@@ -84,6 +85,9 @@ _NAMES: frozenset[str] = frozenset(
         *(level.value for level in Level),
         *(f"missing_{level.value}" for level in Level),
         "missing_unloaded",
+        # The lead of a firm conditional yes (S10B-M1-T5).
+        "conditional_yes_acceptable",
+        "conditional_yes_preferred",
         *(code.value for code in ReasonCode),
         # The names panel.toml uses that are not a level or a reason.
         "any",
@@ -253,6 +257,10 @@ def _clause_phrase(
     return no_number
 
 
+# Word slots that start with a capital when they begin a sentence (S10B-M1-T5).
+_CAPITAL_AT_SENTENCE_START: Final[frozenset[str]] = frozenset({"clauses", "playbook"})
+
+
 def _fill(
     template: str,
     slots: Mapping[str, str],
@@ -280,7 +288,7 @@ def _fill(
         starts_sentence = text_so_far == "" or text_so_far.endswith(". ")
         if index is None:
             word = filled[field]
-            if field == "clauses" and starts_sentence:
+            if field in _CAPITAL_AT_SENTENCE_START and starts_sentence:
                 word = word[0].upper() + word[1:]
             pieces.append(word)
             continue
@@ -293,6 +301,11 @@ def _fill(
     return "".join(pieces)
 
 
+_FIRM_LEVELS_OF_A_CONDITION: Final[frozenset[Level]] = frozenset(
+    {Level.PREFERRED, Level.ACCEPTABLE}
+)
+
+
 def _lead_key(
     part: PanelPart,
     label: ToolLabel,
@@ -301,6 +314,7 @@ def _lead_key(
     templates: Templates,
     *,
     has_quote_word: bool,
+    deciding_conditional: bool,
 ) -> str | None:
     first = _first_reason(label)
     if isinstance(match, NothingFound):
@@ -319,6 +333,13 @@ def _lead_key(
         if first is ReasonCode.VAGUE_WORDING and not has_quote_word:
             return f"{part.value}.vague_no_quote.any"
         return f"{part.value}.{first.value}.any"
+    is_lead = part is PanelPart.LEAD
+    is_firm_level = label.level in _FIRM_LEVELS_OF_A_CONDITION
+    if is_lead and deciding_conditional and is_firm_level:
+        # S10B-M1-T5: a firm conditional yes names its condition in the lead.
+        key = f"lead.conditional_yes_{label.level.value}.any"
+        if key in templates:
+            return key
     for key in (
         f"{part.value}.{label.level.value}.{position.type.value}",
         f"{part.value}.{label.level.value}.any",
@@ -545,14 +566,29 @@ def build_panel(
         text = _fill(templates[key], slots, clause_ids, clause_numbers, clause_headings)
         parts.append(PanelText(part=part, text=text, written_by=WrittenBy.CODE))
 
+    deciding_conditional = bool(values) and values[0].answer is Answer.CONDITIONAL_YES
     add(
         PanelPart.LEAD,
-        _lead_key(PanelPart.LEAD, label, position, match, templates, has_quote_word=has_quote_word),
+        _lead_key(
+            PanelPart.LEAD,
+            label,
+            position,
+            match,
+            templates,
+            has_quote_word=has_quote_word,
+            deciding_conditional=deciding_conditional,
+        ),
     )
     add(
         PanelPart.SOURCE_LINE,
         _lead_key(
-            PanelPart.SOURCE_LINE, label, position, match, templates, has_quote_word=has_quote_word
+            PanelPart.SOURCE_LINE,
+            label,
+            position,
+            match,
+            templates,
+            has_quote_word=has_quote_word,
+            deciding_conditional=deciding_conditional,
         ),
     )
     add(

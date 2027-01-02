@@ -64,6 +64,7 @@ class ReasonCode(StrEnum):
     AMOUNT_WITHOUT_TOTAL = "amount_without_total"
     AMOUNT_PERCENT_DISAGREE = "amount_percent_disagree"
     CONDITIONAL_YES = "conditional_yes"
+    CONDITION_CLEAR = "condition_clear"
     RANGE = "range"
     CLAUSES_DISAGREE = "clauses_disagree"
     HIDDEN_TEXT = "hidden_text"
@@ -299,6 +300,9 @@ UNSURE_REASONS: frozenset[ReasonCode] = frozenset(ReasonCode) - {
     ReasonCode.RANGE,
     ReasonCode.CLAUSES_DISAGREE,
     ReasonCode.AMOUNT_PERCENT_DISAGREE,
+    # A conditional yes is unsure only when the level rules say so (C4).
+    ReasonCode.CONDITIONAL_YES,
+    ReasonCode.CONDITION_CLEAR,
 }
 
 PLACEHOLDER_OPEN = "⟦"

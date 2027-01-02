@@ -199,7 +199,7 @@ calls through `ai`.
 
 ### `check_value`
 
-`check_value(*, position_id, item, clause, sent, sentence_spans, map_to_original, document) -> tuple[CheckedValue, bool]`
+`check_value(*, position_id, item, clause, sent, sentence_spans, map_to_original, document, condition_terms: tuple[str, ...]) -> tuple[CheckedValue, bool]`
 
 Input: the position id; one `ExtractedValue` of an extraction reply; its
 `Clause`; the sent text; the span of every sentence in the sent text's
@@ -213,6 +213,15 @@ the text half drops the evidence; a refusal of the page-box half keeps it with
 code. The start-point rule applies to a value whose unit as written names days.
 An `answer` text that is not an `Answer` member reads as no answer. An
 unknown or empty sentence list counts as a failed quote check.
+A confirmed conditional yes gets `CONDITION_CLEAR` when its quoted condition
+holds no permission word of `templates/condition_words.toml` (whole words, `*`
+for any ending) and holds a word of the position: one of `condition_terms`, or
+a close form from the same file when a term belongs to its group (S10B-M1-T5,
+C4). `position_terms(topic, word_list)` gives the topic words of four letters
+or more and the `words` of the position's list (`weak_words` do not count); a
+position of the user's own has only its topic words. `extract_values` builds
+these terms from `word_lists`, and `cli/pipeline.py` passes
+`starter_word_lists(playbook)`.
 
 ### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`
 
@@ -242,7 +251,7 @@ it. Effects: none.
 
 ### `extract_values`
 
-`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, ai, settings, cancel) -> ExtractionOutcome`
+`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], ai, settings, cancel) -> ExtractionOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
@@ -374,7 +383,11 @@ starts with a capital when it begins a sentence: at the start of the text, or
 directly after ". ". Only its first letter changes. AI text never goes into a
 template slot. The template also writes the reason and question of a words label that
 the AI did not write, and the question of a vague value or a conditional yes.
-A missing template key raises `KeyError`.
+The lead of a firm conditional yes (level acceptable or preferred, and the
+deciding value's answer is a conditional yes) is `lead.conditional_yes_acceptable.any`
+or `lead.conditional_yes_preferred.any` (S10B-M1-T5, sheet B). A `{playbook}`
+slot starts with a capital at the start of a sentence, as `{clauses}` does. A
+missing template key raises `KeyError`.
 
 ## Test helpers
 

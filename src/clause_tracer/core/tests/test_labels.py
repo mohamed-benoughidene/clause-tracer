@@ -257,6 +257,61 @@ def test_conditional_yes_is_unsure() -> None:
     assert verdict.readable_value is None
 
 
+ACCEPTABLE_NO_RULE = YesNoRule(
+    question="Cap on damages",
+    yes_level=Level.PREFERRED,
+    no_level=Level.ACCEPTABLE,
+)
+YES_NOT_BETTER_RULE = YesNoRule(
+    question="Same level",
+    yes_level=Level.ACCEPTABLE,
+    no_level=Level.PREFERRED,
+)
+
+
+def test_conditional_yes_with_an_acceptable_no_is_acceptable() -> None:
+    # S10B-M1-T5, C4 case 2: the no level is acceptable.
+    verdict = yes_no_verdict(ACCEPTABLE_NO_RULE, value(answer=Answer.CONDITIONAL_YES), NO_HIDDEN)
+    assert verdict.level is Level.ACCEPTABLE
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+
+
+def test_clear_conditional_yes_against_a_walk_away_no_is_the_yes_level() -> None:
+    # S10B-M1-T5, C4 case 3: the condition is clear, so the yes level is firm.
+    clear = value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,))
+    verdict = yes_no_verdict(PAID_IF_CANCELLED, clear, NO_HIDDEN)
+    assert verdict.level is Level.PREFERRED
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+
+
+def test_conditional_yes_whose_yes_is_not_better_than_no_stays_unsure() -> None:
+    # S10B-M1-T5, C4 case 1: the yes level is not better than the no level.
+    clear = value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,))
+    verdict = yes_no_verdict(YES_NOT_BETTER_RULE, clear, NO_HIDDEN)
+    assert verdict.level is Level.UNSURE
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+    assert verdict.readable_value is None
+
+
+def test_conditional_yes_against_a_walk_away_no_without_clear_stays_unsure() -> None:
+    # S10B-M1-T5, C4 case 4. A value saved before the rule has no condition_clear.
+    verdict = yes_no_verdict(PAID_IF_CANCELLED, value(answer=Answer.CONDITIONAL_YES), NO_HIDDEN)
+    assert verdict.level is Level.UNSURE
+    assert verdict.reasons == (ReasonCode.CONDITIONAL_YES,)
+
+
+def test_walk_away_of_another_clause_still_wins_over_a_clear_conditional_yes() -> None:
+    clear = yes_no_verdict(
+        PAID_IF_CANCELLED,
+        value(answer=Answer.CONDITIONAL_YES, reasons=(ReasonCode.CONDITION_CLEAR,)),
+        NO_HIDDEN,
+    )
+    walk_away = yes_no_verdict(PAID_IF_CANCELLED, value(answer=Answer.NO), NO_HIDDEN)
+    level, reasons = combine_rule_4((clear, walk_away))
+    assert level is Level.WALK_AWAY
+    assert ReasonCode.CONDITION_CLEAR not in reasons
+
+
 def test_hidden_yes_is_unsure() -> None:
     # Rule 9: a value whose quote includes hidden text becomes unsure.
     unreadable = UnreadableSpans(hidden=(Span(start=5, end=8),), undecodable=())

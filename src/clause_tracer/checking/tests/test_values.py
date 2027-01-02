@@ -7,7 +7,8 @@ from decimal import Decimal
 from clause_tracer.checking.replies import ExtractedValue
 from clause_tracer.checking.sent_text import SentText, build_sent_text
 from clause_tracer.checking.tests.support import one_clause_document
-from clause_tracer.checking.values import check_value
+from clause_tracer.checking.values import check_value, position_terms
+from clause_tracer.checking.word_search import WordList
 from clause_tracer.core import (
     Answer,
     CheckedValue,
@@ -76,6 +77,7 @@ def _check(
     sent: SentText,
     sentence_spans: Mapping[SentenceId, Span],
     map_to_original: Callable[[Span], Span | None] = lambda span: span,
+    condition_terms: tuple[str, ...] = (),
 ) -> tuple[CheckedValue, bool]:
     return check_value(
         position_id=POSITION,
@@ -85,7 +87,76 @@ def _check(
         sentence_spans=sentence_spans,
         map_to_original=map_to_original,
         document=document,
+        condition_terms=condition_terms,
     )
+
+
+def _conditional(condition: str, *, terms: tuple[str, ...]) -> CheckedValue:
+    """A conditional yes whose quoted condition is `condition`, in one sentence."""
+
+    text = f"The fee is payable if {condition}."
+    document, clause, sent, spans = _setup(text)
+    value, _ = _check(
+        _item(quote=text, answer="conditional_yes", condition_quote=condition),
+        document=document,
+        clause=clause,
+        sent=sent,
+        sentence_spans=spans,
+        condition_terms=terms,
+    )
+    return value
+
+
+PERMISSION_CONDITIONS = (
+    "the client cancels with consent",
+    "the client cancels with approval",
+    "the client cancels with permission",
+    "the client cancels when agreed",
+    "the client cancels by agreement of both parties",
+    "the client cancels at its discretion",
+    "the client cancels when authorised",
+)
+
+
+def test_each_permission_word_keeps_a_conditional_yes_unsure() -> None:
+    # S10B-M1-T5: sheet C, permission words (any ending for the stems).
+    for condition in PERMISSION_CONDITIONS:
+        value = _conditional(condition, terms=("cancel",))
+        assert value.answer is Answer.CONDITIONAL_YES, condition
+        assert ReasonCode.CONDITION_CLEAR not in value.reasons, condition
+
+
+def test_a_condition_with_a_word_of_the_position_is_clear() -> None:
+    value = _conditional("the client cancels the contract", terms=("cancel",))
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
+
+
+def test_a_close_form_of_a_position_word_counts() -> None:
+    # "paid" is a close form of "payment" (sheet C), so "payable" counts.
+    value = _conditional("the contract is cancelled", terms=("payment",))
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+    value = _conditional("the fee is payable", terms=("paid",))
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
+
+
+def test_a_condition_with_no_word_of_the_position_stays_unsure() -> None:
+    # An invented condition: "only if the Client is satisfied".
+    value = _conditional("only if the Client is satisfied", terms=("paid", "cancel"))
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+
+
+def test_position_terms_take_topic_words_and_search_words() -> None:
+    terms = position_terms(
+        "Paid if I cancel",
+        WordList(words=("late fee",), weak_words=("fee",)),
+    )
+    assert "paid" in terms
+    assert "cancel" in terms
+    assert "late fee" in terms
+    assert "fee" not in terms
+    assert "if" not in terms
 
 
 def test_good_number_value() -> None:

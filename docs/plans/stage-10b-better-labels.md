@@ -107,7 +107,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 5.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T5: a firm label for a clear conditional yes (C4)**
+- [x] **S10B-M1-T5: a firm label for a clear conditional yes (C4)**
   - **Build:** a new `ReasonCode.CONDITION_CLEAR` (`condition_clear`), which does not mean unsure. `checking` adds it to a conditional yes only when its quoted condition holds no permission word of sheet C **and** holds a word of the position itself: a word of the topic with four letters or more, a search word of `starter_keywords.toml`, or a close form of sheet C. A position of the user's own has no search words, so only its topic counts. `core` applies these rules in this order:
     1. The yes level is not better than the no level: unsure, as today.
     2. The no level is acceptable: acceptable.

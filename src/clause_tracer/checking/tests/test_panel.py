@@ -128,6 +128,8 @@ def _label(row: dict[str, Any], position: Position) -> ToolLabel:
 def _value(row: dict[str, Any], position: Position) -> CheckedValue:
     value_text = str(row["value"])
     unlimited = value_text == "unlimited"
+    # A row whose reasons hold conditional_yes is a conditional yes (S10B-M1-T5).
+    conditional = "conditional_yes" in row["reasons"]
     return CheckedValue(
         position_id=position.id,
         clause_id=ClauseId("c1"),
@@ -137,7 +139,7 @@ def _value(row: dict[str, Any], position: Position) -> CheckedValue:
         range_high=None,
         unit_as_written=str(row["unit"]),
         start_point_as_written=None,
-        answer=None,
+        answer=Answer.CONDITIONAL_YES if conditional else None,
         condition=None,
         vague=False,
         amount=None,
@@ -187,6 +189,9 @@ def test_panel_table(row: dict[str, Any]) -> None:
 def test_every_reason_code_has_a_template() -> None:
     templates = _templates()
     for code in ReasonCode:
+        if code is ReasonCode.CONDITION_CLEAR:
+            # Never on a label (S10B-M1-T5): it only lets a conditional yes be firm.
+            continue
         assert f"lead.{code.value}.any" in templates
         assert f"source_line.{code.value}.any" in templates
 
@@ -594,7 +599,9 @@ def _matrix_inputs() -> list[LabelInput]:
         {"number": None, "raw": "unlimited", "unlimited": True},
         {"number": None, "raw": None, "amount": Decimal(1), "total": Decimal(8)},
     ]
-    reason_sets: list[tuple[ReasonCode, ...]] = [(), *((code,) for code in ReasonCode)]
+    # CONDITION_CLEAR is never on a label (S10B-M1-T5), so no label has it.
+    label_codes = [code for code in ReasonCode if code is not ReasonCode.CONDITION_CLEAR]
+    reason_sets: list[tuple[ReasonCode, ...]] = [(), *((code,) for code in label_codes)]
     for kind, missing in itertools.product(PositionType, (Level.UNSURE, Level.WALK_AWAY)):
         unit = Unit.PERCENT if kind is PositionType.NUMBER else Unit.DAYS
         position = _matrix_position(kind, unit, missing)
@@ -755,7 +762,12 @@ def test_no_pair_of_values_that_code_can_produce_breaks_a_panel() -> None:
     position = _matrix_position(PositionType.NUMBER, Unit.DAYS)
     # Only the unit conversion gives these two reasons, never a value itself.
     conversion_only = {ReasonCode.BUSINESS_DAYS, ReasonCode.UNIT_UNKNOWN}
-    injected = (code for code in ReasonCode if code not in conversion_only)
+    # CONDITION_CLEAR is never on a label (S10B-M1-T5).
+    injected = (
+        code
+        for code in ReasonCode
+        if code not in conversion_only and code is not ReasonCode.CONDITION_CLEAR
+    )
     reason_sets: list[tuple[ReasonCode, ...]] = [(), *((code,) for code in injected)]
     built = 0
     for first, second in itertools.permutations(_PAIR_KINDS, 2):

@@ -29,7 +29,8 @@ from clause_tracer.checking.replies import (
 from clause_tracer.checking.reply_parser import ReplyParsed, parse_reply
 from clause_tracer.checking.requests import CallSettings, build_request
 from clause_tracer.checking.sent_text import SentText, map_sent_span
-from clause_tracer.checking.values import check_value
+from clause_tracer.checking.values import check_value, position_terms
+from clause_tracer.checking.word_search import WordList
 from clause_tracer.core import (
     AiClient,
     AiRequest,
@@ -149,6 +150,7 @@ def _one_position(
     map_to_original: Callable[[Span], Span | None],
     document: Document,
     hide_names: Callable[[str], str],
+    condition_terms: tuple[str, ...],
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -221,6 +223,7 @@ def _one_position(
                 sentence_spans=sentence_spans,
                 map_to_original=map_to_original,
                 document=document,
+                condition_terms=condition_terms,
             )
             found[clause_id] = value
             if failed:
@@ -380,6 +383,7 @@ def extract_values(
     document: Document,
     find_places: Callable[[str], Sequence[Span]],
     hide_names: Callable[[str], str],
+    word_lists: Mapping[PositionId, WordList],
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -391,7 +395,9 @@ def extract_values(
              the span of every sentence in its coordinates; the callable that
              maps a placeholder span to the original file; the original
              document; the governing-law place finder; the known-name
-             callable; the AI client; the call settings; the cancel check.
+             callable; the word list of each position, for the condition
+             check (S10B-M1-T5); the AI client; the call settings; the cancel
+             check.
     Output:  ExtractionOutcome: the checked values, the positions whose call
              failed twice, the count of unknown ids dropped, the confirmed
              governing laws, and the law clauses whose place was not confirmed.
@@ -427,6 +433,7 @@ def extract_values(
             map_to_original=map_to_original,
             document=document,
             hide_names=hide_names,
+            condition_terms=position_terms(position.topic, word_lists.get(position.id)),
             ai=ai,
             settings=settings,
             cancel=cancel,

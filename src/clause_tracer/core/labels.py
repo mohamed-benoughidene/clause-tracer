@@ -22,7 +22,7 @@ from clause_tracer.core.enums import (
     WrittenBy,
 )
 from clause_tracer.core.ids import ClauseId, PositionId
-from clause_tracer.core.levels import sort_reasons, spans_overlap, worst_level
+from clause_tracer.core.levels import is_better, sort_reasons, spans_overlap, worst_level
 from clause_tracer.core.playbook import NumberRule, Playbook, WordsRule, YesNoRule
 from clause_tracer.core.results import (
     CallFailed,
@@ -214,12 +214,36 @@ def number_verdicts(
     )
 
 
+def _conditional_yes_level(rule: YesNoRule, condition_clear: bool) -> Level | None:
+    """The level of a conditional yes (S10B-M1-T5, C4), or None when it stays unsure.
+
+    1. The yes level is not better than the no level: unsure.
+    2. The no level is acceptable: acceptable.
+    3. The no level is walk-away and the condition is clear: the yes level.
+    4. Anything else: unsure.
+    """
+
+    if not is_better(rule.yes_level, rule.no_level):
+        return None
+    if rule.no_level is Level.ACCEPTABLE:
+        return Level.ACCEPTABLE
+    if rule.no_level is Level.WALK_AWAY and condition_clear:
+        return rule.yes_level
+    return None
+
+
 def yes_no_verdict(
     rule: YesNoRule, value: CheckedValue, unreadable: UnreadableSpans
 ) -> ValueVerdict:
-    """The verdict of one yes/no value (Rule 2; the quote check, Rule 9)."""
+    """The verdict of one yes/no value (Rule 2; the quote check, Rule 9).
+
+    A conditional yes is firm when `_conditional_yes_level` gives a level (C4).
+    CONDITION_CLEAR is read here and never kept on the label.
+    """
 
     reasons = list(value.reasons) + list(evidence_reasons(value.evidence, unreadable))
+    condition_clear = ReasonCode.CONDITION_CLEAR in reasons
+    reasons = [reason for reason in reasons if reason is not ReasonCode.CONDITION_CLEAR]
     if value.answer is None:
         if not _has_unsure_reason(reasons):
             reasons.append(ReasonCode.NO_VALUE)
@@ -227,6 +251,10 @@ def yes_no_verdict(
         return _verdict(value, Level.UNSURE, reasons, None)
     if value.answer is Answer.CONDITIONAL_YES:
         reasons.append(ReasonCode.CONDITIONAL_YES)
+        level = _conditional_yes_level(rule, condition_clear)
+        if level is None or _has_unsure_reason(reasons):
+            return _verdict(value, Level.UNSURE, reasons, None)
+        return _verdict(value, level, reasons, value.answer.value)
     if _has_unsure_reason(reasons):
         return _verdict(value, Level.UNSURE, reasons, None)
     # "No" equals "missing" (and "unclear"): all three take the no level.

@@ -105,6 +105,14 @@ source = "Spec 5 Rule 6"
 text = "Yes, but only with a condition. The contract allows it only if the condition is met."
 source = "ux-copy 4.7, Lead, conditional yes (generic)"
 
+[entry."lead.conditional_yes_acceptable.any"]
+text = "Yes, but only with a condition. {playbook} accepts a no here, so this one is acceptable."
+source = "S10B-M1-T5, sheet B (owner approved 2 Jan 2027)"
+
+[entry."lead.conditional_yes_preferred.any"]
+text = "Yes, with a condition. Check that the condition fits how you work."
+source = "S10B-M1-T5, sheet B (owner approved 2 Jan 2027)"
+
 [entry."lead.range.any"]
 text = "This one is unsure. {clause} gives a range, and no end of it could be used."
 source = "Spec 5 Rule 6"
