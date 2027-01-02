@@ -159,6 +159,39 @@ def test_position_terms_take_topic_words_and_search_words() -> None:
     assert "if" not in terms
 
 
+STARTER_TOPIC_4 = "Paid for work done if the other side cancels"
+STARTER_TOPIC_7A = "Ownership passes only after full payment"
+
+
+def test_function_words_of_a_topic_do_not_make_a_condition_clear() -> None:
+    # S10B-M1-T5 (owner item 1): "only" and "other" are common words, not topic words.
+    terms_7a = position_terms(STARTER_TOPIC_7A, None)
+    terms_4 = position_terms(STARTER_TOPIC_4, None)
+    assert "only" not in terms_7a
+    assert "full" not in terms_7a
+    assert "other" not in terms_4
+    assert "side" not in terms_4
+    value = _conditional("only if the Client is satisfied", terms=terms_7a)
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+    value = _conditional("provided the other party agrees", terms=terms_4)
+    assert value.answer is Answer.CONDITIONAL_YES
+    assert ReasonCode.CONDITION_CLEAR not in value.reasons
+
+
+def test_a_real_word_of_the_topic_still_makes_a_condition_clear() -> None:
+    value = _conditional(
+        "only after the Client has paid in full", terms=position_terms(STARTER_TOPIC_7A, None)
+    )
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
+
+
+def test_common_words_are_never_dropped_from_search_words() -> None:
+    # The owner's list drops words from topic words only.
+    terms = position_terms("Cover", WordList(words=("only",), weak_words=()))
+    assert "only" in terms
+
+
 def test_good_number_value() -> None:
     text = "Payment is due within 30 days of the invoice date."
     document, clause, sent, spans = _setup(text)

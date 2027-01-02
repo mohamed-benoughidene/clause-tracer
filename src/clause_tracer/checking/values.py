@@ -56,6 +56,7 @@ class _ConditionWords:
     """The words of sheet C: permission words, and groups of close forms."""
 
     permission: tuple[str, ...]
+    common: frozenset[str]
     close_forms: tuple[tuple[str, ...], ...]
 
 
@@ -63,6 +64,7 @@ def _load_condition_words(path: Path) -> _ConditionWords:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     return _ConditionWords(
         permission=tuple(data["permission"]),
+        common=frozenset(word.casefold() for word in data["common"]),
         close_forms=tuple(tuple(group) for group in data["close_forms"]),
     )
 
@@ -78,7 +80,11 @@ def position_terms(topic: str, word_list: WordList | None) -> tuple[str, ...]:
     no search words, so only its topic counts.
     """
 
-    topic_words = tuple(match.group(0).casefold() for match in _TOPIC_WORD.finditer(topic))
+    topic_words = tuple(
+        word
+        for word in (match.group(0).casefold() for match in _TOPIC_WORD.finditer(topic))
+        if word not in _CONDITION_WORDS.common
+    )
     search_words = () if word_list is None else word_list.words
     return (*topic_words, *search_words)
 

@@ -220,7 +220,9 @@ holds no permission word of `templates/condition_words.toml` (whole words, `*`
 for any ending) and holds a word of the position: one of `condition_terms`, or
 a close form from the same file when a term belongs to its group (S10B-M1-T5,
 C4). `position_terms(topic, word_list)` gives the topic words of four letters
-or more and the `words` of the position's list (`weak_words` do not count); a
+or more, without the `common` function words of the same file (owner item 1:
+"only", "other"), and the `words` of the position's list (`weak_words` do not
+count, and `common` never drops a search word); a
 position of the user's own has only its topic words. `extract_values` builds
 these terms from `word_lists`, and `cli/pipeline.py` passes
 `starter_word_lists(playbook)`.

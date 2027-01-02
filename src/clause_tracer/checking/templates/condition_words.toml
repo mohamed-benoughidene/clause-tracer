@@ -1,4 +1,4 @@
-# Words of a conditional yes (S10B-M1-T5, C4). Owner approved 2 Jan 2027 (sheet C).
+# Words of a conditional yes (S10B-M1-T5, C4). Sheet C of the approved copy.
 # A word that ends in * matches any ending. Matching is whole words and ignores case.
 # A permission word in the quoted condition keeps the conditional yes unsure.
 permission = [
@@ -9,6 +9,17 @@ permission = [
     "agreement of",
     "discretion*",
     "authori*",
+]
+
+# Common words: a word of a topic that is only a function word never counts
+# as a word of the position. It is dropped from the topic words only, never
+# from the search words (S10B-M1-T5, owner item 1).
+common = [
+    "about", "after", "also", "before", "done", "each", "exists", "from", "full",
+    "have", "into", "mine", "more", "most", "much", "must", "only", "other", "over",
+    "party", "shall", "side", "some", "such", "than", "that", "their", "them", "then",
+    "there", "these", "they", "this", "those", "until", "very", "when", "where",
+    "which", "while", "will", "with", "without", "your",
 ]
 
 # Close forms: when a position word belongs to a group, any word of the group
