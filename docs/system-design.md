@@ -911,6 +911,7 @@ The task plan of each stage is written in `docs/plans/` just before the stage is
 - **Moved out** (owner, 14 Dec 2026). The checks of PDF and Word reading, the undecodable-character level among them, wait until after stage 10: the ten contracts are text files. They are rows of [the one list](plans/README.md#open-questions-gaps-and-known-limits).
 - **Tests, in the testing strategy.** Section 7.
 - **Check in this stage** (owner, 16 Nov 2026). The law-word scan flags "legal" in "legal fees" or "legal costs", so a sound reason that quotes such a clause falls back to the code's template. Nothing wrong reaches the user, but good AI text is lost. Count how often this happens in the paid runs, then decide: keep it, let a law word pass when it is in the quote, or change the list. Do not drop "legal" without a replacement, or "this is legal" gets through.
+- **Second part** (2 Jan 2027). [The plan for better labels](plans/stage-10b-better-labels.md) is built. Its paid run did not pass its gates, so the stage stays open ([the numbers](stage-10-open-problems.md)).
 
 ### 15.11 Stage 11: `writing` and the rest of `outputs`
 
