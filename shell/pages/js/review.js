@@ -447,18 +447,21 @@
         row.append(newClauseSlot(item));
       }
       list.append(row);
-      const searches = make("details", "more");
-      const summary = make("summary");
-      summary.textContent = "Searched, nothing found · " + (item.searches || []).length;
-      searches.append(summary);
-      const wordsList = make("ul", "label-list");
-      for (const search of item.searches || []) {
-        const one = make("li");
-        one.textContent = search;
-        wordsList.append(one);
+      // An unconfirmed match has no searches, so it shows no "nothing found" block (owner item 7).
+      if ((item.searches || []).length > 0) {
+        const searches = make("details", "more");
+        const summary = make("summary");
+        summary.textContent = "Searched, nothing found · " + item.searches.length;
+        searches.append(summary);
+        const wordsList = make("ul", "label-list");
+        for (const search of item.searches) {
+          const one = make("li");
+          one.textContent = search;
+          wordsList.append(one);
+        }
+        searches.append(wordsList);
+        list.append(searches);
       }
-      searches.append(wordsList);
-      list.append(searches);
     }
     section.append(list);
     // A clause whose point is no longer in the list (found now, or left the playbook) stays visible,

@@ -239,6 +239,20 @@ def test_missing_tab_lists_searches(page: Page, fake: Any, pages_root: Path) -> 
     assert "late fee" in text and "penalty" in text
 
 
+def test_a_missing_item_with_no_searches_shows_no_searched_block(
+    page: Page, fake: Any, pages_root: Path
+) -> None:
+    # S10B-M1-T6 (owner item 7): an unconfirmed match has no searches, so no "nothing found" block.
+    view = _view(_ready())
+    view["view"]["missing"] = [{"position_id": "3", "topic": "Late payment fee", "searches": []}]
+    _open(page, fake, pages_root, view)
+
+    page.click("#tab-button-missing")
+    text = page.eval_on_selector("#tab-missing", "element => element.textContent")
+    assert "Late payment fee" in text
+    assert "Searched, nothing found" not in text
+
+
 def test_read_first_rows(page: Page, fake: Any, pages_root: Path) -> None:
     view = _view(_ready())
     view["view"]["read_first"] = {
