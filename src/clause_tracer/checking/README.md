@@ -403,7 +403,7 @@ item 3). For an unsure label, the lead, the source line, the other level and
 what to check use `explaining_reason` (core): a conditional yes is skipped when
 another unsure reason is present, unless a conditional yes is unsure because of
 its condition (`unsure_by_condition`), so the panel names the reason that made the
-label unsure (owner item C). A `{playbook}`
+label unsure (S10B-M1-T5, item C of the review). A `{playbook}`
 slot starts with a capital at the start of a sentence, as `{clauses}` does. A
 counted unconfirmed match (S10B-M1-T6), and a yes/no answer of "missing" on a
 found clause with a label that is not unsure, take `lead.missing_near.any`, which
