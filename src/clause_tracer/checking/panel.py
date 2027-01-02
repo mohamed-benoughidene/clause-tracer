@@ -34,6 +34,7 @@ from clause_tracer.core import (
     ToolLabel,
     Unit,
     WrittenBy,
+    YesNoRule,
     clauses_deciding_first,
     counts_as_missing,
 )
@@ -311,6 +312,21 @@ _FIRM_LEVELS_OF_A_CONDITION: Final[frozenset[Level]] = frozenset(
 )
 
 
+def _conditional_lead_key(position: Position, level: Level) -> str:
+    """The lead of a firm conditional yes (owner item 3).
+
+    The acceptable lead says "accepts a no here, so this one is acceptable". That holds
+    only when the no level of the rule is acceptable and the label is acceptable.
+    Any other firm conditional yes gets the preferred lead.
+    """
+
+    rule = position.rule
+    no_is_acceptable = isinstance(rule, YesNoRule) and rule.no_level is Level.ACCEPTABLE
+    is_acceptable = no_is_acceptable and level is Level.ACCEPTABLE
+    name = "acceptable" if is_acceptable else "preferred"
+    return f"lead.conditional_yes_{name}.any"
+
+
 def _lead_key(
     part: PanelPart,
     label: ToolLabel,
@@ -346,7 +362,7 @@ def _lead_key(
     is_firm_level = label.level in _FIRM_LEVELS_OF_A_CONDITION
     if is_lead and deciding_conditional and is_firm_level:
         # S10B-M1-T5: a firm conditional yes names its condition in the lead.
-        key = f"lead.conditional_yes_{label.level.value}.any"
+        key = _conditional_lead_key(position, label.level)
         if key in templates:
             return key
     if part is PanelPart.LEAD and deciding_missing:

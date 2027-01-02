@@ -389,7 +389,10 @@ template slot. The template also writes the reason and question of a words label
 the AI did not write, and the question of a vague value or a conditional yes.
 The lead of a firm conditional yes (level acceptable or preferred, and the
 deciding value's answer is a conditional yes) is `lead.conditional_yes_acceptable.any`
-or `lead.conditional_yes_preferred.any` (S10B-M1-T5, sheet B). A `{playbook}`
+or `lead.conditional_yes_preferred.any` (S10B-M1-T5, sheet B). The acceptable
+lead is used only when the label is acceptable and the rule's no level is
+acceptable; any other firm conditional yes gets the preferred lead (owner
+item 3). A `{playbook}`
 slot starts with a capital at the start of a sentence, as `{clauses}` does. A
 counted unconfirmed match (S10B-M1-T6), and a yes/no answer of "missing" on a
 found clause with a label that is not unsure, take `lead.missing_near.any`, which

@@ -904,3 +904,74 @@ def test_a_computed_percentage_equal_to_the_limit_is_shown_whole() -> None:
     text = _percent_panel(_percent_value("2000", "10000"), Level.ACCEPTABLE)
     assert "20 percent" in text
     assert "20.0" not in text
+
+
+def _firm_conditional_lead(*, yes_level: Level, no_level: Level) -> str:
+    """The lead of a firm conditional yes on a yes/no position with these two levels."""
+
+    position = Position(
+        id=PositionId("1"),
+        topic="Paid if cancelled",
+        type=PositionType.YES_NO,
+        rule=YesNoRule(question="Paid if cancelled", yes_level=yes_level, no_level=no_level),
+        missing_level=Level.UNSURE,
+        why_note=None,
+    )
+    evidence = Evidence(
+        clause_id=ClauseId("c1"),
+        sentence_ids=(SentenceId("c1.s1"),),
+        quote=Span(start=0, end=10),
+        placed=True,
+    )
+    value = CheckedValue(
+        position_id=PositionId("1"),
+        clause_id=ClauseId("c1"),
+        evidence=evidence,
+        raw_value=None,
+        number=None,
+        range_high=None,
+        unit_as_written=None,
+        start_point_as_written=None,
+        answer=Answer.CONDITIONAL_YES,
+        condition=Span(start=20, end=40),
+        vague=False,
+        amount=None,
+        total=None,
+        reasons=(ReasonCode.CONDITION_CLEAR,),
+    )
+    label = ToolLabel(
+        position_id=PositionId("1"),
+        level=yes_level,
+        reasons=(ReasonCode.CONDITIONAL_YES, ReasonCode.CONDITION_CLEAR),
+        evidence=(evidence,),
+        written_by=WrittenBy.CODE,
+    )
+    panel = build_panel(
+        position=position,
+        label=label,
+        values=(value,),
+        match=MatchFound(position_id=PositionId("1"), clause_ids=(ClauseId("c1"),)),
+        templates=_templates(),
+        snapshot_is_starter=False,
+        clause_numbers={ClauseId("c1"): "11.1"},
+        clause_headings={ClauseId("c1"): None},
+    )
+    return next(part.text for part in panel.parts if part.part is PanelPart.LEAD)
+
+
+def test_the_acceptable_lead_needs_an_acceptable_no_level() -> None:
+    # S10B-M1-T5 (owner item 3): "accepts a no here" only when the no level is acceptable.
+    lead = _firm_conditional_lead(yes_level=Level.ACCEPTABLE, no_level=Level.ACCEPTABLE)
+    assert lead.startswith("Yes, but only with a condition.")
+
+
+def test_a_firm_conditional_yes_with_a_walk_away_no_gets_the_preferred_lead() -> None:
+    lead = _firm_conditional_lead(yes_level=Level.ACCEPTABLE, no_level=Level.WALK_AWAY)
+    assert lead.startswith("Yes, with a condition.")
+    assert "accepts a no" not in lead
+
+
+def test_a_preferred_conditional_yes_never_says_it_is_acceptable() -> None:
+    # The acceptable lead ends "so this one is acceptable": only true at an acceptable level.
+    lead = _firm_conditional_lead(yes_level=Level.PREFERRED, no_level=Level.ACCEPTABLE)
+    assert lead.startswith("Yes, with a condition.")
