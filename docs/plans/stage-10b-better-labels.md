@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Stage | 10, second part: the [open label problems](../stage-10-open-problems.md), `core`, `checking` and `cli` |
-| Status | In progress |
+| Status | Done (2 Jan 2027). The paid run did not pass its gates |
 | Branch | One for each milestone: `feat/labels-m1-code-rules`, `feat/labels-m2-instructions`, `docs/labels-m3-close` |
 | Accepted on | 2 Jan 2027, by the owner |
 | Stage outline | [System design section 15.10](../system-design.md) |
@@ -239,7 +239,7 @@ The owner agreed to these two corrections on 2 Jan 2027, after the result of S10
   - **Limit:** 02/10 can't be replayed, because the run saved no judge answer for it. The result of `labels-4` stays "did not pass".
   - **Depends on:** S10B-M4-T2
 
-- [ ] **S10B-M3-T3: close the plan**
+- [x] **S10B-M3-T3: close the plan**
   - **Build:** the README of this folder, part 15.10 of the system design, the status lines and part 9 of this plan.
   - **Files:** `docs/plans/README.md`, `docs/system-design.md`, `AGENTS.md`, `README.md`, this plan.
   - **Tests first:** None.
@@ -324,14 +324,14 @@ For the extract step only:
 
 ## 7. Done when
 
-- [ ] Every task above is ticked.
-- [ ] `scripts/check.sh` passes in CI on Linux and Windows.
-- [ ] Each touched module's README records its shapes (Constitution S3).
-- [ ] Every promise the stage touches has its test (Constitution T13).
-- [ ] The lines that state the project's status are updated.
-- [ ] The owner has been told what was built, and what the next stage should know.
-- [ ] Every deviation is recorded in section 10.
-- [ ] The paid run is scored against the gates of S10B-M3-T2, and the owner knows the result, pass or fail.
+- [x] Every task above is ticked.
+- [x] `scripts/check.sh` passes in CI on Linux and Windows.
+- [x] Each touched module's README records its shapes (Constitution S3).
+- [x] Every promise the stage touches has its test (Constitution T13).
+- [x] The lines that state the project's status are updated.
+- [x] The owner has been told what was built, and what the next stage should know.
+- [x] Every deviation is recorded in section 10.
+- [x] The paid run is scored against the gates of S10B-M3-T2, and the owner knows the result, pass or fail.
 
 ## 8. Change log
 
@@ -341,7 +341,12 @@ For the extract step only:
 
 ## 9. Notes for the next stage
 
-None yet.
+- **What was built.** Six label rules in code, a role text and help texts for the AI, notes that name the clauses with exceptions, and two corrections that came from the paid run.
+- **The result.** The paid run `labels-4` did not pass: [the numbers and the causes](../stage-10-open-problems.md#the-run-of-2-january-2027-labels-4). The walk-away gates pass. What is left is mostly "unsure" where a firm label is possible.
+- **Proof that is still missing.** The ten contracts are traced too often. The next paid proof needs new contracts that nobody has traced, with answers from the owner. The planted-instruction run (`injected`) has not run either. Each needs its own yes.
+- **Before a paid run.** Run `key check` first. On 2 Jan 2027 the saved key was refused, and the run waited more than two hours for a new one.
+- **Small faults in the words of the panel** are in the [`checking` README](../../src/clause_tracer/checking/README.md#known-limits): a part of a clause is named "(c)" and not "12.2(c)", and "What to check" can name the wrong clause for a quote.
+- **Where the time went.** The largest waste was the wait for the window tests in CI, 31 to 45 minutes for each of the three build pull requests, although two of them changed no window code. **Proposed change:** split the window tests into two jobs that run at the same time.
 
 ## 10. Deviations from the plan
 

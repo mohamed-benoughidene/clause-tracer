@@ -33,7 +33,7 @@ Levels 1 and 2 cover the whole product. Level 3 exists only for the stage being 
 | [stage-08-gated-tasks.md](stage-08-gated-tasks.md) | The six paid or later checks of stage 8, with the owner's decision on each (13 Dec 2026). Only the planted-instruction check still waits for a paid run |
 | [stage-09-openrouter-and-first-run.md](stage-09-openrouter-and-first-run.md) | The plan for build stage 9, status Done, 13 Dec 2026 (accepted 12 Dec 2026). No real reply is saved in the repo yet; that moved to stage 10 |
 | [stage-10-test-set.md](stage-10-test-set.md) | The plan for build stage 10, the paid test set, status In progress (accepted 14 Dec 2026) |
-| [stage-10b-better-labels.md](stage-10b-better-labels.md) | The plan for the label problems of stage 10: six code rules, new AI instructions, help texts for the starter positions and one paid run |
+| [stage-10b-better-labels.md](stage-10b-better-labels.md) | The plan for the label problems of stage 10: six code rules, new AI instructions, help texts for the starter positions and one paid run, status Done (2 Jan 2027; the paid run did not pass its gates) |
 | [stage-11-gated-tasks.md](stage-11-gated-tasks.md) | The two paid checks of stage 11 (the rewrite set and the message rewrite). Draft; they wait for stage 10 to close and for the owner's spend |
 | [stage-11-writing-and-report.md](stage-11-writing-and-report.md) | The plan for build stage 11: `writing`, the report and the written-by mark. Status Accepted, 18 Dec 2026; seven milestones, chosen by the owner. Milestone 1 changes `core` and the encrypted store |
 | [stage-12a-engine-protocol.md](stage-12a-engine-protocol.md) | The plan for build stage 12a: the engine protocol (`serve --stdio`). Status Done (19 Dec 2026); stage 12 is split into 12a, 12b and 12c (owner, 19 Dec 2026) |
@@ -296,6 +296,7 @@ Every point was closed or moved when stage 8 closed (10 Dec 2026). The points th
 | Measure how often two samples disagree, before deciding on repeated sampling (stage 10) | [ADR 0010 action item 4](../adr/0010-starting-models.md#action-items) |
 | Write the ten test contracts: they take the longest, so start early (stage 10) | [stage 1, section 9](stage-01-core.md#9-notes-for-the-next-stage) |
 | The scan word `"legal"` also matches "legal fees" (stage 10) | [system design 15.10](../system-design.md#1510-stage-10-the-paid-test-set) |
+| Stage 10: the labels do not pass their gates yet, and the next paid proof needs new contracts (2 Jan 2027) | [stage 10 open problems](../stage-10-open-problems.md) |
 | Does Jev beat an AI model on steps 6a and 9? | [Spec 13](../spec.md#13-open-decisions-before-coding) |
 | No saved real AI replies yet, and no test-set answer keys (stage 10). The replies of the first run are only in the owner's store; none is a test file in the repo (G9, 13 Dec 2026) | [testing strategy 13](../testing-strategy.md#13-gaps-today-and-the-order-to-close-them) |
 | Stage 9: the detector took 7 ordinary words and headings of the sample contract as names (13 Dec 2026) | [stage 9, S9-M6-T5](stage-09-openrouter-and-first-run.md#s9-m6-t5-the-first-real-run-gated-owner-only) |
