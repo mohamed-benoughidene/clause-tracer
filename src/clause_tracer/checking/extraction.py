@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from clause_tracer.checking.evidence import place_evidence
 from clause_tracer.checking.matching import ClauseText
-from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
+from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE, help_line, user_line
 from clause_tracer.checking.prompts import Prompt, load_prompt
 from clause_tracer.checking.quote_check import QuoteFound, check_quote
 from clause_tracer.checking.replies import (
@@ -57,7 +57,7 @@ from clause_tracer.core import (
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: a structured reply is short
 
 EXTRACT_PROMPTS: Final[tuple[Prompt, ...]] = (
-    load_prompt("extract", 1),
+    load_prompt("extract", 2),
     load_prompt("governing_law", 1),
 )
 EXTRACT_PROMPT_HASH: Final[str] = hashlib.sha256(
@@ -150,6 +150,8 @@ def _one_position(
     map_to_original: Callable[[Span], Span | None],
     document: Document,
     hide_names: Callable[[str], str],
+    side: str,
+    help_text: str | None,
     condition_terms: tuple[str, ...],
     ai: AiClient,
     settings: CallSettings,
@@ -165,7 +167,9 @@ def _one_position(
     by_id = {clause.id: clause for clause in clauses}
     slots = {
         "placeholder_rule": PLACEHOLDER_RULE,
+        "user_line": user_line(hide_names(side)),
         "topic": hide_names(position.topic),
+        "help_line": help_line(None if help_text is None else hide_names(help_text)),
         "clauses": "\n".join(
             _clause_lines(clause, sent.text, sentence_spans) for clause in clauses
         ),
@@ -393,6 +397,8 @@ def extract_values(
     find_places: Callable[[str], Sequence[Span]],
     hide_names: Callable[[str], str],
     word_lists: Mapping[PositionId, WordList],
+    side: str,
+    help_texts: Mapping[PositionId, str],
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -405,8 +411,9 @@ def extract_values(
              maps a placeholder span to the original file; the original
              document; the governing-law place finder; the known-name
              callable; the word list of each position, for the condition
-             check (S10B-M1-T5); the AI client; the call settings; the cancel
-             check.
+             check (S10B-M1-T5); the side word of the playbook (S10B-M2-T2);
+             the help text of each starter position (S10B-M2-T1); the AI
+             client; the call settings; the cancel check.
     Output:  ExtractionOutcome: the checked values, the positions whose call
              failed twice, the count of unknown ids dropped, the confirmed
              governing laws, and the law clauses whose place was not confirmed.
@@ -442,6 +449,8 @@ def extract_values(
             map_to_original=map_to_original,
             document=document,
             hide_names=hide_names,
+            side=side,
+            help_text=help_texts.get(position.id),
             condition_terms=position_terms(position.topic, word_lists.get(position.id)),
             ai=ai,
             settings=settings,

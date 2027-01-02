@@ -36,6 +36,7 @@ from clause_tracer.checking.matching import (
 from clause_tracer.checking.panel import TEMPLATES_PATH, build_panel, load_templates
 from clause_tracer.checking.requests import CallSettings as CheckingCallSettings
 from clause_tracer.checking.sent_text import SentText, build_sent_text, sent_span_of
+from clause_tracer.checking.values import CONDITION_WORDS_PATH
 from clause_tracer.checking.word_search import WordList
 from clause_tracer.cli.ai_adapter import CallerAiClient
 from clause_tracer.cli.labelling import label_inputs
@@ -296,6 +297,7 @@ def sent_text_step() -> StepSpec:
 
 
 STARTER_KEYWORDS = Path(__file__).parent / "starters" / "starter_keywords.toml"
+STARTER_HELP = Path(__file__).parent / "starters" / "starter_help.toml"
 
 
 def starter_word_lists(playbook: Playbook) -> dict[PositionId, WordList]:
@@ -321,6 +323,28 @@ def starter_word_lists(playbook: Playbook) -> dict[PositionId, WordList]:
             weak_words=tuple(weak.get(position.id, ())),
         )
     return lists
+
+
+def starter_help(playbook: Playbook) -> dict[PositionId, str]:
+    """The help text of each position that is unchanged from the starter.
+
+    A position keeps its text only when its id, its topic and its rule equal
+    those of the starter position. Its missing level and its why note may
+    differ. An imported playbook can't carry a text (S10B-M2-T1).
+    """
+
+    data = tomllib.loads(STARTER_HELP.read_text(encoding="utf-8"))
+    texts: dict[str, str] = data["help"]
+    starter = {position.id: position for position in load_starter().positions}
+    helps: dict[PositionId, str] = {}
+    for position in playbook.positions:
+        original = starter.get(position.id)
+        if original is None or position.id not in texts:
+            continue
+        if original.topic != position.topic or original.rule != position.rule:
+            continue
+        helps[position.id] = texts[position.id]
+    return helps
 
 
 def _sent_text(value: object) -> SentText:
@@ -469,6 +493,8 @@ def extract_step() -> StepSpec:
             find_places=governing_law_places,
             hide_names=hide_names(call.outputs),
             word_lists=starter_word_lists(playbook),
+            side=playbook.side,
+            help_texts=starter_help(playbook),
             ai=CallerAiClient(call.ai),
             settings=CheckingCallSettings(
                 model=settings.model,
@@ -487,6 +513,7 @@ def extract_step() -> StepSpec:
         step_inputs=("match", "sent_text", "split", "read", "anonymise"),
         run=run,
         prompt_steps=("extract", "governing_law"),
+        data_files=(STARTER_KEYWORDS, STARTER_HELP, CONDITION_WORDS_PATH),
     )
 
 
@@ -522,6 +549,7 @@ def judge_step() -> StepSpec:
             document=_document(call.outputs["read"]),
             hide_names=hide_names(call.outputs),
             side=playbook.side,
+            help_texts=starter_help(playbook),
             ai=CallerAiClient(call.ai),
             settings=CheckingCallSettings(
                 model=settings.model,
@@ -540,6 +568,7 @@ def judge_step() -> StepSpec:
         step_inputs=("match", "sent_text", "split", "read", "anonymise"),
         run=run,
         prompt_steps=("judge",),
+        data_files=(STARTER_HELP,),
     )
 
 
@@ -694,6 +723,9 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
         labels = label_all(playbook, inputs, unreadable)
         clause_numbers = {clause.id: clause.number for clause in clauses}
         clause_headings = {clause.id: clause.heading for clause in clauses}
+        clause_texts = {
+            clause.id: document.text[clause.span.start : clause.span.end] for clause in clauses
+        }
         ai = CallerAiClient(call.ai)
         checking_settings = CheckingCallSettings(
             model=settings.model,
@@ -758,6 +790,8 @@ def text_step(*, detector: PiiDetector) -> StepSpec:
                     clause_numbers=clause_numbers,
                     clause_headings=clause_headings,
                     ai_parts=ai_parts,
+                    clause_texts=clause_texts,
+                    judged_clauses=tuple(level.clause_id for level in judged_levels),
                 )
             )
         return tuple(panels)

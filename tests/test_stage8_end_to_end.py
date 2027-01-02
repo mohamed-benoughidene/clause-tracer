@@ -1,6 +1,7 @@
 """The stage 8 end-to-end replay of the Spec 14.5 sample (S8-M7-T7)."""
 
 import dataclasses
+import importlib.util
 import json
 from dataclasses import dataclass
 from decimal import Decimal
@@ -79,6 +80,13 @@ REPLAY = ROOT / "tests" / "fixtures" / "stage8" / "replay.json"
 SPEC_TABLE = ROOT / "src" / "clause_tracer" / "core" / "tests" / "tables" / "spec_14_5.toml"
 EVIDENCE_TABLE = ROOT / "tests" / "tables" / "stage8_evidence.toml"
 MESSAGE_TEMPLATE = ROOT / "src" / "clause_tracer" / "outputs" / "templates" / "message.toml"
+
+_recorder_spec = importlib.util.spec_from_file_location(
+    "record_stage8_fixtures", ROOT / "scripts" / "record_stage8_fixtures.py"
+)
+assert _recorder_spec is not None and _recorder_spec.loader is not None
+recorder = importlib.util.module_from_spec(_recorder_spec)
+_recorder_spec.loader.exec_module(recorder)
 
 _SPEC_CASES = load_table(
     SPEC_TABLE,
@@ -479,7 +487,12 @@ def test_rerun_after_a_limit_change_runs_again_and_keeps_notes(tmp_path: Path) -
         )
     assert before is not None
 
-    assert rerun(run.env, review_id=run.review_id) is ExitCode.OK
+    # The changed limit takes the help text of position 1 away (S10B-M2-T1), so its
+    # extract request is new. The same hand-written bodies answer it by step and key.
+    rerun_env = dataclasses.replace(
+        run.env, ai_client=recorder.RecordingClient(recorder.load_bodies(recorder.BODIES_DIR))
+    )
+    assert rerun(rerun_env, review_id=run.review_id) is ExitCode.OK
 
     with open_engine(run.env) as engine:
         after = engine.store.load_latest_derived(run.review_id, "match")

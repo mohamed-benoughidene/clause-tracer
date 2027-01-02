@@ -62,7 +62,7 @@ A `.ctplaybook` file is strict JSON with `format` `clause-tracer-playbook`, `ver
 
 ## The starter
 
-The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer-v1.ctplaybook` and `STARTER_ID` is `starter-freelancer-v1`. `load_starter()` reads it with `starter=True` and `allow_why_notes=True`. Each start saves it through the store, which refuses any change to a stored starter.
+The starter is a playbook file, not code: `STARTER_FILE` is `starters/freelancer-v1.ctplaybook` and `STARTER_ID` is `starter-freelancer-v1`. `load_starter()` reads it with `starter=True` and `allow_why_notes=True`. `starters/starter_help.toml` holds the AI help text of ten starter positions (not 6), keyed by position id. `starter_help(playbook)` in `pipeline.py` returns a text only for a position whose id, topic and rule equal the starter's (missing level and why note may differ), so an imported playbook carries none (S10B-M2-T1). Each start saves it through the store, which refuses any change to a stored starter.
 
 ## The answer keys
 

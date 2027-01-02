@@ -17,7 +17,12 @@ from pydantic import BaseModel
 
 from clause_tracer.checking.evidence import build_evidence
 from clause_tracer.checking.matching import ClauseText
-from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
+from clause_tracer.checking.prompt_rules import (
+    PLACEHOLDER_RULE,
+    SIDE_WHEN_EMPTY,
+    help_line,
+    user_line,
+)
 from clause_tracer.checking.prompts import Prompt, load_prompt
 from clause_tracer.checking.replies import (
     JudgeItem,
@@ -52,7 +57,7 @@ from clause_tracer.core import (
 
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: a structured reply is short
 
-JUDGE_PROMPTS: Final[tuple[Prompt, ...]] = (load_prompt("judge", 2),)
+JUDGE_PROMPTS: Final[tuple[Prompt, ...]] = (load_prompt("judge", 3),)
 JUDGE_PROMPT_HASH: Final[str] = hashlib.sha256(
     "".join(prompt.sha256 for prompt in JUDGE_PROMPTS).encode("ascii")
 ).hexdigest()
@@ -149,6 +154,7 @@ def _one_position(
     document: Document,
     hide_names: Callable[[str], str],
     side: str,
+    help_text: str | None,
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -163,8 +169,10 @@ def _one_position(
     by_id = {clause.id: clause for clause in clauses}
     slots = {
         "placeholder_rule": PLACEHOLDER_RULE,
+        "user_line": user_line(hide_names(side)),
         "topic": hide_names(position.topic),
-        "side": hide_names(side),
+        "help_line": help_line(None if help_text is None else hide_names(help_text)),
+        "side": hide_names(side).strip() or SIDE_WHEN_EMPTY,
         "level_sentences": _level_sentences(position, hide_names),
         "clauses": "\n".join(
             _clause_lines(clause, sent.text, sentence_spans) for clause in clauses
@@ -251,6 +259,7 @@ def judge_positions(
     document: Document,
     hide_names: Callable[[str], str],
     side: str,
+    help_texts: Mapping[PositionId, str],
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -262,7 +271,8 @@ def judge_positions(
              the span of every sentence in its coordinates; the callable that
              maps a placeholder span to the original file; the original
              document; the known-name callable; the side word of the playbook;
-             the AI client; the call settings; the cancel check.
+             the help text of each starter position (S10B-M2-T1); the AI
+             client; the call settings; the cancel check.
     Output:  JudgeOutcome: the judged levels, the positions whose call failed
              twice, and the count of unknown ids and bad level words dropped.
     Raises:  ReviewCancelled when cancel() is true before a call.
@@ -298,6 +308,7 @@ def judge_positions(
             document=document,
             hide_names=hide_names,
             side=side,
+            help_text=help_texts.get(position.id),
             ai=ai,
             settings=settings,
             cancel=cancel,

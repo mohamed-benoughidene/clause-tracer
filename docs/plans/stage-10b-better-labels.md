@@ -147,7 +147,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 ### M2: the instructions and the help texts
 
-- [ ] **S10B-M2-T1: the help texts reach the steps**
+- [x] **S10B-M2-T1: the help texts reach the steps**
   - **Build:** `cli/starters/starter_help.toml` with a table `[help]`, keyed by position id, with the exact words of sheet A. `starter_help(playbook) -> dict[PositionId, str]` in `cli/pipeline.py` returns a text only when the id, the topic and the rule equal those of the starter position. `extract_values` and `judge_positions` get `help_texts: Mapping[PositionId, str]`. Nothing is stored in a playbook, and an imported playbook can't carry a help text.
   - **Files:** `cli/starters/starter_help.toml`, `cli/pipeline.py`, `checking/extraction.py`, `checking/judging.py`, tests, READMEs.
   - **Tests first:** an unchanged copy of the starter gets the texts; a position with a changed topic, limit or level sentence gets none, and the others keep theirs; position 6 gets none.
@@ -155,7 +155,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Constitution B1, D1.
   - **Depends on:** The owner's yes to sheet A
 
-- [ ] **S10B-M2-T2: `extract_v2` and `judge_v3`**
+- [x] **S10B-M2-T2: `extract_v2` and `judge_v3`**
   - **Build:** two new prompt files. The old files and their hashes stay. The system part of each new file is the old system text plus the "both steps" text of sheet D, and for `extract_v2` also the "extract step only" text. It never holds the role text. The role reaches the AI only through `{user_line}` in the user part, beside `{help_line}`. In `judge_v3` the present side sentence stays after `{user_line}`. In the trial the role text stood in the system part, so this place is new. `user_line(side)` in `checking` gives the role text of sheet D only when the side is the starter's, "service provider". Any other side gets: "The user is the {side}. In a position, "I" and "my" mean the user. Answer for the user: a right or a limit that a clause gives only to the other side is not one of the user." `help_line` is "About this position: " and the text, or empty. The side goes through `hide_names`.
   - **Files:** `checking/prompt_files/extract_v2.txt`, `judge_v3.txt`, `manifest.toml`, `checking/extraction.py`, `checking/judging.py`, tests, READMEs.
   - **Tests first:** the request of a starter position holds the role text and the help text; **a playbook with the side "customer" never says that the user does the work**; no party name is in a request; a changed prompt makes the step run again.
@@ -163,7 +163,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 6.1 and 8, ADR 0013.
   - **Depends on:** S10B-M2-T1
 
-- [ ] **S10B-M2-T3: the clauses that don't set the label**
+- [x] **S10B-M2-T3: the clauses that don't set the label**
   - **Build:** on a words position, the panel names each found clause that got no level from the AI, with the note of sheet B. The help text of position 10 makes such clauses common, and the evidence lists only clauses with a level. The note is code text and changes no label. **The owner's condition is "always"**, so an exception inside the clause that set the label counts too: when that clause holds an exception word of sheet C, the panel shows the second note of sheet B.
   - **Files:** `checking/panel.py`, `checking/templates/panel.toml`, `prototype/states.html`, tests, `checking/README.md`.
   - **Tests first:** three found clauses and one level give a note that names the other two; an exception inside the clause that set the label gives the second note; both notes can show together; no note when every clause has a level and none holds an exception word.
@@ -171,7 +171,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 3 (nothing is dropped silently).
   - **Depends on:** S10B-M2-T2
 
-- [ ] **S10B-M2-T4: saved replies and docs**
+- [x] **S10B-M2-T4: saved replies and docs**
   - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". Spec 5 Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6). The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
   - **Files:** the saved replies, `docs/spec.md`, `checking/README.md`.
   - **Tests first:** None. The replay tests read the new files.

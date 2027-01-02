@@ -48,14 +48,15 @@ _NOT_COPIED: Final[frozenset[ReasonCode]] = frozenset(
 _UNLIMITED_WORD: Final[re.Pattern[str]] = re.compile(r"(?<!\bnot\s)\bunlimited\b", re.IGNORECASE)
 
 _TOPIC_WORD: Final[re.Pattern[str]] = re.compile(r"[A-Za-z]{4,}")
-_CONDITION_WORDS_PATH: Final[Path] = Path(__file__).parent / "templates" / "condition_words.toml"
+CONDITION_WORDS_PATH: Final[Path] = Path(__file__).parent / "templates" / "condition_words.toml"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class _ConditionWords:
-    """The words of sheet C: permission words, and groups of close forms."""
+    """The words of sheet C: permission words, exception words, and groups of close forms."""
 
     permission: tuple[str, ...]
+    exception: tuple[str, ...]
     common: frozenset[str]
     close_forms: tuple[tuple[str, ...], ...]
 
@@ -64,12 +65,13 @@ def _load_condition_words(path: Path) -> _ConditionWords:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     return _ConditionWords(
         permission=tuple(data["permission"]),
+        exception=tuple(data["exception"]),
         common=frozenset(word.casefold() for word in data["common"]),
         close_forms=tuple(tuple(group) for group in data["close_forms"]),
     )
 
 
-_CONDITION_WORDS: Final[_ConditionWords] = _load_condition_words(_CONDITION_WORDS_PATH)
+_CONDITION_WORDS: Final[_ConditionWords] = _load_condition_words(CONDITION_WORDS_PATH)
 
 
 def position_terms(topic: str, word_list: WordList | None) -> tuple[str, ...]:
@@ -118,6 +120,16 @@ def _condition_is_clear(condition: str, terms: Sequence[str]) -> bool:
         return False
     shared = (*terms, *_close_form_words(terms))
     return any(_word_pattern(word).search(condition) for word in shared)
+
+
+def holds_exception_word(text: str) -> bool:
+    """True when the text holds an exception word of sheet C (S10B-M2-T3).
+
+    Whole words, case ignored, spaces match any run of white space. A word
+    that ends in * matches any ending.
+    """
+
+    return any(_word_pattern(word).search(text) for word in _CONDITION_WORDS.exception)
 
 
 def _quote_says_unlimited(quote: str) -> bool:

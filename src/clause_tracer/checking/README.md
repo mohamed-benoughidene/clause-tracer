@@ -231,6 +231,12 @@ position of the user's own has only its topic words. `extract_values` builds
 these terms from `word_lists`, and `cli/pipeline.py` passes
 `starter_word_lists(playbook)`.
 
+`holds_exception_word(text)` (S10B-M2-T3) is true when the text holds one of the
+`exception` words of `templates/condition_words.toml`: whole words, case ignored,
+spaces match any run of white space, and a word that ends in `*` matches any
+ending. It reads the text it is given, so a caller passes the clause text of the
+original document.
+
 ### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`
 
 These live in `evidence.py`, shared by extraction and judging (S8-M6-T4).
@@ -259,18 +265,25 @@ it. Effects: none.
 
 ### `extract_values`
 
-`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], ai, settings, cancel) -> ExtractionOutcome`
+`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], side: str, help_texts: Mapping[PositionId, str], ai, settings, cancel) -> ExtractionOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the place finder; the known-name
-callable; the AI client; the call settings; the cancel check.
+callable; the word list of each position; the side word of the playbook; the
+help text of each starter position (S10B-M2-T1); the AI client; the call
+settings; the cancel check.
 
 Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws, unconfirmed_law_clauses)`.
 
 - One extraction call runs for each `MatchFound` number or yes/no position,
   over its matched clauses, each clause shown with its sentences as
   `c3.s2: text`. A words position is not extracted.
+- The prompt is `extract_v2`. Its user part holds the role line (`user_line`:
+  the role text for the side "service provider", else the neutral sentence,
+  and "one party of this contract" for an empty side) and the help line
+  ("About this position: " and the text, or empty). Both go through
+  `hide_names`. The role text never goes in the system part (S10B-M2-T2).
 - A broken reply or a failed quote check is asked once more with a
   `retry_note`; the retry replaces only the failed values. A call that fails
   twice puts its position in `failed_positions`, never an empty value list that
@@ -301,18 +314,24 @@ calls through `ai`.
 
 ### `judge_positions`
 
-`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, side, ai, settings, cancel) -> JudgeOutcome`
+`judge_positions(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, hide_names, side, help_texts: Mapping[PositionId, str], ai, settings, cancel) -> JudgeOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the known-name callable; the side
-word of the playbook; the AI client; the call settings; the cancel check.
+word of the playbook; the help text of each starter position (S10B-M2-T1);
+the AI client; the call settings; the cancel check.
 
 Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
 
 - One judge call runs for each `MatchFound` words position, over its matched
   clauses, with the three level sentences through `hide_names`. The side word
   of the playbook goes through `hide_names` too.
+- The prompt is `judge_v3`: the user part holds the role line after
+  `{placeholder_rule}`, then the judge sentence "The user is the {side}" and
+  the help line under the position (S10B-M2-T2). When the side is empty after
+  strip, the judge sentence says "party that checks this contract", so the
+  slot is never empty.
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
   that is not one of the four `Level` members is dropped and counted.
@@ -382,7 +401,7 @@ key outside that grammar, a slot outside the closed list, or the slot
 `heading`, which has no source in stage 8.
 
 `build_panel(*, position, label, values, match, templates, snapshot_is_starter,
-clause_numbers, clause_headings, ai_parts=None, first_clause=None) -> PositionPanel` picks the
+clause_numbers, clause_headings, ai_parts=None, first_clause=None, clause_texts={}, judged_clauses=()) -> PositionPanel` picks the
 code-written sentences of one position's panel and fills their slots from
 checked values only: the number and unit as written, the limit of the
 snapshot's rule, the clause phrase, and the playbook name. `clause_numbers`
@@ -413,6 +432,21 @@ search list. A firm number label that holds `unloaded_document` (a clear number
 kept by S10B-M1-T7) takes the note `note.number_unloaded.number`. A missing template key
 raises `KeyError`.
 
+A found words position gets code notes from `clause_texts` (the words of each
+clause of the original document) and `judged_clauses` (the clauses that set a
+level; the pipeline passes every judged clause of the position) (S10B-M2-T3, sheet B):
+- `note.clauses_not_judged.words` (two or more clauses) or
+  `note.clause_not_judged.words` (one clause): the clauses of the match that set
+  no level, when at least one clause set a level. Two or more numbered clauses
+  read "Clauses 9.3 and 12.3", and three read "Clauses 9.3, 10.1, and 12.3". When
+  a clause has no number, every clause uses the law line's phrase.
+- `note.clause_has_exception.words`: once for each judged clause whose text holds
+  an exception word (`holds_exception_word`, from `condition_words.toml`), with
+  `{clause}`.
+Notes are `PanelPart.NOTE` with `WrittenBy.CODE`. They change no label. The
+one-clause note key is not in the owner's table yet (S10B-M2-T3), so
+`test_every_entry_has_a_row` fails until its row is approved.
+
 ## Test helpers
 
 - `tests/scripted_ai.py`: `ScriptedAi(replies)`, an `AiClient` fake. It returns
@@ -434,6 +468,9 @@ Matched clauses, checked quotes and values, evidence trails, labels, levels, pan
 
 **The labels are not good enough for the public release yet.** The measured problems and the choices that wait are in [the open problems of stage 10](../../../docs/stage-10-open-problems.md).
 
+- A position of the user's own has no help text, so the AI judges it with the position's topic alone, and it can be less accurate than a starter position. The same is true of a starter position after the user changes its topic or a limit: the help text belongs to the original, so the app stops sending it.
+- Position 7b can read a clear "no" as missing, and then gives it the same level as a missing answer.
+- An exception in a clause that the matching did not find can't be named, because the app names exceptions only in the clauses it has matched.
 - A condition is called clear by its words alone. A condition that needs somebody to agree, in words that the permission list does not hold, can count as clear when it also holds a word of the position. The condition is always shown, so the user can read it.
 - Two spellings of one governing-law place ("England & Wales" and "England and Wales") count as two places in the law line, which then says that the contract names two places' law. The places are compared without case only.
 - The quote fold is narrow: a soft hyphen, a ligature, a zero-width character,
