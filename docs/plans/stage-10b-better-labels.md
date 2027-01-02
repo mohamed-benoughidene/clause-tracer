@@ -75,7 +75,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 ### M1: the code rules
 
-- [ ] **S10B-M1-T1: the owner's rows (Owner)**
+- [x] **S10B-M1-T1: the owner's rows (Owner)**
   - **Build:** the approved rows of sheet C in the owner tables, and the approved words of sheet B in `docs/ux-copy.md`.
   - **Files:** `core/tests/tables/label_rules.toml`, `checking/tests/tables/start_points.toml`, `checking/tests/tables/panel_sentences.toml`, `docs/ux-copy.md`.
   - **Tests first:** None. These are the expected answers.
@@ -137,8 +137,8 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Spec 5 Rule 10, Constitution T13.
   - **Depends on:** S10B-M1-T1
 
-- [ ] **S10B-M1-T8: the docs say what the rules do (planner)**
-  - **Build:** Spec 5 Rules 2, 4, 5, 7 and 10; an amendment to ADR 0012; the answers to questions 18 and 22 in the stage 10 plan. Question 19 (a found clause with no value stays unsure) keeps its answer. Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6).
+- [x] **S10B-M1-T8: the docs say what the rules do (planner)**
+  - **Build:** Spec 5 Rules 2, 4, 5, 7 and 10; an amendment to ADR 0012; the answers to questions 18 and 22 in the stage 10 plan. Question 19 (a found clause with no value stays unsure) keeps its answer.
   - **Files:** `docs/spec.md`, `docs/adr/0012-missing-unsure-and-evidence-failures.md`, `docs/plans/stage-10-test-set.md`.
   - **Tests first:** None. The copy lint checks the words.
   - **Done when:** `scripts/copy_lint.py` passes, and no doc states an old rule.
@@ -172,7 +172,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Depends on:** S10B-M2-T2
 
 - [ ] **S10B-M2-T4: saved replies and docs**
-  - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
+  - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". Spec 5 Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6). The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
   - **Files:** the saved replies, `docs/spec.md`, `checking/README.md`.
   - **Tests first:** None. The replay tests read the new files.
   - **Done when:** all CI checks pass on Linux and Windows.

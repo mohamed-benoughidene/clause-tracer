@@ -192,7 +192,12 @@ If the AI answers "unsure" for a words position, that value is unsure with the r
 
 **Rule 1: Limits, not ranges.** Number levels are limits. Example, lower is better: preferred at or under 15, acceptable at or under 30, anything above is walk-away. "None" counts as 0. A number with no unit as written is read in the playbook position's unit and labelled normally. "Unlimited" is walk-away when lower is better, because it is the worst value. When higher is better it is unsure with the reason "unlimited, and it is unclear whether that helps", because the word can be good or bad for the user (decided 14 Nov 2026).
 
-**Rule 2: "No" equals "missing."** For yes/no positions, a clear "no," an unclear answer, and silence get the same level. A clear "no" is a label on its clause, not a Missing list item. A conditional yes ("with prior written consent," "at the Client's discretion") is different: it gives unsure, with the condition quoted and a suggested question, such as "Can we agree consent won't be refused without a good reason?"
+**Rule 2: "No" equals "missing."** For yes/no positions, a clear "no," an unclear answer, and silence get the same level. A clear "no" is a label on its clause, not a Missing list item. A conditional yes ("with prior written consent," "at the Client's discretion") is different. The condition is always quoted, with a suggested question, such as "Can we agree consent won't be refused without a good reason?" Its level follows these steps (decided 2 Jan 2027):
+
+1. If a "yes" is not better for the user than a "no", it is unsure.
+2. If the playbook accepts a "no", it is acceptable.
+3. If a "no" is a walk-away and the condition is clear, it gets the level of a "yes". A condition is clear when it speaks of the position itself and nobody has to agree first: it holds a word of the position, and no word such as consent, approval or discretion.
+4. Otherwise, it is unsure.
 
 **Rule 3: Failed quote, retry once.** If a quote isn't found in the text that was sent, or the extracted number isn't in its quote, the AI is asked again and told what failed. If it fails again, that value becomes unsure: "Couldn't confirm the wording. Check \[location\] yourself." Rule 4 then combines it with the position's other values. A found clause with no confirmed quote and no other reason is unsure with the reason "quote not confirmed". A found clause with no value or no answer is unsure with the reason "no value found" (decided 14 Nov 2026). A position is never dropped silently. A quote that is confirmed in the text but can't be placed on the page is different: the label is kept, and the panel shows the quote's words with a note that they couldn't be marked on the page (ADR 0012).
 
@@ -206,17 +211,17 @@ Whenever matching clauses give different values, every one appears in the eviden
 
 "Different values" means readable values that differ after conversion, compared clause by clause: numbers, yes/no answers and judged levels. Unsure values are not compared. A range inside one clause is not a disagreement. A walk-away label keeps the reasons of every value, including the problems of other clauses (decided 14 Nov 2026).
 
-**Rule 5: Unreadable values are unsure.** Vague wording ("reasonable time"), a start point other than the invoice date for payment days ("30 days after acceptance"), a cap that depends on unknown figures, or business days against a calendar-day limit all give unsure. The why shows at least two possible readings and one suggested question.
+**Rule 5: Unreadable values are unsure.** Vague wording ("reasonable time"), a start point other than the invoice date for payment days ("30 days after acceptance"; the day the invoice is received, sent, emailed or issued counts as the invoice date, decided 2 Jan 2027), a cap that depends on unknown figures, or business days against a calendar-day limit all give unsure. The why shows at least two possible readings and one suggested question.
 
 **Rule 6: Conversions.** One week is 7 days, one month 30 days, one year 12 months or 365 days, in either direction. Business days never convert. A range ("15 to 30 days") counts as two values, so Rule 4 applies, and the note says "This clause gives a range. The worse end was used." When the range is unsure (a unit that doesn't convert, or an amount without a total), the note says only "This clause gives a range.", because no end was used (decided 16 Nov 2026). A deposit given as an amount becomes a percentage when the total is also found. Otherwise it's unsure, with the reason "amount without a total". A total of 0 counts as no total. When one clause gives both an amount and a percentage, both are rounded half up to a whole percent and compared. If they differ, both values are kept with the reason "amount and percentage disagree", and Rule 4 combines them. A fixed list of spellings is accepted for each unit (days, weeks, months, years, per cent, rounds of revisions). A unit not on the list is unsure. Business days and working days are always unsure. The owner checks the list in the stage 1 unit table (decided 14 Nov 2026).
 
-**Rule 7: Missing.** A position with no matching text gets its missing level. It appears in the Missing list unless the missing level is preferred. A position whose missing level is preferred appears in a second, collapsed list in the Missing tab, "Searched, nothing found", where each row can be opened and checked, so a missed clause can't pass without a trace. If the searches disagree about whether a clause matches, the position is unsure, and the clause to read is named (ADR 0012).
+**Rule 7: Missing.** A position with no matching text gets its missing level. It appears in the Missing list unless the missing level is preferred. A position whose missing level is preferred appears in a second, collapsed list in the Missing tab, "Searched, nothing found", where each row can be opened and checked, so a missed clause can't pass without a trace. If the searches disagree about whether a clause matches, a second check asks twice, in different words. If both answers are no, the position is Missing where missing is the worst level it can have, and the clause that came near is named. Anywhere else the position is unsure, and the clause to read is named (ADR 0012, decided 2 Jan 2027).
 
 **Rule 8: Not covered.** Parts no position covers get no label and no mark on the page, only a clause type and their first line in the Not covered tab.
 
 **Rule 9: Hidden text.** A value whose quote includes hidden text becomes unsure, and doesn't count as readable for Rule 4 step 1. Text the app can't decode is treated the same way: a value whose quote includes it becomes unsure. So is a value whose quote includes a word that mixes Latin letters or digits with a Cyrillic or Greek letter that looks like a Latin one.
 
-**Rule 10: Unloaded documents.** A label whose evidence trail includes a reference to a document that isn't loaded becomes unsure, unless Rule 4 step 1 already made it walk-away. A walk-away the app found in a clause stays walk-away and gets no extra reason. A Missing label whose missing level is walk-away becomes unsure (decided 14 Nov 2026).
+**Rule 10: Unloaded documents.** A label whose evidence trail includes a reference to a document that isn't loaded becomes unsure, unless Rule 4 step 1 already made it walk-away. A walk-away the app found in a clause stays walk-away and gets no extra reason. A Missing label whose missing level is walk-away becomes unsure (decided 14 Nov 2026). A number position keeps its level when every value has a number of its own, confirmed in its quote, and nothing else makes it unsure. The app still says that the document isn't loaded, in the Read first list, in the evidence and in the message's list, and a note says that the document could change the number. An amount turned into a percentage doesn't count as a number of its own (decided 2 Jan 2027).
 
 ## 6. Pipeline
 
@@ -556,7 +561,7 @@ The brief for whoever designs the prototype. Read sections 1 to 13 first, plus t
 | Detail | Unsure because the searches disagreed, with the clause to read. |
 | Detail | Quote confirmed but not marked on the page: the label is kept and the words are shown. |
 | Detail | Conflict: clauses disagree, all shown. A range in one clause. |
-| Detail | Conditional yes, with the condition quoted. |
+| Detail | Conditional yes, with the condition quoted: firm, and unsure. |
 | Detail | AI judgment tag, with the AI wording line under the AI-written reason, readings and question. |
 | Rewrite | Rewrite failed its quote check, savable as unsure. |
 | Output | Rewrite with AI, before and after. |
