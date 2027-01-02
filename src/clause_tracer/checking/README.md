@@ -183,8 +183,9 @@ Output: `MatchOutcome(matches, governing_law, dropped_ids)`.
   match, extract, judge, clause-type and governing-law steps all do this. The
   match step does the same for a position id. A sentence id in brackets is
   still unknown; the prompts write sentence ids with no brackets.
-- A clause id in brackets with more text after it, as in `[2] 2`, is read as
-  `2` when `2` is a clause (`bare_id`). A clause id with lettered parts after
+- A clause id in brackets with the same id or its last part after it, as in
+  `[2] 2` or `[6.2(a)] (a)`, is read as the id in the brackets when that is a
+  clause (`bare_id`). A clause id with lettered parts after
   it, as in `9a`, `10a iii`, `10a.iii` or `9(a)(iii)`, is read as the longest
   known clause at its start (`clause_id_with_part`). The match step and
   `cli/set_score.py` use this for clause ids only. The extract and judge steps
@@ -342,7 +343,7 @@ Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
   that is not one of the four `Level` members is dropped and counted. A
-  clause id in brackets with text after it is read by `bare_id`, as in the
+  clause id in brackets that is written twice is read by `bare_id`, as in the
   other steps.
 - When the quote is not confirmed in the clause the item names, code looks once
   more. The level counts, with no retry, only when the item cites a sentence of

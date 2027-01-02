@@ -17,12 +17,16 @@ _ROMAN_PART: Final[str] = (
     r"(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})(?<=[ivxlcdm])"
 )
 _PART_BODY: Final[str] = rf"(?:{_ROMAN_PART}|[a-z])"
-_PART: Final[str] = rf"(?:\({_PART_BODY}\)|{_PART_BODY})"
+# A part with no brackets ends where its letters end, so a word such as "and" is no part.
+_PART: Final[str] = rf"(?:\({_PART_BODY}\)|{_PART_BODY}(?![a-z]))"
 _PARTS_AFTER_ID: Final[re.Pattern[str]] = re.compile(rf"(?:[ .]?{_PART})+", re.IGNORECASE)
 
 
 def _id_before_bracketed_text(item: str, known: Container[str]) -> str | None:
-    """The known id in square brackets at the start of the text, when more text follows."""
+    """The known id in square brackets at the start of the text, when the rest repeats it.
+
+    The prompts write the head of a clause as its id in brackets and then its number.
+    """
 
     if not item.startswith("["):
         return None
@@ -30,8 +34,9 @@ def _id_before_bracketed_text(item: str, known: Container[str]) -> str | None:
     if close < 0:
         return None
     inside = item[1:close]
-    rest = item[close + 1 :]
-    return inside if inside in known and rest.strip() else None
+    rest = item[close + 1 :].strip().rstrip(".")
+    repeats_the_id = bool(rest) and inside.endswith(rest)
+    return inside if inside in known and repeats_the_id else None
 
 
 def bare_id(item: str, known: Container[str]) -> str:
@@ -39,7 +44,7 @@ def bare_id(item: str, known: Container[str]) -> str:
 
     Only one pair is taken off, and only when the text inside is a known id.
     A known id in brackets at the start of a longer text is read as that id,
-    and the rest of the text is ignored (as in "[2] 2").
+    when the rest repeats the id or its last part (as in "[2] 2").
     """
 
     if item in known:
@@ -69,7 +74,9 @@ def clause_id_with_part(item: str, known: Container[str]) -> str:
         return plain
     for end in range(len(plain) - 1, 0, -1):
         head = plain[:end]
-        if head in known and _PARTS_AFTER_ID.fullmatch(plain[end:]):
+        # Only a clause with a number has parts, so "Annex" is never read as a clause "A".
+        holds_a_number = any(letter.isdigit() for letter in head)
+        if holds_a_number and head in known and _PARTS_AFTER_ID.fullmatch(plain[end:]):
             return head
     return plain
 

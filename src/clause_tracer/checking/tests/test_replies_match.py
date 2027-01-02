@@ -123,7 +123,7 @@ def test_an_id_loses_only_the_brackets_of_the_prompt(item: str, expected: str) -
     [
         ("[2] 2", "2"),
         ("[6.2(a)] (a)", "6.2(a)"),
-        ("[7.1] more text", "7.1"),
+        ("[7.1] more text", "[7.1] more text"),
         ("[99] 2", "[99] 2"),
         ("[2] ", "[2] "),
         ("[2", "[2"),
@@ -146,7 +146,7 @@ def test_a_bracketed_id_with_text_after_it_is_read_as_the_id(item: str, expected
         ("9x1", "9x1"),
         ("19a", "19a"),
         ("[99] 2", "[99] 2"),
-        ("[7a] 2", "7a"),
+        ("[7a] 2", "[7a] 2"),
     ],
 )
 def test_a_clause_id_with_lettered_parts_is_read_as_the_longest_known_id(
