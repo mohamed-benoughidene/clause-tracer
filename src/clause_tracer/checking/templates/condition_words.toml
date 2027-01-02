@@ -9,6 +9,7 @@ permission = [
     "agreement of",
     "discretion*",
     "authori*",
+    "satisf*",
 ]
 
 # Common words: a word of a topic that is only a function word never counts

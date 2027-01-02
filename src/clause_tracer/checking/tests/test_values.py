@@ -726,3 +726,24 @@ def test_a_quote_without_a_marker_keeps_the_strict_check() -> None:
     )
     assert value.evidence is None
     assert retry is False
+
+
+def test_a_satisfaction_condition_is_not_clear() -> None:
+    # S10B-M1-T5 (item D): "satisf*" is a permission stem; the owner added it on 2 Jan 2027.
+    terms = position_terms(STARTER_TOPIC_4, None)
+    for condition in (
+        "only for work that satisfies the Client",
+        "subject to the Client's satisfaction with the work",
+        "if the Client is satisfied with the work",
+    ):
+        value = _conditional(condition, terms=terms)
+        assert value.answer is Answer.CONDITIONAL_YES, condition
+        assert ReasonCode.CONDITION_CLEAR not in value.reasons, condition
+
+
+def test_a_work_condition_about_the_cancellation_stays_clear() -> None:
+    value = _conditional(
+        "only for work completed before the cancellation",
+        terms=position_terms(STARTER_TOPIC_4, None),
+    )
+    assert ReasonCode.CONDITION_CLEAR in value.reasons
