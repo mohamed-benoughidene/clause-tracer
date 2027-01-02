@@ -138,7 +138,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Depends on:** S10B-M1-T1
 
 - [ ] **S10B-M1-T8: the docs say what the rules do (planner)**
-  - **Build:** Spec 5 Rules 2, 4, 5, 7 and 10; an amendment to ADR 0012; the answers to questions 18 and 22 in the stage 10 plan. Question 19 (a found clause with no value stays unsure) keeps its answer. Rule 4 changes only when the owner says yes to question 6.
+  - **Build:** Spec 5 Rules 2, 4, 5, 7 and 10; an amendment to ADR 0012; the answers to questions 18 and 22 in the stage 10 plan. Question 19 (a found clause with no value stays unsure) keeps its answer. Rule 4 says that on the liability cap the main limit sets the label, and that the app names the exceptions (question 6).
   - **Files:** `docs/spec.md`, `docs/adr/0012-missing-unsure-and-evidence-failures.md`, `docs/plans/stage-10-test-set.md`.
   - **Tests first:** None. The copy lint checks the words.
   - **Done when:** `scripts/copy_lint.py` passes, and no doc states an old rule.
@@ -164,15 +164,15 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Depends on:** S10B-M2-T1
 
 - [ ] **S10B-M2-T3: the clauses that don't set the label**
-  - **Build:** on a words position, the panel names each found clause that got no level from the AI, with the note of sheet B. The help text of position 10 makes such clauses common, and the evidence lists only clauses with a level. The note is code text and changes no label.
+  - **Build:** on a words position, the panel names each found clause that got no level from the AI, with the note of sheet B. The help text of position 10 makes such clauses common, and the evidence lists only clauses with a level. The note is code text and changes no label. **The owner's condition is "always"**, so an exception inside the clause that set the label counts too: when that clause holds an exception word of sheet C, the panel shows the second note of sheet B.
   - **Files:** `checking/panel.py`, `checking/templates/panel.toml`, `prototype/states.html`, tests, `checking/README.md`.
-  - **Tests first:** three found clauses and one level give a note that names the other two; no note when every clause has a level.
+  - **Tests first:** three found clauses and one level give a note that names the other two; an exception inside the clause that set the label gives the second note; both notes can show together; no note when every clause has a level and none holds an exception word.
   - **Done when:** the `checking` tests pass.
   - **Rules:** Spec 5 Rule 3 (nothing is dropped silently).
   - **Depends on:** S10B-M2-T2
 
 - [ ] **S10B-M2-T4: saved replies and docs**
-  - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level.
+  - **Build:** the saved replies, made again with the named commands in a commit of their own. Spec 6.1 names the role and the help text in "What the AI receives". The `checking` README lists under "Known limits" that a position of the user's own has no help text and can be less accurate, and that position 7b can read a clear "no" as missing, with the same level. It also says that an exception in a clause that the matching did not find can't be named.
   - **Files:** the saved replies, `docs/spec.md`, `checking/README.md`.
   - **Tests first:** None. The replay tests read the new files.
   - **Done when:** all CI checks pass on Linux and Windows.
@@ -215,8 +215,8 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 | # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Are the ten help texts of sheet A right? | S10B-M2-T1 | Yes, as tested | Nine approved on 2 Jan 2027 (sheet A). Position 10 waits for question 6 | Owner |
-| 6 | If a contract limits the user's liability but lists exceptions, may the main limit alone set the label? Today an exception without a limit can make it a walk-away | S10B-M2-T1 | Yes, with the notice of S10B-M2-T3 that names the exception clauses. Without a yes, the sentence "Give no item for a clause that only makes an exception" leaves the help text of position 10 | | Owner |
+| 1 | Are the ten help texts of sheet A right? | S10B-M2-T1 | Yes, as tested | Yes, 2 Jan 2027 (sheet A): nine texts by name, and the text of position 10 through question 6 | Owner |
+| 6 | If a contract limits the user's liability but lists exceptions, may the main limit alone set the label? Today an exception without a limit can make it a walk-away | S10B-M2-T1 | Yes, with the notice of S10B-M2-T3 that names the exception clauses. Without a yes, the sentence "Give no item for a clause that only makes an exception" leaves the help text of position 10 | Yes, if the app always names the exception clauses (2 Jan 2027). S10B-M2-T3 | Owner |
 | 2 | Are the new screen words of sheet B right? | S10B-M1-T1 | Yes | | Owner |
 | 3 | Are the changed expected answers and the word list of sheet C right? | S10B-M1-T1 | Yes | | Owner |
 | 4 | May the paid run start? | S10B-M3-T2 | Ask after M2 | | Owner |
@@ -249,6 +249,7 @@ These are the tested words. Only the AI reads them.
 | Lead, missing after two checks, and a yes/no answer of "missing" on a found clause | The contract doesn't seem to cover this. {clause} comes near it, but doesn't answer the point. |
 | What to check, missing after two checks | What to check: Read {clause}. Does it cover this position? *(The words that exist today)* |
 | Note, found clauses that don't set a words label | {clauses} also matched, but didn't set this label. Read them: an exception can change the result. |
+| Note, an exception inside the clause that set a words label | {clause} also has an exception. Read it: an exception can change the result. |
 | Note on a firm number, document not loaded | A document this contract refers to isn't loaded. It could change this number. |
 
 ### Sheet C: expected answers and word list
@@ -260,6 +261,7 @@ These are the tested words. Only the AI reads them.
 - `label_rules.toml`, new row: position 4 with an unconfirmed match is walk-away. `r7-match-unconfirmed` (position 1) stays unsure.
 - `start_points.toml`: new rows for the day the invoice is emailed, sent or issued, and for "receipt" with no invoice in the sentence. The planner brings the exact rows with the owner's review of this sheet.
 - Permission words, where * means any ending: consent*, approv*, permission*, agreed, agreement of, discretion*, authori*.
+- Exception words: except, exception*, excluding, excluded, "does not apply", "do not apply", "shall not apply", "will not apply", "other than", uncapped, unlimited.
 - Close forms: pay, pays, paid, payment, payments, payable, paying; and cancel*, terminat*, as the forms of "cancel".
 
 ### Sheet D: the new general instructions
