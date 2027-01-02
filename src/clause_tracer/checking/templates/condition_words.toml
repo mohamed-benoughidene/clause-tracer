@@ -12,6 +12,22 @@ permission = [
     "satisf*",
 ]
 
+# Exception words (S10B-M2-T3, sheet C). A clause that holds one of them can
+# change the result of a words position, so the panel names it.
+exception = [
+    "except",
+    "exception*",
+    "excluding",
+    "excluded",
+    "does not apply",
+    "do not apply",
+    "shall not apply",
+    "will not apply",
+    "other than",
+    "uncapped",
+    "unlimited",
+]
+
 # Common words: a word of a topic that is only a function word never counts
 # as a word of the position. It is dropped from the topic words only, never
 # from the search words (S10B-M1-T5).

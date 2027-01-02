@@ -231,6 +231,12 @@ position of the user's own has only its topic words. `extract_values` builds
 these terms from `word_lists`, and `cli/pipeline.py` passes
 `starter_word_lists(playbook)`.
 
+`holds_exception_word(text)` (S10B-M2-T3) is true when the text holds one of the
+`exception` words of `templates/condition_words.toml`: whole words, case ignored,
+spaces match any run of white space, and a word that ends in `*` matches any
+ending. It reads the text it is given, so a caller passes the clause text of the
+original document.
+
 ### `place_evidence`, `build_evidence`, `PAGE_BOX_FAILURES`
 
 These live in `evidence.py`, shared by extraction and judging (S8-M6-T4).
