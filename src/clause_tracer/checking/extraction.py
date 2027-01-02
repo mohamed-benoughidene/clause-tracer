@@ -91,28 +91,13 @@ def _region(clause: Clause, sentence_spans: Mapping[SentenceId, Span]) -> Span |
     return Span(start=min(span.start for span in spans), end=max(span.end for span in spans))
 
 
-def _known_sentences(
+def _cites_only_clause_sentences(
     item: ExtractedValue, clause: Clause, sentence_spans: Mapping[SentenceId, Span]
-) -> tuple[tuple[SentenceId, ...], int]:
-    """The cited sentences that exist, and the count of unknown ids.
+) -> bool:
+    """True when every cited sentence id is a sentence of this clause with a span."""
 
-    An empty list counts as one unknown id (Spec 6.1 step 6b).
-    """
-
-    known = {sentence.id for sentence in clause.sentences}
-    cited: list[SentenceId] = []
-    unknown = 0
-    for text in item.sentence_ids:
-        sentence_id = SentenceId(text)
-        if sentence_id in known and sentence_id in sentence_spans:
-            cited.append(sentence_id)
-        else:
-            unknown += 1
-    if not item.sentence_ids:
-        return (), 1
-    if unknown:
-        return (), unknown
-    return tuple(cited), 0
+    known = {sentence.id for sentence in clause.sentences if sentence.id in sentence_spans}
+    return all(SentenceId(text) in known for text in item.sentence_ids)
 
 
 def _retry_note(clause: Clause) -> str:
@@ -207,10 +192,15 @@ def _one_position(
             if clause is None or (wanted is not None and clause_id not in wanted):
                 dropped += 1
                 continue
-            cited, unknown = _known_sentences(item, clause, sentence_spans)
-            if unknown:
-                dropped += unknown
+            if not item.sentence_ids:
+                # An empty list counts as one unknown id (Spec 6.1 step 6b).
+                dropped += 1
                 continue
+            if not _cites_only_clause_sentences(item, clause, sentence_spans):
+                # S10B-M1-T2: a sentence id outside the clause is a failed quote
+                # check. Without cited sentences the value keeps no evidence, and
+                # the one retry asks again.
+                item = item.model_copy(update={"sentence_ids": []})
             if position.type is PositionType.YES_NO:
                 # A yes/no position has an answer, not a number: any number the
                 # AI read in the quote never makes the label unsure.

@@ -83,7 +83,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Constitution T11.
   - **Depends on:** None
 
-- [ ] **S10B-M1-T2: a value with a wrong sentence id is unsure, not lost**
+- [x] **S10B-M1-T2: a value with a wrong sentence id is unsure, not lost**
   - **Build:** in `checking/extraction.py`, an item that names a sent clause but a sentence id outside that clause counts as a failed quote. The one retry asks again. If it fails again, the value stays with the reason `quote_not_confirmed`. An item that names a clause that was not sent is still dropped and counted.
   - **Files:** `checking/extraction.py`, its tests, `checking/README.md`.
   - **Tests first:** a wrong sentence id twice gives an unsure value; a good second reply replaces it; a good value beside it is kept.
