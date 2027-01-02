@@ -215,7 +215,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
 
 | # | Question | Needed by task | Recommendation (if any) | Answer | Decided by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Are the ten help texts of sheet A right? | S10B-M2-T1 | Yes, as tested | | Owner |
+| 1 | Are the ten help texts of sheet A right? | S10B-M2-T1 | Yes, as tested | Nine approved on 2 Jan 2027 (sheet A). Position 10 waits for question 6 | Owner |
 | 6 | If a contract limits the user's liability but lists exceptions, may the main limit alone set the label? Today an exception without a limit can make it a walk-away | S10B-M2-T1 | Yes, with the notice of S10B-M2-T3 that names the exception clauses. Without a yes, the sentence "Give no item for a clause that only makes an exception" leaves the help text of position 10 | | Owner |
 | 2 | Are the new screen words of sheet B right? | S10B-M1-T1 | Yes | | Owner |
 | 3 | Are the changed expected answers and the word list of sheet C right? | S10B-M1-T1 | Yes | | Owner |
