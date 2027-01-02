@@ -155,7 +155,7 @@ Each rule is one task and one commit, so that it can be taken out alone. The own
   - **Rules:** Constitution B1, D1.
   - **Depends on:** The owner's yes to sheet A
 
-- [ ] **S10B-M2-T2: `extract_v2` and `judge_v3`**
+- [x] **S10B-M2-T2: `extract_v2` and `judge_v3`**
   - **Build:** two new prompt files. The old files and their hashes stay. The system part of each new file is the old system text plus the "both steps" text of sheet D, and for `extract_v2` also the "extract step only" text. It never holds the role text. The role reaches the AI only through `{user_line}` in the user part, beside `{help_line}`. In `judge_v3` the present side sentence stays after `{user_line}`. In the trial the role text stood in the system part, so this place is new. `user_line(side)` in `checking` gives the role text of sheet D only when the side is the starter's, "service provider". Any other side gets: "The user is the {side}. In a position, "I" and "my" mean the user. Answer for the user: a right or a limit that a clause gives only to the other side is not one of the user." `help_line` is "About this position: " and the text, or empty. The side goes through `hide_names`.
   - **Files:** `checking/prompt_files/extract_v2.txt`, `judge_v3.txt`, `manifest.toml`, `checking/extraction.py`, `checking/judging.py`, tests, READMEs.
   - **Tests first:** the request of a starter position holds the role text and the help text; **a playbook with the side "customer" never says that the user does the work**; no party name is in a request; a changed prompt makes the step run again.

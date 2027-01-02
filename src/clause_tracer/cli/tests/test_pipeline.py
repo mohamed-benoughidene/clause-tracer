@@ -318,10 +318,10 @@ def test_prompt_steps_equal_the_prompts_behind_each_hash() -> None:
             load_prompt("match_pair", 4),
         ),
         "extract": (
-            load_prompt("extract", 1),
+            load_prompt("extract", 2),
             load_prompt("governing_law", 1),
         ),
-        "judge": (load_prompt("judge", 2),),
+        "judge": (load_prompt("judge", 3),),
         "text": (load_prompt("words_text", 1), load_prompt("vague_text", 1)),
         "types": (load_prompt("clause_type", 1),),
     }

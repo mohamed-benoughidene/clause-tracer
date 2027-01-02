@@ -259,19 +259,25 @@ it. Effects: none.
 
 ### `extract_values`
 
-`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], help_texts: Mapping[PositionId, str], ai, settings, cancel) -> ExtractionOutcome`
+`extract_values(*, positions, matches, clause_texts, clause_records, sent, sentence_spans, map_to_original, document, find_places, hide_names, word_lists: Mapping[PositionId, WordList], side: str, help_texts: Mapping[PositionId, str], ai, settings, cancel) -> ExtractionOutcome`
 
 Input: the playbook positions; the `MatchOutcome` of matching; the clauses of
 the sent text; the clause records; the sent text; the sentence spans; the span
 map to the original; the original document; the place finder; the known-name
-callable; the word list of each position; the help text of each starter
-position (S10B-M2-T1); the AI client; the call settings; the cancel check.
+callable; the word list of each position; the side word of the playbook; the
+help text of each starter position (S10B-M2-T1); the AI client; the call
+settings; the cancel check.
 
 Output: `ExtractionOutcome(values, failed_positions, dropped_ids, governing_laws, unconfirmed_law_clauses)`.
 
 - One extraction call runs for each `MatchFound` number or yes/no position,
   over its matched clauses, each clause shown with its sentences as
   `c3.s2: text`. A words position is not extracted.
+- The prompt is `extract_v2`. Its user part holds the role line (`user_line`:
+  the role text for the side "service provider", else the neutral sentence,
+  and "one party of this contract" for an empty side) and the help line
+  ("About this position: " and the text, or empty). Both go through
+  `hide_names`. The role text never goes in the system part (S10B-M2-T2).
 - A broken reply or a failed quote check is asked once more with a
   `retry_note`; the retry replaces only the failed values. A call that fails
   twice puts its position in `failed_positions`, never an empty value list that
@@ -315,6 +321,9 @@ Output: `JudgeOutcome(judged, failed_positions, dropped_ids)`.
 - One judge call runs for each `MatchFound` words position, over its matched
   clauses, with the three level sentences through `hide_names`. The side word
   of the playbook goes through `hide_names` too.
+- The prompt is `judge_v3`: the user part holds the role line after
+  `{placeholder_rule}`, then the judge sentence "The user is the {side}" and
+  the help line under the position (S10B-M2-T2).
 - Each item gives a clause id, sentence ids, a quote and a level word. The
   quote goes through `build_evidence`, like an extracted value. A level word
   that is not one of the four `Level` members is dropped and counted.

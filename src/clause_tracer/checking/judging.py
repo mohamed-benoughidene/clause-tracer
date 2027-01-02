@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from clause_tracer.checking.evidence import build_evidence
 from clause_tracer.checking.matching import ClauseText
-from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE
+from clause_tracer.checking.prompt_rules import PLACEHOLDER_RULE, help_line, user_line
 from clause_tracer.checking.prompts import Prompt, load_prompt
 from clause_tracer.checking.replies import (
     JudgeItem,
@@ -52,7 +52,7 @@ from clause_tracer.core import (
 
 MAX_TOKENS: Final[int] = 2000  # [Assumption]: a structured reply is short
 
-JUDGE_PROMPTS: Final[tuple[Prompt, ...]] = (load_prompt("judge", 2),)
+JUDGE_PROMPTS: Final[tuple[Prompt, ...]] = (load_prompt("judge", 3),)
 JUDGE_PROMPT_HASH: Final[str] = hashlib.sha256(
     "".join(prompt.sha256 for prompt in JUDGE_PROMPTS).encode("ascii")
 ).hexdigest()
@@ -149,6 +149,7 @@ def _one_position(
     document: Document,
     hide_names: Callable[[str], str],
     side: str,
+    help_text: str | None,
     ai: AiClient,
     settings: CallSettings,
     cancel: CancelCheck,
@@ -163,7 +164,9 @@ def _one_position(
     by_id = {clause.id: clause for clause in clauses}
     slots = {
         "placeholder_rule": PLACEHOLDER_RULE,
+        "user_line": user_line(hide_names(side)),
         "topic": hide_names(position.topic),
+        "help_line": help_line(None if help_text is None else hide_names(help_text)),
         "side": hide_names(side),
         "level_sentences": _level_sentences(position, hide_names),
         "clauses": "\n".join(
@@ -300,6 +303,7 @@ def judge_positions(
             document=document,
             hide_names=hide_names,
             side=side,
+            help_text=help_texts.get(position.id),
             ai=ai,
             settings=settings,
             cancel=cancel,
